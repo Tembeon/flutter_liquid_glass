@@ -152,6 +152,16 @@ void main() {
       }
     });
 
+    test('a title beside a glyph starts at 64, and at 78 where titles are 23 '
+        'tall, linearly between', () {
+      const m = GlassMenuMetrics.standard;
+      double start(double titleSize) =>
+          m.scaled(titleSize: titleSize, availableWidth: 402).titleStart;
+      expect(start(17), 64);
+      expect(start(20), closeTo(71, 1e-9));
+      expect(start(23), closeTo(78, 1e-9));
+    });
+
     test('the menu keeps 250 below the accessibility sizes and takes the '
         'space less 16 a side at them, never narrower than 250', () {
       const m = GlassMenuMetrics.standard;

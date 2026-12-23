@@ -220,6 +220,63 @@ void main() {
     tester.platformDispatcher.clearTextScaleFactorTestValue();
   });
 
+  testWidgets('the title beside an icon starts at 64, at 78 in the largest '
+      'standard text size, and at the accessibility sizes at 28 with no icon, '
+      "on a submenu's card too", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const icon = SizedBox.square(key: Key('icon'), dimension: 20);
+    for (final (size, start, icons) in [
+      (17.0, 64.0, 4),
+      (23.0, 78.0, 4),
+      (28.0, 28.0, 0),
+      (40.0, 28.0, 0),
+      (53.0, 28.0, 0),
+    ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = size / 17;
+      await tester.pumpWidget(
+        _app(
+          GlassMenuAnchor(
+            key: ValueKey(size),
+            menuChildren: const [
+              GlassMenuItem(title: 'Copy', icon: icon),
+              GlassMenuItem(title: 'Plain'),
+              GlassSubmenu(
+                title: 'More',
+                icon: icon,
+                children: [GlassMenuItem(title: 'Inner', icon: icon)],
+              ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              key: const Key('button'),
+              onPressed: controller.open,
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_source);
+      await tester.settleMotion();
+      final menu = menuPanels(tester).single.rect!;
+      for (final title in ['Copy', 'Plain']) {
+        expect(
+          tester.getTopLeft(find.text(title)).dx - menu.left,
+          closeTo(start, 0.01),
+          reason: '$title at $size',
+        );
+      }
+      await tester.tap(find.text('More'));
+      await tester.settleMotion();
+      expect(
+        find.byKey(const Key('icon')),
+        findsNWidgets(icons),
+        reason: 'at $size',
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('what the menu grows out of leaves the screen while the menu '
       'is open and comes back when it closes, a button or not', (tester) async {
     for (final button in [true, false]) {

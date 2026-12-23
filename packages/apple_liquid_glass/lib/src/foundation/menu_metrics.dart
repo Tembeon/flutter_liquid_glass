@@ -197,6 +197,15 @@ class const GlassMenuMetrics({
   /// checkmarks, palette and small cells, the gaps between groups and
   /// [maxHeight] stay as they are. Titles of 17 or smaller keep these
   /// metrics.
+  ///
+  /// The title of a row with a glyph starts at 64 by default and at 78 where
+  /// titles are 23, the largest size short of the accessibility ones, and
+  /// goes linearly between; at the accessibility sizes the menu's widgets
+  /// leave rows without a glyph, their titles at [plainTitleStart].
+  ///
+  /// Measured on the iOS 27.2 simulator: the titles' start at those sizes.
+  /// NEAR: the glyph's center stays, and beside a selection column the title
+  /// moves by the same, neither measured.
   GlassMenuMetrics scaled({
     required double titleSize,
     required double availableWidth,
@@ -209,6 +218,13 @@ class const GlassMenuMetrics({
     final grownWidth = titleSize > _largestTitleSize
         ? math.max(width, availableWidth - 2 * _largeTextMargin)
         : width;
+    final titleShift =
+        _largestTitleShift *
+        math.min(
+          1,
+          (titleSize - _standardTitleSize) /
+              (_largestTitleSize - _standardTitleSize),
+        );
     return GlassMenuMetrics(
       width: grownWidth,
       topInset: topInset,
@@ -218,10 +234,10 @@ class const GlassMenuMetrics({
       extraLineHeight: extraLineHeight * growth,
       extraSubtitleLineHeight: extraSubtitleLineHeight * growth,
       imageCenter: imageCenter,
-      titleStart: titleStart,
+      titleStart: titleStart + titleShift,
       selectionCheckCenter: selectionCheckCenter,
       selectionImageCenter: selectionImageCenter,
-      selectionTitleStart: selectionTitleStart,
+      selectionTitleStart: selectionTitleStart + titleShift,
       selectionOnlyTitleStart: selectionOnlyTitleStart,
       plainTitleStart: plainTitleStart,
       titleLines: titleSize > _largestTitleSize ? _unlimitedLines : titleLines,
@@ -361,6 +377,8 @@ class const GlassMenuMetrics({
   // The title's size at the largest text size short of the accessibility
   // ones (Extra Extra Extra Large).
   static const double _largestTitleSize = 23;
+  // How much further in the title of a row with a glyph starts there.
+  static const double _largestTitleShift = 78 - 64;
   static const double _largeRowGrowth = 96.67 / 42;
   static const double _largeTextMargin = 16;
 

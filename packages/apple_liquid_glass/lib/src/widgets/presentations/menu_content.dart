@@ -65,6 +65,11 @@ class MenuContent({
   /// Stops reporting changes.
   void dispose() => _disposed = true;
 
+  // At the accessibility text sizes a row's title starts where one without an
+  // icon does (iOS 27.2 simulator). NEAR: iOS may move the icon rather than
+  // leave it out; which is not known.
+  bool get _showsIcons => !(texts?.title.scale.isAccessibilitySize ?? false);
+
   /// The root list, reversed for a menu that opens upward unless the
   /// order is fixed.
   MenuLayout root({required bool reversed}) => MenuLayout.build(
@@ -73,6 +78,7 @@ class MenuContent({
       loadingLabel: loadingLabel,
       resolve: _resolve,
       selection: selection,
+      showsIcons: _showsIcons,
     ),
     metrics: metrics,
     reversed: reversed && order != GlassMenuOrder.fixed,
@@ -91,10 +97,11 @@ class MenuContent({
         loadingLabel: loadingLabel,
         resolve: _resolve,
         selection: selection,
+        showsIcons: _showsIcons,
       ),
       metrics: metrics,
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-      header: menuRowSpec(entry),
+      header: menuRowSpec(entry, showsIcons: _showsIcons),
       widgetHeight: _heightOf,
       titleLines: _lines,
     );
@@ -192,20 +199,21 @@ class MenuContent({
 /// The specs the menu's layout reads of [entries]: hidden entries left
 /// out, a deferred group spliced in as [resolve] answers it, or a loading
 /// row while it answers null, each option a row checked where its value is
-/// [selection]'s.
+/// [selection]'s; without [showsIcons] no row has an icon.
 @internal
 List<MenuSpec> menuSpecs(
   List<GlassMenuEntry> entries, {
   required String loadingLabel,
   List<GlassMenuEntry>? Function(GlassMenuDeferred deferred)? resolve,
   GlassMenuSelection? selection,
+  bool showsIcons = true,
 }) => [
   for (final entry in entries)
     ...switch (entry) {
       GlassMenuItem(:final hidden) ||
       GlassSubmenu(:final hidden) when hidden => const <MenuSpec>[],
       GlassMenuItem() || GlassSubmenu() || GlassPopUpItem<Object?>() => [
-        menuRowSpec(entry, selection: selection),
+        menuRowSpec(entry, selection: selection, showsIcons: showsIcons),
       ],
       GlassMenuWidget(:final height, :final id) => [
         MenuWidgetSpec(height: height, key: id, entry: entry),
@@ -217,6 +225,7 @@ List<MenuSpec> menuSpecs(
           loadingLabel: loadingLabel,
           resolve: resolve,
           selection: selection,
+          showsIcons: showsIcons,
         ),
         null => [MenuLoadingSpec(loadingTitle ?? loadingLabel, entry: entry)],
       },
@@ -227,6 +236,7 @@ List<MenuSpec> menuSpecs(
             loadingLabel: loadingLabel,
             resolve: resolve,
             selection: selection,
+            showsIcons: showsIcons,
           ),
           title: entry.title,
           singleSelection: entry.singleSelection,
@@ -246,11 +256,12 @@ List<MenuSpec> menuSpecs(
 MenuRowSpec menuRowSpec(
   GlassMenuEntry entry, {
   GlassMenuSelection? selection,
+  bool showsIcons = true,
 }) => switch (entry) {
   GlassSubmenu() => MenuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
-    hasIcon: entry.icon != null,
+    hasIcon: showsIcons && entry.icon != null,
     enabled: entry.enabled,
     submenu: true,
     entry: entry,
@@ -259,6 +270,7 @@ MenuRowSpec menuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
     hasIcon:
+        showsIcons &&
         entry.icon != null &&
         entry.iconVisibility != GlassMenuIconVisibility.hidden,
     enabled: entry.enabled,
@@ -266,7 +278,10 @@ MenuRowSpec menuRowSpec(
     marked: entry.state != GlassMenuItemState.off,
     entry: entry,
   ),
-  GlassPopUpItem<Object?>() => menuRowSpec(menuOptionRow(entry, selection)),
+  GlassPopUpItem<Object?>() => menuRowSpec(
+    menuOptionRow(entry, selection),
+    showsIcons: showsIcons,
+  ),
   _ => MenuRowSpec(title: '', enabled: false, entry: entry),
 };
 
