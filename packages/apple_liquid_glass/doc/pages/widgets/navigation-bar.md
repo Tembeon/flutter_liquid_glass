@@ -105,8 +105,8 @@ GlassNavigationBar get _bar => switch (_picked) {
 };
 ```
 
-A large title is 34 point bold and makes the bar 52 points taller. As the page scrolls it slides
-under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
+A large title is 34 point bold and makes the bar 52 points taller, and both grow with the system's
+text size. As the page scrolls it slides under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
 words. Pass both when the row needs a shorter name.
 
 - `subtitle` sets a second line under the title in the row. The title shrinks to 15 points to make
@@ -143,6 +143,10 @@ Pages pushed as a `GlassPageRoute` on one navigator share one bar. During a push
 the bar stays: capsules turn into the next page's capsules and an item both pages have keeps its
 place. During a swipe back they lean toward the page below as the finger moves, and finish when it
 lets go.
+
+iOS slides the bar away in 0.2 seconds when a page hides it, and can shrink it as the content scrolls
+(`navigationBarMinimization`). Neither is here: a scaffold that loses its `navigationBar` shows without
+it at once.
 
 A page without a navigation bar slides the shared bar away with the page that has it. On any other
 route a bar belongs to its page and slides with it.
@@ -580,8 +584,8 @@ with the bar, ask the bar for its measures instead of copying numbers:
   `leading` stands in for the back button. With `automaticallyImplyLeading` false, or over a page
   that isn't a `GlassPageRoute`, the key does nothing.
 - **Larger text.** The title and the labels grow with the system's text size until 17 point text is
-  21 points, then stop, so the bar keeps its height. A large title doesn't grow, and one in the row
-  grows from 34 points to 38 at most.
+  21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
+  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.
@@ -613,7 +617,7 @@ golden of two bars in between.
 - `titleItem`: `GlassBarItem?`. A capsule in the row in place of the inline title, or null for none: a `GlassBarItem.custom` for content of the app's own, such as a portrait beside a name or a field, or a button with a label, a tap and a menu, whose press lifts the capsule.
 - `largeTitle`: `Widget?`. The large title under the row, or null for an inline title only.
 - `largeTitleInBar`: `bool`, by default `false`. Whether the `largeTitle` stands in the row itself, as UIKit's `largeTitleDisplayMode = .inline` draws it: 34 points bold from the leading side, past the leading items, its top 11.67 below the row's, with no large title area under the row and nothing that scrolls away; at the accessibility text sizes it grows to 38 points at most.
-- `largeSubtitle`: `Widget?`. The line under the `largeTitle`, or null for none (UIKit `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label color, its top 38.33 below the large title's, which keeps its 34 points; the bar grows by 19.33 points more.
+- `largeSubtitle`: `Widget?`. The line under the `largeTitle`, or null for none (UIKit `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label color, its top 38.33 below the large title's; the bar grows by 19.33 points more. Approximate at another text size: the two lines grow and keep their gaps.
 - `trailing`: `List<GlassBarEntry>`, by default `const []`. The capsules at the trailing edge (UIKit `rightBarButtonItems`).
 - `automaticallyImplyLeading`: `bool`, by default `true`. Whether the page gets a back button when `leading` is empty and a glass page lies below (UIKit `hidesBackButton` false).
 - `leadingSupplementsBackButton`: `bool`, by default `false`. Whether `leading` stands after the back button, in capsules of its own, rather than in its place (UIKit `leftItemsSupplementBackButton`, false by default).

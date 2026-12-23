@@ -108,7 +108,7 @@ content it opens. Put a `GlassPageScaffold` with a `GlassNavigationBar` in each,
 over its own column. The sidebar button appears in those bars by itself: in the sidebar's while it
 shows, in the content's while it is hidden. A content page without a bar leaves no button to bring
 the sidebar back. The sidebar's scaffold takes the sidebar's tint, unless you give it a
-`backgroundColor`.
+`backgroundColor`, and the cells of a grouped list there a shade of it.
 
 Show the secondary column when the user picks something: `controller.show(GlassSplitViewColumn.secondary)`.
 Side by side that does nothing, because the column is there. In a narrow window it pushes the page,
@@ -359,7 +359,7 @@ Widget build(BuildContext context) => const GlassSplitView(
 
 `NotesPage` and `NotePage` are in a file beside this one.
 
-- `primaryBackgroundColor`: `Color?`. The background of the primary column's pages; by default a blue gray, 0xEAEFF2 in light and 0x181D20 in dark.
+- `primaryBackgroundColor`: `Color?`. The background of the primary column's pages; by default a blue gray, 0xEAEFF2 in light and 0x181D20 in dark, on which a grouped list draws its cells 0xDBE0E3 and 0x272C2F.
 - `sidebarButtonStyle`: `GlassBarItemStyle?`. The look of the sidebar button over the bar's items' style: its glyph takes `GlassBarItemStyle.foregroundColor` (the button always has an action); null leaves it to the bar's.
 - `dividerStyle`: `GlassColumnDividerStyle?`. The look of the divider between the columns over the theme's `GlassColumnDividerStyle`.
 

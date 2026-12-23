@@ -82,7 +82,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// zoom-out spring. Under Reduce Motion a push or pop without a finger fades
 /// the page in and out in place instead, and the source stays shown. A drag
 /// within 22.5 degrees of down, or toward the trailing side from level to 22.5
-/// degrees down (as on iOS 27), shrinks the page under the finger after 13.5
+/// degrees down (as on iOS 27), shrinks the page under the finger after 10
 /// points, and a release pops it into the source when its travel along the
 /// drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the pan
 /// velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as on

@@ -743,7 +743,7 @@ GlassScope(
 Colors inside the text styles are ignored: `foregroundColor` and `secondaryColor` have them, for every
 state.
 
-- `backgroundColor`: `WidgetStateProperty<Color?>?`. The fill of a section's card; `GlassColors.secondarySystemGroupedBackground` by default.
+- `backgroundColor`: `WidgetStateProperty<Color?>?`. The fill of a section's card; `GlassColors.secondarySystemGroupedBackground` by default, and a shade of the sidebar's tint in the tinted primary column of a `GlassSplitView`.
 - `overlayColor`: `WidgetStateProperty<Color?>?`. The fill of a pressed row; `GlassColors.systemGray4`, the grouped cell's highlighted color, by default.
 - `separatorColor`: `WidgetStateProperty<Color?>?`. The separators between rows; `GlassColors.separator` by default.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. A row's title; the label of `GlassTheme.colorsOf` by default, and its tertiary label on a disabled row.

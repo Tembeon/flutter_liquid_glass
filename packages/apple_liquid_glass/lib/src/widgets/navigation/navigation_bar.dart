@@ -142,7 +142,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// field, kept 16 points in; an iPad's sheets and popovers, kept on the compact
 /// bar; the Duo's inline title line, kept on its capsules' centers, its icons'
 /// spacing by their glyphs, and its search tab's bar shrinking to 54 while
-/// active. Not ported: UIKit's center item groups.
+/// active. Not ported: UIKit's center item groups; the bar sliding away in 0.2
+/// s as a page hides it, where it goes at once here with the scaffold's
+/// `navigationBar`; and iOS 27's `navigationBarMinimization`, which shrinks the
+/// bar as the content scrolls.
 ///
 /// See also:
 ///

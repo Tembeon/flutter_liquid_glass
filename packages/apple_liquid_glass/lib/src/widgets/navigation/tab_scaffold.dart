@@ -200,12 +200,15 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// UIKit puts one (834 and 1032 point wide portraits) this scaffold keeps the
 /// bottom bar, laid out wide. An iPhone Duo keeps the bottom bar too, where
 /// UIKit stands its bars along the trailing edge (fold passport). The sidebar
-/// has no Edit mode, groups, swipes or menus. Not measured: the dimming, how
-/// the button's and the sidebar's content fade as the glass morphs, the press
-/// of a row, whether UIKit's tab sidebar resizes, and what UIKit draws where
-/// its sidebar's glass meets the window's edges. The sidebar's edge, its rail
-/// and their numbers, the flush and floating panels, their margin and the
-/// sidebar's button alone are this package's own.
+/// has no Edit mode, groups, swipes or menus. Not ported in the bar: iOS's
+/// large content viewer, the card with a tab's glyph and title that a long
+/// press shows at the accessibility text sizes; and the four tabs and More that
+/// UIKit shows in place of more than five. Not measured: the dimming, how the
+/// button's and the sidebar's content fade as the glass morphs, the press of a
+/// row, whether UIKit's tab sidebar resizes, and what UIKit draws where its
+/// sidebar's glass meets the window's edges. The sidebar's edge, its rail and
+/// their numbers, the flush and floating panels, their margin and the sidebar's
+/// button alone are this package's own.
 ///
 /// See also:
 ///

@@ -75,12 +75,14 @@ A split follows the window's horizontal size class, and `axes` says along which 
 | `Axis.horizontal`, the default | side by side, primary leading | one child alone |
 | `Axis.vertical` | the primary alone | stacked, primary on top |
 
-Give both and it behaves as the horizontal one alone. So for side by side in one and stacked in the
-other, choose the axis from `GlassEnvironment.isRegularWidth`, as the player does.
+Give both for side by side in the one and stacked in the other, which hides neither child.
 
 **It is the window that counts** An arrangement in a narrow part of a wide window still splits. Wrap it in a
   `GlassEnvironmentOverride` with a compact size class where it should follow its own width. The
   columns of a [split view](widgets/split-view) already give their content the class of their width.
+
+On a fold that stands half open, or a hinge, side by side means on either side of the crease: the
+children take the two halves, whatever widths you set, and nothing of them lies on the fold.
 
 ### Which child stays alone
 

@@ -66,6 +66,10 @@ the bar stays: capsules turn into the next page's capsules and an item both page
 place. During a swipe back they lean toward the page below as the finger moves, and finish when it
 lets go.
 
+iOS slides the bar away in 0.2 seconds when a page hides it, and can shrink it as the content scrolls
+(`navigationBarMinimization`). Neither is here: a scaffold that loses its `navigationBar` shows without
+it at once.
+
 A page without a navigation bar slides the shared bar away with the page that has it. On any other
 route a bar belongs to its page and slides with it.
 

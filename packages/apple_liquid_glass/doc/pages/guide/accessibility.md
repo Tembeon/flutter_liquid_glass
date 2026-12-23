@@ -163,7 +163,7 @@ sizes a list row stacks its value under its title, and the calendar shortens its
 letter.
 
 Some places hold back, as iOS does, because their box can't grow. The labels of a tab bar and of a
-segmented control, the large title of a navigation bar, badges, picker wheels and the letters of a
+segmented control, badges, picker wheels and the letters of a
 section index never get larger. Others stop part of the way:
 
 | | Largest text, times its default size |
