@@ -998,7 +998,10 @@ class _SectionLabel extends StatelessWidget {
         layout.contentInset,
         _header ? layout.headerBottom : layout.footerBottom,
       ),
+      // A node of its own, or the footer would read with the header, as one
+      // heading above the rows.
       child: Semantics(
+        container: true,
         header: _header,
         child: DefaultTextStyle.merge(
           style: style,

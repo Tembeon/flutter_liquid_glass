@@ -1282,6 +1282,36 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('in a list view a header and a footer read where they stand, '
+      'the header alone as one', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      listHost(
+        ListView(
+          children: const [
+            GlassListSection(
+              header: Text('Network'),
+              footer: Text('Shown to devices nearby.'),
+              children: [GlassListRow(title: Text('Name'))],
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(
+      [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          (node.label, node.getSemanticsData().flagsCollection.isHeader),
+      ],
+      [
+        ('Network', true),
+        ('Name', false),
+        ('Shown to devices nearby.', false),
+      ],
+    );
+    semantics.dispose();
+  });
+
   testWidgets("the list style's text styles set the rows' and labels' type "
       "over the theme, their colors stay the roles', and a row is as tall as "
       'its text needs but no less than its least height', (tester) async {
