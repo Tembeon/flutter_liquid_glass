@@ -335,25 +335,29 @@ final class GlassPlanSite extends TrackedPlanSite {
     if (drawsOwnGeometry) glass.placeAtlas();
     final rig = glass.rig;
     if (!rig.hasSlot) {
+      _painter.releaseShared();
       _rigFill.hide();
       glass.placeShadows(under: false);
       return;
     }
     switch (fate) {
       case HiddenFate():
+        _painter.releaseShared();
         _rigFill.hide();
         glass.placeShadows(under: false);
       case LeadFate(:final read) when read.source is! BackdropRead:
         _painter.beginRead(read);
         glass.placeShadows(under: !glass.glassShadowsFade);
       case LeadFate():
-        break;
+        _painter.releaseShared();
       case FollowFate(:final read):
         // The glass over a band draws it, in the band's place.
         if (read.bandPainter?.ask.role
             case PainterRole(painter: GlassPainter(:final owner))
             when identical(owner, this)) {
           _painter.beginRead(read);
+        } else {
+          _painter.releaseShared();
         }
         _rigFill.hide();
         // Another layer draws this glass. Its shadows lie under that layer's
@@ -413,7 +417,7 @@ final class GlassPlanSite extends TrackedPlanSite {
 
   @override
   void dispose() {
-    _painter.dispose();
+    _painter.releaseShared();
     _rigFill.dispose();
   }
 }
@@ -524,9 +528,13 @@ final class GlassPainter implements ReadPainter {
   final _inSceneFilters = HeldFilters<GlassDraw>(_leadAndHeldReads);
 
   /// Gathers the shapes of every glass [read] holds into one atlas, where
-  /// the read draws them all from one.
+  /// the read draws them all from one, and lets go of the last one where it
+  /// does not.
   void beginRead(GlassRead read) {
-    if (read.geometryKind is! SharedAtlas) return;
+    if (read.geometryKind is! SharedAtlas) {
+      releaseShared();
+      return;
+    }
     final members = _glassIn(read);
     final (first, _, _) = members.first;
     (_groupAtlas ??= GroupAtlas(_glass.newGeometryRenderer())).gather(
@@ -946,8 +954,9 @@ final class GlassPainter implements ReadPainter {
     );
   }
 
-  /// Lets go of the shared atlas.
-  void dispose() {
+  /// Lets go of the shared atlas, which no read draws from: the page it lies
+  /// in is not drawn over while it is held.
+  void releaseShared() {
     _groupAtlas?.dispose();
     _groupAtlas = null;
   }
