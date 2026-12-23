@@ -299,6 +299,7 @@ export const topics = [
           { slug: 'gallery/filter-chips', title: 'Filter chips' },
           { slug: 'gallery/photo-viewer', title: 'Photo viewer' },
           { slug: 'gallery/assistant', title: 'Assistant' },
+          { slug: 'gallery/scrub-chart', title: 'A chart to slide over' },
         ],
       },
       {
