@@ -71,6 +71,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
     if (!_recognized && input is TouchInput) {
       _waiting.add(input);
     }
+    // Nothing [a] waits for can come of a touch it does not take.
+    if (input is PointerDownInput && !a.hears(input) && a.nextDue == null) {
+      return _fromA(const InteractionUpdate(fails: true));
+    }
     return _fromA(a.handle(input));
   }
 

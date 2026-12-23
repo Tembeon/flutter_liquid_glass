@@ -932,6 +932,31 @@ void main() {
       expect(secondary.sequenced(press).takes, secondary.takes);
     });
 
+    test(
+      'a touch the first interaction does not take is the second one\'s',
+      () {
+        PointerDownInput down(int buttons) => PointerDownInput(
+          time: 0,
+          pointer: 1,
+          position: regionCenter,
+          regionSize: regionSize,
+          buttons: buttons,
+        );
+        final heard = <String>[];
+        final session = InteractionSession([
+          PressInteraction(onTap: (_) => heard.add('press')).exclusively(
+            SecondaryClickInteraction(onClick: (_, _) => heard.add('menu')),
+          ),
+        ]);
+        session.handle(down(kSecondaryButton));
+        session.handle(pointerUp(0.05, regionCenter));
+        expect(heard, ['menu']);
+        session.handle(down(kPrimaryButton));
+        session.handle(pointerUp(0.05, regionCenter));
+        expect(heard, ['menu', 'press']);
+      },
+    );
+
     test('sequenced hands the rest of the touch on from the moment the '
         'first recognizes, where the finger is then', () {
       final heard = <String>[];
