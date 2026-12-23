@@ -28,8 +28,14 @@ abstract final class PageControlTuning() {
   /// The gap between two indicators.
   static const double spacing = 8;
 
-  /// The width of the current indicator while it shows a progress.
-  static const double progressIndicatorWidth = 27.33;
+  /// The width of the current indicator while it shows a progress, where a
+  /// page's indicator is [indicatorSize]: two of them and the gap between.
+  ///
+  /// Fitted to the iOS 27.2 simulator's 27.33 at Large and 32 at the
+  /// accessibility text sizes, where five pages are 140 wide; the text sizes
+  /// between are not measured (NEAR).
+  static double progressWidthFor(double indicatorSize) =>
+      2 * indicatorSize + spacing;
 
   /// How far a timer's fill grows from one frame to the next, a pixel of an
   /// iPhone's screen, where iOS draws every frame: NEAR.
@@ -127,11 +133,11 @@ abstract final class PageControlTuning() {
 /// Without a progress every dot is [indicatorSize] wide and a
 /// page change is instant, as UIKit's is, but for the window of a control
 /// of more pages than it shows, which glides on a critically damped spring of
-/// response 0.15 s. With a progress the current indicator is a capsule 27.33
-/// points wide whose fill shows the progress; when the page changes, the old
-/// capsule shrinks to a dot and the new one grows on a spring of response
-/// 0.398 s and damping 0.927 while the old fill fades out on one of 0.381 s
-/// and 0.963. Times are seconds.
+/// response 0.15 s. With a progress the current indicator is a capsule as wide
+/// as two dots and their gap whose fill shows the progress; when the page
+/// changes, the old capsule shrinks to a dot and the new one grows on a spring
+/// of response 0.398 s and damping 0.927 while the old fill fades out on one of
+/// 0.381 s and 0.963. Times are seconds.
 ///
 /// The platter and the old fill rest within [MotionRest.opacity] and the
 /// widths within [MotionRest.length]: invisible, NEAR. A scrub stops at the
@@ -252,9 +258,11 @@ final class PageControlMotion({
       _fade.restsAt(now) &&
       _widths.every((width) => width.restsAt(now));
 
-  double _restWidth(bool current, bool progress) => current && progress
-      ? PageControlTuning.progressIndicatorWidth
-      : indicatorSize;
+  double _restWidth(bool current, bool progress) =>
+      current && progress ? _progressWidth : indicatorSize;
+
+  double get _progressWidth =>
+      PageControlTuning.progressWidthFor(indicatorSize);
 
   /// The box of one page's indicator where footnotes are [footnote] points:
   /// 8.67 up to Medium, 9.67 at Large, 11 at Extra Large, 12 from Extra
@@ -280,8 +288,8 @@ final class PageControlMotion({
     changed();
   }
 
-  /// Whether the current indicator shows a progress: a capsule 27.33 points
-  /// wide, its page changes on springs.
+  /// Whether the current indicator shows a progress: a capsule
+  /// ([PageControlTuning.progressWidthFor]), its page changes on springs.
   ///
   /// A change puts every indicator at its width at once.
   bool get showsProgress => _showsProgress;
@@ -354,9 +362,7 @@ final class PageControlMotion({
   late final _timer = own(
     MotionValue<double>(
       0,
-      restDistance: () =>
-          PageControlTuning.timerStep /
-          PageControlTuning.progressIndicatorWidth,
+      restDistance: () => PageControlTuning.timerStep / _progressWidth,
     ),
   );
   double _timerDuration = 0;
@@ -441,7 +447,7 @@ final class PageControlMotion({
     if (page != _page) {
       _page = page;
       if (_showsProgress && value > 0) {
-        _widths[page].retarget(t, PageControlTuning.progressIndicatorWidth);
+        _widths[page].retarget(t, _progressWidth);
       }
     }
     final start = _windowFor(_page);
@@ -733,7 +739,7 @@ final class PageControlMotion({
       return;
     }
     _widths[previous].retarget(t, indicatorSize);
-    _widths[next].retarget(t, PageControlTuning.progressIndicatorWidth);
+    _widths[next].retarget(t, _progressWidth);
     _fade.snap(t, 1);
     _fade.retarget(t, 0);
     _fading = previous;

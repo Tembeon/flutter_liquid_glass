@@ -603,7 +603,25 @@ void main() {
       ),
     );
     final withProgress = tester.getSize(find.byType(GlassPageControl)).width;
-    expect(withProgress - plain, closeTo(27.33 - 9.67, 1e-9));
+    expect(withProgress - plain, closeTo(27.34 - 9.67, 1e-9));
+  });
+
+  testWidgets('the capsule grows with the dots: 32 wide at the accessibility '
+      'text sizes, five pages 140', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: GlassPageControl(
+            count: 5,
+            page: 0,
+            progress: 0.5,
+            onChanged: null,
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(GlassPageControl)), const Size(140, 28));
   });
 
   testWidgets('minimal drops the platter padding and height', (tester) async {
@@ -1001,7 +1019,7 @@ void main() {
       expect(
         tester.getSize(find.byType(GlassPageControl)).width,
         moreOrLessEquals(
-          progress == null ? 161.33 : 161.33 + 27.33 - 9.67,
+          progress == null ? 161.33 : 161.33 + 27.34 - 9.67,
           epsilon: 0.05,
         ),
       );
@@ -1134,7 +1152,7 @@ void main() {
     await tester.pumpWidget(control(0.5));
     expect(
       tester.getSize(find.byType(GlassPageControl)).width,
-      moreOrLessEquals(plain + 27.33 - 9.67, epsilon: 1e-9),
+      moreOrLessEquals(plain + 27.34 - 9.67, epsilon: 1e-9),
     );
     await finger.moveBy(const Offset(21, 0));
     await tester.pump();
