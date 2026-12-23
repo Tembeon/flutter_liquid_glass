@@ -69,8 +69,8 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
-/// `docs` is the command `dart run apple_liquid_glass:docs` and no part of an
-/// app: it imports no library here and none imports it.
+/// `docs` is the commands `dart run apple_liquid_glass:docs` and `:doctor`, no
+/// part of an app: it imports no library here and none imports it.
 ///
 /// The library files are the public API: what the glass libraries share
 /// among themselves goes through their sources, in the order of the table,

@@ -74,6 +74,8 @@ Windows and Linux, with fake glass on the web.
   `GlassColorScheme` and a `*Style` per widget, `GlassColors` and
   `GlassDynamicColor`. `GlassTraitsOverride` makes a page and its bars light
   or dark, and a bar's style takes a `brightness` of its own.
+- `dart run apple_liquid_glass:doctor` checks an app's setup, and `--fix` turns
+  Flutter GPU on in its platform folders.
 - Agent skills (`dart run skills@ get`): building an app, and motion.
 
 ## 1.0.0-dev.3

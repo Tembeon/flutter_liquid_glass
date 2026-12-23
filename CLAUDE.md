@@ -117,7 +117,8 @@ So a change to the public API fails `npm run check` until the pages follow it.
 The pages also ship inside `apple_liquid_glass` (`doc/index.md`, `doc/pages/`, written by
 `npm run package-docs`, never by hand), where `dart run apple_liquid_glass:docs` searches and shows
 them to an app's developer or agent; the API it shows it reads from the installed sources
-(`lib/src/docs/`). `website/README.md`
+(`lib/src/docs/`, where `dart run apple_liquid_glass:doctor`, which checks an app's setup, is too).
+`website/README.md`
 says how a page is written, `website/demos/README.md` how a demo is.
 
 ## Architecture

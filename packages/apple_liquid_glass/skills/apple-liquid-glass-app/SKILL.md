@@ -75,7 +75,8 @@ from: `list gallery`.
 ## Setting up an app
 
 A missing step doesn't fail. The app draws a simpler glass, and it looks like a
-bug in the widgets. `guide/install` has each step in full.
+bug in the widgets. `dart run apple_liquid_glass:doctor` names what is missing,
+and `guide/install` has each step in full.
 
 1. Flutter GPU is off by default, and without it every glass is fake glass, a
    blur that bends nothing. Turn it on in each platform folder the app ships:
@@ -113,6 +114,8 @@ The iOS Simulator and the web draw fake glass with every step done.
   the whole page each time, and the phone gets warm.
 - **Alerts.** An action closes the alert by itself. A `Navigator.pop` in its
   callback closes the page below as well. The future completes with the action.
+- **Menus.** A `GlassMenuAnchor` with only a `child` opens on a hold. For a tap,
+  give it a `builder` whose button has `onPressed: controller.open`.
 - **Sheets that ask before closing.** Use a `PopScope` inside the sheet when it
   depends on what was typed, and `isDismissible: false` when it always asks.
   Ask from `onDismissAttempt`.
@@ -144,9 +147,11 @@ into colored blobs, and under Reduce Transparency glass keeps a wide blur.
 ## Before you say it is done
 
 - `flutter analyze` finds every name that doesn't exist.
-- `grep -rl EnableFlutterGPU ios macos android` names one file for each of these
-  folders the app has. Nothing else tells you that one is missing: the app runs,
-  with fake glass there.
+- `dart run apple_liquid_glass:doctor` finds a missing step of the setup. The app
+  runs without it, with fake or flat glass. `--fix` turns Flutter GPU on in the
+  platform folders.
+- Run the app and read the log: lines that start with `apple_liquid_glass:` or
+  `liquid_glass_renderer:` name a mistake and its remedy.
 - A widget test finds what compiles and doesn't work, such as an unresolved
   color or a page that overflows at a large text size. Use the
   `apple-liquid-glass-test-widget-tests` skill, from `apple_liquid_glass_test`.

@@ -207,13 +207,39 @@ Future<void> main() async {
 The second line is what the iOS Simulator prints, with `appleBeforeA13`: its GPU passes for an old
 one.
 
+## Check the setup
+
+`doctor` looks for each step in the folder of your app, and says what is missing and what to write:
+
+```sh
+dart run apple_liquid_glass:doctor
+dart run apple_liquid_glass:doctor --fix
+```
+
+```text
+[✓] ios: Flutter GPU is on.
+[!] android: Flutter GPU is off, so every glass is fake glass.
+    Add this to android/app/src/main/AndroidManifest.xml, inside <application>:
+    <meta-data
+        android:name="io.flutter.embedding.android.EnableFlutterGPU"
+        android:value="true" />
+[✓] A GlassScope is there.
+[✓] The shaders load before the first frame.
+
+1 missing. Each step in full: dart run apple_liquid_glass:docs show guide/install
+```
+
+It exits with 1 when something is missing, so your CI can ask too. `--fix` turns Flutter GPU on in each
+platform folder where it is off, and changes nothing else. The Dart code it only reads, as text: a scope
+that comes from another package of yours counts as missing.
+
 ## When something looks wrong
 
 | What you see | What is missing |
 | --- | --- |
 | Glass blurs what is behind it and never bends it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on. The error ends in the line this platform needs |
 | The same, with nothing in the log | The device: the iOS Simulator, an iPhone or iPad before the A13, OpenGL ES on Android, or the web. `GlassScope` picks fake glass there by itself |
-| Buttons and bars are plain fills with no blur | No `GlassScope` above them. A page pushed on a navigator that stands above the scope has none either |
+| Buttons and bars are plain fills with no blur, and the log of a debug build says that glass draws flat | No `GlassScope` above them. A page pushed on a navigator that stands above the scope has none either |
 | "showGlassToast found no GlassToaster." | A `GlassToaster` under the scope and above the navigator |
 | Icons are boxes with a cross | `cupertino_icons` is not in your `pubspec.yaml` |
 | `GlassScope` is undefined after `pub add` | The package came from pub.dev. Take it [from Git](#add-the-packages) |

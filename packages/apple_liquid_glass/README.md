@@ -85,6 +85,8 @@ change the glass as they do on iOS.
    one short file: tabs, a list, a switch, a sheet and a toast. Its icons come
    from `cupertino_ui`: run `flutter pub add cupertino_ui` too.
 
+`dart run apple_liquid_glass:doctor` checks that your app is set up for glass.
+
 The documentation is in the package too. `dart run apple_liquid_glass:docs`
 searches and prints it in a terminal, for the version you have.
 
