@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'conformance/harness.dart' show globalRect;
+
 // A page body whose count a tap on it raises, so a test sees whether its
 // state survived.
 class const _Counter({required final String name}) extends StatefulWidget {
@@ -156,6 +158,46 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.settleMotion();
       expect(find.text('P count 1'), findsOneWidget);
+    });
+  }
+
+  for (final from in [
+    GlassSplitViewMode.beside,
+    GlassSplitViewMode.stacked,
+  ]) {
+    final to = from == GlassSplitViewMode.beside
+        ? GlassSplitViewMode.stacked
+        : GlassSplitViewMode.beside;
+    testWidgets('a page another was pushed over goes from ${from.name} to '
+        '${to.name} under it, and a screen reader finds it where it stands '
+        'once Back uncovers it', (tester) async {
+      final split = _Pages(['A'], from);
+      tester.view.physicalSize = const Size(1180, 820) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(GlassTestApp(home: split.build()));
+      await tester.settleMotion();
+      split.update(() => split.pages = ['A', 'B']);
+      await tester.settleMotion();
+
+      split.update(() => split.mode = to);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('B count 0'), findsOne);
+
+      await tester.binding.handlePopRoute();
+      await tester.settleMotion();
+      final page = find.text('A count 0');
+      expect(find.semantics.byLabel('A count 0'), findsOne);
+      expect(
+        globalRect(tester, tester.getSemantics(page)),
+        rectMoreOrLessEquals(
+          tester.getRect(
+            find.ancestor(of: page, matching: find.byType(GlassPageScaffold)),
+          ),
+        ),
+      );
     });
   }
 
