@@ -73,18 +73,14 @@ draws on a layer of its own, on top of that glass.
 
 ## The limit of 16
 
-A blend group draws its first 16 shapes. The 17th and later ones are not drawn, wherever they lie, and
-a debug build prints a warning, once per layer. Shapes outside a group count only where they lie close
-to each other: spread over the page, a layer draws any number of them.
+A blend group takes any number of shapes, and each spot of the screen is drawn from the nearest 16 of
+them. In a trail, a wreath or a grid the shapes farther off than that have no part in the outline, so
+such glass is whole at any length. A heap is not: where more than 16 shapes lie on one spot the ones
+farthest from it are left out, and a debug build prints a warning, once per layer. It prints it as well
+where many shapes lie within `blend` of one another and leaving some out may not show.
 
-<Demo
-  id="blending/sixteen"
-  code="none"
-  alt="Three wreaths of glass drops. The one of 16 is whole, the one of 20 lacks its last four, and 20 drops on two layers are whole again."
-/>
-
-Rows of buttons never get near this. Particles, wreaths and grids do. Give them more layers, split
-where a missing bridge is least visible: glass on different layers does not blend.
+Rows of buttons never get near this. Give a heap of particles more layers, split where a missing bridge
+is least visible: glass on different layers does not blend.
 
 ## What moving a shape costs
 

@@ -71,11 +71,17 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   }
 
   void _debugWarnShapeLimitExceeded() => _debugWarn(
-    'a LiquidGlassLayer has more than '
-    '$geometryMaxShapesPerDraw glass shapes that '
-    'blend, lie within reach of each other, or carry their own '
-    'appearances; the extra shapes are not drawn. Split the glass across '
+    'more than $geometryMaxShapesPerDraw glass shapes of a LiquidGlassLayer '
+    'blend or lie within reach of each other in one spot, which is drawn '
+    'from the nearest $geometryMaxShapesPerDraw. Split the glass across '
     'several layers.',
+  );
+
+  void _debugWarnFieldLimitExceeded() => _debugWarn(
+    'a LiquidGlassLayer with a field has more than '
+    '$geometryMaxShapesPerDraw glass shapes with looks of their own; its '
+    'body takes its looks from the first $geometryMaxShapesPerDraw. Split '
+    'the glass across several layers.',
   );
 
   void _debugWarnLookLimitExceeded() => _debugWarn(
@@ -1100,7 +1106,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     // A field takes its looks from one draw of shapes.
     if (_appearances is! OneAppearance && field != null) {
       final (drawn, dropped) = Tiling.oneDraw(shapes);
-      if (dropped > 0) _debugWarnShapeLimitExceeded();
+      if (dropped > 0) _debugWarnFieldLimitExceeded();
       shapes = drawn;
     }
     _shapes = shapes;

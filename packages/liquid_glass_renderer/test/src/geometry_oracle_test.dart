@@ -20,6 +20,7 @@ void main() {
       'corner and placement', () {
     var constants = 0;
     var cut = 0;
+    var crowds = 0;
     for (var scene = 0; scene < 160; scene++) {
       final random = Random(9000 + scene);
       final width = 40 + random.nextInt(400);
@@ -67,6 +68,12 @@ void main() {
           ? tiled
           : tiled.held(encodeOracle(drawn), reach: reach)!;
       if (tiling.droppedShapes > 0) continue;
+      if (drawn.length > geometryMaxShapesPerDraw) crowds++;
+      var group = -1;
+      final groupOf = [
+        for (final shape in drawn)
+          if (shape.startsGroup) ++group else group,
+      ];
       final GlassReach(:inward, :outward, :coarseTexel) = tiling.reach;
       final scenario = 'scene $scene: $shapes';
       for (var row = 0; row < tiling.rows; row++) {
@@ -97,7 +104,10 @@ void main() {
       for (final run in tiling.runs) {
         final set = tiling.shapeSets[run.shapes];
         final members = run.members.isWhole
-            ? [for (final i in set) (i, drawn[i].startsGroup)]
+            ? [
+                for (final (at, i) in set.indexed)
+                  (i, at == 0 || groupOf[set[at - 1]] != groupOf[i]),
+              ]
             : [
                 for (final (at, starts) in run.members.listed)
                   (set[at], starts),
@@ -135,6 +145,7 @@ void main() {
     }
     expect(constants, greaterThan(10000));
     expect(cut, greaterThan(1000));
+    expect(crowds, greaterThan(30));
   });
 
   group('a coarse tile reads within a quarter pixel of', () {
@@ -319,4 +330,65 @@ void main() {
     }
     expect(fused, greaterThan(50000));
   }, skip: expectFlutterGpuFallback);
+
+  for (final (name, shapes, width, height) in [
+    (
+      'a trail of 40 shapes in one blend group',
+      [
+        for (var i = 0; i < 40; i++)
+          OracleShape(
+            type: RawShapeType.ellipse,
+            width: 40,
+            height: 40,
+            radius: 20,
+            centerX: 30.0 + i * 11,
+            centerY: 90 + 50 * sin(i / 5),
+            blend: 24,
+            startsGroup: i == 0,
+          ),
+      ],
+      490,
+      180,
+    ),
+    (
+      'two rows of 10 shapes, a blend group each',
+      [
+        for (var i = 0; i < 20; i++)
+          OracleShape(
+            type: RawShapeType.squircle,
+            width: 40,
+            height: 40,
+            radius: 14,
+            centerX: 30.0 + i % 10 * 46,
+            centerY: i < 10 ? 30 : 74,
+            blend: 24,
+            startsGroup: i % 10 == 0,
+          ),
+      ],
+      480,
+      110,
+    ),
+  ]) {
+    test('$name draws every one of them', () async {
+      final renderer = await createGeometryRenderer();
+      final tiling = Tiling.shapes(
+        encodeOracle(shapes),
+        width: width,
+        height: height,
+        reach: const GlassReach(inward: 12, outward: 5),
+      );
+      final atlas = await AtlasTexels.read(renderer.renderAtlas(tiling).image);
+      for (var y = 0; y < height; y++) {
+        for (var x = 0; x < width; x++) {
+          final exact = -sceneAt(shapes, x + 0.5, y + 0.5).distance;
+          if (exact < -5 || exact > 12) continue;
+          expect(
+            atlas.inwardAt(x, y),
+            closeTo(exact, 0.05),
+            reason: 'at $x, $y',
+          );
+        }
+      }
+    }, skip: expectFlutterGpuFallback);
+  }
 }

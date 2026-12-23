@@ -269,9 +269,9 @@ LiquidGlassLayer(
 )
 ```
 
-A layer renders any number of shapes, as long as no more than 16 of them blend
-or sit within a few pixels of each other, whether or not they have appearances
-of their own. A field takes the looks of its body from at most 16 shapes.
+A layer renders any number of shapes, in a blend group or not. Each spot of the
+screen is drawn from the nearest 16 of them, which shows only where more are
+heaped on one spot. A field takes the looks of its body from at most 16 shapes.
 Shapes of the same layer that sit outside the group don't blend with it.
 
 ## Custom outlines
@@ -910,8 +910,8 @@ looks iOS never draws.
 
 - Experimental: not yet battle-tested in production apps.
 - Full glass needs Impeller and Flutter GPU; the web renders fake glass.
-- At most 16 shapes that blend or touch; a field takes its looks from at most
-  16 shapes.
+- One spot of the screen is drawn from at most 16 shapes, the nearest; a field
+  takes its looks from at most 16 shapes.
 - A layer shades at most three looks exactly, a look being a size between 64
   and 160 points with a grey or a colored tint. Glass past them draws with the
   nearest look, and debug builds say so: give such glass layers of its own.

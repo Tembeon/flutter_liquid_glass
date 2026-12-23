@@ -505,12 +505,16 @@ final class _Pages {
     final lowerAt = rseAt + geometryMaxShapesPerDraw * squircleFloats;
     final boundsAt = _offsets.shapeBounds ~/ 4 + base * 4;
     final lensAt = _offsets.shapeLens ~/ 4 + base * 4;
+    var before = -1;
     for (var row = 0; row < count; row++) {
       final member = members[row];
       for (var i = 0; i < shapeFloats; i++) {
         floats[shapeAt + row * shapeFloats + i] =
             shapes.shapes[member * shapeFloats + i];
       }
+      floats[shapeAt + row * shapeFloats + ShapeLane.blendMarker.index] = shapes
+          .markerAfter(before, member);
+      before = member;
       for (var i = 0; i < squircleFloats; i++) {
         final from = member * squircleFloats + i;
         floats[rseAt + row * squircleFloats + i] = shapes.superellipses[from];

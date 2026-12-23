@@ -89,8 +89,8 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
   own. Compute it when the path changes and keep it in a `State`. In `build` it
   costs milliseconds every time. `renderer/outlines` has the whole pattern.
 - Shapes blend only inside a `LiquidGlassBlendGroup`, and every `LiquidGlass`
-  inside one blends. Where more than 16 shapes blend or sit within a few
-  pixels of each other, the extra ones are not drawn.
+  inside one blends. A group has any number of shapes; where more than 16 are
+  heaped on one spot, that spot is drawn from the nearest 16.
 - A layer shades at most three looks exactly. A look is a size between 64 and
   160 points with a grey or a colored tint. Glass past three draws with the
   nearest look, and debug builds say so. Give such glass a layer of its own.

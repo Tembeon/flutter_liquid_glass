@@ -232,7 +232,7 @@ void main() {
     );
 
     testWidgets(
-      'warns once when a layer has more shapes than it renders',
+      'warns once when more shapes crowd into one spot than it renders',
       (tester) async {
         final messages = <String>[];
         final previousDebugPrint = debugPrint;
@@ -245,12 +245,15 @@ void main() {
             CupertinoApp(
               home: RawGlassLayer(
                 child: LiquidGlassBlendGroup(
-                  child: Wrap(
+                  child: Stack(
                     children: [
                       for (var i = 0; i <= geometryMaxShapesPerDraw; i++)
-                        const RawGlass(
-                          shape: LiquidOval(),
-                          child: SizedBox.square(dimension: 20),
+                        Positioned(
+                          left: i * 2,
+                          child: const RawGlass(
+                            shape: LiquidOval(),
+                            child: SizedBox.square(dimension: 20),
+                          ),
                         ),
                     ],
                   ),
@@ -262,7 +265,7 @@ void main() {
           await tester.pump();
 
           expect(
-            messages.where((message) => message.contains('are not drawn')),
+            messages.where((message) => message.contains('the nearest')),
             hasLength(1),
           );
         } finally {

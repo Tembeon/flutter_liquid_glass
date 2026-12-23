@@ -158,7 +158,7 @@ the texture in place of the glass: the tiles as the GPU holds them, packed side 
 distance, green and blue are the direction. Glass whose shader works its distance out has no texture, so a
 single button shows nothing.
 
-A layer takes any number of shapes, but at most 16 of them can fuse or lie side by side in one spot. Past
-that the renderer leaves shapes out there, and a debug build says so in the log. For an outline that is no
+A layer takes any number of shapes, and a tile works out the nearest 16 of them. Where more are heaped on
+one tile the renderer leaves the rest out there, and a debug build says so in the log. For an outline that is no
 shape of the library, `LiquidGlassField.fromPath` measures the distances of any closed `Path`,
 and the glass treats that field like any other. [Outlines of any form](renderer/outlines) shows how.

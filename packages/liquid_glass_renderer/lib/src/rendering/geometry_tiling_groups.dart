@@ -374,6 +374,33 @@ final class _Classifier {
     }
   }
 
+  /// The shapes that change the scene somewhere over block [column], [row],
+  /// in chain order.
+  List<int> changingBlock(int column, int row) =>
+      _changing(_blockBounds, column, row);
+
+  /// The shapes that change the scene somewhere over tile [column], [row], in
+  /// chain order.
+  List<int> changingTile(int column, int row) =>
+      _changing(_boundsOfTiles, column, row);
+
+  late final List<List<_ShapeBounds>> _boundsOfTiles = [
+    for (final members in _members) [for (final i in members) _tileBounds[i]],
+  ];
+
+  List<int> _changing(List<List<_ShapeBounds>> bounds, int column, int row) {
+    final changing = <int>[];
+    for (var group = 0; group < _members.length; group++) {
+      final members = _members[group];
+      final kept = _chain(bounds[group], members.length, column, row);
+      if (_lower >= _near.blended) continue;
+      for (var k = 0; k < kept; k++) {
+        changing.add(members[_kept[k]]);
+      }
+    }
+    return changing;
+  }
+
   // Folds the first [count] of [shapes], one group in chain order, over
   // cell [column], [row] as the geometry pass folds them at a pixel, on
   // bounds: [_lower] and [_upper] bound the union over the cell, and
@@ -384,8 +411,9 @@ final class _Classifier {
   // lies k or more past it, its distance, its normal and its look alike.
   // So a member that far past the union so far over the whole cell changes
   // nothing, and one that far inside it replaces everything before it.
-  // Elsewhere the union is at most the nearer of the two, and below it by
-  // at most what a blend takes at the narrowest gap between them.
+  // Elsewhere the union is at most the nearer of the two. A smooth minimum
+  // grows with either operand and shrinks as its radius grows, so the union
+  // is at least that of their lower bounds at the whole radius.
   @pragma('vm:unsafe:no-bounds-checks')
   int _chain(List<_ShapeBounds> shapes, int count, int column, int row) {
     final first = shapes[0];
@@ -408,8 +436,7 @@ final class _Classifier {
       }
       _kept[kept++] = k;
       if (blend > 0) {
-        final gap = max(0, max(shapeLower - upper, lower - shapeUpper));
-        final bite = blend - gap;
+        final bite = max(0, blend - (lower - shapeLower).abs());
         lower = min(lower, shapeLower) - bite * bite * smoothUnionDepth / blend;
       } else {
         lower = min(lower, shapeLower);

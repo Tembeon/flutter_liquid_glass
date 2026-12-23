@@ -94,6 +94,7 @@ final class Tiling {
       _lookKinds(bounds, blocks, groups, looks, reach, tiles);
     }
     final (sets, dropped) = _shapeSets(
+      classifier,
       bounds,
       groups,
       reach,
@@ -562,12 +563,14 @@ final class Tiling {
   /// The deep tiles as rectangles of one look.
   final List<DeepTiles> deeps;
 
-  /// The shapes each run evaluates, in chain order. A buffer of at most
-  /// [geometryMaxShapesPerDraw] shapes has one set: all of them.
+  /// The shapes each run evaluates, in chain order: whole blend groups, or
+  /// of groups of too many shapes the ones that change the scene there. A
+  /// buffer of at most [geometryMaxShapesPerDraw] shapes has one set: all of
+  /// them.
   final List<List<int>> shapeSets;
 
   /// Shapes left out of a set that had more than
-  /// [geometryMaxShapesPerDraw] within reach of one tile.
+  /// [geometryMaxShapesPerDraw] changing one tile, which takes the nearest.
   final int droppedShapes;
 
   /// The looks the atlas carries beside the geometry, where the shapes' looks
@@ -823,6 +826,7 @@ final class Tiling {
   // Which shapes each evaluated tile takes, as the place of their set among
   // the sets returned, and how many shapes the fullest tile leaves out.
   static (List<List<int>>, int) _shapeSets(
+    _Classifier classifier,
     List<_ShapeBounds> bounds,
     _ShapeGroups groups,
     GlassReach reach,
@@ -890,8 +894,67 @@ final class Tiling {
       equals: listEquals,
       hashCode: Object.hashAll,
     );
-    final setOf = Int32List(paths.length)..fillRange(0, paths.length, -1);
+    const unknown = -1;
+    const crowded = -2;
+    final setOf = Int32List(paths.length)..fillRange(0, paths.length, unknown);
+    // Where the groups of a tile hold more shapes than a draw evaluates, it
+    // takes the shapes that change its block, or where those are too many
+    // too, the ones that change the tile itself. Such blocks share a set
+    // while a draw evaluates the shapes of all: one that changes nothing
+    // over a block leaves its scene as it was.
+    final setOfBlock = HashMap<int, int>();
+    final shared = <int>[];
     var dropped = 0;
+    int sharedSet(List<int> members) => index.putIfAbsent(members, () {
+      var fullest = -1;
+      var held = 0;
+      for (final set in shared) {
+        final both = _countOfBoth(sets[set], members);
+        if (both <= held) continue;
+        if (sets[set].length + members.length - both >
+            geometryMaxShapesPerDraw) {
+          continue;
+        }
+        fullest = set;
+        held = both;
+      }
+      if (fullest < 0) {
+        shared.add(sets.length);
+        sets.add(members);
+        return sets.length - 1;
+      }
+      sets[fullest] = {...sets[fullest], ...members}.toList()..sort();
+      return fullest;
+    });
+
+    int crowdedSet(int column, int row) {
+      final blockColumn = column ~/ blockTiles;
+      final blockRow = row ~/ blockTiles;
+      final ofBlock = setOfBlock.putIfAbsent(
+        blockRow * blockColumns + blockColumn,
+        () {
+          final members = classifier.changingBlock(blockColumn, blockRow);
+          return members.length > geometryMaxShapesPerDraw
+              ? crowded
+              : sharedSet(members);
+        },
+      );
+      if (ofBlock != crowded) return ofBlock;
+      final members = classifier.changingTile(column, row);
+      if (members.length > geometryMaxShapesPerDraw) {
+        dropped = max(dropped, members.length - geometryMaxShapesPerDraw);
+        members
+          ..sort(
+            (a, b) => bounds[a]
+                .lowerOverTile(column, row)
+                .compareTo(bounds[b].lowerOverTile(column, row)),
+          )
+          ..length = geometryMaxShapesPerDraw
+          ..sort();
+      }
+      return sharedSet(members);
+    }
+
     for (var row = 0; row < rows; row++) {
       final blocks = row ~/ blockTiles * blockColumns;
       for (var column = 0; column < columns; column++) {
@@ -907,7 +970,7 @@ final class Tiling {
           continue;
         }
         final path = reached[tile];
-        if (setOf[path] < 0) {
+        if (setOf[path] == unknown) {
           final along = <int>[];
           for (var at = path; at != 0; at = paths[at].$1) {
             along.add(paths[at].$2);
@@ -915,19 +978,30 @@ final class Tiling {
           final members = [
             for (final group in along.reversed) ...groups.members[group],
           ];
-          if (members.length > geometryMaxShapesPerDraw) {
-            dropped = max(dropped, members.length - geometryMaxShapesPerDraw);
-            members.length = geometryMaxShapesPerDraw;
-          }
-          setOf[path] = index.putIfAbsent(members, () {
-            sets.add(List.unmodifiable(members));
-            return sets.length - 1;
-          });
+          setOf[path] = members.length > geometryMaxShapesPerDraw
+              ? crowded
+              : index.putIfAbsent(members, () {
+                  sets.add(members);
+                  return sets.length - 1;
+                });
         }
-        reached[tile] = setOf[path];
+        final set = setOf[path];
+        reached[tile] = set == crowded ? crowdedSet(column, row) : set;
       }
     }
     return (sets, dropped);
+  }
+
+  // How many shapes [a] and [b] share, each in chain order.
+  static int _countOfBoth(List<int> a, List<int> b) {
+    var both = 0;
+    for (var i = 0, j = 0; i < a.length && j < b.length;) {
+      final order = a[i] - b[j];
+      if (order == 0) both++;
+      if (order <= 0) i++;
+      if (order >= 0) j++;
+    }
+    return both;
   }
 }
 

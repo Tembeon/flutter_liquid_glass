@@ -2,11 +2,12 @@ import 'dart:math';
 
 import 'package:meta/meta.dart';
 
-/// A layer draws this many glass shapes in one cluster, the shapes whose
-/// edges reach the same 16-pixel tile of the layer, and any number of
-/// clusters; a field whose shapes carry their own appearances is one draw, so
-/// it holds this many in all. Shapes beyond it are not drawn and debug builds
-/// print a warning. Split the glass across several layers to draw more.
+/// A layer draws any number of glass shapes, and each 16-pixel tile of it from
+/// at most this many: where the edges of more reach one tile, the nearest of
+/// them. A field whose shapes carry their own appearances is one draw, so its
+/// body takes the looks of this many in all. Debug builds print a warning
+/// where shapes are left out. Split the glass across several layers to draw
+/// more.
 const int geometryMaxShapesPerDraw = 16;
 
 /// The edge distance of a geometry atlas's outside tile: past every

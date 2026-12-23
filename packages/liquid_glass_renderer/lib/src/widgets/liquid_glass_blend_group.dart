@@ -19,10 +19,10 @@ const double _defaultBlend = 20;
 /// glass effect on. Inside the child of another `LiquidGlass` it renders on
 /// a layer of its own, as a `LiquidGlass` there does.
 ///
-/// A group has any number of shapes, but one spot of the screen is drawn
-/// from at most 16 of them: where more blend or lie within reach of each
-/// other, the extra ones are not drawn there, and a debug build says so once
-/// per layer. Glass that crowded goes on several layers.
+/// A group has any number of shapes, and each spot of the screen is drawn
+/// from the nearest 16 of them. Only where more than that are heaped on one
+/// spot does it show, and a debug build says so once per layer. Glass that
+/// crowded goes on several layers.
 class LiquidGlassBlendGroup extends StatefulWidget {
   /// Creates a new [LiquidGlassBlendGroup].
   const LiquidGlassBlendGroup({

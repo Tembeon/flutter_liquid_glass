@@ -407,6 +407,18 @@ final class ShapeSet {
   /// starts the group ([row]).
   double blendAt(int index) => max(at(index, ShapeLane.blendMarker), 0);
 
+  /// The blend marker of shape [index] in a draw that evaluates it next after
+  /// shape [before], -1 where it comes first: it starts its blend group there
+  /// where the draw leaves out the shape that does.
+  double markerAfter(int before, int index) {
+    final marker = at(index, ShapeLane.blendMarker);
+    if (marker < 0) return marker;
+    for (var i = before + 1; i < index; i++) {
+      if (startsGroupAt(i)) return -(marker + 1);
+    }
+    return marker;
+  }
+
   /// How far the geometry pass grows the box of shape [index] ([boxes]), so
   /// that a texel [reach] or more from the grown box lies [reach] or more from
   /// the shape as the pass measures it.
@@ -429,14 +441,18 @@ final class ShapeSet {
   }
 
   /// How far past their reach the blends of [members] can still pull a
-  /// texel's distance in: the smooth union depth of each blend, a group's
-  /// first shape blending with none.
+  /// texel's distance in, a group's first shape blending with none. Each
+  /// blend takes the most where its shape lies as near as the nearest one
+  /// before it, below which the union then already is.
   double smoothingOf(Iterable<int> members) {
-    var blends = 0.0;
+    var depth = 0.0;
     for (final member in members) {
-      blends += blendAt(member);
+      final blend = blendAt(member);
+      if (blend <= depth) continue;
+      final bite = blend - depth;
+      depth += bite * bite * smoothUnionDepth / blend;
     }
-    return blends * smoothUnionDepth;
+    return depth;
   }
 
   /// Whether any shape turns its normal ([turns]).
