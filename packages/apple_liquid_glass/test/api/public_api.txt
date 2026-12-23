@@ -9539,7 +9539,7 @@ final class PointerDownInput extends TouchInput
     PointerDeviceKind kind = ...,
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
-    Set<Axis> innerScrollAxes = ...,
+    Set<Axis> Function()? innerScrollAxes,
     bool contested = ...,
     DeviceGestureSettings? gestureSettings,
     TextDirection textDirection = ...,
@@ -9550,7 +9550,7 @@ final class PointerDownInput extends TouchInput
   final bool contested
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
-  final Set<Axis> innerScrollAxes
+  Set<Axis> get innerScrollAxes
   bool get isTrackpadPan
   final PointerDeviceKind kind
   final Offset position

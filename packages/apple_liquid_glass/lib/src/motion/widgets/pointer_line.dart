@@ -467,10 +467,9 @@ abstract class PointerLine<P extends InputTarget>() {
     kind: kind,
     buttons: buttons,
     scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
-    innerScrollAxes: switch (box) {
-      final box? when base.takes.contains(InputKind.trackpadPan) =>
-        _scrollAxesUnder(box, position, kind),
-      _ => const {},
+    innerScrollAxes: () => switch (box) {
+      final box? => _scrollAxesUnder(box, position, kind),
+      null => const {},
     },
     contested: origin is! _Captured && ContestScope.of(context, listen: false),
     gestureSettings: MediaQuery.maybeGestureSettingsOf(context),

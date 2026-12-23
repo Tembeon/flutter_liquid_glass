@@ -84,10 +84,7 @@ final class const PointerDownInput({
   /// The axes of the scroll views around the region.
   final Set<Axis> scrollAxes = const {},
 
-  /// The axes of the scroll views inside the region, under the pointer, that
-  /// scroll with its [kind]; read only for a region that drags with a
-  /// trackpad too ([InputKind.trackpadPan]).
-  final Set<Axis> innerScrollAxes = const {},
+  final ValueGetter<Set<Axis>>? _innerScrollAxes,
 
   /// Whether an interaction around the region takes touches from the controls
   /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
@@ -110,6 +107,13 @@ final class const PointerDownInput({
 }) extends TouchInput {
   /// Creates a down input.
   this : contactTime = contactTime ?? time;
+
+  /// The axes of the scroll views inside the region, under the pointer, that
+  /// scroll with its [kind]; none when the input did not say.
+  ///
+  /// An input host looks for them each time this is read, so an interaction
+  /// that wants them reads them once, as it hears the down.
+  Set<Axis> get innerScrollAxes => _innerScrollAxes?.call() ?? const {};
 
   /// Whether this is no touch but a two-finger pan of a trackpad: it begins
   /// where the mouse pointer is, presses no button, moves by what the fingers
@@ -575,7 +579,7 @@ extension PointerDownInputInternal on PointerDownInput {
     kind: kind,
     buttons: buttons,
     scrollAxes: scrollAxes ?? this.scrollAxes,
-    innerScrollAxes: innerScrollAxes,
+    innerScrollAxes: _innerScrollAxes,
     contested: contested,
     gestureSettings: gestureSettings,
     textDirection: textDirection,

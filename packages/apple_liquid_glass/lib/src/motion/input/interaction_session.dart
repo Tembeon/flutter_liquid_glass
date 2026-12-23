@@ -108,6 +108,8 @@ class InteractionSession(List<Interaction> interactions) {
   PointerMoveInput? _latest;
   bool _claimed = false;
   bool _panLocked = false;
+  // The axes scroll views under a trackpad's pan take it along.
+  Set<Axis> _scrolledInside = const {};
 
   /// Whether nothing the interactions started is under way: no touch, no
   /// pointer an observer hears, and no held delivery or timed reaction due,
@@ -230,7 +232,7 @@ class InteractionSession(List<Interaction> interactions) {
     if (math.max(dx, dy) < _trackpadPanLock) return before;
     _panLocked = true;
     final axis = dx > dy ? Axis.horizontal : Axis.vertical;
-    final scrolls = down.innerScrollAxes.contains(axis);
+    final scrolls = _scrolledInside.contains(axis);
     var output = before;
     for (final interaction in _accepting) {
       if (!scrolls && interaction.dragAxes.contains(axis)) continue;
@@ -331,12 +333,6 @@ class InteractionSession(List<Interaction> interactions) {
 /// point or two.
 const double _trackpadPanLock = 4;
 
-// Whether the scroll views under the pointer leave [interaction] an axis to
-// follow the touch along: a trackpad's pan is theirs along their own.
-bool _follows(Interaction interaction, PointerDownInput down) =>
-    !down.isTrackpadPan ||
-    interaction.dragAxes.any((axis) => !down.innerScrollAxes.contains(axis));
-
 /// How an input host hands a session its touches, in two halves.
 ///
 /// The pointer line (`PointerLine`) hands each event to the observers
@@ -400,10 +396,16 @@ extension InteractionSessionInternal on InteractionSession {
         _held.clear();
         _claimed = false;
         _panLocked = false;
+        _scrolledInside = input.isTrackpadPan
+            ? input.innerScrollAxes
+            : const {};
         for (final interaction in interactions) {
           if (interaction.role != InteractionRole.observer &&
               interaction.hears(input) &&
-              _follows(interaction, input)) {
+              (!input.isTrackpadPan ||
+                  interaction.dragAxes.any(
+                    (axis) => !_scrolledInside.contains(axis),
+                  ))) {
             _accepting.add(interaction);
           }
         }
