@@ -61,31 +61,33 @@ void main() {
     });
   });
 
-  testWidgets(
-    'a shape collapsed by its transform idles and keeps its geometry',
-    (
-      tester,
-    ) async {
-      await tester.pumpWidget(_scene(1));
-      await tester.pump();
-      final layer = glassLayerOf(tester);
-      expect(layer.frameState, GlassFrameState.active);
-      final geometry = layer.debugGeometry;
-      expect(geometry, isNotNull);
+  for (final scaleX in [0.0, double.nan, double.infinity]) {
+    testWidgets(
+      'a shape scaled by $scaleX idles and keeps its geometry',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(_scene(1));
+        await tester.pump();
+        final layer = glassLayerOf(tester);
+        expect(layer.frameState, GlassFrameState.active);
+        final geometry = layer.debugGeometry;
+        expect(geometry, isNotNull);
 
-      await tester.pumpWidget(_scene(0));
-      await tester.pump();
-      expect(layer.frameShapes.geometries, hasLength(1));
-      expect(layer.frameShapes.drawn, isEmpty);
-      expect(layer.frameState, GlassFrameState.idle);
-      expect(layer.debugGeometry, same(geometry));
+        await tester.pumpWidget(_scene(scaleX));
+        await tester.pump();
+        expect(layer.frameShapes.geometries, hasLength(1));
+        expect(layer.frameShapes.drawn, isEmpty);
+        expect(layer.frameState, GlassFrameState.idle);
+        expect(layer.debugGeometry, same(geometry));
 
-      await tester.pumpWidget(_scene(1));
-      await tester.pump();
-      expect(layer.frameState, GlassFrameState.active);
-    },
-    skip: skipProperGlassTests,
-  );
+        await tester.pumpWidget(_scene(1));
+        await tester.pump();
+        expect(layer.frameState, GlassFrameState.active);
+      },
+      skip: skipProperGlassTests,
+    );
+  }
 
   testWidgets('a hidden shape and a collapsed one count alike', (
     tester,

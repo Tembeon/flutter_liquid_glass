@@ -258,7 +258,7 @@ final class FrameShapes {
     final axisX = toLayer(const Offset(1, 0)) - origin;
     final axisY = toLayer(const Offset(0, 1)) - origin;
     final determinant = axisX.dx * axisY.dy - axisY.dx * axisX.dy;
-    if (determinant.abs() < 1e-8) return null;
+    if (!determinant.isFinite || determinant.abs() < 1e-8) return null;
     return (axisX: axisX, axisY: axisY, determinant: determinant);
   }
 }
