@@ -1382,6 +1382,24 @@ void main() {
     );
   });
 
+  testWidgets('a title under a widget of its own is as tall as one alone', (
+    tester,
+  ) async {
+    Future<double> height(Widget title) async {
+      await tester.pumpWidget(listHost(GlassListRow(title: title)));
+      return tester.getSize(find.byType(GlassListRow)).height;
+    }
+
+    const text = Text('Ada\nLovelace\nByron');
+    final alone = await height(text);
+    expect(alone, greaterThan(53));
+    expect(await height(const Opacity(opacity: 0.5, child: text)), alone);
+    expect(
+      await height(Semantics(label: 'Ada Lovelace', child: text)),
+      alone,
+    );
+  });
+
   testWidgets('a line is as tall as UIKit makes a label', (tester) async {
     await tester.pumpWidget(
       listHost(

@@ -640,7 +640,10 @@ class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
     while (box is RenderProxyBox) {
       box = box.child;
     }
-    return box is RenderParagraph && box.size == child.size ? box : null;
+    if (box is! RenderParagraph) return null;
+    // A paragraph under other boxes is not this one's to read the size of.
+    final size = box.constraints.constrain(box.textSize);
+    return size == child.size ? box : null;
   }
 
   @override
