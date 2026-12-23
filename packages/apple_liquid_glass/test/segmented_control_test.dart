@@ -347,6 +347,25 @@ void main() {
     expect(probe.lens.lift, 0);
   });
 
+  testWidgets('the first segment an app selects where none was has the lens '
+      'at rest', (tester) async {
+    final probe = _Probe();
+    Widget control(String? value) => _app(
+      GlassSegmentedControl<String>(
+        segments: _segments,
+        groupValue: value,
+        onChanged: (_) {},
+        style: GlassSegmentedStyle(builder: probe.build),
+      ),
+    );
+    await tester.pumpWidget(control(null));
+    await tester.pumpWidget(control('c'));
+    for (var i = 0; i < 4; i++) {
+      expect(probe.lens.rect!.center.dx, closeTo(250, 1));
+      await tester.pump(glassPumpStep);
+    }
+  });
+
   testWidgets('a tap on the selected segment reselects it', (tester) async {
     final reselected = <String>[];
     final changed = <String>[];

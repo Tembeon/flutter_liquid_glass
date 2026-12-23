@@ -302,7 +302,7 @@ class _RawGlassSelectorState()
 
   // The widget's selection the selector last returned to: from none it is
   // placed, from another one chosen.
-  late int? _given = widget.selectedIndex;
+  int? _given;
 
   @override
   ValueListenable<bool> get userDriving => _input.active;
@@ -372,6 +372,7 @@ class _RawGlassSelectorState()
   @override
   void initState() {
     super.initState();
+    _given = widget.selectedIndex;
     _zones.addListener(_zonesChanged);
     _frames.placed.addListener(_placedChanged);
   }

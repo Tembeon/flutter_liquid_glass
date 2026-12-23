@@ -644,6 +644,34 @@ void main() {
     expect(await shown(ticks: 0), closeTo(0.4, 1e-6));
   });
 
+  testWidgets('an animated slider travels to the first value its app sets, as '
+      'to every later one', (tester) async {
+    final probe = _Probe();
+    Future<void> show(double value) => tester.pumpWidget(
+      _app(
+        RawGlassSlider(
+          value: value,
+          animated: true,
+          onChanged: (_) {},
+          builder: probe.build,
+        ),
+      ),
+    );
+    double center() => probe.thumb!.value.rect!.center.dx;
+
+    await show(0);
+    for (final (value, from, to) in [(1.0, 18.5, 281.5), (0.0, 281.5, 18.5)]) {
+      await show(value);
+      expect(center(), closeTo(from, 0.5));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(center(), inExclusiveRange(50, 250));
+      await tester.settleMotion();
+      expect(center(), closeTo(to, 0.5));
+    }
+  });
+
   testWidgets('ticks that come while the thumb glides end the change', (
     tester,
   ) async {

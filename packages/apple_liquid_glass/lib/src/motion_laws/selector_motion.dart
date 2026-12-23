@@ -616,14 +616,14 @@ extension SelectorMotionInternal on SelectorMotion {
     lens.select(t, index, notify: notify);
   }
 
-  /// Puts the lens at [index] at [t] without travel.
+  /// Puts the lens at [index] at [t] without travel; among items that
+  /// changed, their layout does.
   void place(double t, int index) {
     final lens = _lens;
-    if (lens == null) {
+    if (lens == null || _pending != null) {
       _pending = index;
       return;
     }
-    _pending = null;
     lens.place(t, index);
   }
 

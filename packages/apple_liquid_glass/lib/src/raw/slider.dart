@@ -358,8 +358,14 @@ class _RawGlassSliderState()
   double? _reported;
   // Where the widget's value sat, 0 to 1, when the slider last returned
   // to it.
-  late double _given = _unit(widget.value);
+  late double _given;
   bool _changing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _given = _unit(widget.value);
+  }
 
   @override
   WidgetStatesController? get statesController => widget.statesController;
