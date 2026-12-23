@@ -441,15 +441,16 @@ class _GlassListRowState() extends State<GlassListRow> {
       'GlassListContextMenu takes.',
     );
     final primary = menus == null || !menus._acts ? null : menus._act;
+    final onPressed = edit == _EditKind.select
+        ? () => editing!.toggle(id)
+        : edits
+        ? null
+        : widget.onPressed ??
+              (primary == null || (editing?.editing ?? false)
+                  ? null
+                  : () => primary({id}));
     final row = RawGlassListRow(
-      onPressed: edit == _EditKind.select
-          ? () => editing!.toggle(id)
-          : edits
-          ? null
-          : widget.onPressed ??
-                (primary == null || (editing?.editing ?? false)
-                    ? null
-                    : () => primary({id})),
+      onPressed: onPressed,
       onLongPress: edits ? null : widget.onLongPress,
       enabled: widget.enabled,
       selected: edit == _EditKind.select
@@ -515,6 +516,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         edit: edit,
         grip: grip,
         picked: picked,
+        acts: onPressed != null,
       ),
     );
     final held = menus == null
@@ -579,6 +581,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     required _EditKind? edit,
     required bool grip,
     required bool picked,
+    required bool acts,
   }) {
     final states = details.states;
     final edits = switch (edit) {
@@ -658,8 +661,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         ? _Metrics.gripEndInset + _Metrics.gripWidth + _Metrics.gripGap
         : restEnd;
     // A row that highlights has more than the card's color under its control.
-    final highlights =
-        widget.onPressed != null || widget.selected || edit == _EditKind.select;
+    final highlights = acts || widget.onPressed != null || widget.selected;
     final card = place != null && !highlights
         ? StateColors(context, const {})(place.look.backgroundColor)
         : null;
