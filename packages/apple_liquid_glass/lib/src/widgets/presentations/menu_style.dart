@@ -30,6 +30,13 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.da
 ///  * [GlassMenuMetrics], the layout of the inside of a menu.
 @immutable
 class const GlassMenuStyle({
+  /// The tint of the glass of a menu and its submenus, or null for untinted
+  /// glass, the default.
+  ///
+  /// A menu that grows out of a tinted button turns from the button's tint
+  /// into this one. UIKit gives an app no say over it.
+  final Color? backgroundColor,
+
   /// The row titles, whose color also draws row glyphs, over the default 17
   /// points in label at 96 percent.
   ///
@@ -195,6 +202,10 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
     );
     final text = look.textStyle!;
     final result = GlassMenuStyle(
+      backgroundColor: switch (look.backgroundColor) {
+        final color? => resolved(color),
+        null => null,
+      },
       textStyle: text.copyWith(color: resolved(text.color!)),
       destructiveColor: resolved(look.destructiveColor!),
       highlightColor: resolved(look.highlightColor!),

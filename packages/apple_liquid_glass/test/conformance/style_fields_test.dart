@@ -931,6 +931,7 @@ final List<_Subject<_Style>> _subjects = [
     kind: Kind.opener,
     {
       _At.open: {
+        'backgroundColor': (c, n) => GlassMenuStyle(backgroundColor: c),
         'textStyle': (c, n) =>
             GlassMenuStyle(textStyle: TextStyle(color: c, letterSpacing: 1)),
         'textStyle.size': (c, n) => GlassMenuStyle(textStyle: _text(n)),

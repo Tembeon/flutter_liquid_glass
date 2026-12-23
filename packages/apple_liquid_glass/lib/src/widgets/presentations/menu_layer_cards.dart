@@ -197,6 +197,7 @@ class MenuLayerCards(
           IgnorePointer(
             child: MenuLiveGlass(
               live: _layer.frames,
+              tint: style.backgroundColor,
               frameOf: () => GlassFrame(
                 shape: LiquidRoundedRectangle(radius: radius()),
                 glow: _motion.cardGlow(index),

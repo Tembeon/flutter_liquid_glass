@@ -10,6 +10,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassMenuStyle(
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       destructiveColor: self.destructiveColor ?? other.destructiveColor,
       highlightColor: self.highlightColor ?? other.highlightColor,
@@ -28,6 +29,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassMenuStyle copyWith({
+    Color? backgroundColor,
     TextStyle? textStyle,
     Color? destructiveColor,
     Color? highlightColor,
@@ -43,6 +45,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   }) {
     final self = _self;
     return GlassMenuStyle(
+      backgroundColor: backgroundColor ?? self.backgroundColor,
       textStyle: textStyle ?? self.textStyle,
       destructiveColor: destructiveColor ?? self.destructiveColor,
       highlightColor: highlightColor ?? self.highlightColor,
@@ -64,6 +67,11 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassMenuStyle(
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
+        t,
+      ),
       textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       destructiveColor: GlassDynamicColor.lerp(
         self.destructiveColor,
@@ -110,6 +118,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassMenuStyle &&
+        other.backgroundColor == self.backgroundColor &&
         other.textStyle == self.textStyle &&
         other.destructiveColor == self.destructiveColor &&
         other.highlightColor == self.highlightColor &&
@@ -128,6 +137,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   int get hashCode {
     final self = _self;
     return Object.hash(
+      self.backgroundColor,
       self.textStyle,
       self.destructiveColor,
       self.highlightColor,
@@ -147,6 +157,13 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final self = _self;
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
     properties.add(
       DiagnosticsProperty<TextStyle>(
         'textStyle',

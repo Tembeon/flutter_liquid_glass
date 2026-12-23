@@ -279,47 +279,22 @@ What you leave out stays as iOS has it, the size and weight of the text included
 
 ### Color the glass
 
-`GlassMenuStyle` has no field for the glass. An open menu is untinted, as on iOS, and one that grows out of a
-prominent button loses the button's tint as the label fades. The nearest way to a color of yours is a
-renderer that tints panels, set around the control that opens the menu:
+An open menu is untinted, as on iOS, and one that grows out of a prominent button loses the button's tint as
+the label fades. `backgroundColor` tints the glass of a menu and its submenus instead. A translucent color
+keeps some of what lies behind:
 
 ```dart
-final class const TintedPanels(final Color tint) extends LiquidGlassRenderer {
-  @override
-  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
-    if (details.role != GlassRole.panel) {
-      return super.buildSurface(context, details);
-    }
-    return super.buildSurface(
-      context,
-      GlassSurfaceDetails(
-        role: details.role,
-        glass: Glass.regular(tint: tint),
-        frame: details.frame,
-        child: details.child,
-      ),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) => other is TintedPanels && other.tint == tint;
-
-  @override
-  int get hashCode => tint.hashCode;
-}
-
-Widget tinted(GlassMenuAnchor menu) => GlassRendererScope(
-  renderer: const AdaptiveGlassRenderer(
-    capable: TintedPanels(Color(0x668E5BD0)),
-  ),
-  child: menu,
-);
+GlassMenuAnchor(
+  style: const GlassMenuStyle(backgroundColor: Color(0x668E5BD0)),
+  menuChildren: [GlassMenuItem(title: 'By name', onPressed: () {})],
+  builder: (context, controller, child) =>
+      GlassButton(onPressed: controller.open, child: const Text('Sort')),
+)
 ```
 
-The menu and its submenus take the renderer of the place they open from. Sheets, alerts and popovers are
-panels too, so around a whole app this colors them all. The glass has its color from the first frame, even
-when the button has none. Where the adaptive renderer falls back to fake glass, as on the web, the menu stays
-untinted. [A renderer of your own](/glass/custom-renderer/) has the rest.
+For a body that isn't tinted glass at all, write [a renderer of your own](/glass/custom-renderer/) and set
+it around the control that opens the menu, or around the app. Sheets, alerts and popovers are panels too, so
+around an app it draws them all.
 
 ### Draw the rows yourself
 

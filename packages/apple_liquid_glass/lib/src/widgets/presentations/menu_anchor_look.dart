@@ -70,6 +70,10 @@ class const MenuLiveGlass({
 
   /// The glass's frame now.
   required final GlassFrame Function() frameOf,
+
+  /// The glass's own tint, which a frame's takes the place of, or null for
+  /// none.
+  final Color? tint,
   super.key,
 }) extends StatelessWidget {
   /// Creates glass framed by [frameOf] as [live] steps.
@@ -78,6 +82,7 @@ class const MenuLiveGlass({
   @override
   Widget build(BuildContext context) => GlassSurface.live(
     role: GlassRole.panel,
+    glass: Glass.regular(tint: tint),
     frame: MotionSelection(() {
       live.value;
       return frameOf();

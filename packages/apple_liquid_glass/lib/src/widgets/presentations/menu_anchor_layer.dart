@@ -384,6 +384,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           IgnorePointer(
             child: MenuLiveGlass(
               live: frames,
+              tint: style.backgroundColor,
               frameOf: () => menuFrame(
                 motion,
                 sourceTint: _host._sourceTint,
