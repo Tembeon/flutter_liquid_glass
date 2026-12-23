@@ -107,15 +107,16 @@ extension GlassFrameWorkTester on WidgetTester {
     final recorder = _FrameRecorder(this)..start();
     try {
       final drawn = Queue<Duration>();
-      for (var at = Duration.zero; at < within; at += step) {
+      for (var at = Duration.zero; ; at += step) {
         while (drawn.isNotEmpty && drawn.first <= at - watch) {
           drawn.removeFirst();
         }
         if (at >= watch && drawn.length <= allowed) return;
+        if (at >= within) break;
         await binding.delayed(step);
         if (!binding.hasScheduledFrame) continue;
         await pump();
-        drawn.add(at);
+        drawn.add(at + step);
       }
       final work = recorder.last(drawn.length);
       final seconds = watch.inMilliseconds / Duration.millisecondsPerSecond;

@@ -79,6 +79,13 @@ void main() {
     expect(debugOnProfilePaint, isNull);
   });
 
+  testWidgets('a screen at rest passes when it is watched for all of the '
+      'time given', (tester) async {
+    await tester.pumpWidget(const GlassTestApp(home: _Page()));
+    await tester.expectFramesRest();
+    await tester.expectFramesRest(watch: const Duration(seconds: 10));
+  });
+
   testWidgets('an animation that never ends fails, and the failure names the '
       'layer it paints', (tester) async {
     await tester.pumpWidget(const GlassTestApp(home: Center(child: _Pulse())));
