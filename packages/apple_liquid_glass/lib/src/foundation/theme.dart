@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
+import 'package:apple_liquid_glass/src/foundation/seed.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
@@ -447,6 +448,70 @@ final class const GlassThemeData({
 }) with Diagnosticable {
   /// Creates a theme.
   this;
+
+  /// A theme in a brand's colors, worked out from [seedColor]: the accent,
+  /// the text on it, the text colors and the page, each in light, in dark and
+  /// for Increase Contrast.
+  ///
+  /// Flutter: `ColorScheme.fromSeed`. The accent is [seedColor] itself where it
+  /// reads, and else goes darker in light, lighter in dark, only as far as it
+  /// has to, in its own hue. The text and the page carry a trace of
+  /// [neutralColor], a brand's second color, or of [seedColor] without one; a
+  /// gray gives plain grays.
+  ///
+  /// On the page, on a white card and on iOS's dark ones the accent and the
+  /// secondary text keep a contrast of 4.5, and of 7 under Increase Contrast;
+  /// the label of a tinted button keeps 3. The red stays iOS's.
+  ///
+  /// ```dart
+  /// final brand = GlassThemeData.fromSeed(
+  ///   seedColor: const Color(0xFF0E5C4F),
+  ///   neutralColor: const Color(0xFFB08D57),
+  ///   colorScheme: const GlassColorScheme(
+  ///     destructive: GlassDynamicColor.withBrightness(
+  ///       color: Color(0xFF9C3B1B),
+  ///       darkColor: Color(0xFFFFB59B),
+  ///     ),
+  ///   ),
+  ///   fontFamily: 'Inter',
+  /// );
+  /// ```
+  ///
+  /// A color of [colorScheme] replaces the derived one, and with a background
+  /// in it the others are worked out for that page. The other
+  /// parameters are the theme's own fields. It computes the colors anew each
+  /// time: keep the theme in a `final`, not in `build`.
+  factory GlassThemeData.fromSeed({
+    required Color seedColor,
+    Color? neutralColor,
+    GlassColorScheme? colorScheme,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    List<GlassStyle<Object>> styles = const [],
+    Map<Object, List<GlassStyle<Object>>> variants = const {},
+  }) {
+    final colors = seedColors(
+      seedColor,
+      neutral: neutralColor ?? seedColor,
+      background: colorScheme?.background,
+    );
+    final derived = GlassColorScheme(
+      label: colors.label,
+      secondaryLabel: colors.secondaryLabel,
+      tertiaryLabel: colors.tertiaryLabel,
+      quaternaryLabel: colors.quaternaryLabel,
+      background: colors.background,
+    );
+    return GlassThemeData(
+      primaryColor: colors.primary,
+      primaryContrastingColor: colors.onPrimary,
+      colorScheme: colorScheme?.merge(derived) ?? derived,
+      fontFamily: fontFamily,
+      textTheme: textTheme,
+      styles: styles,
+      variants: variants,
+    );
+  }
 
   /// The theme between [a] and [b] at [t]: colors and styles interpolate;
   /// the font takes [b]'s at once, and a style only one of the

@@ -32,6 +32,24 @@ bars, list icons, the selected tab and the chosen date, so an app that sets one 
 Plain bar items stay in the label color, as on iOS. The other fields say what text looks like and
 what one kind of component looks like everywhere.
 
+### From one color
+
+With a brand color and nothing else yet, let the theme work out the rest:
+
+```dart
+final brand = GlassThemeData.fromSeed(
+  seedColor: const Color(0xFF0E5C4F),
+  neutralColor: const Color(0xFFB08D57),
+);
+```
+
+The accent is your color where it can be read, and a darker or lighter one of the same hue where it
+can't: a yellow turns to ochre in light and stays yellow in the dark. The text and the page take a
+trace of `neutralColor`, or of the seed without one. On the page, a white card and iOS's dark cards
+the accent and the secondary text have a contrast of at least 4.5, and of 7 with Increase Contrast.
+`colorScheme` takes the colors you'd rather pick yourself; with a `background` in it the rest are
+worked out for that page.
+
 ### Text on the accent
 
 White text on yellow can't be read, so a component picks white or black by how light the fill under

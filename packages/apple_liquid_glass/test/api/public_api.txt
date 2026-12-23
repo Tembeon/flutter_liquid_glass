@@ -6193,6 +6193,15 @@ class GlassTheme extends StatefulWidget
   )
   overrides: createState, debugFillProperties
 final class GlassThemeData with Diagnosticable
+  factory GlassThemeData.fromSeed({
+    required Color seedColor,
+    Color? neutralColor,
+    GlassColorScheme? colorScheme,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    List<GlassStyle<Object>> styles = ...,
+    Map<Object, List<GlassStyle<Object>>> variants = ...,
+  })
   const GlassThemeData({
     Color? primaryColor,
     Color? primaryContrastingColor,

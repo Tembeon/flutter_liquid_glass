@@ -1,0 +1,156 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+double _contrast(Color a, Color b) {
+  final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+const _seeds = [
+  Color(0xFF0E5C4F),
+  Color(0xFFFFC933),
+  Color(0xFFE8421F),
+  Color(0xFF5B4BB7),
+  Color(0xFF0000FF),
+  Color(0xFF00FF00),
+  Color(0xFFFFFFFF),
+  Color(0xFF000000),
+  Color(0xFF808080),
+];
+
+void main() {
+  for (final seed in _seeds) {
+    for (final dark in [false, true]) {
+      for (final highContrast in [false, true]) {
+        test('$seed reads, dark: $dark, Increase Contrast: $highContrast', () {
+          final theme = GlassThemeData.fromSeed(seedColor: seed);
+          final traits = GlassTraits(
+            brightness: dark ? Brightness.dark : Brightness.light,
+            highContrast: highContrast,
+          );
+          Color at(Color? color) =>
+              GlassDynamicColor.resolveWith(color!, traits);
+          final scheme = theme.colorScheme!;
+          final accent = at(theme.primaryColor);
+          final grounds = [
+            at(scheme.background),
+            at(GlassColors.secondarySystemGroupedBackground),
+            GlassDynamicColor.resolveWith(
+              GlassColors.secondarySystemGroupedBackground,
+              GlassTraits(
+                brightness: traits.brightness,
+                highContrast: highContrast,
+                interfaceLevel: GlassInterfaceLevel.elevated,
+              ),
+            ),
+          ];
+          final least = highContrast ? 7 : 4.5;
+          for (final ground in grounds) {
+            final tinted = Color.alphaBlend(
+              accent.withValues(alpha: dark ? 0.25 : 0.18),
+              ground,
+            );
+            expect(_contrast(accent, ground), greaterThanOrEqualTo(least));
+            expect(_contrast(accent, tinted), greaterThanOrEqualTo(3));
+            expect(
+              _contrast(at(scheme.secondaryLabel), ground),
+              greaterThanOrEqualTo(least),
+            );
+            expect(
+              _contrast(at(scheme.label), ground),
+              greaterThanOrEqualTo(12),
+            );
+            expect(
+              _contrast(at(scheme.tertiaryLabel), ground),
+              greaterThanOrEqualTo(highContrast ? 4.5 : 3),
+            );
+          }
+          expect(
+            _contrast(at(theme.primaryContrastingColor), accent),
+            greaterThanOrEqualTo(4.5),
+          );
+        });
+      }
+    }
+  }
+
+  test('with a page of its own the colors read on that page', () {
+    for (final page in const [
+      Color(0xFFFFE28A),
+      Color(0xFF24124F),
+      Color(0xFFF1F3F0),
+    ]) {
+      final theme = GlassThemeData.fromSeed(
+        seedColor: const Color(0xFFFFB020),
+        colorScheme: GlassColorScheme(background: page),
+      );
+      for (final traits in const [
+        GlassTraits(),
+        GlassTraits(brightness: Brightness.dark),
+      ]) {
+        for (final color in [
+          theme.primaryColor,
+          theme.colorScheme!.label,
+          theme.colorScheme!.secondaryLabel,
+        ]) {
+          expect(
+            _contrast(GlassDynamicColor.resolveWith(color!, traits), page),
+            greaterThanOrEqualTo(4.5),
+            reason: '$page, $traits',
+          );
+        }
+      }
+    }
+  });
+
+  test('a color that reads stays as it is, and another keeps its hue', () {
+    const green = Color(0xFF0E5C4F);
+    final brand = GlassThemeData.fromSeed(seedColor: green);
+    expect(
+      (brand.primaryColor! as GlassDynamicColor).color.toARGB32(),
+      green.toARGB32(),
+    );
+    const yellow = Color(0xFFFFC933);
+    final sun = GlassThemeData.fromSeed(seedColor: yellow);
+    final accent = sun.primaryColor! as GlassDynamicColor;
+    expect(accent.darkColor.toARGB32(), yellow.toARGB32());
+    expect(
+      HSLColor.fromColor(accent.color).hue,
+      closeTo(HSLColor.fromColor(yellow).hue, 8),
+    );
+  });
+
+  test(
+    'a second color tints the page, a gray none, and a color given wins',
+    () {
+      Color page(Color neutral) =>
+          (GlassThemeData.fromSeed(
+                    seedColor: const Color(0xFF0E5C4F),
+                    neutralColor: neutral,
+                  ).colorScheme!.background!
+                  as GlassDynamicColor)
+              .color;
+      final warm = page(const Color(0xFFB08D57));
+      expect(warm.r, greaterThan(warm.b));
+      final gray = page(const Color(0xFF808080));
+      expect(gray.r, closeTo(gray.b, 0.005));
+
+      const own = GlassColorScheme(label: Color(0xFF123456));
+      final theme = GlassThemeData.fromSeed(
+        seedColor: const Color(0xFF0E5C4F),
+        colorScheme: own,
+        fontFamily: 'Brand',
+      );
+      expect(theme.colorScheme!.label, own.label);
+      expect(theme.colorScheme!.background, isNotNull);
+      expect(theme.fontFamily, 'Brand');
+      expect(
+        GlassThemeData.fromSeed(seedColor: const Color(0xFF0E5C4F)),
+        GlassThemeData.fromSeed(seedColor: const Color(0xFF0E5C4F)),
+      );
+    },
+  );
+}
