@@ -198,6 +198,10 @@ extension GlassContextMenuInternal on GlassContextMenu {
 }
 
 class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
+  // The child keeps its state as its preview comes to be pressed, or no longer
+  // is, which adds a zoom source around it.
+  final _child = GlobalKey(debugLabel: 'GlassContextMenu.child');
+
   late final _holdGrowth = ContextHoldMotion(
     clock: MotionClockScope.of(context),
   );
@@ -622,6 +626,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
             selection: _selection,
           )
         : null;
+    final held = KeyedSubtree(key: _child, child: widget.child);
     // The anchor is one node, named by what it shows, with the hold as its
     // long press; the menu is read after it.
     return _host(
@@ -651,11 +656,11 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                   actions: actions,
                   onLongPress: enabled ? _openFromCode : null,
                   child: widget.onPreviewPressed == null
-                      ? widget.child
+                      ? held
                       : GlassZoomSource(
                           source: _showing ? _idleSource : _previewSource,
                           preview: !_showing,
-                          child: widget.child,
+                          child: held,
                         ),
                 ),
               ),
