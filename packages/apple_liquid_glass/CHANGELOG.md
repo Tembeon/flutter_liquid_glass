@@ -38,6 +38,7 @@ Windows and Linux, with fake glass on the web.
   time pickers, wheels, progress and activity indicators, refresh control.
 - **Forms:** a text field with a `validator` or an `onSaved` is a field of the
   `Form` above, as a `TextFormField` is.
+- `GlassListRow.destructive` colors a row that signs out or deletes.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a

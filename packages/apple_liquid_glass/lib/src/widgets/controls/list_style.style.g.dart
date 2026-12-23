@@ -31,6 +31,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
         other.secondaryColor,
       ),
       iconColor: GlassStyle.mergeStates(self.iconColor, other.iconColor),
+      destructiveColor: self.destructiveColor ?? other.destructiveColor,
       disclosureColor: GlassStyle.mergeStates(
         self.disclosureColor,
         other.disclosureColor,
@@ -70,6 +71,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? secondaryColor,
     WidgetStateProperty<Color?>? iconColor,
+    Color? destructiveColor,
     WidgetStateProperty<Color?>? disclosureColor,
     Color? focusColor,
     Color? hoverColor,
@@ -94,6 +96,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
       foregroundColor: foregroundColor ?? self.foregroundColor,
       secondaryColor: secondaryColor ?? self.secondaryColor,
       iconColor: iconColor ?? self.iconColor,
+      destructiveColor: destructiveColor ?? self.destructiveColor,
       disclosureColor: disclosureColor ?? self.disclosureColor,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
@@ -152,6 +155,11 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
         other.iconColor,
         t,
         GlassDynamicColor.lerp,
+      ),
+      destructiveColor: GlassDynamicColor.lerp(
+        self.destructiveColor,
+        other.destructiveColor,
+        t,
       ),
       disclosureColor: WidgetStateProperty.lerp<Color?>(
         self.disclosureColor,
@@ -231,6 +239,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
         other.foregroundColor == self.foregroundColor &&
         other.secondaryColor == self.secondaryColor &&
         other.iconColor == self.iconColor &&
+        other.destructiveColor == self.destructiveColor &&
         other.disclosureColor == self.disclosureColor &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
@@ -258,6 +267,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
       self.foregroundColor,
       self.secondaryColor,
       self.iconColor,
+      self.destructiveColor,
       self.disclosureColor,
       self.focusColor,
       self.hoverColor,
@@ -319,6 +329,13 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
       DiagnosticsProperty<WidgetStateProperty<Color?>>(
         'iconColor',
         self.iconColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'destructiveColor',
+        self.destructiveColor,
         defaultValue: null,
       ),
     );

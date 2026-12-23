@@ -1194,6 +1194,66 @@ void main() {
     expect(colorOf('Inert subtitle'), isSameColorAs(const Color(0x993C3C43)));
   });
 
+  testWidgets("a destructive row's title and symbol are red, the theme's color "
+      "of danger or the style's, and dim while it is disabled", (tester) async {
+    Color? symbol;
+    Future<Color?> pump({
+      bool enabled = true,
+      GlassListStyle? style,
+      GlassColorScheme? scheme,
+    }) async {
+      await tester.pumpWidget(
+        listHost(
+          GlassTheme(
+            data: GlassThemeData(colorScheme: scheme),
+            child: GlassListSection(
+              style: style,
+              children: [
+                GlassListRow(
+                  leading: Builder(
+                    builder: (context) {
+                      symbol = IconTheme.of(context).color;
+                      return const SizedBox.square(dimension: 22);
+                    },
+                  ),
+                  title: const Text('Sign out'),
+                  detail: const Text('Ida'),
+                  destructive: true,
+                  enabled: enabled,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return tester
+          .renderObject<RenderParagraph>(find.text('Sign out'))
+          .text
+          .style!
+          .color;
+    }
+
+    final red = GlassColors.systemRed.color;
+    expect(await pump(), isSameColorAs(red));
+    expect(symbol, isSameColorAs(red));
+    expect(
+      tester.renderObject<RenderParagraph>(find.text('Ida')).text.style!.color,
+      isSameColorAs(const Color(0x993C3C43)),
+    );
+
+    const rust = Color(0xFF9C3B1B);
+    const scheme = GlassColorScheme(destructive: rust);
+    expect(await pump(scheme: scheme), isSameColorAs(rust));
+    expect(symbol, isSameColorAs(rust));
+
+    const orange = Color(0xFFCC5500);
+    final own = GlassListSection.styleFrom(destructiveColor: orange);
+    expect(await pump(style: own, scheme: scheme), isSameColorAs(orange));
+    expect(await pump(enabled: false), isSameColorAs(const Color(0x4C3C3C43)));
+    expect(symbol, isSameColorAs(const Color(0x4C3C3C43)));
+  });
+
   testWidgets('a sliver section builds only the rows in view', (
     tester,
   ) async {

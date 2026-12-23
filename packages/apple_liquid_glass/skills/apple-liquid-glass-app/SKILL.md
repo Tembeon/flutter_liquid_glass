@@ -286,15 +286,8 @@ class _PlantsPageState extends State<PlantsPage> {
           GlassListSection(
             children: [
               GlassListRow(
-                title: Text(
-                  'Delete all',
-                  style: TextStyle(
-                    color: GlassDynamicColor.resolve(
-                      GlassColors.systemRed,
-                      context,
-                    ),
-                  ),
-                ),
+                title: const Text('Delete all'),
+                destructive: true,
                 onPressed: _empty,
               ),
             ],

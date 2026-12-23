@@ -2368,6 +2368,7 @@ class GlassListRow extends StatefulWidget
     void Function()? onPressed,
     void Function()? onLongPress,
     bool enabled = ...,
+    bool destructive = ...,
     bool selected = ...,
     bool? showsSeparator,
     GlassListStyle? style,
@@ -2383,6 +2384,7 @@ class GlassListRow extends StatefulWidget
   final List<GlassListAccessory> accessories
   final bool autofocus
   final Widget? child
+  final bool destructive
   final Widget? detail
   final bool enabled
   final bool expanded
@@ -2497,6 +2499,7 @@ class GlassListSection extends StatelessWidget
     Color? disabledSecondaryColor,
     Color? iconColor,
     Color? disabledIconColor,
+    Color? destructiveColor,
     Color? disclosureColor,
     Color? disabledDisclosureColor,
     Color? focusColor,
@@ -2529,6 +2532,7 @@ class GlassListStyle extends GlassStyle<GlassListStyle>
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? secondaryColor,
     WidgetStateProperty<Color?>? iconColor,
+    Color? destructiveColor,
     WidgetStateProperty<Color?>? disclosureColor,
     Color? focusColor,
     Color? hoverColor,
@@ -2555,6 +2559,7 @@ class GlassListStyle extends GlassStyle<GlassListStyle>
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? secondaryColor,
     WidgetStateProperty<Color?>? iconColor,
+    Color? destructiveColor,
     WidgetStateProperty<Color?>? disclosureColor,
     Color? focusColor,
     Color? hoverColor,
@@ -2571,6 +2576,7 @@ class GlassListStyle extends GlassStyle<GlassListStyle>
     double? sectionSpacing,
     Widget Function(BuildContext, GlassListRowBodyDetails)? builder,
   })
+  final Color? destructiveColor
   final TextStyle? detailTextStyle
   final WidgetStateProperty<Color?>? disclosureColor
   final Color? focusColor

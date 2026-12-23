@@ -141,6 +141,14 @@ class const GlassListRow({
   /// Whether the row takes presses.
   final bool enabled = true,
 
+  /// Whether the row does what cannot be undone, such as signing out or
+  /// deleting an account: its title and symbol take
+  /// [GlassListStyle.destructiveColor], as those of a `GlassMenuItem` do
+  /// (SwiftUI: a `Button` with the `.destructive` role in a `List`).
+  ///
+  /// It only colors the row: ask first with `showGlassAlert`.
+  final bool destructive = false,
+
   /// Whether the row is the selected one, such as the page a sidebar shows
   /// now (UIKit `isSelected` in a table that keeps its selection): it keeps
   /// its overlay fill until this turns false.
@@ -598,7 +606,11 @@ class _GlassListRowState() extends State<GlassListRow> {
     };
     final color = StateColors(context, states);
     final secondary = color(look.secondaryColor);
-    final icon = color(look.iconColor);
+    final destructive =
+        widget.destructive && !states.contains(WidgetState.disabled)
+        ? GlassDynamicColor.resolve(look.destructiveColor!, context)
+        : null;
+    final icon = destructive ?? color(look.iconColor);
     final markColor = StateColors(
       context,
       _enabledLook(states),
@@ -614,7 +626,9 @@ class _GlassListRowState() extends State<GlassListRow> {
       GlassTheme.textStyleOf(context, titleRole)
           .merge(look.titleTextStyle)
           .copyWith(
-            color: widget.header ? secondary : color(look.foregroundColor),
+            color:
+                destructive ??
+                (widget.header ? secondary : color(look.foregroundColor)),
           ),
     );
     final detailStyle = bodyScale.resolve(

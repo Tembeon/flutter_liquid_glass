@@ -448,7 +448,7 @@ Fills and separators belong to the components, so you change those in a style.
 - `secondaryLabel`: `Color?`. Secondary text, in place of `GlassColors.secondaryLabel`.
 - `tertiaryLabel`: `Color?`. Tertiary text and disabled labels, in place of `GlassColors.tertiaryLabel`.
 - `quaternaryLabel`: `Color?`. Quaternary text, in place of `GlassColors.quaternaryLabel`.
-- `destructive`: `Color?`. What deletes or went wrong, in place of `GlassColors.systemRed`: a destructive action of an alert, a menu or a swiped row, the minus of a list in editing and a text field's error.
+- `destructive`: `Color?`. What deletes or went wrong, in place of `GlassColors.systemRed`: a destructive action of an alert, a menu or a swiped row, a destructive row of a list, the minus of one in editing and a text field's error.
 - `background`: `Color?`. The page under everything, in place of `GlassColors.systemBackground`, and of `GlassColors.systemGroupedBackground` behind a grouped list: the ground of pages, tabs and full-screen presentations, the rows of a plain list, and what a sheet docks into.
 
 - GlassColorScheme: The app's overrides of the iOS semantic colors.

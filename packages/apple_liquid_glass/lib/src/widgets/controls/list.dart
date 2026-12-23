@@ -664,6 +664,7 @@ class const GlassListSection({
     Color? disabledSecondaryColor,
     Color? iconColor,
     Color? disabledIconColor,
+    Color? destructiveColor,
     Color? disclosureColor,
     Color? disabledDisclosureColor,
     Color? focusColor,
@@ -693,6 +694,7 @@ class const GlassListSection({
       disabledSecondaryColor,
     ),
     iconColor: GlassStyle.enabledOrDisabled(iconColor, disabledIconColor),
+    destructiveColor: destructiveColor,
     disclosureColor: GlassStyle.enabledOrDisabled(
       disclosureColor,
       disabledDisclosureColor,
@@ -1114,6 +1116,7 @@ GlassListStyle _sectionLook(
         WidgetState.disabled: tertiary,
         WidgetState.any: GlassTheme.tintOf(context),
       }),
+      destructiveColor: GlassTheme.colorsOf(context).destructive,
       disclosureColor: WidgetStatePropertyAll(tertiary),
     ),
   );

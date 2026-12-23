@@ -8,11 +8,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_style.style.g.dart';
 
 /// The look of an inset grouped list, like Flutter's `ButtonStyle`.
 ///
-/// Each color property but [focusColor] and [hoverColor] resolves against the
-/// row's states (pressed, focused, hovered, disabled) and falls through, state
-/// by state, from the row's style to its section's to the theme's to the
-/// defaults: a null for a state leaves that state to the next one. The defaults
-/// are the iOS 27 system colors the table resolves.
+/// Each color property but [destructiveColor], [focusColor] and [hoverColor]
+/// resolves against the row's states (pressed, focused, hovered, disabled) and
+/// falls through, state by state, from the row's style to its section's to the
+/// theme's to the defaults: a null for a state leaves that state to the next
+/// one. The defaults are the iOS 27 system colors the table resolves.
 ///
 /// Each text style merges over the one below it the same way, and the
 /// result over the default text of its part; its color is not used, the
@@ -56,6 +56,11 @@ class const GlassListStyle({
   /// [GlassTheme.colorsOf]; its checkmark and info button keep the enabled
   /// color.
   final WidgetStateProperty<Color?>? iconColor,
+
+  /// The title and the symbol of a destructive row; the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default. A disabled one takes the
+  /// colors of any disabled row.
+  final Color? destructiveColor,
 
   /// The disclosure chevron; the tertiary label of [GlassTheme.colorsOf] by
   /// default.

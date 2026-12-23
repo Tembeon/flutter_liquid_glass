@@ -501,6 +501,12 @@ final List<_Subject<_Style>> _subjects = [
                 onPressed: _ignore,
               ),
               const GlassListRow(title: Text('Other')),
+              GlassListRow(
+                title: const Text('Erase'),
+                destructive: true,
+                enabled: enabled,
+                onPressed: _ignore,
+              ),
             ],
           ),
       ],
@@ -515,6 +521,8 @@ final List<_Subject<_Style>> _subjects = [
           'foregroundColor': (c, n) => GlassListStyle(foregroundColor: _all(c)),
           'secondaryColor': (c, n) => GlassListStyle(secondaryColor: _all(c)),
           'iconColor': (c, n) => GlassListStyle(iconColor: _all(c)),
+          if (at == _At.rest)
+            'destructiveColor': (c, n) => GlassListStyle(destructiveColor: c),
           'disclosureColor': (c, n) => GlassListStyle(disclosureColor: _all(c)),
           'titleTextStyle': (c, n) => GlassListStyle(titleTextStyle: _text(n)),
           'subtitleTextStyle': (c, n) =>

@@ -297,6 +297,8 @@ half a second.
   no `onPressed` beside it does not fill. For a menu, use [a context menu](#give-every-row-a-menu)
   instead.
 - `selected` keeps the fill, for the row whose content the page shows beside the list.
+- `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
+  [an alert](widgets/alert) from its `onPressed`.
 - `enabled: false` dims the texts and the icon and stops the row. Accessories keep their look, so
   disable a switch in the row yourself.
 
@@ -749,6 +751,7 @@ state.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. A row's title; the label of `GlassTheme.colorsOf` by default, and its tertiary label on a disabled row.
 - `secondaryColor`: `WidgetStateProperty<Color?>?`. A row's subtitle and detail, and a section's header and footer; the secondary label of `GlassTheme.colorsOf` by default, and its quaternary label on a disabled row.
 - `iconColor`: `WidgetStateProperty<Color?>?`. A row's leading symbol, checkmark and info button; the theme's primary color, else `GlassColors.systemBlue`, by default.
+- `destructiveColor`: `Color?`. The title and the symbol of a destructive row; the destructive color of `GlassTheme.colorsOf`, systemRed, by default. A disabled one takes the colors of any disabled row.
 - `disclosureColor`: `WidgetStateProperty<Color?>?`. The disclosure chevron; the tertiary label of `GlassTheme.colorsOf` by default.
 - `focusColor`: `Color?`. The ring inside a row, and around an info button, focused from the keyboard; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color shows no focus, neither the ring nor the tint a focused row fills with.
 - `hoverColor`: `Color?`. What a mouse over a row or an info button fills under it; null for `overlayColor` at half strength, and a transparent color shows none.
@@ -870,6 +873,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - `onPressed`: `VoidCallback?`. Called when the row is pressed; null, with `onLongPress` null too, makes the row inert.
 - `onLongPress`: `VoidCallback?`. Called when a finger holds the row for 0.5 s, as a `UILongPressGestureRecognizer` on a cell sees it.
 - `enabled`: `bool`, by default `true`. Whether the row takes presses.
+- `destructive`: `bool`, by default `false`. Whether the row does what cannot be undone, such as signing out or deleting an account: its title and symbol take `GlassListStyle.destructiveColor`, as those of a `GlassMenuItem` do (SwiftUI: a `Button` with the `.destructive` role in a `List`).
 - `selected`: `bool`, by default `false`. Whether the row is the selected one, such as the page a sidebar shows now (UIKit `isSelected` in a table that keeps its selection): it keeps its overlay fill until this turns false.
 - `showsSeparator`: `bool?`. Whether a separator stands below the row, or null for its section's choice (`GlassListSection.showsSeparators`); the last row of a section has none, but in a plain section without a footer.
 - `style`: `GlassListStyle?`. The look, over the section's and the theme's.

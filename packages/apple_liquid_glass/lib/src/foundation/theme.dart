@@ -39,8 +39,8 @@ final class const GlassColorScheme({
   final Color? quaternaryLabel,
 
   /// What deletes or went wrong, in place of [GlassColors.systemRed]: a
-  /// destructive action of an alert, a menu or a swiped row, the minus of a
-  /// list in editing and a text field's error.
+  /// destructive action of an alert, a menu or a swiped row, a destructive row
+  /// of a list, the minus of one in editing and a text field's error.
   ///
   /// Text on a fill of it is white, or black on one too light for white, by
   /// the rule of [GlassThemeData.primaryContrastingColor]. A badge keeps its
