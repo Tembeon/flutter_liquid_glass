@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
@@ -75,7 +76,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       motion.backEnded(
         motion.clock.now,
         commits: true,
-        velocity: _backVelocity,
+        velocity: _backPan.velocity.dx,
       );
     }
     endInteraction();
@@ -272,11 +273,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     }
   }
 
-  // The back gesture under way, and its last sample for its velocity.
+  // The back gesture under way, and its progress as a pan along x.
   bool _backing = false;
-  double _backTime = 0;
-  double _backProgress = 0;
-  double _backVelocity = 0;
+  PanVelocityTracker _backPan = PanVelocityTracker();
   VoidCallback? _cancelReturn;
 
   /// Whether Android's predictive back gesture may start on this route: its
@@ -308,11 +307,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _backing = true;
     beginInteraction();
     final t = motion.clock.now;
-    _backTime = t;
-    _backProgress = 1 - progress;
-    _backVelocity = 0;
+    _backPan = PanVelocityTracker();
     motion.backStarted(t);
-    motion.backMoved(t, _backProgress);
+    _backMoved(motion, t, 1 - progress);
   }
 
   /// Moves the presentation with the gesture.
@@ -320,14 +317,12 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void handleUpdateBackGestureProgress({required double progress}) {
     final motion = _session.motion;
     if (!_backing || motion is! PredictiveBack) return;
-    final t = motion.clock.now;
-    final p = 1 - progress;
-    if (t > _backTime) {
-      _backVelocity = (p - _backProgress) / (t - _backTime);
-      _backTime = t;
-    }
-    _backProgress = p;
-    motion.backMoved(t, p);
+    _backMoved(motion, motion.clock.now, 1 - progress);
+  }
+
+  void _backMoved(PredictiveBack motion, double t, double progress) {
+    _backPan.addPosition(t, Offset(progress, 0));
+    motion.backMoved(t, progress);
   }
 
   /// Dismisses the presentation for [DismissTrigger.back], its motion
@@ -348,7 +343,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     motion.backEnded(
       t,
       commits: goes,
-      velocity: _backVelocity,
+      velocity: _backPan.velocity.dx,
     );
     if (goes) {
       dismiss(DismissTrigger.back);

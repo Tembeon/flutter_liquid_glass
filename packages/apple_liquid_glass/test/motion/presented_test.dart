@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +12,7 @@ import 'fixtures/frames.dart';
 import 'fixtures/resolve_rounds.dart';
 import 'fixtures/semantics.dart';
 
-final class _Card() extends Motion with Presented, Sourced {
+final class _Card({super.clock}) extends Motion with Presented, Sourced {
   late final Presence _show = own(Presence(openAnimation: Spring.snappy));
   int leaves = 0;
   int tapped = 0;
@@ -44,7 +45,7 @@ final class _Card() extends Motion with Presented, Sourced {
 }
 
 /// A card that follows Android's predictive back.
-final class _BackCard() extends _Card with PredictiveBack {
+final class _BackCard({super.clock}) extends _Card with PredictiveBack {
   final List<String> back = [];
   double? velocity;
   late final MotionValue<double> drag = own(
@@ -1897,6 +1898,66 @@ void main() {
       expect(dismissed, ['gone']);
       expect(route.isActive, isFalse);
       expect(nav.currentState!.userGestureInProgress, isFalse);
+    });
+
+    testWidgets('a back gesture ends at the speed of its moves, however they '
+        'fall on the frames', (tester) async {
+      final clock = ManualMotionClock();
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MotionClockScope(
+          clock: clock,
+          child: _app(const SizedBox.expand(), key: nav),
+        ),
+      );
+      Future<void> run() async {
+        for (var i = 0; i < 120; i++) {
+          clock.advanceTo(clock.now + 1 / 60);
+          await tester.pump();
+        }
+      }
+
+      Future<double?> velocityOf(List<(double, double)> moves) async {
+        final card = _BackCard(clock: clock);
+        final route = PresentationRoute<String>(
+          presentation: Presentation<String, _BackCard>(
+            motion: (_) => card,
+            builder: (context, motion) => const SizedBox.expand(),
+          ),
+        );
+        unawaited(nav.currentState!.push(route));
+        await run();
+        await _backGesture(tester, 'startBackGesture');
+        final start = clock.now;
+        for (final (time, progress) in moves) {
+          clock.advanceTo(start + time);
+          await _backGesture(
+            tester,
+            'updateBackGestureProgress',
+            progress: progress,
+          );
+        }
+        await _backGesture(tester, 'commitBackGesture');
+        await run();
+        expect(route.isActive, isFalse);
+        return card.velocity;
+      }
+
+      expect(
+        await velocityOf([
+          for (var i = 1; i <= 12; i++) ((i ~/ 2) / 60, i / 120),
+        ]),
+        closeTo(1, 1e-9),
+        reason: 'two moves in each frame',
+      );
+      expect(
+        await velocityOf([
+          for (var i = 1; i <= 12; i++) (i / 60, i / 60),
+          (12 / 60 + 1e-5, 0.21),
+        ]),
+        closeTo(1, 1e-9),
+        reason: 'the last move an instant after the one before',
+      );
     });
 
     test('a committed back leaves with the gesture velocity', () {
