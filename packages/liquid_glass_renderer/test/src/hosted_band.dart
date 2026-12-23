@@ -23,8 +23,8 @@ class HostedBand extends LeafRenderObjectWidget {
   final Color? fill;
 
   /// The device pixel ratio at which the band paints its fade and hairline
-  /// as the layer's child ([LiquidGlassFrostBand.paintOver]), as a widget
-  /// library's band does, or null for none.
+  /// as the layer's child ([LiquidGlassFrostBand.paintOver]) in an opacity
+  /// layer of its presence, as a widget library's band does, or null for none.
   final double? paintsOverAt;
 
   @override
@@ -98,7 +98,15 @@ class RenderHostedBand extends RenderBox with LiquidGlassBackdropFilterHost {
         final LiquidGlassFrostBand band,
         final dpr?,
       )) {
-        band.paintOver(context.canvas, offset & size, devicePixelRatio: dpr);
+        context.pushOpacity(
+          offset,
+          Color.getAlphaFromOpacity(band.presence),
+          (context, offset) => band.paintOver(
+            context.canvas,
+            offset & size,
+            devicePixelRatio: dpr,
+          ),
+        );
       }
     }, offset);
   }

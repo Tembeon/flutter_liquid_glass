@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
@@ -361,6 +362,10 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   // lightens), then one that covers it, by the shares that move each
   // channel as `bandFillMix` does. Each reads nothing past the band's clip.
   // A read's filter is null where it would leave the backdrop as it is.
+  //
+  // They draw the band whole. Where only part of it shows, one read more lays
+  // the backdrop as it is over them by the rest: the reads lie over each
+  // other, so each at the band's presence would add up to more than it.
   List<_BandRead> get _bandReadsNow {
     final band = _band;
     final dissolve = _dissolve;
@@ -376,12 +381,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (key == _bandReadsKey) return _bandReads;
     _bandReadsKey = key;
     final dpr = _devicePixelRatio;
+    final whole = band.whole;
     final stops = dissolve.isNone ? const [1.0] : dissolve.blurStops();
     return _bandReads = [
       for (final (i, share) in stops.indexed)
         (
           filter: narrowBackdropFilterOf(
-            band,
+            whole,
             share,
             devicePixelRatio: dpr,
             bounds: _clip,
@@ -391,7 +397,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
               ? (_) => 1
               : (mask) => dissolve.blurShareAt(stops, i, mask),
         ),
-      if (band.fill.fills) ..._fillReads(band, dissolve),
+      if (whole.fill.fills) ..._fillReads(whole, dissolve),
+      if (band.presence < 1)
+        (
+          filter: identityColorFilter,
+          blendMode: BlendMode.srcOver,
+          kept: (_) => 1 - band.presence,
+        ),
     ];
   }
 

@@ -487,7 +487,7 @@ BandUniforms _bandUniformsOf(
   final alpha = fade.a * band.presence;
   final dissolve = look.dissolve;
   final (lineStart, lineEnd) = band.lineRows(look.shown, dpr);
-  final line = band.drawnLine;
+  final (line, lineAlpha) = _lineOverFade(band);
   return BandUniforms(
     laneBlock(BandLane.values, {
       BandLane.rect: [
@@ -502,10 +502,10 @@ BandUniforms _bandUniformsOf(
       BandLane.lighten: [band.drawnLighten],
       BandLane.fade: [fade.r * alpha, fade.g * alpha, fade.b * alpha, alpha],
       BandLane.hairlineRows: [row(lineStart), row(lineEnd)],
-      BandLane.hairlineAlpha: [line.a],
+      BandLane.hairlineAlpha: [lineAlpha],
       BandLane.presence: [band.presence],
       BandLane.saturation: [band.drawnSaturation],
-      BandLane.hairlineColor: [line.r, line.g, line.b],
+      BandLane.hairlineColor: line,
       BandLane.frostFloor: [dissolve.floor],
       BandLane.fadeFloor: [if (band.fadeDissolves) 0 else 1],
       BandLane.taper: dissolve.taper.stops,
@@ -513,6 +513,32 @@ BandUniforms _bandUniformsOf(
       BandLane.fill: bandFillOf(band),
       BandLane.fillAt: band.fill.fills ? fillAt : const [0, 0, 0],
     }),
+  );
+}
+
+// The hairline of [band] as the shader takes it: the color and the alpha that,
+// faded by the band's presence and laid over the fade faded by it, show what
+// `LiquidGlassFrostBand.paintOver` paints in an opacity layer of the presence,
+// the line blended into the fade and the two faded as one. All of the band
+// showing, they are the line's own. A line over an opaque fade covers
+// nothing more than the fade does, and takes a hair of alpha to carry its
+// color.
+(List<double>, double) _lineOverFade(LiquidGlassFrostBand band) {
+  final LiquidGlassFrostBand(:presence, fadeColor: fade, drawnLine: line) =
+      band;
+  final color = [line.r, line.g, line.b];
+  if (presence == 1 || line.a == 0) return (color, line.a);
+  final alpha = max(
+    line.a * (1 - fade.a) / (1 - presence * fade.a),
+    1 / 1024,
+  );
+  final covers = fade.a * (presence * alpha - line.a);
+  return (
+    [
+      for (final (i, under) in [fade.r, fade.g, fade.b].indexed)
+        (color[i] * line.a + under * covers) / alpha,
+    ],
+    alpha,
   );
 }
 

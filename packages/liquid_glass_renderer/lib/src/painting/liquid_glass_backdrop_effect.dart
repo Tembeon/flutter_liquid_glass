@@ -911,8 +911,18 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
 
   /// The band a layer scaled by [scale] draws: its blur and its fill's
   /// [scale] times as wide.
-  LiquidGlassFrostBand scaledBy(double scale) {
-    if (scale == 1) return this;
+  LiquidGlassFrostBand scaledBy(double scale) =>
+      scale == 1 ? this : _drawnAt(scale: scale, presence: presence);
+
+  /// The band with all of it showing, whatever its
+  /// [LiquidGlassFrostBand.presence].
+  LiquidGlassFrostBand get whole =>
+      presence == 1 ? this : _drawnAt(scale: 1, presence: 1);
+
+  LiquidGlassFrostBand _drawnAt({
+    required double scale,
+    required double presence,
+  }) {
     final fill = LiquidGlassFrostFill(
       sigma: this.fill.sigma * scale,
       lighten: this.fill.lighten,
