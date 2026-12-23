@@ -108,21 +108,23 @@ double _ellipseDistance(double x, double y, double rx, double ry) {
   final ay = max(ry, 1e-4);
   final px = x.abs();
   final py = y.abs();
-  var angle = ax * (px - ax) < ay * (py - ay) ? pi / 2 : 0.0;
-  for (var i = 0; i < 5; i++) {
-    final c = cos(angle);
-    final s = sin(angle);
-    final ux = ax * c;
-    final uy = ay * s;
-    final vx = -ax * s;
-    final vy = ay * c;
-    angle +=
-        ((px - ux) * vx + (py - uy) * vy) /
-        max((px - ux) * ux + (py - uy) * uy + vx * vx + vy * vy, 1e-6);
+  final fx = (ax * ax - ay * ay) / ax;
+  final fy = (ay * ay - ax * ax) / ay;
+  var tx = sqrt1_2;
+  var ty = sqrt1_2;
+  for (var i = 0; i < 4; i++) {
+    final cx = fx * tx * tx * tx;
+    final cy = fy * ty * ty * ty;
+    final reach =
+        sqrt(pow(ax * tx - cx, 2) + pow(ay * ty - cy, 2)) /
+        max(sqrt(pow(px - cx, 2) + pow(py - cy, 2)), 1e-6);
+    tx = ((cx + (px - cx) * reach) / ax).clamp(0.0, 1.0);
+    ty = ((cy + (py - cy) * reach) / ay).clamp(0.0, 1.0);
+    final length = max(sqrt(tx * tx + ty * ty), 1e-6);
+    tx /= length;
+    ty /= length;
   }
-  final distance = sqrt(
-    pow(px - ax * cos(angle), 2) + pow(py - ay * sin(angle), 2),
-  );
+  final distance = sqrt(pow(px - ax * tx, 2) + pow(py - ay * ty, 2));
   return pow(px / ax, 2) + pow(py / ay, 2) > 1 ? distance : -distance;
 }
 
