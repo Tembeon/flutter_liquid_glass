@@ -811,6 +811,9 @@ Future<T?> showPresentation<T>(
         "app's builder, are above the navigator. Give the context of a widget "
         "in a page, or the navigator's own: navigatorKey.currentContext.",
       ),
+      context.describeOwnershipChain(
+        'The ownership chain of the context given is',
+      ),
     ]);
   }
   route._presentFrom(context, navigator);

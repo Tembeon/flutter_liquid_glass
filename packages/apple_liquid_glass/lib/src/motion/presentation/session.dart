@@ -72,6 +72,7 @@ final class PresentationSession({
     );
     motion.traits = environment.traits;
     final source = presentation.source;
+    source?.debugTellHolders();
     final lease = motion.hidesSource ? source?.lease() : null;
     if (source != null && motion is Sourced) {
       (motion as Sourced).sourceMoved(environment.time, source.geometry);

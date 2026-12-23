@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Builds the button of a [GlassPopUpButton] from [details]: its label and
@@ -221,15 +222,51 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
     return null;
   }
 
-  void _report(Object? value) => widget.onChanged?.call(value as T);
+  bool _debugTold = false;
+
+  // A button with options and an empty label looks broken, and may still be
+  // meant where the chosen option is no longer offered: said once.
+  void _debugTellNoTitle() {
+    if (_debugTold || widget.value == null || _entries.any(_defers)) return;
+    final values = _valuesIn(_entries).toList();
+    if (values.isEmpty) return;
+    _debugTold = true;
+    debugPrint(
+      'apple_liquid_glass: a GlassPopUpButton<$T> shows no title, because its '
+      'value, ${widget.value}, is the value of none of its options: '
+      '${values.join(', ')}. Options are equal by ==, so a class of the '
+      "app's needs one.",
+    );
+  }
+
+  static Iterable<Object?> _valuesIn(List<GlassMenuEntry> entries) => [
+    for (final entry in entries)
+      ...switch (entry) {
+        GlassPopUpItem<Object?>(:final value) => [value],
+        GlassMenuSection(:final children) ||
+        GlassSubmenu(:final children) => _valuesIn(children),
+        _ => const [],
+      },
+  ];
+
+  void _report(Object? value) {
+    assert(
+      value is T,
+      'A $T is what this GlassPopUpButton chooses, and one of its '
+      'GlassPopUpItems holds $value, a ${value.runtimeType}.',
+    );
+    widget.onChanged?.call(value as T);
+  }
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onChanged != null;
+    final title = _titleIn(_entries);
+    if (kDebugMode && title == null) _debugTellNoTitle();
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(child: Text(_titleIn(_entries) ?? '', maxLines: 1)),
+        Flexible(child: Text(title ?? '', maxLines: 1)),
         const SizedBox(width: _PopUpChevrons.gap),
         const _PopUpChevrons(),
       ],

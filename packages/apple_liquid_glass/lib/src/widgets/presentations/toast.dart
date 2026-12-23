@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
@@ -86,15 +87,20 @@ GlassToastEntry showGlassToast({
   required GlassToastBuilder builder,
   Duration? duration = GlassToaster.duration,
 }) {
+  assert(debugCheckMounted(context, 'showGlassToast'), 'a place to show it');
   final scope = context.getInheritedWidgetOfExactType<_ToasterScope>();
   if (scope == null) {
-    throw FlutterError.fromParts([
-      ErrorSummary('showGlassToast found no GlassToaster.'),
-      ErrorHint(
-        'Put a GlassToaster above the navigator, such as in '
-        'WidgetsApp.builder under the GlassScope.',
-      ),
-    ]);
+    throw debugNoneAbove(
+      context,
+      caller: 'showGlassToast',
+      needs: 'GlassToaster',
+      hint: debugHasBelow(context, (widget) => widget is GlassToaster)
+          ? 'The GlassToaster stands below that context, which is the one of a '
+                'widget that builds the app. Give the context of a widget on a '
+                'page.'
+          : 'Put a GlassToaster above the navigator, such as in '
+                'WidgetsApp.builder under the GlassScope.',
+    );
   }
   return scope.state._show(context, builder, duration);
 }

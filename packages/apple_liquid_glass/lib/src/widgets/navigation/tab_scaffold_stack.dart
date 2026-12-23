@@ -409,8 +409,19 @@ final class const GlassTabStack._(
   /// It is an error to call this outside a tab of a [GlassTabScaffold].
   static GlassTabStack of(BuildContext context) {
     final stack = maybeOf(context);
-    assert(stack != null, 'No GlassTabScaffold tab above this context.');
-    return stack!;
+    if (stack == null) {
+      throw debugNoneAbove(
+        context,
+        caller: 'GlassTabStack.of',
+        needs: 'tab of a GlassTabScaffold',
+        hint:
+            'Give it the context of a widget on a page of a tab. A sheet or an '
+            'alert stands over the tabs, not in one: take the stack before '
+            'showing it. In an app without tabs, push with '
+            'Navigator.push(context, GlassPageRoute(builder: ...)).',
+      );
+    }
+    return stack;
   }
 
   /// The stack the page at [context] stands on, or null outside a tab of a

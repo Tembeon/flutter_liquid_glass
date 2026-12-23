@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/raw.dart'
     show GlassSource, GlassSourceContent, GlassSourceScope;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show ZoomGlass;
@@ -18,6 +19,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/surfaces.dart' show GlassSurface;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/presentation.dart'
@@ -239,6 +241,14 @@ class GlassPageRoute<T>({
   @override
   void didPresent() {
     super.didPresent();
+    if (kDebugMode && source != null) {
+      // After the frame: a page the navigator starts with, which grows out of
+      // nothing, is fully shown by then; a report.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (animation?.isCompleted ?? true) return;
+        debugTellSource(source, 'a GlassPageRoute or a GlassPage');
+      }, debugLabel: 'GlassPageRoute.debugTellSource');
+    }
     _presented = _motion.clock.now;
     _presenting = true;
   }

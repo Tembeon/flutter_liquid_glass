@@ -7,11 +7,13 @@ import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -351,6 +353,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final laidOut = metrics != null && metrics.hasContentDimensions;
     // Content under a bar when the page appears shows its effect at once.
     final appears = laidOut && !_laidOut;
+    if (kDebugMode && appears) _debugCheckPadding();
     _laidOut = laidOut;
     final (above, below) = laidOut
         ? switch (metrics.axisDirection) {
@@ -361,6 +364,16 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         : (0.0, 0.0);
     _show(_top, above > after + 0.5, appears);
     _show(_bottom, below > 0.5, appears);
+  }
+
+  void _debugCheckPadding() {
+    // After the frame: the page stands where it is laid out; a report.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final position = _scroll.position;
+      final edges = _chrome?.edges;
+      if (!mounted || position == null || edges?.top == null) return;
+      debugTellPaddedUnderBar(position, edges!.topExtent);
+    }, debugLabel: 'GlassContentScroll.debugCheckPadding');
   }
 
   void _show(Presence edge, bool shown, bool appears) =>

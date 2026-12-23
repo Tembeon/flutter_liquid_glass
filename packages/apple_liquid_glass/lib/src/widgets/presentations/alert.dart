@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
     show AlertMotionInternal;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -443,21 +444,24 @@ Future<GlassAlertAction?> showGlassAlert({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassAlertRoute(
-    context: context,
-    title: title,
-    message: message,
-    textFields: textFields,
-    actions: actions,
-    style: style,
-    anchorPoint: anchorPoint,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(debugCheckCanShow(context, 'showGlassAlert'), 'a place to show it');
+  return showPresentation(
+    context,
+    glassAlertRoute(
+      context: context,
+      title: title,
+      message: message,
+      textFields: textFields,
+      actions: actions,
+      style: style,
+      anchorPoint: anchorPoint,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassAlert] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, and the
@@ -499,20 +503,30 @@ PresentationRoute<GlassAlertAction> glassAlertRoute({
   Offset? anchorPoint,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
-}) => PresentationRoute(
-  settings: routeSettings,
-  presentation: _alert(
-    title: title,
-    message: message,
-    textFields: textFields,
-    actions: actions,
-    style: style,
-    form: GlassAlertForm.alert,
-    strings: GlassLocalizations.of(context),
-    anchorPoint: anchorPoint,
-    onDismissed: onDismissed,
-  ),
-);
+}) {
+  assert(
+    title != null ||
+        message != null ||
+        textFields.isNotEmpty ||
+        actions.isNotEmpty,
+    'An alert needs a title, a message, a text field or an action: with none '
+    'of them it is a dimmed page that nothing closes.',
+  );
+  return PresentationRoute(
+    settings: routeSettings,
+    presentation: _alert(
+      title: title,
+      message: message,
+      textFields: textFields,
+      actions: actions,
+      style: style,
+      form: GlassAlertForm.alert,
+      strings: GlassLocalizations.of(context),
+      anchorPoint: anchorPoint,
+      onDismissed: onDismissed,
+    ),
+  );
+}
 
 /// Shows an iOS 27 action sheet and completes with the action chosen.
 ///
@@ -564,22 +578,28 @@ Future<GlassAlertAction?> showGlassActionSheet({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassActionSheetRoute(
-    context: context,
-    title: title,
-    message: message,
-    actions: actions,
-    anchor: anchor,
-    style: style,
-    anchorPoint: anchorPoint,
-    permittedArrowDirections: permittedArrowDirections,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(
+    debugCheckCanShow(context, 'showGlassActionSheet'),
+    'a place to show it',
+  );
+  return showPresentation(
+    context,
+    glassActionSheetRoute(
+      context: context,
+      title: title,
+      message: message,
+      actions: actions,
+      anchor: anchor,
+      style: style,
+      anchorPoint: anchorPoint,
+      permittedArrowDirections: permittedArrowDirections,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassActionSheet] pushes, for a navigator that restores
 /// it: build it in the static builder `Navigator.restorablePush` takes, as
@@ -609,6 +629,12 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
 }) {
+  assert(
+    title != null || message != null || actions.isNotEmpty,
+    'An action sheet needs a title, a message or an action: with none of them '
+    'it is a dimmed page that nothing closes.',
+  );
+
   final opening = anchor == null
       ? null
       : anchorLaidOut(anchor, caller: 'showGlassActionSheet');

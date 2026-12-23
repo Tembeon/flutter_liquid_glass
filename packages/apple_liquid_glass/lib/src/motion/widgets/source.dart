@@ -1,8 +1,8 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 /// The identity of what a presentation grows out of, held like a
 /// `LayerLink`: a [MotionSourceBox] or a zone of an `InputZones` host
@@ -72,6 +72,26 @@ extension MotionSourceInternal on MotionSource {
   /// How many views show the source: a test's leak check.
   @visibleForTesting
   int get debugViewCount => _views.length;
+
+  /// Prints, once, that several widgets hold this source in different places
+  /// as a presentation grows out of it: only the last of them is the one.
+  void debugTellHolders() {
+    if (!kDebugMode || (_debugTold[this] ?? false)) return;
+    final places = {
+      for (final view in _views)
+        if (view.geometry case final geometry?) geometry.rect,
+    };
+    if (places.length < 2) return;
+    _debugTold[this] = true;
+    debugPrint(
+      'apple_liquid_glass: ${places.length} widgets hold $this at once, and '
+      'what was shown grows out of the last of them. Make a MotionSource for '
+      'each, such as one for each card of a list, and show from the one that '
+      'was tapped.',
+    );
+  }
+
+  static final _debugTold = Expando<bool>('sources told of their holders');
 }
 
 /// A view of a [MotionSource]: it shows where the source is and hides

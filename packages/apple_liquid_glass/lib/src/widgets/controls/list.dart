@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
@@ -880,6 +881,19 @@ Widget _section(
   required GlassListStyle? style,
   required bool box,
 }) {
+  assert(
+    ids == null ||
+        debugCheckDistinct(
+          ids,
+          owner: box ? 'GlassListSection' : 'GlassSliverListSection',
+          whose: 'rows',
+          called: 'id',
+          because:
+              'A row is known by its id, by which it keeps its state and its '
+              'place as rows come, go and move.',
+        ),
+    'the ids of the rows differ',
+  );
   final look = _sectionLook(context, style, layout);
   Widget piece(BuildContext context, int i) => _SliverRow(
     index: i,

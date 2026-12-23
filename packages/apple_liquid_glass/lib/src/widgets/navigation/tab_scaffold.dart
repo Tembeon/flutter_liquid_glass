@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
@@ -1181,8 +1182,16 @@ class const _TabKey(super.value) extends ValueKey<String>;
 List<String> _identitiesOf(List<GlassTab> tabs) {
   final ids = [for (final tab in tabs) tab.id];
   assert(
-    ids.toSet().length == ids.length,
-    'the ids of the tabs of a GlassTabScaffold differ',
+    debugCheckDistinct(
+      ids,
+      owner: 'GlassTabScaffold',
+      whose: 'tabs',
+      called: 'id',
+      because:
+          'A tab is known by its id, under which its pages are kept and a '
+          'GlassTabController selects it.',
+    ),
+    'the ids of the tabs differ',
   );
   return ids;
 }

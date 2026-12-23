@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
@@ -487,31 +488,35 @@ Future<T?> showGlassSheet<T>({
   GlassSheetPlacement placement = GlassSheetPlacement.automatic,
   PresentationLevel level = PresentationLevel.window,
   MotionSource? source,
-}) => showPresentation(
-  context,
-  glassSheetRoute<T>(
-    context: context,
-    source: source,
-    builder: builder,
-    detents: detents,
-    initialDetent: initialDetent,
-    largestUndimmedDetent: largestUndimmedDetent,
-    showDragHandle: showDragHandle,
-    isDismissible: isDismissible,
-    scrollingExpandsSheet: scrollingExpandsSheet,
-    scalesOnTouch: scalesOnTouch,
-    style: style,
-    semanticLabel: semanticLabel,
-    onDetentChanged: onDetentChanged,
-    controller: controller,
-    onDismissAttempt: onDismissAttempt,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-    sizing: sizing,
-    placement: placement,
-  ),
-  level: level,
-);
+}) {
+  assert(debugCheckCanShow(context, 'showGlassSheet'), 'a place to show it');
+  debugTellSource(source, 'showGlassSheet');
+  return showPresentation(
+    context,
+    glassSheetRoute<T>(
+      context: context,
+      source: source,
+      builder: builder,
+      detents: detents,
+      initialDetent: initialDetent,
+      largestUndimmedDetent: largestUndimmedDetent,
+      showDragHandle: showDragHandle,
+      isDismissible: isDismissible,
+      scrollingExpandsSheet: scrollingExpandsSheet,
+      scalesOnTouch: scalesOnTouch,
+      style: style,
+      semanticLabel: semanticLabel,
+      onDetentChanged: onDetentChanged,
+      controller: controller,
+      onDismissAttempt: onDismissAttempt,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+      sizing: sizing,
+      placement: placement,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassSheet] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, as
@@ -565,7 +570,17 @@ PresentationRoute<T> glassSheetRoute<T>({
   String? restorationId,
   MotionSource? source,
 }) {
-  assert(detents.isNotEmpty, 'a sheet rests at a detent');
+  assert(
+    detents.isNotEmpty,
+    'detents must name a height the sheet rests at, such as '
+    'GlassSheetDetent.medium.',
+  );
+  assert(
+    initialDetent == null || detents.contains(initialDetent),
+    'initialDetent, $initialDetent, must be one of detents, $detents. Two '
+    'custom detents are the same one with the same resolver, kept in a field, '
+    'or with the same identifier.',
+  );
   return _sheetRoute(
     context,
     _SheetSpec(

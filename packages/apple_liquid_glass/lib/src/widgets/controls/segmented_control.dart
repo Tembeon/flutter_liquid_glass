@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -366,8 +367,16 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     assert(
-      {for (final segment in segments) segment.value}.length == segments.length,
-      'The segments of a GlassSegmentedControl each have a value of their own.',
+      debugCheckDistinct(
+        segments.map((segment) => segment.value),
+        owner: 'GlassSegmentedControl',
+        whose: 'segments',
+        called: 'value',
+        because:
+            'A segment stands for its value, which says whether it is '
+            'selected and what onChanged is told.',
+      ),
+      'the values of the segments differ',
     );
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;

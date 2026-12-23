@@ -8,10 +8,10 @@ import 'package:apple_liquid_glass/src/motion/animation/transaction.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout.dart'
     show MotionLayout;
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
     show MatchPolicy, MotionClock, MotionTraits, RectAnimation, SourceGeometry;
@@ -519,6 +519,7 @@ final class MatchEntry(
     if (next != null && !next.isLaidOut) return;
     final previous = owner;
     final arrived = next != null && _arrivals.contains(next);
+    if (kDebugMode && _arrivals.length > 1) _debugTellTwins();
     _arrivals.clear();
     if (!identical(next, previous)) {
       // An owner that went off stage hands the identity over in place; one
@@ -711,6 +712,32 @@ final class MatchEntry(
     }
     stir();
     registry.sweepAfterFrame();
+  }
+
+  bool _debugTold = false;
+
+  // Participants that come in together and stay are no hand-over: all but the
+  // last draw nothing from their first frame on.
+  void _debugTellTwins() {
+    bool stays(MatchParticipant participant) =>
+        participant.role == MatchRole.automatic &&
+        participant.shows &&
+        !participant.leaves;
+    final twins = _arrivals.where(stays).toList();
+    if (_debugTold || twins.length < 2) return;
+    // After the frame: one of them may leave in it; a report.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final stayed = twins.where(participants.contains).where(stays).length;
+      if (_debugTold || stayed < 2) return;
+      _debugTold = true;
+      debugPrint(
+        'apple_liquid_glass: $stayed widgets with the id ${identity.$2} came '
+        'in at once and stay, so only the last of them shows and the others '
+        'draw nothing. An id stands for one thing: give each Matched and each '
+        'GlassIsland an id of its own, and widgets that repeat one, such as '
+        'the rows of a list, a MotionNamespace each.',
+      );
+    }, debugLabel: 'MatchEntry.debugTellTwins');
   }
 
   // At the frame's end: the participants still away have left.

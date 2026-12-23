@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
@@ -109,23 +110,30 @@ Future<T?> showGlassFullScreen<T>({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassFullScreenRoute<T>(
-    builder: builder,
-    semanticLabel: semanticLabel,
-    isDismissible: isDismissible,
-    opaque: opaque,
-    transition: transition,
-    source: source,
-    zoomDismissShouldBegin: zoomDismissShouldBegin,
-    zoomDimmingColor: zoomDimmingColor,
-    onDismissAttempt: onDismissAttempt,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(
+    debugCheckCanShow(context, 'showGlassFullScreen'),
+    'a place to show it',
+  );
+  debugTellSource(source, 'showGlassFullScreen');
+  return showPresentation(
+    context,
+    glassFullScreenRoute<T>(
+      builder: builder,
+      semanticLabel: semanticLabel,
+      isDismissible: isDismissible,
+      opaque: opaque,
+      transition: transition,
+      source: source,
+      zoomDismissShouldBegin: zoomDismissShouldBegin,
+      zoomDimmingColor: zoomDimmingColor,
+      onDismissAttempt: onDismissAttempt,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassFullScreen] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, and the

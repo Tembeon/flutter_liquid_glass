@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// Called when a refresh control starts to refresh; it refreshes until the
@@ -292,6 +293,7 @@ class _RawGlassSliverRefreshControlState()
   void didChangeDependencies() {
     super.didChangeDependencies();
     _position = Scrollable.maybeOf(context)?.position;
+    if (kDebugMode && !_debugAsked) _debugAskPhysics();
     (_capture ??= InputCapture(
       context: context,
       interactions: [_finger],
@@ -302,6 +304,40 @@ class _RawGlassSliverRefreshControlState()
   void activate() {
     super.activate();
     widget.controller?._control = this;
+  }
+
+  bool _debugAsked = false;
+
+  // A list that stops at its start, as Flutter's do on every platform but
+  // Apple's, or that is too short to scroll is never pulled: nothing moves,
+  // and nothing says why.
+  void _debugAskPhysics() {
+    _debugAsked = true;
+    // After the frame: the physics answer for a list that is laid out; a
+    // report.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final position = _position;
+      if (!mounted ||
+          widget.onRefresh == null ||
+          position == null ||
+          !position.hasContentDimensions) {
+        return;
+      }
+      final physics = position.physics;
+      final past = position.minScrollExtent - 1;
+      final why = physics.applyBoundaryConditions(position, past) != 0
+          ? 'stops at its start, as one does by default on Android, Windows '
+                'and Linux'
+          : !physics.shouldAcceptUserOffset(position)
+          ? 'does not move while its content is shorter than it is'
+          : null;
+      if (why == null) return;
+      debugPrint(
+        'apple_liquid_glass: a refresh control cannot be pulled, because its '
+        'scroll view $why. Give the scroll view physics: const '
+        'AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()).',
+      );
+    }, debugLabel: 'GlassRefreshControl.debugAskPhysics');
   }
 
   // An inactive control has no render object for the controller to read.

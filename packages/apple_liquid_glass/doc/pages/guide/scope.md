@@ -178,8 +178,26 @@ your layer stays glass.
 ## Without one
 
 Components work without a scope. They draw flat, in iOS's colors, and take the brightness and text
-size of the `MediaQuery`. That's what you see in a test that forgot it, or in a preview. If a bar in
-your app is a plain strip with nothing bending under it, look for the missing scope first.
+size of the `MediaQuery`. That's what you see in a test that forgot it, or in a preview. An app in a debug
+build prints once that glass draws flat, and which widget has it.
+
+[Widget previews](https://docs.flutter.dev/tools/widget-previewer) build each widget outside your app, so
+give them a scope as their `wrapper`. The previewer runs on the web and draws fake glass:
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widget_previews.dart';
+import 'package:flutter/widgets.dart';
+
+abstract final class SavePreviews {
+  static Widget withGlass(Widget child) => GlassScope(child: child);
+
+  @Preview(name: 'Save', size: Size(300, 120), wrapper: withGlass)
+  static Widget button() => Center(
+    child: GlassButton(onPressed: () {}, child: const Text('Save')),
+  );
+}
+```
 
 ## Reference
 

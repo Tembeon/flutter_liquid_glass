@@ -230,6 +230,35 @@ class const GlassPicker({
 
   @override
   Widget build(BuildContext context) {
+    assert(() {
+      for (final (i, column) in columns.indexed) {
+        final GlassPickerColumn(:count, :value) = column;
+        if (value >= 0 && value < count) continue;
+        throw FlutterError.fromParts([
+          ErrorSummary(
+            count == 0
+                ? 'Column $i of a GlassPicker has no rows.'
+                : 'Column $i of a GlassPicker has the value $value, which is '
+                      'none of its rows.',
+          ),
+          ErrorDescription(
+            'A value is the place of the selected row among the rows of its '
+            'column, from 0'
+            '${count == 0 ? '.' : ' to ${count - 1} here.'}',
+          ),
+          ErrorHint(
+            count == 0
+                ? 'Show the picker once its rows are there, or give the column '
+                      'a row that says there are none.'
+                : 'Where the rows of a column follow another column, move its '
+                      'value into the new rows in the setState that changes '
+                      'them.',
+          ),
+          context.describeElement('The picker is'),
+        ]);
+      }
+      return true;
+    }(), 'says which column is wrong');
     final look = GlassPickerStyleInternal.resolve(context, style);
     final scale = GlassTextScale.fixed(context);
     final text = scale.resolve(look.textStyle!);

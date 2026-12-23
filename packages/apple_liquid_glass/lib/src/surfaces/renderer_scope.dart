@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
@@ -34,8 +35,11 @@ class const GlassRendererScope({
       GlassRendererScope(renderer: renderer, child: child);
 
   /// The renderer at [context], or the flat renderer without a scope above.
-  static GlassRenderer of(BuildContext context) =>
-      maybeOf(context) ?? const FlatGlassRenderer();
+  static GlassRenderer of(BuildContext context) {
+    final renderer = maybeOf(context);
+    if (renderer == null) debugTellNoScope(context);
+    return renderer ?? const FlatGlassRenderer();
+  }
 
   /// The renderer at [context], or null without a scope above.
   static GlassRenderer? maybeOf(BuildContext context) => context

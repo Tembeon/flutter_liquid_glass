@@ -24,7 +24,8 @@ Two things make it work:
 
 - **Physics that can be pulled.** The pull moves the content past its start. On Android, Windows and
   Linux a list stops dead there, and a list shorter than the screen may not move at all.
-  `AlwaysScrollableScrollPhysics` over `BouncingScrollPhysics` covers both.
+  `AlwaysScrollableScrollPhysics` over `BouncingScrollPhysics` covers both. A debug build prints a line
+  when the list cannot be pulled.
 - **Padding at the bottom only.** The control keeps the content clear of the navigation bar, so the
   slivers after it start right below the bar. A `SliverSafeArea` with `top: false` around them keeps
   the last row clear of a toolbar or the home indicator.

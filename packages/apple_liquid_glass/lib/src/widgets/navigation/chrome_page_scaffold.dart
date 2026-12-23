@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
@@ -366,7 +367,20 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
             ),
           );
     // The key keeps the content's state as a toolbar comes or goes.
-    final content = KeyedSubtree(key: _content, child: widget.child);
+    final content = KeyedSubtree(
+      key: _content,
+      child: kDebugMode
+          ? NotificationListener<ScrollUpdateNotification>(
+              onNotification: (notification) {
+                if (widget.navigationBar != null) {
+                  debugTellUnfollowed(context, notification, top);
+                }
+                return false;
+              },
+              child: widget.child,
+            )
+          : widget.child,
+    );
     final edges = ChromeEdges(
       top: _edge(navigationBar),
       topExtent: top,

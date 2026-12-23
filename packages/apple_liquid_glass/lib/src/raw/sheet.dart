@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
@@ -408,6 +409,17 @@ ValueListenable<double> glassSheetGlassOf(BuildContext context) {
   return scope.state._glassShare;
 }
 
+FlutterError _noSheetAbove(BuildContext context, String caller) =>
+    debugNoneAbove(
+      context,
+      caller: caller,
+      needs: 'glass sheet',
+      hint:
+          'Give it the context of a widget inside the sheet: the one '
+          'showGlassSheet hands to its builder, and not the one it was shown '
+          'from.',
+    );
+
 /// The drag handle's size in unscaled points: the band lays itself out around
 /// it, and the glass sheet's drag handle draws it.
 ///
@@ -469,7 +481,7 @@ abstract interface class GlassSheet() {
   static GlassSheet of(BuildContext context) {
     final sheet = maybeOf(context);
     if (sheet == null) {
-      throw FlutterError('GlassSheet.of called outside a glass sheet.');
+      throw _noSheetAbove(context, 'GlassSheet.of');
     }
     return sheet;
   }
@@ -493,9 +505,7 @@ abstract interface class GlassSheet() {
   static ScrollController scrollControllerOf(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
     if (scope == null) {
-      throw FlutterError(
-        'GlassSheet.scrollControllerOf called outside a glass sheet.',
-      );
+      throw _noSheetAbove(context, 'GlassSheet.scrollControllerOf');
     }
     return scope.state._scroll;
   }
@@ -559,7 +569,17 @@ class GlassSheetController() extends ChangeNotifier {
   _SheetViewState _attached(String member) {
     final sheet = _sheet;
     if (sheet == null) {
-      throw FlutterError('GlassSheetController.$member read with no sheet.');
+      throw FlutterError.fromParts([
+        ErrorSummary('GlassSheetController.$member was read with no sheet.'),
+        ErrorDescription(
+          'A controller answers from the sheet shown with it, from the first '
+          'frame of the sheet until it has closed.',
+        ),
+        ErrorHint(
+          'Give the controller to showGlassSheet, and read it where '
+          'isAttached is true, such as in a listener of the controller.',
+        ),
+      ]);
     }
     return sheet;
   }

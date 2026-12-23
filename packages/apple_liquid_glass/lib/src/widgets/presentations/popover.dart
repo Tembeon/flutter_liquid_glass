@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/popover_motion.dart'
     show PopoverTuning;
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
@@ -158,25 +159,28 @@ Future<T?> showGlassPopover<T>({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassPopoverRoute<T>(
-    context: context,
-    builder: builder,
-    anchor: anchor,
-    adaptation: adaptation,
-    permittedArrowDirections: permittedArrowDirections,
-    canOverlapAnchor: canOverlapAnchor,
-    style: style,
-    semanticLabel: semanticLabel,
-    modal: modal,
-    isDismissible: isDismissible,
-    onDismissAttempt: onDismissAttempt,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(debugCheckCanShow(context, 'showGlassPopover'), 'a place to show it');
+  return showPresentation(
+    context,
+    glassPopoverRoute<T>(
+      context: context,
+      builder: builder,
+      anchor: anchor,
+      adaptation: adaptation,
+      permittedArrowDirections: permittedArrowDirections,
+      canOverlapAnchor: canOverlapAnchor,
+      style: style,
+      semanticLabel: semanticLabel,
+      modal: modal,
+      isDismissible: isDismissible,
+      onDismissAttempt: onDismissAttempt,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassPopover] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, and the

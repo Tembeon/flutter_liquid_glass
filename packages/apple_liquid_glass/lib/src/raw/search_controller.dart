@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:flutter/widgets.dart';
 
 /// The query of a search and whether the search is open, like Flutter's
@@ -58,8 +59,14 @@ class GlassSearchController({super.text}) extends TextEditingController {
   static GlassSearchController of(BuildContext context) {
     final search = maybeOf(context);
     if (search == null) {
-      throw FlutterError(
-        'GlassSearchController.of called outside a GlassSearchScope.',
+      throw debugNoneAbove(
+        context,
+        caller: 'GlassSearchController.of',
+        needs: 'search',
+        hint:
+            'Give the GlassTabScaffold above it a search, or put a '
+            'GlassSearchScope around the widgets that share one. '
+            'GlassSearchController.maybeOf answers null outside one.',
       );
     }
     return search;

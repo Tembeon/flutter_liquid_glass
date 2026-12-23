@@ -19,11 +19,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:objective_c/objective_c.dart' as objc;
 
+/// Whether `flutter test` runs the app.
+bool get runsInFlutterTest => Platform.environment.containsKey('FLUTTER_TEST');
+
 /// The haptics of the platform the app runs on: UIKit's feedback
 /// generators on iOS, the Force Touch trackpad on macOS, Flutter's
 /// `HapticFeedback` elsewhere and in tests.
 MotionHapticPlayer createGlassHapticPlayer() {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (runsInFlutterTest) {
     return const FlutterHapticPlayer();
   }
   if (Platform.isIOS || Platform.isMacOS) return const _NativeHapticPlayer();
@@ -104,7 +107,7 @@ GlassNativeBarColumnBehavior nativeBarColumnBehaviorOf(
 /// iOS, AppKit's settings on macOS, the settings of user32 and advapi32 on
 /// Windows.
 GlassPlatformReader createGlassPlatformReader() {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (runsInFlutterTest) {
     return GlassPlatformReader.none;
   }
   if (Platform.isIOS) {
@@ -130,7 +133,7 @@ GlassPlatformReader createGlassPlatformReader() {
 /// the platform's own: UIKit's over a read-only field, Android's floating
 /// text toolbar, and the context menu of macOS, Windows and Linux.
 SystemEditMenu createSystemEditMenu() {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (runsInFlutterTest) {
     return SystemEditMenu.none;
   }
   if (Platform.isIOS) return IOSEditMenu(_flutterViewOnMainThread);
