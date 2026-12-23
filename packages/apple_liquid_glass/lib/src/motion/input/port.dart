@@ -11,7 +11,9 @@ import 'package:meta/meta.dart';
 ///
 /// The source keeps the touch, so nothing is cancelled when the receiver
 /// appears above the finger. Forwarded inputs keep their stamps and are
-/// mapped into the receiver's coordinates as each one is delivered. While
+/// mapped into the receiver's coordinates, those it has at the hand-off for
+/// the whole touch: a receiver inside glass that flies in would miss what
+/// lies under the finger, so it goes around that glass. While
 /// no receiver is bound they wait, so a menu built a frame after the hold
 /// still hears the touch from the hand-off on; a touch that ends before a
 /// receiver comes is dropped, as its source has ended it.
