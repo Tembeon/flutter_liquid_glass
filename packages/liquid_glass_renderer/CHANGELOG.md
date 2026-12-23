@@ -61,7 +61,8 @@ The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
   it share a read.
 - **What is missing is named.** Where Flutter GPU is off, the error and
   `LiquidGlassUnavailableSupport.reason` say so, with the line that turns it
-  on for the platform the app runs on.
+  on for the platform the app runs on. The warnings about costly glass name
+  the widget the app wrote, such as a button.
 - **`LiquidGlassBackdropFilter`:** frost, an image filter or your own
   shader (`LiquidGlassFilterEffect`) under a panel, drawn from the same
   copies as glass.

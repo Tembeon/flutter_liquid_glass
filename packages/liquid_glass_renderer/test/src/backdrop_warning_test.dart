@@ -118,6 +118,16 @@ void main() {
     );
     expect(glass, hasLength(1));
     expect(glass.single, contains('LiquidGlassLayer'));
+
+    await tester.pumpWidget(const SizedBox());
+    final named = await warningsOver(
+      tester,
+      Transform.rotate(angle: 0.2, child: const TurnedCard()),
+    );
+    expect(
+      named.single,
+      startsWith('liquid_glass_renderer: LiquidGlassLayer ← TurnedCard '),
+    );
   }, skip: skipProperGlassTests);
 
   testWidgets('glass an opacity holds part way is named, and not where its '
@@ -213,4 +223,23 @@ void main() {
       isEmpty,
     );
   }, skip: skipProperGlassTests);
+}
+
+class TurnedCard extends StatelessWidget {
+  const TurnedCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 120,
+    height: 50,
+    child: Padding(
+      padding: EdgeInsets.all(2),
+      child: LiquidGlassLayer(
+        child: LiquidGlass(
+          shape: LiquidRoundedSuperellipse(radius: 25),
+          child: SizedBox.expand(),
+        ),
+      ),
+    ),
+  );
 }

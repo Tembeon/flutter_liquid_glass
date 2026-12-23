@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/rendering/debug_built_by.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
 /// Whether a debug build prints, once for each glass and backdrop filter,
@@ -134,7 +135,7 @@ final class _Streak {
   LiquidGlassBackdropCause.copiesOff => null,
 };
 
-Object _ownerOf(SiteNode node) => switch (node.layer) {
+String _ownerOf(SiteNode node) => debugBuiltBy(switch (node.layer) {
   TransformTrackingLayer(:final tracked?) => tracked.debugCreator ?? tracked,
   final layer => layer.debugCreator ?? layer,
-};
+});

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/src/rendering/debug_built_by.dart';
 
 /// Whether every render object between [shape] and [layer] paints its child
 /// on the way down, so [shape] shows up on screen when [layer] paints.
@@ -42,8 +43,8 @@ bool debugCheckOpacityBetweenShapesAndLayer(
           'liquid_glass_renderer: an Opacity or FadeTransition between '
           'a LiquidGlass and its LiquidGlassLayer only fades the '
           "glass's children, not the glass. Fade glass with "
-          'LiquidGlassVisibility or GlassAppearance.visibility '
-          'instead.',
+          'LiquidGlassVisibility instead. The glass is in '
+          '${debugBuiltBy(shape.debugCreator ?? shape)}.',
         );
         return true;
       }

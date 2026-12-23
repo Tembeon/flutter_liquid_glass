@@ -15,6 +15,7 @@ import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/debug.dart';
+import 'package:liquid_glass_renderer/src/rendering/debug_built_by.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
@@ -64,7 +65,10 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   void _debugWarn(String message) {
     if (!kDebugMode || !_debugWarnings.add(message)) return;
-    debugPrint('liquid_glass_renderer: $message');
+    debugPrint(
+      'liquid_glass_renderer: $message The layer is in '
+      '${debugBuiltBy(debugCreator ?? this)}.',
+    );
   }
 
   void _debugWarnShapeLimitExceeded() => _debugWarn(
