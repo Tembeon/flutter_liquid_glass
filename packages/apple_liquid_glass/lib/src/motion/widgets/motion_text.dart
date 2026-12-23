@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/reader_text_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -22,7 +23,8 @@ class const MotionText(
   final String data, {
 
   /// The live text style listenable; merged over the ambient
-  /// [DefaultTextStyle].
+  /// [DefaultTextStyle], under what the reader's settings ask of every text
+  /// (Bold Text, a text spacing of their own), as a [Text]'s is.
   required final ValueListenable<TextStyle> style,
 
   /// How the text is aligned horizontally; the ambient [DefaultTextStyle]'s
@@ -65,6 +67,7 @@ class const MotionText(
       data: data,
       styleListenable: style,
       defaultStyle: ambient.style,
+      readerStyle: ambient.readerStyle,
       textAlign: ambient.textAlign,
       textDirection: ambient.direction,
       softWrap: ambient.softWrap,
@@ -91,6 +94,7 @@ class const MotionText(
         data: data,
         styleListenable: style,
         defaultStyle: ambient.style,
+        readerStyle: ambient.readerStyle,
         semanticsLabel: semanticsLabel,
         following: ambient.following,
       );
@@ -100,6 +104,7 @@ class const MotionText(
     final defaults = DefaultTextStyle.of(context);
     return (
       style: defaults.style,
+      readerStyle: readerTextStyleOf(context),
       textAlign: textAlign ?? defaults.textAlign ?? TextAlign.start,
       direction: textDirection ?? Directionality.of(context),
       softWrap: softWrap ?? defaults.softWrap,
@@ -148,6 +153,7 @@ class const MotionText(
 
 typedef _Ambient = ({
   TextStyle style,
+  TextStyle? readerStyle,
   TextAlign textAlign,
   TextDirection direction,
   bool softWrap,
@@ -162,6 +168,7 @@ final class _RenderMotionText({
   required var String _data,
   required var ValueListenable<TextStyle> _styleListenable,
   required var TextStyle _defaultStyle,
+  required var TextStyle? _readerStyle,
   required super.textAlign,
   required super.textDirection,
   required super.softWrap,
@@ -175,7 +182,9 @@ final class _RenderMotionText({
     : super(
         TextSpan(
           text: _data,
-          style: _defaultStyle.merge(_styleListenable.value),
+          style: _defaultStyle
+              .merge(_styleListenable.value)
+              .merge(_readerStyle),
           semanticsLabel: _semanticsLabel,
         ),
       ) {
@@ -186,6 +195,7 @@ final class _RenderMotionText({
     required String data,
     required ValueListenable<TextStyle> styleListenable,
     required TextStyle defaultStyle,
+    required TextStyle? readerStyle,
     required String? semanticsLabel,
     required bool following,
   }) {
@@ -196,6 +206,10 @@ final class _RenderMotionText({
     }
     if (defaultStyle != _defaultStyle) {
       _defaultStyle = defaultStyle;
+      spanChanged = true;
+    }
+    if (readerStyle != _readerStyle) {
+      _readerStyle = readerStyle;
       spanChanged = true;
     }
     if (semanticsLabel != _semanticsLabel) {
@@ -214,7 +228,7 @@ final class _RenderMotionText({
   void _syncSpan() {
     text = TextSpan(
       text: _data,
-      style: _defaultStyle.merge(_styleListenable.value),
+      style: _defaultStyle.merge(_styleListenable.value).merge(_readerStyle),
       semanticsLabel: _semanticsLabel,
     );
   }

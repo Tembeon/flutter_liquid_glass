@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/roboto.dart';
 import 'fixtures/described.dart';
 
 void main() {
@@ -130,6 +131,54 @@ void main() {
     expect(paragraph().locale, const Locale('ja'));
     await tester.pumpWidget(app(maxLines: 1));
     expect(paragraph().maxLines, 1);
+  });
+
+  testWidgets('MotionText and MotionNumericText follow Bold Text and the '
+      "reader's own text spacing, as a Text does", (tester) async {
+    await tester.runAsync(() => loadRoboto('Weighed', ['Regular', 'Bold']));
+    const style = TextStyle(fontFamily: 'Weighed', fontSize: 20);
+    final live = ValueNotifier(style);
+    addTearDown(live.dispose);
+    Future<List<Size>> sizes(MediaQueryData media) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: media,
+            child: Column(
+              children: [
+                const Text('10:41 AM', style: style),
+                MotionText('10:41 AM', style: live),
+                const MotionNumericText('10:41 AM', style: style),
+              ],
+            ),
+          ),
+        ),
+      );
+      return [
+        for (final type in [Text, MotionText, MotionNumericText])
+          tester.getSize(find.byType(type)),
+      ];
+    }
+
+    final plain = await sizes(const MediaQueryData());
+    expect(plain.toSet(), hasLength(1));
+    for (final media in const [
+      MediaQueryData(boldText: true),
+      MediaQueryData(letterSpacingOverride: 4),
+      MediaQueryData(wordSpacingOverride: 9),
+      MediaQueryData(lineHeightScaleFactorOverride: 3),
+      MediaQueryData(),
+    ]) {
+      final drawn = await sizes(media);
+      final reason = '$media: $drawn';
+      expect(drawn.toSet(), hasLength(1), reason: reason);
+      expect(
+        drawn.first == plain.first,
+        media == const MediaQueryData(),
+        reason: reason,
+      );
+    }
   });
 
   testWidgets('MotionContentTransition cross-fades and removes outgoing on '

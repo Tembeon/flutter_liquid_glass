@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/changes.dart';
 import 'package:apple_liquid_glass/src/motion/animation/numeric_text.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/reader_text_style.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
@@ -132,7 +133,9 @@ class const MotionNumericText(
   /// The formatted text (`'$1,240'`, `'09:59'`, `'42%'`).
   final String text, {
 
-  /// The text style, merged over the ambient [DefaultTextStyle].
+  /// The text style, merged over the ambient [DefaultTextStyle], under what
+  /// the reader's settings ask of every text (Bold Text, a text spacing of
+  /// their own), as a [Text]'s is.
   final TextStyle? style,
 
   /// Which way the glyphs roll, or null to compare the old and new numbers:
@@ -206,7 +209,9 @@ class const MotionNumericText(
   }
 
   _NumericAmbient _ambient(BuildContext context) => (
-    style: DefaultTextStyle.of(context).style.merge(style),
+    style: DefaultTextStyle.of(context).style
+        .merge(style)
+        .merge(readerTextStyleOf(context)),
     direction: textDirection ?? Directionality.of(context),
     scaler: textScaler ?? MediaQuery.textScalerOf(context),
     locale: locale ?? Localizations.maybeLocaleOf(context),
