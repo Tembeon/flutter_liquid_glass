@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -268,5 +269,32 @@ void main() {
       expect(focus.hasFocus, isTrue);
       expect(states.value, {WidgetState.focused});
     }
+  });
+
+  testWidgets('the AM/PM wheel a finger holds goes with 12-hour time', (
+    tester,
+  ) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    Widget picker({required bool use24HourFormat}) => pickerApp(
+      GlassTimePicker(
+        value: DateTime(2026, 10, 3, 9, 41),
+        use24HourFormat: use24HourFormat,
+        statesController: states,
+        onChanged: (_) {},
+      ),
+    );
+    await tester.pumpWidget(picker(use24HourFormat: false));
+    final finger = await tester.startGesture(tester.getCenter(find.text('AM')));
+    await tester.pump(glassPumpStep);
+    await finger.moveBy(const Offset(0, 30));
+    await tester.pump(glassPumpStep);
+    expect(states.value, contains(WidgetState.dragged));
+    await tester.pumpWidget(picker(use24HourFormat: true));
+    expect(tester.takeException(), isNull);
+    expect(find.text('AM'), findsNothing);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(states.value, isNot(contains(WidgetState.dragged)));
   });
 }

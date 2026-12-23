@@ -137,9 +137,13 @@ class _WheelGroupState() extends State<_WheelGroup> {
     final old = _states;
     _states = _statesFor(widget.wheels);
     _parts = Listenable.merge(_states);
-    for (final states in old) {
-      states.dispose();
-    }
+    // After the frame: a disposal; a wheel that goes writes its states until
+    // it unmounts, as the frame ends.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      for (final states in old) {
+        states.dispose();
+      }
+    });
   }
 
   @override
