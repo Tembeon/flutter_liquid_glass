@@ -826,6 +826,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   double _floating = 0;
 
   double? _dragFrom;
+  // Where the finger holds the sheet's top, before any band resists it.
   double _dragTop = 0;
   // Where the last drag left the sheet below: this sheet's depth then, how
   // far it pressed that one back, and the depth it heads to.
@@ -1562,20 +1563,30 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     }
     _floating = _floatingBelowDocked;
     _dragFrom = y;
-    final top = _top;
-    final largest = _heights.last;
-    final room = _rubberRoom;
-    _dragTop = room > 0
-        ? RubberBand(
-            double.negativeInfinity,
-            largest,
-            dimension: room,
-          ).invert(top)
-        : top;
+    _dragTop = _stretchBand.invert(_top);
+    // No finger pulls the sheet past the screen's bottom edge, as one that
+    // still opens may stand.
+    if (!dismissible) {
+      _dragTop = math.max(0, _refusedBand.invert(_dragTop));
+    }
     changed();
     _height.snap(t, _height.valueAt(t));
     _offset.snap(t, _offset.valueAt(t));
   }
+
+  // What holds the sheet's top back above the largest detent.
+  RubberBand get _stretchBand => RubberBand(
+    double.negativeInfinity,
+    _heights.last,
+    dimension: _rubberRoom,
+  );
+
+  // What holds it back below the smallest, where the sheet may not leave.
+  RubberBand get _refusedBand => RubberBand(
+    _heights.first,
+    double.infinity,
+    dimension: SheetTuning.refusedPullExtent,
+  );
 
   /// The finger moved to screen position [y].
   void dragUpdate(double t, double y) {
@@ -1587,12 +1598,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       return;
     }
     final raw = _dragTop - (y - from);
-    final largest = _heights.last;
-    final top = RubberBand(
-      double.negativeInfinity,
-      largest,
-      dimension: _rubberRoom,
-    ).apply(raw);
+    final top = _stretchBand.apply(raw);
     final lowest = _heights.first;
     if (top >= lowest) {
       _height.snap(t, top);
@@ -1607,18 +1613,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _offset.snap(t, 0);
       _scrub(t, lowest - top);
     } else {
-      final below = lowest - top;
       _height.snap(t, lowest);
-      _offset.snap(
-        t,
-        dismissible
-            ? below
-            : -RubberBand(
-                lowest,
-                double.infinity,
-                dimension: SheetTuning.refusedPullExtent,
-              ).overshoot(top),
-      );
+      if (dismissible) {
+        _offset.snap(t, lowest - top);
+      } else {
+        _offset.snap(t, -_refusedBand.overshoot(top));
+      }
     }
     if (_flexDrag != null) {
       // The pan's translation is the finger's travel less the slop.

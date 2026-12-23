@@ -145,6 +145,32 @@ void main() {
         expect(motion.atTime(3 + 40 / 120).offset, closeTo(below, 2.5));
       }
     });
+
+    SheetMotion refused() {
+      final motion = SheetMotion(
+        heights: [_medium],
+        width: _w,
+        initial: 0,
+        fullHeight: _full,
+        dismissible: false,
+        clock: ManualMotionClock(frameRate: 120),
+      );
+      motion.present(0);
+      motion.advance(3);
+      return motion;
+    }
+
+    test('a drag that catches a returning pull takes it over in place', () {
+      final motion = refused();
+      motion.dragStart(3, 300);
+      motion.dragUpdate(3.1, 600);
+      motion.dragEnd(3.1, 0);
+      final before = motion.atTime(3.15).offset;
+      expect(before, greaterThan(30));
+      motion.dragStart(3.15, 500);
+      motion.dragUpdate(3.16, 500);
+      expect(motion.atTime(3.16).offset, closeTo(before, 1e-6));
+    });
   });
 
   group('docking during a drag', () {
