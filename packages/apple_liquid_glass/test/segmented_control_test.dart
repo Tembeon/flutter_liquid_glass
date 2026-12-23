@@ -851,6 +851,39 @@ void main() {
     expect(size.width, greaterThanOrEqualTo(2 * (long + 18)));
   });
 
+  testWidgets('a segment goes from under a finger that holds it', (
+    tester,
+  ) async {
+    final picked = <int>[];
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    Widget control(int count) => _app(
+      GlassSegmentedControl<int>(
+        segments: [
+          for (var i = 0; i < count; i++)
+            GlassSegment(value: i, label: Text('S$i')),
+        ],
+        groupValue: 0,
+        onChanged: picked.add,
+        statesController: states,
+      ),
+    );
+    await tester.pumpWidget(control(3));
+    final finger = await tester.startGesture(_at(tester, 'S2'));
+    await tester.pump(glassPumpStep);
+    expect(states.value, {WidgetState.pressed});
+    await tester.pumpWidget(control(2));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(states.value, isEmpty);
+    picked.clear();
+    await tester.tapAt(_at(tester, 'S1'));
+    await tester.pumpAndSettle();
+    expect(picked, [1]);
+  });
+
   testWidgets('a control whose value does not follow returns to it', (
     tester,
   ) async {

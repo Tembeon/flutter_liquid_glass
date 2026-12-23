@@ -195,8 +195,16 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     required bool notify,
   }) {
     if (!identical(host, _host) || setEquals(_states[zone], states)) return;
+    // The states of a zone the host dropped went in the build that dropped it
+    // (_keep). Its touch ends as it unmounts, where nobody can be told.
+    if (notify && !_states.containsKey(zone)) return;
     _states[zone] = states;
     if (notify) _tell(zone);
+  }
+
+  void _keep(_InputZonesState<T> host, Set<T> zones) {
+    if (!identical(host, _host)) return;
+    _states.removeWhere((zone, _) => !zones.contains(zone));
   }
 
   void _forget(_InputZonesState<T> host, T zone) {
@@ -773,6 +781,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   }
 
   void _declare() {
+    controller._keep(this, {for (final zone in widget.zones) zone.id});
     for (final zone in widget.zones) {
       _write(
         zone,
