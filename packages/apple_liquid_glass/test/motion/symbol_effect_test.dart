@@ -227,6 +227,32 @@ void main() {
     expect(unanimated, [true]);
   });
 
+  test('a held effect removed before it has come in was cut short, at any '
+      'speed, and comes back from where it stood', () {
+    for (final speed in [0.4, 1.0, 2.0]) {
+      final heard = <String>[];
+      final motion = SymbolEffectMotion()
+        ..add(
+          0,
+          const ScaleSymbolEffect(),
+          options: SymbolEffectOptions(speed: speed),
+          onComplete: (ok) => heard.add('add $ok'),
+        );
+      const cut = 0.1;
+      final before = motion.poseAt(cut).scale;
+      expect(before, greaterThan(1));
+      motion.remove<ScaleSymbolEffect>(
+        cut,
+        onComplete: (ok) => heard.add('remove $ok'),
+      );
+      expect(heard, ['add false'], reason: 'at speed $speed');
+      expect(motion.poseAt(cut).scale, closeTo(before, 1e-9));
+      motion.advance(5);
+      expect(heard, ['add false', 'remove true'], reason: 'at speed $speed');
+      expect(motion.pose, MotionPose.identity);
+    }
+  });
+
   test('a held effect added without animation holds at once', () {
     final added = <bool>[];
     final motion = SymbolEffectMotion()

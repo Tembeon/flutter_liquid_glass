@@ -912,14 +912,17 @@ final class _Held(
     onAddComplete?.call(true);
   }
 
+  void _cutAdd() {
+    if (_addCompleted) return;
+    _addCompleted = true;
+    onAddComplete?.call(false);
+  }
+
   /// Fires what is still owed when the effect leaves early: the add
   /// completion unfinished, and a removal under way as [removed].
   @override
   void interrupt({required bool removed}) {
-    if (!_addCompleted) {
-      _addCompleted = true;
-      onAddComplete?.call(false);
-    }
+    _cutAdd();
     final onRemove = _onRemoveComplete;
     _onRemoveComplete = null;
     onRemove?.call(removed);
@@ -934,6 +937,7 @@ final class _Held(
       _onRemoveComplete = onComplete;
       previous?.call(false);
     }
+    _cutAdd();
   }
 
   double _outProgressAt(double t) {
