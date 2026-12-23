@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,6 +91,63 @@ Color? _labelColor(WidgetTester tester, String text) =>
     DefaultTextStyle.of(tester.element(find.text(text))).style.color;
 
 void main() {
+  testWidgets('a bar the page takes away in a build of its own leaves the '
+      'screen and takes no key, and comes back', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    for (final top in [false, true]) {
+      final shows = ValueNotifier(true);
+      final focus = FocusNode();
+      var presses = 0;
+      final item = GlassBarItem(
+        icon: const SizedBox.square(key: Key('item'), dimension: 22),
+        semanticLabel: 'Archive',
+        focusNode: focus,
+        onPressed: () => presses++,
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: ValueListenableBuilder(
+            valueListenable: shows,
+            builder: (context, shows, _) => GlassPageScaffold(
+              navigationBar: top && shows
+                  ? GlassNavigationBar(trailing: [item])
+                  : null,
+              toolbar: !top && shows ? GlassToolbar(items: [item]) : null,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final at = tester.getCenter(find.byKey(const Key('item')));
+      focus.requestFocus();
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+
+      final reason = top ? 'the navigation bar' : 'the toolbar';
+      shows.value = false;
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(presses, 0, reason: reason);
+      await tester.settleMotion();
+      expect(find.byKey(const Key('item')), findsNothing, reason: reason);
+      await tester.tapAt(at);
+      await tester.pump();
+      expect(presses, 0, reason: reason);
+
+      shows.value = true;
+      await tester.pump();
+      await tester.settleMotion();
+      await tester.tap(find.byKey(const Key('item')));
+      await tester.pump();
+      expect(presses, 1, reason: reason);
+      await tester.pumpWidget(const SizedBox());
+      shows.dispose();
+      focus.dispose();
+    }
+  });
+
   testWidgets('a toolbar with more items than fit folds the rest into a '
       'More button at its end, nothing overlapping', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

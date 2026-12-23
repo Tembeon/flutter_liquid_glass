@@ -589,6 +589,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   }
 
   @override
+  void deactivate() {
+    _bar.withdraw(fade: _itemsShown);
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _searching?.removeListener(_searched);
     if (_bar.link case final link?) {
@@ -596,7 +602,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       link.host.risenBy(link, null);
     }
     _rowRise.dispose();
-    _bar.dispose(fade: _itemsShown);
+    _bar.dispose();
     _active?.removeListener(_follow);
     _metrics?.removeRenderListener(_scrolled);
     _scrolledBy?.removeRenderListener(_moved);

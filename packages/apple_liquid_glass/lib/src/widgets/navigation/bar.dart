@@ -326,17 +326,21 @@ final class GlassBarClient(
   }
 
   /// Takes the declaration back once the host has laid out what is on screen.
+  ///
+  /// A bar that leaves the tree calls it as it deactivates, while the frame
+  /// still builds: once it is disposed of, the frame has laid out, and
+  /// nothing would ask for the next one.
   void withdraw({ValueListenable<double>? fade}) {
     if (_link case final link?) {
       link.host.withdraw(link, declarer, fade: fade);
     }
   }
 
-  /// Releases the own host and the declaration.
+  /// Releases the own host.
   ///
   /// A toolbar's search lets its page's navigation bar back down at once,
   /// while the page that lifts it still lives: the field leaves later.
-  void dispose({ValueListenable<double>? fade}) {
+  void dispose() {
     if (target
         case GlassPageBarLink(
           _search: final search?,
@@ -347,7 +351,6 @@ final class GlassBarClient(
       search.searching = null;
     }
     if (_standalone case final host?) host.detach(host.standaloneLink);
-    withdraw(fade: fade);
   }
 }
 

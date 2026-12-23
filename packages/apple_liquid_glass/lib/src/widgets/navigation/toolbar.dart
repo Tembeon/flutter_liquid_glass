@@ -242,6 +242,12 @@ class _GlassToolbarState() extends State<GlassToolbar> {
   }
 
   @override
+  void deactivate() {
+    _bar.withdraw();
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _bar.dispose();
     super.dispose();
