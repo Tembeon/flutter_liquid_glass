@@ -730,6 +730,38 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   /// How opaque the buttons are drawn: 1 whole, 0 gone.
   MotionValue<double> get fade => _fade;
 
+  /// The row stands [width] wide from time [t], and its buttons are whole at
+  /// the widths in [trailing] and [leading]. A row open on its buttons settles
+  /// on the strip they make now, and one swept off its place stays off it.
+  void layOut(
+    double t, {
+    required double width,
+    required List<double> trailing,
+    required List<double> leading,
+  }) {
+    rowWidth = width;
+    trailingButtons = trailing;
+    leadingButtons = leading;
+    GlassSwipeSide.values.forEach(_countGrowth);
+    final target = offset.target;
+    if (_held || target == 0) return;
+    advance(t);
+    final side = _sideAt(target);
+    for (final growth in _growthOf(side)) {
+      if (growth.target != 1) {
+        growth.retarget(t, 1, spring: SwipeActionsMotion._appearSpring);
+      }
+    }
+    final swept = _performing || _leaves;
+    final to = (swept ? width : stripWidth(side: side)) * target.sign;
+    if (to == target) return;
+    if (swept) {
+      offset.shift(target, to);
+    } else {
+      offset.retarget(t, to, spring: SwipeActionsMotion._spring);
+    }
+  }
+
   /// The row, moved off its place, leaves its list from time [t]: it goes on
   /// that way until it is gone, and the first button of that side covers it.
   void leave(double t) {
@@ -770,23 +802,6 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
       }
     }
     return (side: side, buttons: buttons);
-  }
-
-  /// Takes the row's width and its buttons' whole widths at a layout. A row
-  /// open on a strip that measures otherwise now moves to the strip's new
-  /// width, so that no button is left under it.
-  void layOut({
-    required double rowWidth,
-    required List<double> trailing,
-    required List<double> leading,
-  }) {
-    this.rowWidth = rowWidth;
-    trailingButtons = trailing;
-    leadingButtons = leading;
-    final open = offset.target;
-    if (open == 0 || _held || _performing) return;
-    final strip = stripWidth(side: _sideAt(open)) * open.sign;
-    if (strip != open) moveTo(now, strip);
   }
 }
 

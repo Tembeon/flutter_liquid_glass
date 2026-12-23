@@ -17,12 +17,14 @@ void main() {
     double width = swipeHostWidth,
     double actionWidth = swipeActionWidth,
     bool destructive = false,
+    GlassSwipeActionsController? controller,
   }) => swipeHost(
     Align(
       alignment: Alignment.topLeft,
       child: SizedBox(
         width: width,
         child: RawGlassSwipeActions(
+          controller: controller,
           trailing: [
             for (var i = 0; i < actions; i++)
               GlassSwipeAction(
@@ -48,6 +50,49 @@ void main() {
   double strip(int actions, [double width = swipeActionWidth]) =>
       SwipeActionsMotion.gap * (actions + 1) + width * actions;
 
+  testWidgets('an open row whose actions change settles on the strip they '
+      'make now, each whole', (tester) async {
+    await tester.pumpWidget(row(actions: 2));
+    await swipeRow(tester, 'row', -swipeOpen);
+    expect(leftOf(tester, 'row'), closeTo(-strip(2), 0.5));
+
+    for (final (actions, width) in const [
+      (1, swipeActionWidth),
+      (3, swipeActionWidth),
+      (3, 60.0),
+      (2, 100.0),
+    ]) {
+      await tester.pumpWidget(row(actions: actions, actionWidth: width));
+      await tester.settleMotion();
+      expect(
+        leftOf(tester, 'row'),
+        closeTo(-strip(actions, width), 0.5),
+        reason: '$actions actions $width wide',
+      );
+      for (var i = 0; i < actions; i++) {
+        expect(
+          tester.getSize(find.text('action $i')).width,
+          closeTo(width, 0.5),
+          reason: 'action $i of $actions, $width wide',
+        );
+      }
+    }
+  });
+
+  testWidgets('a controller opens a row that was never laid out on its whole '
+      'strip', (tester) async {
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      row(actions: 2, controller: controller),
+      phase: EnginePhase.build,
+    );
+    controller.open();
+    await tester.pump();
+    await tester.settleMotion();
+    expect(leftOf(tester, 'row'), closeTo(-strip(2), 0.5));
+  });
+
   testWidgets('actions too wide for their row share its width', (
     tester,
   ) async {
@@ -65,6 +110,16 @@ void main() {
       await tester.settleMotion();
     }
     expect(leftOf(tester, 'row'), closeTo(-swipeHostWidth, 0.5));
+  });
+
+  testWidgets('a row swept off stays off as it gets wider', (tester) async {
+    await tester.pumpWidget(row(actions: 1, width: 300, destructive: true));
+    await swipeRow(tester, 'row', -299);
+    expect(log, ['action 0']);
+    expect(leftOf(tester, 'row'), closeTo(-300, 0.5));
+    await tester.pumpWidget(row(actions: 1, width: 400, destructive: true));
+    await tester.settleMotion();
+    expect(leftOf(tester, 'row'), closeTo(-400, 0.5));
   });
 
   for (final destructive in [true, false]) {

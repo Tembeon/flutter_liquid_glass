@@ -83,11 +83,14 @@ class const GlassSwipeActionsStyle({
 /// settles open or closed by the direction of a release faster than 50
 /// points a second, by how far it stands open below that; a full swipe
 /// ([trailingFullSwipe], [leadingFullSwipe]) commits only as the finger
-/// moves the row most of its width and performs the side's first action on
+/// moves the row most of its width, or, for a destructive action, comes near
+/// the far edge of the list, and performs the side's first action on
 /// release, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
 /// trailing one with the row swept off, for the app to remove, any other with
 /// the row on its way home; a quick short
-/// flick only opens the row. A tap on the open row closes it, and so does a
+/// flick only opens the row. A row the app removes from a section's `ids`
+/// while it is swiped is covered by its first action as the rows below close
+/// up. A tap on the open row closes it, and so does a
 /// scroll, or a swipe of another row of the same `GlassListSection` or
 /// `GlassSliverListSection`. A [controller] opens and closes it from code
 /// and hears which side is open; an action's [GlassSwipeAction.confirm]
@@ -130,16 +133,16 @@ class const GlassSwipeActionsStyle({
 /// growth (swipe actions passport, "Geometry", "Look" and "The drag"). Fitted
 /// to the iOS 27.2 simulator's frames: the springs (swipe actions passport,
 /// "Springs and the presentation layer"). NEAR: UIKit's strip trails the row by
-/// a few points under a finger; the buttons' fade follows their scale; a
-/// row a full swipe sends home springs there where UIKit's jumps and its strip
-/// collapses over 0.8 s; the separator moves with the row, where a table keeps
-/// it in place; a stretched action's content moves to its edge in the commit's
-/// frame, where UIKit's moves inside the commit's animation, on a curve not
-/// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
-/// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
-/// draws 31.33 and 37.33), as if from the strip's whole points; how an action
-/// with an icon over its title grows while the strip opens is not measured (its
-/// button grows first, the title is cut by the room).
+/// a few points under a finger; a row a full swipe sends home springs there
+/// where UIKit's jumps and its strip collapses over 0.8 s; the separator moves
+/// with the row, where a table keeps it in place; a stretched action's content
+/// moves to its edge in the commit's frame, where UIKit's moves inside the
+/// commit's animation, on a curve not read; in rows 63.67 and 69.67 tall (AX1,
+/// AX2) iOS draws the button over a title beneath 0.67 shorter than its room
+/// leaves (30.67 and 36.67 where this draws 31.33 and 37.33), as if from the
+/// strip's whole points; how an action with an icon over its title grows while
+/// the strip opens is not measured (its button grows first, the title is cut by
+/// the room).
 ///
 /// NEAR, ours: the footnote title's sizes and the icon over its title in a tall
 /// strip; in UIKit both follow the font, and its code names no size for them.

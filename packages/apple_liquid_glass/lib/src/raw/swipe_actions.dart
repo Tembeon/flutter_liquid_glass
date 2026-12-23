@@ -261,9 +261,12 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// moved it open and closed when it moved it back; slower, open when it
 /// stands more than half its actions' width open, else closed. With
 /// [trailingFullSwipe] (or [leadingFullSwipe]) the row follows the finger
-/// past its actions, and a move that takes it far enough commits with
-/// UIKit's step (trailing) or resistance (leading): released there it
-/// performs the first action, as UIKit's `performsFirstActionWithFullSwipe`:
+/// past its actions, and a move that takes it far enough commits, with UIKit's
+/// step for a trailing action that destroys and its resistance for any other.
+/// One that destroys commits sooner as the finger comes near the far edge of
+/// the list, which a swipe from the middle of the row reaches first. Released
+/// there the row performs the first action, as UIKit's
+/// `performsFirstActionWithFullSwipe`:
 /// a destructive trailing one with the row swept off, any other with the row
 /// on its way home. Brought back under the commit it goes by the release rule
 /// above. A release never commits, so a quick flick that ends short only opens
@@ -281,10 +284,12 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// side's actions are all as wide as the widest's maximum intrinsic width
 /// where the row holds them so, else each as wide as its own, and where
 /// the row does not hold even that, each as narrow as its minimum
-/// intrinsic width, which [GlassSwipeActionDetails.compact] tells. While a
+/// intrinsic width, which [GlassSwipeActionDetails.compact] tells, and
+/// narrower still where the row holds no more. While a
 /// finger pulls, each grows from nothing as its place opens; with a full
-/// swipe the first stretches past the others; after a release they stand
-/// whole and scale in on a bouncy spring, and out when the row closes.
+/// swipe the first stretches past the others; after a release they grow whole
+/// from where they stand, or scale in on a bouncy spring where none shows, and
+/// scale out when the row closes.
 /// While the row is moved it is drawn on [swipedColor] (UIKit's
 /// systemGray5) with a round end toward the actions, and the strip behind
 /// the actions shows [revealColor] (the page's background: UIKit cuts the
@@ -292,7 +297,10 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 ///
 /// A tap on the open row away from its actions closes it, and the row's
 /// content does not hear it; so does a scroll of the scroll view around
-/// the row, or a swipe of another row of the same [SwipeGroup]. A
+/// the row, or a swipe of another row of the same [SwipeGroup]. A row that
+/// closes under the finger that drags it stays closed until the next touch. A
+/// swiped row that leaves its list (`MotionLayout`) goes on off its place, and
+/// the first action of its side covers it as the rows below close up. A
 /// [controller] opens and closes the row from code and hears which side is
 /// open. Accessibility offers the actions as custom actions of the row, as
 /// UIKit does, which is also how iOS's Full Keyboard Access reaches them. A
@@ -303,7 +311,9 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// Fidelity. Measured: the 25 point start, the release rule and the full
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
 /// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
-/// (swipe actions passport, "Geometry" and "Look").
+/// (swipe actions passport, "Geometry" and "Look"). NEAR: a drag of a trackpad
+/// does not swipe the row, where UIKit's does; how UIKit fits actions wider
+/// than the row is not measured.
 ///
 /// See also:
 ///

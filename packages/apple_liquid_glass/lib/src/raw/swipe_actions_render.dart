@@ -473,7 +473,8 @@ class _RenderActionStrip({
       });
     }
     motion.layOut(
-      rowWidth: size.width,
+      motion.clock.now,
+      width: size.width,
       trailing: trailing.widths,
       leading: leading.widths,
     );
