@@ -212,14 +212,13 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   }
 
   // Tells the controller's listeners, and those of [zone]'s states.
-  //
-  // A zone that leaves, or whose interactions change, loses its press or its
-  // focus while the frame builds, when no listener may rebuild: those hear it
-  // after the frame.
   void _tell(T? zone) {
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      SchedulerBinding.instance.addPostFrameCallback((_) {
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      // After the frame: a zone that leaves, or whose interactions change,
+      // loses its press or its focus while the frame builds, when no
+      // listener may rebuild.
+      scheduler.addPostFrameCallback((_) {
         if (!_disposed) _tell(zone);
       });
       return;
