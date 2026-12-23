@@ -296,73 +296,71 @@ abstract class OpenNode extends FormNode {
   }
 }
 
-// A copy replays these layers, so each case trusts that Flutter's layer draws
-// in `addToScene` what its fields say, and that a container of a listed type
-// adds nothing of its own. A new layer type in Flutter, or a listed one that
-// starts to draw differently, is what to check here on an upgrade. A
-// container of another type is trusted only to place its children where
-// `applyTransform` says ([ForeignNode]); no copy replays it.
 FormNode _nodeOf(Layer layer) {
   switch (layer) {
     case GlassSlotLayer():
       return OutputNode(layer);
     case LiquidGlassGroundLayer():
       return GroundNode(layer);
-    case PictureLayer():
-      return PictureNode(layer);
-    // A list of videos under glass takes 17 passes on the Pixel 6a, against
-    // 50 reading the backdrop, and a video's moving bars stay whole across
-    // the glass's edge on the iPhone 16 Pro.
-    case TextureLayer():
-      return VolatileNode(layer, VolatileKind.texture);
-    case PlatformViewLayer():
-      return VolatileNode(layer, VolatileKind.platformView);
     case OpacitySeedLayer():
       return OwnNode(layer);
-    case BackdropFilterLayer():
-      return BackdropFilterNode(layer);
     case LiquidGlassBackdropFilterLayer():
       return SiteNode(layer, FilterPlanSite.of(layer), layer.site);
     case TransformTrackingLayer(:final tracked?):
       return SiteNode(layer, TrackedPlanSite.of(tracked), layer);
-    case TransformLayer():
-      return TransformNode(layer);
-    case FollowerLayer():
-      return FollowerNode(layer);
-    case OpacityLayer():
-      return AlphaNode(layer);
-    case ImageFilterLayer():
-      return FilterNode(layer);
     case ThinOffsetLayer():
       return ShiftNode(layer);
-    case OffsetLayer() when layer.runtimeType == OffsetLayer:
-      return ShiftNode(layer);
-    case ColorFilterLayer():
-      return ColorNode(layer);
     case LiquidGlassSeededMaskLayer():
       return SeedMaskNode(layer);
-    case ShaderMaskLayer():
-      return MaskNode(layer);
-    case ClipRectLayer() ||
-        ClipRRectLayer() ||
-        ClipRSuperellipseLayer() ||
-        ClipPathLayer() ||
-        NativeClipLayer():
-      return ClipNode(layer as ContainerLayer);
-    case LeaderLayer():
-      return ShiftNode(layer);
+    case NativeClipLayer():
+      return ClipNode(layer);
+    case PlatformViewLayer():
+      return VolatileNode(layer, VolatileKind.platformView);
+    case BackdropFilterLayer():
+      return BackdropFilterNode(layer);
+    // Its type argument leaves no one type to compare it with.
     case AnnotatedRegionLayer():
       return PlainNode(layer as ContainerLayer);
-    case ContainerLayer() when layer.runtimeType == ContainerLayer:
-      return PlainNode(layer);
-    case ContainerLayer() when underlayEffectsOf(layer) != null:
-      return EffectsNode(layer);
-    case ContainerLayer():
-      return ForeignNode(layer);
-    case _:
-      return VolatileNode(layer, VolatileKind.unknownLayer);
   }
+  if (_flutterNodeOf(layer) case final node?) return node;
+  if (layer is! ContainerLayer) {
+    return VolatileNode(layer, VolatileKind.unknownLayer);
+  }
+  return underlayEffectsOf(layer) != null
+      ? EffectsNode(layer)
+      : ForeignNode(layer);
 }
+
+// The node of a layer of one of Flutter's own types, or null for another.
+//
+// A copy replays these layers, so each case trusts that Flutter's layer draws
+// in `addToScene` what its fields say. A new layer type in Flutter, or a
+// listed one that starts to draw differently, is what to check here on an
+// upgrade. A subclass may draw what its parent's fields do not say, so it is
+// of a type of its own: no copy replays it until it is registered with
+// `LiquidGlassUnderlay`, and a container is trusted only to place its
+// children where `applyTransform` says ([ForeignNode]).
+FormNode? _flutterNodeOf(Layer layer) => switch (layer.runtimeType) {
+  const (PictureLayer) => PictureNode(layer as PictureLayer),
+  // A list of videos under glass takes 17 passes on the Pixel 6a, against
+  // 50 reading the backdrop, and a video's moving bars stay whole across
+  // the glass's edge on the iPhone 16 Pro.
+  const (TextureLayer) => VolatileNode(layer, VolatileKind.texture),
+  const (TransformLayer) => TransformNode(layer as TransformLayer),
+  const (FollowerLayer) => FollowerNode(layer as FollowerLayer),
+  const (OpacityLayer) => AlphaNode(layer as OpacityLayer),
+  const (ImageFilterLayer) => FilterNode(layer as ImageFilterLayer),
+  const (ColorFilterLayer) => ColorNode(layer as ColorFilterLayer),
+  const (ShaderMaskLayer) => MaskNode(layer as ShaderMaskLayer),
+  const (OffsetLayer) ||
+  const (LeaderLayer) => ShiftNode(layer as ContainerLayer),
+  const (ClipRectLayer) ||
+  const (ClipRRectLayer) ||
+  const (ClipRSuperellipseLayer) ||
+  const (ClipPathLayer) => ClipNode(layer as ContainerLayer),
+  const (ContainerLayer) => PlainNode(layer as ContainerLayer),
+  _ => null,
+};
 
 // A repaint boundary the walk stands in.
 final class _Boundary {

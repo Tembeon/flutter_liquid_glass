@@ -152,9 +152,9 @@ angle. Turn the icon on the glass and leave the glass straight.
 
 ## Teach it a layer of yours
 
-A copy is only right if the composer knows how each layer draws. It knows Flutter's, and a subclass of
-one of those is copied as its parent. A type that extends `ContainerLayer` or `OffsetLayer` itself is
-unknown. Say once what it does to its children, here for a `ParallaxLayer` that moves them by its
+A copy is only right if the composer knows how each layer draws. It knows Flutter's own. A type that extends
+one of them, `ContainerLayer` and `OffsetLayer` included, is unknown, since it may draw more than its parent
+does. Say once what it does to its children, here for a `ParallaxLayer` that moves them by its
 `shift`:
 
 ```dart

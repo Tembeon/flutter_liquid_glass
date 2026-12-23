@@ -82,11 +82,9 @@ abstract final class LiquidGlassUnderlay {
   ///
   /// It holds for [T] exactly: a subtype can add to the scene what [effects]
   /// does not say, as only its own registration can vouch it does not. A
-  /// subtype of a layer type of Flutter's the composer copies past itself
-  /// (transform, opacity, the filters, the clips, the leader and follower
-  /// layers, annotated regions) is copied as that type, and registering it
-  /// changes nothing. A subtype of [OffsetLayer] or [ContainerLayer] itself
-  /// is not: registering it is what lets glass copy past it.
+  /// subtype of a layer type of Flutter's, such as [TransformLayer], is a type
+  /// of its own as well: registering it is what lets glass copy past it.
+  /// Flutter's own types need no registration, and one changes nothing.
   static void registerLayer<T extends ContainerLayer>(
     LiquidGlassUnderlayEffects Function(T layer) effects,
   ) {
