@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -7,151 +8,224 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/painted_fills.dart';
 
-const _delete = Color(0xFFFF0000);
+const _red = Color(0xFFFF0000);
+const _spring = Spring.response(0.5);
 
-class const _Notes({required final bool sliver, required final bool flags})
-    extends StatefulWidget {
+/// A list of notes, each a row that swipes on the actions [trailing] gives it
+/// for the call that removes it.
+class const _Notes({
+  required final List<GlassSwipeAction> Function(VoidCallback remove) trailing,
+  final bool sliver = false,
+}) extends StatefulWidget {
   @override
   State<_Notes> createState() => _NotesState();
 }
 
 class _NotesState() extends State<_Notes> {
-  List<String> notes = ['a', 'b', 'c', 'd'];
+  static final List<String> all = [
+    for (var i = 0; i < 20; i++) String.fromCharCode(97 + i),
+  ];
 
-  void change(List<String> next) => withSpring(
-    const Spring.response(0.5),
-    () => setState(() => notes = next),
-  );
+  List<String> notes = all;
+
+  void change(List<String> next) =>
+      withSpring(_spring, () => setState(() => notes = next));
+
+  void remove(String note) => change([
+    for (final other in notes)
+      if (other != note) other,
+  ]);
 
   Widget _row(String note) => GlassSwipeActions(
     key: ValueKey(note),
-    trailing: [
-      GlassSwipeAction(
-        title: 'Delete',
-        destructive: true,
-        backgroundColor: _delete,
-        onPressed: () => change([
-          for (final other in notes)
-            if (other != note) other,
-        ]),
-      ),
-      if (widget.flags) GlassSwipeAction(title: 'Flag', onPressed: () {}),
-    ],
+    trailing: widget.trailing(() => remove(note)),
     child: GlassListRow(title: Text(note)),
   );
 
   @override
-  Widget build(BuildContext context) => MediaQuery(
-    data: const MediaQueryData(),
-    child: Directionality(
-      textDirection: TextDirection.ltr,
-      child: GlassTestScope(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: 402,
-            child: widget.sliver
-                ? CustomScrollView(
-                    slivers: [
-                      GlassSliverListSection(
-                        ids: notes,
-                        itemCount: notes.length,
-                        itemBuilder: (context, i) => _row(notes[i]),
-                      ),
-                    ],
-                  )
-                : ListView(
-                    children: [
-                      GlassListSection(
-                        ids: notes,
-                        children: [for (final note in notes) _row(note)],
-                      ),
-                    ],
-                  ),
-          ),
+  Widget build(BuildContext context) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => GlassTestScope(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: 402,
+          child: widget.sliver
+              ? CustomScrollView(
+                  slivers: [
+                    GlassSliverListSection(
+                      ids: notes,
+                      itemCount: notes.length,
+                      itemBuilder: (context, i) => _row(notes[i]),
+                    ),
+                  ],
+                )
+              : ListView(
+                  children: [
+                    GlassListSection(
+                      ids: notes,
+                      children: [for (final note in notes) _row(note)],
+                    ),
+                  ],
+                ),
         ),
       ),
     ),
   );
 }
 
+GlassSwipeAction _action(
+  String title,
+  VoidCallback onPressed, {
+  bool destructive = true,
+  Future<bool> Function()? confirm,
+}) => GlassSwipeAction(
+  title: title,
+  destructive: destructive,
+  backgroundColor: _red,
+  confirm: confirm,
+  onPressed: onPressed,
+);
+
+/// How far the content of the row b, the second, stands from its place.
+double _moved(WidgetTester tester) =>
+    tester.getTopLeft(find.text('b')).dx - tester.getTopLeft(find.text('a')).dx;
+
+/// A finger pulls the row b [pull] points open and lets go.
+Future<void> _swipe(WidgetTester tester, double pull) async {
+  final row = tester.getRect(find.byType(GlassSwipeActions).at(1));
+  final finger = await tester.startGesture(
+    row.centerRight - const Offset(5, 0),
+  );
+  for (var i = 0; i < 10; i++) {
+    await finger.moveBy(Offset(-pull / 10, 0));
+    await tester.pump(glassPumpStep);
+  }
+  await finger.up();
+}
+
+/// Pumps frames until the row b is gone, each shown to [see].
+Future<void> _untilGone(WidgetTester tester, void Function() see) async {
+  for (var i = 0; i < 120; i++) {
+    await tester.pump(glassPumpStep);
+    if (find.text('b').evaluate().isEmpty) return;
+    see();
+  }
+  fail('the row stays');
+}
+
 void main() {
   for (final sliver in [false, true]) {
-    for (final full in [false, true]) {
-      testWidgets('${full ? 'a full swipe' : 'a tap on Delete'} in a '
-          '${sliver ? 'sliver' : 'box'} section stretches the button over the '
-          'row, which goes on off its place as the rows below close up', (
-        tester,
-      ) async {
-        await tester.pumpWidget(_Notes(sliver: sliver, flags: false));
-        final row = tester.getRect(find.byType(GlassSwipeActions).at(1));
-        final view = tester.renderObject<RenderBox>(find.byType(_Notes));
-        final top = tester.getTopLeft(find.text('c')).dy;
-        Rect button() => paintedFills(view, _delete).single.shown;
-        final rest = tester.getTopLeft(find.text('b')).dx;
-        // How far the content still stands in the row.
-        double left() =>
-            math.max(tester.getTopLeft(find.text('b')).dx, rest - row.width);
+    testWidgets('a tap on Delete in a ${sliver ? 'sliver' : 'box'} section '
+        'stretches the button over the row, which goes on off its place as the '
+        'rows below close up', (tester) async {
+      await tester.pumpWidget(
+        _Notes(
+          sliver: sliver,
+          trailing: (remove) => [_action('Delete', remove)],
+        ),
+      );
+      final row = tester.getRect(find.byType(GlassSwipeActions).at(1));
+      final view = tester.renderObject<RenderBox>(find.byType(_Notes));
+      final top = tester.getTopLeft(find.text('c')).dy;
+      Rect button() => paintedFills(view, _red).single.shown;
+      // How far the content still stands in the row.
+      double left() => math.max(_moved(tester), -row.width);
 
-        final finger = await tester.startGesture(
-          Offset(row.right - 5, row.center.dy),
+      await _swipe(tester, 120);
+      await tester.settleMotion();
+      final from = button().width;
+      await tester.tap(find.text('Delete'));
+      var content = left();
+      var width = from;
+      var closed = 0.0;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        closed = (top - tester.getTopLeft(find.text('c')).dy) / row.height;
+        if (closed > 0.97) break;
+        // The content goes on the way it was swiped, never back, and the
+        // button grows into all the room it leaves.
+        expect(left(), lessThanOrEqualTo(content + 0.01), reason: '$i');
+        content = left();
+        expect(button().width, greaterThanOrEqualTo(width - 0.01));
+        width = button().width;
+        expect(
+          (width - from) / (row.width - 2 * 10 - from),
+          closeTo(closed, 0.12),
+          reason: 'frame $i',
         );
-        for (var i = 0; i < 10; i++) {
-          await finger.moveBy(Offset(full ? -35 : -12, 0));
-          await tester.pump(glassPumpStep);
-        }
-        final from = button().width;
-        await finger.up();
-        if (!full) {
-          await tester.settleMotion();
-          await tester.tap(find.text('Delete'));
-        }
-        var content = left();
-        var width = from;
-        var closed = 0.0;
-        for (var i = 0; i < 40; i++) {
-          await tester.pump(glassPumpStep);
-          closed = (top - tester.getTopLeft(find.text('c')).dy) / row.height;
-          if (closed > 0.97) break;
-          // The content goes on the way it was swiped, never back, and the
-          // button grows into all the room it leaves.
-          expect(left(), lessThanOrEqualTo(content + 0.01), reason: '$i');
-          content = left();
-          expect(button().width, greaterThanOrEqualTo(width - 0.01));
-          width = button().width;
-          final whole = row.width - 2 * 10;
-          if (!full) {
-            expect(
-              (width - from) / (whole - from),
-              closeTo(closed, 0.12),
-              reason: 'frame $i',
-            );
-          }
-        }
-        expect(closed, greaterThan(0.97));
-        expect(width, greaterThan(row.width - 40));
-        await tester.settleMotion();
-        expect(find.text('b'), findsNothing);
-        expect(paintedFills(view, _delete), isEmpty);
-      });
-    }
+      }
+      expect(closed, greaterThan(0.97));
+      expect(width, greaterThan(row.width - 40));
+      await tester.settleMotion();
+      expect(find.text('b'), findsNothing);
+      expect(paintedFills(view, _red), isEmpty);
+    });
   }
 
-  testWidgets('a deleted row that comes back before it is gone closes', (
+  for (final (moment, after, asks) in const [
+    ('at once', 0, false),
+    ('200 ms later', 200, false),
+    ('after its confirm', 200, true),
+  ]) {
+    testWidgets("a full swipe keeps Delete's title at the button's edge until "
+        'the row its app deletes $moment is gone', (tester) async {
+      const wait = Duration(milliseconds: 200);
+      await tester.pumpWidget(
+        _Notes(
+          trailing: (remove) => [
+            _action(
+              'Delete',
+              after == 0 || asks ? remove : () => Timer(wait, remove),
+              confirm: asks ? () => Future.delayed(wait, () => true) : null,
+            ),
+          ],
+        ),
+      );
+      final view = tester.renderObject<RenderBox>(find.byType(_Notes));
+      void see() => expect(
+        tester.getTopLeft(find.text('Delete')).dx -
+            paintedFills(view, _red).single.whole.left,
+        moreOrLessEquals(16),
+      );
+      await _swipe(tester, 350);
+      see();
+      final height = tester.getSize(find.byType(GlassSwipeActions).at(1));
+      await _untilGone(tester, () {
+        // A row closed up to nothing draws no button.
+        if (tester.getTopLeft(find.text('c')).dy -
+                tester.getTopLeft(find.text('a')).dy >
+            height.height * 1.1) {
+          see();
+        }
+      });
+    });
+  }
+
+  testWidgets('a deleted row that comes back on its way off closes', (
     tester,
   ) async {
-    await tester.pumpWidget(const _Notes(sliver: true, flags: true));
-    final list = tester.state<_NotesState>(find.byType(_Notes));
-    final left = tester.getTopLeft(find.text('b')).dx;
-    await tester.drag(find.text('b'), const Offset(-200, 0), touchSlopX: 0);
+    await tester.pumpWidget(
+      _Notes(
+        sliver: true,
+        trailing: (remove) => [
+          _action('Delete', remove),
+          GlassSwipeAction(title: 'Flag', onPressed: () {}),
+        ],
+      ),
+    );
+    await _swipe(tester, 200);
     await tester.settleMotion();
+    final open = _moved(tester);
     await tester.tap(find.text('Delete'));
     await tester.pumpMotionFrames(6);
-    list.change(['a', 'b', 'c', 'd']);
+    expect(_moved(tester), lessThan(open - 50));
+    tester.state<_NotesState>(find.byType(_Notes)).change(_NotesState.all);
     await tester.settleMotion();
-    expect(tester.getTopLeft(find.text('b')).dx, closeTo(left, 0.5));
-    await tester.drag(find.text('b'), const Offset(-200, 0), touchSlopX: 0);
+    expect(_moved(tester), closeTo(0, 0.5));
+    await _swipe(tester, 200);
     await tester.settleMotion();
+    expect(_moved(tester), closeTo(open, 0.5));
     expect(find.text('Flag'), findsOneWidget);
   });
 }

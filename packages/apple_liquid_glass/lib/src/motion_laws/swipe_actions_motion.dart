@@ -768,7 +768,6 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     advance(t);
     final value = offset.valueAt(t);
     _show(t, _sideAt(value));
-    _performing = false;
     _leaves = true;
     _cover.retarget(t, 1, spring: SwipeActionsMotion._coverSpring);
     offset.retarget(
