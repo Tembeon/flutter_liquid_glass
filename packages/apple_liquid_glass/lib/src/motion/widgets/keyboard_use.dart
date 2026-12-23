@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -48,21 +49,24 @@ abstract final class KeyboardUse() {
       keyboard.isMetaPressed;
 }
 
-final class _KeyboardUse() extends ChangeNotifier {
+final class _KeyboardUse() implements Listenable {
+  // By hash: every control of an app listens, and a page that leaves takes
+  // all of its own out at once.
+  final _listeners = HashedObserverList<VoidCallback>();
+
   @override
   void addListener(VoidCallback listener) {
-    if (!hasListeners) {
+    if (_listeners.isEmpty) {
       HardwareKeyboard.instance.addHandler(_key);
       GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
       FocusManager.instance.addHighlightModeListener(_mode);
     }
-    super.addListener(listener);
+    _listeners.add(listener);
   }
 
   @override
   void removeListener(VoidCallback listener) {
-    super.removeListener(listener);
-    if (hasListeners) return;
+    if (!_listeners.remove(listener) || _listeners.isNotEmpty) return;
     HardwareKeyboard.instance.removeHandler(_key);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
     FocusManager.instance.removeHighlightModeListener(_mode);
@@ -91,13 +95,21 @@ final class _KeyboardUse() extends ChangeNotifier {
     if (event is PointerDownEvent) _set(false);
   }
 
-  void _mode(FocusHighlightMode mode) => notifyListeners();
+  void _mode(FocusHighlightMode mode) => _notify();
 
   void _set(bool value) {
     if (keyCameLast == value) return;
     keyCameLast = value;
-    notifyListeners();
+    _notify();
   }
+
+  // One that another takes out as it is told is not told.
+  void _notify() => notifyGuarded([
+    for (final listener in _listeners)
+      () {
+        if (_listeners.contains(listener)) listener();
+      },
+  ], 'while telling whether the keyboard is in use');
 }
 
 /// The printable character [event] types with the focus at [context], or
