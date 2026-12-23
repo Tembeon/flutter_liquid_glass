@@ -105,8 +105,9 @@ class const RawGlassWheel({
   /// wheel.
   ///
   /// A [value] the app gives while the user turns the wheel is what the row
-  /// is compared with from then on. A wheel disabled in a turn goes back to
-  /// its [value] and calls nothing.
+  /// is compared with from then on, and a wheel the user catches on its way
+  /// to one ([animatesValue]) reports the row it then rests on. A wheel
+  /// disabled in a turn goes back to its [value] and calls nothing.
   required final ValueChanged<int>? onChanged,
 
   /// Builds each row, from 0 to the count less one; it runs when the wheel's
@@ -278,7 +279,7 @@ class _RawGlassWheelState()
   // The item the wheel last came to; a looping wheel's items run past its
   // rows both ways.
   late int _item = _controller.initialItem;
-  // The item the user's turn began on, or that of a value the app gave
+  // The item of the app's value as the user's turn began, or of one it gave
   // since; null while no turn runs.
   int? _turnFrom;
   // Whether the turn has come to a row.
@@ -390,11 +391,15 @@ class _RawGlassWheelState()
 
   void _beginTurn() {
     if (widget.onChanged == null) return;
+    final heading = _heading;
     _heading = null;
     if (_turnFrom != null) return;
-    _turnFrom = _item;
+    _turnFrom = heading ?? _item;
     _turned = false;
     _turning.value = true;
+    // Caught on its way to the app's value, the wheel has turned from it to
+    // the row it was caught on.
+    if (heading != null && heading != _item) _came(from: heading);
   }
 
   // Ends the turn once no finger is down, the wheel has stopped and the
@@ -425,17 +430,23 @@ class _RawGlassWheelState()
   }
 
   void _selected(int item) {
-    final laps = _lapOf(item) - _lapOf(_item);
+    final from = _item;
     _item = item;
     if (_turnFrom == null) return;
-    _turned = true;
     // A row's detent is no event of the region's interactions: the wheel's
     // own scrolling turns it, so it plays as the row arrives.
     MotionHaptic.selection.play(context);
+    _came(from: from);
+  }
+
+  // The user's turn brought the wheel [from] an item to [_item].
+  void _came({required int from}) {
+    _turned = true;
     final onRowChanged = widget.onRowChanged;
-    if (onRowChanged != null) {
-      runOutsideBuild(() => onRowChanged(item % _count, laps));
-    }
+    if (onRowChanged == null) return;
+    final row = _item % _count;
+    final laps = _lapOf(_item) - _lapOf(from);
+    runOutsideBuild(() => onRowChanged(row, laps));
   }
 
   bool _drags(PointerDeviceKind kind) =>

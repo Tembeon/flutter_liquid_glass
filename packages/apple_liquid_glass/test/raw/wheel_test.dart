@@ -162,6 +162,42 @@ void main() {
     expect(haptics.played, [MotionHaptic.selection]);
   });
 
+  testWidgets('a wheel caught on its way to a value of the app reports the '
+      'row it rests on, as a caught fling does', (tester) async {
+    final haptics = MotionHapticRecorder();
+    final reports = <int>[];
+    final rows = <(int, int)>[];
+    Widget wheel(int value) => _app(
+      RawGlassWheel(
+        count: 10,
+        value: value,
+        animatesValue: true,
+        cylinder: const GlassPickerCylinder(height: 200, row: _row),
+        onChanged: reports.add,
+        onRowChanged: (row, laps) => rows.add((row, laps)),
+        rowBuilder: (context, row) => Text('$row'),
+      ),
+      haptics: haptics,
+    );
+    await tester.pumpWidget(wheel(7));
+    // Four rows on, past the end of the lap.
+    await tester.pumpWidget(wheel(1));
+    await tester.pumpMotionFrames(6);
+    final caught = await tester.startGesture(
+      tester.getCenter(find.byType(RawGlassWheel)),
+    );
+    await tester.pumpMotionFrames(6);
+    final row = _shownRow(tester);
+    expect(row, inInclusiveRange(7, 9));
+    expect(rows, [(row, -1)]);
+    expect(haptics.played, isEmpty);
+    await caught.up();
+    await tester.pumpAndSettle();
+    expect(reports, [row]);
+    // The app did not take it.
+    expect(_shownRow(tester) % 10, 1);
+  });
+
   testWidgets('a drag hears each row it crosses with a haptic and reports '
       'the row it rests on once', (tester) async {
     final haptics = MotionHapticRecorder();

@@ -99,6 +99,37 @@ void _tests<T>(String name, _Picker<T> picker) => group(name, () {
     });
   }
 
+  testWidgets('tells the app the row it was caught on while it turned to a '
+      'value the app set', (tester) async {
+    var value = picker.first;
+    final told = <T>[];
+    late StateSetter set;
+    await tester.pumpWidget(
+      pickerApp(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return picker.build(value, (picked) {
+              told.add(picked);
+              set(() => value = picked);
+            });
+          },
+        ),
+      ),
+    );
+    set(() => value = picker.other);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final finger = await _finger(tester);
+    await tester.pump(const Duration(milliseconds: 60));
+    final caught = _shown(tester);
+    await finger.up();
+    await settlePicker(tester);
+    expect(_shown(tester), caught);
+    expect(picker.row(value), caught);
+    expect(told, caught == picker.row(picker.other) ? isEmpty : [value]);
+  });
+
   testWidgets('goes back to its value where the app disables it in a turn', (
     tester,
   ) async {
