@@ -9865,6 +9865,7 @@ final class RubberBand
   final double max
   final double min
   double overshoot(double raw)
+  double slopeAt(double raw)
   overrides: ==, hashCode, toString
 final class ScaleSymbolEffect extends SymbolEffect
   const ScaleSymbolEffect({SymbolEffectDirection direction = ...})

@@ -828,6 +828,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   double? _dragFrom;
   // Where the finger holds the sheet's top, before any band resists it.
   double _dragTop = 0;
+  // How far the sheet moves for each point the finger does.
+  double _dragSlope = 1;
   // Where the last drag left the sheet below: this sheet's depth then, how
   // far it pressed that one back, and the depth it heads to.
   ({double depth, double recede, double to})? _recedeFrom;
@@ -1599,6 +1601,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     }
     final raw = _dragTop - (y - from);
     final top = _stretchBand.apply(raw);
+    _dragSlope = _stretchBand.slopeAt(raw);
     final lowest = _heights.first;
     if (top >= lowest) {
       _height.snap(t, top);
@@ -1618,6 +1621,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
         _offset.snap(t, lowest - top);
       } else {
         _offset.snap(t, -_refusedBand.overshoot(top));
+        _dragSlope = _refusedBand.slopeAt(top);
       }
     }
     if (_flexDrag != null) {
@@ -1644,6 +1648,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// settles on [SheetTuning.flingSpring] (or its own). The settle keeps the
   /// velocity of the release where it turns back or leaves the screen, and
   /// starts at rest where it goes on into a detent ahead.
+  ///
+  /// The velocity it keeps is the sheet's: out on a rubber band the finger's
+  /// times the band's slope there ([RubberBand.slopeAt]). Measured below the
+  /// smallest detent of a sheet that may not leave (presentation API passport,
+  /// "Refused dismissal"). NEAR above the largest, which takes the same path:
+  /// no throw from there was measured.
   ///
   /// Fitted to the device's flicks: the velocity the settle keeps, as UIKit's
   /// hand-off of it was not measured to the end (sheets passport, "Spec -
@@ -1710,7 +1720,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     // Into a detent ahead of the release the settle starts at rest; turning
     // back, or leaving the screen, it keeps the release's velocity.
     final goesOn = (stops[target] - top) * -velocity > 0;
-    final carried = goesOn && !leaving ? 0.0 : velocity;
+    final carried = goesOn && !leaving ? 0.0 : velocity * _dragSlope;
     if (leaving) {
       _dragFrom = null;
       _dismissing = true;

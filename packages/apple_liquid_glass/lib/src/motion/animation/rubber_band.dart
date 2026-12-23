@@ -69,6 +69,22 @@ final class const RubberBand(
     return shown;
   }
 
+  /// How far [apply] moves for each point [raw] moves: 1 inside
+  /// `[min, max]`, [coefficient] at an end and less the further past it.
+  ///
+  /// A finger that lets go of a value out on the band leaves it moving at the
+  /// finger's speed times this:
+  ///
+  /// ```dart
+  /// value.setVelocity(t, input.velocity.dx * band.slopeAt(grab + finger));
+  /// ```
+  double slopeAt(double raw) {
+    final over = math.max(min - raw, raw - max);
+    if (over <= 0) return 1;
+    final held = dimension + coefficient * over;
+    return dimension * dimension * coefficient / (held * held);
+  }
+
   double _resist(double over) =>
       over * dimension * coefficient / (dimension + coefficient * over);
 

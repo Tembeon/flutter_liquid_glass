@@ -98,6 +98,18 @@ Without the inverse the card jumps inward at the touch, since its shown place wo
 time. `RubberBand.overshoot` gives only the part past the end, for a stretch or a shadow that grows with
 the pull. An end at `double.infinity` never resists.
 
+A card out on the band moves slower than the finger, and it should leave at its own speed. Multiply the
+finger's by `RubberBand.slopeAt`, or a fast release throws the card far past where the band held it:
+
+```dart
+void _letGo(PointerUpInput input) {
+  final raw = _raw + input.position.dx - _start;
+  _x
+    ..setVelocity(input.time, input.velocity.dx * _band.slopeAt(raw))
+    ..retarget(input.time, 0);
+}
+```
+
 <Params of="RubberBand" />
 
 ## Follow a finger without taking it
