@@ -9,6 +9,8 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
+    show SwipeLine, SwipePlace;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -1026,7 +1028,7 @@ class const _SliverRow({
             layout: layout,
             endSeparator: endSeparator,
             look: look,
-            child: row,
+            child: SwipePlace(index: at, child: row),
           ),
         ),
       ),

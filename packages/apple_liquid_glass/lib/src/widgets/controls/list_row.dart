@@ -787,6 +787,7 @@ class _GlassListRowState() extends State<GlassListRow> {
             indent: look.separatorIndent,
             endIndent: look.separatorEndIndent ?? inset,
             leadingWidth: !separated || leading == null ? null : _leadingWidth,
+            line: separated ? SwipeLine.maybeOf(context) : null,
             direction: Directionality.of(context),
             child: row,
           );

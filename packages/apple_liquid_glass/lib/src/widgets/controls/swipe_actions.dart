@@ -133,19 +133,21 @@ class const GlassSwipeActionsStyle({
 /// controls (an approximation, not measured).
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the geometry, colors and
-/// growth (swipe actions passport, "Geometry", "Look" and "The drag"). Fitted
-/// to the iOS 27.2 simulator's frames: the springs (swipe actions passport,
-/// "Springs and the presentation layer"). NEAR: UIKit's strip trails the row by
-/// a few points under a finger; a row a full swipe sends home springs there
-/// where UIKit's jumps and its strip collapses over 0.8 s; the separator moves
-/// with the row, where a table keeps it in place; a stretched action's content
-/// moves to its edge in the commit's frame, where UIKit's moves inside the
-/// commit's animation, on a curve not read; in rows 63.67 and 69.67 tall (AX1,
-/// AX2) iOS draws the button over a title beneath 0.67 shorter than its room
-/// leaves (30.67 and 36.67 where this draws 31.33 and 37.33), as if from the
-/// strip's whole points; how an action with an icon over its title grows while
-/// the strip opens is not measured (its button grows first, the title is cut by
-/// the room).
+/// growth (swipe actions passport, "Geometry", "Look" and "The drag"), and that
+/// the separators above and below a swiped row of a list hide, as in UIKit's
+/// list layout, where a table keeps the one below. Fitted to the iOS 27.2
+/// simulator's frames: the springs (swipe actions passport, "Springs and the
+/// presentation layer"). NEAR: UIKit's strip trails the row by a few points
+/// under a finger; a row a full swipe sends home springs there where UIKit's
+/// jumps and its strip collapses over 0.8 s; the separators come back as the
+/// row starts home, with its own ground, a frame not measured; a stretched
+/// action's content moves to its edge in the commit's frame, where UIKit's
+/// moves inside the commit's animation, on a curve not read; in rows 63.67 and
+/// 69.67 tall (AX1, AX2) iOS draws the button over a title beneath 0.67 shorter
+/// than its room leaves (30.67 and 36.67 where this draws 31.33 and 37.33), as
+/// if from the strip's whole points; how an action with an icon over its title
+/// grows while the strip opens is not measured (its button grows first, the
+/// title is cut by the room).
 ///
 /// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
 /// measured at Large and AX3; in between it grows with the body text, and past

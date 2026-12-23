@@ -1,6 +1,7 @@
 part of 'list.dart';
 
-/// Paints a row's separator over it, or nothing without a [color].
+/// Paints a row's separator over it, or nothing without a [color] or while its
+/// [line] hides.
 class const _RowSeparator({
   required final Color? color,
   required final double textStart,
@@ -9,6 +10,7 @@ class const _RowSeparator({
   required final double? indent,
   required final double endIndent,
   required final ValueListenable<double>? leadingWidth,
+  required final SwipeLine? line,
   required final TextDirection direction,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
@@ -22,6 +24,7 @@ class const _RowSeparator({
         indent: indent,
         endIndent: endIndent,
         leadingWidth: leadingWidth,
+        line: line,
         direction: direction,
       )..following = followsMotion(context);
 
@@ -38,6 +41,7 @@ class const _RowSeparator({
       ..indent = indent
       ..endIndent = endIndent;
     renderObject.leadingWidth = leadingWidth;
+    renderObject.line = line;
     renderObject.direction = direction;
     renderObject.following = followsMotion(context);
   }
@@ -51,6 +55,7 @@ class _RenderRowSeparator({
   required var double? _indent,
   required var double _endIndent,
   required var ValueListenable<double>? _leadingWidth,
+  required var SwipeLine? _line,
   required var TextDirection _direction,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
@@ -115,6 +120,21 @@ class _RenderRowSeparator({
     markNeedsPaint();
   }
 
+  SwipeLine? get line => _line;
+  set line(SwipeLine? value) {
+    if (value == _line) return;
+    _line = value;
+    _hear();
+    _lineChanged();
+  }
+
+  // Whether the separator hid as it was last painted.
+  bool _hidden = false;
+
+  void _lineChanged() {
+    if ((_line?.hides ?? false) != _hidden) markNeedsPaint();
+  }
+
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -123,6 +143,7 @@ class _RenderRowSeparator({
   }
 
   void _hear() => motionFollow.hear([
+    if (_line case final line?) (line.swiped, _lineChanged),
     if (_leadingWidth case final width?) (width, markNeedsPaint),
     if (_edit case final edit?) (edit, markNeedsPaint),
   ]);
@@ -130,8 +151,9 @@ class _RenderRowSeparator({
   @override
   void paint(PaintingContext context, Offset offset) {
     super.paint(context, offset);
+    _hidden = _line?.hides ?? false;
     final color = _color;
-    if (color == null) return;
+    if (_hidden || color == null) return;
     final end = _endIndent;
     final ltr = _direction == TextDirection.ltr;
     final content = switch (_edit) {
