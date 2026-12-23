@@ -85,12 +85,13 @@ class const GlassContextMenu({
   ///
   /// The preview keeps the size it takes by itself, the window's at most,
   /// centered on [child] and fitted into the safe area, with corners of 32
-  /// points that shrink with the fit; the menu stands 16 points from it and follows a change of its size
-  /// at once. Along a side where it takes all the room it is offered, as a page
-  /// does, it has no size of its own and is laid out as wide as the window, or
-  /// 574 points tall for each 402 of the window's width, and then fitted. Along
-  /// a side where it takes none, as a bare color or a picture still loading
-  /// does, it stands at the lifted [child]'s size.
+  /// points that shrink with the fit; the menu stands 16 points from it and
+  /// follows a change of its size at once. Along a side where it takes all the
+  /// room it is offered, as a page does, it has no size of its own and is laid
+  /// out as wide as the window, or 574 points tall for each 402 of the
+  /// window's width, and then fitted. Along a side where it takes none, as a
+  /// bare color or a picture still loading does, it stands at the lifted
+  /// [child]'s size.
   ///
   /// Measured on the iOS 27.2 simulator: a preview's own size, its corners and
   /// the menu's distance, and 402 by 574 points fitted to 370 by 528 for a
