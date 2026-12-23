@@ -635,6 +635,7 @@ MotionSelection
 MotionSemanticsPolicy
 MotionSignal
 MotionSimulation
+MotionSize
 MotionSource
 MotionSourceBox
 MotionSourceView

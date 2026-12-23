@@ -62,6 +62,8 @@ Windows and Linux, with fake glass on the web.
 - **Lists that come in one after another:** `LayoutPlanner.flip` takes
   `appears`, for the children a `MotionLayout` or a `SliverMotionList` starts
   with, and `stagger`, the time between two that enter.
+- **A box that grows with its content:** `MotionSize` lets its size travel to
+  its child's, so what stands below a card that opens moves along.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.

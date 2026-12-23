@@ -54,7 +54,8 @@ the center of its moving frame. For a tile that should stretch with its frame, s
 ### What it doesn't do
 
 - **Its own box takes the new size at once.** What stands below a `MotionLayout` that grows jumps.
-  Put it into the same `MotionLayout`, and it slides with the rest.
+  Put a [`MotionSize`](#let-a-box-grow-with-its-content) around it, or put what stands below into the
+  same `MotionLayout`, and it slides with the rest.
 - **An `Align` or a `Center` around it** moves the whole box when it shrinks, and takes the sliding
   children along. Align the children inside `layoutBuilder` instead.
 - **The first build** puts every child in place without motion, unless the planner
@@ -137,6 +138,46 @@ A child you return no plan for moves on the animation of the change, and comes o
 pose.
 
 <Fields of="LayoutPlan" />
+
+## Let a box grow with its content
+
+A card that opens, a message that gets a second line, a form that shows an error: the content changes its
+size, and everything below it jumps. Wrap the content in a `MotionSize`:
+
+```dart
+MotionSize(
+  child: Column(children: [title, if (open) details]),
+)
+```
+
+You give it no height. It lays its child out once, at the size the child wants, and lets its own size
+travel there with what doesn't fit yet clipped away. What stands below rides along. A plain `setState`
+is enough, since it has an `animation` of its own; a `withSpring` around the change takes its place.
+
+The details above are gone at once when they close, while the box still shrinks. With a `MotionLayout`
+in place of the `Column` they fade as well:
+
+<Demo
+  id="motion_layout/size"
+  region="look"
+  alt="Three questions in cards. A tapped one opens to show its answer and pushes the others down; three quick taps turn it around on the way."
+/>
+
+Tap again while a card is opening and it turns around with the speed it has. `AnimatedSize` starts over
+from rest there.
+
+`alignment` is the edge the content is held at while the two sizes differ, the top unless you say so. A
+box that is anchored at the bottom, such as a message field, wants `Alignment.bottomCenter`.
+
+A new size that comes from outside, as when the phone is turned and the text wraps in other places, is
+there at once.
+
+Put it around the part that changes and inside whatever draws the background, as here. A `MotionSize`
+around the whole card works too, but then the card is cut off at its lower edge on the way, corners
+and all.
+
+Every frame of a change lays out what is around the box. That is what moving the neighbors means, so
+keep it for small lists. For a long one there is `SliverMotionList`.
 
 ## Animate a lazy list
 
@@ -234,5 +275,9 @@ Set values from it, not state: a build has already happened in this frame.
 ### SliverMotionList
 
 <Params of="SliverMotionList" />
+
+### MotionSize
+
+<Params of="MotionSize" />
 
 <ApiIndex />

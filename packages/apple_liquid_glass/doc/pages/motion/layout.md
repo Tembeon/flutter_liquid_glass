@@ -1,7 +1,7 @@
 ---
 title: Layouts that animate
 words: AnimatedSize, AnimatedContainer, AnimatedList
-names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, SliverMotionList
+names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
 ---
 
 # Layouts that animate
@@ -105,7 +105,8 @@ the center of its moving frame. For a tile that should stretch with its frame, s
 ### What it doesn't do
 
 - **Its own box takes the new size at once.** What stands below a `MotionLayout` that grows jumps.
-  Put it into the same `MotionLayout`, and it slides with the rest.
+  Put a [`MotionSize`](#let-a-box-grow-with-its-content) around it, or put what stands below into the
+  same `MotionLayout`, and it slides with the rest.
 - **An `Align` or a `Center` around it** moves the whole box when it shrinks, and takes the sliding
   children along. Align the children inside `layoutBuilder` instead.
 - **The first build** puts every child in place without motion, unless the planner
@@ -230,6 +231,68 @@ pose.
 - `absent`: `MotionPose`. The pose the item wears while absent: an entering item starts in it and a leaving one ends in it.
 - `restDistance`: `ValueGetter<double>?`. The distance, in logical pixels, within which the item's rect rests, asked each time rest is; `MotionRest.length` when it is null. A leaving item goes once its presence and its rect both rest, so a finer `restDistance` keeps an item that shrinks into a `destination` drawn until it lands.
 - `mask`: `Rect?`. Where, in the layout's rects, an entering or leaving item shows until it rests: what lies outside is hidden, as UIKit's hiding mask reveals rows sliding out from under a row; null shows it all.
+
+## Let a box grow with its content
+
+A card that opens, a message that gets a second line, a form that shows an error: the content changes its
+size, and everything below it jumps. Wrap the content in a `MotionSize`:
+
+```dart
+MotionSize(
+  child: Column(children: [title, if (open) details]),
+)
+```
+
+You give it no height. It lays its child out once, at the size the child wants, and lets its own size
+travel there with what doesn't fit yet clipped away. What stands below rides along. A plain `setState`
+is enough, since it has an `animation` of its own; a `withSpring` around the change takes its place.
+
+The details above are gone at once when they close, while the box still shrinks. With a `MotionLayout`
+in place of the `Column` they fade as well:
+
+*Recording: Three questions in cards. A tapped one opens to show its answer and pushes the others down; three quick taps turn it around on the way.*
+
+```dart
+void _toggle(String question) => withSpring(
+  Spring.smooth,
+  () => setState(() => _open = _open == question ? null : question),
+);
+
+Widget _row(String question) => GestureDetector(
+  onTap: () => _toggle(question),
+  child: _Card(
+    child: MotionSize(
+      child: MotionLayout(
+        layoutBuilder: (context, children) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: children,
+        ),
+        children: [
+          _Question(question),
+          if (_open == question) _Answer(_answers[question]!),
+        ],
+      ),
+    ),
+  ),
+);
+```
+
+Tap again while a card is opening and it turns around with the speed it has. `AnimatedSize` starts over
+from rest there.
+
+`alignment` is the edge the content is held at while the two sizes differ, the top unless you say so. A
+box that is anchored at the bottom, such as a message field, wants `Alignment.bottomCenter`.
+
+A new size that comes from outside, as when the phone is turned and the text wraps in other places, is
+there at once.
+
+Put it around the part that changes and inside whatever draws the background, as here. A `MotionSize`
+around the whole card works too, but then the card is cut off at its lower edge on the way, corners
+and all.
+
+Every frame of a change lays out what is around the box. That is what moving the neighbors means, so
+keep it for small lists. For a long one there is `SliverMotionList`.
 
 ## Animate a lazy list
 
@@ -375,6 +438,13 @@ Set values from it, not state: a build has already happened in this frame.
 - `raised`: `Object?`. The id of the row drawn above the others, or null to draw them in order.
 - `lowered`: `Set<Object>`, by default `const {}`. The ids of the rows drawn below the others.
 
+### MotionSize
+
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.topCenter`. Where `child` is held while its size and this widget's differ: by default at the top, in the middle, so that a card opens downward.
+- `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How what `child` draws outside this widget's size is clipped while the two sizes differ.
+- `child`: `Widget?`. The widget whose size this one takes.
+
 - LayoutChange: What one layout did to the items of a `LayoutMotion`.
 - LayoutEntering: An item that arrived in a change, or came back while it left.
 - LayoutEntry: One item of a `LayoutChange`: it arrived (`LayoutEntering`), stayed (`LayoutStaying`) or left (`LayoutLeaving`).
@@ -387,4 +457,5 @@ Set values from it, not state: a build has already happened in this frame.
 - MotionLayout: Animates whatever layout did to its children.
 - MotionLayoutBuilder: Builds a `MotionLayout`'s layout around its `children`, which are the layout's children wrapped for motion.
 - MotionMeasure: Tells `onSize` the size layout gave [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html), in the frame that laid it out, before paint: a motion that sizes itself from its content, such as a menu card from its rows or a sheet from its fitted content, commands from it in that frame and draws the new size at once.
+- MotionSize: Lets its size travel to the size of `child` whenever that changes, so what is laid out around it moves along rather than jumps.
 - SliverMotionList: A lazy list that animates whatever a change of its data did to its rows: the sliver counterpart of `MotionLayout`.

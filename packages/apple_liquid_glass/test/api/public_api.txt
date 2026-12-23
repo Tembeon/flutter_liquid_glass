@@ -6800,6 +6800,19 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable
   })
   bool get isSettled
   overrides: addListener, addRenderListener, clock, removeListener, removeRenderListener, toString, value
+class MotionSize extends StatefulWidget
+  const MotionSize({
+    MotionAnimation animation = ...,
+    AlignmentGeometry alignment = ...,
+    Clip clipBehavior = ...,
+    Widget? child,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
+  final MotionAnimation animation
+  final Widget? child
+  final Clip clipBehavior
+  overrides: createState, debugFillProperties
 final class MotionSource
   MotionSource({String? debugLabel})
   final String? debugLabel
@@ -9391,6 +9404,7 @@ abstract base class MotionSimulation extends MotionAnimation
   const MotionSimulation({MotionAnimation? reduced})
   abstract Simulation simulate(double from, double to, double velocity)
   overrides: isImmediate, reduced
+class MotionSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract class MotionSourceView
@@ -10372,6 +10386,7 @@ class MotionScope (see package:apple_liquid_glass/motion.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionScrollPhase (see package:apple_liquid_glass/motion.dart)
 enum MotionSemanticsPolicy (see package:apple_liquid_glass/motion.dart)
+class MotionSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceView (see package:apple_liquid_glass/motion.dart)

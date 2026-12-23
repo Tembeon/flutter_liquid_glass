@@ -170,7 +170,7 @@ export const topics = [
         title: 'Widgets that move',
         pages: [
           { slug: 'motion/transitions', title: 'Transitions', api: ['motion:widgets/transition.dart', 'motion:widgets/visibility.dart', 'motion:animation/pose.dart', 'motion:widgets/drawn.dart', 'motion:widgets/transformed.dart', 'motion:animation/presence.dart'] },
-          { slug: 'motion/layout', title: 'Layouts that animate', api: ['motion:widgets/layout.dart', 'motion:animation/layout.dart', 'motion:widgets/sliver_layout.dart', 'motion:widgets/measure.dart'] },
+          { slug: 'motion/layout', title: 'Layouts that animate', api: ['motion:widgets/layout.dart', 'motion:animation/layout.dart', 'motion:widgets/sliver_layout.dart', 'motion:widgets/size.dart', 'motion:widgets/measure.dart'] },
           { slug: 'motion/matched', title: 'Matched geometry', api: ['motion:widgets/matched.dart', 'motion:widgets/matched_identity.dart', 'motion:animation/match.dart', 'motion:animation/rect.dart', 'motion:widgets/source.dart', 'motion:animation/source_geometry.dart'] },
           { slug: 'motion/text-and-symbols', title: 'Text, numbers and symbols', api: ['motion:widgets/content_transition.dart', 'motion:widgets/motion_text.dart', 'motion:widgets/motion_numeric_text.dart', 'motion:widgets/reader_text_style.dart', 'motion:animation/numeric_text.dart', 'motion:widgets/motion_symbol.dart', 'motion:animation/symbol_effect.dart'] },
           { slug: 'motion/scroll', title: 'Moving with a scroll', api: ['motion:widgets/scroll.dart', 'motion:widgets/whole_pixel_scroll_physics.dart', 'motion:widgets/follow.dart', 'motion:animation/scroll_physics.dart'] },

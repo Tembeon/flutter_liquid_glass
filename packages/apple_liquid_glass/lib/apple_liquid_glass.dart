@@ -83,6 +83,7 @@ export 'motion.dart'
         MotionNamespace,
         MotionScroll,
         MotionSelection,
+        MotionSize,
         MotionSource,
         MotionSourceBox,
         MotionTraits,

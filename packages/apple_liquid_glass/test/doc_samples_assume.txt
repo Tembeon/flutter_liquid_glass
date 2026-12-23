@@ -195,6 +195,11 @@ class PulsingDot extends _AppPage {
 # lib/src/motion/animation/layout.dart
 late List<Widget> cards;
 
+# lib/src/motion/widgets/size.dart
+late bool open;
+late Widget title;
+late Widget details;
+
 # lib/src/motion_laws/island_motion.dart
 late List<Widget> items;
 

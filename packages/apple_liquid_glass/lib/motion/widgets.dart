@@ -17,7 +17,8 @@
 /// `MotionNamespace` that its geometry keeps across the tree: a new
 /// participant takes it and flies from where the last was presented.
 ///
-/// Beside them: `MotionContentTransition` and its `ContentTransition`
+/// Beside them: `MotionSize`, whose size travels to its child's;
+/// `MotionContentTransition` and its `ContentTransition`
 /// looks, which change one child for another; `MotionText`, which draws
 /// text in a style that moves, `MotionNumericText` with its
 /// `NumericTextTransition`, which rolls a changing number, and
@@ -123,6 +124,7 @@ export '../src/motion/widgets/scope.dart'
         MotionTraitsOverride;
 export '../src/motion/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase, scrollOffsetOf;
+export '../src/motion/widgets/size.dart' show MotionSize;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/motion/widgets/source.dart'
     show MotionSource, MotionSourceBox, MotionSourceView;

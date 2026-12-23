@@ -1,0 +1,231 @@
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fixtures/described.dart';
+import 'fixtures/frames.dart';
+
+class const _Card({
+  final MotionAnimation animation = Spring.smooth,
+  final double width = 200,
+  final bool tickers = true,
+  final MotionTraits traits = const MotionTraits(),
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<_Card> createState() => _CardState();
+}
+
+class _CardState() extends State<_Card> {
+  double height = 40;
+
+  void open(double to) => setState(() => height = to);
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: MotionTraitsOverride(
+      reduceMotion: widget.traits.reduceMotion,
+      child: TickerMode(
+        enabled: widget.tickers,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: widget.width,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MotionSize(
+                  animation: widget.animation,
+                  child: _Counted(height: height),
+                ),
+                const SizedBox(key: _below, height: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+const _below = Key('below');
+int _layouts = 0;
+
+class const _Counted({required final double height})
+    extends LeafRenderObjectWidget {
+  @override
+  _RenderCounted createRenderObject(BuildContext context) =>
+      _RenderCounted(height);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCounted renderObject) {
+    renderObject.height = height;
+  }
+}
+
+class _RenderCounted(var double _height) extends RenderBox {
+  double get height => _height;
+  set height(double value) {
+    _height = value;
+    markNeedsLayout();
+  }
+
+  // As tall as a text that wraps: taller where it is narrower.
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    Size(constraints.maxWidth, _height * 200 / constraints.maxWidth),
+  );
+
+  @override
+  void performLayout() {
+    _layouts++;
+    size = getDryLayout(constraints);
+  }
+}
+
+double _belowAt(WidgetTester tester) =>
+    tester.getTopLeft(find.byKey(_below)).dy;
+
+_CardState _card(WidgetTester tester) => tester.state(find.byType(_Card));
+
+void main() {
+  testWidgets('what stands below moves along with a change, which lays the '
+      'child out once and builds nothing', (tester) async {
+    await tester.pumpWidget(const _Card());
+    expect(_belowAt(tester), 40);
+
+    _card(tester).open(140);
+    _layouts = 0;
+    await tester.pump();
+    expect(_belowAt(tester), 40);
+    final rebuilt = <Widget>[];
+    debugOnRebuildDirtyWidget = (element, _) => rebuilt.add(element.widget);
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    var last = 40.0;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(frame);
+      expect(_belowAt(tester), greaterThan(last));
+      last = _belowAt(tester);
+    }
+    expect(last, lessThan(140));
+    await untilRest(tester);
+    debugOnRebuildDirtyWidget = null;
+    expect(rebuilt, isEmpty);
+    expect(_belowAt(tester), closeTo(140, 0.2));
+    expect(_layouts, 1);
+  });
+
+  testWidgets('a change on the way carries on at the speed it has', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Card());
+    _card(tester).open(140);
+    await tester.pump();
+    await pumpFrames(tester, 6);
+    final before = _belowAt(tester);
+    await tester.pump(frame);
+    final at = _belowAt(tester);
+    _card(tester).open(40);
+    await tester.pump();
+    expect(_belowAt(tester), at);
+    await tester.pump(frame);
+    expect(_belowAt(tester) - at, greaterThan((at - before) / 2));
+    await untilRest(tester);
+    expect(_belowAt(tester), closeTo(40, 0.2));
+  });
+
+  testWidgets('a change moves on the spring it was made in, and jumps in '
+      'withoutAnimation', (tester) async {
+    await tester.pumpWidget(const _Card());
+    withSpring(const Spring(duration: 5), () => _card(tester).open(140));
+    await tester.pump();
+    await pumpFrames(tester, 20);
+    expect(_belowAt(tester), lessThan(60));
+    withoutAnimation(() => _card(tester).open(90));
+    await tester.pump();
+    expect(_belowAt(tester), 90);
+  });
+
+  testWidgets('a new width from outside gives the new height at once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Card());
+    await tester.pumpWidget(const _Card(width: 100));
+    expect(_belowAt(tester), 80);
+    expect(await framesDrawn(tester), 0);
+  });
+
+  testWidgets('under a muted TickerMode a change jumps', (tester) async {
+    await tester.pumpWidget(const _Card(tickers: false));
+    _card(tester).open(140);
+    await tester.pump();
+    expect(_belowAt(tester), 140);
+  });
+
+  testWidgets('it moves on the reduced animation under the Reduce Motion of '
+      'its place', (tester) async {
+    const animation = Spring(duration: 5, reduced: Spring.immediate);
+    for (final reduceMotion in [true, false]) {
+      await tester.pumpWidget(
+        _Card(
+          key: ValueKey(reduceMotion),
+          animation: animation,
+          traits: MotionTraits(reduceMotion: reduceMotion),
+        ),
+      );
+      _card(tester).open(140);
+      await tester.pump();
+      expect(_belowAt(tester), reduceMotion ? 140 : 40);
+    }
+  });
+
+  testWidgets('an overshoot below nothing shows nothing', (tester) async {
+    await tester.pumpWidget(
+      const _Card(animation: Spring(duration: 0.3, bounce: 0.7)),
+    );
+    _card(tester).open(0);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(frame);
+      expect(_belowAt(tester), greaterThanOrEqualTo(0));
+    }
+    await untilRest(tester);
+  });
+
+  testWidgets('it clips its child on the way down too, where the child still '
+      'draws what leaves it, and not at rest', (tester) async {
+    await tester.pumpWidget(const _Card());
+    final box = tester.renderObject(find.byType(MotionSize));
+    bool clips() => box.describeApproximatePaintClip(box) != null;
+    expect(clips(), isFalse);
+    for (final to in <double>[140, 40]) {
+      _card(tester).open(to);
+      await tester.pump();
+      await pumpFrames(tester, 3);
+      expect(clips(), isTrue);
+      await untilRest(tester);
+      expect(clips(), isFalse);
+    }
+  });
+
+  testWidgets('a column around it measures the size it shows', (tester) async {
+    await tester.pumpWidget(const _Card());
+    _card(tester).open(140);
+    await tester.pump();
+    await pumpFrames(tester, 5);
+    final box = tester.renderObject<RenderBox>(find.byType(MotionSize));
+    expect(box.getDryLayout(box.constraints), box.size);
+  });
+
+  test('describes itself', () {
+    expect(
+      described(const MotionSize(animation: Spring.snappy)).join('\n'),
+      allOf(
+        contains('animation: ${Spring.snappy}'),
+        contains('alignment: Alignment.topCenter'),
+        contains('clipBehavior: hardEdge'),
+      ),
+    );
+  });
+}
