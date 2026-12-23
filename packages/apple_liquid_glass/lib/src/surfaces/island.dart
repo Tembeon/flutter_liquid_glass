@@ -4182,6 +4182,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     null => null,
   };
   final _content = _ContentHandle();
+  final _contentKey = GlobalKey(debugLabel: 'GlassIsland.content');
   double _pixelRatio = 1;
   // Whether the MotionLayout item the island draws, between it and its
   // container, is leaving.
@@ -4658,7 +4659,12 @@ class _GlassIslandState() extends State<GlassIsland> {
       _motion.tintTo(_clock.now, _tint);
     }
     _tintMixes = false;
-    final content = _IslandContent(handle: _content, child: widget.child);
+    // The child keeps its state as the island joins a union or leaves one.
+    final content = _IslandContent(
+      key: _contentKey,
+      handle: _content,
+      child: widget.child,
+    );
     // A member of a union draws its content alone, over the body its
     // container draws for the union.
     final surface = _isMember
@@ -5140,6 +5146,7 @@ class _RenderPlacedContent(var ValueListenable<GlassFrame> _frame)
 class const _IslandContent({
   required final _ContentHandle handle,
   required super.child,
+  super.key,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
