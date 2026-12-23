@@ -430,6 +430,34 @@ void main() {
     expect(page.finished, ['back']);
   });
 
+  testWidgets('a page popped before it is built goes and leaves the building '
+      'tree alone', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(key: nav));
+    // The page below followed another one before, so it waits for this one's
+    // end to follow it.
+    unawaited(
+      nav.currentState!.push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    final page = _Page();
+    unawaited(nav.currentState!.push(page));
+    nav.currentState!.pop('early');
+    page.log.motion!.end();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(page.finished, ['early']);
+    expect(page.isActive, isFalse);
+    expect(nav.currentState!.canPop(), isFalse);
+  });
+
   testWidgets('an interaction shows the page below until it ends, and a '
       'dismissal it makes closes the page', (tester) async {
     final nav = GlobalKey<NavigatorState>();
