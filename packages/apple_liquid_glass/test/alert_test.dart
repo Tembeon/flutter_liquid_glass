@@ -39,6 +39,59 @@ void main() {
     expect(drawn('OK'), closeTo(40, 0.01));
   });
 
+  testWidgets('buttons grow with the text: 48 point capsules by default, '
+      '72 tall with corners of 32 at AX3, 8 apart', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    unawaited(
+      showGlassAlert(
+        context: _context(navigator),
+        title: const Text('Title'),
+        actions: const [
+          GlassAlertAction(child: Text('One')),
+          GlassAlertAction(child: Text('Two')),
+          GlassAlertAction(child: Text('Three')),
+        ],
+      ),
+    );
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final (size, height, radius) in [
+      (14.0, 48.0, 24.0),
+      (17.0, 48.0, 24.0),
+      (40.0, 72.0, 32.0),
+    ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = size / 17;
+      await tester.settleMotion();
+      final button = find.ancestor(
+        of: find.text('Two'),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SizedBox && widget.child is Padding,
+        ),
+      );
+      final rect = tester.getRect(button.first);
+      expect(rect.width, 288);
+      expect(rect.height, closeTo(height, 1e-6), reason: 'at $size');
+      expect(
+        tester.getCenter(find.text('Three')).dy - rect.center.dy,
+        closeTo(height + 8, 1e-6),
+      );
+      expect(
+        tester.renderObject(
+          find
+              .ancestor(of: button.first, matching: find.byType(CustomPaint))
+              .first,
+        ),
+        paints..rrect(
+          rrect: RRect.fromRectAndRadius(
+            Offset.zero & rect.size,
+            Radius.circular(radius),
+          ),
+        ),
+      );
+    }
+  });
+
   testWidgets("onDismissed runs once the alert has gone, after the chosen "
       "action's onPressed, and after a Navigator.pop too", (tester) async {
     GlassTestWindows.iPhone.apply(tester);

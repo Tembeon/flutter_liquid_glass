@@ -848,7 +848,8 @@ class const GlassAlert({
 /// box stand side by side, the cancel action first; otherwise they stand in
 /// a column, the cancel action last, and the [GlassAlertForm.popover] form
 /// leaves the cancel action out. Each is a capsule
-/// [GlassAlertMetrics.buttonHeight] tall in the style's colors. A finger
+/// [GlassAlertMetrics.buttonHeight] tall, taller at larger text sizes, in the
+/// style's colors. A finger
 /// slides between the buttons and chooses the one it lifts from, with a
 /// selection click as it reaches another; a disabled one takes nothing.
 /// Each button is a focus stop: the enabled default action takes the focus

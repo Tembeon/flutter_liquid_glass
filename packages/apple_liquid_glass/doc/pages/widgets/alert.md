@@ -210,7 +210,8 @@ For commands rather than a decision, a [menu](widgets/menu) is quicker: it opens
 
 An alert is 320 points wide, less on a screen that leaves no 20 points at its sides. Above and below it
 stays 27 points inside the safe area. When it would be taller than that,
-its text scrolls and the buttons stay in reach. Text grows with the system's setting up to 2.4 times.
+its text scrolls and the buttons stay in reach. Text grows with the system's setting up to 2.4 times, and
+the buttons with it, from 48 points tall to 72.
 
 On a phone with a fold, `anchorPoint` says which half of the screen to stand in, as it does for
 Flutter's `showDialog`.
@@ -299,7 +300,7 @@ takes it. The measures are a value of their own, so you can change one and keep 
 - `headerBottom`: `double`. The space below the text when both a title and a message show, 13 pixels at 3x by default.
 - `singleHeaderBottom`: `double`. The space below the text when a title or a message shows alone, 11 pixels at 3x by default.
 - `buttonInset`: `double`. The space between the platter's sides and its buttons, and below the last button, 16 by default.
-- `buttonHeight`: `double`. The height of a button, 48 by default.
+- `buttonHeight`: `double`. The height of a button at the default text size, 48 by default.
 - `buttonGap`: `double`. The space between two buttons, 8 by default.
 - `buttonTextInset`: `double`. The space between a button's sides and its label, 12 by default (UIKit layout captures).
 - `fieldInset`: `double`. The space between the platter's sides and its group of text fields, 15 by default.

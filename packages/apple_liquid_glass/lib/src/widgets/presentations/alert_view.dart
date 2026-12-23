@@ -352,7 +352,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   // Where action [index] lies in a block [width] wide.
   Rect _slot(int index, double width) {
     final metrics = _metrics;
-    final height = metrics.buttonHeight;
+    final height = _buttonHeight;
     final gap = metrics.buttonGap;
     if (_row) {
       final each = (width - gap) / 2;
@@ -362,8 +362,13 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
     return Rect.fromLTWH(0, index * (height + gap), width, height);
   }
 
-  BorderRadius get _buttonRadius =>
-      BorderRadius.circular(_metrics.buttonHeight / 2);
+  // As tall as the text size asks: the actions' role is the body's.
+  double get _buttonHeight =>
+      _metrics.buttonHeight *
+      _AlertLook.buttonGrowth(_text.scaler.scale(GlassTextRole.body.size));
+
+  double get _buttonRadius =>
+      math.min(_buttonHeight / 2, _AlertLook.maxButtonRadius);
 
   static MotionHaptic? _feedback(int action, InteractionEvent event) =>
       switch (event) {
@@ -381,7 +386,8 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
           highlight: _highlightOf(i),
           label: _labelStyle(action),
           fill: _fillOf(action),
-          height: metrics.buttonHeight,
+          height: _buttonHeight,
+          radius: _buttonRadius,
           textInset: metrics.buttonTextInset,
         ),
     ];
@@ -574,7 +580,7 @@ class _GlassAlertState()
     final rect = MatrixUtils.transformRect(block.getTransformTo(card), slot);
     return InputZoneFrame(
       rect,
-      borderRadius: _buttonRadius,
+      borderRadius: BorderRadius.circular(_buttonRadius),
       clip: Offset.zero & card.size,
     );
   }
@@ -823,7 +829,7 @@ class _GlassAlertActionsState()
     }
     return InputZoneFrame(
       _slot(index, block.size.width),
-      borderRadius: _buttonRadius,
+      borderRadius: BorderRadius.circular(_buttonRadius),
     );
   }
 
