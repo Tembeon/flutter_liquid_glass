@@ -448,7 +448,7 @@ final class LensMotion._({
     } else if (_tuning.selectsOnPointerDown) {
       pointer.pressedSelected = true;
       pointer.offset = 0;
-      _selectWithLift(t, index, hold: true);
+      _selectWithLift(t, index, holder: pointer);
     }
   }
 
@@ -519,7 +519,7 @@ final class LensMotion._({
       at(unliftAt - _tuning.flagLead, (s) => _flag = false);
       at(unliftAt, (s) => _lift.retarget(s, 0));
     } else {
-      _selectWithLift(t, index, hold: false);
+      _selectWithLift(t, index);
     }
   }
 
@@ -646,7 +646,7 @@ final class LensMotion._({
     }
   }
 
-  void _selectWithLift(double t, int index, {required bool hold}) {
+  void _selectWithLift(double t, int index, {_Pointer? holder}) {
     final from = _slots[_selected].center;
     if (index != _selected) _setSelected(index);
     final slot = _slots[index];
@@ -660,11 +660,11 @@ final class LensMotion._({
     _restWidth = slot.width;
     at(start, (s) {
       _travelTo(s, _slotFor(index));
-      _raise(s);
+      if (holder == null || !holder.cancelled) _raise(s);
     });
     final landing = (_tuning.hangFromTouch ? t : start) + hang;
-    if (hold) {
-      _pointer?.unliftNotBefore = landing;
+    if (holder != null) {
+      holder.unliftNotBefore = landing;
     } else {
       at(landing - _tuning.flagLead, (s) => _flag = false);
       at(landing, (s) => _lift.retarget(s, 0));
