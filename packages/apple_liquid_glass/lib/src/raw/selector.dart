@@ -636,19 +636,23 @@ class _RawGlassSelectorState()
     ];
   }
 
-  Widget _item(BuildContext context, int index, {required bool selected}) =>
-      _zones.withStates(
-        _keys[index],
-        (context, states) => Center(
-          child: widget.itemBuilder(
-            context,
-            GlassSelectorItemDetails(
-              index: index,
-              states: {if (selected) WidgetState.selected, ...states},
-            ),
+  // An item on its way out keeps the builder it had: its index is no item
+  // of the widget's any more.
+  Widget _item(BuildContext context, int index, {required bool selected}) {
+    final builder = widget.itemBuilder;
+    return _zones.withStates(
+      _keys[index],
+      (context, states) => Center(
+        child: builder(
+          context,
+          GlassSelectorItemDetails(
+            index: index,
+            states: {if (selected) WidgetState.selected, ...states},
           ),
         ),
-      );
+      ),
+    );
+  }
 
   // Each look keeps its layer: a selection repaints only the looks it
   // changes, and a swelling bar or a lifted lens, which bends the copies

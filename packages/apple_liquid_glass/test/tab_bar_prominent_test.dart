@@ -741,4 +741,31 @@ void main() {
       moreOrLessEquals(222, epsilon: 1),
     );
   });
+
+  testWidgets('the last tab, told by its place, turns into the circle', (
+    tester,
+  ) async {
+    for (final prominent in [false, true]) {
+      await tester.pumpWidget(
+        _app(
+          GlassTabBar(
+            destinations: [
+              for (final (i, name) in ['One', 'Two', 'Add'].indexed)
+                GlassTabDestination(
+                  icon: SizedBox.square(key: Key('glyph $i'), dimension: 24),
+                  label: Text(name),
+                  prominent: prominent && i == 2,
+                ),
+            ],
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+    expect(find.text('Two'), findsWidgets);
+    expect(find.text('Add'), findsNothing);
+    expect(find.byKey(const Key('glyph 2')), findsOneWidget);
+  });
 }
