@@ -58,6 +58,10 @@ it. Take its id out of the section's `ids` inside `withSpring`: the button stret
 rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
 flag for one, the row springs home by itself, and so it does after every action on the leading side.
 
+Do that in `onPressed` itself. A tapped row starts to close as its action runs, so the button does not
+stretch over one that your app takes out later, when a server has answered. To wait for the server, do it in
+`confirm`, which holds the row where it is.
+
 A quick flick only opens the row, however fast it is: the full swipe is reached by a finger that
 stays down. Set `trailingFullSwipe` or `leadingFullSwipe` to false for a side whose first action
 should always take a tap.

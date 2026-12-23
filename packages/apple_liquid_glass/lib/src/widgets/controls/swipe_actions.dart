@@ -89,8 +89,9 @@ class const GlassSwipeActionsStyle({
 /// trailing one with the row swept off, for the app to remove, any other with
 /// the row on its way home; a quick short
 /// flick only opens the row. A row the app removes from a section's `ids`
-/// while it is swiped is covered by its first action as the rows below close
-/// up. A tap on the open row closes it, and so does a
+/// while it stands open or swept off, or as its action runs, is covered by its
+/// first action as the rows below close up; one already closing goes on
+/// closing. A tap on the open row closes it, and so does a
 /// scroll, or a swipe of another row of the same `GlassListSection` or
 /// `GlassSliverListSection`. A [controller] opens and closes it from code
 /// and hears which side is open; an action's [GlassSwipeAction.confirm]

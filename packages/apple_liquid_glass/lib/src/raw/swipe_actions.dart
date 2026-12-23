@@ -254,29 +254,27 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// `leadingSwipeActionsConfigurationForRowAt`. SwiftUI: `swipeActions`.
 /// Flutter: `Slidable` of flutter_slidable.
 ///
-/// A swipe toward the leading edge shows the [trailing] actions at the
-/// trailing edge, one toward the trailing edge the [leading] actions at the
-/// leading edge, each side's first action outermost; a side without actions
-/// does not move. The row follows the finger once it has gone 25 points.
-/// Released faster than 50 points a second it settles open when the finger
-/// moved it open and closed when it moved it back; slower, open when it
-/// stands more than half its actions' width open, else closed. With
-/// [trailingFullSwipe] (or [leadingFullSwipe]) the row follows the finger
-/// past its actions, and a move that takes it far enough commits, with UIKit's
-/// step for a trailing action that destroys and its resistance for any other.
-/// One that destroys commits sooner as the finger comes near the far edge of
-/// the list, which a swipe from the middle of the row reaches first. Released
-/// there the row performs the first action, as UIKit's
-/// `performsFirstActionWithFullSwipe`:
-/// a destructive trailing one with the row swept off, any other with the row
-/// on its way home. Brought back under the commit it goes by the release rule
-/// above. A release never commits, so a quick flick that ends short only opens
-/// the row ([SwipeActionsMotion]).
-/// Crossing into the commit plays a light impact and
-/// leaving it a selection tick, the nearest Flutter has to the "confirm in"
-/// and "confirm out" patterns UIKit plays there; a `MotionHapticScope` turns
-/// them off. An action with a [GlassSwipeAction.confirm] holds the row where
-/// it stands until the confirm answers.
+/// A swipe toward the leading edge shows the [trailing] actions at the trailing
+/// edge, one toward the trailing edge the [leading] actions at the leading
+/// edge, each side's first action outermost; a side without actions does not
+/// move. The row follows the finger once it has gone 25 points. Released faster
+/// than 50 points a second it settles open when the finger moved it open and
+/// closed when it moved it back; slower, open when it stands more than half its
+/// actions' width open, else closed. With [trailingFullSwipe] (or
+/// [leadingFullSwipe]) the row follows the finger past its actions, and a move
+/// that takes it far enough commits, with UIKit's step for a trailing action
+/// that destroys and its resistance for any other. One that destroys commits
+/// sooner as the finger comes near the far edge of the list, which a swipe from
+/// the middle of the row reaches first. Released there the row performs the
+/// first action, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
+/// trailing one with the row swept off, any other with the row on its way home.
+/// Brought back under the commit it goes by the release rule above. A release
+/// never commits, so a quick flick that ends short only opens the row
+/// ([SwipeActionsMotion]). Crossing into the commit plays a light impact and
+/// leaving it a selection tick, the nearest Flutter has to the "confirm in" and
+/// "confirm out" patterns UIKit plays there; a `MotionHapticScope` turns them
+/// off. An action with a [GlassSwipeAction.confirm] holds the row where it
+/// stands until the confirm answers.
 ///
 /// The actions stand where UIKit's buttons do: each in a room 8 points
 /// shorter than the strip under the row (44 in a 53 point row), centered
@@ -296,18 +294,20 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// the actions shows [revealColor] (the page's background: UIKit cuts the
 /// card there). In a right-to-left context the sides swap.
 ///
-/// A tap on the open row away from its actions closes it, and the row's
-/// content does not hear it; so does a scroll of the scroll view around
-/// the row, or a swipe of another row of the same [SwipeGroup]. A row that
-/// closes under the finger that drags it stays closed until the next touch. A
-/// swiped row that leaves its list (`MotionLayout`) goes on off its place, and
-/// the first action of its side covers it as the rows below close up. A
+/// A tap on the open row away from its actions closes it, and the row's content
+/// does not hear it; so does a scroll of the scroll view around the row, or a
+/// swipe of another row of the same [SwipeGroup]. A row that closes under the
+/// finger that drags it stays closed until the next touch. A row that leaves
+/// its list (`MotionLayout`) open, under a finger or swept off, or as the
+/// answer to its action, goes on off its place, and the first action of its
+/// side covers it as the rows below close up; one already on its way home goes
+/// on closing. Neither turns round unless the row comes back into the list. A
 /// [controller] opens and closes the row from code and hears which side is
 /// open. Accessibility offers the actions as custom actions of the row, as
 /// UIKit does, which is also how iOS's Full Keyboard Access reaches them. A
 /// closed row's actions take no input and are no Tab stops; an open row's
-/// actions are buttons with their labels, one Tab stop each, before the
-/// row, and Space and Enter press the focused one.
+/// actions are buttons with their labels, one Tab stop each, before the row,
+/// and Space and Enter press the focused one.
 ///
 /// Fidelity. Measured: the 25 point start, the release rule and the full
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
@@ -465,6 +465,24 @@ final class _OpenRow() {
   }
 }
 
+/// Where a swiped row stands.
+enum _Place() {
+  /// In its place, or on its way there.
+  home,
+
+  /// Under the finger that drags it.
+  dragged,
+
+  /// Open on its actions, or on its way there.
+  open,
+
+  /// Off its place, where a full swipe swept it.
+  swept,
+
+  /// Out of its list, which draws it leaving.
+  gone,
+}
+
 class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   late final _motion = SwipeActionsMotion(clock: MotionClockScope.of(context));
   late final _offset = _motion.select((m) => m.offset.valueAt(m.now));
@@ -506,14 +524,18 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   // The open side as the controller reports it.
   GlassSwipeSide? _side;
 
-  // Whether a drag that started with no confirm pending moves the row.
-  bool _dragging = false;
+  _Place _place = _Place.home;
 
   // Whether an action's confirm is pending, which holds the row.
   bool _pending = false;
 
-  // Whether the row left its list and is drawn leaving.
-  bool _leaving = false;
+  // Whether an action ran since the last frame, so that a row that leaves its
+  // list now leaves in answer to it.
+  bool _acted = false;
+
+  // Whether no finger moves the row and no action of it runs: a confirm holds
+  // it, or it is out of its list.
+  bool get _taken => _pending || _place == _Place.gone;
 
   List<GlassSwipeAction> _actionsOf({required bool leading}) =>
       leading ? widget.leading : widget.trailing;
@@ -549,10 +571,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       scroll?.isScrollingNotifier.addListener(_scrolled);
     }
     final leaving = MotionLayout.leavingOf(context);
-    if (leaving != _leaving) {
-      _leaving = leaving;
-      leaving ? _leave() : _close();
-    }
+    if (leaving != (_place == _Place.gone)) leaving ? _leave() : _goHome();
   }
 
   @override
@@ -581,50 +600,58 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   // Settles the row closed from wherever it stands. A finger that drags it
-  // has lost it, and takes it again only with its next touch. A row that left
-  // its list goes on off its place.
+  // has lost it, and takes it again only with its next touch.
   void _close() {
-    if (_pending || _leaving || (!_dragging && _motion.offset.target == 0)) {
-      return;
-    }
-    _dragging = false;
-    _group?.closed(this);
+    if (_pending || _place == _Place.home || _place == _Place.gone) return;
+    _goHome();
+  }
+
+  void _goHome() {
+    _place = _Place.home;
     _motion.moveTo(_motion.clock.now, 0);
+    _closed();
+  }
+
+  void _closed() {
+    _group?.closed(this);
     _report(null);
   }
 
-  // A row deleted while it is swiped goes off its place, and its action
-  // covers it.
+  // A row deleted off its place, or in answer to its action, goes off under
+  // its actions. One on its way home goes on closing.
   void _leave() {
-    if (_offset.value == 0) return;
-    _dragging = false;
-    _group?.closed(this);
-    _motion.leave(_motion.clock.now);
-    _report(null);
+    final value = _offset.value;
+    if ((_acted || _place != _Place.home) && value != 0) {
+      _motion.leave(_motion.clock.now);
+      _closed();
+    } else {
+      _close();
+    }
+    _place = _Place.gone;
   }
 
   void _openTo(GlassSwipeSide side) {
     if (_pending ||
-        _leaving ||
+        _place == _Place.gone ||
         _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
       return;
     }
-    _dragging = false;
+    _place = _Place.open;
     _group?.opened(this);
     _motion.open(_motion.clock.now, side: side);
     _report(side);
   }
 
   void _start(DragInteractionDetails details) {
-    if (_pending || _leaving) return;
-    _dragging = true;
+    if (_taken) return;
+    _place = _Place.dragged;
     _group?.opened(this);
     _motion.grab(details.time);
     _update(details);
   }
 
   void _update(DragInteractionDetails details) {
-    if (!_dragging) return;
+    if (_place != _Place.dragged) return;
     final committed = _motion.isCommitted;
     final list = (_list?.context ?? context).findRenderObject()! as RenderBox;
     final x = list.globalToLocal(_drag.position).dx;
@@ -649,67 +676,63 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _end(DragInteractionDetails details) {
-    if (!_dragging) return;
-    _dragging = false;
+    if (_place != _Place.dragged) return;
     final actions = _actionsOf(
       leading: _motion.offset.valueAt(details.time) > 0,
     );
-    final result = _motion.release(
+    final release = _letGo(
       details.time,
       details.velocity.dx,
       canPerform: actions.isNotEmpty,
     );
-    switch (result.release) {
-      case SwipeRelease.performs:
-        if (_motion.offset.target == 0) {
-          _group?.closed(this);
-          _report(null);
-        }
-        _act(actions.first, swept: true);
-      case SwipeRelease.closes:
-        _group?.closed(this);
-        _report(null);
-      case SwipeRelease.opens:
+    if (release == SwipeRelease.performs) _run(actions.first);
+  }
+
+  // The finger lets go of the row, which goes where that sends it.
+  SwipeRelease _letGo(double t, double velocity, {required bool canPerform}) {
+    final release = _motion
+        .release(t, velocity, canPerform: canPerform)
+        .release;
+    if (_motion.offset.target == 0) {
+      _place = _Place.home;
+      _closed();
+    } else {
+      _place = release == SwipeRelease.performs ? _Place.swept : _Place.open;
     }
+    return release;
   }
 
   void _cancel(double t) {
-    if (_dragging) _close();
+    if (_place == _Place.dragged) _close();
   }
 
-  // Runs [action], asking its confirm first: a [swept] row stays where its
-  // full swipe sent it, another closes.
-  void _act(GlassSwipeAction action, {required bool swept}) {
-    if (_pending) return;
+  // An action is pressed, or called through accessibility.
+  void _act(GlassSwipeAction action) {
+    if (!_taken) _run(action);
+  }
+
+  // Runs [action], asking its confirm first. A pending confirm holds the row:
+  // another finger's drag in flight ends, and the row settles as a release
+  // with no speed and no commit leaves it.
+  void _run(GlassSwipeAction action) {
     final confirm = action.confirm;
     if (confirm == null) {
-      _performed(action, swept: swept);
+      _perform(action);
       return;
     }
     _pending = true;
-    _letGo();
-    unawaited(_confirmed(action, confirm, swept: swept));
-  }
-
-  // A pending confirm holds the row: another finger's drag in flight ends,
-  // and the row settles as a release with no speed and no commit leaves it.
-  void _letGo() {
-    if (!_dragging) return;
-    _dragging = false;
-    final t = _motion.clock.now;
-    _motion.grab(t);
-    final result = _motion.release(t, 0, canPerform: false);
-    if (result.release == SwipeRelease.closes) {
-      _group?.closed(this);
-      _report(null);
+    if (_place == _Place.dragged) {
+      final t = _motion.clock.now;
+      _motion.grab(t);
+      _letGo(t, 0, canPerform: false);
     }
+    unawaited(_confirmed(action, confirm));
   }
 
   Future<void> _confirmed(
     GlassSwipeAction action,
-    Future<bool> Function() confirm, {
-    required bool swept,
-  }) async {
+    Future<bool> Function() confirm,
+  ) async {
     var yes = false;
     try {
       yes = await confirm();
@@ -731,20 +754,17 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       if (yes) action.onPressed();
       return;
     }
-    if (yes) {
-      _performed(action, swept: swept);
-    } else {
-      _close();
-    }
+    yes ? _perform(action) : _close();
   }
 
-  void _performed(GlassSwipeAction action, {required bool swept}) {
-    if (swept) {
-      _group?.closed(this);
-      _report(null);
-    } else {
-      _close();
-    }
+  // A row its full swipe swept off stays there for the app to remove; any
+  // other closes.
+  void _perform(GlassSwipeAction action) {
+    _place == _Place.swept ? _closed() : _close();
+    _acted = true;
+    // After the frame: a row that left in it left as this action's answer, a
+    // flag reset.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _acted = false);
     action.onPressed();
   }
 
@@ -762,7 +782,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         onTap: (t) {
           final actions = _actionsOf(leading: id.leading);
           if (id.index < actions.length) {
-            _act(actions[id.index], swept: false);
+            _act(actions[id.index]);
           }
         },
       ),
@@ -856,14 +876,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           excludeChildSemantics: false,
           // A touch outside the open row closes it as it comes down.
           child: TapRegion(
-            onTapOutside: (_) {
-              if (_offset.value != 0) _close();
-            },
+            onTapOutside: (_) => _close(),
             child: RowActions(
               actions: {
                 for (final action in actions)
                   CustomSemanticsAction(label: action.title): () =>
-                      _act(action, swept: false),
+                      _act(action),
               },
               child: swipe,
             ),

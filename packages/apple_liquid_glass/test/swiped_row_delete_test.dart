@@ -165,6 +165,44 @@ void main() {
     });
   }
 
+  for (final (what, swipe, title, after) in const [
+    ('a tap on Delete', 120.0, 'Delete', 100),
+    ('a tap on Delete', 120.0, 'Delete', 300),
+    ('a tap on Delete', 120.0, 'Delete', 800),
+    ('a full swipe of Archive', 350.0, 'Archive', 200),
+  ]) {
+    testWidgets('a row that $what sent home goes on closing as its app deletes '
+        'it $after ms later', (tester) async {
+      await tester.pumpWidget(
+        _Notes(
+          trailing: (remove) => [
+            _action(
+              title,
+              () => Timer(Duration(milliseconds: after), remove),
+              destructive: title == 'Delete',
+            ),
+          ],
+        ),
+      );
+      await _swipe(tester, swipe);
+      if (title == 'Delete') {
+        await tester.settleMotion();
+        await tester.tap(find.text(title));
+      }
+      var moved = _moved(tester);
+      expect(moved, lessThan(-50));
+      await _untilGone(tester, () {
+        expect(
+          _moved(tester),
+          inInclusiveRange(moved - 0.01, 0.01),
+          reason: 'after $moved',
+        );
+        moved = _moved(tester);
+      });
+      expect(moved, closeTo(0, 5));
+    });
+  }
+
   for (final (moment, after, asks) in const [
     ('at once', 0, false),
     ('200 ms later', 200, false),

@@ -101,9 +101,9 @@ final class const SwipeReleaseResult({
 ///   standing past the strip by the excess to the power 0.7.
 /// - A full swipe commits as [commitDistance] says, by whether the side's
 ///   first action destroys.
-/// - A swiped row that leaves its list goes on off its place on the spring
-///   its rows move on, and the first button stretches over the row behind it
-///   while the rows below close up.
+/// - A row that leaves its list off its place goes on that way on the spring
+///   the list's rows move on, and the first button stretches over the row
+///   behind it while the rows below close up.
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
