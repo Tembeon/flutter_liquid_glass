@@ -563,28 +563,71 @@ PresentationRoute<T> glassSheetRoute<T>({
   MotionSource? source,
 }) {
   assert(detents.isNotEmpty, 'a sheet rests at a detent');
-  final spec = _SheetSpec(
-    source: source,
-    builder: builder,
-    detents: detents,
-    initialDetent: initialDetent,
-    largestUndimmedDetent: largestUndimmedDetent,
-    showDragHandle: showDragHandle,
-    scrollingExpandsSheet: scrollingExpandsSheet,
-    style: style,
-    onDetentChanged: onDetentChanged,
-    controller: controller,
-    restorationId: restorationId,
-    sizing: sizing,
-    placement: placement,
+  return _sheetRoute(
+    context,
+    _SheetSpec(
+      source: source,
+      builder: builder,
+      detents: detents,
+      initialDetent: initialDetent,
+      largestUndimmedDetent: largestUndimmedDetent,
+      showDragHandle: showDragHandle,
+      scrollingExpandsSheet: scrollingExpandsSheet,
+      styleOf: (_) => style,
+      onDetentChanged: onDetentChanged,
+      controller: controller,
+      restorationId: restorationId,
+      sizing: sizing,
+      placement: placement,
+    ),
+    isDismissible: isDismissible,
+    scalesOnTouch: scalesOnTouch,
+    semanticLabel: semanticLabel,
+    onDismissAttempt: onDismissAttempt,
+    onDismissed: onDismissed,
+    routeSettings: routeSettings,
   );
+}
 
+/// The route of a sheet at its large detent that shows what another
+/// presentation adapts to it, in the style [styleOf] reads where the sheet
+/// stands, and again as that changes.
+@internal
+PresentationRoute<T> adaptedSheetRoute<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required GlassSheetStyle Function(BuildContext context) styleOf,
+  required String? semanticLabel,
+  required bool isDismissible,
+  required VoidCallback? onDismissAttempt,
+  required VoidCallback? onDismissed,
+  required RouteSettings? routeSettings,
+}) => _sheetRoute(
+  context,
+  _SheetSpec(builder: builder, styleOf: styleOf),
+  isDismissible: isDismissible,
+  semanticLabel: semanticLabel,
+  onDismissAttempt: onDismissAttempt,
+  onDismissed: onDismissed,
+  routeSettings: routeSettings,
+);
+
+PresentationRoute<T> _sheetRoute<T>(
+  BuildContext context,
+  _SheetSpec spec, {
+  required bool isDismissible,
+  required String? semanticLabel,
+  required VoidCallback? onDismissAttempt,
+  required VoidCallback? onDismissed,
+  required RouteSettings? routeSettings,
+  bool scalesOnTouch = true,
+}) {
   final host = glassSheetStackedOn(
     context,
     GlassPresentationBoundary.maybeStackHostOf(context),
-    sizing: sizing,
-    placement: placement,
-    detented: detents.any((detent) => !detent.isLarge),
+    sizing: spec.sizing,
+    placement: spec.placement,
+    detented: spec.detents.any((detent) => !detent.isLarge),
   );
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
@@ -593,11 +636,11 @@ PresentationRoute<T> glassSheetRoute<T>({
   final barrierLabel = isDismissible
       ? GlassLocalizations.of(context).sheetDismissLabel
       : null;
-  final given = GlassTheme.givenStyle(context, style)?.motion;
+  final given = GlassTheme.givenStyle(context, spec.styleOf(context))?.motion;
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, SheetMotion>(
-      source: source,
+      source: spec.source,
       motion: (environment) {
         final own = environment.traits.reduceMotion ? null : given;
         return SheetMotion.presented(
@@ -643,19 +686,21 @@ PresentationRoute<T> glassSheetRoute<T>({
 /// What [showGlassSheet] was asked for.
 @immutable
 class const _SheetSpec({
-  required final MotionSource? source,
   required final WidgetBuilder builder,
-  required final List<GlassSheetDetent> detents,
-  required final GlassSheetDetent? initialDetent,
-  required final GlassSheetDetent? largestUndimmedDetent,
-  required final bool showDragHandle,
-  required final bool scrollingExpandsSheet,
-  required final GlassSheetStyle? style,
-  required final ValueChanged<GlassSheetDetent>? onDetentChanged,
-  required final GlassSheetController? controller,
-  required final String? restorationId,
-  required final GlassSheetSizing sizing,
-  required final GlassSheetPlacement placement,
+
+  /// The sheet's own style where it stands.
+  required final GlassSheetStyle? Function(BuildContext context) styleOf,
+  final MotionSource? source,
+  final List<GlassSheetDetent> detents = const [GlassSheetDetent.large],
+  final GlassSheetDetent? initialDetent,
+  final GlassSheetDetent? largestUndimmedDetent,
+  final bool showDragHandle = false,
+  final bool scrollingExpandsSheet = true,
+  final ValueChanged<GlassSheetDetent>? onDetentChanged,
+  final GlassSheetController? controller,
+  final String? restorationId,
+  final GlassSheetSizing sizing = GlassSheetSizing.page,
+  final GlassSheetPlacement placement = GlassSheetPlacement.automatic,
 }) {}
 
 // The glass sheet on its core: the look resolved where the sheet stands,
@@ -772,7 +817,10 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   @override
   Widget build(BuildContext context) {
     final spec = widget.spec;
-    final look = GlassSheetStyleInternal.resolve(context, spec.style);
+    final look = GlassSheetStyleInternal.resolve(
+      context,
+      spec.styleOf(context),
+    );
     _resolved(look);
     // A background of the app's own is no glass the source's could fuse
     // with: such a sheet zooms as a card.

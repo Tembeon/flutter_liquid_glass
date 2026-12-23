@@ -234,18 +234,16 @@ PresentationRoute<T> glassPopoverRoute<T>({
 }) {
   if (adaptation.adaptsTo(GlassEnvironment.of(context)) ==
       GlassPopoverAdaptsTo.sheet) {
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      const GlassPopoverStyle(),
-    );
-    return glassSheetRoute<T>(
+    return adaptedSheetRoute<T>(
       context: context,
       builder: builder,
-      style: GlassSheetStyle(
-        textStyle: look.textStyle,
-        backgroundColor: look.backgroundColor,
-      ),
+      styleOf: (context) {
+        final look = GlassTheme.givenStyle(context, style);
+        return GlassSheetStyle(
+          textStyle: look?.textStyle,
+          backgroundColor: look?.backgroundColor,
+        );
+      },
       semanticLabel: semanticLabel,
       isDismissible: isDismissible,
       onDismissAttempt: onDismissAttempt,
