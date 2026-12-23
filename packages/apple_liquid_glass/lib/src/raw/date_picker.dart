@@ -293,10 +293,9 @@ class _RawGlassDatePickerState()
     onCancel: (t) => _releasePage(t, 0),
   );
   late final List<Interaction> _gridDrag = [_pageDrag];
-  // The month a finger's page drag started from: while the drag and its
-  // settle run, the title shows the month of the nearer page, as UIKit's
-  // calendar does.
-  DateTime? _swipeFrom;
+  // Whether a finger's page drag or its settle runs: the title then shows the
+  // month of the nearer page, as UIKit's calendar does.
+  bool _swiping = false;
   late final MotionSelection<bool> _swipePastHalf = _motion.select(
     (m) => m.page >= 0.5,
   );
@@ -464,7 +463,7 @@ class _RawGlassDatePickerState()
   );
 
   void _dragPage(DragInteractionDetails details) {
-    if (_swipeFrom == null) setState(() => _swipeFrom = _month);
+    if (!_swiping) setState(() => _swiping = true);
     _motion.dragPage(
       details.time,
       -details.translation.dx,
@@ -476,10 +475,10 @@ class _RawGlassDatePickerState()
       _motion.releasePage(t, velocity, width: _Metrics.grid);
 
   void _swipeMoved() {
-    if (_swipeFrom == null || !mounted) return;
+    if (!_swiping || !mounted) return;
     final done = _swipeDone.value;
     setState(() {
-      if (done) _swipeFrom = null;
+      if (done) _swiping = false;
     });
     // A swipe that settles back on its month reports nothing.
     if (done) _report();
@@ -494,7 +493,7 @@ class _RawGlassDatePickerState()
     });
     _keepMonth();
     // A month a finger pulls in reports once its page settles.
-    if (_swipeFrom == null) _report();
+    if (!_swiping) _report();
     return true;
   }
 
@@ -803,9 +802,9 @@ class _RawGlassDatePickerState()
     final layout = _layout;
     final years = _showsYears;
     final month = _month;
-    final from = _swipeFrom;
+    final previous = _previousMonth;
     final titleText = loc.monthYear(
-      from == null || _motion.page >= 0.5 ? month : from,
+      !_swiping || previous == null || _motion.page >= 0.5 ? month : previous,
     );
     final canPrevious = enabled && _canTurn(-1);
     final canNext = enabled && _canTurn(1);
@@ -833,7 +832,6 @@ class _RawGlassDatePickerState()
       );
     }
 
-    final previous = _previousMonth;
     final previousGrid = previous == null
         ? null
         : ExcludeSemantics(

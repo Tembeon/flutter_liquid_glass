@@ -538,4 +538,64 @@ void main() {
     expect(motion.seenAt(0.6).page, 1);
     expect(motion.isSettled, isTrue);
   });
+
+  group('a finger on a page still settling', () {
+    const width = 280.0;
+
+    // The page a drag of 0.6 of its width leaves settling, or of 0.3, which
+    // goes back, seen 0.05 s after its release at rest speed.
+    (DatePickerCalendarMotion, List<int>, double) settling(double dragged) {
+      final motion = DatePickerCalendarMotion();
+      final turns = <int>[];
+      motion
+        ..onTurn = (direction) {
+          turns.add(direction);
+          return true;
+        }
+        ..dragPage(0, dragged * width, width: width)
+        ..releasePage(0.1, 0, width: width)
+        ..advance(0.15);
+      return (motion, turns, motion.page);
+    }
+
+    for (final dragged in [0.6, 0.3]) {
+      test('takes it where it stands, let go at $dragged', () {
+        final (motion, turns, at) = settling(dragged);
+        expect(at, inExclusiveRange(0.02, 0.98));
+        expect(motion.pageDirection, 1);
+        motion.dragPage(0.15, 0, width: width);
+        expect(motion.page, moreOrLessEquals(at));
+        motion.dragPage(0.16, -5, width: width);
+        expect(motion.page, moreOrLessEquals(at - 5 / width));
+        expect(turns, [1], reason: 'the page it takes has turned in already');
+        motion
+          ..releasePage(0.17, -1000, width: width)
+          ..advance(3);
+        expect(turns, [1, -1]);
+        expect(motion.page, 1);
+        expect(motion.isSettled, isTrue);
+      });
+    }
+
+    test('turns from the month in place once the page is at rest', () {
+      final (motion, turns, _) = settling(0.6);
+      motion
+        ..advance(3)
+        ..dragPage(3, -5, width: width);
+      expect(turns, [1, -1]);
+      expect(motion.pageDirection, -1);
+      expect(motion.page, moreOrLessEquals(5 / width));
+    });
+
+    test('pulls in the month after it once it is all in', () {
+      final (motion, turns, at) = settling(0.6);
+      motion.dragPage(0.15, (1.25 - at) * width, width: width);
+      expect(turns, [1, 1]);
+      expect(motion.page, moreOrLessEquals(0.25));
+      motion.dragPage(0.16, (0.9 - at) * width, width: width);
+      expect(turns, [1, 1, -1, -1]);
+      expect(motion.pageDirection, -1);
+      expect(motion.page, moreOrLessEquals(0.1));
+    });
+  });
 }
