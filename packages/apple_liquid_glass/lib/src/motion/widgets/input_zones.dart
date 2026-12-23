@@ -727,8 +727,8 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   // A pointer event asks for the frames many times over (its hit test, the
   // zone under the finger, the zone's coordinates): a hundred calls for a
   // calendar's 42 days. A frame's layout may still move what a control
-  // reads its frames from, so the phases of the frame are never served
-  // from what was kept.
+  // reads its frames from, so what was kept goes once a frame laid out, and
+  // the frame's build and layout are never served from it.
   final Map<T, InputZoneFrame?> _frames = {};
 
   InputZoneFrame? _frameOf(T zone) {
@@ -737,6 +737,11 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
       return widget.frameOf(zone);
     }
     if (_frames.containsKey(zone)) return _frames[zone];
+    if (_frames.isEmpty) {
+      // After the frame: its layout may have moved what the frames were read
+      // from, and nothing shows them.
+      SchedulerBinding.instance.addPostFrameCallback((_) => _frames.clear());
+    }
     return _frames[zone] = widget.frameOf(zone);
   }
 
