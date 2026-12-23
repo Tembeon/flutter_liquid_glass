@@ -1,8 +1,8 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -499,6 +499,36 @@ void main() {
       expect(data.tooltip, 'In full');
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('a tooltip around a list row is read on the row', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    for (final onPressed in [null, () {}]) {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => GlassTestScope(
+            child: Overlay.wrap(
+              child: Center(
+                child: GlassTooltip(
+                  message: 'In full',
+                  child: GlassListRow(
+                    title: const Text('Ada'),
+                    onPressed: onPressed,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final data = tester.getSemantics(find.text('Ada')).getSemanticsData();
+      expect(data.label, 'Ada');
+      expect(data.tooltip, 'In full');
     }
     semantics.dispose();
   });

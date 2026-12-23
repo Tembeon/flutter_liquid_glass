@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
+import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -221,7 +222,10 @@ class const RawGlassListRow({
 
 class _RawGlassListRowState()
     extends State<RawGlassListRow>
-    with ControlStates<RawGlassListRow>, RowActionsClaim<RawGlassListRow> {
+    with
+        ControlStates<RawGlassListRow>,
+        RowActionsClaim<RawGlassListRow>,
+        RawTooltipClaim<RawGlassListRow> {
   late final _highlight = ListRowHighlightMotion(
     clock: MotionClockScope.of(context),
   );
@@ -294,6 +298,7 @@ class _RawGlassListRowState()
           ? Semantics(
               button: false,
               selected: selected,
+              tooltip: tooltip,
               customSemanticsActions: rowActions,
               onLongPress: longPress,
               child: look(context, {
@@ -309,6 +314,7 @@ class _RawGlassListRowState()
               semantics: SemanticsProperties(
                 button: widget.onPressed != null,
                 selected: selected,
+                tooltip: tooltip,
                 onLongPress: longPress,
                 customSemanticsActions: rowActions,
               ),
