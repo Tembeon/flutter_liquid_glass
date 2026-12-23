@@ -562,8 +562,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   // What a finger's travel adds to: how far the page it took was out.
   double? _grip;
 
-  static const _queue = #queue;
-  static const _revert = #revert;
+  static const _settling = #settling;
   static const _paging = PagingPhysics();
 
   /// Takes a page turn in the given direction as it starts, or refuses it
@@ -581,13 +580,19 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _nextTurn(t);
   }
 
+  // Runs the turns asked for once the page is in place; a finger's stays its
+  // own until it lets go.
   void _nextTurn(double t) {
-    while (_queued != 0 && _page.valueAt(t) >= 1) {
+    while (_queued != 0 && _dragged == 0) {
+      final rest = _page.restTime()!;
+      if (rest > t) {
+        at(rest, _settle, slot: _settling);
+        return;
+      }
       final direction = _queued.sign;
       _queued -= direction;
       _turnPage(t, direction);
     }
-    if (_queued != 0) at(_page.restTime()!, _nextTurn, slot: _queue);
   }
 
   void _turnPage(double t, int direction) {
@@ -632,7 +637,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   // A finger takes the grid; the answer is how far the page it lets no
   // longer settle is out.
   double _take(double t, double width) {
-    unschedule(_revert);
+    unschedule(_settling);
     final direction = _dragged = _page.restsAt(t) ? 0 : _swiped;
     _swiped = 0;
     return direction * _page.valueAt(t) * width;
@@ -649,7 +654,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     final direction = _dragged;
     _dragged = 0;
     _grip = null;
-    if (direction == 0) return;
+    if (direction == 0) return _nextTurn(t);
     final q = _page.valueAt(t);
     final target = _paging.targetPage(
       offset: width * (1 + direction * q),
@@ -661,8 +666,14 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _page.setVelocity(t, direction * velocity / width);
     _page.retarget(t, turns ? 1 : 0, spring: _paging.spring);
     _swiped = direction;
-    if (turns) return;
-    at(_page.restTime() ?? t, _settleRevert, slot: _revert);
+    if (turns) return _nextTurn(t);
+    at(_page.restTime() ?? t, _settle, slot: _settling);
+  }
+
+  // The page has come to rest: one let go short of its turn goes back.
+  void _settle(double t) {
+    if (_page.target == 0) _settleRevert(t);
+    _nextTurn(t);
   }
 
   // A page dragged and let go short of its turn goes back once it is in

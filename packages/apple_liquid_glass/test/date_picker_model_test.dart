@@ -636,4 +636,42 @@ void main() {
       expect(number(tester, '1').color, otherLabel);
     });
   });
+
+  for (final drag in ['still settling', 'under the finger']) {
+    testWidgets('an arrow tapped with a swiped month $drag turns one more', (
+      tester,
+    ) async {
+      final months = <DateTime>[];
+      await tester.pumpWidget(
+        _App(
+          home: Center(
+            child: _raw(
+              value: DateTime(2026, 10, 3),
+              onChanged: (_) {},
+              onDisplayedMonthChanged: months.add,
+            ),
+          ),
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('15')),
+      );
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      if (drag == 'still settling') {
+        await finger.up();
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.tap(find.text('>'));
+      } else {
+        await tester.tap(find.text('>'), pointer: 7);
+        await tester.pump(const Duration(milliseconds: 500));
+        await finger.up();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(months, [DateTime(2026, 11), DateTime(2026, 12)]);
+    });
+  }
 }
