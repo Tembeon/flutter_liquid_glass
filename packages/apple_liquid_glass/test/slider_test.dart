@@ -426,6 +426,46 @@ void main() {
     );
   });
 
+  testWidgets("without its thumb the value's share of the whole track is "
+      'filled, from the neutral value where there is one (iOS 27.2 '
+      'simulator)', (tester) async {
+    final probe = _Probe();
+    for (final (value, neutral, from, to) in const [
+      (0.0, null, 0.0, 0.0),
+      (0.01, null, 0.0, 3.0),
+      (0.3, null, 0.0, 90.0),
+      (0.99, null, 0.0, 297.0),
+      (1.0, null, 0.0, 300.0),
+      (0.2, 0.5, 60.0, 150.0),
+      (1.0, 0.5, 150.0, 300.0),
+    ]) {
+      for (final direction in TextDirection.values) {
+        for (final showsThumb in [true, false]) {
+          await tester.pumpWidget(
+            _app(
+              RawGlassSlider(
+                value: value,
+                neutralValue: neutral,
+                onChanged: (_) {},
+                showsThumb: showsThumb,
+                builder: probe.build,
+              ),
+              direction: direction,
+            ),
+          );
+          await tester.settleMotion();
+        }
+        final fill = probe.fill!.value.rect!;
+        final (left, right) = switch (direction) {
+          TextDirection.ltr => (from, to),
+          TextDirection.rtl => (300 - to, 300 - from),
+        };
+        expect(fill.left, closeTo(left, 1e-6), reason: '$value $neutral');
+        expect(fill.right, closeTo(right, 1e-6), reason: '$value $neutral');
+      }
+    }
+  });
+
   testWidgets('without its thumb a touch anywhere on the track takes it: a '
       'tap leaves the value, a drag moves it from where it stands by the '
       'track width, and the track grows to 16.8 points under the finger and '

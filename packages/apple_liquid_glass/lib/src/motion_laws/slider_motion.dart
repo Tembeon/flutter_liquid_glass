@@ -64,7 +64,8 @@ abstract final class SliderTuning() {
 ///
 /// The fill ends under the thumb center, except within [fillRamp] of
 /// either end, where it runs linearly to the track end, so a full slider
-/// is filled to its end and an empty one shows no fill.
+/// is filled to its end and an empty one shows no fill. A slider without a
+/// thumb ([showsThumb]) fills the value's share of the whole track.
 ///
 /// With [ticks] (two or more) the value snaps to evenly spaced stops: the
 /// reported value is the stop nearest to where the finger maps, and the
@@ -381,17 +382,22 @@ final class SliderMotion({
   double get position => _positionAt(now);
 
   /// The right end of the fill, stretch included: under the thumb center,
-  /// running out to the track end within [fillRamp] of either end.
+  /// running out to the track end within [fillRamp] of either end; the
+  /// value's share of the track without a thumb.
+  ///
+  /// Measured without a thumb on the iOS 27.2 simulator (slider passport,
+  /// "Recheck").
   double get fillEnd {
     final u = position;
+    final ends = trackEnds;
+    if (width <= 0) return ends.left;
+    if (!showsThumb) return ends.left + u * (ends.right - ends.left);
     final half = metrics.thumbSize.width / 2;
     final slope = half / fillRamp + travel;
     final center = metrics.thumbCenterAt(width, u);
     final end = u < 0.5
         ? math.min(center, slope * u)
         : width - math.min(width - center, slope * (1 - u));
-    final ends = trackEnds;
-    if (width <= 0) return ends.left;
     return ends.left + end * (ends.right - ends.left) / width;
   }
 

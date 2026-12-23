@@ -271,8 +271,7 @@ class _Scale(final GlassSliderDetails details) extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final track = details.track.value.rect!;
     final fill = details.fill.value.rect!;
-    final thumb = details.metrics.thumbSize.width;
-    final at = ((fill.width - thumb / 2) / (track.width - thumb)).clamp(0, 1);
+    final at = fill.width / track.width;
     final held = track.height / details.metrics.pressedThumblessTrackHeight;
     final pen = Paint()..strokeCap = StrokeCap.round;
     for (var i = 0; i <= 40; i++) {
@@ -442,8 +441,7 @@ class _Scale(final GlassSliderDetails details) extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final track = details.track.value.rect!;
     final fill = details.fill.value.rect!;
-    final thumb = details.metrics.thumbSize.width;
-    final at = ((fill.width - thumb / 2) / (track.width - thumb)).clamp(0, 1);
+    final at = fill.width / track.width;
     final held = track.height / details.metrics.pressedThumblessTrackHeight;
     final pen = Paint()..strokeCap = StrokeCap.round;
     for (var i = 0; i <= 40; i++) {

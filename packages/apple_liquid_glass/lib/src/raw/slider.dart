@@ -637,14 +637,17 @@ final class _SliderFrames(
     final height = _trackHeight(motion);
     final neutral = this.neutral;
     if (neutral != null) {
-      // From the thumb's center at the neutral value to its center now.
+      // From where the fill of the neutral value ends to where it ends now:
+      // under the thumb's center, or at the value's share of a track
+      // without a thumb.
       final width = motion.width;
+      final length = ends.right - ends.left;
       double at(double u) => width <= 0
           ? ends.left
           : ends.left +
-                motion.metrics.thumbCenterAt(width, u) *
-                    (ends.right - ends.left) /
-                    width;
+                (motion.showsThumb
+                    ? motion.metrics.thumbCenterAt(width, u) * length / width
+                    : u * length);
       final from = at(neutral);
       final to = at(motion.position);
       return GlassFrame(
