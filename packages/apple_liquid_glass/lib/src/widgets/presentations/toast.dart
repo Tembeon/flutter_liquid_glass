@@ -121,7 +121,8 @@ GlassToastEntry showGlassToast({
 /// area's edges and its [GlassToastMetrics.gap] between two toasts, and a
 /// toast grows at most to its [GlassToastMetrics.maxWidth]: the
 /// [GlassToastStyle] of the `GlassTheme` above the toaster places them, and
-/// a toast's own style does not.
+/// a toast's own style does not. On a view a hinge or a fold splits it stands
+/// on one part, the left or the lower one, as an alert does.
 ///
 /// The toasts are not modal: they take no focus, and touches beside them
 /// reach the app. Tab moves between the root navigator's top page and a
@@ -264,15 +265,9 @@ class const _ToastStack({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final padding = GlassInsets.paddingAboveKeyboardOf(context);
     final GlassToastMetrics(:margin, :gap, :maxWidth) = metrics;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        padding.left + margin,
-        padding.top + margin,
-        padding.right + margin,
-        padding.bottom + margin,
-      ),
+      padding: GlassInsets.overlayPaddingOf(context) + EdgeInsets.all(margin),
       child: Align(
         alignment: alignment,
         child: ConstrainedBox(

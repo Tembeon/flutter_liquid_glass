@@ -335,4 +335,35 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  testWidgets('a toast stands in the middle of the left part, not across the '
+      'hinge', (tester) async {
+    for (final hinge in [true, false]) {
+      _unfolded(tester, hinge: hinge);
+      late BuildContext page;
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: ValueKey(hinge),
+          home: GlassToaster(
+            child: Builder(
+              builder: (context) {
+                page = context;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      showGlassToast(
+        context: page,
+        duration: null,
+        builder: (context, toast) => const GlassToast(title: Text('Saved')),
+      );
+      await tester.settleMotion();
+      expect(
+        tester.getCenter(find.byType(GlassToast)).dx,
+        closeTo(hinge ? 205 : 420, 0.5),
+      );
+    }
+  });
 }
