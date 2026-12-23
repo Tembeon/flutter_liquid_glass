@@ -949,7 +949,29 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   bool get repaintsOnMove => !hasReusableGeometry && !hasReusableIdleContents;
 
   @override
-  void onPreparing() => runCompositorPoll();
+  void onPreparing() {
+    runCompositorPoll();
+    // Back in the scene, its filter still reads the atlas it let go of. A plan
+    // that fills the slot binds what it reads.
+    if (!readsInSlot && _atlasToPlace != null && _rebindsBackdropFilter) {
+      _bindFilter();
+    }
+  }
+
+  // Keeps the tiling: back in the scene it only places its atlas again. One
+  // atlas held keeps its whole page from being drawn over, and a list leaves
+  // each row's in a page of its own. A picture over a solid backdrop draws
+  // from its atlas until the glass paints again.
+  @override
+  void onLeftScene() {
+    super.onLeftScene();
+    if (_drawsOverSolid || _geometry is! AtlasGeometry) return;
+    if (_atlasToPlace != null || debugPaintLiquidGlassGeometry) return;
+    _dropFilterCache();
+    _gpuGeometryRenderer.releaseAtlas();
+    _geometry = AtlasGeometry.none;
+    _atlasToPlace = _drift.tiling;
+  }
 
   // Nothing around it changed: what it read of its place holds.
   @override

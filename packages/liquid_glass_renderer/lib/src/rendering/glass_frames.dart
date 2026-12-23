@@ -393,13 +393,19 @@ final class GlassFrames extends PipelineOwner {
     super.flushPaint();
     census.frames++;
     census.tracked += _tracked.length;
-    final root = _root();
-    if (root == null) {
+    if (_root() case final root?) {
+      _planFrame(root);
+    } else {
       // The glass painted, and what stands around it then left it out: its
       // atlases are drawn all the same.
       FlutterGpuGeometryRenderer.flush();
-      return;
     }
+    for (final tracked in _tracked) {
+      tracked.noteScene();
+    }
+  }
+
+  void _planFrame(ContainerLayer root) {
     _inPlan = true;
     final clock = kReleaseMode ? null : (Stopwatch()..start());
     try {

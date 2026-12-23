@@ -3,8 +3,6 @@
 //
 // A page of atlases is drawn over only once no glass holds an atlas in it, so
 // an atlas nothing draws from costs its whole page.
-library;
-
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -14,6 +12,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 
 import 'shared.dart';
+import 'submitted_scene_binding.dart';
 
 int get _atlases => FlutterGpuGeometryRenderer.debugActiveAtlasCount;
 
@@ -38,7 +37,43 @@ Widget _page(List<Widget> children) => Directionality(
   ),
 );
 
+/// Two shapes of one body, which takes an atlas of its own.
+Widget _pair(double top, {double gap = 8, LiquidGlassBackdrop? over}) =>
+    Positioned(
+      left: 20,
+      top: top,
+      child: LiquidGlassLayer(
+        backdrop: over ?? const LiquidGlassBackdrop.read(),
+        child: LiquidGlassBlendGroup(
+          child: Row(
+            spacing: gap,
+            children: const [
+              LiquidGlass(
+                shape: LiquidRoundedSuperellipse(radius: 20),
+                child: SizedBox(width: 100, height: 60),
+              ),
+              LiquidGlass(
+                shape: LiquidOval(),
+                child: SizedBox.square(dimension: 60),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+/// [child] in a boundary of its own, which a covering page takes out of the
+/// scene and puts back as it was, with no paint.
+Widget _covered(Widget child, {required bool covered}) => Positioned.fill(
+  child: Offstage(
+    offstage: covered,
+    child: RepaintBoundary(child: Stack(children: [child])),
+  ),
+);
+
 void main() {
+  final binding = SubmittedSceneBinding();
+
   testWidgets(
     'glass that leads no shared read lets go of the atlas it gathered',
     tags: 'composer',
@@ -52,6 +87,86 @@ void main() {
       await tester.pumpWidget(_page([_glass(40)]));
       await tester.pump();
       expect(_atlases, 0, reason: 'one shape alone draws without an atlas');
+    },
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+  );
+
+  final glass = {
+    'a body': _pair(40),
+    'a body over a solid ground': _pair(
+      40,
+      over: const LiquidGlassBackdrop.solid(Color(0xFF406080)),
+    ),
+    'glass that shares a read': Positioned.fill(
+      child: Stack(children: [_glass(40), _glass(110)]),
+    ),
+  };
+  for (final copies in [false, true]) {
+    for (final MapEntry(key: name, value: child) in glass.entries) {
+      testWidgets(
+        'covered, $name lets other glass draw over its atlas, and is back as '
+        'it was: copies=$copies',
+        tags: 'composer',
+        (tester) async {
+          debugLiquidGlassReadsCopies = copies;
+          binding.captureView(
+            tester,
+            const Size(320, 420) * 3,
+            devicePixelRatio: 3,
+          );
+          await tester.pumpWidget(
+            _page([_covered(child, covered: false)]),
+          );
+          await tester.pump();
+          final before = await binding.nextFramePixels(tester);
+
+          await tester.pumpWidget(_page([_covered(child, covered: true)]));
+          if (name != 'a body over a solid ground') {
+            expect(_atlases, 0, reason: 'nothing draws from it');
+          }
+          // Drawn over by a body that changes in each of these frames.
+          for (var i = 0; i < 6; i++) {
+            await tester.pumpWidget(
+              _page([
+                _covered(child, covered: true),
+                _pair(200, gap: i.toDouble()),
+              ]),
+            );
+          }
+          await tester.pumpWidget(_page([_covered(child, covered: true)]));
+          await tester.pumpWidget(_page([_covered(child, covered: false)]));
+          final back = await binding.nextFramePixels(tester);
+          expect(largestDifference(before.bytes, back.bytes), lessThan(2));
+        },
+        skip: !ui.ImageFilter.isShaderFilterSupported,
+      );
+    }
+  }
+
+  testWidgets(
+    'the rows of a list hold an atlas each only while they show',
+    (tester) async {
+      useView(tester, const Size(320, 420) * 3, pixelRatio: 3);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _page([
+          Positioned.fill(
+            child: ListView.builder(
+              controller: scroll,
+              itemExtent: 80,
+              itemBuilder: (_, _) => Stack(children: [_pair(8)]),
+            ),
+          ),
+        ]),
+      );
+      var most = 0;
+      for (var i = 0; i < 200; i++) {
+        scroll.jumpTo(i * 23.5);
+        await tester.pump();
+        if (_atlases > most) most = _atlases;
+      }
+      expect(most, lessThanOrEqualTo(7), reason: 'rows that show at once');
     },
     skip: !ui.ImageFilter.isShaderFilterSupported,
   );

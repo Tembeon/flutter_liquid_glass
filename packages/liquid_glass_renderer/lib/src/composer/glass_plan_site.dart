@@ -416,6 +416,12 @@ final class GlassPlanSite extends TrackedPlanSite {
   }
 
   @override
+  void leftScene() {
+    _painter.leftScene();
+    _rigFill.hide();
+  }
+
+  @override
   void dispose() {
     _painter.releaseShared();
     _rigFill.dispose();
@@ -952,6 +958,12 @@ final class GlassPainter implements ReadPainter {
       _screenToCanvas(frame),
       out.retained,
     );
+  }
+
+  /// Lets go of the shared atlas and of the filters that read one.
+  void leftScene() {
+    _inSceneFilters.clear();
+    releaseShared();
   }
 
   /// Lets go of the shared atlas, which no read draws from: the page it lies

@@ -64,5 +64,8 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
       _rig.standingWork;
 
   @override
+  void leftScene() => _rig.hide();
+
+  @override
   void dispose() => _rig.dispose();
 }
