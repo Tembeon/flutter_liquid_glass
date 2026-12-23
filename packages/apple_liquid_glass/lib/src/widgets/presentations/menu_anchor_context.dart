@@ -231,7 +231,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   late _AnchorStates _shownStates = _AnchorStates(_states, _focus);
 
-  late final _secondary = _SecondaryClick(onClick: _click);
+  // The click opens the menu as the hold does: the button held on slides over
+  // the rows and chooses where it lifts, as on the Mac, and lifted where it
+  // pressed it leaves the menu open.
+  late final _secondary = _SecondaryClick(this).sequenced(_port.forward);
 
   // The open preview as a page's source, and the anchor once the menu has
   // gone, so a page committed out of the preview zooms back into it.
@@ -350,10 +353,13 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     }
   }
 
-  void _click(double t, Offset position) {
-    _clicked = _secondary.byPointer ? position : null;
-    _openFromCode();
+  void _click(PointerDownInput press) {
+    if (!mounted || !_enabled || _isOpen || _roomLeft) return;
+    _clicked = press.position;
+    _prepare(at: press.time);
     _clicked = null;
+    _finger = press.globalPosition;
+    _openByHold(press.pointer, press.time);
   }
 
   @override
@@ -769,15 +775,25 @@ class _AnchorStates(
   }
 }
 
-/// A secondary click that tells a press of the pointer's button from a key.
-final class _SecondaryClick({super.onClick}) extends SecondaryClickInteraction {
-  /// Whether the click reported last was a press of the pointer's button.
-  bool byPointer = false;
-
+/// The secondary click that opens the menu: a press of the pointer's button
+/// opens it at the pointer and is the menu's touch from then on, which ends
+/// here where no layer took it; a key opens it beside the preview.
+final class _SecondaryClick(final _ContextMenuState _host)
+    extends SecondaryClickInteraction {
   @override
   InteractionUpdate handle(InteractionInput input) {
-    if (input is PointerDownInput || input is ContextMenuInput) {
-      byPointer = input is PointerDownInput;
+    switch (input) {
+      case PointerDownInput() when accepts(input):
+        _host._click(input);
+      case PointerMoveInput(:final pointer, :final time, :final globalPosition):
+        _host._sourceMove(pointer, time, globalPosition);
+      case PointerUpInput(:final pointer, :final time, :final globalPosition):
+        _host._sourceUp(pointer, time, globalPosition);
+      case PointerCancelInput(:final pointer, :final time):
+        _host._sourceCancel(pointer, time);
+      case ContextMenuInput():
+        _host._openFromCode();
+      default:
     }
     return super.handle(input);
   }

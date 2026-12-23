@@ -110,7 +110,6 @@ final class const PortEvent._({
   final Offset _velocity = Offset.zero,
   final bool _heldStill = false,
   final PointerDeviceKind _kind = PointerDeviceKind.touch,
-  final int _buttons = kPrimaryButton,
   final PointerCancelReason _reason = PointerCancelReason.platform,
 }) {
   /// Whether this is the hand-off: the down that starts the touch in the
@@ -169,9 +168,6 @@ final class const PortEvent._({
 extension PortEventInternal on PortEvent {
   /// What touched.
   PointerDeviceKind get kind => _kind;
-
-  /// The buttons it pressed.
-  int get buttons => _buttons;
 }
 
 /// Forwards what it hears to its port, in global coordinates.
@@ -189,7 +185,6 @@ final class _PortForward(final InputPort port) extends Interaction {
             pointer: input.pointer,
             position: input.globalPosition,
             kind: input.kind,
-            buttons: input.buttons,
           ),
         );
       case PointerMoveInput():

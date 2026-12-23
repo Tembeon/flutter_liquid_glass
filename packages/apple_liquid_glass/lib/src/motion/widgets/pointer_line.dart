@@ -241,7 +241,9 @@ abstract class PointerLine<P extends InputTarget>() {
             position: MatrixUtils.transformPoint(handOff, event.position),
             globalPosition: event.position,
             kind: event.kind,
-            buttons: event.buttons,
+            // The source decided to hand it on: the receiver takes it whatever
+            // button began it.
+            buttons: kPrimaryButton,
             regionSize: box.size,
           ),
           origin,

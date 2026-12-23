@@ -865,6 +865,53 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets('the secondary button held on slides over the rows and chooses '
+      'where it lifts; lifted near its press it leaves the menu open', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(_app(log: log));
+    final rest = tester.getRect(find.byKey(_held));
+    Future<TestGesture> press() => tester.startGesture(
+      rest.center,
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+
+    var mouse = await press();
+    await tester.pumpMotionFrames(30);
+    await mouse.moveBy(const Offset(3, 2));
+    await tester.pumpMotionFrames(2);
+    await mouse.up();
+    await tester.settleMotion();
+    expect(find.text('Share'), findsOneWidget);
+    expect(log, isEmpty);
+    await mouse.removePointer();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+
+    mouse = await press();
+    await tester.pumpMotionFrames(30);
+    final menu = menuPanels(tester).firstOrNull!.rect!;
+    final to = tester.getCenter(find.text('Share'));
+    for (var i = 1; i <= 8; i++) {
+      await mouse.moveTo(Offset.lerp(rest.center, to, i / 8)!);
+      await tester.pump(glassPumpStep);
+    }
+    expect(menuPanels(tester).firstOrNull!.rect!.top, closeTo(menu.top, 4));
+    await mouse.up();
+    await tester.settleMotion();
+    expect(log, ['Share']);
+    expect(find.text('Share'), findsNothing);
+
+    // Again, so the touch left nothing behind.
+    await mouse.removePointer();
+    await _secondaryClick(tester, rest.center);
+    await tester.settleMotion();
+    expect(find.text('Share'), findsOneWidget);
+  });
+
   testWidgets('a hold after a secondary click opens the menu beside its '
       'preview again, and a click after a hold at the pointer', (
     tester,
