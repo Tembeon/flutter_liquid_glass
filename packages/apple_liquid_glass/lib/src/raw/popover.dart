@@ -49,11 +49,11 @@ final class const GlassPopoverDetails({
 /// between the safe area above and the keyboard or the safe area below;
 /// along a side where it takes all the room it is offered, as a list does,
 /// it takes [defaultContentSize] there instead, within that room. The
-/// popover places it above, below, after or before the anchor, among
-/// [permittedArrowDirections], 10 points and [margin] in from the sides
-/// ([placePopover]); with [canOverlapAnchor] a popover no side holds keeps
-/// its size over the anchor. On a view a hinge splits it stays on the part
-/// nearest the anchor.
+/// popover places it above, after, below or before the anchor, among
+/// [permittedArrowDirections], [margin] in from the safe area and from 10
+/// points off the sides ([placePopover]); with [canOverlapAnchor] a popover
+/// its side does not hold keeps its size over the anchor. On a view a hinge
+/// splits it stays on the part nearest the anchor.
 ///
 /// It follows the anchor: in every frame after layout it reads where the
 /// anchor is ([GlassAnchor.locate]) and, where that moved, places the
@@ -95,8 +95,8 @@ class const RawGlassPopover({
   /// `canOverlapSourceViewRect`).
   final bool canOverlapAnchor = false,
 
-  /// The widest the content may be, or null for the popover's box less 10
-  /// points and [margin] a side.
+  /// The widest the content may be, or null for the popover's box less
+  /// the safe area, at least 10 points a side, and [margin].
   final double? maxWidth,
 
   /// The size of the content along a side where it takes all the room it
@@ -107,7 +107,7 @@ class const RawGlassPopover({
   final Size? defaultContentSize = PopoverMotion.defaultContentSize,
 
   /// How much further in from the box's sides the popover keeps, past the
-  /// 10 points it always keeps, the safe area and the keyboard (UIKit
+  /// 10 points it always keeps or the larger safe area, and the keyboard (UIKit
   /// `popoverLayoutMargins`).
   final EdgeInsets margin = EdgeInsets.zero,
   super.key,
@@ -401,19 +401,20 @@ class _RenderPopover({
     // the first layout places nothing, and the resolve phase after it finds
     // the anchor and lays the popover out again in the same frame.
     final anchor = _located;
+    final safe = GlassMediaQueryDataInternal.onSubScreenIn(
+      _padding,
+      size: size,
+      displayFeatures: _displayFeatures,
+      anchorPoint: _center,
+    );
     final padding =
-        GlassMediaQueryDataInternal.onSubScreenIn(
-          _padding,
-          size: size,
-          displayFeatures: _displayFeatures,
-          anchorPoint: _center,
+        safe.copyWith(
+          left: math.max(PopoverMotion.margin, safe.left),
+          right: math.max(PopoverMotion.margin, safe.right),
         ) +
         _margin;
     final room = Size(
-      math.max(
-        0,
-        _maxWidth ?? size.width - 2 * PopoverMotion.margin - _margin.horizontal,
-      ),
+      math.max(0, _maxWidth ?? size.width - padding.horizontal),
       math.max(0, size.height - padding.vertical),
     );
     if (_defaultContentSize case final fallback?) {

@@ -658,8 +658,8 @@ class _PinnedNoteState() extends State<PinnedNote> {
 }
 ```
 
-`placePopover` finds the side of the source where a box fits. It tries above, below, trailing and leading, and the place
-where the box slides least wins. `PopoverShape` then draws box and arrow as one outline:
+`placePopover` finds the side of the source where a box fits. It tries above, trailing, below and leading, and the
+side where the window cuts off least of the box wins. `PopoverShape` then draws box and arrow as one outline:
 
 `website/demos/lib/demos/laws/popover.dart`
 
@@ -679,8 +679,8 @@ final shape = PopoverShape(
 
 `size` is what your content would like. The `PopoverPlacement` it returns has the box as `content` and the tip of the
 arrow as `anchor`, which is the point to scale about. Lay your content out in `content`: where no side has the room, the
-box is smaller than you asked, unless you allow it to cover the source with `canOverlapSource`. It keeps 10 points from
-the sides of the window and out of the safe area you pass as `padding`.
+box is smaller than you asked, unless you allow it to cover the source with `canOverlapSource`. It stays out
+of the safe area you pass as `padding`, and at least 10 points from the sides of the window.
 
 `permittedArrowDirections` limits the sides it tries, as a set of `GlassPopoverArrowDirection`:
 

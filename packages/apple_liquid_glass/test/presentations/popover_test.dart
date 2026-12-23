@@ -119,6 +119,50 @@ void main() {
     );
   });
 
+  testWidgets("in landscape wide content fills the room to the safe area's "
+      "edges, and a style's margin keeps it in from there", (tester) async {
+    const GlassTestWindow(
+      'landscape',
+      size: Size(956, 440),
+      padding: EdgeInsets.fromLTRB(62, 0, 62, 21),
+    ).apply(tester);
+    late double offered;
+    for (final (margin, left, right) in [
+      (EdgeInsets.zero, 62.0, 894.0),
+      (const EdgeInsets.only(left: 5), 67.0, 894.0),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context: context,
+              anchor: GlassAnchor.context(context),
+              style: GlassPopoverStyle(margin: margin),
+              builder: (context) => LayoutBuilder(
+                builder: (context, constraints) {
+                  offered = constraints.maxWidth;
+                  return const SizedBox(
+                    key: Key('card'),
+                    width: 1000,
+                    height: 60,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      final card = tester.getRect(find.byKey(const Key('card')));
+      expect(card.left, closeTo(left, 0.01));
+      expect(card.right, closeTo(right, 0.01));
+      expect(offered, closeTo(right - left, 0.01));
+      await tester.dismissGlassPresentation();
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('content with no size of its own takes 320 across and 480 '
       'down; content of its own size keeps it, at most 1024', (tester) async {
     screenWindow(const Size(1366, 1024)).apply(tester);

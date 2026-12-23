@@ -130,8 +130,8 @@ split view counts as compact.
 
 ## Give it a size
 
-The popover is as large as its content, as far as the window allows: it stays inside the safe area, and 10
-points clear of its left and right. A `Column` with `MainAxisSize.min` in a `SizedBox` of some width is
+The popover is as large as its content, as far as the window allows: it stays inside the safe area, and at
+least 10 points from the window's left and right. A `Column` with `MainAxisSize.min` in a `SizedBox` of some width is
 the usual shape.
 
 Content that takes all the room it gets, such as a list or a page scaffold, has no size of its own to
@@ -140,8 +140,9 @@ would fill the height.
 
 ## Choose the side
 
-The popover tries above the anchor, below, then the trailing and the leading side, and takes the one
-where it can stay closest to the middle of the anchor. Name the arrows you accept to narrow that down.
+The popover tries above the anchor, the trailing side, below, then the leading side. It centers on the
+anchor there and takes the side where the window cuts off least of it, the earlier one when two are equal.
+Then it slides into the window. Name the arrows you accept to narrow that down.
 The names say where the arrow points, so `GlassPopoverArrowDirection.up` puts the popover below:
 
 ```dart
@@ -158,7 +159,7 @@ showGlassPopover<void>(
 - `left`: The popover sits to the right of its source; the arrow points left.
 - `right`: The popover sits to the left of its source; the arrow points right.
 
-If no side has the room, the popover takes the best one and is squeezed into it, so let tall content
+If that side hasn't the room, the popover is squeezed into it, so let tall content
 scroll. With `canOverlapAnchor` it keeps its size and slides over the anchor.
 
 ## Point at something else
@@ -321,9 +322,9 @@ bubble by itself: wrap it in a `MotionTransition` as the demo does.
 - `child`: `Widget`. The popover's content.
 - `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`. The sides of the anchor the popover may sit on, as the arrow points from them.
 - `canOverlapAnchor`: `bool`, by default `false`. Whether a popover no side holds keeps its size over the anchor rather than being squeezed beside or below it (UIKit `canOverlapSourceViewRect`).
-- `maxWidth`: `double?`. The widest the content may be, or null for the popover's box less 10 points and `margin` a side.
+- `maxWidth`: `double?`. The widest the content may be, or null for the popover's box less the safe area, at least 10 points a side, and `margin`.
 - `defaultContentSize`: `Size?`, by default `PopoverMotion.defaultContentSize`. The size of the content along a side where it takes all the room it is offered, however much, or null to lay it out within the room alone.
-- `margin`: `EdgeInsets`, by default `EdgeInsets.zero`. How much further in from the box's sides the popover keeps, past the 10 points it always keeps, the safe area and the keyboard (UIKit `popoverLayoutMargins`).
+- `margin`: `EdgeInsets`, by default `EdgeInsets.zero`. How much further in from the box's sides the popover keeps, past the 10 points it always keeps or the larger safe area, and the keyboard (UIKit `popoverLayoutMargins`).
 
 ## Accessibility
 
