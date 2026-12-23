@@ -407,6 +407,27 @@ final class ShapeSet {
   /// starts the group ([row]).
   double blendAt(int index) => max(at(index, ShapeLane.blendMarker), 0);
 
+  /// How far the geometry pass grows the box of shape [index] ([boxes]), so
+  /// that a texel [reach] or more from the grown box lies [reach] or more from
+  /// the shape as the pass measures it.
+  ///
+  /// The pass takes a shape's distance at its least stretch
+  /// ([ShapeLane.distanceScale]), so along its greatest one the distance grows
+  /// slower than the texels': only there is there any room.
+  double boxRoomOf(int index, double reach) {
+    double lane(ShapeLane lane) => at(index, lane);
+    // The least stretch of the inverse is one over the greatest.
+    final evenness =
+        lane(ShapeLane.distanceScale) *
+        leastSingularValue(
+          lane(ShapeLane.inverseXX),
+          lane(ShapeLane.inverseXY),
+          lane(ShapeLane.inverseYX),
+          lane(ShapeLane.inverseYY),
+        );
+    return max(0, reach / evenness - reach);
+  }
+
   /// How far past their reach the blends of [members] can still pull a
   /// texel's distance in: the smooth union depth of each blend, a group's
   /// first shape blending with none.

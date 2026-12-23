@@ -491,7 +491,10 @@ final class _Pages {
       members.length <= geometryMaxShapesPerDraw,
       'The tiling cuts every set of shapes to one draw.',
     );
-    final Tiling(:shapes, :looks, reach: GlassReach(:outward)) = tiling;
+    final Tiling(:shapes, :looks, reach: GlassReach(:outward, :coarseTexel)) =
+        tiling;
+    // The farthest texel a read blends in, before the blends pull it in.
+    final near = outward + shapes.smoothingOf(members) + 2 * coarseTexel;
     final floats = _uniformFloats;
     final count = members.length;
     final shapeFloats = ShapeSet.rowFloats;
@@ -514,9 +517,12 @@ final class _Pages {
         floats[lowerAt + row * squircleFloats + i] =
             shapes.superellipsesLower[from];
       }
-      for (var i = 0; i < 4; i++) {
-        floats[boundsAt + row * 4 + i] = shapes.boxes[member * 4 + i];
-      }
+      final room = shapes.boxRoomOf(member, near + shapes.blendAt(member));
+      final box = boundsAt + row * 4;
+      floats[box] = shapes.boxes[member * 4] - room;
+      floats[box + 1] = shapes.boxes[member * 4 + 1] - room;
+      floats[box + 2] = shapes.boxes[member * 4 + 2] + room;
+      floats[box + 3] = shapes.boxes[member * 4 + 3] + room;
       floats[lensAt + row * 4] = shapes.lensOf(member);
       floats[lensAt + row * 4 + 1] = shapes.turns[member];
       floats[lensAt + row * 4 + 2] = outward;

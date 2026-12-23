@@ -1,0 +1,202 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
+
+import 'gpu_test_helpers.dart';
+import 'scene_oracle.dart';
+import 'shared.dart';
+
+// Random scenes against the scene of sdf.glsl worked out on the CPU at every
+// pixel, over every shape ([sceneAt]): what the tiling and the geometry pass
+// leave out changes nothing they draw.
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('constant tiles and shape lists hold for every kind of shape, size, '
+      'corner and placement', () {
+    var constants = 0;
+    var cut = 0;
+    for (var scene = 0; scene < 160; scene++) {
+      final random = Random(9000 + scene);
+      final width = 40 + random.nextInt(400);
+      final height = 40 + random.nextInt(300);
+      final shapes = randomOracleScene(
+        random,
+        count: switch (scene % 4) {
+          0 => 1,
+          1 => 2,
+          2 => 1 + random.nextInt(geometryMaxShapesPerDraw),
+          _ => 1 + geometryMaxShapesPerDraw + random.nextInt(24),
+        },
+        width: width.toDouble(),
+        height: height.toDouble(),
+        largest: [60.0, 240.0, 600.0][random.nextInt(3)],
+      );
+      final reach = GlassReach(
+        inward: [2.0, 12.0, 40.0, 80.0][random.nextInt(4)],
+        outward: [1.0, 2.0, 5.0, 12.0][random.nextInt(4)],
+        coarseTexel: [1, 2, 4][random.nextInt(3)],
+        interiorTexel: random.nextInt(4) == 0 ? Tiling.size : 0,
+      );
+      final slack = random.nextInt(3) == 0 ? 3.0 : 0.0;
+      final tiled = Tiling.shapes(
+        encodeOracle(shapes),
+        width: width,
+        height: height,
+        reach: reach,
+        slack: slack,
+      );
+      // With slack, the tiling as it serves the shapes once they moved.
+      final drawn = [
+        for (final shape in shapes)
+          if (slack == 0)
+            shape
+          else
+            shape.movedBy(
+              Offset.fromDirection(
+                random.nextDouble() * 2 * pi,
+                random.nextDouble() * slack * 0.999,
+              ),
+            ),
+      ];
+      final tiling = slack == 0
+          ? tiled
+          : tiled.held(encodeOracle(drawn), reach: reach)!;
+      if (tiling.droppedShapes > 0) continue;
+      final GlassReach(:inward, :outward, :coarseTexel) = tiling.reach;
+      final scenario = 'scene $scene: $shapes';
+      for (var row = 0; row < tiling.rows; row++) {
+        for (var column = 0; column < tiling.columns; column++) {
+          final kind = tiling.kindAt(column, row);
+          if (kind == TileKind.ring) continue;
+          constants++;
+          for (var y = row * Tiling.size + 0.5; y < (row + 1) * 16; y += 3) {
+            for (
+              var x = column * Tiling.size + 0.5;
+              x < (column + 1) * 16;
+              x += 3
+            ) {
+              final distance = sceneAt(drawn, x, y).distance;
+              expect(
+                kind == TileKind.outside
+                    ? distance >= outward - 1e-6
+                    : distance <= -inward + 1e-6,
+                isTrue,
+                reason: '$kind at $x, $y lies at $distance; $scenario',
+              );
+            }
+          }
+        }
+      }
+      // A run of a tile's list works out what every shape would, wherever a
+      // read may take it.
+      for (final run in tiling.runs) {
+        final set = tiling.shapeSets[run.shapes];
+        final members = run.members.isWhole
+            ? [for (final i in set) (i, drawn[i].startsGroup)]
+            : [
+                for (final (at, starts) in run.members.listed)
+                  (set[at], starts),
+              ];
+        if (members.length == drawn.length) continue;
+        cut++;
+        final near = run.members.isWhole
+            ? outward
+            : outward + 1.5 * coarseTexel;
+        final apron = coarseTexel / 2;
+        final left = run.column * Tiling.size - apron;
+        final top = run.row * Tiling.size - apron;
+        final right = (run.column + run.length) * Tiling.size + apron;
+        final bottom = (run.row + run.tall) * Tiling.size + apron;
+        for (var y = top; y <= bottom; y += 4.7) {
+          for (var x = left; x <= right; x += 4.7) {
+            final full = sceneAt(drawn, x, y);
+            final listed = sceneAt(drawn, x, y, members: members);
+            if (full.distance >= near) {
+              expect(listed.distance, greaterThanOrEqualTo(near - 1e-6));
+              continue;
+            }
+            expect(
+              [
+                full.distance - listed.distance,
+                full.ox - listed.ox,
+                full.oy - listed.oy,
+              ].every((off) => off.abs() < 1e-5),
+              isTrue,
+              reason: '$members at $x, $y: $listed for $full; $scenario',
+            );
+          }
+        }
+      }
+    }
+    expect(constants, greaterThan(10000));
+    expect(cut, greaterThan(1000));
+  });
+
+  test('stretched shapes of a blend group fuse as they do with every shape '
+      'worked out', () async {
+    final renderer = await createGeometryRenderer();
+    var fused = 0;
+    for (var scene = 0; scene < 24; scene++) {
+      final random = Random(100 + scene);
+      const width = 260;
+      const height = 140;
+      double between(double a, double b) => a + (b - a) * random.nextDouble();
+      final blend = between(20, 60);
+      // The second glass, pulled towards the first, a little nearer or
+      // farther than they blend over.
+      final pulled = between(1.2, 2);
+      final wide = between(40, 60);
+      final shapes = [
+        OracleShape(
+          type: RawShapeType.values[scene % 4],
+          width: 90,
+          height: between(50, 110),
+          radius: 20,
+          bottomRadius: 12,
+          centerX: 50,
+          centerY: 70,
+          blend: blend,
+        ),
+        OracleShape(
+          type: RawShapeType.values[scene ~/ 4 % 4],
+          width: wide,
+          height: between(50, 110),
+          radius: 20,
+          bottomRadius: 12,
+          centerX: 95 + blend * between(0.8, 1.4) + wide * pulled / 2,
+          centerY: between(50, 90),
+          basis: (pulled, 0, 0, 1),
+          blend: blend,
+          startsGroup: false,
+        ),
+      ];
+      final tiling = Tiling.shapes(
+        encodeOracle(shapes),
+        width: width,
+        height: height,
+        reach: const GlassReach(inward: 12, outward: 5),
+      );
+      final atlas = await AtlasTexels.read(
+        renderer.renderAtlas(tiling).image,
+      );
+      for (var y = 0; y < height; y++) {
+        for (var x = 0; x < width; x++) {
+          final exact = -sceneAt(shapes, x + 0.5, y + 0.5).distance;
+          if (exact < -5 || exact > 12) continue;
+          fused++;
+          expect(
+            atlas.inwardAt(x, y),
+            closeTo(exact, 0.05),
+            reason: 'scene $scene at $x, $y: $shapes',
+          );
+        }
+      }
+    }
+    expect(fused, greaterThan(50000));
+  }, skip: expectFlutterGpuFallback);
+}

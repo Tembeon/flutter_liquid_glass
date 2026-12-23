@@ -21,6 +21,20 @@ Future<AtlasTexels> _draw(
   Tiling tiling,
 ) => AtlasTexels.read(renderer.renderAtlas(tiling).image);
 
+/// Whether two texels are the same to the last step of their half floats: a
+/// pass grows the box of a stretched shape by its own reach, so a shape that
+/// changes nothing may be blended in by one of two passes alone.
+bool _sameTexel(
+  (double, double, double, double) a,
+  (double, double, double, double) b,
+) {
+  bool same(double a, double b) => (a - b).abs() <= b.abs() / 1024;
+  return same(a.$1, b.$1) &&
+      same(a.$2, b.$2) &&
+      same(a.$3, b.$3) &&
+      same(a.$4, b.$4);
+}
+
 /// Buffer pixel ([x], [y]) as its strip holds it: NaN where the strip skips
 /// it.
 (double, double, double, double) _strip(AtlasTexels atlas, int x, int y) {
@@ -238,7 +252,11 @@ void main() {
                 final read = _strip(sparse, x, y);
                 final blended = reach.outward + 1.5 * reach.coarseTexel;
                 if (exact.$4 > 0 && exact.$1 > -blended) {
-                  expect(read, exact, reason: reason);
+                  expect(
+                    _sameTexel(read, exact),
+                    isTrue,
+                    reason: '$read, $reason',
+                  );
                 } else if (read.$4 > 0) {
                   expect(
                     read.$1,

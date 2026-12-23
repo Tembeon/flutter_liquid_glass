@@ -1,0 +1,476 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
+
+/// A shape as a test places it: a box of [width] x [height] in its own
+/// units with corners of [radius] ([bottomRadius] at the bottom of a pair),
+/// mapped into buffer pixels by [basis] `(xx, xy, yx, yy)` around
+/// ([centerX], [centerY]).
+final class OracleShape {
+  OracleShape({
+    required this.type,
+    required this.width,
+    required this.height,
+    required this.centerX,
+    required this.centerY,
+    this.radius = 0,
+    this.bottomRadius = 0,
+    this.basis = (1, 0, 0, 1),
+    this.blend = 0,
+    this.startsGroup = true,
+  });
+
+  final RawShapeType type;
+  final double width;
+  final double height;
+  final double radius;
+  final double bottomRadius;
+  final double centerX;
+  final double centerY;
+  final (double, double, double, double) basis;
+  final double blend;
+  final bool startsGroup;
+
+  late final (double, double, double, double) inverse = () {
+    final (a, b, c, d) = basis;
+    final determinant = a * d - b * c;
+    return (
+      d / determinant,
+      -b / determinant,
+      -c / determinant,
+      a / determinant,
+    );
+  }();
+
+  late final double distanceScale = leastSingularValue(
+    basis.$1,
+    basis.$2,
+    basis.$3,
+    basis.$4,
+  );
+
+  late final SquirclePairParameters _pair = roundedSuperellipsePairParameters(
+    Size(width, height),
+    radius,
+    bottomRadius,
+  );
+
+  late final List<double> _upper = type == RawShapeType.squirclePair
+      ? _pair.top.floats
+      : roundedSuperellipseParameters(Size(width, height), radius).floats;
+
+  late final List<double> _lower = type == RawShapeType.squirclePair
+      ? _pair.geometryBottomFloats
+      : List.filled(ShapeSet.squircleFloats, 0);
+
+  List<double> get row => ShapeSet.row(
+    type: type,
+    width: width,
+    height: height,
+    radius: radius,
+    center: Offset(centerX, centerY),
+    inverse: inverse,
+    distanceScale: distanceScale,
+    blend: blend,
+    startsGroup: startsGroup,
+  );
+
+  /// The box around it in the buffer, as `_matteHalfExtents` gives it.
+  late final List<double> box = () {
+    final (a, b, c, d) = basis;
+    final hw = width / 2;
+    final hh = height / 2;
+    double extent(double x, double y) => switch (type) {
+      RawShapeType.ellipse => sqrt(pow(x * hw, 2) + pow(y * hh, 2)),
+      RawShapeType.roundedRectangle => () {
+        final r = min(radius, min(hw, hh));
+        return x.abs() * (hw - r) +
+            y.abs() * (hh - r) +
+            r * sqrt(x * x + y * y);
+      }(),
+      _ => x.abs() * hw + y.abs() * hh,
+    };
+    final ex = extent(a, b);
+    final ey = extent(c, d);
+    return [centerX - ex, centerY - ey, centerX + ex, centerY + ey];
+  }();
+
+  /// This shape [by] buffer pixels from here.
+  OracleShape movedBy(Offset by) => OracleShape(
+    type: type,
+    width: width,
+    height: height,
+    radius: radius,
+    bottomRadius: bottomRadius,
+    centerX: centerX + by.dx,
+    centerY: centerY + by.dy,
+    basis: basis,
+    blend: blend,
+    startsGroup: startsGroup,
+  );
+
+  @override
+  String toString() =>
+      '${type.name} $width x $height r$radius/$bottomRadius at '
+      '($centerX, $centerY) $basis blend $blend${startsGroup ? ' starts' : ''}';
+}
+
+/// [shapes] as the renderer encodes them.
+ShapeSet encodeOracle(List<OracleShape> shapes) => ShapeSet.rows(
+  shapes: [for (final shape in shapes) ...shape.row],
+  boxes: [for (final shape in shapes) ...shape.box],
+  superellipses: [for (final shape in shapes) ...shape._upper],
+  superellipsesLower: [for (final shape in shapes) ...shape._lower],
+);
+
+/// What the geometry of a scene is at a point: sdf.glsl's SceneSample.
+typedef OracleSample = ({
+  double distance,
+  double nx,
+  double ny,
+  double ox,
+  double oy,
+});
+
+const OracleSample _nothing = (distance: 1e9, nx: 0, ny: 0, ox: 0, oy: 0);
+
+/// sdf.glsl's scene of [shapes] at buffer point ([x], [y]) in double
+/// precision, with every shape evaluated: nothing is left out because a box
+/// or a tile's list says that it changes nothing. [members] restricts it to
+/// some shapes, each with whether it starts its group.
+OracleSample sceneAt(
+  List<OracleShape> shapes,
+  double x,
+  double y, {
+  List<(int, bool)>? members,
+}) {
+  final chain =
+      members ??
+      [for (var i = 0; i < shapes.length; i++) (i, shapes[i].startsGroup)];
+  var result = _nothing;
+  var group = _nothing;
+  for (final (i, starts) in chain) {
+    final sample = shapeAt(shapes[i], x, y);
+    if (starts) {
+      result = group.distance < result.distance ? group : result;
+      group = sample;
+    } else {
+      group = _union(group, sample, shapes[i].blend);
+    }
+  }
+  return group.distance < result.distance ? group : result;
+}
+
+OracleSample _union(OracleSample a, OracleSample b, double k) {
+  if (k <= 0) return a.distance <= b.distance ? a : b;
+  final cosine =
+      (a.nx * b.nx + a.ny * b.ny) /
+      max(
+        sqrt(a.nx * a.nx + a.ny * a.ny) * sqrt(b.nx * b.nx + b.ny * b.ny),
+        1e-8,
+      );
+  final blend = k * (0.5 * (1 - cosine)).clamp(0.0, 1.0);
+  final e = max(blend - (a.distance - b.distance).abs(), 0);
+  final distance =
+      min(a.distance, b.distance) - e * e * smoothUnionDepth / max(blend, 1e-4);
+  final w = (0.5 + (b.distance - a.distance) / (2 * max(blend, 1e-4))).clamp(
+    0.0,
+    1.0,
+  );
+  double mix(double b, double a) => b + (a - b) * w;
+  return (
+    distance: distance,
+    nx: mix(b.nx, a.nx),
+    ny: mix(b.ny, a.ny),
+    ox: mix(b.ox, a.ox),
+    oy: mix(b.oy, a.oy),
+  );
+}
+
+/// One shape's sample: getShapeSampleFromArray.
+OracleSample shapeAt(OracleShape shape, double x, double y) {
+  final (xx, xy, yx, yy) = shape.inverse;
+  final dx = x - shape.centerX;
+  final dy = y - shape.centerY;
+  final lx = xx * dx + xy * dy;
+  var ly = yx * dx + yy * dy;
+  final scale = shape.distanceScale;
+  var height = shape.height;
+  var radius = shape.radius;
+  var type = shape.type;
+  var data = shape._upper;
+  var axisX = data[8];
+  double? other;
+  var otherDown = 0.0;
+  if (type == RawShapeType.squirclePair) {
+    final above = shape._upper[9];
+    final below = shape._lower[9];
+    axisX = shape.width / 2;
+    ly -= 0.5 * (above - below);
+    type = RawShapeType.squircle;
+    if (ly > 0) {
+      height = 2 * below;
+      radius = shape._lower[8];
+      data = shape._lower;
+      other = above + ly;
+      otherDown = -1;
+    } else {
+      height = 2 * above;
+      other = below - ly;
+      otherDown = 1;
+    }
+  }
+  var local = switch (type) {
+    RawShapeType.ellipse => _ellipse(lx, ly, shape.width / 2, height / 2),
+    RawShapeType.roundedRectangle => _roundedBox(
+      lx,
+      ly,
+      shape.width / 2,
+      height / 2,
+      radius,
+    ),
+    _ => _squircle(lx, ly, shape.width / 2, height / 2, radius, data, axisX),
+  };
+  if (other != null) local = max(local, -other);
+  final distance = local * scale;
+  final (ex, ey, ox, oy) = _gradients(
+    type,
+    lx,
+    ly,
+    shape.width / 2,
+    height / 2,
+    radius,
+  );
+  (double, double) toScene(double gx, double gy) =>
+      ((xx * gx + yx * gy) * scale, (xy * gx + yy * gy) * scale);
+  if (other != null && other * scale <= -distance + 1e-4) {
+    final (nx, ny) = toScene(0, otherDown);
+    return (distance: distance, nx: nx, ny: ny, ox: nx, oy: ny);
+  }
+  final (nx, ny) = toScene(ex, ey);
+  final (sx, sy) = toScene(ox, oy);
+  return (distance: distance, nx: nx, ny: ny, ox: sx, oy: sy);
+}
+
+(double, double, double, double) _gradients(
+  RawShapeType type,
+  double x,
+  double y,
+  double hw,
+  double hh,
+  double radius,
+) {
+  (double, double) unit(double x, double y) {
+    final length = sqrt(x * x + y * y);
+    return length == 0 ? (0, 0) : (x / length, y / length);
+  }
+
+  if (type == RawShapeType.ellipse) {
+    final (gx, gy) = unit(x / max(hw * hw, 1e-4), y / max(hh * hh, 1e-4));
+    return (gx, gy, gx, gy);
+  }
+  final sx = x < 0 ? -1.0 : 1.0;
+  final sy = y < 0 ? -1.0 : 1.0;
+  (double, double) corner(double r) {
+    final reach = min(r, min(hw, hh));
+    final qx = x.abs() - hw + reach;
+    final qy = y.abs() - hh + reach;
+    if (qx > 0 && qy > 0) {
+      final (ux, uy) = unit(qx, qy);
+      return (sx * ux, sy * uy);
+    }
+    return qx > qy ? (sx, 0) : (0, sy);
+  }
+
+  final (ex, ey) = corner(radius);
+  final (ox, oy) = corner(radius * opticalCornerRadiusScale);
+  return (ex, ey, ox, oy);
+}
+
+double _roundedBox(double x, double y, double hw, double hh, double radius) {
+  final r = min(radius, min(hw, hh));
+  final qx = x.abs() - hw + r;
+  final qy = y.abs() - hh + r;
+  return min(max(qx, qy), 0) +
+      sqrt(pow(max(qx, 0), 2) + pow(max(qy, 0), 2)) -
+      r;
+}
+
+double _ellipse(double x, double y, double hw, double hh) {
+  final rx = max(hw, 1e-4);
+  final ry = max(hh, 1e-4);
+  if (rx == ry) return sqrt(x * x + y * y) - rx;
+  final px = x.abs();
+  final py = y.abs();
+  var angle = rx * (px - rx) < ry * (py - ry) ? pi / 2 : 0.0;
+  for (var i = 0; i < 5; i++) {
+    final c = cos(angle);
+    final s = sin(angle);
+    final ux = rx * c;
+    final uy = ry * s;
+    final vx = -rx * s;
+    final vy = ry * c;
+    angle +=
+        ((px - ux) * vx + (py - uy) * vy) /
+        max((px - ux) * ux + (py - uy) * uy + vx * vx + vy * vy, 1e-6);
+  }
+  final distance = sqrt(
+    pow(px - rx * cos(angle), 2) + pow(py - ry * sin(angle), 2),
+  );
+  return pow(px / rx, 2) + pow(py / ry, 2) > 1 ? distance : -distance;
+}
+
+double _squircle(
+  double x,
+  double y,
+  double hw,
+  double hh,
+  double radius,
+  List<double> data,
+  double topAxis,
+) {
+  if (radius <= 1e-4) return max(x.abs() - hw, y.abs() - hh);
+  final fx = x.abs();
+  final fy = y.abs();
+  final c = topAxis - data[9];
+  final top = fy + c > fx;
+  final ox = top ? fx : fy;
+  final oy = top ? fy + c : fx - c;
+  final degree = top ? data[0] : data[1];
+  final axis = top ? topAxis : data[9];
+  final cosSpan = 1 - (top ? data[2] : data[3]);
+  final centerX = top ? data[4] : data[6];
+  final centerY = top ? data[5] : data[7];
+  final circle = top ? data[10] : data[11];
+  final rx = ox - centerX;
+  final ry = oy - centerY;
+  final length = sqrt(rx * rx + ry * ry);
+  if ((rx + ry) * sqrt1_2 > length * cosSpan) return length - circle;
+  if (degree < 2) return max(ox.abs() - axis, oy.abs() - axis);
+  if (degree == 2) return sqrt(ox * ox + oy * oy) - axis;
+  final side = ox / max(axis, 1e-4);
+  final sideN = pow(side, degree).toDouble();
+  final slope = sideN / max(side, 1e-3);
+  if (slope < 0.02) {
+    return (oy - axis + axis * sideN / degree) * (1 - 0.5 * slope * slope);
+  }
+  return _superellipse(ox / max(axis, 1e-4), oy / max(axis, 1e-4), degree) *
+      axis;
+}
+
+double _superellipse(double x, double y, double degree) {
+  var px = x.abs();
+  var py = y.abs();
+  if (py > px) (px, py) = (py, px);
+  final n = 2 / degree;
+  var xa = 0.0;
+  var xb = pi / 4;
+  for (var i = 0; i < 6; i++) {
+    final at = 0.5 * (xa + xb);
+    final c = cos(at);
+    final s = sin(at);
+    final cn = pow(c, n);
+    final sn = pow(s, n);
+    if ((px - cn) * cn * s * s - (py - sn) * sn * c * c < 0) {
+      xa = at;
+    } else {
+      xb = at;
+    }
+  }
+  final qax = pow(cos(xa), n).toDouble();
+  final qay = pow(sin(xa), n).toDouble();
+  final bax = pow(cos(xb), n) - qax;
+  final bay = pow(sin(xb), n) - qay;
+  final pax = px - qax;
+  final pay = py - qay;
+  final h = ((pax * bax + pay * bay) / max(bax * bax + bay * bay, 1e-6)).clamp(
+    0.0,
+    1.0,
+  );
+  final gx = pax - bax * h;
+  final gy = pay - bay * h;
+  return sqrt(gx * gx + gy * gy) * (pax * bay - pay * bax).sign;
+}
+
+/// A scene of [count] shapes over a [width] x [height] buffer, over every
+/// kind of shape, size, corner and placement the renderer encodes: blend
+/// groups, shapes smaller than a texel and larger than the buffer, sharp
+/// and capsule corners, scales, turns, mirrors and skews.
+List<OracleShape> randomOracleScene(
+  Random random, {
+  required int count,
+  required double width,
+  required double height,
+  double largest = 240,
+}) {
+  double between(double a, double b) => a + (b - a) * random.nextDouble();
+  final shapes = <OracleShape>[];
+  var blend = 0.0;
+  var groupX = 0.0;
+  var groupY = 0.0;
+  for (var i = 0; i < count; i++) {
+    final startsGroup = i == 0 || random.nextDouble() < 0.35;
+    if (startsGroup) {
+      blend = switch (random.nextInt(4)) {
+        0 => 0,
+        1 => between(0, 6),
+        _ => between(6, 90),
+      };
+      groupX = between(-40, width + 40);
+      groupY = between(-40, height + 40);
+    }
+    double side() => switch (random.nextInt(8)) {
+      0 => between(0.05, 4),
+      1 => between(largest, largest * 4),
+      _ => between(4, largest),
+    };
+    final w = side();
+    final h = random.nextInt(4) == 0 ? w : side();
+    final shorter = min(w, h) / 2;
+    double corner() => switch (random.nextInt(4)) {
+      0 => 0,
+      1 => shorter,
+      2 => shorter * between(1, 3),
+      _ => between(0, shorter),
+    };
+    final scaleX = random.nextInt(3) == 0 ? between(0.3, 2.2) : 1.0;
+    final scaleY = switch (random.nextInt(3)) {
+      0 => between(0.3, 2.2),
+      1 => scaleX,
+      _ => 1.0,
+    };
+    final angle = random.nextInt(3) == 0 ? between(0, 2 * pi) : 0.0;
+    final skew = random.nextInt(6) == 0 ? between(-0.6, 0.6) : 0.0;
+    final mirrored = random.nextInt(6) == 0 ? -1.0 : 1.0;
+    final c = cos(angle);
+    final s = sin(angle);
+    // Turned, skewed, then scaled along its own axes.
+    final basis = (
+      scaleX * mirrored * c,
+      scaleY * (c * skew - s),
+      scaleX * mirrored * s,
+      scaleY * (s * skew + c),
+    );
+    final apart = random.nextInt(5) == 0 ? 0.0 : largest;
+    final whole = random.nextInt(4) == 0;
+    double place(double at) => whole ? (at * 2).roundToDouble() / 2 : at;
+    shapes.add(
+      OracleShape(
+        type: RawShapeType.values[random.nextInt(RawShapeType.values.length)],
+        width: w,
+        height: h,
+        radius: corner(),
+        bottomRadius: corner(),
+        centerX: place(groupX + between(-0.5, 0.5) * apart),
+        centerY: place(groupY + between(-0.5, 0.5) * apart),
+        basis: basis,
+        blend: blend,
+        startsGroup: startsGroup,
+      ),
+    );
+  }
+  return shapes;
+}
