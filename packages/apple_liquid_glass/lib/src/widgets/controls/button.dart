@@ -278,13 +278,14 @@ class GlassButton extends StatelessWidget {
   ///
   /// The fill is secondarySystemFill ((120, 120, 128) at 0.16 in light,
   /// 0.32 in dark); the shape is UIKit's dynamic corner, 17 points on a
-  /// medium button (14 small, 25 large). A touch dims the fill and the
-  /// label to 0.75 of their alpha at once, as a [GlassButton.plain] dims
-  /// its label. The label also returns at once, but the fill fades back over
-  /// 0.25 s, ease in and out, as the finger lifts or slides off, and dims
-  /// again over the same time as it comes back; a disabled one draws (120, 120, 128) at 0.12 (0.24 in
-  /// dark, 0.18 and 0.30 under Increase Contrast) under a tertiaryLabel
-  /// label.
+  /// medium button (14 small, 25 large). A disabled one draws (120, 120, 128)
+  /// at 0.12 (0.24 in dark, 0.18 and 0.30 under Increase Contrast) under a
+  /// tertiaryLabel label.
+  ///
+  /// A touch dims the fill and the label to 0.75 of their alpha at once, as a
+  /// [GlassButton.plain] dims its label. The label also returns at once, but
+  /// the fill fades back over 0.25 s, ease in and out, as the finger lifts or
+  /// slides off, and dims again over the same time as it comes back.
   ///
   /// Fidelity. Measured on the iOS 27.2 simulator: the fill, the label, the
   /// sizes, the corners and the press of each preset (button passport, "Look
