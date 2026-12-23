@@ -29,6 +29,7 @@ mixin _$GlassTextTheme on Diagnosticable {
       footnote: other.footnote?.merge(self.footnote) ?? self.footnote,
       caption1: other.caption1?.merge(self.caption1) ?? self.caption1,
       caption2: other.caption2?.merge(self.caption2) ?? self.caption2,
+      base: other.base?.merge(self.base) ?? self.base,
     );
   }
 
@@ -47,6 +48,7 @@ mixin _$GlassTextTheme on Diagnosticable {
     TextStyle? footnote,
     TextStyle? caption1,
     TextStyle? caption2,
+    TextStyle? base,
   }) {
     final self = _self;
     return GlassTextTheme(
@@ -63,6 +65,7 @@ mixin _$GlassTextTheme on Diagnosticable {
       footnote: footnote ?? self.footnote,
       caption1: caption1 ?? self.caption1,
       caption2: caption2 ?? self.caption2,
+      base: base ?? self.base,
     );
   }
 
@@ -83,7 +86,8 @@ mixin _$GlassTextTheme on Diagnosticable {
         other.subheadline == self.subheadline &&
         other.footnote == self.footnote &&
         other.caption1 == self.caption1 &&
-        other.caption2 == self.caption2;
+        other.caption2 == self.caption2 &&
+        other.base == self.base;
   }
 
   @override
@@ -103,6 +107,7 @@ mixin _$GlassTextTheme on Diagnosticable {
       self.footnote,
       self.caption1,
       self.caption2,
+      self.base,
     );
   }
 
@@ -185,6 +190,9 @@ mixin _$GlassTextTheme on Diagnosticable {
         defaultValue: null,
       ),
     );
+    properties.add(
+      DiagnosticsProperty<TextStyle>('base', self.base, defaultValue: null),
+    );
   }
 }
 
@@ -217,5 +225,6 @@ GlassTextTheme? _$lerpGlassTextTheme(
     footnote: GlassStyle.lerpTextStyle(a.footnote, b.footnote, t),
     caption1: GlassStyle.lerpTextStyle(a.caption1, b.caption1, t),
     caption2: GlassStyle.lerpTextStyle(a.caption2, b.caption2, t),
+    base: GlassStyle.lerpTextStyle(a.base, b.base, t),
   );
 }

@@ -297,8 +297,26 @@ counts at the default setting and grows on the same curve. The changes reach the
 style, in its `style`, comes last and wins.
 
 A few texts have a font of their own on iOS and no role: the large title of a navigation bar, the
-labels of a segmented control and those in a tab bar. They take the `fontFamily`, but the text theme
-leaves them. Change them in the component's style, as the large title above.
+labels of a segmented control and those in a tab bar. They take the `fontFamily` and the `base`
+below, but no role of the text theme. Change them in the component's style, as the large title
+above.
+
+What every text shares goes into `base`, once: figures of one width, a fallback font, a wider
+spacing.
+
+```dart
+const GlassThemeData(
+  fontFamily: 'Inter',
+  textTheme: GlassTextTheme(
+    base: TextStyle(
+      fontFeatures: [FontFeature.tabularFigures()],
+      fontFamilyFallback: ['Noto Sans Arabic'],
+    ),
+  ),
+)
+```
+
+It lies under the roles, which all have a size and a weight, so it changes neither.
 
 ## Text a screen reader hears
 

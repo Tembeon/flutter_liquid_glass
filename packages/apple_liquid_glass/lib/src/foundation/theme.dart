@@ -438,6 +438,7 @@ final class const GlassThemeData({
   bool get _setsPlace =>
       fontFamily != null ||
       textTheme?.body != null ||
+      textTheme?.base != null ||
       colorScheme?.label != null;
 
   /// This theme with the fields given replaced.
@@ -629,9 +630,9 @@ class const GlassTheme({
   /// role) so it grows on the role's own curve; a [GlassDefaultTextStyle]
   /// of the role does both.
   static TextStyle textStyleOf(BuildContext context, GlassTextRole role) {
-    final style = role.style.merge(
-      _of(context, _GlassThemeAspect.textTheme)?.textTheme?[role],
-    );
+    final theme = _of(context, _GlassThemeAspect.textTheme)?.textTheme;
+    final own = theme?.base?.merge(role.style) ?? role.style;
+    final style = own.merge(theme?[role]);
     if (style.fontFamily != null) return style;
     final family = fontFamilyOf(context);
     return family == null ? style : style.copyWith(fontFamily: family);
@@ -818,6 +819,11 @@ class _GlassThemeState() extends State<GlassTheme> {
     );
   }
 }
+
+/// The [GlassTextTheme.base] at [context], or null.
+@internal
+TextStyle? glassTextBaseOf(BuildContext context) =>
+    GlassTheme._of(context, _GlassThemeAspect.textTheme)?.textTheme?.base;
 
 enum _GlassThemeAspect(
   /// The field of a theme a dependent on this aspect reads.

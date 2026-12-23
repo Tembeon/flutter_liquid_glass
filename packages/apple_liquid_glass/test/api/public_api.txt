@@ -6071,8 +6071,10 @@ final class GlassTextTheme with Diagnosticable
     TextStyle? footnote,
     TextStyle? caption1,
     TextStyle? caption2,
+    TextStyle? base,
   })
   TextStyle? [](GlassTextRole role)
+  final TextStyle? base
   final TextStyle? body
   final TextStyle? callout
   final TextStyle? caption1
@@ -6091,6 +6093,7 @@ final class GlassTextTheme with Diagnosticable
     TextStyle? footnote,
     TextStyle? caption1,
     TextStyle? caption2,
+    TextStyle? base,
   })
   final TextStyle? extraLargeTitle
   final TextStyle? extraLargeTitle2

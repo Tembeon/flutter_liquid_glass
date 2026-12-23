@@ -442,6 +442,7 @@ final class const GlassTextScale._(
   /// How text sizes scale.
   final TextScaler scaler,
   final String? _fontFamily,
+  final TextStyle? _base,
   final bool _boldText,
   final bool _unbolds,
   final double _defaultSize,
@@ -494,6 +495,7 @@ final class const GlassTextScale._(
   }) => GlassTextScale._(
     scaler,
     GlassTheme.fontFamilyOf(context),
+    glassTextBaseOf(context),
     followsBoldText && GlassTraits.of(context).boldText,
     !followsBoldText,
     DefaultTextStyle.of(context).style.fontSize ?? kDefaultFontSize,
@@ -515,9 +517,10 @@ final class const GlassTextScale._(
   // a setting's size.
   static const double _sizeTolerance = 1e-3;
 
-  /// [style] as glass widgets draw it at this scale: in the theme's font,
-  /// and, for the system font on Apple platforms, with what CoreText
-  /// applies to it by itself and Flutter does not.
+  /// [style] as glass widgets draw it at this scale: over the theme's
+  /// [GlassTextTheme.base], in the theme's font, and, for the system font on
+  /// Apple platforms, with what CoreText applies to it by itself and Flutter
+  /// does not.
   ///
   /// That is the optical size axis (`opsz`, the drawn point size), SF's
   /// weight axis values (`wght` 510 for medium, 590 for semibold, 860 for
@@ -533,9 +536,10 @@ final class const GlassTextScale._(
   /// styles and Dynamic Type").
   TextStyle resolve(TextStyle style) {
     final family = _fontFamily;
-    final themed = style.fontFamily == null && family != null
-        ? style.copyWith(fontFamily: family)
-        : style;
+    final based = _base?.merge(style) ?? style;
+    final themed = based.fontFamily == null && family != null
+        ? based.copyWith(fontFamily: family)
+        : based;
     if (!_appleSystemFont || !_isSystemFamily(themed.fontFamily)) return themed;
     final drawn = scaler.scale(themed.fontSize ?? _defaultSize);
     final weight = themed.fontWeight ?? FontWeight.w400;
@@ -635,6 +639,7 @@ final class const GlassTextScale._(
       other is GlassTextScale &&
       other.scaler == scaler &&
       other._fontFamily == _fontFamily &&
+      other._base == _base &&
       other._boldText == _boldText &&
       other._unbolds == _unbolds &&
       other._defaultSize == _defaultSize &&
@@ -644,6 +649,7 @@ final class const GlassTextScale._(
   int get hashCode => Object.hash(
     scaler,
     _fontFamily,
+    _base,
     _boldText,
     _unbolds,
     _defaultSize,
@@ -819,6 +825,21 @@ final class const GlassTextTheme({
 
   /// Small captions.
   final TextStyle? caption2,
+
+  /// What every text of the package has in common: the features of its font,
+  /// such as figures of one width, a fallback font, the space between letters
+  /// or lines.
+  ///
+  /// It lies under each role and under the text a component sizes by itself,
+  /// such as a tab's title or a badge's count, so what they set wins: a size
+  /// or a weight belongs in a role, and a color in [GlassColorScheme].
+  ///
+  /// ```dart
+  /// const GlassTextTheme(
+  ///   base: TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+  /// )
+  /// ```
+  final TextStyle? base,
 }) with Diagnosticable, _$GlassTextTheme {
   /// Creates a text theme; every role defaults to the system's.
   this;
@@ -830,7 +851,7 @@ final class const GlassTextTheme({
     double t,
   ) => _$lerpGlassTextTheme(a, b, t);
 
-  /// The override of [role], or null for the system's.
+  /// The override of [role], or null for the system's; [base] is not in it.
   TextStyle? operator [](GlassTextRole role) => switch (role) {
     GlassTextRole.extraLargeTitle => extraLargeTitle,
     GlassTextRole.extraLargeTitle2 => extraLargeTitle2,
