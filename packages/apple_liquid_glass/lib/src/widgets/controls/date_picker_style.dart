@@ -34,7 +34,8 @@ class const GlassDatePickerStyle({
 
   /// The text of a compact label, the month title, a day, the month
   /// chevrons and the disc behind the chosen day when it is not today; label
-  /// by default. The wheels' rows take [wheels].
+  /// by default. A chevron that leads past the picker's range takes
+  /// tertiaryLabel instead. The wheels' rows take [wheels].
   final Color? labelColor,
 
   /// The fill of a compact label; tertiarySystemFill by default.

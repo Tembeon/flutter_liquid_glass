@@ -70,11 +70,12 @@ class const GlassDatePickerTitleLabel({
 /// The chevron of a month arrow of a glass date picker, a part of its look a
 /// raw date picker's [RawGlassDatePicker.arrowBuilder] may keep: 10 by 17.33
 /// points with a 2.6 point stroke, pointing the arrow's way and shifted as iOS
-/// 27 draws it, faint where the month it turns to may not be shown.
+/// 27 draws it, in tertiaryLabel where the month it turns to may not be shown.
 ///
 /// Measured on iOS 27: the size and the stroke (date picker passport, "Spec -
-/// calendar"). NEAR, ours: the faint opacity; UIKit's calendar code names only
-/// the arrows' colors.
+/// calendar"). Measured on the iOS 27.2 simulator: an arrow past the range,
+/// (197, 197, 199) on white (date picker API passport, "Available date range,
+/// paging, month and year picker").
 ///
 /// See also:
 ///
@@ -85,7 +86,7 @@ class const GlassDatePickerArrowChevron({
   /// The arrow, as the raw date picker describes it.
   required final GlassDatePickerArrowDetails details,
 
-  /// The chevron's color, resolved.
+  /// The chevron's color while the arrow turns the month, resolved.
   required final Color color,
   super.key,
 }) extends StatelessWidget {
@@ -101,15 +102,14 @@ class const GlassDatePickerArrowChevron({
   Widget build(BuildContext context) => Center(
     child: Transform.translate(
       offset: Offset(details.pointsRight ? _shiftRight : _shiftLeft, 0),
-      child: Opacity(
-        opacity: details.enabled ? 1 : _unavailableChevronOpacity,
-        child: CustomPaint(
-          size: _chevron,
-          painter: GlassChevronPainter.stroke(
-            color: color,
-            pointsLeft: !details.pointsRight,
-            stroke: _stroke,
-          ),
+      child: CustomPaint(
+        size: _chevron,
+        painter: GlassChevronPainter.stroke(
+          color: details.enabled
+              ? color
+              : GlassTheme.colorsOf(context).tertiaryLabel,
+          pointsLeft: !details.pointsRight,
+          stroke: _stroke,
         ),
       ),
     ),

@@ -215,4 +215,21 @@ void main() {
     await tester.pump();
     expect(tester.widget<Text>(title).style!.color, accent);
   });
+
+  testWidgets("a calendar's arrow past the range draws in tertiaryLabel, the "
+      'other in the label color', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassDatePicker(
+          value: DateTime(2026, 10, 3),
+          today: DateTime(2026, 10, 3),
+          maximumDate: DateTime(2026, 10, 20),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    final arrows = find.byType(GlassDatePickerArrowChevron);
+    expect(arrows.first, paints..path(color: const Color(0xFF000000)));
+    expect(arrows.last, paints..path(color: const Color(0x4C3C3C43)));
+  });
 }

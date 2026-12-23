@@ -37,12 +37,6 @@ part 'package:apple_liquid_glass/src/widgets/controls/date_picker_wheels.dart';
 // iPhone 16 Pro).
 const double _wheelFadedOpacity = 0.4;
 
-// The opacity of a month chevron that leads past the picker's range. Source
-// not recorded: the date picker API passport ("Available date range, paging,
-// month and year picker") reads such a month button as a gray of the iOS
-// 27.2 simulator's pixels, not as a UIKit color.
-const double _unavailableChevronOpacity = 0.35;
-
 /// Whether a picker shows 24-hour time at [context]: [given], else the
 /// platform's setting.
 @internal
