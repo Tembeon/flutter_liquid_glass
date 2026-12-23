@@ -154,7 +154,8 @@ final class Spring extends MotionAnimation {
 
   /// The spring [t] of the way from [a] to [b], in the [Spring.response]
   /// form: its [response], [dampingRatio] and [impulse] move with [t], and
-  /// its [mass] is 1, which moves a value as the ends' masses do.
+  /// its [mass] is 1, which moves a value as the ends' masses do. Past the
+  /// ends, as on a curve that overshoots, the damping ratio stops at 0.
   ///
   /// The [tracking] springs lerp the same way, a missing one standing for
   /// its spring; the [reduced] alternatives lerp as nullable springs, a
@@ -170,7 +171,10 @@ final class Spring extends MotionAnimation {
     final bTracking = b.tracking;
     return Spring.response(
       lerpDouble(a.response, b.response, t)!,
-      dampingRatio: lerpDouble(a.dampingRatio, b.dampingRatio, t)!,
+      dampingRatio: math.max(
+        0,
+        lerpDouble(a.dampingRatio, b.dampingRatio, t)!,
+      ),
       tracking: aTracking == null && bTracking == null
           ? null
           : lerp(aTracking ?? a, bTracking ?? b, t),

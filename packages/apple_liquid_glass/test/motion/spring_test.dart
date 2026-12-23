@@ -131,6 +131,13 @@ void main() {
       expect(Spring.lerp(null, null, 0.5), isNull);
     });
 
+    test('lerp past its ends stops at no damping, as on a curve that '
+        'overshoots', () {
+      const lively = Spring.response(0.5, dampingRatio: 0.1);
+      expect(Spring.lerp(Spring.smooth, lively, 1.2)!.dampingRatio, 0);
+      expect(Spring.lerp(lively, Spring.smooth, -0.2)!.dampingRatio, 0);
+    });
+
     test('lerp carries the tracking springs, a missing one standing for its '
         'spring, and the Reduce Motion alternatives', () {
       const tracking = Spring.response(0.1);
