@@ -55,9 +55,10 @@ changes, the wheel jumps to `value`, so give the new titles and a `value` among 
 
 ## Read the choice
 
-`onChanged` runs once a turn, when the wheel rests on another row than it began on. Every row that
-passes plays a selection haptic, but calls nothing. A finger that turns the wheel and brings it back,
-or catches a fling and holds it, has chosen nothing yet, so nothing is called.
+A finger turns the wheel, and a tap on a row turns it to that row. `onChanged` runs once a turn, when
+the wheel rests on another row than it began on. Every row that passes plays a selection haptic, but
+calls nothing. A finger that turns the wheel and brings it back, or catches a fling and holds it, has
+chosen nothing yet, so nothing is called.
 
 The wheel jumps back to `value` if you don't take the new row. Refuse a row by leaving `value` as it
 is, or send the wheel elsewhere by setting another one:
@@ -71,9 +72,9 @@ GlassPickerColumn(
 )
 ```
 
-A `value` you set while a finger is on the wheel waits until the wheel rests. A tap on a row doesn't
-turn the wheel to it, and a column without `onChanged` doesn't turn at all. It looks the same as the
-others, so say elsewhere on the page why it stands still.
+A `value` you set while a finger is on the wheel waits until the wheel rests. A column without
+`onChanged` doesn't turn at all. It looks the same as the others, so say elsewhere on the page why it
+stands still.
 
 ## Build the rows yourself
 

@@ -37,6 +37,7 @@ class const _Host({
   final FixedExtentScrollController? scrollController,
   final ValueNotifier<int>? rebuilds,
   final WidgetStatesController? statesController,
+  super.key,
 }) extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
@@ -103,6 +104,17 @@ Future<FocusNode> _focused(WidgetTester tester) async {
   addTearDown(focus.dispose);
   return focus;
 }
+
+Widget _wheelBox(Widget wheel) =>
+    Center(child: SizedBox(height: 200, child: wheel));
+
+// Where a wheel at rest draws the row [rows] below its band.
+Offset _drawnRow(WidgetTester tester, int rows) =>
+    tester.getCenter(find.byType(RawGlassWheel)) +
+    Offset(
+      0,
+      const GlassPickerCylinder(height: 200, row: _row).offsetOf(rows * _row),
+    );
 
 void main() {
   testWidgets('a row the parent sets while a finger turns the wheel shows '
@@ -701,4 +713,190 @@ void main() {
       expect(frames / 100, closeTo(seconds, 0.25));
     });
   }
+
+  for (final looping in [false, true]) {
+    testWidgets('a tap on a row of ${looping ? 'a looping' : 'a'} wheel turns '
+        'the wheel to it in 0.3 s and tells the app once it rests', (
+      tester,
+    ) async {
+      final haptics = MotionHapticRecorder();
+      final reports = <int>[];
+      await tester.pumpWidget(
+        _app(
+          _Host(reports: reports, start: 5, looping: looping),
+          haptics: haptics,
+        ),
+      );
+      var row = 5;
+      for (final by in [1, -2, -1, 2]) {
+        reports.clear();
+        haptics.clear();
+        final finger = await tester.startGesture(_drawnRow(tester, by));
+        await finger.moveBy(const Offset(3, -4));
+        await tester.pump(const Duration(milliseconds: 80));
+        await finger.up();
+        await tester.pump();
+        for (var i = 0; i < 28; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        expect(reports, isEmpty);
+        await tester.pump(const Duration(milliseconds: 40));
+        await tester.pump();
+        row += by;
+        expect(reports, [row]);
+        expect(_shownRow(tester), row);
+        expect(haptics.played, List.filled(by.abs(), MotionHaptic.selection));
+        await tester.pumpAndSettle();
+        expect(reports, [row]);
+      }
+    });
+  }
+
+  testWidgets('a tap around the end of a looping wheel turns it on, and one '
+      'past the end of another wheel does nothing', (tester) async {
+    for (final looping in [true, false]) {
+      final reports = <int>[];
+      final rows = <(int, int)>[];
+      await tester.pumpWidget(
+        _app(
+          _Host(
+            key: ValueKey(looping),
+            reports: reports,
+            rows: rows,
+            looping: looping,
+          ),
+        ),
+      );
+      await tester.tapAt(_drawnRow(tester, -1));
+      await tester.pumpAndSettle();
+      expect(reports, looping ? [9] : isEmpty);
+      expect(rows, looping ? [(9, -1)] : isEmpty);
+    }
+  });
+
+  testWidgets('a wheel whose app does not take the tapped row goes back', (
+    tester,
+  ) async {
+    final reports = <int>[];
+    await tester.pumpWidget(_app(_Host(reports: reports, follows: false)));
+    await tester.tapAt(_drawnRow(tester, 2));
+    await tester.pumpAndSettle();
+    expect(reports, [2]);
+    expect(_shownRow(tester), 0);
+  });
+
+  testWidgets('a tap that stops a moving wheel, whoever turned it, picks no '
+      'row of its own', (tester) async {
+    final reports = <int>[];
+    final controller = FixedExtentScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        _Host(reports: reports, count: 60, scrollController: controller),
+      ),
+    );
+    final below = _drawnRow(tester, 2);
+    for (final turn in <Future<void> Function()>[
+      () => tester.flingFrom(
+        tester.getCenter(find.byType(RawGlassWheel)),
+        const Offset(0, -80),
+        1500,
+      ),
+      () => tester.tapAt(below),
+      () async => unawaited(
+        controller.animateToItem(
+          controller.selectedItem + 9,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.linear,
+        ),
+      ),
+    ]) {
+      await turn();
+      await tester.pumpMotionFrames(12);
+      final stopped = controller.offset / _row;
+      expect(stopped - stopped.round(), isNot(closeTo(0, 0.01)));
+      await tester.tapAt(below);
+      await tester.pumpAndSettle();
+      expect((_shownRow(tester) - stopped).abs(), lessThanOrEqualTo(0.5));
+    }
+  });
+
+  testWidgets('a touch that drags, is joined, taken or cancelled, or comes '
+      'from another button is no tap', (tester) async {
+    final reports = <int>[];
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => ListView(
+          controller: scroll,
+          scrollDirection: Axis.horizontal,
+          children: [
+            SizedBox(width: 100, child: _wheelBox(_Host(reports: reports))),
+            const SizedBox(width: 2000),
+          ],
+        ),
+      ),
+    );
+    final below = _drawnRow(tester, 1);
+
+    final strayed = await tester.startGesture(below);
+    await strayed.moveBy(const Offset(12, 0));
+    await strayed.moveBy(const Offset(-12, 0));
+    await strayed.up();
+    await tester.pumpAndSettle();
+
+    final first = await tester.startGesture(below);
+    final second = await tester.startGesture(below, pointer: 77);
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+
+    final cancelled = await tester.startGesture(below);
+    await cancelled.cancel();
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(
+      below,
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+    expect(reports, isEmpty);
+
+    await tester.dragFrom(below, const Offset(-60, 0));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, greaterThan(0));
+    expect(reports, isEmpty);
+
+    await tester.tapAt(_drawnRow(tester, 1), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(reports, [1]);
+  });
+
+  testWidgets('a tap on the selected row, or on a wheel that is disabled, '
+      'does nothing', (tester) async {
+    final reports = <int>[];
+    final rows = <(int, int)>[];
+    await tester.pumpWidget(_app(_Host(reports: reports, rows: rows)));
+    await tester.tapAt(_drawnRow(tester, 0));
+    await tester.pumpAndSettle();
+    expect(reports, isEmpty);
+    expect(rows, isEmpty);
+
+    await tester.pumpWidget(
+      _app(
+        RawGlassWheel(
+          count: 10,
+          value: 0,
+          onChanged: null,
+          rowBuilder: (context, row) => Text('$row'),
+        ),
+      ),
+    );
+    await tester.tapAt(_drawnRow(tester, 1));
+    await tester.pumpAndSettle();
+    expect(_shownRow(tester), 0);
+  });
 }

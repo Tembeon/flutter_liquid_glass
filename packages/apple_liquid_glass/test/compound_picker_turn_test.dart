@@ -130,6 +130,31 @@ void _tests<T>(String name, _Picker<T> picker) => group(name, () {
     expect(told, caught == picker.row(picker.other) ? isEmpty : [value]);
   });
 
+  testWidgets('tells the app once of the value beside its own that was '
+      'tapped', (tester) async {
+    var value = picker.first;
+    final told = <T>[];
+    await tester.pumpWidget(
+      pickerApp(
+        StatefulBuilder(
+          builder: (context, setState) => picker.build(value, (picked) {
+            told.add(picked);
+            setState(() => value = picked);
+          }),
+        ),
+      ),
+    );
+    final before = _shown(tester);
+    await tester.tapAt(
+      tester.getCenter(find.byType(RawGlassWheel).at(1)) +
+          const Offset(0, _row),
+    );
+    await settlePicker(tester);
+    expect(_shown(tester), before + 1);
+    expect(told, [value]);
+    expect(picker.row(value), isNot(picker.row(picker.first)));
+  });
+
   testWidgets('goes back to its value where the app disables it in a turn', (
     tester,
   ) async {
