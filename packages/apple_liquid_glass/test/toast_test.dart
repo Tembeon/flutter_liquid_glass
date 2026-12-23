@@ -415,6 +415,48 @@ void main() {
     expect(toast.isShown, isFalse);
   });
 
+  testWidgets('a finger catches a toast on its way back where it stands', (
+    tester,
+  ) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    _toast(_context(tester), 'Copied');
+    await _pumpRest(tester);
+    final rest = _rect(tester, 'Copied');
+    Future<TestGesture> pull(double by) async {
+      final finger = await tester.startGesture(rest.center);
+      await finger.moveBy(Offset(0, by.sign * 10));
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(Offset(0, by / 4));
+        await tester.pump(glassPumpStep);
+      }
+      return finger;
+    }
+
+    for (final pulled in [-14.0, 60.0]) {
+      final finger = await pull(pulled);
+      await tester.pump(const Duration(milliseconds: 500));
+      await finger.up();
+      await tester.pumpMotionFrames(6);
+      final at = _rect(tester, 'Copied').top - rest.top;
+      expect(at * pulled.sign, greaterThan(3));
+      // The slop, then a hair: the toast stays where it was, within the
+      // frame it goes on until the finger takes it.
+      final again = await tester.startGesture(rest.center);
+      await again.moveBy(Offset(0, pulled.sign * 10.01));
+      await again.moveBy(Offset(0, pulled.sign * 0.01));
+      await tester.pump(Duration.zero);
+      expect(
+        _rect(tester, 'Copied').top - rest.top,
+        moreOrLessEquals(at, epsilon: 1.5),
+      );
+      await again.cancel();
+      await _pumpRest(tester);
+      expect(_rect(tester, 'Copied'), rest);
+    }
+  });
+
   testWidgets('a toast with an action stays while a screen reader '
       'navigates; one without leaves', (tester) async {
     toastWindow.apply(tester);

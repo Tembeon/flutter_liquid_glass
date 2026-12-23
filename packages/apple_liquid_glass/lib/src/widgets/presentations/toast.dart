@@ -308,12 +308,16 @@ class const _ToastView({
 class _ToastViewState() extends State<_ToastView> {
   MotionClock? _clock;
   late final MotionValue<double> _drag;
+
+  // How far from its place the finger took the toast, before the band.
+  double _grab = 0;
   late final List<Interaction> _interactions = [
     FollowInteraction(_Hold(this), role: InteractionRole.observer),
     DragInteraction(
       axis: Axis.vertical,
       contendsWithControls: true,
       global: true,
+      onStart: _grabbed,
       onUpdate: _dragged,
       onEnd: _released,
       onCancel: (_) => _settle(),
@@ -368,11 +372,20 @@ class _ToastViewState() extends State<_ToastView> {
     }
   }
 
+  // A finger takes the toast where it stands, on its way back included.
+  void _grabbed(DragInteractionDetails details) {
+    _grab = ToastMotion.drag.invert(_drag.value);
+    _dragged(details);
+  }
+
+  double _travelOf(DragInteractionDetails details) =>
+      _grab + details.translation.dy;
+
   void _dragged(DragInteractionDetails details) =>
-      _drag.target = ToastMotion.drag.apply(details.translation.dy);
+      _drag.target = ToastMotion.drag.apply(_travelOf(details));
 
   void _released(DragInteractionDetails details) {
-    if (ToastMotion.dismisses(details.translation.dy, details.velocity.dy)) {
+    if (ToastMotion.dismisses(_travelOf(details), details.velocity.dy)) {
       widget.entry.dismiss();
       return;
     }
