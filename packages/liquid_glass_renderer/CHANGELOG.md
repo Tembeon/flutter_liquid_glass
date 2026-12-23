@@ -59,6 +59,9 @@ The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
   `LiquidGlassUnderlay.registerLayer` teaches the composer a layer type, and
   `registerRenderObjects` a layout of your own, so that list rows built with
   it share a read.
+- **What is missing is named.** Where Flutter GPU is off, the error and
+  `LiquidGlassUnavailableSupport.reason` say so, with the line that turns it
+  on for the platform the app runs on.
 - **`LiquidGlassBackdropFilter`:** frost, an image filter or your own
   shader (`LiquidGlassFilterEffect`) under a panel, drawn from the same
   copies as glass.

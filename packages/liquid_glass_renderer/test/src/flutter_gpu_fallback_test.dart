@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/consolidated_fake_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -10,6 +12,64 @@ const _expectFlutterGpuFallback = bool.fromEnvironment(
 );
 
 void main() {
+  test('each platform has its own switch for Flutter GPU', () {
+    String of(TargetPlatform platform) => flutterGpuSwitch(platform);
+    for (final (platform, names) in [
+      (TargetPlatform.iOS, ['FLTEnableFlutterGPU', 'ios/Runner/Info.plist']),
+      (
+        TargetPlatform.macOS,
+        ['FLTEnableFlutterGPU', 'macos/Runner/Info.plist'],
+      ),
+      (
+        TargetPlatform.android,
+        [
+          'io.flutter.embedding.android.EnableFlutterGPU',
+          'AndroidManifest.xml',
+        ],
+      ),
+      (
+        TargetPlatform.windows,
+        ['set_enable_flutter_gpu(true)', 'windows/runner/main.cpp'],
+      ),
+      (
+        TargetPlatform.linux,
+        [
+          'fl_dart_project_set_enable_flutter_gpu',
+          'linux/runner/my_application.cc',
+        ],
+      ),
+    ]) {
+      expect(of(platform), stringContainsInOrder(names), reason: '$platform');
+      expect(of(platform), contains('--enable-flutter-gpu'));
+    }
+  });
+
+  test(
+    'the support says that Flutter GPU is off, and what turns it on',
+    () async {
+      if (!_expectFlutterGpuFallback) return;
+      final reported = <FlutterErrorDetails>[];
+      final report = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = report);
+
+      // The test configuration loaded it already: load it again.
+      debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
+      final support = await precacheLiquidGlass();
+
+      final how = flutterGpuSwitch(defaultTargetPlatform);
+      expect(
+        support,
+        isA<LiquidGlassUnavailableSupport>().having(
+          (support) => support.reason,
+          'reason',
+          allOf(startsWith('Flutter GPU is off.'), endsWith(how)),
+        ),
+      );
+      expect(reported.map((details) => '$details'), [contains('fake glass')]);
+    },
+  );
+
   testWidgets(
     'draws fake glass and logs when Flutter GPU is unavailable',
     (tester) async {

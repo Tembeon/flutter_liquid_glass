@@ -282,8 +282,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     if (!kDebugMode || _loggedFallback) return;
     _loggedFallback = true;
     debugPrint(
-      'liquid_glass_renderer: LiquidGlassLayer draws fake glass. '
-      '$reason Enable Impeller and Flutter GPU for the full glass effect.',
+      'liquid_glass_renderer: LiquidGlassLayer draws fake glass. $reason',
     );
   }
 

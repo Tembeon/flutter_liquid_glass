@@ -211,7 +211,7 @@ one.
 
 | What you see | What is missing |
 | --- | --- |
-| Glass blurs what is behind it and never bends it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on |
+| Glass blurs what is behind it and never bends it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on. The error ends in the line this platform needs |
 | The same, with nothing in the log | The device: the iOS Simulator, an iPhone or iPad before the A13, OpenGL ES on Android, or the web. `GlassScope` picks fake glass there by itself |
 | Buttons and bars are plain fills with no blur | No `GlassScope` above them. A page pushed on a navigator that stands above the scope has none either |
 | "showGlassToast found no GlassToaster." | A `GlassToaster` under the scope and above the navigator |

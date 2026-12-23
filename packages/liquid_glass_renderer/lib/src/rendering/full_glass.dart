@@ -31,7 +31,9 @@ sealed class FullGlass {
   static final FullGlass _first = shaderFilters
       ? const FullGlassPending._()
       : const FullGlassUnavailable._(
-          'Impeller shader filters are unavailable.',
+          kIsWeb
+              ? 'The web has no Impeller, which full glass draws with.'
+              : 'Impeller is off, and full glass draws with it alone.',
         );
 
   static final ValueNotifier<FullGlass> _state = ValueNotifier(_first);
@@ -134,6 +136,7 @@ sealed class FullGlass {
     final noGpu =
         shaderFilters && runningUnderFlutterTest && !GeometryBundle.hasContext;
     GeometryBundle? bundle;
+    Object? failed;
     await Future.wait<void>([
       GlassShaderPrograms.precacheShaders(programs),
       if (shaderFilters && !noGpu)
@@ -141,7 +144,7 @@ sealed class FullGlass {
           bundle = await GeometryBundle.load(
             geometryBundleKey,
           );
-        }),
+        }).then((error) => failed = error),
     ]);
     final loaded = finals.map(GlassShaderPrograms.cached).nonNulls.toList();
     final FullGlass found;
@@ -157,9 +160,15 @@ sealed class FullGlass {
     } else if (bundle case final bundle? when loaded.length == finals.length) {
       found = FullGlassReady._(loaded, bundle);
     } else {
-      found = const FullGlassUnavailable._(
-        'A full-glass program or the Flutter GPU geometry bundle did not '
-        'load; the error was reported through FlutterError.',
+      found = FullGlassUnavailable._(
+        switch (failed) {
+          final error? when _isFlutterGpuOff(error) =>
+            'Flutter GPU is off. ${flutterGpuSwitch(defaultTargetPlatform)}',
+          final error? => 'The Flutter GPU geometry did not load: $error',
+          null =>
+            'A full-glass program did not load; the error was reported through '
+                'FlutterError.',
+        },
       );
     }
     _found = found;
@@ -253,9 +262,39 @@ final class FullGlassUnavailable extends FullGlass {
   LiquidGlassSupport get support => LiquidGlassSupport.unavailable(reason);
 }
 
-Future<void> _guard(Future<void> Function() load) async {
+// The engine throws a plain Exception where Flutter GPU is off, so its text is
+// what tells it from a bundle that does not load.
+bool _isFlutterGpuOff(Object error) =>
+    '$error'.contains('Flutter GPU must be enabled');
+
+/// How an app on [platform] turns Flutter GPU on, which Flutter leaves off.
+@internal
+String flutterGpuSwitch(TargetPlatform platform) {
+  final how = switch (platform) {
+    TargetPlatform.iOS || TargetPlatform.macOS =>
+      'add <key>FLTEnableFlutterGPU</key><true/> to '
+          '${platform == TargetPlatform.iOS ? 'ios' : 'macos'}'
+          '/Runner/Info.plist',
+    TargetPlatform.android || TargetPlatform.fuchsia =>
+      'add <meta-data '
+          'android:name="io.flutter.embedding.android.EnableFlutterGPU" '
+          'android:value="true" /> to the <application> of '
+          'android/app/src/main/AndroidManifest.xml',
+    TargetPlatform.windows =>
+      'call project.set_enable_flutter_gpu(true) in windows/runner/main.cpp',
+    TargetPlatform.linux =>
+      'call fl_dart_project_set_enable_flutter_gpu(project, TRUE) in '
+          'linux/runner/my_application.cc',
+  };
+  return 'To turn it on, $how, then stop the app and build it again. '
+      '"flutter run --enable-flutter-gpu" turns it on for one run.';
+}
+
+// Reports what [load] throws, and gives it back.
+Future<Object?> _guard(Future<void> Function() load) async {
   try {
     await load();
+    return null;
   } on Object catch (error, stackTrace) {
     FlutterError.reportError(
       FlutterErrorDetails(
@@ -263,7 +302,15 @@ Future<void> _guard(Future<void> Function() load) async {
         stack: stackTrace,
         library: 'liquid_glass_renderer',
         context: ErrorDescription('while loading liquid glass shaders'),
+        informationCollector: () => [
+          if (_isFlutterGpuOff(error))
+            ErrorHint(
+              'Glass draws as fake glass until Flutter GPU is on. '
+              '${flutterGpuSwitch(defaultTargetPlatform)}',
+            ),
+        ],
       ),
     );
+    return error;
   }
 }
