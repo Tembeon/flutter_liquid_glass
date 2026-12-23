@@ -351,6 +351,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     return RepaintBoundary(
       child: LiquidGlassRenderScope(
         settings: _settings,
+        lens: _lens,
         defaultAppearance: defaultAppearance,
         shadows: _shadows,
         child: GlassHost(
@@ -387,6 +388,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     return RepaintBoundary(
       child: LiquidGlassRenderScope(
         settings: settings,
+        lens: _lens,
         defaultAppearance: defaultAppearance,
         shadows: shadows,
         fake: true,
