@@ -916,6 +916,11 @@ looks iOS never draws.
 - Full glass needs Impeller and Flutter GPU; the web renders fake glass.
 - One spot of the screen is drawn from at most 16 shapes, the nearest; a field
   takes its looks from at most 16 shapes.
+- A layer draws its glass over at most 32,464 device pixels down and across,
+  counted from its topmost and leftmost glass, and over less where it holds a
+  lot: about 100 cards in a scroll view at three pixels a point. Glass past
+  that is not drawn, on the screen or off it, and debug builds say so: build
+  only what is near the screen, as a `ListView` does, or use several layers.
 - A layer shades at most three looks exactly, a look being a size between 64
   and 160 points with a grey or a colored tint. Glass past them draws with the
   nearest look, and debug builds say so: give such glass layers of its own.

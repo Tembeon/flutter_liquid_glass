@@ -130,9 +130,10 @@ Start with one. Add another for:
   draws as the nearest of the three, and a debug build says so.
 - **More than 16 shapes heaped on one spot.** See
   [the limit of 16](/renderer/blending/#the-limit-of-16).
-- **A very long page.** The outlines of a layer reach at most 32,464 pixels, about 10,800 points at three
-  pixels a point. Glass past that is not drawn, and a debug build says so once. Give each part of a long
-  page a layer, or build only the cards near the screen, as a `ListView` does.
+- **Glass far down a long page.** A layer draws its glass over at most 32,464 device pixels, counted
+  from its topmost glass, and over less where it holds a lot: about 100 cards at three pixels a point.
+  The cards past that have no glass once you scroll to them, and a debug build says so. A `ListView`
+  inside the layer builds only the cards near the screen and needs no second layer.
 
 Without [the composer](/renderer/composer/) each layer costs its own read of the page. With it, reads
 are shared where they can be.
