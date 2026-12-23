@@ -41,6 +41,8 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
   one.
+- `GlassButton.awaitsOnPressed`: a button loads until the work its press started
+  is done.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a

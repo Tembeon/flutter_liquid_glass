@@ -250,29 +250,28 @@ count up and down, [`GlassStepper`](widgets/stepper) does both.
 Without `onPressed` the button takes no touch, key or focus, and its label turns gray. A glass button
 keeps its glass, a prominent one trades its tint for gray.
 
-*Recording: A tap on Sync now puts a spinner in front of the label, which says Syncing for two seconds.*
+*Recording: A tap on Sync now puts a spinner in front of the label for two seconds.*
 
 ```dart
-Future<void> _sync() async {
-  if (_syncing) return;
-  setState(() => _syncing = true);
-  await Future<void>.delayed(const Duration(seconds: 2));
-  if (mounted) setState(() => _syncing = false);
-}
+Future<void> _sync() => Future<void>.delayed(const Duration(seconds: 2));
 
 @override
 Widget build(BuildContext context) => GlassButton.prominent(
   onPressed: _sync,
-  loading: _syncing,
-  child: Text(_syncing ? 'Syncing' : 'Sync now'),
+  awaitsOnPressed: true,
+  child: const Text('Sync now'),
 );
 ```
 
-`loading` puts a spinner before the text, and the button grows by its width. When the `child` is an
-`Icon`, the spinner stands in its place.
+With `awaitsOnPressed` the button waits for the future your `onPressed` returns. A spinner stands before
+the text until then, in place of the `child` when that is an `Icon`, and further taps do nothing. If the
+future fails, the wait ends and the error goes where an unhandled one goes, so catch it in `onPressed`
+when you have something to tell the user. Leave the parameter out for a press that opens a sheet and
+awaits its answer: the button would spin behind the sheet.
 
-A loading button still takes taps. Return early from the callback, as the demo does, and the button
-keeps its color. Pass a null `onPressed` instead, and it turns gray as every disabled button does.
+`loading` shows the same spinner for as long as you say, for work that the press did not start, or a
+label that changes with it. Such a button still takes taps. Return early from the callback and it keeps its
+color, or pass a null `onPressed` and it turns gray as every disabled button does.
 
 ## Turn something on and off
 
@@ -676,6 +675,7 @@ Move it on by hand there: `tester.pumpMotionFrames(30)` runs 30 frames.
 - `autofocus`: `bool`, by default `false`. Whether the button takes focus when it first appears.
 - `semanticLabel`: `String?`. What accessibility reads for the button; null lets its label speak.
 - `loading`: `bool`, by default `false`. Whether a spinning `GlassActivityIndicator` shows in the label: in place of an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html) label, else before the label, the button growing by its width, as UIKit's `showsActivityIndicator` puts its spinner in the image's place: a 75 point medium button turns 95.33 wide.
+- `awaitsOnPressed`: `bool`, by default `false`. Whether the button waits for the future `onPressed` returns.
 - `autorepeat`: `bool`, by default `false`. Whether a held button presses again 0.5 s after the touch and on UIKit's autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)` (`RawGlassButton.autorepeat`).
 - `subtitle`: `Widget?`. A second line under `child`, as UIKit's `UIButton.Configuration` `subtitle`: footnote text, 13 points regular at the default text size, 1 point under the title (its `titlePadding`), centered with it: a medium button with a subtitle is 51 tall.
 - `role`: `GlassButtonRole`, by default `GlassButtonRole.normal`. What the button does in its group, as UIKit's `UIButton.role`: a `GlassButtonRole.primary` button draws its title semibold in its control size's text role, so it grows by the wider text, and nothing else changes; a `GlassButtonStyle.textStyle` merges over that text, so only a weight of its own replaces the semibold. A style's builder reads the role as `GlassButtonDetails.role`.

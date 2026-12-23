@@ -279,6 +279,9 @@ late bool open;
 late int page;
 late int next;
 
+# lib/src/widgets/controls/button.dart
+Future<void> save() async {}
+
 # lib/src/widgets/controls/activity_indicator.dart
 late bool loading;
 

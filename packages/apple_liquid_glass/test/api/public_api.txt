@@ -930,6 +930,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -945,6 +946,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -960,6 +962,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -975,6 +978,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -990,6 +994,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -1005,6 +1010,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -1020,6 +1026,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -1035,6 +1042,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
+    bool awaitsOnPressed = ...,
     bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
@@ -1042,6 +1050,7 @@ class GlassButton extends StatelessWidget
   })
   final bool autofocus
   final bool autorepeat
+  final bool awaitsOnPressed
   final Widget child
   final FocusNode? focusNode
   final bool? isSelected

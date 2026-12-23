@@ -161,6 +161,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -182,6 +183,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -202,6 +204,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -227,6 +230,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -264,6 +268,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -302,6 +307,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -328,6 +334,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -360,11 +367,30 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.filled;
+
+  // [button] as [_Awaiting] draws it, with its press and its loading.
+  GlassButton._running(
+    GlassButton button, {
+    required this.onPressed,
+    required this.loading,
+  }) : child = button.child,
+       style = button.style,
+       statesController = button.statesController,
+       isSelected = button.isSelected,
+       focusNode = button.focusNode,
+       autofocus = button.autofocus,
+       semanticLabel = button.semanticLabel,
+       awaitsOnPressed = false,
+       autorepeat = button.autorepeat,
+       subtitle = button.subtitle,
+       role = button.role,
+       _variant = button._variant;
 
   /// Called when the button is pressed; null disables it.
   final VoidCallback? onPressed;
@@ -425,6 +451,25 @@ class GlassButton extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (button passport, "Sizes").
   final bool loading;
+
+  /// Whether the button waits for the future [onPressed] returns.
+  ///
+  /// Until it completes the button is [loading] and a press does nothing, so
+  /// work is not started twice, and it keeps its color.
+  ///
+  /// ```dart
+  /// GlassButton.prominent(
+  ///   onPressed: save,
+  ///   awaitsOnPressed: true,
+  ///   child: const Text('Save'),
+  /// )
+  /// ```
+  ///
+  /// An error of the future ends the wait and goes on to where it would have
+  /// gone, so [onPressed] catches what it has something to say about. Leave
+  /// this off for a press that opens a sheet or an alert and awaits its answer.
+  /// An [onPressed] that returns no future fails an assertion.
+  final bool awaitsOnPressed;
 
   /// Whether a held button presses again 0.5 s after the touch and on UIKit's
   /// autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)`
@@ -649,6 +694,7 @@ class GlassButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (awaitsOnPressed) return _Awaiting(this);
     final given = GlassTheme.givenStyle(context, style);
     final look = GlassTheme.resolveStyle(
       context,
@@ -786,6 +832,46 @@ class GlassButton extends StatelessWidget {
       minimumSize: resolve<Size>(look.minimumSize),
       loading: loading,
       child: label,
+    );
+  }
+}
+
+/// A button that waits for what its press started
+/// ([GlassButton.awaitsOnPressed]).
+class const _Awaiting(final GlassButton button) extends StatefulWidget {
+  @override
+  State<_Awaiting> createState() => _AwaitingState();
+}
+
+class _AwaitingState() extends State<_Awaiting> {
+  bool _waits = false;
+
+  Future<void> _press() async {
+    if (_waits) return;
+    // A function that returns nothing may return a future all the same.
+    final Object? Function() press = widget.button.onPressed!;
+    final work = press();
+    assert(
+      work is Future,
+      'A GlassButton that awaitsOnPressed takes an onPressed that returns a '
+      'future: `onPressed: save`, not `onPressed: () { save(); }`.',
+    );
+    if (work is! Future) return;
+    setState(() => _waits = true);
+    try {
+      await work;
+    } finally {
+      if (mounted) setState(() => _waits = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final button = widget.button;
+    return GlassButton._running(
+      button,
+      onPressed: button.onPressed == null ? null : _press,
+      loading: button.loading || _waits,
     );
   }
 }
