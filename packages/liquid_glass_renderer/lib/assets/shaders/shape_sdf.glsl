@@ -146,7 +146,9 @@ float sdfEllipse(vec2 p, vec2 r) {
     r = max(r, vec2(0.001));
     float k0 = length(p / r);
     float k1 = length(p / (r * r));
-    return k0 * (k0 - 1.0) / max(k1, 0.001);
+    // k1 falls with the radius, to 1 / r at the edge of a circle, so no floor
+    // fits every size: one would show as a shallow spot in the middle.
+    return k1 > 0.0 ? k0 * (k0 - 1.0) / k1 : -min(r.x, r.y);
 #else
     // Impeller's oval SDF: a fixed five-step Newton solve. Closed-form
     // approximations divide by |p| near the center, which leaves a pinhole in
