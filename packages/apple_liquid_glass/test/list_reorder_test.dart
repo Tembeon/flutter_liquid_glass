@@ -493,4 +493,128 @@ void main() {
     expect(find.text('Water'), findsNothing);
     expect(tester.state<_ListState>(find.byType(_List)).moves, isEmpty);
   });
+
+  testWidgets('a drag that moves rows builds only what shows a place that '
+      'changed', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final built = <String>[];
+    await tester.pumpWidget(
+      _RawList(
+        ids: const ['a', 'b', 'c', 'd', 'e'],
+        row: (id) => _Row(id, onBuild: built.add),
+      ),
+    );
+    expect(built, hasLength(10), reason: 'each row and its place');
+
+    built.clear();
+    final finger = await tester.startGesture(tester.getCenter(find.text('b')));
+    await tester.pump(glassPumpStep);
+    expect(built, isEmpty, reason: 'the row is held where it stands');
+    await finger.moveBy(const Offset(0, 48));
+    await tester.pump(glassPumpStep);
+    expect(built, unorderedEquals(['c at 1', 'b at 2']));
+
+    built.clear();
+    await finger.cancel();
+    await tester.settleMotion();
+    expect(built, unorderedEquals(['b at 1', 'c at 2']));
+  });
+
+  testWidgets('a row the app keeps as one widget offers Move Down once rows '
+      'follow it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    iPhoneWithoutSafeArea.apply(tester);
+    final rows = {for (final id in 'abc'.split('')) id: _Row(id)};
+    Future<List<String?>> moves(List<String> ids) async {
+      await tester.pumpWidget(_RawList(ids: ids, row: (id) => rows[id]!));
+      return [
+        for (final action
+            in tester
+                .getSemantics(find.text('b'))
+                .getSemanticsData()
+                .customSemanticsActionIds!)
+          CustomSemanticsAction.getAction(action)!.label,
+      ];
+    }
+
+    expect(await moves(['a', 'b']), ['Move up']);
+    expect(
+      await moves(['a', 'b', 'c']),
+      unorderedEquals(['Move up', 'Move down']),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a row builds again as what its builder read from the context '
+      'changes', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final list = SizedBox(
+      height: 300,
+      child: CustomScrollView(
+        slivers: [
+          RawGlassList(
+            ids: const ['a'],
+            itemBuilder: (context, id) =>
+                Text('${MediaQuery.textScalerOf(context).scale(10)}'),
+          ),
+        ],
+      ),
+    );
+    Widget app(double scale) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        child: list,
+      ),
+    );
+    await tester.pumpWidget(app(1));
+    expect(find.text('10.0'), findsOneWidget);
+    await tester.pumpWidget(app(2));
+    expect(find.text('20.0'), findsOneWidget);
+  });
+}
+
+class const _RawList({
+  required final List<String> ids,
+  required final Widget Function(String id) row,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => CustomScrollView(
+      slivers: [
+        RawGlassList(
+          ids: ids,
+          onReorderItem: (_, _) {},
+          itemBuilder: (context, id) => row(id as String),
+        ),
+      ],
+    ),
+  );
+}
+
+// A row that is all grip, beside a widget that shows its place.
+class const _Row(final String id, {final ValueChanged<String>? onBuild})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    onBuild?.call('${RawGlassList.maybeIdOf(context)}');
+    return RawGlassReorderHandle(
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            Text(id),
+            Builder(
+              builder: (context) {
+                final at = RawGlassList.positionOf(context);
+                onBuild?.call('$id at $at');
+                return Text('at $at');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

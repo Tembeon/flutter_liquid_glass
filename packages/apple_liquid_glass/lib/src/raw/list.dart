@@ -78,22 +78,22 @@ class const RawGlassList({
   /// [itemBuilder] built: 1 while a finger holds it, falling to 0 as it
   /// lands, as UIKit fades its shadow; null for a row at rest.
   static ValueListenable<double>? liftOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.lift;
+      _ReorderItem.maybeOf(context, .lift)?.lift;
 
   /// Where the row around [context] stands in its list, for a widget
   /// inside a row [itemBuilder] built: a dragged row's new place counted;
   /// null outside a [RawGlassList].
   static int? positionOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.position;
+      _ReorderItem.maybeOf(context, .place)?.position;
 
   /// Whether the rows of the list around [context] reorder.
   static bool reordersOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.reorders ?? false;
+      _ReorderItem.maybeOf(context, .row)?.reorders ?? false;
 
   /// The id of the row around [context], for a widget inside a row
   /// [itemBuilder] built; null outside a [RawGlassList].
   static Object? maybeIdOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.id;
+      _ReorderItem.maybeOf(context, .row)?.id;
 
   /// The outline level the list's [ListRowPlanner] gives the row around
   /// [context] ([ListRowPlanner.levelOf]), for a widget inside a row
@@ -101,7 +101,7 @@ class const RawGlassList({
   /// a level of it; null for a row that takes no part in an outline, in a
   /// list that plans no outline, or outside a [RawGlassList].
   static int? levelOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.level;
+      _ReorderItem.maybeOf(context, .row)?.level;
 
   @override
   State<RawGlassList> createState() => _RawGlassListState();
@@ -149,6 +149,11 @@ class _RawGlassListState() extends State<RawGlassList> {
   double _dropDistance = 0;
   bool _listening = false;
 
+  // The rows as [itemBuilder] gave them, each built in an element of its own,
+  // so a change of the order alone builds only the rows whose place in the
+  // list changed.
+  final Map<Object, _ReorderItem> _rows = {};
+
   // The scroll view a held row scrolls at its ends, and where it stood as the
   // row was picked up.
   EdgeDraggingAutoScroller? _scroller;
@@ -183,6 +188,7 @@ class _RawGlassListState() extends State<RawGlassList> {
   @override
   void didUpdateWidget(RawGlassList oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _rows.clear();
     final same = listEquals(oldWidget.ids, widget.ids);
     if (!same) {
       final before = oldWidget.ids.toSet();
@@ -373,17 +379,35 @@ class _RawGlassListState() extends State<RawGlassList> {
       motion: _motion,
       raised: raised,
       lowered: _arriving,
-      itemBuilder: (context, id) => _ReorderItem(
-        state: this,
-        id: id,
-        level: levelOf?.call(id),
-        position: _position[id],
-        lift: id == raised ? _lift : null,
-        reorders: widget.onReorderItem != null,
-        child: widget.itemBuilder(context, id),
-      ),
+      itemBuilder: (context, id) {
+        final last = _rows[id];
+        final row = _ReorderItem(
+          state: this,
+          id: id,
+          level: levelOf?.call(id),
+          position: _position[id],
+          last: id == shown.last,
+          lift: id == raised ? _lift : null,
+          reorders: widget.onReorderItem != null,
+          child:
+              last?.child ??
+              Builder(builder: (context) => widget.itemBuilder(context, id)),
+        );
+        return last != null && !row.updateShouldNotify(last)
+            ? last
+            : _rows[id] = row;
+      },
     );
   }
+}
+
+// What a widget inside a row reads of it: what the row is, where it stands
+// in the list, or how lifted it is. A row that only moves builds again just
+// what shows its place.
+enum _RowAspect() {
+  row,
+  place,
+  lift,
 }
 
 class const _ReorderItem({
@@ -391,20 +415,29 @@ class const _ReorderItem({
   required final Object id,
   required final int? level,
   required final int? position,
+  required final bool last,
   required final ValueListenable<double>? lift,
   required final bool reorders,
   required super.child,
-}) extends InheritedWidget {
-  static _ReorderItem? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ReorderItem>();
+}) extends InheritedModel<_RowAspect> {
+  static _ReorderItem? maybeOf(BuildContext context, _RowAspect aspect) =>
+      InheritedModel.inheritFrom<_ReorderItem>(context, aspect: aspect);
+
+  bool _changed(_ReorderItem old, _RowAspect aspect) => switch (aspect) {
+    .row => id != old.id || level != old.level || reorders != old.reorders,
+    .place => position != old.position || last != old.last,
+    .lift => lift != old.lift,
+  };
 
   @override
   bool updateShouldNotify(_ReorderItem oldWidget) =>
-      id != oldWidget.id ||
-      level != oldWidget.level ||
-      position != oldWidget.position ||
-      lift != oldWidget.lift ||
-      reorders != oldWidget.reorders;
+      _RowAspect.values.any((aspect) => _changed(oldWidget, aspect));
+
+  @override
+  bool updateShouldNotifyDependent(
+    _ReorderItem oldWidget,
+    Set<_RowAspect> dependencies,
+  ) => dependencies.any((aspect) => _changed(oldWidget, aspect));
 }
 
 /// What drags its row of a [RawGlassList] that reorders: a touch on it
@@ -463,11 +496,11 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
 
   @override
   Widget build(BuildContext context) {
-    final item = _item = _ReorderItem.maybeOf(context);
-    if (item == null || !item.reorders || !widget.enabled) return widget.child;
+    final item = _item = _ReorderItem.maybeOf(context, .place);
+    if (item == null || !RawGlassList.reordersOf(context) || !widget.enabled) {
+      return widget.child;
+    }
     final strings = GlassLocalizations.of(context);
-    final position = item.position ?? 0;
-    final count = item.state.widget.ids.length;
     // A node of its own beside the row's: a row with a press or actions of
     // its own takes none of these, and would lose its title to them.
     return Semantics(
@@ -477,10 +510,10 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
         semantics: SemanticsProperties(
           label: widget.semanticLabel ?? strings.reorderLabel,
           customSemanticsActions: {
-            if (position > 0)
+            if (item.position != 0)
               CustomSemanticsAction(label: strings.moveUpLabel): () =>
                   item.state._step(item.id, -1),
-            if (position < count - 1)
+            if (!item.last)
               CustomSemanticsAction(label: strings.moveDownLabel): () =>
                   item.state._step(item.id, 1),
           },
