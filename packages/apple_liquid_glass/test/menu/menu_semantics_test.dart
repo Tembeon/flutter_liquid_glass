@@ -478,4 +478,42 @@ void main() {
     expect(topOf(55), moreOrLessEquals(top + offset - 1000, epsilon: 1));
     semantics.dispose();
   });
+
+  testWidgets('a menu whose entries all leave while it is open is no '
+      'menu to a screen reader until some come', (tester) async {
+    final semantics = tester.ensureSemantics();
+    GlassTestWindows.iPhone.apply(tester);
+    final titles = ValueNotifier(const ['Copy', 'Share']);
+    addTearDown(titles.dispose);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: titles,
+            builder: (context, titles, _) => GlassMenuAnchor(
+              controller: controller,
+              menuChildren: [
+                for (final title in titles) GlassMenuItem(title: title),
+              ],
+              builder: (_, controller, _) => GlassButton(
+                onPressed: controller.open,
+                child: const Text('More'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    titles.value = const [];
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(controller.isOpen, isTrue);
+    titles.value = const ['Copy'];
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsOneWidget);
+    semantics.dispose();
+  });
 }

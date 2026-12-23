@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -246,6 +247,31 @@ void main() {
     expect(menuLayerMotion(tester)!.isOpen, isFalse, reason: 'closing');
     expect(menuLayerMotion(tester)!.menuWidth, width);
     await _closeOut(tester, stage, _Kind.anchor);
+  });
+
+  testWidgets('a closing menu keeps the text size its rows are laid out for', (
+    tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final stage = await _opened(tester, _Kind.anchor);
+    double drawn() {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('Copy').first,
+      );
+      return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+    }
+
+    expect(drawn(), 17);
+    tester.platformDispatcher.textScaleFactorTestValue = 53 / 17;
+    var frames = 0;
+    while (menuLayerMotion(tester) != null) {
+      await stage.runTo(stage.clock.now + 1 / 120);
+      if (find.text('Copy').evaluate().isEmpty) break;
+      expect(drawn(), 17);
+      expect(tester.takeException(), isNull);
+      frames++;
+    }
+    expect(frames, greaterThan(10));
   });
 
   testWidgets('on the app clock a change under the open menu asks for the '

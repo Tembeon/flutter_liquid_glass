@@ -132,6 +132,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       open: motion.isOpen,
       scrolls: root.height > motion.visibleRootHeight + 0.5,
       top: motion.topCard,
+      bodySize: content.bodySize,
     );
   }
 
@@ -399,7 +400,13 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 ),
               ),
             ),
-            child: IgnorePointer(ignoring: !structure.open, child: content),
+            child: IgnorePointer(
+              ignoring: !structure.open,
+              child: _KeptTextSize(
+                bodySize: structure.bodySize,
+                child: content,
+              ),
+            ),
           ),
         ],
       ),
@@ -414,6 +421,27 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
         onType: (character, time) => _keys.typeSelect(-1, character, time),
         child: _RoomWatcher(host: _host, child: layer),
       ),
+    );
+  }
+}
+
+/// [child] at the text size setting whose body text is [bodySize] tall, where
+/// that is no longer the setting around it.
+class const _KeptTextSize({
+  required final double bodySize,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    const body = GlassTextRole.body;
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.textScaler.scale(body.size) == bodySize
+          ? media
+          : media.copyWith(
+              textScaler: TextScaler.linear(bodySize / body.size),
+            ),
+      child: child,
     );
   }
 }

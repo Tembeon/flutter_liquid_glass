@@ -22,6 +22,9 @@ class const MenuLayerStructure({
 
   /// The card whose rows take the keys, the mouse and the highlight.
   required final int top,
+
+  /// The body text size of the setting the rows draw at.
+  required final double bodySize,
 }) {
   /// Creates the structure of cards laid out as [layouts].
   this;
@@ -38,6 +41,7 @@ class const MenuLayerStructure({
         other.open != open ||
         other.scrolls != scrolls ||
         other.top != top ||
+        other.bodySize != bodySize ||
         other.layouts.length != layouts.length) {
       return false;
     }
@@ -51,7 +55,7 @@ class const MenuLayerStructure({
   }
 
   @override
-  int get hashCode => Object.hash(open, scrolls, top, layouts.length);
+  int get hashCode => Object.hash(open, scrolls, top, bodySize, layouts.length);
 }
 
 /// The open menu's layer as its parts see it: the motion and its frames,

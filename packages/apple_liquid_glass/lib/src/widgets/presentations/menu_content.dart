@@ -45,6 +45,14 @@ class MenuContent({
   /// line.
   ({MenuText title, MenuText subtitle})? texts;
 
+  /// The body text size of the setting [texts] and [metrics] are measured at.
+  /// The rows draw at that setting, not at a new one the menu is not laid out
+  /// for yet, or no more as it closes.
+  ///
+  /// A size, as the system's `TextScaler` scales by the setting as it stands
+  /// when it is asked.
+  double bodySize = GlassTextRole.body.size;
+
   /// The layout of the inside of the menu: what its lists are laid out
   /// with, its rows drawn with and its motion sized by.
   GlassMenuMetrics metrics = GlassMenuMetrics.standard;

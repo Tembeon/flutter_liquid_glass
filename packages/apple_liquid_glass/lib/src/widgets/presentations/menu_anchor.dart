@@ -344,6 +344,25 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (motion == null || !(motion.isPresented || motion.isArming)) return;
     final animated = animate && motion.isPresented;
     _command((motion, t) => motion.updateLayout(t, animate: animated));
+    _tellEmpty(motion);
+  }
+
+  // Whether the menu shows no row at all, as when a deferred group brings
+  // none: Flutter holds a node of the menu role to its rows.
+  bool _empty = false;
+
+  // The role goes as the last row does and comes back in the frame after the
+  // first, which draws it.
+  void _tellEmpty(MenuMotion motion) {
+    if (motion.layout.elements.isEmpty == _empty) return;
+    if (!_empty) {
+      setState(() => _empty = true);
+      return;
+    }
+    motion.clock.schedule(motion.clock.now, (_) {
+      if (!mounted || motion.layout.elements.isEmpty) return;
+      setState(() => _empty = false);
+    });
   }
 
   /// The motion, laid out for the source where it is now and advanced to
@@ -365,6 +384,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _content.loadingLabel = GlassLocalizations.of(context).loadingLabel;
     final measured = _measured(overlayBox.size.width - padding.horizontal);
     _content
+      ..bodySize = MediaQuery.textScalerOf(
+        context,
+      ).scale(GlassTextRole.body.size)
       ..texts = measured.texts
       ..metrics = measured.metrics;
     _content.beginSession();
@@ -383,6 +405,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _adopt(motion);
       setState(() {});
     }
+    _tellEmpty(motion);
     return motion;
   }
 
@@ -476,6 +499,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       return;
     }
     _content
+      ..bodySize = MediaQuery.textScalerOf(
+        context,
+      ).scale(GlassTextRole.body.size)
       ..texts = measured.texts
       ..metrics = measured.metrics;
     _contentChanged(animate: true);
@@ -755,7 +781,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       semanticsLabel:
           _semanticLabel ?? GlassLocalizations.of(context).menuLabel,
       barrierLabel: GlassLocalizations.of(context).menuDismissLabel,
-      semanticsRole: ui.SemanticsRole.menu,
+      semanticsRole: _empty ? null : ui.SemanticsRole.menu,
       focusNode: _menuFocus,
       onDismissed: (_) {
         _roomLeft = false;
