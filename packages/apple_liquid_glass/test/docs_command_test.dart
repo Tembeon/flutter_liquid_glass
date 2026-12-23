@@ -211,6 +211,17 @@ void main() {
     );
   });
 
+  test('a short answer is short for a member and without a command', () {
+    expect(command.run(['api', '--short', 'GlassListAccessory.delete']), 0);
+    expect('$out', contains('required VoidCallback onPressed'));
+    expect('$out'.split('\n'), everyElement(isNot(contains('///'))));
+    expect('$out'.trim(), endsWith('```'));
+    out.clear();
+    expect(command.run(['GlassSwitch', '--short']), 0);
+    expect('$out', contains('class GlassSwitch extends StatelessWidget'));
+    expect('$out', isNot(contains('UISwitch')));
+  });
+
   test('a member shows by itself', () {
     expect(command.run(['api', 'GlassListAccessory.delete']), 0);
     expect('$out', contains('required VoidCallback onPressed'));

@@ -72,9 +72,10 @@ class DocsCommand({
     }
     final rest = words.skip(1).toList();
     final isWhole = flags.contains('--all');
+    final isShort = flags.contains('--short');
     if (words.first == 'list') return _list(rest);
     if (!const {'search', 'show', 'api'}.contains(words.first)) {
-      return _guess(words, isWhole: isWhole);
+      return _guess(words, isWhole: isWhole, isShort: isShort);
     }
     if (rest.isEmpty) {
       err.writeln('${words.first} what?\n\n$_usage');
@@ -83,10 +84,7 @@ class DocsCommand({
     return switch (words.first) {
       'search' => _search(rest.join(' ')),
       'show' => _each(rest, (word) => _show(word, isWhole: isWhole)),
-      _ => _each(
-        rest,
-        (word) => _describe(word, isShort: flags.contains('--short')),
-      ),
+      _ => _each(rest, (word) => _describe(word, isShort: isShort)),
     };
   }
 
@@ -100,12 +98,16 @@ class DocsCommand({
     return code;
   }
 
-  int _guess(List<String> words, {required bool isWhole}) {
+  int _guess(
+    List<String> words, {
+    required bool isWhole,
+    required bool isShort,
+  }) {
     if (words case [final word]) {
       if (_pageOf(word) != null) return _show(word, isWhole: isWhole);
       final name = word.split('.').first;
       if (_className.hasMatch(name) || api.find(name) != null) {
-        return _describe(word);
+        return _describe(word, isShort: isShort);
       }
     }
     return _search(words.join(' '));
@@ -201,7 +203,9 @@ class DocsCommand({
       _complain(name);
       return _notFound;
     }
-    if (members.isNotEmpty) return _describeMember(found, members.join('.'));
+    if (members.isNotEmpty) {
+      return _describeMember(found, members.join('.'), isShort: isShort);
+    }
     final head = found.declaration.head;
     out.writeln("import '${found.import}';");
     final page = pages.about(name);
@@ -222,7 +226,11 @@ class DocsCommand({
     return _found;
   }
 
-  int _describeMember(PublicName type, String name) {
+  int _describeMember(
+    PublicName type,
+    String name, {
+    required bool isShort,
+  }) {
     final members = api
         .membersOf(type)
         .where((member) => member.name == name)
@@ -238,9 +246,9 @@ class DocsCommand({
       return _notFound;
     }
     for (final member in members) {
-      out
-        ..writeln('```dart\n${memberOutline(member, type, api)}\n```')
-        ..writeln(guidanceOf(member));
+      final outline = memberOutline(member, type, api);
+      out.writeln('```dart\n${isShort ? withoutDocs(outline) : outline}\n```');
+      if (!isShort) out.writeln(guidanceOf(member));
     }
     return _found;
   }
