@@ -762,4 +762,26 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a loading icon button shows the spinner in place of its icon '
+      'under a menu anchor too', (tester) async {
+    const icon = Icon(IconData(0xe000));
+    Widget button() =>
+        GlassButton(onPressed: () {}, loading: true, child: icon);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassMenuAnchor(
+            menuChildren: const [GlassMenuItem(title: 'A')],
+            builder: (context, controller, _) => button(),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(GlassActivityIndicator), findsOneWidget);
+    expect(find.byType(Icon), findsNothing);
+    final size = tester.getSize(find.byType(GlassButton));
+    await tester.pumpWidget(GlassTestApp(home: Center(child: button())));
+    expect(tester.getSize(find.byType(GlassButton)), size);
+  });
 }

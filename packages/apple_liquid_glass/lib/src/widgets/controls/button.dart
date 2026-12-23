@@ -916,6 +916,13 @@ class const GlassButtonLabel({
   /// Lays out [child] as a glass button's label.
   this;
 
+  // A button that a menu or a zoom grows out of marks its label as the
+  // content of its glass.
+  bool get _isIcon => switch (child) {
+    Icon() || GlassSourceContent(child: Icon()) => true,
+    _ => false,
+  };
+
   @override
   Widget build(BuildContext context) {
     final role = controlSize.textRole;
@@ -948,7 +955,7 @@ class const GlassButtonLabel({
                             color: foregroundColor,
                           ),
                         ),
-                        if (child is! Icon) Flexible(child: scale.apply(child)),
+                        if (!_isIcon) Flexible(child: scale.apply(child)),
                       ],
                     ),
             ),
