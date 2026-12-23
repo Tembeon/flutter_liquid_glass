@@ -348,17 +348,28 @@ class const GlassVibrantFill({
   /// The content, laid out as the fill.
   final Widget? child,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// A fill of [color] that shows the glass under it on glass.
   this;
+
+  @override
+  State<GlassVibrantFill> createState() => _GlassVibrantFillState();
+}
+
+class _GlassVibrantFillState() extends State<GlassVibrantFill> {
+  // The child, a whole page of a sheet, keeps its state as Reduce Transparency
+  // or what it sits on changes the layers of the fill under it.
+  late final _child = GlobalKey(debugLabel: 'GlassVibrantFill.child');
 
   @override
   Widget build(BuildContext context) {
     final material = GlassMaterialContext.maybeOf(context);
     final traits = GlassTraits.of(context);
-    final strength = this.strength;
-    final vibrancy = this.vibrancy;
-    final child = this.child;
+    final GlassVibrantFill(:color, :strength, :vibrancy) = widget;
+    final child = switch (widget.child) {
+      final child? => KeyedSubtree(key: _child, child: child),
+      null => null,
+    };
     // A page's fill leaves the glass under it as it is where it sits on some;
     // a cell's shifts it, and cells come by the dozen.
     final whole = vibrancy == null

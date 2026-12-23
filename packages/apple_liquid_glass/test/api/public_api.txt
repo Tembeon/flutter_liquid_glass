@@ -6570,7 +6570,7 @@ final class GlassVibrancy
   final double light
   List<double> matrixOf(Brightness brightness)
   overrides: ==, hashCode, toString
-class GlassVibrantFill extends StatelessWidget
+class GlassVibrantFill extends StatefulWidget
   const GlassVibrantFill({
     required Color color,
     GlassVibrancy? vibrancy,
@@ -6582,7 +6582,7 @@ class GlassVibrantFill extends StatelessWidget
   final Color color
   final ValueListenable<double>? strength
   final GlassVibrancy? vibrancy
-  overrides: build
+  overrides: createState
 final class GlassWheelFade
   const GlassWheelFade(List<GlassWheelFadeStop> stops)
   double at(double y)
