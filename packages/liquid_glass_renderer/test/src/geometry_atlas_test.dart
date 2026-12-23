@@ -385,10 +385,7 @@ void main() {
       height: height,
       reach: reach,
     );
-    expect(
-      {for (var t = 0; t < tiling.kinds.length; t++) tiling.kinds[t]},
-      {for (final kind in TileKind.values) kind.index},
-    );
+    expect(tiling.kinds.toSet(), TileKind.values.toSet());
     final sparse = await _draw(renderer, tiling);
     final every = await _draw(
       dense,

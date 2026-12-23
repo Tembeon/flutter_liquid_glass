@@ -31,33 +31,31 @@ final class AtlasLayout {
   // own, the shelves beside the constants and the table starting past
   // them. A layout taller than [maxSize] does not fit; Tiling tiles such a
   // ring again.
+  @pragma('vm:unsafe:no-bounds-checks')
   factory AtlasLayout._of(Tiling tiling, {int? width}) {
-    final runs = tiling.runs;
+    final _Strips(:sizes, :heights, :area) = tiling._strips;
     final headWidth = _headWidth(tiling);
     final headHeight = tableOrigin.$2 + tiling.rows;
-    var atlasWidth = width ?? 0;
-    final heights = <int>[];
-    var area = headWidth * headHeight;
-    for (final run in runs) {
-      final height = stripHeightOf(run);
-      area += stripWidthOf(run) * height;
-      if (!heights.contains(height)) heights.add(height);
-    }
-    heights.sort((a, b) => b - a);
-    if (width == null) {
-      // An eighth over the area for what the shelves leave empty.
-      atlasWidth = max(_leastWidth(tiling), sqrt(area * 1.125).ceil());
-      atlasWidth = min(maxSize, alignWidth(atlasWidth));
-    }
-    final strips = Int32List(runs.length * 2);
+    // An eighth over the area for what the shelves leave empty.
+    final atlasWidth =
+        width ??
+        min(
+          maxSize,
+          alignWidth(
+            max(
+              _leastWidth(tiling),
+              sqrt((headWidth * headHeight + area) * 1.125).ceil(),
+            ),
+          ),
+        );
+    final strips = Int32List(sizes.length);
     var x = headWidth;
     var y = 0;
     var shelf = 0;
     for (final height in heights) {
-      for (var i = 0; i < runs.length; i++) {
-        final run = runs[i];
-        if (stripHeightOf(run) != height) continue;
-        final stripWidth = stripWidthOf(run);
+      for (var i = 0; i < sizes.length; i += 2) {
+        if (sizes[i + 1] != height) continue;
+        final stripWidth = sizes[i];
         if (x + stripWidth > atlasWidth || height != shelf) {
           y += shelf;
           shelf = height;
@@ -67,8 +65,8 @@ final class AtlasLayout {
             x = 0;
           }
         }
-        strips[i * 2] = x;
-        strips[i * 2 + 1] = y;
+        strips[i] = x;
+        strips[i + 1] = y;
         x += stripWidth;
       }
     }
@@ -77,7 +75,7 @@ final class AtlasLayout {
       width: atlasWidth,
       height: alignHeight(used),
       strips: strips,
-      runs: runs,
+      runs: tiling.runs,
     );
   }
 
@@ -89,13 +87,8 @@ final class AtlasLayout {
 
   // The narrowest atlas that holds the constants, the table and every
   // strip of [tiling].
-  static int _leastWidth(Tiling tiling) {
-    var widest = _headWidth(tiling);
-    for (final run in tiling.runs) {
-      widest = max(widest, stripWidthOf(run));
-    }
-    return widest;
-  }
+  static int _leastWidth(Tiling tiling) =>
+      max(_headWidth(tiling), tiling._strips.widest);
 
   /// The texels of apron around each strip and constant block, which a
   /// bilinear read at a tile's edge takes.
@@ -172,4 +165,39 @@ final class AtlasLayout {
     strips[run * 2] + apron + index * Tiling.size ~/ _runs[run].texel,
     strips[run * 2 + 1] + apron + down * Tiling.size ~/ _runs[run].texel,
   );
+}
+
+/// The sizes of a tiling's strips, which every layout of it packs.
+final class _Strips {
+  factory _Strips(List<TileRun> runs) {
+    final sizes = Int32List(runs.length * 2);
+    final heights = <int>[];
+    var area = 0;
+    var widest = 0;
+    for (var i = 0; i < runs.length; i++) {
+      final width = AtlasLayout.stripWidthOf(runs[i]);
+      final height = AtlasLayout.stripHeightOf(runs[i]);
+      sizes[i * 2] = width;
+      sizes[i * 2 + 1] = height;
+      area += width * height;
+      widest = max(widest, width);
+      if (!heights.contains(height)) heights.add(height);
+    }
+    heights.sort((a, b) => b - a);
+    return _Strips._(sizes, heights, area, widest);
+  }
+
+  const _Strips._(this.sizes, this.heights, this.area, this.widest);
+
+  /// The width and the height of each run's strip.
+  final Int32List sizes;
+
+  /// The heights they have, the tallest first.
+  final List<int> heights;
+
+  /// The texels of all of them.
+  final int area;
+
+  /// The widest one.
+  final int widest;
 }

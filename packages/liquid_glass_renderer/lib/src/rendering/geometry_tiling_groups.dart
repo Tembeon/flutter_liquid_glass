@@ -84,70 +84,25 @@ final class _ShapeGroups {
 /// most of a large smooth outline, for a few more coarse texels where the
 /// ring only clips a block.
 final class _Classifier {
-  _Classifier({
-    required this.columns,
-    required this.rows,
+  _Classifier(
+    this.tiles,
+    this._tileBounds, {
     required GlassReach reach,
     required this.listable,
-  }) : _kinds = Uint8List(columns * rows),
-       _density = Uint8List(columns * rows),
-       _lists = Uint32List(columns * rows),
-       _deep = Uint8List(columns * rows),
-       _listed = Uint8List(columns * rows),
-       _seamGroup = Int32List(columns * rows)..fillRange(0, columns * rows, -1),
-       _claims = Int32List(
-         _blocksOver(columns) * _blocksOver(rows),
-       )..fillRange(0, _blocksOver(columns) * _blocksOver(rows), _unclaimed),
-       _claimWholes = List.filled(
-         _blocksOver(columns) * _blocksOver(rows),
-         _Whole.byTile,
-       ),
-       _claimLists = Uint32List(_blocksOver(columns) * _blocksOver(rows)),
-       _coarse = reach.coarseTexel > 1,
-       _outward = reach.outward,
-       _inward = reach.inward,
-       // A linear read blends texels up to a texel's diagonal away. Where
-       // that footprint crosses a hard seam, both groups come within the
-       // reach plus two diagonals of the pixel read.
-       _seamReach =
-           reach.outward +
-           (reach.coarseTexel > 1 ? 3.0 * reach.coarseTexel : 0),
-       // So the texels of every pixel a read shows are exact where a tile
-       // lists every group that comes this near.
-       _blended = reach.outward + 1.5 * reach.coarseTexel;
+  }) : _near = _Near(reach);
 
   static const int blockTiles = Tiling.blockTiles;
 
-  static int _blocksOver(int tiles) => (tiles + blockTiles - 1) ~/ blockTiles;
-
-  static const int _unclaimed = -1;
-  static const int _contested = -2;
-
-  final int columns;
-  final int rows;
+  final _TileGrid tiles;
+  final List<_ShapeBounds> _tileBounds;
   final bool listable;
-
-  final Int32List _claims;
-  final List<_Whole> _claimWholes;
-  final Uint32List _claimLists;
 
   // What each group was added with, for a block it claimed that another
   // group reaches after all.
   final List<List<int>> _members = [];
   final List<List<_ShapeBounds>> _blockBounds = [];
   final List<bool> _sharp = [];
-  List<_ShapeBounds> _tileBounds = const [];
-  final Uint8List _kinds;
-  final Uint8List _density;
-  final Uint32List _lists;
-  final Uint8List _deep;
-  final Uint8List _listed;
-  final Int32List _seamGroup;
-  final bool _coarse;
-  final double _outward;
-  final double _inward;
-  final double _seamReach;
-  final double _blended;
+  final _Near _near;
 
   // What [_chain] found last: the places of the members it kept, and the
   // union's bounds.
@@ -155,78 +110,27 @@ final class _Classifier {
   double _lower = 0;
   double _upper = 0;
 
-  final List<_ShapeBounds> _near = [];
-  final List<int> _nearIndices = [];
-
-  /// Each tile's kind, its density (coarse texels, one a pixel, or part of a
-  /// block), and its list; and what each block is as a whole.
-  ({
-    Uint8List kinds,
-    Uint8List density,
-    Uint32List lists,
-    List<_Whole> wholes,
-  })
-  finish() {
-    final wholes = List.filled(_claims.length, _Whole.byTile);
-    final blockColumns = _blocksOver(columns);
-    for (var block = 0; block < _claims.length; block++) {
-      final claim = _claims[block];
-      if (claim == _unclaimed ||
-          (claim >= 0 && _claimWholes[block] == _Whole.allOutside)) {
-        wholes[block] = _Whole.allOutside;
-        continue;
-      }
-      final left = block % blockColumns * blockTiles;
-      final top = block ~/ blockColumns * blockTiles;
-      final right = min(columns, left + blockTiles);
-      final bottom = min(rows, top + blockTiles);
-      if (claim == _contested) {
-        for (var y = top; y < bottom; y++) {
-          for (var x = left; x < right; x++) {
-            final tile = y * columns + x;
-            if (_deep[tile] != 0) _kinds[tile] = TileKind.deep.index;
-            if (!listable || _listed[tile] > Tiling.maxListed) {
-              _lists[tile] = 0;
-            }
-          }
-        }
-        continue;
-      }
-      final whole = wholes[block] = _claimWholes[block];
-      final deep = whole == _Whole.allDeep;
-      for (var y = top; y < bottom; y++) {
-        for (var x = left; x < right; x++) {
-          final tile = y * columns + x;
-          if (deep) {
-            _kinds[tile] = TileKind.deep.index;
-          } else {
-            _kinds[tile] = TileKind.ring.index;
-            _density[tile] = Tiling._inBlock;
-            _lists[tile] = _claimLists[block];
-          }
-        }
-      }
-    }
-    return (kinds: _kinds, density: _density, lists: _lists, wholes: wholes);
-  }
+  final List<_ShapeBounds> _shapes = [];
+  final List<int> _indices = [];
 
   /// Classifies the tiles [group] reaches: its [members] in chain order,
-  /// bounded over tiles by [tiles] and over blocks by [blocks]. Their union
-  /// lies at most [smoothing] below its nearest member, and folds where two
-  /// of them meet if their blend is [sharp].
+  /// bounded over blocks by [blocks]. Their union lies at most [smoothing]
+  /// below its nearest member, and folds where two of them meet if their
+  /// blend is [sharp].
+  @pragma('vm:unsafe:no-bounds-checks')
   void add(
     int group,
     List<int> members, {
-    required List<_ShapeBounds> tiles,
     required List<_ShapeBounds> blocks,
     required double smoothing,
     required bool sharp,
   }) {
     final count = members.length;
     if (_kept.length < count) _kept = Int32List(count);
-    final reach = max(_blended, _seamReach);
-    final blockColumns = _blocksOver(columns);
-    final blockRows = _blocksOver(rows);
+    final reach = max(_near.blended, _near.seamReach);
+    final _TileGrid(:blockColumns, :blockRows) = tiles;
+    final claims = tiles.claims;
+    final wholes = tiles.wholes;
     var c0 = blockColumns;
     var r0 = blockRows;
     var c1 = -1;
@@ -244,28 +148,32 @@ final class _Classifier {
       r1 = max(r1, bottom);
       shapes.add(blocks[i]);
     }
-    while (_members.length <= group) {
-      _members.add(const []);
-      _blockBounds.add(const []);
-      _sharp.add(false);
-    }
-    _members[group] = members;
-    _blockBounds[group] = shapes;
-    _sharp[group] = sharp;
-    _tileBounds = tiles;
+    _members.add(members);
+    _blockBounds.add(shapes);
+    _sharp.add(sharp);
     for (var row = r0; row <= r1; row++) {
       for (var column = c0; column <= c1; column++) {
-        var kept = _chain(shapes, count, column, row);
-        if (_lower >= reach) continue;
+        var kept = 1;
+        var over = 0;
+        if (count == 1) {
+          over = shapes[0].over(column, row, _near);
+          if (over == 0) continue;
+          _kept[0] = 0;
+        } else {
+          kept = _chain(shapes, count, column, row);
+          if (_lower >= reach) continue;
+        }
         final block = row * blockColumns + column;
-        final claim = _claims[block];
-        if (claim == _unclaimed) {
-          final whole = _whole(shapes, kept, column, row, sharp);
+        final claim = claims[block];
+        if (claim == _TileGrid.unclaimed) {
+          final whole = count == 1
+              ? _wholeAlone(over)
+              : _whole(shapes, kept, column, row, sharp);
           if (whole != _Whole.byTile) {
-            _claims[block] = group;
-            _claimWholes[block] = whole;
+            claims[block] = group;
+            wholes[block] = whole;
             var list = TileMembers.whole;
-            if (whole == _Whole.coarseRing && kept <= Tiling.maxListed) {
+            if (whole == _Whole.ring && kept <= Tiling.maxListed) {
               for (var k = 0; k < kept; k++) {
                 list = list.withMember(
                   k,
@@ -274,11 +182,13 @@ final class _Classifier {
                 );
               }
             }
-            _claimLists[block] = list.word;
+            tiles.blockLists[block] = list.word;
             continue;
           }
         }
-        _claims[block] = _contested;
+        if (claim != _TileGrid.contested) {
+          tiles.cut(column, row, _TileGrid.outside);
+        }
         if (claim >= 0) {
           // Two groups meet here after all: the first is bounded tile by
           // tile like this one.
@@ -295,32 +205,47 @@ final class _Classifier {
     }
   }
 
-  _Whole _whole(
+  int _wholeAlone(int over) {
+    if (over & _Near.deep != 0) return _Whole.deep;
+    if (over & _Near.ring == 0) return _Whole.outside;
+    return !_near.coarse || !listable || over & _Near.folds != 0
+        ? _Whole.byTile
+        : _Whole.ring;
+  }
+
+  int _whole(
     List<_ShapeBounds> shapes,
     int kept,
     int column,
     int row,
     bool sharp,
   ) {
-    if (_upper <= -_inward) return _Whole.allDeep;
-    if (_lower >= _outward) return _Whole.allOutside;
-    if (!_coarse || !listable) return _Whole.byTile;
+    if (_upper <= -_near.inward) return _Whole.deep;
+    if (_lower >= _near.outward) return _Whole.outside;
+    if (!_near.coarse || !listable) return _Whole.byTile;
     if (kept > 1 && sharp) return _Whole.byTile;
     for (var k = 0; k < kept; k++) {
       if (shapes[_kept[k]].foldsOverTile(column, row)) return _Whole.byTile;
     }
-    return _Whole.coarseRing;
+    return _Whole.ring;
   }
 
   // Bounds the tiles of block [column], [row] for [group], whose [kept]
   // members [_chain] just found over the block.
+  @pragma('vm:unsafe:no-bounds-checks')
   void _boundTiles(int group, int kept, int column, int row) {
     final members = _members[group];
+    final _TileGrid(:columns, :rows) = tiles;
     final left = column * blockTiles;
     final top = row * blockTiles;
     final right = min(columns, left + blockTiles) - 1;
     final bottom = min(rows, top + blockTiles) - 1;
-    if (_upper <= -_inward) {
+    if (kept == 1) {
+      final i = members[_kept[0]];
+      _alone(group, _tileBounds[i], i, left, top, right, bottom);
+      return;
+    }
+    if (_upper <= -_near.inward) {
       for (var y = top; y <= bottom; y++) {
         for (var x = left; x <= right; x++) {
           final tile = y * columns + x;
@@ -328,48 +253,48 @@ final class _Classifier {
           for (var k = 0; k < kept; k++) {
             _list(tile, members[_kept[k]], starts: k == 0);
           }
-          _deep[tile] = 1;
+          tiles.kinds[tile] = _TileGrid.deep;
         }
       }
       return;
     }
-    if (kept == 1) {
-      final i = members[_kept[0]];
-      _alone(group, _tileBounds[i], i, left, top, right, bottom);
-      return;
-    }
-    _near.clear();
-    _nearIndices.clear();
+    _shapes.clear();
+    _indices.clear();
     for (var k = 0; k < kept; k++) {
       final i = members[_kept[k]];
-      _near.add(_tileBounds[i]);
-      _nearIndices.add(i);
+      _shapes.add(_tileBounds[i]);
+      _indices.add(i);
     }
     _several(group, left, top, right, bottom, sharp: _sharp[group]);
   }
 
+  @pragma('vm:unsafe:no-bounds-checks')
   void _meet(int tile, int group) {
-    final other = _seamGroup[tile];
+    final other = tiles.seamGroups[tile];
     if (other < 0) {
-      _seamGroup[tile] = group;
+      tiles.seamGroups[tile] = group;
     } else if (other != group) {
-      _density[tile] = Tiling._fineTexels;
+      tiles.density[tile] = Tiling._fineTexels;
     }
   }
 
+  @pragma('vm:unsafe:no-bounds-checks')
   void _list(int tile, int shape, {required bool starts}) {
-    final count = _listed[tile];
-    if (count < Tiling.maxListed) {
-      _lists[tile] = TileMembers(
-        _lists[tile],
-      ).withMember(count, shape, startsGroup: starts).word;
-    }
-    if (count < 255) _listed[tile] = count + 1;
+    if (!listable) return;
+    final count = tiles.listed[tile];
+    if (count > Tiling.maxListed) return;
+    tiles.listed[tile] = count + 1;
+    tiles.lists[tile] = count == Tiling.maxListed
+        ? TileMembers.whole.word
+        : TileMembers(
+            tiles.lists[tile],
+          ).withMember(count, shape, startsGroup: starts).word;
   }
 
   // The tiles [left], [top] to [right], [bottom] where [shape], shape
   // [index] of the buffer, is the one member of [group] that changes its
   // union.
+  @pragma('vm:unsafe:no-bounds-checks')
   void _alone(
     int group,
     _ShapeBounds shape,
@@ -379,31 +304,30 @@ final class _Classifier {
     int right,
     int bottom,
   ) {
+    final columns = tiles.columns;
+    final kinds = tiles.kinds;
+    final density = tiles.density;
     for (var row = top; row <= bottom; row++) {
       for (var column = left; column <= right; column++) {
-        final lower = shape.lowerOverTile(column, row);
-        if (lower >= _blended && lower >= _seamReach) continue;
+        final over = shape.over(column, row, _near);
+        if (over == 0) continue;
         final tile = row * columns + column;
-        if (lower < _seamReach) _meet(tile, group);
-        if (lower >= _blended) continue;
+        if (over & _Near.seam != 0) _meet(tile, group);
+        if (over & _Near.listed == 0) continue;
         _list(tile, index, starts: true);
-        if (lower >= _outward) continue;
-        if (lower <= -_inward && shape.upperOverTile(column, row) <= -_inward) {
-          _deep[tile] = 1;
-          continue;
-        }
-        _kinds[tile] = TileKind.ring.index;
-        if (_coarse &&
-            _density[tile] == Tiling._coarseTexels &&
-            shape.foldsOverTile(column, row)) {
-          _density[tile] = Tiling._fineTexels;
+        if (over & _Near.deep != 0) {
+          kinds[tile] = _TileGrid.deep;
+        } else if (over & _Near.ring != 0) {
+          if (kinds[tile] != _TileGrid.deep) kinds[tile] = _TileGrid.ring;
+          if (over & _Near.folds != 0) density[tile] = Tiling._fineTexels;
         }
       }
     }
   }
 
   // The tiles [left], [top] to [right], [bottom] of [group] whose union
-  // only the members in [_near] change.
+  // only the members in [_shapes] change.
+  @pragma('vm:unsafe:no-bounds-checks')
   void _several(
     int group,
     int left,
@@ -412,34 +336,37 @@ final class _Classifier {
     int bottom, {
     required bool sharp,
   }) {
-    final shapes = _near;
-    final indices = _nearIndices;
+    final shapes = _shapes;
+    final indices = _indices;
     final count = shapes.length;
+    final columns = tiles.columns;
+    final kinds = tiles.kinds;
+    final density = tiles.density;
     for (var row = top; row <= bottom; row++) {
       for (var column = left; column <= right; column++) {
         final kept = _chain(shapes, count, column, row);
         final lower = _lower;
-        if (lower >= _blended && lower >= _seamReach) continue;
+        if (lower >= _near.blended && lower >= _near.seamReach) continue;
         final tile = row * columns + column;
-        if (lower < _seamReach) _meet(tile, group);
-        if (lower >= _blended) continue;
+        if (lower < _near.seamReach) _meet(tile, group);
+        if (lower >= _near.blended) continue;
         for (var k = 0; k < kept; k++) {
           _list(tile, indices[_kept[k]], starts: k == 0);
         }
-        if (lower >= _outward) continue;
-        if (_upper <= -_inward) {
-          _deep[tile] = 1;
+        if (lower >= _near.outward) continue;
+        if (_upper <= -_near.inward) {
+          kinds[tile] = _TileGrid.deep;
           continue;
         }
-        _kinds[tile] = TileKind.ring.index;
-        if (!_coarse || _density[tile] != Tiling._coarseTexels) continue;
+        if (kinds[tile] != _TileGrid.deep) kinds[tile] = _TileGrid.ring;
+        if (!_near.coarse || density[tile] != Tiling._coarseTexels) continue;
         if (kept > 1 && sharp) {
-          _density[tile] = Tiling._fineTexels;
+          density[tile] = Tiling._fineTexels;
           continue;
         }
         for (var k = 0; k < kept; k++) {
           if (shapes[_kept[k]].foldsOverTile(column, row)) {
-            _density[tile] = Tiling._fineTexels;
+            density[tile] = Tiling._fineTexels;
             break;
           }
         }
@@ -459,6 +386,7 @@ final class _Classifier {
   // nothing, and one that far inside it replaces everything before it.
   // Elsewhere the union is at most the nearer of the two, and below it by
   // at most what a blend takes at the narrowest gap between them.
+  @pragma('vm:unsafe:no-bounds-checks')
   int _chain(List<_ShapeBounds> shapes, int count, int column, int row) {
     final first = shapes[0];
     var lower = first.lowerOverTile(column, row);
