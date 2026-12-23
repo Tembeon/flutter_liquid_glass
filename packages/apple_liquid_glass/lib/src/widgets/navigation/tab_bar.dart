@@ -164,8 +164,9 @@ class const GlassTabBarStyle({
   final WidgetStateProperty<Color?>? thumbColor,
 
   /// The color of a tab's glyph and title: inside the lens the theme's
-  /// primary color, else UIKit's measured blue tint; outside it a near black
-  /// in light and a near white in dark; by default.
+  /// primary color, else UIKit's measured blue tint; outside it the label of
+  /// the theme's [GlassColorScheme], else a near black in light and a near
+  /// white in dark; by default.
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a tab's title: 10 points, medium, and semibold inside
@@ -608,7 +609,8 @@ class const GlassTabBar({
         context,
         fallback: TabBarLook.selected,
       ),
-      WidgetState.any: TabBarLook.unselected,
+      WidgetState.any:
+          GlassTheme.colorSchemeOf(context)?.label ?? TabBarLook.unselected,
     }),
     textStyle: metrics.titlesBeside
         ? const WidgetStateMapper<TextStyle?>({

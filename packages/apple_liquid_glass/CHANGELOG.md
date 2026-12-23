@@ -109,6 +109,7 @@ Windows and Linux, with fake glass on the web.
   swipe actions, lists and a text field's error.
 - `GlassColorScheme.background`: the page's color, once for every page, tab,
   sheet and list.
+- Tabs outside the lens take `GlassColorScheme.label`.
 - `dart run apple_liquid_glass:doctor` checks an app's setup, and `--fix` turns
   Flutter GPU on in its platform folders.
 - Agent skills (`dart run skills@ get`): building an app, and motion.

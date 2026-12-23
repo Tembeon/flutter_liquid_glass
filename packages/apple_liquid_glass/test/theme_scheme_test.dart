@@ -24,7 +24,9 @@ Widget _app({
   bool dark = false,
   bool highContrast = false,
   TextScaler textScaler = TextScaler.noScaling,
+  Key? key,
 }) => WidgetsApp(
+  key: key,
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
@@ -249,5 +251,36 @@ void main() {
         isSameColorAs(GlassColors.systemBackground.color),
       ]);
     });
+  });
+
+  testWidgets("a tab outside the lens takes the scheme's label, and the "
+      'near black of iOS without one', (tester) async {
+    Future<Color?> title(GlassColorScheme? scheme) async {
+      await tester.pumpWidget(
+        _app(
+          key: ValueKey(scheme),
+          scheme: scheme,
+          child: Center(
+            child: GlassTabBar(
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+              destinations: const [
+                GlassTabDestination(icon: SizedBox(), label: Text('One')),
+                GlassTabDestination(icon: SizedBox(), label: Text('Two')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      return _textColor(tester, 'Two');
+    }
+
+    const plum = Color(0xFF2E1A66);
+    expect(await title(null), isNot(isSameColorAs(plum)));
+    expect(
+      await title(const GlassColorScheme(label: plum)),
+      isSameColorAs(plum),
+    );
   });
 }

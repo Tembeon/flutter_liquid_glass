@@ -601,7 +601,7 @@ GlassTabBarStyle(
 
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. A tint over the bar's glass (UIKit `barTintColor`); none by default.
 - `thumbColor`: `WidgetStateProperty<Color?>?`. The resting lens under the selected tab; by default UITabBar's, measured: black at 7 percent in light and 69 percent in dark.
-- `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a tab's glyph and title: inside the lens the theme's primary color, else UIKit's measured blue tint; outside it a near black in light and a near white in dark; by default.
+- `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a tab's glyph and title: inside the lens the theme's primary color, else UIKit's measured blue tint; outside it the label of the theme's `GlassColorScheme`, else a near black in light and a near white in dark; by default.
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a tab's title: 10 points, medium, and semibold inside the lens, by default; beside the glyph of a wide bar 12 points regular, and semibold inside the lens. Both keep their size at every text size and under an app's text theme, as UIKit draws them in its own font.
 - `focusColor`: `Color?`. The ring inside a tab focused from the keyboard; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over a tab adds to its colors; null for the wash of a glass body at half a press's strength, and a transparent color shows none.
