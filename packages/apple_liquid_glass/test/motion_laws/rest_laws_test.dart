@@ -340,6 +340,7 @@ void main() {
         'move': (t) => motion.dragUpdate(t, y()),
         'release': (t) => motion.dragEnd(t, (random.nextDouble() - 0.5) * 4000),
         'cancel': motion.dragCancel,
+        'animate': (t) => motion.animateTo(t, random.nextInt(3)),
         'pick': (t) => motion.pick(t, random.nextInt(3)),
         'tap': motion.tapDragHandle,
         'resize': (t) => motion.relayout(

@@ -2944,4 +2944,26 @@ void main() {
     await tester.settleMotion();
     expect(top(), rest);
   });
+
+  testWidgets('a detent the app asks for while a finger pulls the sheet down '
+      'is taken in full', (tester) async {
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await _present(tester, _list, controller: controller);
+    final medium = sheetRect(tester);
+    final finger = await tester.startGesture(
+      medium.topCenter + const Offset(0, 12),
+    );
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 16));
+      await tester.pump(glassPumpStep);
+    }
+    expect(sheetRect(tester).top, greaterThan(medium.top + 80));
+    controller.animateTo(GlassSheetDetent.medium);
+    await _hold(tester);
+    expect(sheetRect(tester).top, closeTo(medium.top, 0.5));
+    await finger.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester), rectMoreOrLessEquals(medium, epsilon: 0.5));
+  });
 }

@@ -1417,10 +1417,16 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     }
   }
 
-  /// Animates to detent [index], as UIKit's animateChanges does.
+  /// Animates to detent [index], as UIKit's animateChanges does; a finger
+  /// dragging the sheet loses it.
   void animateTo(double t, int index) {
     advance(t);
-    _transition(t, index.clamp(0, _heights.length - 1), byUser: false);
+    final to = index.clamp(0, _heights.length - 1);
+    if (isDragging) {
+      _dropDrag(t, to);
+    } else {
+      _transition(t, to, byUser: false);
+    }
   }
 
   /// Moves to detent [index] the user picked without a drag, from the
@@ -1767,12 +1773,17 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// The drag was cancelled; the sheet returns to its detent.
   void dragCancel(double t) {
     advance(t);
-    if (_dragFrom == null) return;
+    if (_dragFrom != null) _dropDrag(t, _index);
+  }
+
+  // The drag is over with no release: the sheet goes from where the finger
+  // held it to detent [index].
+  void _dropDrag(double t, int index) {
     final held = recede;
     _letGo(t);
     _releaseStretch(t);
     _offset.retarget(t, 0, spring: _spring);
-    _transition(t, _index);
+    _transition(t, index, byUser: false);
     _leaveRecede(held);
   }
 
