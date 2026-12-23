@@ -71,6 +71,7 @@ export const searchWords = {
   'gallery/page-states': ['skeleton', 'shimmer', 'placeholder', 'empty state', 'error state', 'ContentUnavailableView', 'retry'],
   'gallery/filter-chips': ['FilterChip', 'ChoiceChip', 'chip', 'filter'],
   'gallery/photo-viewer': ['InteractiveViewer', 'lightbox', 'pinch to zoom', 'image viewer', 'media viewer', 'photo grid'],
+  'gallery/assistant': ['ai chat', 'llm', 'streaming text', 'typewriter', 'prompt'],
   'renderer/backdrop-filters': ['BackdropFilter', 'ImageFilter', 'blur', 'progressive blur', 'gaussian blur'],
   'renderer/color': ['tint color', 'saturation'],
   'renderer/fake-glass': ['web glass'],
