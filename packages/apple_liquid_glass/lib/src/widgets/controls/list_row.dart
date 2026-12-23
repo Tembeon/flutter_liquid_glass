@@ -890,8 +890,8 @@ class const GlassListRowBody({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(FlagProperty('highlights', value: details.highlights))
-      ..add(FlagProperty('onCard', value: details.onCard));
+      ..add(DiagnosticsProperty('highlights', details.highlights))
+      ..add(DiagnosticsProperty('onCard', details.onCard));
   }
 }
 
