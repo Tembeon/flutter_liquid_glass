@@ -3,8 +3,8 @@
 # (fusions: menu silhouettes fused on the UI thread, no worker).
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
 GlassActivityIndicator spinning 0 0 2 16 0 21
-GlassListEditing editing on change 783 606 441 102 0 1
-GlassListEditing editing on moving 48 342 297 102 0 25
+GlassListEditing editing on change 807 618 453 102 0 1
+GlassListEditing editing on moving 48 354 309 102 0 25
 GlassMenuAnchor open change 212 88 130 41 0 1
 GlassMenuAnchor open moving 20 9 78 42 1 51
 GlassMenuAnchor open rest 0 0 0 27 0 1
@@ -17,8 +17,8 @@ GlassScope theme moving 50 0 26 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
 GlassSliverListSection reorder drag 351 36 38 79 0 15
 GlassSliverListSection reorder drop 368 37 39 79 0 21
-GlassSwipeActions swipe drag 6 20 30 15 0 12
-GlassSwipeActions swipe settle 2 20 39 20 0 46
+GlassSwipeActions swipe drag 6 21 31 15 0 12
+GlassSwipeActions swipe settle 2 21 40 20 0 46
 showGlassFullScreen zoom close 112 22 111 68 0 39
 showGlassFullScreen zoom drag 63 22 111 64 0 12
 showGlassFullScreen zoom drag return 64 9 70 64 0 32
