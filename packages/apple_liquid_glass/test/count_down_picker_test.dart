@@ -46,6 +46,32 @@ void main() {
     expect(shown(0, 1), const Duration(minutes: 1));
   });
 
+  testWidgets('the band stands 9 points in from either side', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassCountDownPicker(
+          value: const Duration(hours: 1, minutes: 30),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    Rect? band;
+    expect(
+      find.byType(GlassWheelFrame),
+      paints..something((method, arguments) {
+        band = switch (arguments.firstOrNull) {
+          final Path path => path.getBounds(),
+          final RSuperellipse shape => shape.outerRect,
+          final RRect shape => shape.outerRect,
+          _ => null,
+        };
+        return band != null;
+      }),
+    );
+    expect(band!.left, moreOrLessEquals(9, epsilon: 0.01));
+    expect(band!.width, moreOrLessEquals(302, epsilon: 0.01));
+  });
+
   testWidgets('the units keep their size at every text size', (tester) async {
     await tester.pumpWidget(
       _app(

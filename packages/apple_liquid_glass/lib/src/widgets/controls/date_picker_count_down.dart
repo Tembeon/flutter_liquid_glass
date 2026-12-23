@@ -24,10 +24,11 @@ part of 'date_picker.dart';
 /// ```
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the size, the columns, the
-/// units and the rules for zero and for values set from code (date picker
-/// passport, "Recheck: count-down layout"; date picker API passport, "Time,
-/// dateAndTime and countDownTimer wheels"). The wheels' rows and fade are the
-/// calendar's month and year wheels'.
+/// units, the band 9 points in from either side and the rules for zero and
+/// for values set from code (date picker passport, "Recheck: count-down
+/// layout"; date picker API passport, "Time, dateAndTime and countDownTimer
+/// wheels"). The wheels' rows and fade are the calendar's month and year
+/// wheels'.
 ///
 /// See also:
 ///
@@ -212,6 +213,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
                 child: GlassWheelFrame(
                   bandColor: wheelLook.bandColor!,
                   bandHeight: _MonthYearMetrics.band,
+                  bandInset: _WheelMetrics.bandInset,
                   fade: geometry.fade,
                   child: Stack(
                     clipBehavior: Clip.none,
