@@ -643,6 +643,61 @@ void main() {
     expect(result, isNull);
   });
 
+  testWidgets('on a phone in landscape a drag past half the window or a flick '
+      'down dismisses the sheet, one that zoomed out of a source too, and one '
+      'that may not go refuses', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    final source = MotionSource();
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return Align(
+              alignment: Alignment.topLeft,
+              child: GlassZoomSource(
+                source: source,
+                child: const SizedBox.square(dimension: 60),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    var refused = 0;
+    Future<void> show({MotionSource? from, bool dismissible = true}) async {
+      unawaited(
+        showGlassSheet<void>(
+          context: page,
+          source: from,
+          isDismissible: dismissible,
+          onDismissAttempt: () => refused++,
+          builder: (context) => const Center(child: Text('sheet')),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    final sheet = find.text('sheet');
+    for (final from in [null, source]) {
+      await show(from: from);
+      await tester.dragGlassSheet(sheet, 120);
+      expect(sheet, findsOneWidget, reason: 'short of half, from $from');
+      await tester.dragGlassSheet(sheet, 300);
+      expect(sheet, findsNothing, reason: 'dragged, from $from');
+      await show(from: from);
+      await tester.flingGlassSheet(sheet, 1500);
+      expect(sheet, findsNothing, reason: 'flicked, from $from');
+    }
+    expect(refused, 0);
+
+    await show(dismissible: false);
+    await tester.dragGlassSheet(sheet, 300);
+    expect(sheet, findsOneWidget);
+    expect(refused, 1);
+  });
+
   testWidgets('a form sheet with detents on an iPad floats as a 580 point '
       'column on the bottom safe area, where its placement puts it', (
     tester,

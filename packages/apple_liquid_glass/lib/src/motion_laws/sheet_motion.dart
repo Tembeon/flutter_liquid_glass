@@ -1687,7 +1687,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     }
     final below = _offset.valueAt(t);
     final top = _height.valueAt(t) - below;
-    final leaves = dismissible && !_fullScreen;
+    final leaves = dismissible;
     // The tops a release settles at, ascending: the screen's bottom edge
     // where the sheet may leave, then the detents'.
     final stops = [if (leaves) 0.0, ..._heights];
