@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/toast.style.g.dart';
@@ -277,11 +278,19 @@ class const _ToastStack({
           child: SizedBox.expand(
             child: MotionLayout(
               planner: ToastMotion.planner,
+              // The oldest toasts run past a room too low for them all, as
+              // a keyboard leaves on a phone in landscape, until newer ones
+              // leave.
               layoutBuilder: (context, children) => Align(
                 alignment: alignment,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: children,
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxHeight: double.infinity,
+                  fit: OverflowBoxFit.deferToChild,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
                 ),
               ),
               children: [

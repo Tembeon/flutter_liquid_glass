@@ -617,6 +617,27 @@ void main() {
     );
   });
 
+  testWidgets('toasts too many for the room a keyboard leaves on a phone in '
+      'landscape keep the newest at the top', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    for (final title in ['Copied', 'Saved', 'Sent']) {
+      showGlassToast(
+        context: _context(tester),
+        duration: null,
+        builder: (_, _) =>
+            GlassToast(title: Text(title), subtitle: const Text('In Mail')),
+      );
+    }
+    await _pumpRest(tester);
+    final newest = _rect(tester, 'Sent');
+    tester.setGlassKeyboardInset(209);
+    await _pumpRest(tester);
+    expect(tester.takeException(), isNull);
+    expect(_rect(tester, 'Sent'), newest);
+  });
+
   testWidgets('a toaster at the bottom shows its toasts above the keyboard', (
     tester,
   ) async {
