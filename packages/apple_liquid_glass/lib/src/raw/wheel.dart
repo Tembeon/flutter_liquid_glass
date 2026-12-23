@@ -389,7 +389,14 @@ class _RawGlassWheelState()
 
   @override
   void syncFromWidget() {
-    if (!_controller.hasClients) return;
+    if (_controller.hasClients) return _goToValue();
+    // A controller passed in this build gets the scroll view as it ends.
+    valueClock.schedulePublish(() {
+      if (mounted && !_turning.value && _controller.hasClients) _goToValue();
+    });
+  }
+
+  void _goToValue() {
     final item = _controller.selectedItem;
     final to = _nearest(item, widget.value);
     if (to != (_heading ?? item)) _goTo(to);

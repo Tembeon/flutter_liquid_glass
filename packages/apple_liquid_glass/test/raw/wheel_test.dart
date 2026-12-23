@@ -631,6 +631,46 @@ void main() {
     expect(reports, isEmpty);
   });
 
+  for (final (name, value, enabled) in [
+    ('disables it in a turn', 5, false),
+    ('sets a value', 9, true),
+  ]) {
+    testWidgets('a wheel shows its value where its app $name and swaps the '
+        'controller in one build', (tester) async {
+      final controllers = [
+        for (var i = 0; i < 2; i++) FixedExtentScrollController(),
+      ];
+      for (final controller in controllers) {
+        addTearDown(controller.dispose);
+      }
+      Widget wheel(int controller, int value, {bool enabled = true}) => _app(
+        RawGlassWheel(
+          count: 30,
+          value: value,
+          scrollController: controllers[controller],
+          cylinder: const GlassPickerCylinder(height: 200, row: _row),
+          onChanged: enabled ? (_) {} : null,
+          rowBuilder: (context, row) => Text('$row'),
+        ),
+      );
+      await tester.pumpWidget(wheel(0, 5));
+      TestGesture? finger;
+      if (!enabled) {
+        finger = await tester.startGesture(
+          tester.getCenter(find.byType(RawGlassWheel)),
+        );
+        await finger.moveBy(const Offset(0, -4 * _row));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(_shownRow(tester), isNot(5));
+      }
+      await tester.pumpWidget(wheel(1, value, enabled: enabled));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger?.up();
+      await tester.pumpAndSettle();
+      expect(controllers[1].selectedItem % 30, value);
+    });
+  }
+
   testWidgets('a looping wheel has no end: driven 10 000 rows back it shows '
       'the row, and a turn back over its first row counts a lap', (
     tester,
