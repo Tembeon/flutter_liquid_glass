@@ -446,6 +446,25 @@ void main() {
     }
   });
 
+  testWidgets('the buttons step for a screen reader while the focus is '
+      'elsewhere, as a tap does', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final values = <double>[];
+    await tester.pumpWidget(
+      _keyApp(
+        RawGlassStepper(
+          value: 5,
+          onChanged: values.add,
+          builder: _Probe().build,
+        ),
+      ),
+    );
+    tester.semantics.tap(find.semantics.byLabel('Decrement'));
+    tester.semantics.tap(find.semantics.byLabel('Increment'));
+    expect(values, [4, 6]);
+    semantics.dispose();
+  });
+
   testWidgets('an app adds keys with Shortcuts and replaces a command with '
       'Actions, for the keys and the buttons alike', (tester) async {
     final semantics = tester.ensureSemantics();

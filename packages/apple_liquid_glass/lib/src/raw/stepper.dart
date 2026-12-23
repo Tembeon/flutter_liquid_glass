@@ -476,7 +476,6 @@ class _RawGlassStepperState()
         onActivate: (_) => _halfActivated(half),
       ),
   };
-  final GlobalKey _halves = GlobalKey();
   GlassStepperHalf? _pressed;
 
   // The value the touch has stepped to, for an app that reads it only at
@@ -622,7 +621,6 @@ class _RawGlassStepperState()
       child: SizedBox.fromSize(
         size: widget.metrics.size,
         child: InputZones<GlassStepperHalf>(
-          key: _halves,
           zones: [
             half(
               GlassStepperHalf.decrement,
@@ -655,18 +653,22 @@ class _RawGlassStepperState()
     );
   }
 
-  // A half's button runs the stepper's own command through the actions
-  // above the halves, so an app that overrides AdjustValueIntent hears it.
+  // A half's button steps whether or not the stepper has the focus, which
+  // its keys need; an app that overrides AdjustValueIntent hears the button
+  // instead, as it hears the keys.
   void _halfActivated(GlassStepperHalf half) {
-    final context = _halves.currentContext;
-    if (context == null) return;
-    Actions.maybeInvoke(
-      context,
-      AdjustValueIntent(switch (half) {
-        GlassStepperHalf.decrement => ValueCommand.decrease,
-        GlassStepperHalf.increment => ValueCommand.increase,
-      }),
-    );
+    final intent = AdjustValueIntent(switch (half) {
+      GlassStepperHalf.decrement => ValueCommand.decrease,
+      GlassStepperHalf.increment => ValueCommand.increase,
+    });
+    final override = Actions.maybeFind<AdjustValueIntent>(context);
+    if (override != null) {
+      final (heard, _) = Actions.of(
+        context,
+      ).invokeActionIfEnabled(override, intent, context);
+      if (heard) return;
+    }
+    _command(intent.command);
   }
 
   static String _format(double value) {
