@@ -460,20 +460,25 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
     final strings = GlassLocalizations.of(context);
     final position = item.position ?? 0;
     final count = item.state.widget.ids.length;
-    return InputRegion(
-      interactions: _interactions,
-      semantics: SemanticsProperties(
-        label: widget.semanticLabel ?? strings.reorderLabel,
-        customSemanticsActions: {
-          if (position > 0)
-            CustomSemanticsAction(label: strings.moveUpLabel): () =>
-                item.state._step(item.id, -1),
-          if (position < count - 1)
-            CustomSemanticsAction(label: strings.moveDownLabel): () =>
-                item.state._step(item.id, 1),
-        },
+    // A node of its own beside the row's: a row with a press or actions of
+    // its own takes none of these, and would lose its title to them.
+    return Semantics(
+      container: true,
+      child: InputRegion(
+        interactions: _interactions,
+        semantics: SemanticsProperties(
+          label: widget.semanticLabel ?? strings.reorderLabel,
+          customSemanticsActions: {
+            if (position > 0)
+              CustomSemanticsAction(label: strings.moveUpLabel): () =>
+                  item.state._step(item.id, -1),
+            if (position < count - 1)
+              CustomSemanticsAction(label: strings.moveDownLabel): () =>
+                  item.state._step(item.id, 1),
+          },
+        ),
+        child: widget.child,
       ),
-      child: widget.child,
     );
   }
 }

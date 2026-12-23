@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
@@ -17,6 +18,7 @@ class const _List({
   final bool deletes = false,
   final bool menus = false,
   final bool box = false,
+  final GlassListSelectionController<String>? selection,
 }) extends StatefulWidget {
   @override
   State<_List> createState() => _ListState();
@@ -49,6 +51,7 @@ class _ListState() extends State<_List> {
     );
     Widget list = GlassListEditing(
       editing: widget.editing,
+      selection: widget.selection,
       child: widget.box
           ? ListView(
               children: [
@@ -365,14 +368,15 @@ void main() {
     expect(_shadowOf('One'), isNot(_lifted));
   });
 
-  testWidgets('a screen reader reads Reorder on the row, with move up and '
+  testWidgets('a screen reader reads Reorder beside the row, with move up and '
       'move down actions', (tester) async {
     final semantics = tester.ensureSemantics();
     iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
-    final node = tester.getSemantics(_row('Two'));
+    final node = tester.getSemantics(_grip('Two'));
     final data = node.getSemanticsData();
-    expect(data.label, contains('Reorder'));
+    expect(data.label, 'Reorder');
+    expect(tester.getSemantics(find.text('Two')).label, 'Two\n94');
     final labels = {
       for (final id in data.customSemanticsActionIds ?? const <int>[])
         CustomSemanticsAction.getAction(id)!.label,
@@ -388,6 +392,29 @@ void main() {
     );
     await tester.pumpMotionFrames(40);
     expect(tester.state<_ListState>(find.byType(_List)).moves, [(1, 2)]);
+    semantics.dispose();
+  });
+
+  testWidgets('a row that selects in editing keeps its title on the button '
+      'that selects it, with a grip beside it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    iPhoneWithoutSafeArea.apply(tester);
+    final selection = GlassListSelectionController<String>();
+    addTearDown(selection.dispose);
+    await tester.pumpWidget(_List(selection: selection));
+    final node = tester.getSemantics(find.text('Two'));
+    expect(node.label, 'Two\n94');
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    await tester.pumpMotionFrames(40);
+    expect(selection.value, {'Two'});
+    expect(
+      tester
+          .getSemantics(find.text('Two'))
+          .getSemanticsData()
+          .flagsCollection
+          .isSelected,
+      Tristate.isTrue,
+    );
     semantics.dispose();
   });
 
