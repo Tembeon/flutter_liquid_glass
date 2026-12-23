@@ -118,15 +118,6 @@ abstract class GlassRenderer
     GlassSurfaceDetails details,
   )
 final class GlassThemeData with Diagnosticable
-  factory GlassThemeData.fromSeed({
-    required Color seedColor,
-    Color? neutralColor,
-    GlassColorScheme? colorScheme,
-    String? fontFamily,
-    GlassTextTheme? textTheme,
-    List<GlassStyle<Object>> styles = ...,
-    Map<Object, List<GlassStyle<Object>>> variants = ...,
-  })
   const GlassThemeData({
     Color? primaryColor,
     Color? primaryContrastingColor,
@@ -134,7 +125,6 @@ final class GlassThemeData with Diagnosticable
     GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>> styles = ...,
-    Map<Object, List<GlassStyle<Object>>> variants = ...,
   })
   final GlassColorScheme? colorScheme
   GlassThemeData copyWith({
@@ -144,7 +134,6 @@ final class GlassThemeData with Diagnosticable
     GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>>? styles,
-    Map<Object, List<GlassStyle<Object>>>? variants,
   })
   final String? fontFamily
   static GlassThemeData lerp(GlassThemeData a, GlassThemeData b, double t)
@@ -154,8 +143,6 @@ final class GlassThemeData with Diagnosticable
   T? style<T extends GlassStyle<Object>>()
   final List<GlassStyle<Object>> styles
   final GlassTextTheme? textTheme
-  T? variant<T extends GlassStyle<Object>>(Object name)
-  final Map<Object, List<GlassStyle<Object>>> variants
   overrides: ==, debugFillProperties, hashCode
 final class GlassTraitsOverrideData with Diagnosticable
   const GlassTraitsOverrideData({
@@ -6425,6 +6412,46 @@ class GlassTheme extends StatefulWidget
     Object name,
   )
   overrides: createState, debugFillProperties
+final class GlassThemeData with Diagnosticable
+  factory GlassThemeData.fromSeed({
+    required Color seedColor,
+    Color? neutralColor,
+    GlassColorScheme? colorScheme,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    List<GlassStyle<Object>> styles = ...,
+    Map<Object, List<GlassStyle<Object>>> variants = ...,
+  })
+  const GlassThemeData({
+    Color? primaryColor,
+    Color? primaryContrastingColor,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    GlassColorScheme? colorScheme,
+    List<GlassStyle<Object>> styles = ...,
+    Map<Object, List<GlassStyle<Object>>> variants = ...,
+  })
+  final GlassColorScheme? colorScheme
+  GlassThemeData copyWith({
+    Color? primaryColor,
+    Color? primaryContrastingColor,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    GlassColorScheme? colorScheme,
+    List<GlassStyle<Object>>? styles,
+    Map<Object, List<GlassStyle<Object>>>? variants,
+  })
+  final String? fontFamily
+  static GlassThemeData lerp(GlassThemeData a, GlassThemeData b, double t)
+  GlassThemeData merge(GlassThemeData? other)
+  final Color? primaryColor
+  final Color? primaryContrastingColor
+  T? style<T extends GlassStyle<Object>>()
+  final List<GlassStyle<Object>> styles
+  final GlassTextTheme? textTheme
+  T? variant<T extends GlassStyle<Object>>(Object name)
+  final Map<Object, List<GlassStyle<Object>>> variants
+  overrides: ==, debugFillProperties, hashCode
 class GlassThemeData (see package:apple_liquid_glass/app.dart)
 class GlassTimePicker extends StatefulWidget
   const GlassTimePicker({
@@ -7300,7 +7327,6 @@ class MotionValueBuilder<T> extends StatefulWidget
     required Widget Function(BuildContext, MotionValue<T>, Widget?) builder,
     T? from,
     MotionAnimation animation = ...,
-    double delay = ...,
     MotionConverter<T>? converter,
     Widget? child,
     Key? key,
@@ -7309,7 +7335,6 @@ class MotionValueBuilder<T> extends StatefulWidget
   final Widget Function(BuildContext, MotionValue<T>, Widget?) builder
   final Widget? child
   final MotionConverter<T>? converter
-  final double delay
   final T? from
   final T value
   overrides: createState, debugFillProperties
@@ -9608,6 +9633,27 @@ enum MotionHitPolicy
   drawn,
   model,
   none,
+class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+final class MotionKeyframes<T>
+  const MotionKeyframes({
+    required double duration,
+    required List<KeyframeStop<T>> stops,
+    KeyframeMode mode = ...,
+    Curve curve = ...,
+    double repeatCount = ...,
+    bool autoreverses = ...,
+    MotionConverter<T>? converter,
+  })
+  final bool autoreverses
+  final MotionConverter<T>? converter
+  final Curve curve
+  final double duration
+  final KeyframeMode mode
+  final double repeatCount
+  final List<KeyframeStop<T>> stops
+  double get totalDuration
+  T valueAt(double elapsed)
+  overrides: ==, hashCode, toString
 class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)

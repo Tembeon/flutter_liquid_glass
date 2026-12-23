@@ -98,6 +98,12 @@ and `guide/install` has each step in full.
 
 The iOS Simulator and the web draw fake glass with every step done.
 
+Dart's dot shorthands work wherever the parameter names the type:
+`detents: const [.medium]`, `accessories: const [.disclosureIndicator()]`,
+`actions: const [.cancel(child: Text('Cancel'))]`, `state: on ? .on : .off`.
+Follow the style of the app's code. The docs write the names out. A color needs
+its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
+
 ## What compiles and is still wrong
 
 - **Colors.** `GlassColors` are dynamic. The package's widgets resolve them.

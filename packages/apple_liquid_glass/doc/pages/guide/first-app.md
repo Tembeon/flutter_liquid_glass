@@ -101,6 +101,24 @@ class OldBedName extends StatelessWidget {
 
 Write whichever you like: the package takes both.
 
+Where a parameter names the type, a dot stands for it, as in Swift. Many of the package's choices are
+values of a class of their own, and they shrink the most:
+
+```dart
+showGlassSheet<void>(
+  context: context,
+  detents: const [.medium, .large],
+  builder: (context) => GlassListRow(
+    title: const Text('Basil'),
+    accessories: const [.disclosureIndicator()],
+  ),
+);
+```
+
+These are `GlassSheetDetent.medium` and `GlassListAccessory.disclosureIndicator`. Type the dot and your
+editor lists what fits there. The samples on this site write the names out, so that each one links to its
+page.
+
 ## 2. A list with switches
 
 Add `CupertinoIcons` to the imports, a class for a device, and a list in place of the button.
