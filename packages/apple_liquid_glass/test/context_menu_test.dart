@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -490,6 +490,156 @@ void main() {
     );
     await tester.openGlassContextMenu(find.byKey(_held));
     expect(find.text('Preview'), findsOneWidget);
+  });
+
+  group("an app's own preview", () {
+    const preview = Key('preview');
+    Future<(Rect preview, Rect menu)> open(
+      WidgetTester tester,
+      Widget content, {
+      Size held = const Size(200, 120),
+      GlassTestWindow window = GlassTestWindows.iPhone,
+    }) async {
+      window.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          log: <String>[],
+          alignment: Alignment.center,
+          held: SizedBox.fromSize(key: _held, size: held),
+          previewBuilder: (_) => KeyedSubtree(key: preview, child: content),
+        ),
+      );
+      await tester.openGlassContextMenu(find.byKey(_held));
+      return (
+        tester.getRect(find.byKey(preview)),
+        menuPanels(tester).single.rect!,
+      );
+    }
+
+    // The corner radius of the clip as wide as the preview.
+    double corners(WidgetTester tester, double width) => tester.layers
+        .whereType<ClipRSuperellipseLayer>()
+        .map((layer) => layer.clipRSuperellipse!)
+        .singleWhere((clip) => (clip.width - width).abs() < 0.01)
+        .tlRadiusX;
+
+    void matches(Rect got, Rect want) {
+      expect(got.left, closeTo(want.left, 0.01), reason: '$got');
+      expect(got.top, closeTo(want.top, 0.01), reason: '$got');
+      expect(got.right, closeTo(want.right, 0.01), reason: '$got');
+      expect(got.bottom, closeTo(want.bottom, 0.01), reason: '$got');
+    }
+
+    testWidgets('keeps its own size, centered on the held view, the menu 16 '
+        'points from it', (tester) async {
+      final (shown, menu) = await open(
+        tester,
+        const SizedBox(width: 300, height: 200),
+      );
+      matches(
+        shown,
+        Rect.fromCenter(
+          center: const Offset(201, 437),
+          width: 300,
+          height: 200,
+        ),
+      );
+      expect(menu.top - shown.bottom, closeTo(16, 0.01));
+      final clip = tester.layers
+          .whereType<ClipRSuperellipseLayer>()
+          .where((layer) => layer.clipRSuperellipse!.width == 300)
+          .single;
+      expect(clip.clipRSuperellipse!.tlRadiusX, closeTo(32, 0.1));
+    });
+
+    testWidgets('that takes all the room it gets is laid out 402 by 574 in a '
+        '402 point window and fitted to 370 by 528', (tester) async {
+      late BoxConstraints given;
+      final (shown, menu) = await open(
+        tester,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            given = constraints;
+            return const SizedBox.expand();
+          },
+        ),
+      );
+      expect(given.biggest, const Size(402, 574));
+      expect(shown.width, closeTo(370, 0.01));
+      expect(shown.height, closeTo(528.3, 0.1));
+      expect(shown.center.dx, closeTo(201, 0.01));
+      expect(menu.top - shown.bottom, closeTo(16, 0.01));
+      expect(corners(tester, 370), closeTo(32 * 370 / 402, 0.1));
+    });
+
+    testWidgets('that has no size at all, as a bare color, stands at the '
+        "lifted view's", (tester) async {
+      final (shown, _) = await open(
+        tester,
+        const ColoredBox(color: Color(0xFF34C759)),
+      );
+      expect(shown.size.width, closeTo(226, 0.01));
+      expect(shown.size.height, closeTo(120 * 1.13, 0.01));
+    });
+
+    testWidgets('that changes its size takes the menu along in that frame', (
+      tester,
+    ) async {
+      final height = ValueNotifier<double>(100);
+      addTearDown(height.dispose);
+      final (before, _) = await open(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: height,
+          builder: (_, height, _) => SizedBox(width: 300, height: height),
+        ),
+      );
+      expect(before.height, closeTo(100, 0.01));
+      height.value = 240;
+      await tester.pump();
+      final shown = tester.getRect(find.byKey(preview));
+      expect(shown.size.height, closeTo(240, 0.01));
+      expect(
+        menuPanels(tester).single.rect!.top - shown.bottom,
+        closeTo(16, 0.01),
+      );
+    });
+
+    testWidgets('grows out of the held view and lands on it, in proportion '
+        'all the way', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          log: <String>[],
+          alignment: Alignment.center,
+          held: const SizedBox(key: _held, width: 200, height: 120),
+          previewBuilder: (_) =>
+              const SizedBox(key: preview, width: 150, height: 300),
+        ),
+      );
+      void inProportion() {
+        final rect = tester.getRect(find.byKey(preview));
+        expect(rect.height / rect.width, closeTo(2, 1e-6));
+        expect(rect.center.dx, closeTo(201, 0.01));
+      }
+
+      final hold = await tester.startGesture(
+        tester.getCenter(find.byKey(_held)),
+      );
+      var frames = 0;
+      while (frames < 80) {
+        await tester.pump(glassPumpStep);
+        if (find.byKey(preview).evaluate().isEmpty) continue;
+        frames++;
+        inProportion();
+      }
+      await hold.up();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      while (find.byKey(preview).evaluate().isNotEmpty) {
+        inProportion();
+        await tester.pump(glassPumpStep);
+      }
+    });
   });
 
   testWidgets('the glass comes in with the opening menu and is gone before a '

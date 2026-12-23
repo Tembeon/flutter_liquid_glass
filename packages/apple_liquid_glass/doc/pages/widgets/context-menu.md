@@ -139,7 +139,12 @@ starts there with a fresh state, and a `GlobalKey` inside the child would be in 
 such state outside the child, or draw the copy yourself with `previewBuilder`.
 
 What `previewBuilder` returns fades in as the view lifts: the same photo with its caption, or the first
-lines of a message. It is laid out at the size of the lifted child, so it can't be larger than that.
+lines of a message. It keeps the size it takes by itself, 300 by 200 points say, centered on the child and shrunk only
+where the window is too small. Its corners are rounded by 32 points.
+
+A widget that takes all the room it gets, such as a whole page, fills the width of the window and shrinks with it: 370 by
+528 points on an iPhone 402 points wide. One that takes no room of its own, such as a bare `ColoredBox`, stands at the
+size of the lifted child.
 
 *Recording: A card with a photo of a mountain lake is held. As it lifts, its caption gains a second line with the height and the water nearby.*
 
@@ -313,7 +318,7 @@ testWidgets('a held photo can be deleted', (tester) async {
 
 - `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
 - `child`: `Widget`. What is held.
-- `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child`.
+- `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size.
 - `controller`: `GlassMenuController?`. Opens and closes the menu from code.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.

@@ -509,6 +509,20 @@ final class MenuMotion._({
     changed();
   }
 
+  void _previewLaidOut(double t, Size size) {
+    if (_phase != _Phase.opening) return;
+    advance(t);
+    _attachment = MenuMotionInternal.attachmentTo(
+      _attachment!.held,
+      preferred: size,
+      bounds: _bounds,
+      padding: _padding,
+    );
+    _place(_sourceScale);
+    _prefetchedFrom = null;
+    changed();
+  }
+
   /// Lays the content out again at time [t], as after a change of the
   /// entries while the menu is open.
   ///
@@ -1556,6 +1570,33 @@ extension MenuMotionInternal on MenuMotion {
     final pointer = _pointer;
     return pointer != null && pointer.openedByHold && !pointer.leftButton;
   }
+
+  /// Where a context menu stands beside a preview of [preferred] size, fitted
+  /// into the safe area and centered on the [held] view.
+  static MenuAttachment attachmentTo(
+    Rect held, {
+    required Size preferred,
+    required Size bounds,
+    required EdgeInsets padding,
+  }) {
+    final fitted = MenuAttachment.fitPreview(
+      preferred: preferred,
+      bounds: bounds,
+      padding: padding,
+    );
+    return MenuAttachment(
+      held: held,
+      preview: Rect.fromCenter(
+        center: held.center,
+        width: fitted.width,
+        height: fitted.height,
+      ),
+    );
+  }
+
+  /// The preview of an open context menu was laid out at [size] at time [t]:
+  /// it and the menu stand by that size at once.
+  void previewLaidOut(double t, Size size) => _previewLaidOut(t, size);
 
   /// The index in [cards] of the card that takes the highlight and the
   /// choice: the newest one that is not on its way back.

@@ -8,28 +8,31 @@ import 'package:flutter_test/flutter_test.dart';
 const _held = Key('held');
 const _page = Key('page');
 
-Widget _app({required ValueChanged<MotionSource> onPreviewPressed}) =>
-    GlassTestApp(
-      home: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: Align(
-          alignment: const Alignment(0, -0.5),
-          child: GlassContextMenu(
-            onPreviewPressed: onPreviewPressed,
-            menuChildren: [
-              GlassMenuItem(title: 'Copy', onPressed: () {}),
-              GlassMenuItem(title: 'Share', onPressed: () {}),
-            ],
-            child: const SizedBox(
-              key: _held,
-              width: 120,
-              height: 80,
-              child: ColoredBox(color: Color(0xFF3478F6)),
-            ),
-          ),
+Widget _app({
+  required ValueChanged<MotionSource> onPreviewPressed,
+  WidgetBuilder? previewBuilder,
+}) => GlassTestApp(
+  home: ColoredBox(
+    color: const Color(0xFFF2F2F7),
+    child: Align(
+      alignment: const Alignment(0, -0.5),
+      child: GlassContextMenu(
+        onPreviewPressed: onPreviewPressed,
+        previewBuilder: previewBuilder,
+        menuChildren: [
+          GlassMenuItem(title: 'Copy', onPressed: () {}),
+          GlassMenuItem(title: 'Share', onPressed: () {}),
+        ],
+        child: const SizedBox(
+          key: _held,
+          width: 120,
+          height: 80,
+          child: ColoredBox(color: Color(0xFF3478F6)),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 Future<Rect> _open(WidgetTester tester) async {
   await tester.openGlassContextMenu(find.byKey(_held));
@@ -92,6 +95,45 @@ void main() {
     );
     await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
+  });
+
+  testWidgets("a page grows out of an app's own preview, at the size that "
+      'preview stands at', (tester) async {
+    const own = Key('own');
+    GlassTestWindows.iPhone.apply(tester);
+    late NavigatorState navigator;
+    await tester.pumpWidget(
+      _app(
+        previewBuilder: (_) =>
+            const SizedBox(key: own, width: 300, height: 200),
+        onPreviewPressed: (preview) => navigator.push(
+          GlassPageRoute<void>(
+            source: preview,
+            builder: (_) => const ColoredBox(
+              key: _page,
+              color: Color(0xFFFFFFFF),
+              child: SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    await _open(tester);
+    final preview = tester.getRect(find.byKey(own));
+    expect(preview.width, closeTo(300, 0.01));
+
+    await tester.tapAt(preview.bottomRight - const Offset(20, 20));
+    await tester.pump();
+    await tester.pump();
+    final first = tester.getRect(find.byKey(_page));
+    expect(first.center.dx, closeTo(preview.center.dx, 6));
+    expect(first.center.dy, closeTo(preview.center.dy, 12));
+    await tester.settleMotion();
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
   });
 
   testWidgets("an app's own preview source grows its page as a context "
