@@ -213,7 +213,9 @@ extension GlassTester on WidgetTester {
   /// bar shows its search, it leaves the search as a finger does, as
   /// [closeGlassSearch] does: it ends the typing by the close button and
   /// taps the circle the tabs turned into, which shows the selected tab; any
-  /// other tab it then taps in the bar turned back.
+  /// other tab it then taps in the bar turned back. A bar minimized into its
+  /// circle it opens by a tap on the circle first. It fails where a page
+  /// hides the bar (`GlassPageScaffold.hidesTabBar`).
   Future<void> selectGlassTab(Object tab) async {
     final semantics = ensureSemantics();
     try {
@@ -247,6 +249,7 @@ extension GlassTester on WidgetTester {
       if (target.evaluate().isEmpty) {
         throw FlutterError('No tab of $tab shows on screen.');
       }
+      await _expandTabBar(target, tab);
       await tapAt(getCenter(target.first));
       await settleMotion();
     } finally {
@@ -1762,6 +1765,34 @@ extension on WidgetTester {
     }
   }
 
+  // Opens the bar of the tab [target] finds where it is minimized into its
+  // circle, which offers a screen reader the selected tab alone; a hidden
+  // bar offers it none. A sidebar's row and a prominent tab stand in no
+  // selector.
+  Future<void> _expandTabBar(Finder target, Object tab) async {
+    final bar = find.ancestor(
+      of: target.first,
+      matching: find.byType(RawGlassSelector),
+    );
+    if (bar.evaluate().isEmpty) return;
+    final items = _selectorItems(bar);
+    if (items.isEmpty) throw FlutterError('The tab bar of $tab is hidden.');
+    if (items.length < widget<RawGlassSelector>(bar).itemCount) {
+      await tapAt(_onScreen(items.single).center);
+      await settleMotion();
+    }
+  }
+
+  // The items of the raw selector [raw] finds that a screen reader reads.
+  List<SemanticsNode> _selectorItems(Finder raw) {
+    final area = getRect(raw);
+    return [
+      for (final node in semantics.simulatedAccessibilityTraversal())
+        if (_isSelectorItem(node) && area.contains(_onScreen(node).center))
+          node,
+    ];
+  }
+
   // Taps the item of the raw selector inside [outer] that a screen reader
   // reads [index]-th: its items read in index order, from the right in
   // right to left as they stand.
@@ -1770,12 +1801,7 @@ extension on WidgetTester {
     try {
       final raw = _inside<RawGlassSelector>(outer);
       final count = widget<RawGlassSelector>(raw).itemCount;
-      final area = getRect(raw);
-      final items = [
-        for (final node in this.semantics.simulatedAccessibilityTraversal())
-          if (_isSelectorItem(node) && area.contains(_onScreen(node).center))
-            node,
-      ];
+      final items = _selectorItems(raw);
       if (items.length != count) {
         throw FlutterError(
           'The selector offers ${items.length} of its $count items to a '

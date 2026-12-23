@@ -147,6 +147,56 @@ void main() {
     expect(tab, 1);
   });
 
+  testWidgets('selectGlassTab opens a minimized bar before it picks the tab, '
+      'and fails where a page hides the bar', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final hides = ValueNotifier(false);
+    addTearDown(hides.dispose);
+    final pressed = <String>[];
+    GlassTab tab(String title) => GlassTab(
+      id: title.toLowerCase(),
+      icon: const SizedBox.square(dimension: 24),
+      label: Text(title),
+      builder: (context) => ValueListenableBuilder(
+        valueListenable: hides,
+        builder: (context, hidden, _) => GlassPageScaffold(
+          hidesTabBar: hidden,
+          child: GlassContentScroll(
+            child: ListView(
+              children: [
+                for (var i = 0; i < 40; i++)
+                  GlassListRow(
+                    title: Text('$title $i'),
+                    onPressed: () => pressed.add('$title $i'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          tabs: [tab('Songs'), tab('Albums')],
+        ),
+      ),
+    );
+    await tester.scrollGlassContent(find.byType(ListView), 400);
+
+    await tester.selectGlassTab('albums');
+    expect(find.text('Albums 0').hitTestable(), findsOneWidget);
+
+    hides.value = true;
+    await tester.settleMotion();
+    await expectLater(
+      tester.selectGlassTab('songs'),
+      throwsGlassFailure('The tab bar of songs is hidden'),
+    );
+    expect(pressed, isEmpty);
+  });
+
   testWidgets('find.glassTab finds a prominent tab in its circle', (
     tester,
   ) async {
