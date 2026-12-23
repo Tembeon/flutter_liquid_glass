@@ -1099,7 +1099,7 @@ void main() {
     ]);
   });
 
-  testWidgets('it reads as a slider over its 44 point target, its actions '
+  testWidgets('it reads as a slider over its 48 point target, its actions '
       'the value commands', (tester) async {
     final semantics = tester.ensureSemantics();
     final values = <double>[];
@@ -1112,7 +1112,7 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel('Volume')),
       matchesSemantics(
         label: 'Volume',
-        rect: const Rect.fromLTWH(0, -5, 300, 44),
+        rect: const Rect.fromLTWH(0, -7, 300, 48),
         textDirection: TextDirection.ltr,
         value: '100%',
         increasedValue: '100%',
@@ -1132,7 +1132,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a drag that starts in the 44 point extension takes the '
+  testWidgets('a drag that starts in the 48 point extension takes the '
       'thumb', (tester) async {
     final values = <double>[];
     await tester.pumpWidget(
@@ -1151,7 +1151,7 @@ void main() {
       ),
     );
     final gesture = await tester.startGesture(
-      _thumbStart(tester) + const Offset(0, -21),
+      _thumbStart(tester) + const Offset(0, -23.5),
     );
     for (var i = 1; i <= 10; i++) {
       await gesture.moveBy(const Offset(8, 0));

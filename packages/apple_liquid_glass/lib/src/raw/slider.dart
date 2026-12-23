@@ -81,13 +81,14 @@ final class const GlassSliderDetails({
 /// does nothing, except on a slider that shows no thumb, whose whole track is
 /// the handle and grows under the finger. With [ticks] the value snaps to
 /// evenly spaced stops through UIKit's detent curve. A finger takes the thumb
-/// within a 44 point tall area around the slider (34 points tall, [metrics]),
-/// where the slider's parent leaves that room. The value commands of the arrow
-/// keys (mirrored in right-to-left), Home and End, and the accessibility
-/// increase and decrease step it, a continuous slider by a tenth of the range
-/// (not measured) and a stepped one to the next stop on that side, or take it
-/// to [min] and [max]; it has no larger step, so Page Up and Page Down do
-/// nothing, and neither do Space and Enter, as on Flutter's `Slider`. Under
+/// within a 48 point tall area around the slider (34 points tall, [metrics]),
+/// and a track without a thumb within a 44 point one, where the slider's
+/// parent leaves that room. The value commands of the arrow keys (mirrored in
+/// right-to-left), Home and End, and the accessibility increase and decrease
+/// step it, a continuous slider by a tenth of the range (not measured) and a
+/// stepped one to the next stop on that side, or take it to [min] and [max];
+/// it has no larger step, so Page Up and Page Down do nothing, and neither do
+/// Space and Enter, as on Flutter's `Slider`. Under
 /// Reduce Motion the thumb never lifts, as UIKit's does, and never stretches
 /// (an approximation, not measured); the track still stretches past an end. In
 /// a right-to-left context the value grows to the left. Without a bounded width
@@ -247,6 +248,12 @@ class const RawGlassSlider({
   this : assert(min < max, 'min must be less than max');
 
   static const double _keyboardStep = 0.1;
+
+  // UIKit grows the thumb to this for a finger; how far a track without one
+  // reaches is not measured.
+  static const PressReach _thumbReach = PressReach(
+    minimumHit: Size.square(SliderMotion.minThumbHitSize),
+  );
 
   @override
   State<RawGlassSlider> createState() => _RawGlassSliderState();
@@ -587,7 +594,9 @@ class _RawGlassSliderState()
           increasedValue: percent(_stepFrom(value, 1)),
           decreasedValue: percent(_stepFrom(value, -1)),
         ),
-        reach: glassTargetReach,
+        reach: widget.showsThumb
+            ? RawGlassSlider._thumbReach
+            : glassTargetReach,
         // The ticks of the first frame need the width at build; the motion
         // hears it from MotionMeasure after layout, where it may change.
         child: LayoutBuilder(

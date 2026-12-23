@@ -171,7 +171,8 @@ final class SliderMotion({
 
   /// Minimum hit-target width/height of a glass slider's thumb (`48 x 48` pt).
   ///
-  /// Measured (slider passport, "Hit target, intrinsic size & fluid settings").
+  /// Not measured (slider passport, "Hit target, intrinsic
+  /// size & fluid settings").
   static const double minThumbHitSize = 48;
 
   /// The most the track ever stretches past an end, scaled by

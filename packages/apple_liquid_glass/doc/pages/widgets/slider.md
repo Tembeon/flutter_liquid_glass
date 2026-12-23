@@ -70,8 +70,8 @@ Widget slider() => ValueListenableBuilder(
 ## What a finger can do
 
 Only the thumb is a handle. A tap on the track does nothing, so scrolling a page past a slider doesn't
-change it by accident. The slider is 34 points tall, and a finger takes the thumb in an area 48 wide
-and 44 tall around it, as far as the parent leaves that room.
+change it by accident. The slider is 34 points tall, and a finger takes the thumb in an area 48 by 48
+points around it, as far as the parent leaves that room.
 
 While a finger holds it, the thumb grows from 37 x 24 to 57.35 x 37.2 points and turns from an
 opaque platter into a clear lens over the track. It moves once the finger has gone 10 points along
@@ -448,7 +448,7 @@ A painter that has to line up with the thumb can ask the metrics where things st
 
 ## Accessibility
 
-- **Screen reader.** The slider is one adjustable node over its 44 point target. It reads its value
+- **Screen reader.** The slider is one adjustable node over its 48 point target. It reads its value
   as a percentage of the range. Give `semanticFormatterCallback` wherever the number means
   something: "18 points" says more than "50 percent".
 - **Keys.** The arrow keys step the value, Home and End take it to the ends, or as far as
