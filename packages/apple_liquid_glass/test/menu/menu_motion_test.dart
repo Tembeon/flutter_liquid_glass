@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:flutter/painting.dart';
@@ -57,5 +58,21 @@ void main() {
         expect(scale, greaterThan(0), reason: reason);
       }
     }
+  });
+
+  test('a menu asked to leave while a tap still waits to open it does not '
+      'open', () {
+    final motion = _motion()
+      ..pointerDown(0, _button.center)
+      ..pointerUp(0.05)
+      ..openAfterTap(0.05);
+    expect(motion.isOpenPending, isTrue);
+    motion.leave(0.06);
+    expect(motion.isOpenPending, isFalse);
+    for (var t = 0.06; t < 2; t += 1 / 60) {
+      motion.advance(t);
+      expect(motion.progress, 0);
+    }
+    expect(motion.presence, PresenceStatus.hidden);
   });
 }

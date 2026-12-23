@@ -1039,11 +1039,11 @@ final class MenuMotion._({
     ),
   };
 
-  /// Closes the menu at time [t]; a menu already on its way out keeps
-  /// going.
+  /// Closes the menu at time [t], or drops an opening still pending
+  /// ([isOpenPending]); a menu already on its way out keeps going.
   @override
   bool leave(double t) {
-    if (_phase == _Phase.opening) close(t);
+    if (_phase == _Phase.opening || _openPending) close(t);
     return presence != PresenceStatus.hidden;
   }
 
