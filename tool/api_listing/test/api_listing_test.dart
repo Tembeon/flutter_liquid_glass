@@ -43,6 +43,10 @@ void main() {
   test('finds the public parameters with private names', () async {
     final listing = await listApi(sample);
     expect(listing.privateParameters, ['_level in Gadget.tune']);
+    expect(
+      checkPublicApi(listing).last,
+      'A public parameter has a private name: _level in Gadget.tune',
+    );
   });
 
   test('gives the same texts on every run', () async {
