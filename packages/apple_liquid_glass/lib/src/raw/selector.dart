@@ -293,6 +293,13 @@ class _RawGlassSelectorState()
   bool _dimming = false;
   int? _downSlot;
   int? _downSelected;
+  // Whether a finger took the lens out of the circle while the selection is
+  // elsewhere: the lens shows an item though none is selected.
+  bool _lensTaken = false;
+  // Whether the copies, of which the circle shows one, wear the plain look:
+  // the bar collapsed while the selection is elsewhere. They keep the selected
+  // look until then, as the lens fades out over them.
+  bool _copiesPlain = false;
 
   @override
   WidgetStatesController? get statesController => widget.statesController;
@@ -312,6 +319,9 @@ class _RawGlassSelectorState()
     final given = _given;
     _given = widget.selectedIndex;
     final selected = widget._selected;
+    final taken = _lensTaken;
+    _lensTaken = false;
+    _copiesPlain = selected == null && (_copiesPlain || _collapsed);
     if (!_momentary) {
       _motion.showLens(
         _now,
@@ -320,7 +330,7 @@ class _RawGlassSelectorState()
       );
     }
     if (selected == null) return;
-    if (given == null) {
+    if (given == null && !taken) {
       _motion.place(_now, selected);
     } else if (_motion.selected != selected) {
       _motion.choose(_now, selected, notify: false);
@@ -374,7 +384,7 @@ class _RawGlassSelectorState()
     super.initState();
     _given = widget.selectedIndex;
     _zones.addListener(_zonesChanged);
-    _frames.placed.addListener(_placedChanged);
+    _hearFrames();
   }
 
   @override
@@ -395,6 +405,7 @@ class _RawGlassSelectorState()
     }
     final keys = _keysOf(widget);
     if (!listEquals(keys, _keys)) {
+      final circled = _circled;
       final present = keys.toSet();
       for (final key in _keys) {
         if (!present.contains(key) &&
@@ -409,7 +420,11 @@ class _RawGlassSelectorState()
       );
       _presses.removeWhere((key, _) => !present.contains(key));
       _keys = keys;
-      if (widget._selected case final selected?) _motion.selected = selected;
+      if (widget._selected case final selected?) {
+        _motion.selected = selected;
+      } else if (circled != null) {
+        _motion.selected = math.max(0, keys.indexOf(circled));
+      }
     }
   }
 
@@ -417,7 +432,7 @@ class _RawGlassSelectorState()
   void dispose() {
     _zones.removeListener(_zonesChanged);
     _zones.dispose();
-    _frames.placed.removeListener(_placedChanged);
+    _leaveFrames();
     _lensContent.dispose();
     _input.active.dispose();
     super.dispose();
@@ -440,15 +455,32 @@ class _RawGlassSelectorState()
     if (_ghosts.any((key) => !_motion.items.contains(key))) setState(() {});
   }
 
-  void _setFrames(bool mirrored) {
+  void _hearFrames() {
+    _frames.placed.addListener(_placedChanged);
+    _frames.collapse?.takesFingerChanges.addListener(_collapsedChanged);
+  }
+
+  void _leaveFrames() {
     _frames.placed.removeListener(_placedChanged);
+    _frames.collapse?.takesFingerChanges.removeListener(_collapsedChanged);
+  }
+
+  bool get _collapsed => widget.collapse?.takesFinger ?? false;
+
+  void _collapsedChanged() {
+    if (_copiesPlain || widget._selected != null || !_collapsed) return;
+    runOutsideBuild(() => setState(() => _copiesPlain = true));
+  }
+
+  void _setFrames(bool mirrored) {
+    _leaveFrames();
     _frames = _SelectorFrames(
       _motion,
       mirrored: mirrored,
       collapse: widget.collapse,
     );
     _zoneFrames = _zoneFramesOf(_frames);
-    _frames.placed.addListener(_placedChanged);
+    _hearFrames();
   }
 
   void _deliver(LensEvent event) {
@@ -459,7 +491,8 @@ class _RawGlassSelectorState()
   }
 
   void _chosen(int index) => notifyChanged(() {
-    if (index != widget.selectedIndex) widget.onChanged?.call(index);
+    if (index == widget.selectedIndex || !_selectable(index)) return;
+    widget.onChanged?.call(index);
   });
 
   void _flash(double t, int index) {
@@ -530,6 +563,8 @@ class _RawGlassSelectorState()
       if (!widget.collapse!.pressMove(input.time, input.position.dx)) return;
       _fingerOnCircle = false;
       if (widget._selected == null) {
+        setState(() => _copiesPlain = false);
+        _lensTaken = true;
         _motion.showLens(input.time, shown: true, animated: true);
       }
       _motion.drag(input.time, _x(input.position), input.position);
@@ -554,6 +589,7 @@ class _RawGlassSelectorState()
     if (_fingerOnCircle) {
       _fingerOnCircle = false;
       widget.collapse!.pressUp(input.time);
+      _selectCircled();
       return;
     }
     final x = _x(input.position);
@@ -572,7 +608,11 @@ class _RawGlassSelectorState()
       _motion.cancel(input.time);
       return;
     }
+    final shown = _motion.selected;
     _motion.up(input.time, x);
+    // The motion tells of no change where the lens lands on the item it came
+    // out of the circle on, which was not the selected one.
+    if (_lensTaken && _motion.selected == shown) _chosen(shown);
     final reselected =
         before != null &&
         slot == before &&
@@ -592,6 +632,7 @@ class _RawGlassSelectorState()
     _downSlot = null;
     _downSelected = null;
     if (!_segmented && widget._selected == null) {
+      _lensTaken = false;
       _motion.showLens(time, shown: false, animated: true);
     }
     _motion.cancel(time);
@@ -601,6 +642,7 @@ class _RawGlassSelectorState()
     final collapse = widget.collapse;
     if (collapse != null && collapse.takesFinger) {
       collapse.activate();
+      _selectCircled();
       return;
     }
     final index = _keys.indexOf(key);
@@ -612,13 +654,26 @@ class _RawGlassSelectorState()
     }
   }
 
+  // The item the circle of a collapse shows: the selected one or, while the
+  // selection is elsewhere, the one the lens rested on last.
+  Object? get _circled {
+    if (widget.collapse == null) return null;
+    final index = widget._selected ?? _motion.selected;
+    return index >= 0 && index < _keys.length ? _keys[index] : null;
+  }
+
+  // A touch or a key on the circle selects the item it shows while the
+  // selection is elsewhere, as UIKit's does.
+  void _selectCircled() {
+    if (widget._selected == null) _select(_motion.selected);
+  }
+
   // The selected item is the one the lens shows; when a collapse holds the
-  // finger, it is the circle and the only item there is.
+  // finger, the item in the circle is the only one there is.
   InputZoneFrame? _zoneFrame(Object key) {
     final collapse = widget.collapse;
     if (collapse != null && collapse.takesFinger) {
-      final selected = widget._selected;
-      if (selected == null || _keys[selected] != key) return null;
+      if (_circled != key) return null;
       return InputZoneFrame(collapse.circleIn(_motion.size));
     }
     final drawn = _motion.drawn(key);
@@ -651,17 +706,22 @@ class _RawGlassSelectorState()
 
   // An item on its way out keeps the builder it had: its index is no item
   // of the widget's any more.
-  Widget _item(BuildContext context, int index, {required bool selected}) {
+  Widget _item(BuildContext context, int index, {required bool copy}) {
     final builder = widget.itemBuilder;
     return _zones.withStates(
       _keys[index],
       (context, states) => Center(
         child: builder(
           context,
-          GlassSelectorItemDetails(
-            index: index,
-            states: {if (selected) WidgetState.selected, ...states},
-          ),
+          copy && _copiesPlain
+              ? GlassSelectorItemDetailsInternal.circled(
+                  index: index,
+                  states: states,
+                )
+              : GlassSelectorItemDetails(
+                  index: index,
+                  states: {if (copy) WidgetState.selected, ...states},
+                ),
         ),
       ),
     );
@@ -675,11 +735,11 @@ class _RawGlassSelectorState()
     return _built[key] = [
       RepaintBoundary(
         key: ValueKey((0, key)),
-        child: _item(context, index, selected: false),
+        child: _item(context, index, copy: false),
       ),
       RepaintBoundary(
         key: ValueKey((1, key)),
-        child: _item(context, index, selected: true),
+        child: _item(context, index, copy: true),
       ),
     ];
   }

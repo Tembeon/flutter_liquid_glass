@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/raw/selector_values.dart'
+    show GlassSelectorItemDetailsInternal;
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
@@ -365,6 +367,11 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// on the expanded bar. The content's top end or a scroll past its far end
 /// also expands it.
 ///
+/// While a [GlassTabDestination.prominent] tab is selected, the minimized
+/// bar's circle keeps the tab that was selected before it, untinted, and a
+/// finger lifted in place selects that tab as it expands the bar. A tap on the
+/// prominent tab's own circle then expands the bar and keeps it selected.
+///
 /// A [bottomAccessory] stands on its own glass 48 points tall, 8 points
 /// above the bar across the bar group, its content inset 16 points at the
 /// sides and 8 at the top and bottom; while the bar is minimized it stands
@@ -386,7 +393,9 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// bar minimize passport, "Motion" and "A finger on the circle"). Measured: the
 /// sizes of the bar, the circle and the accessory (tab bar passport, "Geometry
 /// and look" and "Landscape on the iPhone"; tab bar minimize passport,
-/// "Geometry"). NEAR: a title's tightening adds to the font's own tracking and
+/// "Geometry"). NEAR: the two circles of a bar minimized with its prominent tab
+/// selected do what a selected search tab's do (tab bar minimize passport,
+/// "Search tab"); a title's tightening adds to the font's own tracking and
 /// keeps its pair kerning, which iOS turns off; only a [Text] with a plain
 /// string tightens. NEAR: a wide bar with no accessory, search tab or action
 /// centres the content of each tab, where iOS puts the glyph 3 points nearer
@@ -686,6 +695,7 @@ class const GlassTabBar({
             metrics: metrics,
             look: look,
             states: item.states,
+            circled: item.isCopy,
             morph: collapse?.morph,
           ),
           builder: switch (look.builder) {
@@ -719,7 +729,10 @@ class const GlassTabBar({
     };
     final alone =
         search == null && !minimizeBehavior.minimizes && accessory == null;
-    Widget? circleFor(ValueListenable<double> minimized) => switch (trailing) {
+    Widget? circleFor(
+      ValueListenable<double> minimized, [
+      GlassSelectorCollapse? collapse,
+    ]) => switch (trailing) {
       GlassTabBarCustomTrailing(:final builder) => _BesideIslands(
         child: Builder(
           builder: (context) => builder(
@@ -739,7 +752,16 @@ class const GlassTabBar({
         metrics: metrics,
         onPressed: onDestination == null
             ? null
-            : () => onDestination(prominent),
+            : () {
+                // The selected circle of a minimized bar expands it and stays
+                // selected, as UIKit's.
+                if (selectedIndex == prominent &&
+                    (collapse?.takesFinger ?? false)) {
+                  collapse!.activate();
+                } else {
+                  onDestination(prominent);
+                }
+              },
       ),
       null => null,
     };

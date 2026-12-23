@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'motion_laws/support/onset.dart' show criticalStep;
+import 'support/tab_bar.dart' show dragContentUp;
 
 class const _Bar(final List<int> picks) extends StatefulWidget {
   @override
@@ -57,6 +58,54 @@ double _lens(WidgetTester tester) => tester
     .frame!
     .value
     .opacity;
+
+// A scaffold whose Add tab stands apart, minimized by a scroll of Add's page
+// after [before] was selected.
+Future<GlassTabController> _minimizedOnAdd(
+  WidgetTester tester, {
+  String before = 'Two',
+}) async {
+  GlassTestWindows.iPhone.apply(tester);
+  final controller = GlassTabController(initialTab: before);
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(_tabs(controller));
+  await tester.pump();
+  controller.selectedTab = 'Add';
+  await tester.settleMotion();
+  await dragContentUp(tester, 200);
+  expect(tester.getSize(find.byType(RawGlassButton)).width, closeTo(48, 0.5));
+  return controller;
+}
+
+Widget _tabs(
+  GlassTabController controller, {
+  List<String> names = const ['One', 'Two', 'Three', 'Add'],
+}) => WidgetsApp(
+  color: const Color(0xFF000000),
+  builder: (context, _) => GlassTestScope(
+    child: GlassTabScaffold(
+      controller: controller,
+      minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+      tabs: [
+        for (final name in names)
+          GlassTab(
+            id: name,
+            icon: SizedBox.square(key: Key('glyph $name'), dimension: 24),
+            label: Text(name),
+            prominent: name == 'Add',
+            builder: (_) => GlassPageScaffold(
+              child: GlassContentScroll(
+                child: ListView(children: const [SizedBox(height: 3000)]),
+              ),
+            ),
+          ),
+      ],
+    ),
+  ),
+);
+
+// The leading circle of a minimized bar.
+const _leading = Offset(52, 822);
 
 class const _Toggle({
   required final List<String> names,
@@ -652,6 +701,89 @@ void main() {
 
     expect(controller.selectedTab, 'Two');
     expect(_lens(tester), 1);
+  });
+
+  testWidgets('minimized while the prominent tab is selected, the leading '
+      'circle shows the tab selected last, untinted (iOS 27.2 simulator)', (
+    tester,
+  ) async {
+    await _minimizedOnAdd(tester);
+    Set<Color?> glyphs(String name) => {
+      for (final glyph in tester.elementList(find.byKey(Key('glyph $name'))))
+        IconTheme.of(glyph).color,
+    };
+    final tint = isSameColorAs(const Color(0xFF0088FF));
+    expect(glyphs('Two').single, isNot(tint));
+    expect(glyphs('Add').single, tint);
+    expect(find.semantics.byLabel('Two'), findsOne);
+    expect(find.semantics.byLabel('One'), findsNothing);
+    expect(
+      find.semantics.byLabel('Two').evaluate().single,
+      isNot(isSemantics(isSelected: true)),
+    );
+  });
+
+  final ways = <String, Future<void> Function(WidgetTester)>{
+    'a tap': (tester) => tester.tapAt(_leading),
+    'a screen reader': (tester) async =>
+        tester.semantics.tap(find.semantics.byLabel('Two')),
+    'Return': (tester) async {
+      bool onBar() =>
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<RawGlassSelector>() !=
+          null;
+      for (var i = 0; i < 8 && !onBar(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(onBar(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    },
+    'a finger that goes along the bar and back': (tester) async {
+      final finger = await tester.startGesture(_leading);
+      await tester.pumpMotionFrames(4);
+      await finger.moveTo(const Offset(250, 822));
+      await tester.pumpMotionFrames(10);
+      await finger.moveTo(const Offset(160, 822));
+      await tester.pumpMotionFrames(10);
+      await finger.up();
+    },
+  };
+  for (final MapEntry(key: way, value: act) in ways.entries) {
+    testWidgets('$way on the leading circle beside the selected prominent '
+        'tab expands the bar and selects the tab it shows (iPhone 16 Pro)', (
+      tester,
+    ) async {
+      final controller = await _minimizedOnAdd(tester);
+      await act(tester);
+      await tester.settleMotion();
+      expect(controller.selectedTab, 'Two');
+      expect(tester.getSize(find.byType(RawGlassButton)).width, 62);
+      expect(_lens(tester), 1);
+    });
+  }
+
+  testWidgets('a tap on the selected prominent circle of a minimized bar '
+      'expands the bar and keeps the tab (iPhone 16 Pro)', (tester) async {
+    final controller = await _minimizedOnAdd(tester);
+    await tester.tap(find.byType(RawGlassButton));
+    await tester.settleMotion();
+    expect(controller.selectedTab, 'Add');
+    expect(tester.getSize(find.byType(RawGlassButton)).width, 62);
+  });
+
+  testWidgets('the leading circle keeps its tab as others go, and shows the '
+      'first one where its own goes', (tester) async {
+    final controller = await _minimizedOnAdd(tester);
+    await tester.pumpWidget(_tabs(controller, names: ['Two', 'Three', 'Add']));
+    await tester.settleMotion();
+    expect(find.semantics.byLabel('Two'), findsOne);
+    await tester.pumpWidget(_tabs(controller, names: ['Zero', 'Three', 'Add']));
+    await tester.settleMotion();
+    expect(find.semantics.byLabel('Zero'), findsOne);
+    await tester.tapAt(_leading);
+    await tester.settleMotion();
+    expect(controller.selectedTab, 'Zero');
   });
 
   testWidgets('trailingBuilder and accessoryBuilder participate in the same '

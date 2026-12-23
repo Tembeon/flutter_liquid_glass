@@ -5,6 +5,9 @@ class const _TabContent({
   required final GlassTabBarMetrics metrics,
   required final GlassTabBarStyle look,
   required final Set<WidgetState> states,
+
+  /// Whether this is the copy that travels to the minimized bar's circle.
+  required final bool circled,
   required final MotionSelection<double>? morph,
 }) extends StatelessWidget {
   @override
@@ -16,8 +19,8 @@ class const _TabContent({
     final content = scale.apply(
       _TabItem(
         morph: morph,
-        titleGoneAt: selected ? TabBarMinimizeMotion.lensGoneAt : null,
-        circleBadge: selected,
+        titleGoneAt: circled ? TabBarMinimizeMotion.lensGoneAt : null,
+        circleBadge: circled,
         metrics: metrics,
         children: [
           IconTheme.merge(

@@ -70,7 +70,11 @@ class const _MinimizingBar({
   required final GlassTabBarStyle look,
   required final _BarBuilder bar,
   final GlassTabBarAccessoryBuilder? accessoryBuilder,
-  final Widget? Function(ValueListenable<double> minimized)? circleBuilder,
+  final Widget? Function(
+    ValueListenable<double> minimized,
+    GlassSelectorCollapse collapse,
+  )?
+  circleBuilder,
 }) extends StatefulWidget {
   @override
   State<_MinimizingBar> createState() => _MinimizingBarState();
@@ -265,7 +269,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     final accessory = widget.accessory ?? _leaving;
     final metrics = widget.metrics;
     final rtl = context.isRightToLeft;
-    final circle = widget.circleBuilder?.call(_body.searchCircleMorph);
+    final circle = widget.circleBuilder?.call(_body.searchCircleMorph, _body);
     final hasCircle = circle != null;
     _body
       ..rtl = rtl
