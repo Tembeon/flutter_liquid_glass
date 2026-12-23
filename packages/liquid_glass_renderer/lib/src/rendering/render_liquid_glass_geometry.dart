@@ -168,6 +168,10 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
 
   GeometryCache? _geometry;
 
+  // What the layer its shapes were last gathered for has glass wear that
+  // sets nothing of its own.
+  LayerDefaults? _gatheredOn;
+
   int _revision = 0;
 
   /// Marks the geometry to be gathered again and kept if its shapes'
@@ -331,22 +335,21 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
     return (childChanged: childChanged, transform: toLayer);
   }
 
-  /// Tells the geometry that its layer's defaults changed, which its shapes
-  /// that set none of their own wear.
-  @internal
-  void layerDefaultsChanged() => markGeometryToCompare();
-
   /// Whether [candidate] was current before polling compositor motion.
   @internal
   bool hasCurrentGeometryCache(GeometryCache candidate) =>
       identical(_geometry, candidate) &&
       _geometryState == LiquidGlassGeometryState.updated;
 
-  /// Builds the geometry again where it is stale, during the layer's paint or
-  /// before a retained frame is composited. It paints no children and
-  /// encodes no geometry.
+  /// Builds the geometry again where it is stale or was gathered for other
+  /// [defaults], during the layer's paint or before a retained frame is
+  /// composited. It paints no children and encodes no geometry.
   @internal
   GeometryCache? maybeRebuildGeometry(LayerDefaults defaults) {
+    if (_gatheredOn != defaults) {
+      _gatheredOn = defaults;
+      markGeometryToCompare();
+    }
     final cached = _geometry;
     if (cached != null && _geometryState == LiquidGlassGeometryState.updated) {
       return cached;

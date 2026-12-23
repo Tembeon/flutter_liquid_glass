@@ -174,7 +174,6 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     if (_defaultAppearance == value) return;
     _defaultAppearance = value;
     _defaultWornByNone = null;
-    _defaultsChanged();
     onAppearanceChanged();
     markNeedsPaint();
   }
@@ -186,19 +185,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   set defaultShadows(List<ShapeShadow> value) {
     if (listEquals(_defaultShadows, value)) return;
     _defaultShadows = value;
-    _defaultsChanged();
     markNeedsPaint();
   }
 
   /// What its glass wears where it sets none of its own.
   LayerDefaults get defaults =>
       (appearance: _defaultAppearance, shadows: _defaultShadows);
-
-  void _defaultsChanged() {
-    for (final geometry in _link.geometries) {
-      geometry.layerDefaultsChanged();
-    }
-  }
 
   WornAppearance? _defaultWornByNone;
 
