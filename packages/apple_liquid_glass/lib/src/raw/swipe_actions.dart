@@ -268,13 +268,14 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// the middle of the row reaches first. Released there the row performs the
 /// first action, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
 /// trailing one with the row swept off, any other with the row on its way home.
-/// Brought back under the commit it goes by the release rule above. A release
-/// never commits, so a quick flick that ends short only opens the row
-/// ([SwipeActionsMotion]). Crossing into the commit plays a light impact and
-/// leaving it a selection tick, the nearest Flutter has to the "confirm in" and
-/// "confirm out" patterns UIKit plays there; a `MotionHapticScope` turns them
-/// off. An action with a [GlassSwipeAction.confirm] holds the row where it
-/// stands until the confirm answers.
+/// The swept row takes no swipe and no action until it has closed. Brought back
+/// under the commit it goes by the release rule above. A release never commits,
+/// so a quick flick that ends short only opens the row ([SwipeActionsMotion]).
+/// Crossing into the commit plays a light impact and leaving it a selection
+/// tick, the nearest Flutter has to the "confirm in" and "confirm out" patterns
+/// UIKit plays there; a `MotionHapticScope` turns them off. An action with a
+/// [GlassSwipeAction.confirm] holds the row where it stands until the confirm
+/// answers.
 ///
 /// The actions stand where UIKit's buttons do: each in a room 8 points
 /// shorter than the strip under the row (44 in a 53 point row), centered
@@ -534,8 +535,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   bool _acted = false;
 
   // Whether no finger moves the row and no action of it runs: a confirm holds
-  // it, or it is out of its list.
-  bool get _taken => _pending || _place == _Place.gone;
+  // it, a full swipe already ran one, or it is out of its list.
+  bool get _taken =>
+      _pending || _place == _Place.swept || _place == _Place.gone;
 
   List<GlassSwipeAction> _actionsOf({required bool leading}) =>
       leading ? widget.leading : widget.trailing;
@@ -773,7 +775,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     return swipe is _RenderSwipe && swipe.closesAt(position);
   }
 
-  // A press on an action yields to the row's drag once the finger moves.
+  // A press on an action yields to the row's drag once the finger moves, and
+  // does nothing as the row closes: a second tap runs no action twice.
   List<Interaction> _pressOf(_ActionId id) => _presses.putIfAbsent(
     id,
     () => [
@@ -781,7 +784,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         role: InteractionRole.content,
         onTap: (t) {
           final actions = _actionsOf(leading: id.leading);
-          if (id.index < actions.length) {
+          if (_place != _Place.home && id.index < actions.length) {
             _act(actions[id.index]);
           }
         },

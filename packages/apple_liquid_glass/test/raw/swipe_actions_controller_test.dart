@@ -61,6 +61,20 @@ List<GlassSwipeSide?> _heard(GlassSwipeActionsController controller) {
   return heard;
 }
 
+void _callAction(WidgetTester tester, String label) {
+  final node = tester.getSemantics(find.byType(RawGlassSwipeActions));
+  tester.binding.performSemanticsAction(
+    SemanticsActionEvent(
+      type: SemanticsAction.customAction,
+      viewId: tester.view.viewId,
+      nodeId: node.id,
+      arguments: CustomSemanticsAction.getIdentifier(
+        CustomSemanticsAction(label: label),
+      ),
+    ),
+  );
+}
+
 Widget _listening(
   GlassSwipeActionsController controller,
   List<Widget> rows,
@@ -335,6 +349,54 @@ void main() {
     expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
   });
 
+  testWidgets('a full swipe runs its action once: the row it swept off takes '
+      'no tap, no swipe and no accessibility action until it has closed', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final log = <String>[];
+    final controller = _controller();
+    await tester.pumpWidget(
+      swipeHost(_row('row', log, controller: controller, destructive: true)),
+    );
+    await swipeRow(tester, 'row', -350);
+    expect(log, ['row A']);
+    for (final x in const [50.0, 200.0, 380.0]) {
+      await tester.tapAt(Offset(x, 22));
+      await tester.settleMotion();
+    }
+    await tester.dragFrom(const Offset(300, 22), const Offset(-100, 0));
+    _callAction(tester, 'A');
+    await tester.settleMotion();
+    expect(log, ['row A']);
+    expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
+
+    controller.close();
+    await tester.settleMotion();
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
+    await swipeRow(tester, 'row', -350);
+    expect(log, ['row A', 'row A']);
+    semantics.dispose();
+  });
+
+  testWidgets(
+    'a second tap on an action that is closing its row runs nothing',
+    (
+      tester,
+    ) async {
+      final log = <String>[];
+      await tester.pumpWidget(swipeHost(_row('row', log)));
+      await swipeRow(tester, 'row', -swipeOpen);
+      final action = tester.getCenter(find.text('row trailing 0'));
+      await tester.tapAt(action);
+      await tester.pumpMotionFrames(4);
+      await tester.tapAt(action);
+      await tester.settleMotion();
+      expect(log, ['row A']);
+      expect(leftOf(tester, 'row'), closeTo(0, 0.5));
+    },
+  );
+
   testWidgets('a pending confirm keeps a tapped row open through a tap away, '
       'and true runs the action and closes it', (tester) async {
     final log = <String>[];
@@ -387,17 +449,7 @@ void main() {
         ),
       ),
     );
-    final node = tester.getSemantics(find.byType(RawGlassSwipeActions));
-    tester.binding.performSemanticsAction(
-      SemanticsActionEvent(
-        type: SemanticsAction.customAction,
-        viewId: tester.view.viewId,
-        nodeId: node.id,
-        arguments: CustomSemanticsAction.getIdentifier(
-          const CustomSemanticsAction(label: 'A'),
-        ),
-      ),
-    );
+    _callAction(tester, 'A');
     await tester.settleMotion();
     expect(asked, 1);
     expect(log, isEmpty);
