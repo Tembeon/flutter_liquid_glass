@@ -72,7 +72,6 @@ vec4 colorModelWeightsOf(float code) {
 const float kLookModelStride = 2.0;
 const vec2 kLightDirection = vec2(0.0, 1.0);
 const float kGlintWidth = 1.2;
-const float kGlintWrap = 0.5;
 const float kGlintOppositeStrength = 1.0;
 const float kBevelShadowDepth = 16.0;
 const float kBevelShadowOffset = 6.0;

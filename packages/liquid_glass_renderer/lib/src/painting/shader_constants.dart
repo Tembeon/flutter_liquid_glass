@@ -170,10 +170,6 @@ abstract final class GlassRim {
   /// Width of the glint line inward from the silhouette, in logical pixels.
   static const double glintWidth = 1.2;
 
-  /// Angular spread of the glint: `0.5`, measured on iOS 27, fades it
-  /// linearly with the normal's component perpendicular to the light axis.
-  static const double glintWrap = 0.5;
-
   /// Energy of the glint opposite the light-facing rim, relative to it.
   static const double glintOppositeStrength = 1;
 
@@ -1243,7 +1239,6 @@ $_colorModelWeights
 const float kLookModelStride = ${_float(lookModelStride)};
 const vec2 kLightDirection = vec2(${_float(lightDirection.$1)}, ${_float(lightDirection.$2)});
 const float kGlintWidth = ${_float(GlassRim.glintWidth)};
-const float kGlintWrap = ${_float(GlassRim.glintWrap)};
 const float kGlintOppositeStrength = ${_float(GlassRim.glintOppositeStrength)};
 const float kBevelShadowDepth = ${_float(GlassRim.bevelShadowDepth)};
 const float kBevelShadowOffset = ${_float(GlassRim.bevelShadowOffset)};

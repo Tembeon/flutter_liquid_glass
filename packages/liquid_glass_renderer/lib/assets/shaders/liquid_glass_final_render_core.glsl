@@ -943,10 +943,15 @@ GLASS_MAIN {
     float externalContourAlpha = 0.0;
     #if COLOR_MODELS != COLOR_MODELS_RECIPE
     if (directWeight > 0.0) {
-        vec3 transmittedColor = pow(
-            max(refractColor.rgb, vec3(0.0)),
-            vec3(max(uTransmissionGamma, 0.01))
-        ) * (1.0 - materialTint.a);
+        vec3 transmittedColor = max(refractColor.rgb, vec3(0.0));
+        // Most glass transmits light as it is: three powers less a pixel.
+        if (uTransmissionGamma != 1.0) {
+            transmittedColor = pow(
+                transmittedColor,
+                vec3(max(uTransmissionGamma, 0.01))
+            );
+        }
+        transmittedColor *= 1.0 - materialTint.a;
         vec3 baseColor = applySaturation(
             materialTint.rgb * materialTint.a + transmittedColor,
             uSaturation
