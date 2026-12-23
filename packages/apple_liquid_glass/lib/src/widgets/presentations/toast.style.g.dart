@@ -63,12 +63,12 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.subtitleColor,
         t,
       ),
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      subtitleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      subtitleTextStyle: GlassStyle.lerpTextStyle(
         self.subtitleTextStyle,
         other.subtitleTextStyle,
         t,

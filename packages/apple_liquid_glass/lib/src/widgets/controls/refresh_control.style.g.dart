@@ -32,7 +32,7 @@ mixin _$GlassRefreshControlStyle on GlassStyle<GlassRefreshControlStyle> {
     if (other == null || self == other) return self;
     return GlassRefreshControlStyle(
       color: GlassDynamicColor.lerp(self.color, other.color, t),
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,

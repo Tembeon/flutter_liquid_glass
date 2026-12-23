@@ -39,11 +39,7 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     if (other == null || self == other) return self;
     return GlassPickerStyle(
       bandColor: GlassDynamicColor.lerp(self.bandColor, other.bandColor, t),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
     );

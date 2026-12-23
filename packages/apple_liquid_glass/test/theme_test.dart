@@ -872,6 +872,61 @@ void main() {
       );
     });
 
+    test('text styles lerp their colors as dynamic colors, and an attribute '
+        'only one end sets jumps at the middle', () {
+      const a = GlassToastStyle(
+        titleTextStyle: TextStyle(
+          color: GlassColors.systemRed,
+          fontSize: 10,
+          letterSpacing: 2,
+        ),
+      );
+      const b = GlassToastStyle(
+        titleTextStyle: TextStyle(color: GlassColors.systemGreen, fontSize: 20),
+      );
+      const plain = GlassToastStyle(titleTextStyle: TextStyle(fontSize: 20));
+      const dark = GlassTraits(brightness: Brightness.dark);
+      final middle = a.lerp(b, 0.5).titleTextStyle!;
+      expect(
+        GlassDynamicColor.resolveWith(middle.color!, dark).toARGB32(),
+        Color.lerp(
+          GlassColors.systemRed.darkColor,
+          GlassColors.systemGreen.darkColor,
+          0.5,
+        )!.toARGB32(),
+      );
+      expect(middle.fontSize, 15);
+      expect(a.lerp(b, 0.4).titleTextStyle!.letterSpacing, 2);
+      expect(a.lerp(b, 0.6).titleTextStyle!.letterSpacing, isNull);
+      expect(a.lerp(plain, 0.4).titleTextStyle!.color, GlassColors.systemRed);
+      expect(a.lerp(plain, 0.6).titleTextStyle!.color, isNull);
+      expect(plain.lerp(a, 0.4).titleTextStyle!.color, isNull);
+    });
+
+    testWidgets(
+      'a glass scope moves between two text styles in system colors',
+      (
+        tester,
+      ) async {
+        Widget app(TextStyle body) => _app(
+          GlassScope(
+            renderer: const FlatGlassRenderer(),
+            theme: GlassThemeData(textTheme: GlassTextTheme(body: body)),
+            child: const Text('Text'),
+          ),
+        );
+        await tester.pumpWidget(
+          app(const TextStyle(color: GlassColors.systemRed)),
+        );
+        await tester.pumpWidget(
+          app(const TextStyle(color: GlassColors.systemGreen)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Text'), findsOneWidget);
+      },
+    );
+
     test('a copy of a style replaces the fields given', () {
       const sheet = GlassSheetStyle(
         backgroundColor: Color(0xFF112233),

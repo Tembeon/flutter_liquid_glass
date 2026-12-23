@@ -112,7 +112,7 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       iconSize: GlassStyle.lerpNullable(lerpDouble)(
         self.iconSize,

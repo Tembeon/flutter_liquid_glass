@@ -161,27 +161,27 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      subtitleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      subtitleTextStyle: GlassStyle.lerpTextStyle(
         self.subtitleTextStyle,
         other.subtitleTextStyle,
         t,
       ),
-      detailTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      detailTextStyle: GlassStyle.lerpTextStyle(
         self.detailTextStyle,
         other.detailTextStyle,
         t,
       ),
-      headerTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      headerTextStyle: GlassStyle.lerpTextStyle(
         self.headerTextStyle,
         other.headerTextStyle,
         t,
       ),
-      footerTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      footerTextStyle: GlassStyle.lerpTextStyle(
         self.footerTextStyle,
         other.footerTextStyle,
         t,

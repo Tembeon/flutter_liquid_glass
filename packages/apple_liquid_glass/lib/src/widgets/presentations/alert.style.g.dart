@@ -66,17 +66,17 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassAlertStyle(
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      messageTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      messageTextStyle: GlassStyle.lerpTextStyle(
         self.messageTextStyle,
         other.messageTextStyle,
         t,
       ),
-      actionTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      actionTextStyle: GlassStyle.lerpTextStyle(
         self.actionTextStyle,
         other.actionTextStyle,
         t,

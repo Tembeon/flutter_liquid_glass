@@ -4843,6 +4843,7 @@ abstract class GlassStyle<T extends Object> with Diagnosticable
   )
   static T? lerpShape<T extends ShapeBorder>(T? a, T? b, double t)
   static T? lerpStyle<T extends GlassStyle<T>>(T? a, T? b, double t)
+  static TextStyle? lerpTextStyle(TextStyle? a, TextStyle? b, double t)
   abstract T merge(T? other)
   static WidgetStateProperty<T?>? mergeStates<T>(
     WidgetStateProperty<T?>? first,

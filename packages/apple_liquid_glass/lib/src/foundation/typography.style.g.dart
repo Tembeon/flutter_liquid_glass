@@ -196,50 +196,26 @@ GlassTextTheme? _$lerpGlassTextTheme(
   if (a == b) return a;
   if (a == null || b == null) return t < 0.5 ? a : b;
   return GlassTextTheme(
-    extraLargeTitle: GlassStyle.lerpNullable(TextStyle.lerp)(
+    extraLargeTitle: GlassStyle.lerpTextStyle(
       a.extraLargeTitle,
       b.extraLargeTitle,
       t,
     ),
-    extraLargeTitle2: GlassStyle.lerpNullable(TextStyle.lerp)(
+    extraLargeTitle2: GlassStyle.lerpTextStyle(
       a.extraLargeTitle2,
       b.extraLargeTitle2,
       t,
     ),
-    largeTitle: GlassStyle.lerpNullable(TextStyle.lerp)(
-      a.largeTitle,
-      b.largeTitle,
-      t,
-    ),
-    title1: GlassStyle.lerpNullable(TextStyle.lerp)(a.title1, b.title1, t),
-    title2: GlassStyle.lerpNullable(TextStyle.lerp)(a.title2, b.title2, t),
-    title3: GlassStyle.lerpNullable(TextStyle.lerp)(a.title3, b.title3, t),
-    headline: GlassStyle.lerpNullable(TextStyle.lerp)(
-      a.headline,
-      b.headline,
-      t,
-    ),
-    body: GlassStyle.lerpNullable(TextStyle.lerp)(a.body, b.body, t),
-    callout: GlassStyle.lerpNullable(TextStyle.lerp)(a.callout, b.callout, t),
-    subheadline: GlassStyle.lerpNullable(TextStyle.lerp)(
-      a.subheadline,
-      b.subheadline,
-      t,
-    ),
-    footnote: GlassStyle.lerpNullable(TextStyle.lerp)(
-      a.footnote,
-      b.footnote,
-      t,
-    ),
-    caption1: GlassStyle.lerpNullable(TextStyle.lerp)(
-      a.caption1,
-      b.caption1,
-      t,
-    ),
-    caption2: GlassStyle.lerpNullable(TextStyle.lerp)(
-      a.caption2,
-      b.caption2,
-      t,
-    ),
+    largeTitle: GlassStyle.lerpTextStyle(a.largeTitle, b.largeTitle, t),
+    title1: GlassStyle.lerpTextStyle(a.title1, b.title1, t),
+    title2: GlassStyle.lerpTextStyle(a.title2, b.title2, t),
+    title3: GlassStyle.lerpTextStyle(a.title3, b.title3, t),
+    headline: GlassStyle.lerpTextStyle(a.headline, b.headline, t),
+    body: GlassStyle.lerpTextStyle(a.body, b.body, t),
+    callout: GlassStyle.lerpTextStyle(a.callout, b.callout, t),
+    subheadline: GlassStyle.lerpTextStyle(a.subheadline, b.subheadline, t),
+    footnote: GlassStyle.lerpTextStyle(a.footnote, b.footnote, t),
+    caption1: GlassStyle.lerpTextStyle(a.caption1, b.caption1, t),
+    caption2: GlassStyle.lerpTextStyle(a.caption2, b.caption2, t),
   );
 }

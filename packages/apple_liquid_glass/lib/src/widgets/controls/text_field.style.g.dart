@@ -106,7 +106,7 @@ mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       errorColor: GlassDynamicColor.lerp(self.errorColor, other.errorColor, t),
       borderStyle: t < 0.5 ? self.borderStyle : other.borderStyle,

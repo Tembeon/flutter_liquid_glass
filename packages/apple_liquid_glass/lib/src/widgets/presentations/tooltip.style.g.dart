@@ -49,11 +49,7 @@ mixin _$GlassTooltipStyle on GlassStyle<GlassTooltipStyle> {
         other.backgroundColor,
         t,
       ),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       shortcutColor: GlassDynamicColor.lerp(
         self.shortcutColor,
         other.shortcutColor,

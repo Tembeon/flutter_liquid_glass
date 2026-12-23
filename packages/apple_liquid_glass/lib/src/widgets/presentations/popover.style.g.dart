@@ -35,11 +35,7 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassPopoverStyle(
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,
         other.backgroundColor,

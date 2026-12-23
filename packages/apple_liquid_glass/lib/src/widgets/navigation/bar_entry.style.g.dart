@@ -120,10 +120,6 @@ GlassBarItemStyle? _$lerpGlassBarItemStyle(
       b.prominentForegroundColor,
       t,
     ),
-    textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-      a.textStyle,
-      b.textStyle,
-      t,
-    ),
+    textStyle: GlassStyle.lerpTextStyle(a.textStyle, b.textStyle, t),
   );
 }

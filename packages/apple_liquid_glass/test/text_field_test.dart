@@ -98,7 +98,7 @@ void main() {
       find
           .descendant(
             of: find.byKey(_field),
-            matching: find.byType(DecoratedBox),
+            matching: find.byType(CustomPaint),
           )
           .first,
       paints..rect(color: const Color(0xFF000000), style: PaintingStyle.stroke),

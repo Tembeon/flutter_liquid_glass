@@ -65,12 +65,12 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         other.foregroundColor,
         t,
       ),
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      largeTitleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      largeTitleTextStyle: GlassStyle.lerpTextStyle(
         self.largeTitleTextStyle,
         other.largeTitleTextStyle,
         t,

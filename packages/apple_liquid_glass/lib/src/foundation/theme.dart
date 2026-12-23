@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
@@ -225,6 +227,53 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
   /// styles.
   static TextStyle mergeTextStyles(TextStyle over, TextStyle under) =>
       under.merge(over);
+
+  /// The lerp of a text style field at [t], attribute by attribute: colors
+  /// lerp as dynamic colors, numbers and weights as numbers, and an attribute
+  /// null at one end, or one that does not lerp, jumps at the middle, as the
+  /// style does where one end is null.
+  ///
+  /// `TextStyle.lerp` instead reads a dynamic color before it is resolved,
+  /// which throws, and fades a color only one end sets out to nothing.
+  static TextStyle? lerpTextStyle(TextStyle? a, TextStyle? b, double t) {
+    if (a == b) return a;
+    final near = t < 0.5 ? a : b;
+    if (a == null || b == null) return near;
+    double? number(double? a, double? b) => lerpNullable(lerpDouble)(a, b, t);
+    Color? color(Color? a, Color? b) => GlassDynamicColor.lerp(a, b, t);
+    return TextStyle(
+      inherit: near!.inherit,
+      color: near.foreground == null ? color(a.color, b.color) : null,
+      backgroundColor: near.background == null
+          ? color(a.backgroundColor, b.backgroundColor)
+          : null,
+      fontSize: number(a.fontSize, b.fontSize),
+      fontWeight: lerpNullable(FontWeight.lerp)(a.fontWeight, b.fontWeight, t),
+      fontStyle: near.fontStyle,
+      letterSpacing: number(a.letterSpacing, b.letterSpacing),
+      wordSpacing: number(a.wordSpacing, b.wordSpacing),
+      textBaseline: near.textBaseline,
+      height: number(a.height, b.height),
+      leadingDistribution: near.leadingDistribution,
+      locale: near.locale,
+      foreground: near.foreground,
+      background: near.background,
+      shadows: lerpNullable(Shadow.lerpList)(a.shadows, b.shadows, t),
+      fontFeatures: near.fontFeatures,
+      fontVariations: lerpNullable(lerpFontVariations)(
+        a.fontVariations,
+        b.fontVariations,
+        t,
+      ),
+      decoration: near.decoration,
+      decorationColor: color(a.decorationColor, b.decorationColor),
+      decorationStyle: near.decorationStyle,
+      decorationThickness: number(a.decorationThickness, b.decorationThickness),
+      fontFamily: near.fontFamily,
+      fontFamilyFallback: near.fontFamilyFallback,
+      overflow: near.overflow,
+    );
+  }
 
   /// The lerp of a shape field at [t]: [a] and [b] lerp when they lerp
   /// into a shape of their type, and jump at the middle otherwise or when

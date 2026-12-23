@@ -64,11 +64,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassMenuStyle(
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       destructiveColor: GlassDynamicColor.lerp(
         self.destructiveColor,
         other.destructiveColor,

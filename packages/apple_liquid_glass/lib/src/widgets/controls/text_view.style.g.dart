@@ -43,7 +43,7 @@ mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       cursorColor: WidgetStateProperty.lerp<Color?>(
         self.cursorColor,

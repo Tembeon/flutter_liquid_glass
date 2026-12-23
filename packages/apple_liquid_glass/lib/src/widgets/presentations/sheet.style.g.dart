@@ -60,11 +60,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         other.dragHandleColor,
         t,
       ),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       cornerRadius: GlassStyle.lerpNullable(lerpDouble)(
         self.cornerRadius,
         other.cornerRadius,

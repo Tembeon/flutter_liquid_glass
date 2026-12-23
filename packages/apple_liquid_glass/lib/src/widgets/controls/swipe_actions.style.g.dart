@@ -80,11 +80,7 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
         other.foregroundColor,
         t,
       ),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
       builder: t < 0.5 ? self.builder : other.builder,

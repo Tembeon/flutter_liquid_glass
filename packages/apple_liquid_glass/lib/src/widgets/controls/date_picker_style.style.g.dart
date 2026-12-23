@@ -131,27 +131,27 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      weekdayTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      weekdayTextStyle: GlassStyle.lerpTextStyle(
         self.weekdayTextStyle,
         other.weekdayTextStyle,
         t,
       ),
-      dayTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      dayTextStyle: GlassStyle.lerpTextStyle(
         self.dayTextStyle,
         other.dayTextStyle,
         t,
       ),
-      selectedDayTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      selectedDayTextStyle: GlassStyle.lerpTextStyle(
         self.selectedDayTextStyle,
         other.selectedDayTextStyle,
         t,
       ),
-      labelTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      labelTextStyle: GlassStyle.lerpTextStyle(
         self.labelTextStyle,
         other.labelTextStyle,
         t,
