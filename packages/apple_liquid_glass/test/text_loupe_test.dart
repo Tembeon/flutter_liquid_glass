@@ -250,6 +250,30 @@ void main() {
   );
 
   testWidgets(
+    'a drag that starts past where the loupe drops leaves none',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      final text = tester.getRect(find.byType(EditableText));
+      await tester.tapAt(text.centerRight - const Offset(2, 0));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      final gesture = await tester.startGesture(
+        text.centerLeft + const Offset(15, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.moveBy(const Offset(80, 40));
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
     'a read-only field that takes input under a long press lets its loupe go',
     (tester) async {
       final controller = TextEditingController(text: 'Hello wide world');

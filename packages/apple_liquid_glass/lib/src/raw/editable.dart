@@ -367,7 +367,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     // A gesture that ends before the next frame, such as a quick tap on a
     // handle, takes the relay out before it was ever in the tree.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (controller.overlayEntry == null) _closeLoupe(session);
+      if (controller.overlayEntry != null) return;
+      _closeLoupe(session);
+      _loupeShownChanged();
     });
     return LoupeRelay(() => _closeLoupe(session));
   }
@@ -383,6 +385,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       drag.align(place.point);
       if (drag.dropped) {
         _loupe.close(_loupe.clock.now);
+        _loupeShownChanged();
         return;
       }
     }
@@ -397,6 +400,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     if (mounted) _loupe.close(_loupe.clock.now);
   }
 
+  // Runs too where the loupe is told to close: one closed as it opens never
+  // showed, and its selection tells no change.
   void _loupeShownChanged() {
     if (!_loupe.isShownAt(_loupe.now) && _loupePortal.isShowing) {
       _loupePortal.hide();
