@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/source.dart'
+    show MotionSourceInternal;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1191,6 +1193,32 @@ void main() {
       await tester.pump(frame);
     }
     expect(source.isHidden, isFalse);
+  });
+
+  testWidgets('a zone that leaves takes its source with it, once no '
+      'presentation leases it', (tester) async {
+    Widget host(List<String> ids) => _app(
+      InputZones<String>(
+        zones: [for (final id in ids) InputZone(id: id)],
+        frameOf: motion.frameOf,
+        frames: motion,
+        controller: zones,
+        child: const SizedBox(width: 100, height: 100),
+      ),
+    );
+    await tester.pumpWidget(host(['a', 'b', 'c']));
+    final [a, b, c] = [for (final id in 'abc'.split('')) zones.sourceOf(id)];
+    final release = b.lease();
+    await tester.pumpWidget(host(['a']));
+    expect(zones.sourceOf('a'), same(a));
+    expect(b.debugViewCount, 1, reason: 'the presentation lands in it');
+    expect(zones.isSourceHidden('b'), isTrue);
+    expect(c.debugViewCount, 0);
+
+    release();
+    await tester.pumpWidget(host(['a']));
+    expect(b.debugViewCount, 0);
+    expect(a.debugViewCount, 1);
   });
 
   group('semantics', () {

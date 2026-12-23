@@ -124,8 +124,9 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   ///
   /// Pass it as the presentation's `source`.
   ///
-  /// The same source is answered for a zone every time. Its geometry is
-  /// the zone's frame where the host paints it now, in global coordinates
+  /// The same source is answered for a zone while the host holds the zone or
+  /// a presentation leases its source. Its geometry is the zone's frame
+  /// where the host paints it now, in global coordinates
   /// (`InputZones.frameOf`, read again in every frame the presentation
   /// shows), and null while no host holds the controller or the zone is
   /// not painted. While a presentation leases it, [MotionSource.isHidden]
@@ -205,6 +206,19 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   void _keep(_InputZonesState<T> host, Set<T> zones) {
     if (!identical(host, _host)) return;
     _states.removeWhere((zone, _) => !zones.contains(zone));
+  }
+
+  // Lets go of the sources of the zones [host] holds no more, but for one a
+  // presentation leases: it lands in the zone, which may be back by then. An
+  // id may hold much, as a bar's holds its page.
+  void _dropSources(_InputZonesState<T> host) {
+    if (_sources.isEmpty || !identical(host, _host)) return;
+    final zones = {for (final zone in host.widget.zones) zone.id};
+    _sources.removeWhere((zone, view) {
+      if (zones.contains(zone) || view.source.isHidden) return false;
+      view.leave();
+      return true;
+    });
   }
 
   void _forget(_InputZonesState<T> host, T zone) {
@@ -789,6 +803,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         notify: false,
       );
     }
+    controller._dropSources(this);
   }
 
   void _write(
