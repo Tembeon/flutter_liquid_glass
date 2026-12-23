@@ -150,7 +150,7 @@ class _MonthYearWheelsState()
     _year = _details.month.year.clamp(1, _years);
   }
 
-  void _rested(int _) {
+  void _rested() {
     final shown = _details.month;
     if (_year == shown.year && _month == shown.month) return;
     _ask(() => _details.onChanged(DateTime(_year, _month)));
@@ -164,6 +164,7 @@ class _MonthYearWheelsState()
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     return _WheelGroup(
       wheels: 2,
+      onTurnEnd: _rested,
       enabled: widget.enabled,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -192,7 +193,7 @@ class _MonthYearWheelsState()
                 padding: const EdgeInsetsDirectional.only(
                   start: _MonthYearMetrics.monthStart,
                 ),
-                onChanged: widget.enabled ? _rested : null,
+                enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _month = row + 1),
                 part: parts[0],
                 context: context,
@@ -212,7 +213,7 @@ class _MonthYearWheelsState()
                 text: (int i) => '${i + 1}',
                 value: _year - 1,
                 label: loc.yearLabel,
-                onChanged: widget.enabled ? _rested : null,
+                enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _year = row + 1),
                 part: parts[1],
                 context: context,

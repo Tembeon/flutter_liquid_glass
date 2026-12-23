@@ -13,7 +13,7 @@ Widget _wheel({
   required int count,
   required String Function(int) text,
   required int value,
-  required ValueChanged<int>? onChanged,
+  required bool enabled,
   required String label,
   required BuildContext context,
   void Function(int row, int laps)? onRowChanged,
@@ -29,7 +29,7 @@ Widget _wheel({
   return RawGlassWheel(
     count: count,
     value: value,
-    onChanged: onChanged,
+    onChanged: enabled ? (_) {} : null,
     onRowChanged: onRowChanged,
     focusNode: part?.focusNode,
     autofocus: part?.autofocus ?? false,
@@ -108,9 +108,11 @@ typedef _WheelPart = ({
 /// [enabled], focused while any wheel has focus, hovered while a pointer is
 /// over any, and dragged while a finger drags one, not through the glide
 /// that follows. A state the app keeps there, such as selected or error,
-/// stays.
+/// stays. Each turn of a wheel that ends calls [onTurnEnd], one that came
+/// back to its row included.
 class const _WheelGroup({
   required final int wheels,
+  required final VoidCallback onTurnEnd,
   required final bool enabled,
   required final FocusNode? focusNode,
   required final bool autofocus,
@@ -164,14 +166,20 @@ class _WheelGroupState() extends State<_WheelGroup> {
     statesController: widget.statesController,
     parts: _parts,
     states: () => {for (final states in _states) ...states.value},
-    child: widget.builder(context, [
-      for (var i = 0; i < _states.length; i++)
-        (
-          focusNode: i == 0 ? _first : null,
-          autofocus: i == 0 && widget.autofocus,
-          statesController: _states[i],
-        ),
-    ]),
+    child: NotificationListener<WheelTurnEnd>(
+      onNotification: (_) {
+        widget.onTurnEnd();
+        return true;
+      },
+      child: widget.builder(context, [
+        for (var i = 0; i < _states.length; i++)
+          (
+            focusNode: i == 0 ? _first : null,
+            autofocus: i == 0 && widget.autofocus,
+            statesController: _states[i],
+          ),
+      ]),
+    ),
   );
 }
 

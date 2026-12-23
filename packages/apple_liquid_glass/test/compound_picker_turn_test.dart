@@ -7,12 +7,13 @@ import 'support/pickers.dart';
 const double _row = 32;
 
 /// One compound picker under test: how it is built on a value, the value it
-/// starts on and another one, and the row of its second wheel that shows a
-/// value.
+/// starts on and another one, and the rows of its first and second wheels that
+/// show a value.
 typedef _Picker<T> = ({
   Widget Function(T value, ValueChanged<T>? onChanged) build,
   T first,
   T other,
+  int Function(T value) lead,
   int Function(T value) row,
 });
 
@@ -24,6 +25,7 @@ final _Picker<DateTime> _time = (
   ),
   first: DateTime(2026, 10, 3, 9, 41),
   other: DateTime(2026, 10, 3, 9, 20),
+  lead: (value) => value.hour,
   row: (value) => value.minute,
 );
 
@@ -32,6 +34,7 @@ final _Picker<Duration> _countDown = (
       GlassCountDownPicker(value: value, onChanged: onChanged),
   first: const Duration(hours: 2, minutes: 15),
   other: const Duration(hours: 2, minutes: 40),
+  lead: (value) => value.inHours,
   row: (value) => value.inMinutes % 60,
 );
 
@@ -40,12 +43,13 @@ final _Picker<DateTime> _monthYear = (
       GlassMonthYearPicker(value: value, onChanged: onChanged),
   first: DateTime(2026, 10),
   other: DateTime(2020, 10),
+  lead: (value) => value.month - 1,
   row: (value) => value.year - 1,
 );
 
 /// The row the second wheel stands on.
-int _shown(WidgetTester tester) {
-  final wheel = find.byType(RawGlassWheel).at(1);
+int _shown(WidgetTester tester, [int at = 1]) {
+  final wheel = find.byType(RawGlassWheel).at(at);
   final view = tester.widget<ListWheelScrollView>(
     find.descendant(of: wheel, matching: find.byType(ListWheelScrollView)),
   );
@@ -53,8 +57,8 @@ int _shown(WidgetTester tester) {
       tester.widget<RawGlassWheel>(wheel).count;
 }
 
-Future<TestGesture> _finger(WidgetTester tester) =>
-    tester.startGesture(tester.getCenter(find.byType(RawGlassWheel).at(1)));
+Future<TestGesture> _finger(WidgetTester tester, [int at = 1]) =>
+    tester.startGesture(tester.getCenter(find.byType(RawGlassWheel).at(at)));
 
 Future<void> _drag(WidgetTester tester, TestGesture finger, double by) async {
   for (var i = 0; i < 8; i++) {
@@ -98,6 +102,40 @@ void _tests<T>(String name, _Picker<T> picker) => group(name, () {
       expect(told, takes ? [value] : hasLength(1));
     });
   }
+
+  testWidgets('shows what its app has where a wheel turned while the other '
+      'came to rest goes back to its row', (tester) async {
+    var value = picker.first;
+    final told = <T>[];
+    await tester.pumpWidget(
+      pickerApp(
+        StatefulBuilder(
+          builder: (context, setState) => picker.build(value, (picked) {
+            told.add(picked);
+            setState(() => value = picked);
+          }),
+        ),
+      ),
+    );
+    final before = _shown(tester, 0);
+    await tester.fling(
+      find.byType(RawGlassWheel).at(1),
+      const Offset(0, -90),
+      1000,
+    );
+    final finger = await _finger(tester, 0);
+    await _drag(tester, finger, -1.6 * _row);
+    await settlePicker(tester);
+    expect(told, hasLength(1));
+    expect(_shown(tester, 0), isNot(before));
+    await _drag(tester, finger, 1.6 * _row);
+    await finger.up();
+    await settlePicker(tester);
+    expect(_shown(tester, 0), before);
+    expect(_shown(tester), picker.row(value));
+    expect(told, hasLength(2));
+    expect(picker.lead(value), before);
+  });
 
   testWidgets('tells the app the row it was caught on while it turned to a '
       'value the app set', (tester) async {
@@ -175,6 +213,44 @@ void _tests<T>(String name, _Picker<T> picker) => group(name, () {
 });
 
 void main() {
+  testWidgets('AM/PM turned and turned back as the minutes come to rest '
+      'leaves the app with the half of the day the wheels show', (
+    tester,
+  ) async {
+    var value = DateTime(2026, 10, 3, 9, 41);
+    final told = <DateTime>[];
+    await tester.pumpWidget(
+      pickerApp(
+        StatefulBuilder(
+          builder: (context, setState) => GlassTimePicker(
+            value: value,
+            use24HourFormat: false,
+            onChanged: (picked) {
+              told.add(picked);
+              setState(() => value = picked);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.fling(
+      find.byType(RawGlassWheel).at(1),
+      const Offset(0, -90),
+      1000,
+    );
+    final finger = await _finger(tester, 2);
+    await _drag(tester, finger, -1.6 * _row);
+    await settlePicker(tester);
+    expect(told.single.hour, 21);
+    await _drag(tester, finger, 1.6 * _row);
+    await finger.up();
+    await settlePicker(tester);
+    expect(_shown(tester, 2), 0);
+    expect(_shown(tester), value.minute);
+    expect(value.hour, 9);
+    expect(told, hasLength(2));
+  });
+
   _tests('GlassTimePicker', _time);
   _tests('GlassCountDownPicker', _countDown);
   _tests('GlassMonthYearPicker', _monthYear);

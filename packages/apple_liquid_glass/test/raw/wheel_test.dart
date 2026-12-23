@@ -499,6 +499,37 @@ void main() {
     expect(reports, isEmpty);
   });
 
+  testWidgets('a turn back to its row is reported where the app has set the '
+      'row the finger was on', (tester) async {
+    final reports = <int>[];
+    Widget wheel(int value) => _app(
+      RawGlassWheel(
+        count: 10,
+        value: value,
+        looping: false,
+        cylinder: const GlassPickerCylinder(height: 200, row: _row),
+        onChanged: reports.add,
+        rowBuilder: (context, row) => Text('$row'),
+      ),
+    );
+    await tester.pumpWidget(wheel(4));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(RawGlassWheel)),
+    );
+    await gesture.moveBy(const Offset(0, -30));
+    await gesture.moveBy(const Offset(0, -30));
+    await tester.pump(const Duration(milliseconds: 50));
+    final under = _shownRow(tester);
+    expect(under, isNot(4));
+    await tester.pumpWidget(wheel(under));
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_shownRow(tester), 4);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(reports, [4]);
+  });
+
   testWidgets("an app's moves on the controller it passes are silent, and a "
       'rebuild returns the wheel to its value', (tester) async {
     final haptics = MotionHapticRecorder();

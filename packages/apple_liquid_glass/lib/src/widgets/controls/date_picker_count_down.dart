@@ -126,7 +126,7 @@ class _CountDownState()
     _minutes = shown.inMinutes % 60;
   }
 
-  void _rested(int _) {
+  void _rested() {
     if (_hours == 0 && _minutes == 0) setState(() => _minutes = _step);
     final shown = GlassCountDownPicker.shownFor(
       widget.value,
@@ -181,7 +181,7 @@ class _CountDownState()
         label: label,
         alignment: AlignmentDirectional.centerEnd,
         padding: EdgeInsetsDirectional.only(end: end - digitsEnd),
-        onChanged: enabled ? _rested : null,
+        enabled: enabled,
         onRowChanged: onRowChanged,
         part: part,
         context: context,
@@ -201,6 +201,7 @@ class _CountDownState()
     );
     return _WheelGroup(
       wheels: 2,
+      onTurnEnd: _rested,
       enabled: enabled,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,

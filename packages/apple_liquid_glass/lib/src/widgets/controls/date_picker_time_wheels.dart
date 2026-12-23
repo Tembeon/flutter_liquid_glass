@@ -55,7 +55,7 @@ class _TimeWheelsState()
     _minute = _rounded(value.minute);
   }
 
-  void _rested(int _) {
+  void _rested() {
     final shown = _bounded(widget.value);
     if (_hour == shown.hour && _minute == _rounded(shown.minute)) return;
     final v = widget.value;
@@ -111,6 +111,7 @@ class _TimeWheelsState()
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     final wheels = _WheelGroup(
       wheels: twelve ? 3 : 2,
+      onTurnEnd: _rested,
       enabled: _enabled,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -140,7 +141,7 @@ class _TimeWheelsState()
                   padding: EdgeInsets.only(
                     right: twelve ? _WheelMetrics.hour12End : 0,
                   ),
-                  onChanged: _enabled ? _rested : null,
+                  enabled: _enabled,
                   onRowChanged: _hourArrived,
                   part: parts[0],
                   rowsKey: _twentyFour,
@@ -157,7 +158,7 @@ class _TimeWheelsState()
                   text: (int i) => _two(i * _step),
                   value: _minute ~/ _step,
                   label: loc.minuteLabel,
-                  onChanged: _enabled ? _rested : null,
+                  enabled: _enabled,
                   onRowChanged: _minuteArrived,
                   part: parts[1],
                   rowsKey: _step,
@@ -191,7 +192,7 @@ class _TimeWheelsState()
                     padding: const EdgeInsetsDirectional.only(
                       start: _WheelMetrics.meridiemStart,
                     ),
-                    onChanged: _enabled ? _rested : null,
+                    enabled: _enabled,
                     onRowChanged: _meridiemArrived,
                     part: parts[2],
                     rowsKey: loc,

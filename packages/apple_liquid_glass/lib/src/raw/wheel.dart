@@ -277,6 +277,14 @@ class const RawGlassWheel({
   }
 }
 
+/// The user's turn of a [RawGlassWheel] ended, on the row it began on too.
+///
+/// A picker of several wheels hears it and compares what they all show with
+/// its app's value: each wheel's own [RawGlassWheel.value] is only the row
+/// the picker has seen it come to.
+@internal
+class const WheelTurnEnd() extends Notification {}
+
 class _RawGlassWheelState()
     extends State<RawGlassWheel>
     with ControlStates<RawGlassWheel>, ControlledValue<RawGlassWheel> {
@@ -446,9 +454,13 @@ class _RawGlassWheelState()
       }
       _turnFrom = null;
       _turning.value = false;
+      if (!_turned) return;
+      runOutsideBuild(() => const WheelTurnEnd().dispatch(context));
       final item = controller.hasClients ? controller.selectedItem : _item;
-      if (!_turned || item == from) return;
       final row = item % _count;
+      // An app's value that is the row under the finger looks like the app's
+      // answer to [RawGlassWheel.onRowChanged], and leaves [from] as it was.
+      if (item == from && row == widget.value) return;
       notifyChanged(() => widget.onChanged?.call(row));
     });
   }
