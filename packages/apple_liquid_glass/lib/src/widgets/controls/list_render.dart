@@ -635,6 +635,8 @@ class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
         _pixelRatio;
   }
 
+  // The text [child] is as tall as, itself or under proxies; its own size is
+  // its parent's alone to read.
   static RenderParagraph? _paragraph(RenderBox child) {
     RenderObject? box = child;
     while (box is RenderProxyBox) {

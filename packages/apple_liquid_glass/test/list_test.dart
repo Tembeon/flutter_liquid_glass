@@ -92,6 +92,38 @@ void main() {
     expect(colorOf('Note'), isSameColorAs(quaternary));
   });
 
+  testWidgets('labels wrapped in other boxes lay out as tall as bare text', (
+    tester,
+  ) async {
+    Future<double> heightOf(Widget Function(Widget text) wrap) async {
+      Widget text(String data) => wrap(Text(data));
+      await tester.pumpWidget(
+        listHost(
+          GlassListSection(
+            header: text('Header'),
+            footer: text('Footer'),
+            children: [
+              GlassListRow(title: text('Title'), subtitle: text('Subtitle')),
+            ],
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(GlassListSection)).height;
+    }
+
+    final bare = await heightOf((text) => text);
+    for (final wrap in <Widget Function(Widget)>[
+      (text) => Semantics(label: 'Label', child: text),
+      (text) => Opacity(opacity: 0.5, child: text),
+      (text) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 200),
+        child: text,
+      ),
+    ]) {
+      expect(await heightOf(wrap), bare);
+    }
+  });
+
   testWidgets('a section lays its rows on an inset card with separators '
       'between them', (tester) async {
     await tester.pumpWidget(
