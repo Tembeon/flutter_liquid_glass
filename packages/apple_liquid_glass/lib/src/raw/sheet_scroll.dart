@@ -1,9 +1,10 @@
 part of 'sheet.dart';
 
-/// What drags the sheet: a drag of its own, or one the scroll view inside it
-/// hands on.
+/// What drags the sheet: a drag of its own, one that came to it from the page
+/// above, or one the scroll view inside it hands on.
 enum _SheetPull() {
   sheet,
+  exterior,
   content,
 }
 

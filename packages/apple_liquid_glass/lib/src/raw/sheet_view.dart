@@ -236,9 +236,7 @@ class _SheetViewState()
     // its last moves, as UIKit's sheet pan reads it.
     onEnd: (details) =>
         _release(_SheetPull.sheet, details.time, details.velocity.dy),
-    onCancel: (_) {
-      if (_pulledBy(_SheetPull.sheet)) _motion?.dragCancel(_frameTime);
-    },
+    onCancel: (_) => _cancel(_SheetPull.sheet, _frameTime),
   );
   late final List<Interaction> _interactions = [_SheetTouch(this), _drag];
   EdgeInsets _padding = EdgeInsets.zero;
@@ -863,7 +861,7 @@ class _SheetViewState()
       return false;
     }
     motion.dismissible = _dismissAllowed;
-    _pull = _SheetPull.sheet;
+    _pull = _SheetPull.exterior;
     motion.dragStart(t, top);
     motion.dragUpdate(t, y);
     _deliver();
@@ -871,9 +869,7 @@ class _SheetViewState()
   }
 
   void _exteriorMove(double t, double y) {
-    final motion = _motion;
-    if (motion == null || !motion.isDragging) return;
-    motion.dragUpdate(t, y);
+    if (_pulledBy(_SheetPull.exterior)) _motion?.dragUpdate(t, y);
   }
 
   // Whether the finger that drags the sheet waits for another one's pull to
@@ -924,6 +920,10 @@ class _SheetViewState()
     _deliver();
   }
 
+  void _cancel(_SheetPull pull, double t) {
+    if (_pulledBy(pull)) _motion?.dragCancel(t);
+  }
+
   void _scrollDragBy(double delta) {
     final motion = _motion;
     if (motion == null || _dismissing) return;
@@ -950,7 +950,8 @@ class _SheetViewState()
   }
 
   // Whether another finger drags the sheet than the one that scrolls.
-  bool get _heldBeside => _pulledBy(_SheetPull.sheet);
+  bool get _heldBeside =>
+      _pulledBy(_SheetPull.sheet) || _pulledBy(_SheetPull.exterior);
 
   // The content widget is reused while its builder holds, so a rebuild of
   // the chrome (each keyboard-inset frame) leaves the builder alone. A

@@ -1702,6 +1702,45 @@ void main() {
     );
   });
 
+  testWidgets('a second finger on a sheet picked up from the page above '
+      'waits for the first one', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await _present(
+      tester,
+      sheetContent,
+      largestUndimmedDetent: GlassSheetDetent.medium,
+    );
+    final rest = sheetRect(tester).top;
+    final first = await tester.startGesture(Offset(200, rest - 60));
+    await first.moveBy(const Offset(0, 80));
+    await tester.pump(glassPumpStep);
+    await first.moveBy(const Offset(0, 40));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    final held = sheetRect(tester).top;
+    expect(held, greaterThan(rest + 40));
+    final second = await tester.startGesture(
+      tester.getCenter(find.text('sheet')),
+      pointer: 2,
+    );
+    // It only presses the sheet, which swells by a few points.
+    for (var i = 0; i < 10; i++) {
+      await second.moveBy(const Offset(0, -10));
+      await tester.pump(glassPumpStep);
+      expect(sheetRect(tester).top, moreOrLessEquals(held, epsilon: 6));
+    }
+    await first.up();
+    await tester.pump(glassPumpStep);
+    final let = sheetRect(tester).top;
+    await second.moveBy(const Offset(0, -30));
+    await tester.pump(glassPumpStep);
+    expect(sheetRect(tester).top, moreOrLessEquals(let, epsilon: 40));
+    await second.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+  });
+
   testWidgets('a list card in a floating sheet is the glass under it a '
       'shade darker, and its plain fill once the sheet docks', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
