@@ -217,8 +217,11 @@ one the glass reads the page as usual. So does [fake glass](/renderer/fake-glass
 ## Glass in an image of a page
 
 `RenderRepaintBoundary.toImage` draws the glass on the page along with it. The composer plans such an image like
-a frame of its own. A page may be longer than the screen: glass that is scrolled out of view is in the image
-too, and reads what the image holds under it as a `BackdropFilter` would. One case shows a seam. Glass that the
+a frame of its own, at any `pixelRatio` and of any part of the screen. Without copies the glass draws where it
+lies on the screen, so only an image of the whole view at its own pixel ratio has it in place; a debug build says
+so. A page may be longer than the screen: glass that is scrolled out of view is in the image
+too, and reads what the image holds under it as a `BackdropFilter` would, in place at the screen's own pixel
+ratio. One case shows a seam. Glass that the
 edge of the screen cuts in half mirrors the page beyond the cut, so scroll it into view before you take the
 image.
 

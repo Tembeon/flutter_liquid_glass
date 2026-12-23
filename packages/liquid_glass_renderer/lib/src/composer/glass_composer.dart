@@ -71,7 +71,7 @@ final class GlassComposer implements GlassPlanner {
     final basis = PlanBasis(
       screen: form.screen,
       devicePixelRatio: dpr,
-      policy: glassPolicy,
+      policy: inImage ? _imagePolicy : glassPolicy,
       copies: readsCopies,
       inImage: inImage,
       explain: listening || debugOnPlan != null,
@@ -118,6 +118,12 @@ final class GlassComposer implements GlassPlanner {
       );
     }
   }
+
+  // An image is drawn at a scale and from a corner nothing tells the glass. A
+  // copy in the scene is filtered by a shader that reads where it lies on the
+  // screen, an image of one is painted where the image has the glass.
+  static PlanPolicy get _imagePolicy =>
+      glassPolicy.copyWith(forceSource: (_, _) => ReadForce.image);
 
   // How many frames [_settle] asked for since [_askedFrom].
   int _asked = 0;

@@ -621,6 +621,10 @@ final class GlassFrames extends PipelineOwner {
     // planner shows its plan again.
     frames?._painted = true;
     final planner = _planning.newPlanner();
+    assert(
+      planner.readsCopies || _debugWarnImage(),
+      'Told once, and never fails.',
+    );
     try {
       _plan(
         planner,
@@ -632,6 +636,24 @@ final class GlassFrames extends PipelineOwner {
     } finally {
       planner.dispose();
     }
+  }
+
+  static bool _debugWarnedImage = false;
+
+  static bool _debugWarnImage() {
+    if (_debugWarnedImage || FullGlass.state.value is! FullGlassReady) {
+      return true;
+    }
+    _debugWarnedImage = true;
+    debugPrint(
+      'liquid_glass_renderer: an image was taken of glass that reads its own '
+      'backdrop. Such glass draws where it lies on the screen, which is '
+      "elsewhere in an image of less than the whole view or at another "
+      'pixelRatio than its own. Glass over copies draws right in any image: '
+      'install the composer (installLiquidGlassComposer), and in a test set '
+      'debugLiquidGlassReadsCopies to true.',
+    );
+    return true;
   }
 
   static ContainerLayer _topOf(Layer layer) {
