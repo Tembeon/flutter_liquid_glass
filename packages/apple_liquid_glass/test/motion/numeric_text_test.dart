@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/roboto.dart';
 import 'fixtures/described.dart';
 
 List<Rect> _boxes(String text, {double left = 0}) => [
@@ -401,6 +402,32 @@ void main() {
       expect(text(tester).debugFrame.settled, isTrue);
       final resting = await capture();
       expect(moving, resting);
+    });
+
+    testWidgets('a font that loads late draws the number, as it does a Text', (
+      tester,
+    ) async {
+      const style = TextStyle(fontFamily: 'Late', fontSize: 20);
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [
+              MotionNumericText('10:41', style: style),
+              Text('10:41', style: style),
+            ],
+          ),
+        ),
+      );
+      Size number() => tester.getSize(find.byType(MotionNumericText));
+      Size text() => tester.getSize(find.byType(Text));
+      final before = text();
+      expect(number(), before);
+      await tester.runAsync(() => loadRoboto('Late', ['Regular']));
+      await tester.pump();
+      await tester.pump();
+      expect(text(), isNot(before));
+      expect(number(), text());
     });
 
     testWidgets('screen readers read the text', (tester) async {

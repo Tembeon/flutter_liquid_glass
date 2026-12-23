@@ -270,7 +270,11 @@ class RenderMotionNumericText({
   required MotionTraits traits,
   required var String? _semanticsLabel,
   required final MotionClock _clock,
-}) extends RenderBox with RenderMotionFollowMixin, MotionTransactionReader {
+}) extends RenderBox
+    with
+        RenderMotionFollowMixin,
+        MotionTransactionReader,
+        RelayoutWhenSystemFontsChangeMixin {
   /// Lays [text] out and starts its motion on `clock`.
   this {
     _laidOut = _layOut(text);
@@ -337,15 +341,7 @@ class RenderMotionNumericText({
       _textDirection = textDirection;
       _textScaler = textScaler;
       _locale = locale;
-      _disposeGlyphs();
-      _laidOut.dispose();
-      _laidOut = _layOut(_motion.text);
-      _motion.relayout(
-        boxes: _boxesOf(_motion.text, _laidOut),
-        width: _laidOut.width,
-      );
-      markNeedsLayout();
-      _read();
+      _layOutAgain();
     }
     if (text != _motion.text) {
       final laidOut = _layOut(text);
@@ -364,6 +360,24 @@ class RenderMotionNumericText({
       _read();
     }
     motionFollow.following = following;
+  }
+
+  void _layOutAgain() {
+    _disposeGlyphs();
+    _laidOut.dispose();
+    _laidOut = _layOut(_motion.text);
+    _motion.relayout(
+      boxes: _boxesOf(_motion.text, _laidOut),
+      width: _laidOut.width,
+    );
+    markNeedsLayout();
+    _read();
+  }
+
+  @override
+  void systemFontsDidChange() {
+    super.systemFontsDidChange();
+    _layOutAgain();
   }
 
   TextPainter _layOut(String text) => TextPainter(
