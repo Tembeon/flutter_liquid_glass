@@ -5,8 +5,16 @@ import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 /// The float index of the uniform [name] of [shader]'s program.
+///
+/// Asked of the engine once a shader: each `getUniformFloat` searches the
+/// program's uniforms and leaves a slot on the shader, and the next one sweeps
+/// every slot the garbage collector has not taken yet.
 int uniformAt(ui.FragmentShader shader, String name) =>
-    shader.getUniformFloat(name).shaderIndex;
+    (_indices[shader] ??= {})[name] ??= shader
+        .getUniformFloat(name)
+        .shaderIndex;
+
+final _indices = Expando<Map<String, int>>();
 
 /// Writes [floats] into the uniform [name] of [shader].
 void putUniform(ui.FragmentShader shader, String name, List<double> floats) =>
