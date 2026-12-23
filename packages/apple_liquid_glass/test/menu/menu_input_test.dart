@@ -658,4 +658,51 @@ void main() {
     expect(find.text('Copy'), findsNothing);
     expect(heard.last, isFalse, reason: '$heard');
   });
+
+  testWidgets('a rebuild that takes the highlighted row away tells it so once '
+      'the app may rebuild', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final rows = ValueNotifier(2);
+    final heard = ValueNotifier<bool?>(null);
+    addTearDown(rows.dispose);
+    addTearDown(heard.dispose);
+    await tester.pumpWidget(
+      _app(
+        ListenableBuilder(
+          listenable: Listenable.merge([rows, heard]),
+          builder: (context, _) => GlassMenuAnchor(
+            menuChildren: [
+              for (var i = 0; i < rows.value; i++)
+                GlassMenuItem(
+                  title: 'Row $i',
+                  onPressed: () {},
+                  onHighlightChanged: (on) => heard.value = on,
+                ),
+            ],
+            builder: (context, controller, child) => RawGlassButton(
+              onPressed: controller.open,
+              semanticLabel: 'More',
+              builder: (context, details) => details.label,
+              child: child!,
+            ),
+            child: const SizedBox(width: 120, height: 44, child: Text('More')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('More'));
+    await tester.settleMotion();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Row 1')),
+    );
+    await tester.pumpMotionFrames(10);
+    expect(heard.value, isTrue);
+    rows.value = 1;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(heard.value, isFalse);
+    await gesture.up();
+    await tester.settleMotion();
+  });
 }
