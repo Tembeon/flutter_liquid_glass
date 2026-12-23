@@ -582,17 +582,30 @@ final class MatteMapping {
   /// them, through [screenToGlass], from the screen's logical pixels to the
   /// glass's, into the matte. [backdropBounds] is in the glass's logical
   /// pixels, null for none.
+  ///
+  /// NEAR: glass seen in perspective is mapped as around [center], its middle
+  /// on the screen: its far side is drawn as wide as its near side.
   factory MatteMapping.of(
     Matrix4 screenToGlass, {
     required double devicePixelRatio,
     Offset origin = Offset.zero,
     double targetShare = 1,
     Rect? backdropBounds,
+    Offset center = Offset.zero,
   }) {
     final dpr = devicePixelRatio;
-    final o = MatrixUtils.transformPoint(screenToGlass, Offset.zero);
-    final ax = MatrixUtils.transformPoint(screenToGlass, const Offset(1, 0));
-    final ay = MatrixUtils.transformPoint(screenToGlass, const Offset(0, 1));
+    final m = screenToGlass.storage;
+    final at = m[3] == 0 && m[7] == 0 ? Offset.zero : center;
+    var o = MatrixUtils.transformPoint(screenToGlass, at);
+    var ax = MatrixUtils.transformPoint(screenToGlass, at.translate(1, 0));
+    var ay = MatrixUtils.transformPoint(screenToGlass, at.translate(0, 1));
+    if (at != Offset.zero) {
+      // Back from the middle to the corner along the map there.
+      final toCorner = (ax - o) * -at.dx + (ay - o) * -at.dy;
+      o += toCorner;
+      ax += toCorner;
+      ay += toCorner;
+    }
     final bounds = backdropBounds ?? Rect.largest;
     return MatteMapping(
       (

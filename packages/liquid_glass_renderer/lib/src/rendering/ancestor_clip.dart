@@ -154,7 +154,7 @@ ClipAbove _clipAbove(RenderObject node, FrameAncestors? memo) {
   }
 
   void narrow(Rect clip, Matrix4 toAncestor) {
-    final toNode = Matrix4.tryInvert(toAncestor);
+    final toNode = invertPlane(toAncestor);
     if (toNode == null) return;
     final local = MatrixUtils.transformRect(toNode, clip);
     bounds = bounds?.intersect(local) ?? local;

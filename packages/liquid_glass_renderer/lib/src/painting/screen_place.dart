@@ -4,6 +4,22 @@ import 'dart:ui';
 import 'package:meta/meta.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
+/// The way back from where [transform] puts the points of a plane, or null
+/// where it puts them on a line.
+///
+/// Glass, clips and the screen are planes, and a turn about an axis in one, as
+/// of a card that flips, takes its points off the screen's: the inverse of the
+/// whole matrix takes the screen's own points back to others than those that
+/// show there.
+@internal
+Matrix4? invertPlane(Matrix4 transform) {
+  final flat = transform.clone();
+  final m = flat.storage;
+  m[2] = m[6] = m[14] = m[8] = m[9] = m[11] = 0;
+  m[10] = 1;
+  return flat.invert() == 0 ? null : flat;
+}
+
 /// How a site's coordinates lie on the screen: shifted, scaled along the
 /// axes, or turned.
 @internal

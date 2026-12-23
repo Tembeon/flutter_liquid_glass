@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
@@ -116,7 +117,7 @@ class RetainedGlassClip {
         -effectTranslation.dy,
         0,
       )..multiply(transformToNow(source, owner));
-      final inverse = Matrix4.tryInvert(transform);
+      final inverse = invertPlane(transform);
       if (inverse == null) return;
       canvas
         ..save()
@@ -226,7 +227,7 @@ class _ClipEntry {
     _transform = transform;
     final ownerTransform = Matrix4.translationValues(offset.dx, offset.dy, 0)
       ..multiply(transform);
-    final toClip = Matrix4.tryInvert(ownerTransform);
+    final toClip = invertPlane(ownerTransform);
     // A clip squashed flat leaves nothing of the glass under it to show.
     if (toClip == null) {
       forward.layer!.transform = Matrix4.identity();

@@ -94,7 +94,7 @@ final class TransformNode extends OpenNode with _Matrix {
     final shift = outside.canvasShift;
     final own = _own;
     if (shift == Offset.zero || own == null) return Offset.zero;
-    final back = Matrix4.tryInvert(own);
+    final back = invertPlane(own);
     if (back == null) return Offset.zero;
     return MatrixUtils.transformPoint(back, shift) -
         MatrixUtils.transformPoint(back, Offset.zero);
@@ -516,7 +516,7 @@ final class ClipNode extends OpenNode {
     if (outside.spread > 0 || ScreenPlace.of(outside.base) is Turned) {
       return false;
     }
-    final back = Matrix4.tryInvert(outside.base);
+    final back = invertPlane(outside.base);
     return back != null &&
         shape.holds(
           MatrixUtils.transformRect(

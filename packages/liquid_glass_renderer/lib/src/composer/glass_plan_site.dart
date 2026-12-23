@@ -562,7 +562,7 @@ final class GlassPainter implements ReadPainter {
     };
     if (now == null) {
       return (
-        Matrix4.inverted(frame.screen),
+        invertPlane(frame.screen)!,
         switch (_glass.backdropBounds) {
           final bounds? when drawn != null => steadyRect(bounds),
           final bounds => bounds,
@@ -741,7 +741,7 @@ final class GlassPainter implements ReadPainter {
           0,
         ),
       );
-    return Matrix4.tryInvert(canvasToScreen)!..multiply(
+    return invertPlane(canvasToScreen)!..multiply(
       Matrix4.diagonal3Values(
         1 / glass.devicePixelRatio,
         1 / glass.devicePixelRatio,

@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
@@ -43,7 +44,7 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
     final shape = shapeOfLayerClip(clip);
     if (shape == null || shape is RectClip) continue;
     final toClip = layerToAncestorNow(layer, above);
-    final toLayer = Matrix4.tryInvert(toClip);
+    final toLayer = invertPlane(toClip);
     if (toLayer == null) continue;
     (held ??= []).add((
       shape: shape,
