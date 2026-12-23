@@ -867,6 +867,48 @@ void main() {
       }
     });
 
+    testWidgets('an icon alone or over its title is 20 points up to XXXL and '
+        'grows with the text to 36 at AX3; beside its title it stays 17', (
+      tester,
+    ) async {
+      double? sizeOf(String title) =>
+          IconTheme.of(tester.element(find.byKey(Key(title)))).size;
+      GlassSwipeAction alone(String title) => GlassSwipeAction(
+        title: title,
+        icon: SizedBox(key: Key(title)),
+        showsTitle: false,
+        onPressed: () {},
+      );
+      for (final (text, row, size) in [
+        (14.0, 53.0, 20.0),
+        (17.0, 53.0, 20.0),
+        (23.0, 58.67, 20.0),
+        (28.0, 64.67, 24.7),
+        (33.0, 70.67, 29.4),
+        (40.0, 79.0, 36.0),
+        (53.0, 95.0, 36.0),
+      ]) {
+        await tester.pumpWidget(app([alone('Pin')], row: row, text: text));
+        await open(tester);
+        expect(
+          sizeOf('Pin'),
+          moreOrLessEquals(size, epsilon: 0.1),
+          reason: 'alone where body text is $text',
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          app([iconAndTitle('Delete')], row: row, text: text),
+        );
+        await open(tester);
+        expect(
+          sizeOf('Delete'),
+          moreOrLessEquals(row < 60 ? 17 : size, epsilon: 0.1),
+          reason: 'with a title where body text is $text',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('an icon alone is a 50 point circle once the buttons of its '
         'side are capped at 50, and 60 wide below the cap or beside a '
         'title alone', (tester) async {

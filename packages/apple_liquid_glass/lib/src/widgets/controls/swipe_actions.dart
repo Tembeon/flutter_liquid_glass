@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
@@ -146,6 +147,10 @@ class const GlassSwipeActionsStyle({
 /// the strip opens is not measured (its button grows first, the title is cut by
 /// the room).
 ///
+/// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
+/// measured at Large and AX3; in between it grows with the body text, and past
+/// AX3 it stays 36.
+///
 /// NEAR, ours: the footnote title's sizes and the icon over its title in a tall
 /// strip; in UIKit both follow the font, and its code names no size for them.
 ///
@@ -202,13 +207,21 @@ class const GlassSwipeActions({
   static const double _capsule = 1000;
 
   /// The room on each side of a title, an icon's width inside its 60 point
-  /// capsule alone and its glyph's size there, and its room and gap before
-  /// a title.
+  /// capsule alone, and its room and gap before a title.
   static const double _titlePadding = 12;
   static const double _iconWidth = 36;
-  static const double _iconGlyph = 20;
   static const double _iconRoom = 20;
   static const double _iconGap = 4;
+
+  /// The size of an icon alone or over its title where body text is [body]
+  /// points: 20 up to the largest size before the accessibility ones, from
+  /// there with the text to 36 at AX3, which fills a 50 point circle.
+  static double _iconGlyphAt(double body) {
+    final sizes = GlassTextRole.body.sizes;
+    final (standard, largest) = (sizes[6], sizes[9]);
+    final t = (body - standard) / (largest - standard);
+    return lerpDouble(20, _iconWidth, t.clamp(0, 1))!;
+  }
 
   static double _maxHeightOf(List<GlassSwipeAction> side) =>
       side.any((action) => action.icon == null)
@@ -349,17 +362,16 @@ class const GlassSwipeActionButton({
       inset: inset,
       label: label,
     );
+    final iconSize = GlassSwipeActions._iconGlyphAt(
+      GlassTextRole.body.sizeFor(GlassTextScale.of(context).scaler),
+    );
     final alone = icon == null
         ? null
         : pill(
             inset:
                 _stretchedIconInset -
-                (GlassSwipeActions._iconWidth - GlassSwipeActions._iconGlyph) /
-                    2,
-            label: glyph(
-              GlassSwipeActions._iconWidth,
-              GlassSwipeActions._iconGlyph,
-            ),
+                (GlassSwipeActions._iconWidth - iconSize) / 2,
+            label: glyph(GlassSwipeActions._iconWidth, iconSize),
           );
     return _ActionLayout(
       kind: kind,
