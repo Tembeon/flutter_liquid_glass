@@ -66,6 +66,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | progress, pull to refresh | `GlassProgressView`, `GlassActivityIndicator`, `GlassSliverRefreshControl` | `widgets/progress`, `widgets/refresh` |
 | glass behind a widget of your own | `GlassSurface` | `glass/surface` |
 | glass that merges, splits, turns into other glass | `GlassContainer` of `GlassIsland`s | `glass/containers` |
+| loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a chart, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
 | a control with your look and iOS behavior | its `style`, then a `Raw*` core | `guide/customization`, `widgets/raw` |
 
 More names, one by one: `guide/from-cupertino` and
