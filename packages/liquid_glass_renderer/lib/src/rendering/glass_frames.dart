@@ -340,7 +340,7 @@ final class GlassFrames extends PipelineOwner {
     _of(owner)?._painted = true;
   }
 
-  // The frame this view's glass was planned in.
+  // The frame this view's glass was last planned in, if in any.
   Duration? _planned;
 
   /// What this view's glass saw since it was adopted.
@@ -428,7 +428,7 @@ final class GlassFrames extends PipelineOwner {
     } on Object catch (error, stackTrace) {
       _planFailed(error, stackTrace);
     } finally {
-      _planned = SchedulerBinding.instance.currentFrameTimeStamp;
+      if (_inFrame) _planned = SchedulerBinding.instance.currentFrameTimeStamp;
       _inPlan = false;
       if (clock != null) census.planMicroseconds += clock.elapsedMicroseconds;
     }
@@ -532,11 +532,14 @@ final class GlassFrames extends PipelineOwner {
   static ContainerLayer? _rootOf(Layer? layer) =>
       layer == null || !layer.attached ? null : _topOf(layer);
 
+  // Whether a frame is being drawn: a view off the screen, which an app draws
+  // into an image, may be flushed in none, and there is no time of it then.
+  static bool get _inFrame =>
+      SchedulerBinding.instance.schedulerPhase ==
+      SchedulerPhase.persistentCallbacks;
+
   static bool _plannedAhead(Layer layer) {
-    if (SchedulerBinding.instance.schedulerPhase !=
-        SchedulerPhase.persistentCallbacks) {
-      return false;
-    }
+    if (!_inFrame) return false;
     final owner = _viewOwnerOf(layer);
     if (owner == null) return false;
     final frames = _of(owner);
@@ -640,8 +643,7 @@ final class GlassFrames extends PipelineOwner {
   }
 
   static bool _inFrameUnregistered(ContainerLayer root) =>
-      SchedulerBinding.instance.schedulerPhase ==
-          SchedulerPhase.persistentCallbacks &&
+      _inFrame &&
       switch (_viewOwnerOf(root)) {
         final owner? => _of(owner) == null,
         null => false,
