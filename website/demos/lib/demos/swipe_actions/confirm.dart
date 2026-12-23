@@ -39,7 +39,7 @@ class _DiaryPageState() extends State<DiaryPage> {
         ),
       ),
     ],
-    child: RepaintBoundary(child: GlassListRow(title: Text(day))),
+    child: GlassListRow(title: Text(day)),
   );
   // #enddocregion look
 

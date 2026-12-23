@@ -35,7 +35,7 @@ class const Shelf({super.key}) extends StatelessWidget {
                 onPressed: () {},
               ),
             ],
-            child: RepaintBoundary(child: GlassListRow(title: Text(book))),
+            child: GlassListRow(title: Text(book)),
           ),
       ],
     ),

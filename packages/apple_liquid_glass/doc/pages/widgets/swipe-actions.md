@@ -83,15 +83,13 @@ class _InboxPageState() extends State<InboxPage> {
           onPressed: () {},
         ),
       ],
-      child: RepaintBoundary(
-        child: GlassListRow(
-          title: Text(sender),
-          subtitle: Text(text, maxLines: 2),
-          accessories: [
-            if (unread) const GlassListAccessory.custom(UnreadDot()),
-          ],
-          onPressed: () {},
-        ),
+      child: GlassListRow(
+        title: Text(sender),
+        subtitle: Text(text, maxLines: 2),
+        accessories: [
+          if (unread) const GlassListAccessory.custom(UnreadDot()),
+        ],
+        onPressed: () {},
       ),
     );
   }
@@ -131,17 +129,15 @@ tap on the open row, a touch elsewhere or a scroll closes it.
 Every [list section](widgets/list) keeps one of its rows open at a time. Rows that stand elsewhere
 get the same from a `SwipeGroup` around them.
 
-**On a card, add a RepaintBoundary** While the row moves by itself, as it opens after a release or springs back, it is drawn past the
-  edges of its card today. A `RepaintBoundary` around the row, inside `GlassSwipeActions`, keeps it on
-  the card, as in the inbox above. In a list as wide as the screen there is nothing to see.
-
 ## Decide what a full swipe does
 
 A finger that keeps going past the buttons stretches the first action over the others. The phone
 ticks, and letting go now runs it. Pulled back, it ticks again, and letting go opens or closes the row
 as usual.
 
-A full swipe is a pull over about half of the row, and over most of it for a destructive action.
+A full swipe is a pull over about half of the row, and over most of it for a destructive action. A finger
+that started in the middle of the row cannot go that far: a destructive action also runs once the finger
+comes near the far edge of the list.
 
 *Recording: A finger pulls a grocery row all the way to the left. The red Delete stretches across it, the finger lets go, and the row leaves the list.*
 
@@ -161,16 +157,16 @@ Widget build(BuildContext context) => GlassListSection(
             ),
           ),
         ],
-        child: RepaintBoundary(child: GlassListRow(title: Text(item))),
+        child: GlassListRow(title: Text(item)),
       ),
   ],
 );
 ```
 
 A `destructive` action on the trailing side sweeps the row away, because your app is about to remove
-it. Take its id out of the section's `ids` inside `withSpring`, and the rows below close the gap. After
-any other action, a flag for one, the row springs home by itself, and so it does after every action on
-the leading side.
+it. Take its id out of the section's `ids` inside `withSpring`: the button stretches over the row while the
+rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
+flag for one, the row springs home by itself, and so it does after every action on the leading side.
 
 A quick flick only opens the row, however fast it is: the full swipe is reached by a finger that
 stays down. Set `trailingFullSwipe` or `leadingFullSwipe` to false for a side whose first action
@@ -210,7 +206,7 @@ Widget _day(String day) => GlassSwipeActions(
       ),
     ),
   ],
-  child: RepaintBoundary(child: GlassListRow(title: Text(day))),
+  child: GlassListRow(title: Text(day)),
 );
 ```
 
@@ -317,15 +313,13 @@ return GlassSwipeActions(
       onPressed: () {},
     ),
   ],
-  child: RepaintBoundary(
-    child: GlassListRow(
-      title: Text(sender),
-      subtitle: Text(text, maxLines: 2),
-      accessories: [
-        if (unread) const GlassListAccessory.custom(UnreadDot()),
-      ],
-      onPressed: () {},
-    ),
+  child: GlassListRow(
+    title: Text(sender),
+    subtitle: Text(text, maxLines: 2),
+    accessories: [
+      if (unread) const GlassListAccessory.custom(UnreadDot()),
+    ],
+    onPressed: () {},
   ),
 );
 ```
@@ -361,7 +355,7 @@ Widget build(BuildContext context) => GlassTheme(
               onPressed: () {},
             ),
           ],
-          child: RepaintBoundary(child: GlassListRow(title: Text(book))),
+          child: GlassListRow(title: Text(book)),
         ),
     ],
   ),

@@ -73,15 +73,13 @@ class _InboxPageState() extends State<InboxPage> {
           onPressed: () {},
         ),
       ],
-      child: RepaintBoundary(
-        child: GlassListRow(
-          title: Text(sender),
-          subtitle: Text(text, maxLines: 2),
-          accessories: [
-            if (unread) const GlassListAccessory.custom(UnreadDot()),
-          ],
-          onPressed: () {},
-        ),
+      child: GlassListRow(
+        title: Text(sender),
+        subtitle: Text(text, maxLines: 2),
+        accessories: [
+          if (unread) const GlassListAccessory.custom(UnreadDot()),
+        ],
+        onPressed: () {},
       ),
     );
     // #enddocregion look
