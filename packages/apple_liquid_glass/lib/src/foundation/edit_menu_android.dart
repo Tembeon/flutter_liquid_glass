@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -121,6 +122,9 @@ final class _ToolbarSession._(
     flutterView.addView$1(helper, layout);
     layout.release();
     session._place(rect, devicePixelRatio);
+    // Android calls these on the app's main thread, where an error Dart throws
+    // back into Java ends the app: the item's go to the zone, as an error in
+    // any other callback does.
     session._callback = ActionMode$Callback.implement(
       $ActionMode$Callback(
         onCreateActionMode: (mode, menu) {
@@ -141,14 +145,14 @@ final class _ToolbarSession._(
           final index = item.getItemId();
           item.release();
           if (index < 0 || index >= session._items.length) return false;
-          session._items[index].onPressed();
+          Zone.current.runGuarded(session._items[index].onPressed);
           return true;
         },
         onDestroyActionMode: (mode) {
           mode?.release();
           session._mode?.release();
           session._mode = null;
-          if (!session._closed) onClosed();
+          if (!session._closed) Zone.current.runGuarded(onClosed);
         },
       ),
     );
