@@ -158,6 +158,30 @@ void main() {
     }
   });
 
+  testWidgets('a long title wraps beside the spinner of a loading button, as '
+      'it does without one', (tester) async {
+    for (final loading in [false, true]) {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 200,
+            child: GlassButton.filled(
+              onPressed: () {},
+              loading: loading,
+              child: const Text('A title too long for one line'),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final button = tester.getRect(find.byType(GlassButton));
+      final title = tester.getRect(find.byType(RichText));
+      expect(title.height, greaterThan(34));
+      expect(title.left, greaterThanOrEqualTo(button.left + 12));
+      expect(title.right, lessThanOrEqualTo(button.right - 12));
+    }
+  });
+
   testWidgets("a selected toggle takes UIKit's selected look: a plain or gray "
       'button the tinted look, a tinted one the filled look, regular glass '
       'the tint under white; filled, prominent and clear glass stay', (

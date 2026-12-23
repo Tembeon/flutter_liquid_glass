@@ -947,7 +947,7 @@ class const GlassButtonLabel({
                             color: foregroundColor,
                           ),
                         ),
-                        if (child is! Icon) scale.apply(child),
+                        if (child is! Icon) Flexible(child: scale.apply(child)),
                       ],
                     ),
             ),
