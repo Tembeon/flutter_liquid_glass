@@ -190,39 +190,13 @@ class _ZoneEnd<T extends Object>(final _ZoneState<T> zone)
 extension _ZoneTyping<T extends Object> on _ZoneState<T> {
   KeyEventResult _typed(FocusNode node, KeyEvent event) {
     final onType = host.widget.onType;
-    if (onType == null ||
-        (event is! KeyDownEvent && event is! KeyRepeatEvent)) {
-      return KeyEventResult.ignored;
-    }
-    final character = event.character;
-    final keyboard = HardwareKeyboard.instance;
-    if (character == null ||
-        character.trim().isEmpty ||
-        KeyboardUse.isShortcut(keyboard) ||
-        _bound(event, keyboard)) {
-      return KeyEventResult.ignored;
-    }
+    if (onType == null) return KeyEventResult.ignored;
+    final character = KeyboardUse.characterAt(context, event);
+    if (character == null) return KeyEventResult.ignored;
     final clock = target.clock;
     final time = clock.stamp(event.timeStamp);
     var handled = false;
     clock.input(time, () => handled = onType(id, character, time));
     return handled ? KeyEventResult.handled : KeyEventResult.ignored;
-  }
-
-  // Whether a Shortcuts above the zone binds the key: the app's intent, or
-  // the zone's own, goes first.
-  bool _bound(KeyEvent event, HardwareKeyboard keyboard) {
-    var bound = false;
-    context.visitAncestorElements((element) {
-      final widget = element.widget;
-      if (widget is Shortcuts &&
-          widget.shortcuts.keys.any(
-            (activator) => activator.accepts(event, keyboard),
-          )) {
-        bound = true;
-      }
-      return !bound;
-    });
-    return bound;
   }
 }

@@ -45,7 +45,8 @@ class MenuLayerKeys(
   /// on to the next such row, more letters narrow the match from the focused
   /// row.
   ///
-  /// Called by the zones for a printable key that no `Shortcuts` binds.
+  /// Called for a printable key that no `Shortcuts` binds, by the zones and,
+  /// while no row has the focus, by the layer with a [zone] of -1.
   bool typeSelect(int zone, String character, double time) {
     if (!_layer.current) return false;
     final last = _typedAt;

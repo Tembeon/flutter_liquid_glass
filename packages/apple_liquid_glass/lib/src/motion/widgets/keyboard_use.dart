@@ -45,6 +45,33 @@ abstract final class KeyboardUse() {
       keyboard.isControlPressed ||
       keyboard.isAltPressed ||
       keyboard.isMetaPressed;
+
+  /// The printable character [event] types with the focus at [context], or
+  /// null for a key that types none, a shortcut ([isShortcut]) and a key a
+  /// `Shortcuts` above [context] binds, whose intent goes first.
+  ///
+  /// What a control that selects by typing reads, as `InputZones.onType` does
+  /// for a focused zone.
+  static String? characterAt(BuildContext context, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return null;
+    final character = event.character;
+    final keyboard = HardwareKeyboard.instance;
+    if (character == null || character.trim().isEmpty || isShortcut(keyboard)) {
+      return null;
+    }
+    var bound = false;
+    context.visitAncestorElements((element) {
+      final widget = element.widget;
+      if (widget is Shortcuts &&
+          widget.shortcuts.keys.any(
+            (activator) => activator.accepts(event, keyboard),
+          )) {
+        bound = true;
+      }
+      return !bound;
+    });
+    return bound ? null : character;
+  }
 }
 
 final class _KeyboardUse() extends ChangeNotifier {

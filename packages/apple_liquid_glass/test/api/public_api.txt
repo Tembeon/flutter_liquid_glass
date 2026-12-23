@@ -8828,6 +8828,7 @@ enum InteractionVerdict
 abstract final class KeyboardUse
   KeyboardUse()
   static Listenable get changes
+  static String? characterAt(BuildContext context, KeyEvent event)
   static bool get inUse
   static bool isShortcut(HardwareKeyboard keyboard)
 enum KeyframeMode

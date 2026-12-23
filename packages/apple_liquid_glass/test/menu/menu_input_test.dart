@@ -430,6 +430,19 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a letter enters a menu a finger opened at the row it starts', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(_menu([])));
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    await pressKey(tester, LogicalKeyboardKey.keyP);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
+    handle.dispose();
+  });
+
   testWidgets('a secondary click off an open menu closes it, on a row it '
       'does nothing, and what lies under it hears neither', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
