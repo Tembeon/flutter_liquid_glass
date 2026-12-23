@@ -229,6 +229,9 @@ enum _EditKind() {
 }
 
 class _GlassListRowState() extends State<GlassListRow> {
+  // The row keeps its state as its swipe to delete comes and goes around it.
+  final _held = GlobalKey();
+
   final _swipe = GlassSwipeActionsController();
 
   // The width of the leading slot, which moves the separator's start.
@@ -450,6 +453,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                   ? null
                   : () => primary({id}));
     final row = RawGlassListRow(
+      key: menus == null ? _held : null,
       onPressed: onPressed,
       onLongPress: edits ? null : widget.onLongPress,
       enabled: widget.enabled,
@@ -521,7 +525,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     final held = menus == null
         ? row
-        : _held(context, menus, row, editing: editing, id: id);
+        : _withMenu(context, menus, row, editing: editing, id: id);
     if (delete == null) return held;
     return GlassSwipeActions(
       trailingFullSwipe: false,
@@ -540,7 +544,7 @@ class _GlassListRowState() extends State<GlassListRow> {
   }
 
   // A held row acts on the selection it is in, or on itself.
-  static Widget _held(
+  Widget _withMenu(
     BuildContext context,
     GlassListContextMenu<Object?> menus,
     Widget row, {
@@ -554,6 +558,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       selected ? editing.selection : {id},
     );
     return GlassContextMenu(
+      key: _held,
       menuChildren: entries,
       enabled: entries.isNotEmpty,
       child: row,
@@ -770,19 +775,21 @@ class _GlassListRowState() extends State<GlassListRow> {
         place != null &&
         (!place.last || place.endSeparator) &&
         (widget.showsSeparator ?? place.separators);
-    final surface = separated
-        ? _RowSeparator(
-            color: color(look.separatorColor),
+    // The row of a section keeps its place in the tree as its separator comes
+    // and goes, with a row added after the last one or a footer.
+    final surface = place == null
+        ? row
+        : _RowSeparator(
+            color: separated ? color(look.separatorColor) : null,
             textStart: start,
             editTextStart: editStart,
-            edit: _progress,
+            edit: separated ? _progress : null,
             indent: look.separatorIndent,
             endIndent: look.separatorEndIndent ?? inset,
-            leadingWidth: leading == null ? null : _leadingWidth,
+            leadingWidth: !separated || leading == null ? null : _leadingWidth,
             direction: Directionality.of(context),
             child: row,
-          )
-        : row;
+          );
     final shownEdit = _shownEdit;
     final rtl = context.isRightToLeft;
     final slide = _Metrics.editingInset - start;
@@ -872,13 +879,32 @@ class const GlassListRowBody({
   /// The row's body details.
   required final GlassListRowBodyDetails details,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Creates a row's default body.
   this;
 
   @override
+  State<GlassListRowBody> createState() => _GlassListRowBodyState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(FlagProperty('highlights', value: details.highlights))
+      ..add(FlagProperty('onCard', value: details.onCard));
+  }
+}
+
+class _GlassListRowBodyState() extends State<GlassListRowBody> {
+  // The content keeps its state as the row comes to highlight, or no longer
+  // does.
+  final _content = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
-    if (!details.highlights) return details.content;
+    final details = widget.details;
+    final content = KeyedSubtree(key: _content, child: details.content);
+    if (!details.highlights) return content;
     final look = details.style;
     final press = StateColors(context, details.states)(look.overlayColor);
     // A press on a stock card on glass shifts the card's glass the rest of
@@ -908,18 +934,10 @@ class const GlassListRowBody({
               color: press,
               vibrancy: _Metrics.pressVibrancy,
               strength: details.highlight,
-              child: details.content,
+              child: content,
             )
-          : details.content,
+          : content,
     );
-  }
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(FlagProperty('highlights', value: details.highlights))
-      ..add(FlagProperty('onCard', value: details.onCard));
   }
 }
 

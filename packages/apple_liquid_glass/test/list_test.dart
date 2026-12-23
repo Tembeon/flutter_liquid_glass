@@ -36,8 +36,11 @@ const _highlight = Color(0xFFD1D1D6);
 void main() {
   testWidgets('a section can leave its separators out, and a row can say '
       'otherwise for itself; the last row has none', (tester) async {
+    // Each row has the widget, which draws a separator in its color.
     final separators = find.byWidgetPredicate(
-      (widget) => '${widget.runtimeType}' == '_RowSeparator',
+      (widget) =>
+          '${widget.runtimeType}' == '_RowSeparator' &&
+          (widget as dynamic).color != null,
     );
     Widget section({required bool shows, bool? first}) => listHost(
       GlassListSection(

@@ -489,13 +489,13 @@ Widget _card(
     );
   }
   final color = StateColors(context, const {});
-  if (layout == GlassListLayout.grouped && separators && (top || bottom)) {
+  if (layout == GlassListLayout.grouped) {
+    // A row keeps its place in the tree as it becomes the first or the last,
+    // or no longer is.
     card = CustomPaint(
-      foregroundPainter: _EdgeLines(
-        color(look.separatorColor),
-        top: top,
-        bottom: bottom,
-      ),
+      foregroundPainter: separators && (top || bottom)
+          ? _EdgeLines(color(look.separatorColor), top: top, bottom: bottom)
+          : null,
       child: card,
     );
   }

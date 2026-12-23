@@ -2189,10 +2189,10 @@ enum GlassListRowAnimation
   bottom,
   middle,
   none,
-class GlassListRowBody extends StatelessWidget
+class GlassListRowBody extends StatefulWidget
   const GlassListRowBody({required GlassListRowBodyDetails details, Key? key})
   final GlassListRowBodyDetails details
-  overrides: build, debugFillProperties
+  overrides: createState, debugFillProperties
 typedef GlassListRowBodyBuilder = Widget Function(BuildContext, GlassListRowBodyDetails)
 final class GlassListRowBodyDetails
   const GlassListRowBodyDetails({

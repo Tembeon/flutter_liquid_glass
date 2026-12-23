@@ -1,8 +1,8 @@
 part of 'list.dart';
 
-/// Paints a row's separator over it.
+/// Paints a row's separator over it, or nothing without a [color].
 class const _RowSeparator({
-  required final Color color,
+  required final Color? color,
   required final double textStart,
   required final double editTextStart,
   required final ValueListenable<double>? edit,
@@ -44,7 +44,7 @@ class const _RowSeparator({
 }
 
 class _RenderRowSeparator({
-  required var Color _color,
+  required var Color? _color,
   required var double _textStart,
   required var double _editTextStart,
   required var ValueListenable<double>? _edit,
@@ -57,8 +57,8 @@ class _RenderRowSeparator({
     _hear();
   }
 
-  Color get color => _color;
-  set color(Color value) {
+  Color? get color => _color;
+  set color(Color? value) {
     if (value == _color) return;
     _color = value;
     markNeedsPaint();
@@ -130,6 +130,8 @@ class _RenderRowSeparator({
   @override
   void paint(PaintingContext context, Offset offset) {
     super.paint(context, offset);
+    final color = _color;
+    if (color == null) return;
     final end = _endIndent;
     final ltr = _direction == TextDirection.ltr;
     final content = switch (_edit) {
@@ -144,7 +146,7 @@ class _RenderRowSeparator({
     final left = ltr ? start : end;
     final right = size.width - (ltr ? end : start);
     final line = Paint();
-    line.color = _color;
+    line.color = color;
     context.canvas.drawRect(
       Rect.fromLTRB(
         left,

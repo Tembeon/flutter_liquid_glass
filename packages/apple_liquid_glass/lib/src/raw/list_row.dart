@@ -226,6 +226,10 @@ class _RawGlassListRowState()
         ControlStates<RawGlassListRow>,
         RowActionsClaim<RawGlassListRow>,
         RawTooltipClaim<RawGlassListRow> {
+  // The look keeps its state as the row comes to act or no longer does, which
+  // editing turns off and on.
+  final _look = GlobalKey();
+
   late final _highlight = ListRowHighlightMotion(
     clock: MotionClockScope.of(context),
   );
@@ -281,15 +285,17 @@ class _RawGlassListRowState()
 
   @override
   Widget build(BuildContext context) {
-    Widget look(BuildContext context, Set<WidgetState> states) =>
-        widget.builder(
-          context,
-          GlassListRowDetails(
-            states: states,
-            statesListenable: widgetStates,
-            highlight: _strength,
-          ),
-        );
+    Widget look(BuildContext context, Set<WidgetState> states) => KeyedSubtree(
+      key: _look,
+      child: widget.builder(
+        context,
+        GlassListRowDetails(
+          states: states,
+          statesListenable: widgetStates,
+          highlight: _strength,
+        ),
+      ),
+    );
     final selected = widget.selected ? true : null;
     final longPress = widget.onLongPress == null ? onRowLongPress : null;
     final row = Semantics(
