@@ -88,7 +88,8 @@ final class _GtkMenuSession._(
       gtk_menu_shell_append(menu.cast(), widget);
       gtk_widget_show(widget);
     }
-    _connect(menu, 'deactivate', serial, 0, arena);
+    // However it goes, with its window too, which deactivates no menu.
+    _connect(menu, 'unmap', serial, 0, arena);
     gtk_menu_attach_to_widget(menu.cast(), window, nullptr);
     final session = _GtkMenuSession._(owner, serial, menu, items, onClosed);
     _shown[serial] = session;
