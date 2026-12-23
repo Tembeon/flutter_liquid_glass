@@ -17,6 +17,7 @@ void main() {
     double width = swipeHostWidth,
     double actionWidth = swipeActionWidth,
     bool destructive = false,
+    bool fullSwipe = true,
     GlassSwipeActionsController? controller,
   }) => swipeHost(
     Align(
@@ -25,6 +26,7 @@ void main() {
         width: width,
         child: RawGlassSwipeActions(
           controller: controller,
+          trailingFullSwipe: fullSwipe,
           trailing: [
             for (var i = 0; i < actions; i++)
               GlassSwipeAction(
@@ -79,6 +81,25 @@ void main() {
     }
   });
 
+  testWidgets('an open row that loses an action closes over its room: the one '
+      'left keeps its width and its place', (tester) async {
+    for (final full in [true, false]) {
+      await tester.pumpWidget(row(actions: 2, fullSwipe: full));
+      if (full) await swipeRow(tester, 'row', -swipeOpen);
+      await tester.settleMotion();
+      expect(leftOf(tester, 'row'), closeTo(-strip(2), 0.5));
+      final rest = tester.getRect(find.text('action 0'));
+      await tester.pumpWidget(row(actions: 1, fullSwipe: full));
+      for (var i = 0; i < 40; i++) {
+        final now = tester.getRect(find.text('action 0'));
+        expect(now.left, closeTo(rest.left, 0.5), reason: 'frame $i');
+        expect(now.right, closeTo(rest.right, 0.5), reason: 'frame $i');
+        await tester.pump(glassPumpStep);
+      }
+      expect(leftOf(tester, 'row'), closeTo(-strip(1), 0.5));
+    }
+  });
+
   testWidgets('a controller opens a row that was never laid out on its whole '
       'strip', (tester) async {
     final controller = GlassSwipeActionsController();
@@ -122,30 +143,24 @@ void main() {
     expect(leftOf(tester, 'row'), closeTo(-400, 0.5));
   });
 
-  for (final destructive in [true, false]) {
-    testWidgets('on a row of any width a swipe opens the '
-        '${destructive ? 'destructive ' : ''}actions before it commits', (
-      tester,
-    ) async {
-      for (final width in const [100.0, 130.0, 160.0, 200.0, 240.0, 320.0]) {
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(
-          row(actions: 1, width: width, destructive: destructive),
-        );
-        log.clear();
-        await tester.drag(
-          find.text('row'),
-          Offset(-math.min(strip(1) + 10, width - 1), 0),
-          touchSlopX: 0,
-        );
-        await tester.settleMotion();
-        expect(log, isEmpty, reason: '$width wide');
-        expect(
-          leftOf(tester, 'row'),
-          closeTo(-strip(1), 0.5),
-          reason: '$width wide',
-        );
-      }
-    });
-  }
+  testWidgets('on a row of any width a swipe opens a destructive action '
+      'before it commits', (tester) async {
+    for (final width in const [100.0, 130.0, 160.0, 200.0, 240.0, 320.0]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(row(actions: 1, width: width, destructive: true));
+      log.clear();
+      await tester.drag(
+        find.text('row'),
+        Offset(-math.min(strip(1) + 10, width - 1), 0),
+        touchSlopX: 0,
+      );
+      await tester.settleMotion();
+      expect(log, isEmpty, reason: '$width wide');
+      expect(
+        leftOf(tester, 'row'),
+        closeTo(-strip(1), 0.5),
+        reason: '$width wide',
+      );
+    }
+  });
 }

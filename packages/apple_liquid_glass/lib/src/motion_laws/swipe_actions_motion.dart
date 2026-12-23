@@ -219,6 +219,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   late final _fade = own(MotionValue<double>(0));
 
+  // How much further than its strip a row still stands open whose actions
+  // changed under it, on its way to the strip they make now.
+  late final _lag = own(MotionValue<double>(0));
+
   // How far the first leading action covers the others, past the commit.
   late final _cover = own(MotionValue<double>(0));
 
@@ -686,11 +690,16 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     required double pull,
   }) {
     final whole = wholeWidth(index, side: side);
-    final strip = stripWidth(side: side);
+    final strip = _openAt(side);
     if (pull <= strip) return whole;
     if (!_stretchesOf(side)) return whole * math.min(pull / strip, _stretch);
     return index == 0 ? pull - (strip - whole) : whole;
   }
+
+  // How far open the actions of [side] stand whole, neither short of their
+  // room nor past it.
+  double _openAt(GlassSwipeSide side) =>
+      stripWidth(side: side) + _lag.valueAt(now);
 
   // Whether the first button of [side] takes all the room past the strip.
   bool _stretchesOf(GlassSwipeSide side) => _leaves || _fullSwipeOf(side);
@@ -713,8 +722,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// its strip without a full swipe.
   double gapAt({required GlassSwipeSide side, required double pull}) {
     final count = _countOf(side);
-    final strip = stripWidth(side: side);
-    if (count == 0 || _stretchesOf(side) || pull <= strip) return gap;
+    if (count == 0 || _stretchesOf(side) || pull <= _openAt(side)) return gap;
     var buttons = 0.0;
     for (var i = 0; i < count; i++) {
       buttons += _roomOf(i, side: side, pull: pull);
@@ -758,6 +766,9 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
       offset.shift(target, to);
     } else {
       offset.retarget(t, to, spring: SwipeActionsMotion._spring);
+      _lag
+        ..shift(to.abs(), target.abs())
+        ..retarget(t, 0, spring: SwipeActionsMotion._spring);
     }
   }
 
