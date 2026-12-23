@@ -270,7 +270,11 @@ class _SheetViewState()
   // one's cover, all the way in.
   double _deepCover = 0;
   double? _fitted;
+  // How far down the content's pull has taken the sheet, in its container's
+  // points, and the scale the sheet stood at as the pull began: the content
+  // measures the finger in its own points, which a floating sheet scales.
   double _dragY = 0;
+  double _pullScale = 1;
   // Which drag moves the sheet while its motion drags: a second finger's
   // waits until the first one's ends.
   _SheetPull _pull = _SheetPull.sheet;
@@ -927,13 +931,17 @@ class _SheetViewState()
     if (!motion.isDragging) {
       motion.dismissible = _dismissAllowed;
       _pull = _SheetPull.content;
+      _pullScale = _frame.value.transform.entry(1, 1);
       _dragY = 0;
       motion.dragStart(t, 0, at: _grip(motion));
     }
     if (_pull != _SheetPull.content) return;
-    _dragY += delta;
-    motion.dragUpdate(t, _dragY);
+    motion.dragUpdate(t, _dragY = _scrolledTo(delta));
   }
+
+  // How far down the content's pull has taken the sheet once it moves on by
+  // [delta].
+  double _scrolledTo(double delta) => _dragY + delta * _pullScale;
 
   bool get _canExpand {
     final motion = _motion;

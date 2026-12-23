@@ -150,6 +150,55 @@ void main() {
     expect(sheetRect(tester).top, moreOrLessEquals(rest.top, epsilon: 0.1));
   });
 
+  group('a list that pulls the sheet', () {
+    // A finger that pulls a sheet of the medium detent down by its list in
+    // [steps] moves of 20 points.
+    Future<TestGesture> pull(
+      WidgetTester tester,
+      WidgetBuilder builder, {
+      int steps = 8,
+    }) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await _present(
+        tester,
+        detents: const [GlassSheetDetent.medium],
+        builder: builder,
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('row 3')),
+      );
+      for (var i = 0; i < steps; i++) {
+        await finger.moveBy(const Offset(0, 20));
+        await tester.pump(glassPumpStep);
+      }
+      expect(sheetMotion(tester).isDragging, isTrue);
+      expect(sheetMotion(tester).offset, greaterThan(steps * 20 - 40));
+      return finger;
+    }
+
+    Widget rows({ScrollPhysics? physics}) => ListView.builder(
+      physics: physics,
+      itemCount: 40,
+      itemExtent: 50,
+      itemBuilder: (_, i) => Text('row $i'),
+    );
+
+    testWidgets('moves it as far as the finger moves', (tester) async {
+      final finger = await pull(tester, (_) => rows());
+      final at = sheetMotion(tester).offset;
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(0, 15));
+        await tester.pump(glassPumpStep);
+      }
+      expect(
+        sheetMotion(tester).offset - at,
+        moreOrLessEquals(150, epsilon: 1),
+      );
+      await finger.up();
+      await tester.settleMotion();
+    });
+  });
+
   testWidgets('a bare vertical list in a sheet moves the sheet at its top', (
     tester,
   ) async {

@@ -36,6 +36,9 @@ final class _SheetHandoff(final _SheetViewState sheet)
   }
 
   @override
-  void release(double velocity) =>
-      sheet._release(_SheetPull.content, sheet._stamp, -velocity);
+  void release(double velocity) => sheet._release(
+    _SheetPull.content,
+    sheet._stamp,
+    -velocity * sheet._pullScale,
+  );
 }
