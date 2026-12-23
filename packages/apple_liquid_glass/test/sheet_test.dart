@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
@@ -731,6 +732,53 @@ void main() {
       expect(sheet.width, moreOrLessEquals(580, epsilon: 0.05));
       expect(sheet.bottom, moreOrLessEquals(1190, epsilon: 0.05));
       expect(sheet.height, moreOrLessEquals(300, epsilon: 0.05));
+    }
+  });
+
+  testWidgets('a form sheet with detents as wide as its window, or as the half '
+      'a fold leaves it, stands within it at every placement', (tester) async {
+    const foldable = GlassTestWindow(
+      'a foldable half open',
+      size: Size(841, 701),
+      displayFeatures: [
+        DisplayFeature(
+          bounds: Rect.fromLTWH(420.5, 0, 0, 701),
+          type: DisplayFeatureType.fold,
+          state: DisplayFeatureState.postureHalfOpened,
+        ),
+      ],
+    );
+    for (final (window, cardWidth, room) in const [
+      (foldable, null, Rect.fromLTRB(0, 0, 420.5, 701)),
+      (GlassTestWindows.iPadPro11, 820.0, Rect.fromLTRB(0, 32, 834, 1190)),
+      (GlassTestWindows.iPadPro11, 900.0, Rect.fromLTRB(0, 32, 834, 1190)),
+    ]) {
+      window.apply(tester);
+      for (final placement in GlassSheetPlacement.values) {
+        await tester.pumpWidget(const SizedBox());
+        await presentSheet(
+          tester,
+          (context) => showGlassSheet<void>(
+            context: context,
+            sizing: GlassSheetSizing.form,
+            placement: placement,
+            style: cardWidth == null
+                ? null
+                : GlassSheetStyle(formSize: Size(cardWidth, 600)),
+            detents: const [GlassSheetDetent.height(300)],
+            builder: sheetContent,
+          ),
+        );
+        final sheet = sheetRect(tester);
+        final reason = '$window, $cardWidth, $placement';
+        expect(sheet.left, greaterThanOrEqualTo(room.left), reason: reason);
+        expect(sheet.right, lessThanOrEqualTo(room.right), reason: reason);
+        expect(
+          sheet.width,
+          math.min(cardWidth ?? 540, room.width),
+          reason: reason,
+        );
+      }
     }
   });
 

@@ -68,11 +68,14 @@ SheetStance _stanceAt(
       environment.formFactor != GlassFormFactor.phone &&
       environment.isRegularWidth &&
       environment.isRegularHeight) {
+    final room = window.width - padding.horizontal;
     final width = math.min(
       (formSize ?? SheetStance.formSize(_screenOf(context))).width,
-      window.width - padding.horizontal,
+      room,
     );
-    const margin = SheetLayout.detachedWindowMargin;
+    // A card that fills its room, as on one half of a foldable, has less to
+    // stand off the side.
+    final margin = math.min(SheetLayout.detachedWindowMargin, room - width);
     final leading = padding.left + margin;
     final trailing = window.width - padding.right - margin - width;
     final rtl = Directionality.of(context) == TextDirection.rtl;
