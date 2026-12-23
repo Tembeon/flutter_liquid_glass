@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/color_backdrop_filter.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
@@ -283,7 +284,7 @@ ui.ImageFilter _frostFilter(LiquidGlassFrostFilterEffect frost) =>
 ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
     switch (effect) {
       LiquidGlassImageFilterEffect(:final filter, :final reach) => (
-        filter: filter,
+        filter: filter is ui.ColorFilter ? colorBackdropFilter(filter) : filter,
         frost: null,
         color: filter is ui.ColorFilter ? filter : null,
         reach: reach,
@@ -331,7 +332,11 @@ ui.ImageFilter? narrowBackdropFilterOf(
 }) {
   final sigma = band.sigma * share;
   final matrix = band.colorMatrix;
-  if (sigma <= 0) return matrix == null ? null : ui.ColorFilter.matrix(matrix);
+  if (sigma <= 0) {
+    return matrix == null
+        ? null
+        : colorBackdropFilter(ui.ColorFilter.matrix(matrix));
+  }
   return _boundedFrost(sigma, matrix, devicePixelRatio, bounds);
 }
 
@@ -392,7 +397,9 @@ ResolvedBackdropFilter? resolveBackdropEffect(
   )) {
     final frost? => resolveFilterEffect(frost),
     null => (
-      filter: ui.ColorFilter.matrix(band.colorMatrix ?? identityColorMatrix),
+      filter: colorBackdropFilter(
+        ui.ColorFilter.matrix(band.colorMatrix ?? identityColorMatrix),
+      ),
       frost: null,
       color: null,
       reach: 0,

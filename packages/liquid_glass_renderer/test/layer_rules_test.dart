@@ -266,8 +266,13 @@ const _rules = LayerRules(
           'Whether full glass draws is one state for the process '
           '(FullGlass), and whether the engine draws shader filters one '
           'fact beside it; a layer or a read that asked the engine itself '
-          'would answer a third way.',
-      allowedIn: {'lib/src/rendering/full_glass.dart'},
+          'would answer a third way. A color filter that reads a '
+          "backdrop asks for the web's sake alone, whose engine disposes "
+          'the native filter of a bare one (colorBackdropFilter).',
+      allowedIn: {
+        'lib/src/painting/color_backdrop_filter.dart',
+        'lib/src/rendering/full_glass.dart',
+      },
     ),
     Ban(
       'planned-reads',
