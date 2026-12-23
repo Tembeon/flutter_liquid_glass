@@ -162,7 +162,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// commits at.
   static const double commitShare = 0.525;
 
-  /// How far past the open strip such an action commits at the least.
+  /// How far past the open strip an action commits at the least.
   static const double commitPastStrip = 20;
 
   /// The power the row resists by past the strip of a side without a full
@@ -258,8 +258,12 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// its first action to commit, as UIKit's
   /// swipe handler sets it: a destructive action short of the row's width
   /// by its insets and [destructiveTrailingReserve] or
-  /// [destructiveLeadingReserve]; another at [commitShare] of the row, at
-  /// least [commitPastStrip] past the open strip, at most the row.
+  /// [destructiveLeadingReserve]; another at [commitShare] of the row. Either
+  /// at least [commitPastStrip] past the open strip, at most the row.
+  ///
+  /// NEAR: UIKit is known to keep an action that does not destroy that far past
+  /// the strip; one that destroys keeps it here too, so that a narrow row does
+  /// not delete where it opens.
   double commitDistance({required GlassSwipeSide side}) {
     final (destructive, reserve) = switch (side) {
       GlassSwipeSide.leading => (leadingDestructive, destructiveLeadingReserve),
@@ -268,11 +272,12 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         destructiveTrailingReserve,
       ),
     };
-    if (destructive) return rowWidth - _commitInsets - reserve;
     return math.min(
       rowWidth,
       math.max(
-        commitShare * rowWidth,
+        destructive
+            ? rowWidth - _commitInsets - reserve
+            : commitShare * rowWidth,
         stripWidth(side: side) + commitPastStrip,
       ),
     );
