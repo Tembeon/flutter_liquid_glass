@@ -116,28 +116,27 @@ void main() {
     });
 
     testWidgets(
-      "an assistive technology's tap and focus on a $name focus its text, "
-      'and a disabled one takes neither',
+      "an assistive technology's focus on a $name focuses its text, and a "
+      'disabled one takes none',
       (tester) async {
         final semantics = tester.ensureSemantics();
         final input = _Input();
         addTearDown(input.dispose);
         final text = find.semantics.byFlag(SemanticsFlag.isTextField);
-        for (final action in [SemanticsAction.tap, SemanticsAction.focus]) {
-          await tester.pumpWidget(_app(field(input)));
-          tester.semantics.performAction(text, action);
-          await tester.pump();
-          expect(input.focus.hasFocus, isTrue, reason: '$action');
-          expect(tester.testTextInput.isVisible, isTrue, reason: '$action');
-          await tester.pumpWidget(_app(field(input, enabled: false)));
-          await tester.pump();
-          expect(input.focus.hasFocus, isFalse);
-          expect(
-            text.evaluate().single.getSemanticsData().hasAction(action),
-            isFalse,
-            reason: '$action',
-          );
-        }
+        await tester.pumpWidget(_app(field(input)));
+        tester.semantics.performAction(text, SemanticsAction.focus);
+        await tester.pump();
+        expect(input.focus.hasFocus, isTrue);
+        expect(tester.testTextInput.isVisible, isTrue);
+        await tester.pumpWidget(_app(field(input, enabled: false)));
+        await tester.pump();
+        expect(input.focus.hasFocus, isFalse);
+        expect(
+          text.evaluate().single.getSemanticsData().hasAction(
+            SemanticsAction.focus,
+          ),
+          isFalse,
+        );
         semantics.dispose();
       },
       variant: TargetPlatformVariant.mobile(),

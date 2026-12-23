@@ -632,7 +632,6 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         child: Semantics(
           label: semanticLabel,
           hint: semanticHint,
-          onTap: editable ? _requestKeyboard : null,
           onFocus: editable ? _requestKeyboard : null,
           child: editable
               ? _gestures.buildGestureDetector(
