@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 
 import '../../test/src/shared.dart';
 import '../../test/src/submitted_scene_binding.dart';
@@ -20,6 +21,7 @@ class DeviceTestBinding extends IntegrationTestWidgetsFlutterBinding
 DeviceTestBinding deviceTests() {
   final binding = DeviceTestBinding();
   installLiquidGlassComposer();
+  debugPlansImagesAsFrames = true;
   setUpAll(precacheLiquidGlass);
   startTestsFresh();
   return binding;

@@ -71,7 +71,7 @@ final class GlassComposer implements GlassPlanner {
     final basis = PlanBasis(
       screen: form.screen,
       devicePixelRatio: dpr,
-      policy: inImage ? _imagePolicy : glassPolicy,
+      policy: inImage && !debugPlansImagesAsFrames ? _imagePolicy : glassPolicy,
       copies: readsCopies,
       inImage: inImage,
       explain: listening || debugOnPlan != null,
@@ -166,6 +166,12 @@ Rect _screenOf(RenderView view) {
     view.size.height * (toDevice[5] / devicePixelRatio),
   );
 }
+
+/// Has an image of the whole view, at its own pixel ratio, draw glass as the
+/// frame does, from the copies in it: for a test that looks at a frame through
+/// `toImage`. Any other image draws such glass elsewhere.
+@visibleForTesting
+bool debugPlansImagesAsFrames = false;
 
 /// Whether glass reads copies of what lies under it in place of its
 /// backdrop, where the frame's composer plans its view's glass: without the

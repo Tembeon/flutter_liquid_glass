@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
@@ -29,7 +30,12 @@ Widget _page({required double height, List<Widget> glass = const []}) => Stack(
 );
 
 void main() {
-  setUp(() => debugLiquidGlassReadsCopies = true);
+  setUp(() {
+    debugLiquidGlassReadsCopies = true;
+    // As an app takes one.
+    debugPlansImagesAsFrames = false;
+  });
+  tearDown(() => debugPlansImagesAsFrames = true);
 
   // The page and its glass at [place] of a screen of [screenRatio], in an
   // image at [ratio].

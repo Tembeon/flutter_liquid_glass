@@ -8,6 +8,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
 import 'src/shared.dart';
@@ -32,6 +33,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   }
   if (!_withoutComposer) installLiquidGlassComposer();
   await precacheLiquidGlass();
+  debugPlansImagesAsFrames = true;
   startTestsFresh();
 
   await AlchemistConfig.runWithConfig(
