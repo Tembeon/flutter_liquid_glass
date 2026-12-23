@@ -55,7 +55,6 @@ final class AndroidEditMenu() implements SystemEditMenu {
     final engine = PlatformDispatcher.instance.engineId;
     if (!canShow || engine == null) return null;
     _shown?.close();
-    _shown = null;
     final activity = androidActivity(engine)?.as(
       Activity.type,
       releaseOriginal: true,
@@ -67,6 +66,7 @@ final class AndroidEditMenu() implements SystemEditMenu {
       window?.release();
       if (flutterView == null) return null;
       return _shown = _ToolbarSession.start(
+        this,
         context: activity.as(Context.type),
         flutterView: flutterView,
         rect: rect,
@@ -109,11 +109,13 @@ final class AndroidEditMenu() implements SystemEditMenu {
 }
 
 final class _ToolbarSession._(
+  final AndroidEditMenu _owner,
   final ViewGroup _flutterView,
   final View _helper,
   var List<SystemEditMenuItem> _items,
 ) implements SystemEditMenuSession {
-  static _ToolbarSession? start({
+  static _ToolbarSession? start(
+    AndroidEditMenu owner, {
     required Context context,
     required ViewGroup flutterView,
     required Rect rect,
@@ -125,7 +127,7 @@ final class _ToolbarSession._(
     context.release();
     helper.importantForAccessibility =
         View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
-    final session = _ToolbarSession._(flutterView, helper, items);
+    final session = _ToolbarSession._(owner, flutterView, helper, items);
     // From the left whatever way the app's activity reads: with no gravity a
     // FrameLayout lays its children out from the right in a right-to-left one.
     final layout = FrameLayout$LayoutParams.new$5(
@@ -251,6 +253,9 @@ final class _ToolbarSession._(
   void close() {
     if (_closed) return;
     _closed = true;
+    if (identical(_owner._shown, this)) _owner._shown = null;
+    // Java holds the callback, and with it this session, until it collects it.
+    _items = const [];
     _mode?.finish();
     _mode?.release();
     _mode = null;
