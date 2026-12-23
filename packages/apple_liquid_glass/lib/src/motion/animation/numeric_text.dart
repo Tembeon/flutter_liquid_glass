@@ -335,7 +335,7 @@ final class NumericTextMotion(
         hasDigit = true;
       } else if (code == 46 && hasDigit && !buffer.toString().contains('.')) {
         buffer.write('.');
-      } else if (code == 45 && !hasDigit && buffer.isEmpty) {
+      } else if (_isMinus(code) && !hasDigit && buffer.isEmpty) {
         buffer.write('-');
       }
     }
@@ -344,6 +344,9 @@ final class NumericTextMotion(
   }
 
   static bool _isDigit(int codeUnit) => codeUnit >= 48 && codeUnit <= 57;
+
+  // The keyboard's hyphen, or the minus sign some locales write.
+  static bool _isMinus(int codeUnit) => codeUnit == 45 || codeUnit == 0x2212;
 }
 
 double _owed(List<_Move> moves, double t) {
