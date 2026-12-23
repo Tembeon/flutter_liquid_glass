@@ -307,6 +307,7 @@ class _ComposerState() extends State<Composer> {
           builder: (context, menu, _) => GlassButton(
             onPressed: menu.open,
             style: _round,
+            semanticLabel: 'Attach',
             child: const Icon(CupertinoIcons.plus),
           ),
         ),

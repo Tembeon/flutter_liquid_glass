@@ -138,6 +138,7 @@ class const _Clip({
           bottom: 12,
           child: GlassButton.clear(
             onPressed: () {},
+            semanticLabel: 'Full screen',
             child: const Icon(CupertinoIcons.fullscreen),
           ),
         ),
