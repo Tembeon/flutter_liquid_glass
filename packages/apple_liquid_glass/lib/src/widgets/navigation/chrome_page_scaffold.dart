@@ -215,12 +215,15 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     }
   }
 
+  final _content = GlobalKey();
+
   // The page's route, and whether the page asks for the bar to hide while it
   // stays.
   ModalRoute<Object?>? _route;
   bool _hidesTabBar = false;
 
-  // Whether the tab the page is in shows, and whether the page draws.
+  // Whether the tab the page is in shows, and whether the page draws: a tab
+  // an app keeps itself says that it is out of sight with a TickerMode.
   bool _tabShown = true;
   bool _follows = true;
 
@@ -252,6 +255,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     _hidesTabBar =
         widget.hidesTabBar &&
         _tabShown &&
+        (_follows || !(_tabBar?.inFront ?? true)) &&
         (route == null ||
             identical(route.navigator, _tabBar?.navigator) ||
             !_isCovered(route));
@@ -361,6 +365,8 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
               inset: GlassToolbar.bottomInsetOf(context),
             ),
           );
+    // The key keeps the content's state as a toolbar comes or goes.
+    final content = KeyedSubtree(key: _content, child: widget.child);
     final edges = ChromeEdges(
       top: _edge(navigationBar),
       topExtent: top,
@@ -406,10 +412,10 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                     container: true,
                     sortKey: const OrdinalSortKey(1),
                     child: capsule == null
-                        ? widget.child
+                        ? content
                         : MotionTransition(
                             translateY: capsule.content,
-                            child: widget.child,
+                            child: content,
                           ),
                   ),
                 ),

@@ -139,6 +139,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
 
   @override
   Widget build(BuildContext context) {
+    _hiding.inFront = followsMotion(context);
     final bar = widget.bar;
     final tabBar = switch (bar) {
       final GlassTabBar bar when widget.height == null => bar,

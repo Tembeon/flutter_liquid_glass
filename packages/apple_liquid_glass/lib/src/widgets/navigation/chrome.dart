@@ -203,6 +203,11 @@ final class GlassTabBarHiding({
   /// How far the bar shows, from 0 hidden to 1.
   final MotionValue<double> shown;
 
+  /// Whether the bar itself is in front, as the `TickerMode` around it says:
+  /// where it is, a page below it that a `TickerMode` mutes is in a tab out of
+  /// sight, and where it is not, the page may only be covered with it.
+  bool inFront = true;
+
   /// The place of the bar, which the bar and the pages that hide it take in
   /// turns.
   late final SlotTurns turns = SlotTurns(clock: shown.clock, shown: shown);

@@ -113,4 +113,61 @@ void main() {
     expect(seen['both']!.last, 34);
     expect(seen['inner']!.last, 34);
   });
+
+  testWidgets('a page that hides the tab bar brings it back while a '
+      'TickerMode says that its tab is out of sight', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final shown = ValueNotifier(0);
+    addTearDown(shown.dispose);
+    final app = GlassTestApp(
+      navigatorKey: navigator,
+      home: ValueListenableBuilder(
+        valueListenable: shown,
+        builder: (context, tab, _) => GlassFloatingTabBar(
+          tabBar: _tabBar(),
+          child: IndexedStack(
+            index: tab,
+            children: [
+              for (var i = 0; i < 2; i++)
+                TickerMode(
+                  enabled: i == tab,
+                  child: Navigator(
+                    onGenerateRoute: (_) => GlassPageRoute<void>(
+                      builder: (_) => GlassPageScaffold(
+                        hidesTabBar: i == 1,
+                        child: Text('page $i'),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final bar = find.byType(GlassTabBar).hitTestable();
+    await tester.pumpWidget(app);
+    await tester.settleMotion();
+    expect(bar, findsOneWidget);
+    shown.value = 1;
+    await tester.pump();
+    await tester.settleMotion();
+    expect(bar, findsNothing);
+    // A page over the bar mutes the page and the bar alike.
+    navigator.currentState!
+        .push(GlassPageRoute<void>(builder: (_) => const SizedBox.expand()))
+        .ignore();
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pump();
+    for (var i = 0; i < 40; i++) {
+      await tester.pumpMotionFrames(1);
+      expect(bar, findsNothing);
+    }
+    shown.value = 0;
+    await tester.pump();
+    await tester.settleMotion();
+    expect(bar, findsOneWidget);
+  });
 }
