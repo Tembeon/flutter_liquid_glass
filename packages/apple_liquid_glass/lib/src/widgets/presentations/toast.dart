@@ -325,12 +325,18 @@ class _ToastViewState() extends State<_ToastView> {
     CommandInteraction(onDismiss: (_) => widget.entry.dismiss()),
   ];
   VoidCallback? _cancelTimer;
+
+  // Whether the toast's time is over and it stays for a screen reader, which
+  // may be on its action.
+  bool _overstays = false;
   bool _hovered = false;
   bool _pressed = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final navigates = MediaQuery.accessibleNavigationOf(context);
+    if (_overstays && !navigates) _arm(over: true);
     if (_clock != null) return;
     final clock = _clock = MotionClockScope.of(context);
     _drag = MotionValue<double>(0, clock: clock);
@@ -343,10 +349,13 @@ class _ToastViewState() extends State<_ToastView> {
     super.dispose();
   }
 
-  void _arm() {
+  // Counts the toast's time from now, all of it or, where it is [over], none:
+  // it goes with the next frame.
+  void _arm({bool over = false}) {
     _cancelTimer?.call();
     _cancelTimer = null;
-    final duration = widget.entry._duration;
+    _overstays = false;
+    final duration = over ? Duration.zero : widget.entry._duration;
     final clock = _clock;
     if (duration == null || clock == null || _hovered || _pressed) return;
     final seconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
@@ -355,6 +364,7 @@ class _ToastViewState() extends State<_ToastView> {
       if (!mounted) return;
       final entry = widget.entry;
       if (entry.hasAction && MediaQuery.accessibleNavigationOf(context)) {
+        _overstays = true;
         return;
       }
       entry.dismiss();

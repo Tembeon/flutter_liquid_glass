@@ -52,6 +52,40 @@ Rect _rect(WidgetTester tester, String title) => tester.getRect(
 Future<void> _pumpRest(WidgetTester tester) => tester.pumpMotionFrames(90);
 
 void main() {
+  testWidgets('a toast whose action a screen reader kept past its time goes '
+      'once the screen reader is off', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    final navigates = ValueNotifier(true);
+    addTearDown(navigates.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, page) => ValueListenableBuilder(
+          valueListenable: navigates,
+          builder: (context, on, _) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(accessibleNavigation: on),
+            child: GlassToaster(child: page!),
+          ),
+        ),
+        home: const SizedBox.expand(key: _page),
+      ),
+    );
+    final toast = _toast(
+      _context(tester),
+      'Deleted',
+      action: (toast) =>
+          GlassButton.plain(onPressed: () {}, child: const Text('Undo')),
+    );
+    await _pumpRest(tester);
+    await tester.pump(GlassToaster.duration * 2);
+    await _pumpRest(tester);
+    expect(toast.isShown, isTrue);
+    navigates.value = false;
+    await tester.pump();
+    await _pumpRest(tester);
+    expect(toast.isShown, isFalse);
+  });
+
   testWidgets('a toast stands at the top center under the safe area and '
       'leaves after its duration', (tester) async {
     toastWindow.apply(tester);
