@@ -24,12 +24,19 @@ final class _MinimizeFrames(final TabBarMinimizeMotion motion)
   /// The record the bar lays out by.
   GlassTabBarMetrics metrics = GlassTabBarMetrics.compact;
 
-  /// Whether the bar hosts an accessory, which bounds a wide group.
+  /// Whether the bar hosts an accessory or a circle, which bounds a wide
+  /// group. A wide bar that hosts nothing minimizes to its box's leading end
+  /// however wide its tabs, as iOS's collapsed item follows the bar's widest
+  /// layout; only the hosted group is measured.
   bool hosted = false;
 
   @override
-  Rect circleIn(Size size) =>
-      _circleIn(_groupIn(size, metrics, hosted: hosted), metrics, rtl: rtl);
+  Rect circleIn(Size size) => tabBarGroupGeometry(
+    size: size,
+    metrics: metrics,
+    hosted: hosted,
+    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+  ).leadingCircle;
 
   @override
   bool get takesFinger => motion.minimized;
@@ -51,31 +58,6 @@ final class _MinimizeFrames(final TabBarMinimizeMotion motion)
 
   @override
   void activate() => motion.setMinimized(motion.clock.now, minimized: false);
-}
-
-/// The bar group in a box of [size]: the box, or for a [hosted] bar whose
-/// [metrics] bound its group, that bound at the middle. A wide bar that hosts
-/// nothing minimizes to the box's leading end however wide its tabs, as iOS's
-/// collapsed item follows the bar's widest layout; only the hosted group is
-/// measured.
-Rect _groupIn(Size size, GlassTabBarMetrics metrics, {required bool hosted}) {
-  final limit = hosted ? metrics.hostedMaximum : null;
-  final width = limit == null ? size.width : math.min(size.width, limit);
-  return Rect.fromLTWH((size.width - width) / 2, 0, width, size.height);
-}
-
-/// The minimized bar's circle in [group]: 48 points, 7 inside its leading
-/// and bottom edges, so 28 from a phone's side and bottom as the measured
-/// search tab circle; a wide bar's 44, flush (tab bar minimize passport).
-Rect _circleIn(Rect group, GlassTabBarMetrics metrics, {required bool rtl}) {
-  final inset = metrics.minimizedInset;
-  final diameter = metrics.minimizedSize;
-  return Rect.fromLTWH(
-    rtl ? group.right - inset - diameter : group.left + inset,
-    group.bottom - inset - diameter,
-    diameter,
-    diameter,
-  );
 }
 
 /// A tab bar that minimizes into a circle as the followed content scrolls,

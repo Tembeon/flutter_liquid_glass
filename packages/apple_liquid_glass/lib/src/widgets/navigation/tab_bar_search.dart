@@ -133,7 +133,12 @@ final class _SearchCollapse(
   GlassTabBarMetrics metrics = GlassTabBarMetrics.compact;
 
   @override
-  Rect circleIn(Size size) => _circleIn(Offset.zero & size, metrics, rtl: rtl);
+  Rect circleIn(Size size) => tabBarGroupGeometry(
+    size: size,
+    metrics: metrics,
+    hosted: false,
+    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+  ).leadingCircle;
 
   @override
   bool get takesFinger =>

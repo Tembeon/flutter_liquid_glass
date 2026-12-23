@@ -194,6 +194,9 @@ class _CircleBarSlotLayout({
   required final GlassTabBarMetrics metrics,
   required final bool hosts,
 }) extends SingleChildLayoutDelegate {
+  Rect _groupIn(Size size) =>
+      tabBarGroupGeometry(size: size, metrics: metrics).group;
+
   @override
   Size getSize(BoxConstraints constraints) => constraints.constrain(
     Size(
@@ -205,10 +208,7 @@ class _CircleBarSlotLayout({
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     final size = getSize(constraints);
-    final width = math.min(
-      size.width,
-      metrics.hostedMaximum ?? double.infinity,
-    );
+    final width = _groupIn(size).width;
     final room = hosts
         ? math.max<double>(
             0,
@@ -220,17 +220,13 @@ class _CircleBarSlotLayout({
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final width = math.min(
-      size.width,
-      metrics.hostedMaximum ?? double.infinity,
-    );
-    final start = (size.width - width) / 2;
+    final group = _groupIn(size);
     final barTop = (size.height - childSize.height) / 2;
     final barStart = !hosts
         ? (size.width - childSize.width) / 2
         : rtl
-        ? start + width - childSize.width
-        : start;
+        ? group.right - childSize.width
+        : group.left;
     return Offset(barStart, barTop);
   }
 
