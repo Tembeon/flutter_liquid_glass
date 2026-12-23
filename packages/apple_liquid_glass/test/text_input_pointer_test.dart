@@ -1,0 +1,67 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(Widget child) => GlassTestApp(
+  home: Center(child: SizedBox(width: 300, child: child)),
+);
+
+// Either field with a clear button, over the same input.
+final _fields = <String, Widget Function(_Input input)>{
+  'text field': (input) => GlassTextField(
+    controller: input.controller,
+    focusNode: input.focus,
+    clearButtonMode: GlassClearButtonMode.always,
+    style: const GlassTextFieldStyle(
+      borderStyle: GlassTextFieldBorderStyle.roundedRect,
+    ),
+  ),
+  'search field': (input) => GlassSearchField(
+    controller: input.controller,
+    focusNode: input.focus,
+  ),
+};
+
+class _Input() {
+  final controller = TextEditingController(text: 'glass');
+  final focus = FocusNode();
+
+  void dispose() {
+    controller.dispose();
+    focus.dispose();
+  }
+}
+
+// A point of the field above and before its text.
+Offset _inset(WidgetTester tester) =>
+    tester.getTopLeft(find.byType(EditableText)) - const Offset(4, 4);
+
+void main() {
+  for (final MapEntry(key: name, value: field) in _fields.entries) {
+    testWidgets(
+      'a click on the inset of a focused $name or on its clear button leaves '
+      'it focused, and one elsewhere does not',
+      (tester) async {
+        final input = _Input();
+        addTearDown(input.dispose);
+        await tester.pumpWidget(_app(field(input)));
+        Future<void> click(Offset at) async {
+          await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+
+        await click(tester.getCenter(find.byType(EditableText)));
+        expect(input.focus.hasFocus, isTrue);
+        await click(_inset(tester));
+        expect(input.focus.hasFocus, isTrue);
+        await click(tester.getCenter(find.byType(GlassClearButton)));
+        expect((input.controller.text, input.focus.hasFocus), ('', true));
+        await click(const Offset(10, 10));
+        expect(input.focus.hasFocus, isFalse);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+  }
+}

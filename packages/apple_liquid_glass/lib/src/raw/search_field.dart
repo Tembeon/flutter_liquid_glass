@@ -622,7 +622,10 @@ class _RawGlassSearchFieldState()
         ),
       ),
     );
-    return MotionScope(motion: _press, child: field);
+    return MotionScope(
+      motion: _press,
+      child: TextFieldTapRegion(child: field),
+    );
   }
 }
 
