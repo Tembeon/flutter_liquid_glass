@@ -97,8 +97,7 @@ class const _Scene(
   // are as they take the focus.
   final bool compares = true,
   // Whether the text size changes. An open menu's rows take a new size a
-  // frame before the menu makes room for it, and overflow in that frame. A
-  // page zoomed out of a button keeps an unseen copy of it, scaled as it was.
+  // frame before the menu makes room for it, and overflow in that frame.
   final bool text = true,
 });
 
@@ -368,10 +367,18 @@ final List<_Scene> _scenes = [
     open: (stage) => _push(stage, _page('Pushed')),
   ),
   _Scene(
-    'a page zoomed out of a button',
-    _host,
+    'a page zoomed out of a card',
+    // No text on the card: the page keeps a copy of it that it does not draw
+    // at rest, laid out as it was when the page opened.
+    (stage) => GlassPageScaffold(
+      child: Center(
+        child: GlassZoomSource(
+          source: stage.source,
+          child: const SizedBox(width: 120, height: 80),
+        ),
+      ),
+    ),
     open: (stage) => _push(stage, _page('Photo'), source: stage.source),
-    text: false,
   ),
   _Scene(
     'a search in the navigation bar',
