@@ -61,6 +61,36 @@ Widget _wheel({
   );
 }
 
+/// The state of a compound picker whose value its app keeps: once the wheels
+/// reported one, they show in the next build what the app answered, the same
+/// value, another or none.
+mixin _AnsweredWheels<T extends StatefulWidget> on State<T> {
+  // Whether a value was reported since the last build.
+  bool _asked = false;
+
+  /// Stands the wheels on the widget's value.
+  void _sync();
+
+  /// Builds the wheels where they stand.
+  Widget _buildWheels(BuildContext context);
+
+  /// Reports a value to the app through [report].
+  void _ask(VoidCallback report) {
+    report();
+    if (mounted) setState(() => _asked = true);
+  }
+
+  @override
+  @nonVirtual
+  Widget build(BuildContext context) {
+    if (_asked) {
+      _asked = false;
+      _sync();
+    }
+    return _buildWheels(context);
+  }
+}
+
 /// What a compound picker gives one of its wheels: the first takes the
 /// focus the picker's own node is given.
 typedef _WheelPart = ({

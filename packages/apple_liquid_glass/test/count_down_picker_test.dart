@@ -91,11 +91,17 @@ void main() {
     tester,
   ) async {
     final picked = <Duration>[];
+    var value = const Duration(hours: 1, minutes: 30);
     await tester.pumpWidget(
       _app(
-        GlassCountDownPicker(
-          value: const Duration(hours: 1, minutes: 30),
-          onChanged: picked.add,
+        StatefulBuilder(
+          builder: (context, setState) => GlassCountDownPicker(
+            value: value,
+            onChanged: (next) {
+              picked.add(next);
+              setState(() => value = next);
+            },
+          ),
         ),
       ),
     );
@@ -136,18 +142,59 @@ void main() {
   testWidgets('a drag on a unit turns the wheel of its column', (
     tester,
   ) async {
-    final picked = <Duration>[];
+    var value = const Duration(hours: 1, minutes: 30);
     await tester.pumpWidget(
       _app(
-        GlassCountDownPicker(
-          value: const Duration(hours: 1, minutes: 30),
-          onChanged: picked.add,
+        StatefulBuilder(
+          builder: (context, setState) => GlassCountDownPicker(
+            value: value,
+            onChanged: (next) => setState(() => value = next),
+          ),
         ),
       ),
     );
     await _turnTwo(tester, find.text('hour'));
-    expect(picked, [const Duration(hours: 3, minutes: 30)]);
+    expect(value, const Duration(hours: 3, minutes: 30));
     await _turnTwo(tester, find.text('min'));
-    expect(picked.last, const Duration(hours: 3, minutes: 32));
+    expect(value, const Duration(hours: 3, minutes: 32));
   });
+
+  final month = DateTime(2026, 3);
+  for (final (name, picker) in <(String, Widget Function(VoidCallback))>[
+    (
+      'count-down',
+      (told) => GlassCountDownPicker(
+        value: const Duration(hours: 1, minutes: 30),
+        onChanged: (_) => told(),
+      ),
+    ),
+    (
+      'time',
+      (told) => GlassTimePicker(value: month, onChanged: (_) => told()),
+    ),
+    (
+      'month',
+      (told) => GlassMonthYearPicker(value: month, onChanged: (_) => told()),
+    ),
+  ]) {
+    testWidgets('the $name wheels turn back to the value of an app that takes '
+        'none, with no build of its own', (tester) async {
+      var told = 0;
+      await tester.pumpWidget(_app(picker(() => told++)));
+      final wheel = find.byType(RawGlassWheel).first;
+      int row() => tester.widget<RawGlassWheel>(wheel).value;
+      final stood = row();
+      await _turnTwo(tester, wheel);
+      expect(told, 1);
+      expect(row(), stood);
+      final wheels = find.byType(ListWheelScrollView).first;
+      final controller =
+          tester.widget<ListWheelScrollView>(wheels).controller!
+              as FixedExtentScrollController;
+      expect(
+        controller.selectedItem % tester.widget<RawGlassWheel>(wheel).count,
+        stood,
+      );
+    });
+  }
 }

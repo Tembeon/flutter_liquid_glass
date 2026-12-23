@@ -1,11 +1,10 @@
 part of 'date_picker.dart';
 
-class _TimeWheelsState() extends State<GlassTimePicker> {
+class _TimeWheelsState()
+    extends State<GlassTimePicker>
+    with _AnsweredWheels<GlassTimePicker> {
   late int _hour = _bounded(widget.value).hour;
   late int _minute = _rounded(_bounded(widget.value).minute);
-  // Whether a time was reported since the last build: the answer, the same
-  // time, a bounded one or none, is what the wheels show next.
-  bool _asked = false;
   bool? _twentyFourShown;
   bool _meridiemSteps = false;
 
@@ -26,14 +25,14 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
         widget.minuteInterval != oldWidget.minuteInterval ||
         widget.minimumDate != oldWidget.minimumDate ||
         widget.maximumDate != oldWidget.maximumDate) {
-      _sync(_bounded(widget.value));
+      _sync();
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_formatChanged()) _sync(_bounded(widget.value));
+    if (_formatChanged()) _sync();
   }
 
   bool _formatChanged() {
@@ -45,7 +44,9 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
   DateTime _bounded(DateTime value) =>
       GlassDateBounds(widget.minimumDate, widget.maximumDate).clamp(value);
 
-  void _sync(DateTime value) {
+  @override
+  void _sync() {
+    final value = _bounded(widget.value);
     // An hour the app sets jumps the day period; only the hour wheel's own
     // wrap turns it in a step.
     if (value.hour != _hour) _meridiemSteps = false;
@@ -57,10 +58,11 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     final shown = _bounded(widget.value);
     if (_hour == shown.hour && _minute == _rounded(shown.minute)) return;
     final v = widget.value;
-    widget.onChanged?.call(
-      _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
+    _ask(
+      () => widget.onChanged?.call(
+        _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
+      ),
     );
-    if (mounted) setState(() => _asked = true);
   }
 
   String _hourText(int h) {
@@ -95,11 +97,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
       );
 
   @override
-  Widget build(BuildContext context) {
-    if (_asked) {
-      _asked = false;
-      _sync(_bounded(widget.value));
-    }
+  Widget _buildWheels(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     final loc = GlassLocalizations.of(context);
     final twelve = !_twentyFour;

@@ -118,14 +118,13 @@ class const _MonthYearWheels({
   State<_MonthYearWheels> createState() => _MonthYearWheelsState();
 }
 
-class _MonthYearWheelsState() extends State<_MonthYearWheels> {
+class _MonthYearWheelsState()
+    extends State<_MonthYearWheels>
+    with _AnsweredWheels<_MonthYearWheels> {
   GlassDatePickerMonthYearDetails get _details => widget.details;
   static const _years = 9999;
   late int _month;
   late int _year;
-  // Whether a month was reported since the last build: the answer, the same
-  // month, a clamped one or none, is what the wheels show next.
-  bool _asked = false;
 
   @override
   void initState() {
@@ -139,6 +138,7 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
     if (_details.month != oldWidget.details.month) _sync();
   }
 
+  @override
   void _sync() {
     _month = _details.month.month;
     _year = _details.month.year.clamp(1, _years);
@@ -147,16 +147,11 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
   void _rested(int _) {
     final shown = _details.month;
     if (_year == shown.year && _month == shown.month) return;
-    _details.onChanged(DateTime(_year, _month));
-    if (mounted) setState(() => _asked = true);
+    _ask(() => _details.onChanged(DateTime(_year, _month)));
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_asked) {
-      _asked = false;
-      _sync();
-    }
+  Widget _buildWheels(BuildContext context) {
     final look = widget.look;
     final loc = GlassLocalizations.of(context);
     const geometry = _MonthYearMetrics.geometry;

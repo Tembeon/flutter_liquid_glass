@@ -89,12 +89,11 @@ class const GlassCountDownPicker({
   State<GlassCountDownPicker> createState() => _CountDownState();
 }
 
-class _CountDownState() extends State<GlassCountDownPicker> {
+class _CountDownState()
+    extends State<GlassCountDownPicker>
+    with _AnsweredWheels<GlassCountDownPicker> {
   late int _hours;
   late int _minutes;
-  // Whether a duration was reported since the widget last changed: the
-  // answer, the same duration or none, is what the wheels show next.
-  bool _asked = false;
 
   int get _step => widget.minuteInterval;
 
@@ -107,15 +106,13 @@ class _CountDownState() extends State<GlassCountDownPicker> {
   @override
   void didUpdateWidget(GlassCountDownPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final asked = _asked;
-    _asked = false;
-    if (asked ||
-        widget.value != oldWidget.value ||
+    if (widget.value != oldWidget.value ||
         widget.minuteInterval != oldWidget.minuteInterval) {
       _sync();
     }
   }
 
+  @override
   void _sync() {
     final shown = GlassCountDownPicker.shownFor(
       widget.value,
@@ -132,12 +129,15 @@ class _CountDownState() extends State<GlassCountDownPicker> {
       minuteInterval: _step,
     );
     if (_hours == shown.inHours && _minutes == shown.inMinutes % 60) return;
-    _asked = true;
-    widget.onChanged?.call(Duration(hours: _hours, minutes: _minutes));
+    _ask(
+      () => widget.onChanged?.call(
+        Duration(hours: _hours, minutes: _minutes),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget _buildWheels(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     final loc = GlassLocalizations.of(context);
     final enabled = widget.onChanged != null;
