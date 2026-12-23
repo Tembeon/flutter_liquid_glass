@@ -784,7 +784,8 @@ class const GlassSliverListSection({
   /// How a deleted row leaves and an inserted one arrives when [ids] change
   /// inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row
   /// moves on UIKit's table spring (critically damped, 0.3) whatever spring the
-  /// change came with.
+  /// change came with. With [GlassListRowAnimation.automatic] the rows an
+  /// outline row opens or closes move on the 0.25 of its chevron.
   ///
   /// Measured (list API passport, "Table animations").
   final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,

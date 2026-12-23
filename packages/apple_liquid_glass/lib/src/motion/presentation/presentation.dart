@@ -109,7 +109,9 @@ final class const Presentation<T, M extends Presented>({
   /// action, whose handler runs when the alert goes without a choice.
   final T? dismissResult,
 
-  /// Called when [dismiss] or a `PopScope` refused a dismissal.
+  /// Called when [dismiss] or a `PopScope` refused a dismissal, but not for
+  /// an Escape that [dismiss] leaves out: the key goes on to what lies around
+  /// the presentation.
   final void Function(DismissTrigger trigger)? onVeto,
 
   /// Called once the presentation has gone, with what it completed with, as

@@ -119,7 +119,7 @@ the finger let it happen and how fast it went. A route calls them. In a portal, 
 - `dimColor`: `Color`, by default `const Color(0xFF000000)`. The color of the dim at opacity 1, black by default.
 - `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps; always when null.
 - `dismissResult`: `T?`. What a dismissal without a result completes with: an alert's cancel action, whose handler runs when the alert goes without a choice.
-- `onVeto`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal.
+- `onVeto`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
 - `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the chosen action's handler here.
 - `semanticsLabel`: `String?`. The name screen readers announce for the content.
 - `barrierLabel`: `String?`. What screen readers call the barrier behind the content while the presentation is modal and an outside tap may dismiss it, such as "Dismiss menu"; the barrier then offers that dismissal and comes after the content in the reading order.
@@ -241,7 +241,8 @@ the drag calls `PresentationHandle.beginInteraction` when it starts and `Present
 ends. A page that was covered whole is not painted at all, and this is what brings it back.
 
 If the policy or a `PopScope` refuses, `Presentation.onVeto` hears which trigger it was. Shake the card
-there, so the reader sees that the tap arrived.
+there, so the reader sees that the tap arrived. An Escape the policy leaves out is no dismissal at all: the
+key goes on to what lies around the presentation, and `onVeto` hears nothing.
 
 ## For shells you write yourself
 

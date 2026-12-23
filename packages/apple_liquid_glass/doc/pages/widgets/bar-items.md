@@ -272,7 +272,8 @@ with `GlassBarItemPriority.low` leave first and those with `GlassBarItemPriority
 equals the one nearest the start of the row stays. Give a Done button high priority, so nobody has to
 look for it in a menu.
 
-Each item becomes a row with its icon and its `semanticLabel`, or its label. An item with neither gets a
+Each item becomes a row with its icon and its `semanticLabel`, its label or its `Icon`'s own
+`semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
 custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
 

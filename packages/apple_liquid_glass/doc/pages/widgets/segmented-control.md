@@ -514,8 +514,8 @@ the bar into a circle and back as a page scrolls.
 - **Mouse.** Hovering washes over one segment in `hoverColor`. Focus from a keyboard draws a ring
   inside the segment in `focusColor`. A transparent color shows neither.
 - **Right to left.** The segments run from the right, and the arrow keys turn with them.
-- **Reduce Motion.** The lens doesn't lift or travel. The selection appears at the new segment, and
-  the selected one can't be dragged.
+- **Reduce Motion.** The lens doesn't lift or travel, and stays put under a finger that drags it. The
+  segment under the finger as it lifts is selected, and the selection appears there.
 - **Increase Contrast.** The track gets stronger. So does the gray of a disabled label in light, and
   the resting lens in dark.
 

@@ -175,8 +175,8 @@ class const GlassListRow({
   /// and back on the critically damped 0.25 s spring of UIKit's collection view
   /// lists.
   ///
-  /// The child rows themselves come and go as the list's rows do, on its table
-  /// spring.
+  /// The child rows themselves come and go on that spring too, where the
+  /// section's `rowAnimation` is automatic.
   ///
   /// Measured (list API passport, "Collection view lists animate on a faster
   /// spring").

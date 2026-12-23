@@ -120,7 +120,8 @@ class const GlassCompactDatePicker({
   ///
   /// As UIKit's `roundsToMinuteInterval` does, a time between two multiples is
   /// rounded DOWN to the earlier one with its seconds dropped, in the label and
-  /// on the wheel alike, and the picker reports only such times.
+  /// on the wheel alike, and the picker reports only such times, or a bound
+  /// that lies between two.
   ///
   /// Measured on the iOS 27.2 simulator (date picker passport, "Count-down
   /// layout, rounding off").

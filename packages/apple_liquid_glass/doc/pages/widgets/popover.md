@@ -177,8 +177,9 @@ An anchor that leaves the page while the popover is up keeps its last place.
 ## Keep the page in use
 
 By default the page waits: a tap beside the popover closes it and does nothing else. With `modal: false`
-the page stays live: touches beside the popover go to it and leave the popover up. Escape, Android's back
-and a scroll of the list around the button still close it. On a phone this needs
+the page stays live: touches beside the popover go to it and leave the popover up. Android's back and a
+scroll of the list around the button still close it, and so does Escape until the focus moves to the page,
+as a tap into a field there moves it. On a phone this needs
 `GlassPopoverAdaptation.none` too, since the sheet covers the page.
 
 *Recording: A glass pin on a dune photo is dragged across the window and back. The bubble that points at it follows and counts the distance.*

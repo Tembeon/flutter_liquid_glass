@@ -38,8 +38,9 @@ The 668 was measured on iPadOS: a window is compact at 667 points and regular at
 between the sizes Apple documents for a regular iPhone Pro Max and for its smaller neighbors. On an
 iPhone or an iPad the scope asks UIKit for its own answer, and the numbers fill in everywhere else.
 
-Several widgets turn on the class by themselves. In a regular width a
-[tab scaffold](/widgets/tab-scaffold/) trades its tab bar for a sidebar. In a compact one a
+Several widgets turn on the class by themselves. A
+[tab scaffold](/widgets/tab-scaffold/#decide-where-the-tabs-go) trades its tab bar for a sidebar from 1024 points of width, in a
+window no taller than it is wide. In a compact width a
 [split view](/widgets/split-view/) stacks its columns and a [popover](/widgets/popover/) opens as a
 sheet. Use those before you branch on your own.
 

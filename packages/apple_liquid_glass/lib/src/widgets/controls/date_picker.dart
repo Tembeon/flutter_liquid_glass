@@ -282,7 +282,8 @@ class const GlassDatePicker({
 /// the wheels to it. In 12-hour time the hour wheel turning past 11
 /// and 12 switches AM and PM, as UIKit's does. A time between two multiples
 /// of [minuteInterval] is shown, and reported, rounded down to the earlier
-/// one. It is 232 by 204 points and works with any renderer.
+/// one; at a bound that lies between two, the bound is reported. It is 232 by
+/// 204 points and works with any renderer.
 ///
 /// ```dart
 /// GlassTimePicker(

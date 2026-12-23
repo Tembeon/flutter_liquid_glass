@@ -185,10 +185,16 @@ GlassFloatingTabBar(
   ),
   child: IndexedStack(
     index: tab,
-    children: const [HomePage(), SettingsPage()],
+    children: [
+      for (final (index, page) in const [HomePage(), SettingsPage()].indexed)
+        TickerMode(enabled: index == tab, child: page),
+    ],
   ),
 )
 ```
+
+The `TickerMode` stops the motion of a tab out of sight and tells the bar which page is in front: the one
+whose scroll minimizes it and whose `hidesTabBar` counts.
 
 The pages get the height of the bar as bottom padding, so a list ends above it.
 

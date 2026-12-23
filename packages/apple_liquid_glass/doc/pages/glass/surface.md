@@ -194,8 +194,9 @@ same thing.
 - `lensVisibility`: `double`. How much of a lens's or knob's glass shows: how far its `lift` has turned it into glass (`glassnessAt`) times its `drawnOpacity`.
 - `bodyRect`: `Rect?`. The body before its scale, in the box the surface was laid out in, or null to fill the box.
 
-- **Touches stay with the layout.** The box that was laid out takes the finger, wherever the body is
-  drawn.
+- **Touches stay with the layout.** The shape in the box that was laid out takes the finger, wherever
+  the body is drawn. On liquid and fake glass a touch in a corner the shape leaves out goes to what lies
+  below, and on flat glass the whole box takes it.
 - **Springs overshoot.** `drawnOpacity`, `drawnTintAmount` and `drawnLift` are the values a renderer
   draws, held between 0 and 1.
 - **A tint in a frame is a plain color.** Resolve a dynamic one with `GlassDynamicColor.resolve`

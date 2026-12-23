@@ -118,9 +118,9 @@ with stops ends at the release, since its value is settled by then.
 
 ### Switch
 
-`SwitchMotion` runs a thumb between two ends. A tap toggles at the release. A drag moves the thumb across as
-soon as it has gone 25 points toward the other side, and back again after 25 points the other way. That only
-changes what the switch shows; `value` follows when the finger lifts. A drag that never got that far counts
+`SwitchMotion` runs a thumb between two ends. A tap toggles at the release. A drag takes the thumb
+along with the finger, and once it has gone 25 points toward the other side the switch shows the other
+state, and the first one again after 25 points the other way. `value` follows when the finger lifts. A drag that never got that far counts
 as a tap.
 
 | | |
@@ -266,8 +266,9 @@ they would stand after the swap. `ListReorder.giveWay` runs that change on the r
 
 ### Swipe a row open
 
-`SwipeActionsMotion` moves a row off its actions. Before the first touch tell it the `rowWidth` and how many
-buttons each side has, `trailingCount` and `leadingCount`: a side with none does not move. Then `grab`, `drag`
+`SwipeActionsMotion` moves a row off its actions. Before the first touch tell it the `rowWidth`, how many
+buttons each side has, `trailingCount` and `leadingCount`, and how wide each of them is, `trailingButtons` and
+`leadingButtons`: a side with none does not move. Then `grab`, `drag`
 and `release`. `drag` takes the finger's travel without the first 25 points. Draw the row at `offset` and each
 button `buttonWidth` wide.
 

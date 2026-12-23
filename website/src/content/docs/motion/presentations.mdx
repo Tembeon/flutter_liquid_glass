@@ -184,7 +184,8 @@ the drag calls `PresentationHandle.beginInteraction` when it starts and `Present
 ends. A page that was covered whole is not painted at all, and this is what brings it back.
 
 If the policy or a `PopScope` refuses, `Presentation.onVeto` hears which trigger it was. Shake the card
-there, so the reader sees that the tap arrived.
+there, so the reader sees that the tap arrived. An Escape the policy leaves out is no dismissal at all: the
+key goes on to what lies around the presentation, and `onVeto` hears nothing.
 
 ## For shells you write yourself
 

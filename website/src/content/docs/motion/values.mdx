@@ -68,7 +68,8 @@ away and to its end, so do the waiting first: what it changes after an `await` j
 calls the inner one decides, unless one of them is `withoutAnimation`.
 
 `delay` starts the change later. The target reads new at once, and a change that comes before the
-delay is over replaces it, so fast taps don't pile up:
+delay is over replaces it, so fast taps don't pile up. Only delayed plain curves follow each other: one
+that is due first runs until the next one starts.
 
 <Demo
   id="values/week"
@@ -222,7 +223,7 @@ use:
 | `setVelocity(t, velocity)` | changes the speed; a curve under way goes on as a spring |
 | `setPresentation(t, value)` | puts the drawn value somewhere, with the target as it was |
 | `shift(from, to)` | moves the ground under it, when the coordinates change |
-| `settle(t)` | is at rest on its target from `t` on, even if it was still moving |
+| `settle(t)` | is at rest on its target from `t` on, even if a spring was still moving it; a curve or a simulation under way runs on |
 
 `valueAt` and `velocityAt` read the course at any time after the last command. That makes a value
 its own chart: the pictures on [Springs and curves](/motion/springs/) are drawn from one. `reach(t)`

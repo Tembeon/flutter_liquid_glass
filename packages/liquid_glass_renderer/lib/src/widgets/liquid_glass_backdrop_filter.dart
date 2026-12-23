@@ -12,9 +12,11 @@ import 'package:liquid_glass_renderer/src/rendering/render_backdrop_filter.dart'
 /// from a copy of the layers under it wherever the composer can draw them
 /// again, so the frame keeps clear of the offscreen pass Impeller renders a
 /// whole frame in for any backdrop filter; it reads the backdrop as a
-/// [BackdropFilter] does without the composer, under a texture, a platform
-/// view or a layer type the composer does not know, and where it is scaled
-/// or turned. A frost drawn over a copy is near Impeller's blur, not equal
+/// [BackdropFilter] does without the composer, over a platform view or a
+/// layer type the composer does not know, and where it is turned; a frost
+/// also where it is scaled much more along one axis than along the other, and
+/// an app's shader or an image filter that is no color filter at any scale.
+/// Over a texture the copy is drawn again each frame. A frost drawn over a copy is near Impeller's blur, not equal
 /// to it.
 ///
 /// It filters its own bounds, where a [BackdropFilter] filters everything

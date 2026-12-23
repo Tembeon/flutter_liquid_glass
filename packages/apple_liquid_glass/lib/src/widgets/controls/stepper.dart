@@ -182,12 +182,12 @@ class GlassStepper extends StatelessWidget {
   /// See [RawGlassStepper.onChanged].
   final ValueChanged<double>? onChanged;
 
-  /// Called with the value when a finger comes down on a half that can step.
+  /// Called with the value when a finger comes down on a half.
   ///
   /// See [RawGlassStepper.onChangeStart].
   final ValueChanged<double>? onChangeStart;
 
-  /// Called with the value the touch left when it lifts from a half.
+  /// Called with the value the touch left when it ends.
   ///
   /// See [RawGlassStepper.onChangeEnd].
   final ValueChanged<double>? onChangeEnd;

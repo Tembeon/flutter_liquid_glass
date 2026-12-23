@@ -231,7 +231,7 @@ abstract final class BarRoom() {
   /// The space between the sides of the box of [context] and a navigation bar's
   /// large title and stacked search field, and an iPhone's outer items.
   ///
-  /// On a phone, 20 in a box wider than 402 points without a safe area at both
+  /// On a phone, 20 in a box from 414 points without a safe area at both
   /// its sides, as the 440 point iPhone Pro Max gives, and 16 otherwise: the
   /// 402 point iPhone 16 Pro, a sheet as narrow, and an iPhone in landscape,
   /// whose side safe areas take over. On iPhone Duo 20, a 320 point column's

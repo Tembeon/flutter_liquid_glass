@@ -645,8 +645,9 @@ push it on, so take the root one to cover the bars and tabs.
 
 ### With go_router
 
-Call `showGlassSheet`, as anywhere else. The sheet covers the tabs, the address stays that of the page
-below, and the sheet stays open if the router goes to another page meanwhile.
+Call `showGlassSheet`, as anywhere else. The sheet covers the tabs, and the address stays that of the page
+below. The sheet belongs to the page under it on the root navigator: it stays open while the router moves
+inside that page, such as from tab to tab of a shell, and goes when the router replaces it.
 
 A sheet that a link can open needs an address of its own, and there go_router asks for a `Page`. The
 package has none for a sheet. This is one:
@@ -884,7 +885,8 @@ back. The demo above is a whole one.
   that taps the top 40 points goes to the next detent, and from the largest back to the smallest, whether
   or not a handle shows. A control there keeps its taps.
 - **Keys.** Tab reaches the grabber. The arrows and Page Up and Page Down go one detent, Home and End to the
-  smallest and the largest. Escape closes the sheet.
+  smallest and the largest. Escape closes the sheet while the focus is in it. At a detent that doesn't
+  dim the page, a tap into a field there takes the focus along.
 - **Reduce Motion.** The sheet still slides, on the stock spring. It doesn't zoom out of a source.
 - **Reduce Transparency.** The glass keeps a wide blur and a nearly flat face.
 

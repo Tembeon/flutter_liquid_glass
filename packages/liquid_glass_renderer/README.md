@@ -243,8 +243,9 @@ tells what a frame's glass took (see [Performance](#performance)).
 | --- | --- |
 | ![A button and a toolbar melting together](doc/readme/blend-light.jpg) | ![The same in dark mode](doc/readme/blend-dark.jpg) |
 
-Shapes in a `LiquidGlassBlendGroup` join like drops of water once they come
-within `blend` logical pixels of each other (default `20`). Straight edges that
+Shapes in a `LiquidGlassBlendGroup` join like drops of water: within `blend`
+logical pixels of each other (default `20`) they bulge toward each other, and
+below about half of it they are one. Straight edges that
 touch stay straight; only the gap between them rounds, as in iOS 27's
 `GlassEffectContainer`.
 
@@ -732,8 +733,7 @@ readbacks: on a Pixel 6a, glass-heavy screens took 43 to 70 % less GPU time
 than the same glass reading its backdrop. Glass reads the backdrop itself only
 where no copy can be drawn: over a platform view, a `BackdropFilter`, or a
 layer type the composer does not know (`LiquidGlassUnderlay.registerLayer`
-teaches it one), and where its layer is rotated or skewed, or scaled in a way
-a copy does not follow. Over a texture the copy is drawn again each frame
+teaches it one), and where its layer is rotated or skewed. Over a texture the copy is drawn again each frame
 instead of held. `LiquidGlassFrameReport` (`composer.dart`) tells what each
 frame's glass read, why a read took the backdrop (`backdropCause`), and what it
 cost; in a debug build, glass or a filter that keeps reading the backdrop for

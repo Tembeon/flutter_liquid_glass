@@ -398,8 +398,8 @@ testWidgets('the minus takes a guest away', (tester) async {
 
 - `value`: `double`. The value.
 - `onChanged`: `ValueChanged<double>?`. Called with the new value when the user steps; null disables the stepper.
-- `onChangeStart`: `ValueChanged<double>?`. Called with the value when a finger comes down on a half that can step.
-- `onChangeEnd`: `ValueChanged<double>?`. Called with the value the touch left when it lifts from a half.
+- `onChangeStart`: `ValueChanged<double>?`. Called with the value when a finger comes down on a half.
+- `onChangeEnd`: `ValueChanged<double>?`. Called with the value the touch left when it ends.
 - `min`: `double`, by default `0`. The lowest value.
 - `max`: `double`, by default `100`. The highest value.
 - `step`: `double`, by default `1`. How much one step changes the value.

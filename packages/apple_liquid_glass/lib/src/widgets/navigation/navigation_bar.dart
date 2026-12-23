@@ -72,7 +72,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// below the status bar, and [title] centered on the bar when it fits
 /// between them, else from the leading side, truncated. The window sets
 /// the row ([heightOf], [sideInsetOf]): 20 points in from the sides in a
-/// window wider than 402 points; on an iPad, regular across, the same row
+/// window at least 414 points wide; on an iPad, regular across, the same row
 /// with its capsules 10 points in, in each column of a split view; on
 /// iPhone Duo a row 58 points tall of 48 point capsules 20 points in, its
 /// sheets and split columns included. With a
@@ -394,7 +394,7 @@ class const GlassNavigationBar({
       BarRoom.navigationSizeOf(context).metrics;
 
   /// The space between the sides of the box of [context] and a bar's outer
-  /// items: 16 on a 402 point iPhone, 20 in a box wider than that without a
+  /// items: 16 on a 402 point iPhone, 20 in a box from 414 points without a
   /// safe area at both its sides, such as the 440 point iPhone Pro Max, and on
   /// iPhone Duo; 10 in an iPad's window regular across, in each of its columns.
   ///

@@ -50,8 +50,7 @@ package.
   backdrop.
 - Even with the composer, glass reads the backdrop itself in these cases: over
   a platform view, over a `BackdropFilter`, over a layer type the composer
-  does not know, and where its layer is rotated or skewed, or scaled in a way
-  that a copy does not follow. Such glass also looks different: it blurs, but
+  does not know, and where its layer is rotated or skewed. Such glass also looks different: it blurs, but
   has no milky fill. Replace a `BackdropFilter` under glass with a
   `LiquidGlassBackdropFilter`. Register a custom layer type with
   `LiquidGlassUnderlay.registerLayer`.

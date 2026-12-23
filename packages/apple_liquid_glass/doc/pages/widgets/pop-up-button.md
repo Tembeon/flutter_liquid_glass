@@ -191,7 +191,7 @@ testWidgets('watering can be set to daily', (tester) async {
 - `controller`: `GlassMenuController?`. Opens and closes the button's menu from code, or null.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.
-- `semanticLabel`: `String?`. What the menu is called for screen readers, or null for the button's label.
+- `semanticLabel`: `String?`. What the menu is called for screen readers, or null for `GlassLocalizations.menuLabel`.
 - `statesController`: `WidgetStatesController?`. The states of the button, which `builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
 - `focusNode`: `FocusNode?`. The focus node of the button, which `builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
 

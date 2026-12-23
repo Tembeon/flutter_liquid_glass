@@ -35,6 +35,7 @@ same. Without `onChanged` a picker is disabled.
 
 A picker keeps the part of the value it doesn't pick: a new day keeps the hour and the minute, a new
 time keeps the day. What you get is a local `DateTime` without seconds, even where you passed a UTC one.
+Only at a [bound](#set-the-bounds) you get the bound itself, with the seconds and the time zone you gave it.
 `GlassMonthYearPicker` keeps nothing and gives the first day of the month at midnight.
 
 ## Put a label in a row
@@ -136,8 +137,9 @@ closes single days of a calendar.
 />
 
 - Both bounds are moments with a time. A day is offered if any moment of it is.
-- No picker reports a moment outside the bounds. With a minimum of 9:00 on the 10th and a `value` at
-  8:00 on the 12th, a tap on the 10th reports 9:00 that day.
+- No picker of a day or a time reports a moment outside the bounds. With a minimum of 9:00 on the 10th
+  and a `value` at 8:00 on the 12th, a tap on the 10th reports 9:00 that day. `GlassMonthYearPicker`
+  holds to the months of the bounds: with a minimum of March 15 it still reports March 1.
 - A `value` outside the bounds shows as the nearest one inside. Only the label of the compact picker
   shows it as it is.
 - The arrows and swipes stop at the months the bounds reach. If the minimum is later than the

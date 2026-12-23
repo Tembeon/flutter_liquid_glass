@@ -850,7 +850,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - `itemBuilder`: `IndexedWidgetBuilder`. Builds the row at an index, usually a `GlassListRow`.
 - `itemCount`: `int`. The number of rows.
 - `ids`: `List<Object>?`. What identifies each row across changes of the rows, or null to identify them by position, which animates nothing.
-- `rowAnimation`: `GlassListRowAnimation`, by default `GlassListRowAnimation.automatic`. How a deleted row leaves and an inserted one arrives when `ids` change inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row moves on UIKit's table spring (critically damped, 0.3) whatever spring the change came with.
+- `rowAnimation`: `GlassListRowAnimation`, by default `GlassListRowAnimation.automatic`. How a deleted row leaves and an inserted one arrives when `ids` change inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row moves on UIKit's table spring (critically damped, 0.3) whatever spring the change came with. With `GlassListRowAnimation.automatic` the rows an outline row opens or closes move on the 0.25 of its chevron.
 - `outlineLevelOf`: `int? Function(Object id)?`. The outline level of the row of an id, as a UIKit section snapshot holds its hierarchy: 0 for a top row, one more for each level down, -1 for a row that heads the section without being a level of it (a `GlassListRow.header`), null for a row that takes no part in the outline. Needs `ids`.
 - `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when a row dragged by its reorder control is dropped somewhere else, with the index it had and the index it takes once moved; null for rows that do not reorder.
 - `header`: `Widget?`. The label above the card; see `GlassListSection.header`.

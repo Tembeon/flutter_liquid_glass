@@ -193,7 +193,7 @@ class const RawGlassSectionIndex({
 
   /// Where the index publishes its states, or null for its own.
   ///
-  /// The index is its only writer: what else writes to it is written over.
+  /// The index writes its own states there and leaves the ones an app adds.
   final WidgetStatesController? statesController,
 
   /// The index's focus node, or null for its own.

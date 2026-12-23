@@ -197,7 +197,7 @@ void _debugRefuseChangeInPaint(MotionPart part) {
     ErrorHint(
       'Paint reads motion and never moves it, or what painted before the '
       'change and what paints after it disagree within one frame. Move it '
-      'in build or layout, or defer it with MotionClock.runOutsideBuild.',
+      'in build or layout, or defer it with MotionClock.schedulePublish.',
     ),
   ]);
 }

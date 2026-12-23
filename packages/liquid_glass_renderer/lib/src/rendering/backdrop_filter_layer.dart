@@ -31,12 +31,14 @@ import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 /// copy in the frame while what lies under it moves and an image of it while
 /// it rests; any other copy is drawn into a small image, filtered as the
 /// backdrop would be, which serves later frames while those layers are
-/// unchanged. Under a texture, a platform view, a backdrop filter
+/// unchanged. Over a platform view, a backdrop filter
 /// or a layer type the copy cannot draw (see `LiquidGlassUnderlay`) it reads
 /// the backdrop.
 ///
 /// The filter applies to the screen-aligned backdrop: under a transform that
-/// scales or turns the layer, it reads the backdrop.
+/// turns the layer it reads the backdrop, and so does a frost scaled much more
+/// along one axis than along the other, and a shader or an image filter that
+/// is no color filter under any scale.
 ///
 /// A shader of the app's ([LiquidGlassFilterEffect.shader]) is given the
 /// clip on the screen as its rect wherever it reads the backdrop, the

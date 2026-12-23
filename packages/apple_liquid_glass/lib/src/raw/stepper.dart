@@ -320,13 +320,14 @@ class RawGlassStepper extends StatefulWidget {
   /// Builds the stepper's look.
   final GlassStepperBuilder builder;
 
-  /// Called with the value when a finger comes down on a half that can
-  /// step.
+  /// Called with the value when a finger comes down on a half, one that has
+  /// no step left included.
   final ValueChanged<double>? onChangeStart;
 
-  /// Called with the value the touch left when it lifts from a half, after
-  /// its steps: one call for a hold however many steps it took, as UIKit's
-  /// `valueChanged` comes once at the release when `isContinuous` is off.
+  /// Called with the value the touch left when it ends, on the half or off
+  /// it, after its steps: one call for a hold however many steps it took, as
+  /// UIKit's `valueChanged` comes once at the release when `isContinuous` is
+  /// off.
   final ValueChanged<double>? onChangeEnd;
 
   /// The lowest value.

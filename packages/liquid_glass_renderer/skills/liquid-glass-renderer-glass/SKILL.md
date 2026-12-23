@@ -244,6 +244,7 @@ class _GlowingButtonState extends State<GlowingButton> {
   @override
   Widget build(BuildContext context) => LiquidGlassLayer(
     child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onPanDown: (details) => _glowAt(details.localPosition),
       onPanUpdate: (details) => _glowAt(details.localPosition),
       onPanEnd: (_) => _glowAt(null),

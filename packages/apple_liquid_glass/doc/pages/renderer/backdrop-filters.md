@@ -160,7 +160,8 @@ Some filters can't use a copy, and read the screen even with the composer:
 - any filter that is turned or skewed,
 - a frost that is scaled over a quarter more along one axis than along the other,
 - a shader, or an image filter that is not a color filter, under any scale at all,
-- a shader with a `LiquidGlassBackdropFilter.blendMode` other than `BlendMode.srcOver`.
+- a shader with a `LiquidGlassBackdropFilter.blendMode` other than `BlendMode.srcOver`,
+- a color filter in an `Opacity` between 0 and 1, while the page under it moves.
 
 ## Run your own shader
 
@@ -261,8 +262,8 @@ A band is an effect of the layer and not of the widget, because someone has to p
 render object above does all of it:
 
 1. It mixes in `LiquidGlassBackdropFilterHost` and returns its layer from
-   `LiquidGlassBackdropFilterHost.backdropFilterLayer`. A layer held by a render object without the
-   mixin fails an assertion in a debug build.
+   `LiquidGlassBackdropFilterHost.backdropFilterLayer`. Without the mixin nothing plans
+   the layer's reads. A debug build asserts it only in a view with no other glass or filter in it.
 2. It pushes a `LiquidGlassBackdropFilterLayer` with the band as its effect and its own box as the clip.
 3. It paints the fade inside the layer, with `LiquidGlassFrostBand.paintOver`, and its child after it.
 
