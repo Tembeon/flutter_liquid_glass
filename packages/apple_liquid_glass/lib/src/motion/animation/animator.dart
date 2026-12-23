@@ -401,6 +401,8 @@ final class MotionAnimator({
 
     if (pausesOnCompletion) {
       _state = MotionAnimatorState.active;
+      // What `continueWith` made of the pace held for the portion it ran.
+      _segmentDuration = _durationOf(_running);
       if (scrubsLinearly) _anchorTracks(time);
       return;
     }
