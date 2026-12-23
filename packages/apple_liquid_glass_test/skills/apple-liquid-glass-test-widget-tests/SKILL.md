@@ -57,7 +57,8 @@ void main() {
   the app itself only to test its routes, localizations or `GlassScope`.
 - **Actions of `GlassTester`, not raw taps.** A tap through a finder can miss: a
   bar draws its items away from where the widget is, and a menu opens on a
-  spring. The actions press what is drawn, and end when the motion rests.
+  spring. The actions press what is drawn, and end when the motion rests. They
+  fail on a control scrolled away or covered: call `tester.ensureVisible` first.
 - **`settleMotion()` after a raw action, not `pumpAndSettle()`.** The latter
   steps by 100 ms, and a spring crosses that in large jumps.
   `pumpMotionFrames(n)` stops part of the way.

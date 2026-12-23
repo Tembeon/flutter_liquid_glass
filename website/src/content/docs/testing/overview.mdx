@@ -144,7 +144,9 @@ it and the defaults of a fresh phone for the rest.
 `GlassTester` adds an action to `WidgetTester` for nearly everything a user does to the widgets. An
 action finds its target where the screen shows it, sends the touches of a finger, and waits with
 [`settleMotion`](/testing/motion/). When the target is missing, it fails with a sentence, such as `The menu
-shows no entry Weekdays.`
+shows no entry Weekdays.` It also fails where a finger would miss: on a control that is scrolled out of
+the window or lies under an alert, and on a finder of several controls. Bring a control on screen first,
+with `GlassTester.scrollGlassContent` or `ensureVisible`. A long menu and a long alert are scrolled for you.
 
 `tap(find.text(...))` works on a `GlassButton`, and stops working in these places:
 
