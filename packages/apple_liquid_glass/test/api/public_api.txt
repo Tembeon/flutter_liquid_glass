@@ -7807,6 +7807,16 @@ GlassToastEntry showGlassToast({
   required Widget toast,
   Duration? duration = ...,
 })
+void showMotionFlight(
+  BuildContext context, {
+  required MotionSource from,
+  required MotionSource to,
+  required Widget child,
+  MotionAnimation animation = ...,
+  double rise = ...,
+  MotionPose Function(double)? poseAt,
+  void Function()? onArrived,
+})
 void withAnimation(
   MotionAnimation animation,
   void Function() changes, {
@@ -10100,6 +10110,7 @@ bool followsMotion(BuildContext context)
 void keepTouch(BuildContext context, int pointer)
 TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
+function showMotionFlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 Future<T?> showPresentation<T>(
   BuildContext context,
   PresentationRouteMixin<T> route, {
@@ -10445,6 +10456,7 @@ function followsMotion (see package:apple_liquid_glass/motion.dart)
 function keepTouch (see package:apple_liquid_glass/motion.dart)
 function readerTextStyleOf (see package:apple_liquid_glass/motion.dart)
 function scrollOffsetOf (see package:apple_liquid_glass/motion.dart)
+function showMotionFlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/motion_laws.dart
 final class ActivityMotion extends Motion

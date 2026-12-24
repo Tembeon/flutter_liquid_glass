@@ -65,6 +65,7 @@ their speed when it changes on the way, and build nothing per frame:
 | an item looks different by its place in a scroll view | `MotionScrollPosed(poseAt: ...)` |
 | a drag of a list moves the card, player or page around it | `ScrollHandoffController.drag(drag)` as the list's controller |
 | one thing goes from one place to another | `Matched` |
+| a cheer or a coin flies from a button to a count, the button stays | `showMotionFlight(context, from: ..., to: ..., child: ...)` |
 | a person carries things between lists | `SliverMotionDragList(items: ..., onDrop: ...)`, `MotionDragLayout` for a grid |
 | a person carries rows between sections of a glass list | `GlassSliverListSection(ids: ..., drag: GlassListDrag<T>(onDrop: ...))` |
 | a held thing opens the tab, segment or row it rests on | `MotionSpringLoading<T>` around them; `GlassTab(drop: GlassTabDrop(...))` takes it |

@@ -1,7 +1,7 @@
 ---
 title: Matched geometry
-words: Hero, shared element
-names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MatchedZoom, MatchedZoomPart, MatchedZoomScope, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced
+words: fly to cart, add to cart animation, flying emoji, confetti, Hero, shared element
+names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MatchedZoom, MatchedZoomPart, MatchedZoomScope, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced, showMotionFlight
 ---
 
 # Matched geometry
@@ -200,6 +200,61 @@ is, as if it weren't there.
 The child takes touches at its new place from the start, not where it is drawn on the way. Set
 `hitPolicy` to `MotionHitPolicy.drawn` for one that a finger should catch in flight.
 
+## Send one more thing across
+
+A cheer flies from its button to a friend's count, a coin into the purse, and the button stays. Nothing changes its
+place there, so there is nothing to match. `showMotionFlight` sends a widget of its own from one `MotionSource` to
+another, over all that lies between:
+
+*Recording: Two friends in a list with a count beside their names. A tap on the orange thumb sends a second thumb in an arc to the count, which bounces and goes up by one. Three quick taps send three on their way at once.*
+
+```dart
+final _hands = MotionSource();
+final _count = MotionSource();
+late var _cheers = widget.cheers;
+
+void _cheer() => showMotionFlight(
+  context,
+  from: _hands,
+  to: _count,
+  rise: 56,
+  poseAt: (way) => MotionPose(
+    scale: 1 + 1.6 * way * (1 - way),
+    rotation: -0.8 * way * (1 - way),
+    opacity: 1 - Ramp.fraction(way, 0.85, 1),
+  ),
+  onArrived: () => setState(() => _cheers++),
+  child: const Hands(),
+);
+
+Widget _counted(TextStyle style) => MotionSourceBox(
+  source: _count,
+  child: MotionReaction(
+    trigger: _cheers,
+    effect: const BounceSymbolEffect(),
+    haptic: MotionHaptic.softImpact,
+    child: MotionNumericText('$_cheers', style: style),
+  ),
+);
+
+Widget _button() => GlassButton.gray(
+  onPressed: _cheer,
+  semanticLabel: 'Cheer ${widget.name}',
+  child: MotionSourceBox(source: _hands, child: const Hands()),
+);
+```
+
+- `onArrived` is the moment to change your data. A [`MotionReaction`](motion/transitions#answer-a-change-with-a-movement)
+  around the place lets it answer.
+- Both places may move meanwhile, as in a list that scrolls. What flies goes along.
+- `rise` bends the way up, or down below 0. `poseAt` says how the thing looks at each part of it, and fades it out at
+  the end if you leave it away.
+- It is a picture of what happened. Touches go through it and a screen reader doesn't hear of it, so the count has to
+  tell the same.
+- Where one of the places is off the screen it arrives at once, and under Reduce Motion it shows at its end and fades.
+
+A `MotionSourceBox` goes around each place, as under [Open something from a widget](#open-something-from-a-widget).
+
 ## Take part with more than a child
 
 A glass surface flies better when its shape changes than when its picture is scaled, which is how a
@@ -310,3 +365,4 @@ uses all of it.
 - RectVelocity: How fast a rect moves, per second: its `center` and its `size`, each axis on its own.
 - SourceGeometry: A place on screen and how it moves: where a presentation grows from, where a matched identity is presented.
 - Sourced: A motion that grows out of a source and back into it: the shell tells it where the source is when it commits and in every frame's resolve phase after that, before paint.
+- showMotionFlight: Sends `child` from one place to another, over everything between them: a cheer that flies from a button to a friend's count, a coin into a purse, a thing into the bag.

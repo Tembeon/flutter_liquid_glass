@@ -80,7 +80,7 @@ export const searchWords = {
   'motion/transitions': ['AnimatedSwitcher', 'AnimatedOpacity', 'AnimatedScale', 'AnimatedSlide', 'AnimatedRotation', 'FadeTransition', 'skeleton', 'shimmer', 'shake', 'marquee', 'running text', 'scrolling text', 'ticker'],
   'motion/follow': ['snap', 'FrictionSimulation', 'FixedExtentScrollPhysics', 'targetContentOffset', 'momentum'],
   'motion/scroll': ['snap to item', 'snapping list', 'scrollTargetBehavior', 'viewAligned', 'parallax', 'carousel', 'CarouselView', 'collapsing header', 'scroll animation'],
-  'motion/matched': ['Hero', 'shared element'],
+  'motion/matched': ['fly to cart', 'add to cart animation', 'flying emoji', 'confetti', 'Hero', 'shared element'],
   'motion/text-and-symbols': ['icon morph', 'swap icon', 'AnimatedIcon', 'AnimatedSwitcher', 'contentTransition', 'counter', 'number animation', 'animated number'],
   'motion/springs': ['SpringSimulation', 'SpringDescription', 'curve', 'bounce'],
   'motion/gestures': ['GestureDetector', 'ScaleGestureRecognizer', 'onScaleUpdate', 'pinch to zoom', 'rotate gesture', 'turn a dial', 'rotary knob', 'chart selection', 'chartXSelection', 'select a range', 'drag', 'long press to drag', 'double tap'],

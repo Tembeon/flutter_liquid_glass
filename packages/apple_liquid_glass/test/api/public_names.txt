@@ -914,6 +914,7 @@ showGlassFullScreen
 showGlassPopover
 showGlassSheet
 showGlassToast
+showMotionFlight
 showPresentation
 tabBarGroupGeometry
 withAnimation

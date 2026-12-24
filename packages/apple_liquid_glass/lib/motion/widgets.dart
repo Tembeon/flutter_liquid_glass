@@ -21,6 +21,7 @@
 /// Beside them: `MotionPosed`, which moves a child to the look a build gives
 /// it, and `MotionValueBuilder`, which does so with a value of any type;
 /// `MotionReaction`, which plays a movement and a haptic when a value changes;
+/// `showMotionFlight`, which sends one more thing from place to place;
 /// `MotionIdle`, which keeps a child moving for as long as something lasts;
 /// `MotionScrollPosed`, which gives a child the look of its place in a scroll
 /// view; `MotionSize`, whose size travels to its child's, and
@@ -83,6 +84,7 @@ export '../src/motion/widgets/drawn.dart'
     show MotionHitPolicy, MotionSemanticsPolicy, MotionTransitionLayer;
 export '../src/motion/widgets/driven.dart' show MotionDriven;
 export '../src/motion/widgets/edge_scroll.dart' show MotionEdgeScroll;
+export '../src/motion/widgets/flight.dart' show showMotionFlight;
 export '../src/motion/widgets/follow.dart'
     show MotionFollow, RenderMotionFollowMixin, followsMotion;
 export '../src/motion/widgets/frame_cadence_scope.dart' show FrameCadenceScope;

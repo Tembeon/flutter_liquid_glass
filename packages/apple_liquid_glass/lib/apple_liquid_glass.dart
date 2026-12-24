@@ -205,6 +205,7 @@ export 'motion.dart'
         VisibleTickerMode,
         WiggleSymbolEffect,
         debugWarnWastedFrames,
+        showMotionFlight,
         withAnimation,
         withSpring,
         withoutAnimation;
