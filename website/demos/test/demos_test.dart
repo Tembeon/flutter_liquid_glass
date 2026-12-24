@@ -18,6 +18,21 @@ const _fps = 30;
 // Body text of 53 points for 17, the last of iOS's sizes.
 const _largestText = 53 / 17;
 
+/// Whether [list] stands on a panel in its page with a color of its own, not
+/// white, as the one a keyboard gives way to.
+bool _hasGround(Element list) {
+  var found = false;
+  list.visitAncestorElements((element) {
+    final widget = element.widget;
+    found =
+        widget is ColoredBox &&
+        widget.color.a == 1 &&
+        widget.color.computeLuminance() < 0.95;
+    return !found && widget is! GlassPageScaffold;
+  });
+  return found;
+}
+
 /// The cards of a grouped list are white in light, so they show only on a
 /// page of the grouped background, or of a color of its own.
 void _expectCardsShow(WidgetTester tester, String id) {
@@ -26,7 +41,7 @@ void _expectCardsShow(WidgetTester tester, String id) {
       continue;
     }
     final page = list.findAncestorWidgetOfExactType<GlassPageScaffold>();
-    if (page == null) continue;
+    if (page == null || _hasGround(list)) continue;
     expect(page.backgroundColor, isNotNull, reason: '$id has cards on white');
   }
 }
