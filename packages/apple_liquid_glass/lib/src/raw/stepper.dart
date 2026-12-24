@@ -158,10 +158,12 @@ final class const GlassStepperDetails({
   /// The half a finger holds, or null.
   required final GlassStepperHalf? pressed,
 
-  /// Whether a step down stays at or above the minimum.
+  /// Whether the minus can step: a step down stays at or above the minimum, or
+  /// the stepper wraps.
   required final bool canDecrement,
 
-  /// Whether a step up stays at or below the maximum.
+  /// Whether the plus can step: a step up stays at or below the maximum, or
+  /// the stepper wraps.
   required final bool canIncrement,
 
   /// The states the stepper is in.

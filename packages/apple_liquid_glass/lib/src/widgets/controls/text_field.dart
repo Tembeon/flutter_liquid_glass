@@ -239,10 +239,9 @@ final class const GlassTextFieldStyle({
 /// [GlassTextFieldStyle.hoverColor] says otherwise, and turns to the text
 /// cursor.
 ///
-/// With a [validator] or an [onSaved] it is a field of the [Form] above, as a
-/// `TextFormField` is. Keep the two through the field's life, or give a
-/// function that does nothing: a field that joins or leaves a form starts
-/// anew.
+/// With a [validator], an [onSaved] or an [initialValue] it is a field of the
+/// [Form] above, as a `TextFormField` is. Keep one of them through the field's
+/// life: a field that joins or leaves a form starts anew.
 ///
 /// ```dart
 /// GlassTextField(

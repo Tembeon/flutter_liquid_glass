@@ -81,8 +81,7 @@ const _thumbLens = GlassLens.switchThumb();
 /// [onChanged]; a switch whose [value] does not follow returns to it. A
 /// null [onChanged] disables the switch. [style], usually built with
 /// [styleFrom], changes the thumb and track colors, and its metrics the
-/// switch's size. A switch often stands as the `trailing` control of a
-/// `GlassListRow`.
+/// switch's size. In a list, `GlassSwitchRow` is the row with its switch.
 ///
 /// ```dart
 /// GlassSwitch(
@@ -114,7 +113,7 @@ const _thumbLens = GlassLens.switchThumb();
 ///
 ///  * [RawGlassSwitch], the core it is built on, in `raw.dart`.
 ///  * [GlassSwitchStyle], its look.
-///  * `GlassListRow`, whose trailing control it often is.
+///  * `GlassSwitchRow`, a list row with a switch at its end.
 ///  * `CupertinoSwitch`, Flutter's iOS switch.
 class const GlassSwitch({
   /// Whether the switch is on.

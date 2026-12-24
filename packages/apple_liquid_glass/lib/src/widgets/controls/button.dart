@@ -122,10 +122,10 @@ enum GlassControlSize(
 ///
 /// Its body is a [GlassSurface] drawn by the renderer above it. The liquid
 /// renderer draws liquid glass that bends and lights what lies behind it
-/// and glows under the finger; the fake renderer blurs and lights it, with
-/// no bending and no glow; the flat renderer, which also draws when no
+/// and glows under the finger; the fake renderer blurs, lights and glows
+/// without bending; the flat renderer, which also draws when no
 /// `GlassScope` is above, draws a translucent fill with a hairline rim and
-/// a soft shadow, and reads nothing behind it.
+/// a soft shadow, reads nothing behind it and does not glow.
 ///
 /// A touch lifts, leans and lights the body as [RawGlassButton] does. A
 /// prominent button draws its label in the color that reads on whichever

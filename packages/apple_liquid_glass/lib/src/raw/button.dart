@@ -174,11 +174,11 @@ class const RawGlassButton({
 
   /// Where the button publishes its states, or null for its own.
   ///
-  /// The button writes the states it keeps: disabled, pressed, hovered,
-  /// focused and dragged. A state another writer puts there, such as an
-  /// app's selected or error, stays, as on Flutter's buttons; one of the
-  /// button's own that another writer sets is written over at the next
-  /// change.
+  /// The button writes the states it keeps: disabled, pressed, hovered and
+  /// focused, and selected for a toggle that is on ([isSelected]). A state
+  /// another writer puts there, such as an app's error, stays, as on Flutter's
+  /// buttons; one of the button's own that another writer sets is written over
+  /// at the next change.
   final WidgetStatesController? statesController,
 
   /// What the button does in its group, handed to [builder] as
