@@ -1,6 +1,6 @@
 ---
 title: Transitions
-words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake
+words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
 names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
@@ -203,6 +203,62 @@ An endless animation costs a frame of the whole screen for each of its own. `Mot
 nobody can see it, in a row that has scrolled away or under another page, and an inactive one asks for
 nothing. Under Reduce Motion only the opacity of the cycle plays: the placeholder still pulses, the balloon
 stands.
+
+### A title that runs
+
+A marquee, for the name of a song that is longer than its line, is the title twice in a row that nobody can
+scroll. The row moves by half its own width and starts over where the second copy stands on the place of the
+first, so you never measure the text. `MotionIdle` would refuse the jump back, so play the keyframes yourself:
+
+```dart
+class RunningTitle extends StatefulWidget {
+  const RunningTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  State<RunningTitle> createState() => _RunningTitleState();
+}
+
+class _RunningTitleState extends State<RunningTitle> {
+  late final _run = KeyframeValue<MotionPose>(
+    clock: MotionClockScope.of(context),
+    startTime: MotionClockScope.of(context).now,
+    keyframes: const MotionKeyframes(
+      duration: 9,
+      repeatCount: double.infinity,
+      stops: [
+        KeyframeStop(0, MotionPose.identity),
+        KeyframeStop(0.2, MotionPose.identity),
+        KeyframeStop(1, MotionPose(offsetFraction: Offset(-0.5, 0))),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (GlassTraits.of(context).reduceMotion) {
+      return Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis);
+    }
+    final once = Padding(
+      padding: const EdgeInsetsDirectional.only(end: 40),
+      child: Text(widget.title, maxLines: 1, softWrap: false),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      child: VisibleTickerMode(
+        child: MotionTransition(
+          pose: _run,
+          child: Row(children: [once, ExcludeSemantics(child: once)]),
+        ),
+      ),
+    );
+  }
+}
+```
+
+It always moves: show it for a title you know to be long, and a plain `Text` for the others.
 
 ## Move a widget
 
