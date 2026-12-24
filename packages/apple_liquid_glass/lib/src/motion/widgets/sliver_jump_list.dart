@@ -100,7 +100,13 @@ class RenderSliverJumpList({required super.childManager})
         ? (0, 0.0)
         : (indexOf(first), start);
     final rows = ((from - offset) / each).floor();
-    final row = (index + rows).clamp(0, childManager.childCount - 1);
+    // A list that does not say how many rows it has may have no end: where it
+    // ends before this one, the rows are laid out from the first on.
+    final count = childManager.estimatedChildCount;
+    final row = math.max(
+      0,
+      count == null ? index + rows : math.min(index + rows, count - 1),
+    );
     childManager
       ..didStartLayout()
       ..setDidUnderflow(false);
