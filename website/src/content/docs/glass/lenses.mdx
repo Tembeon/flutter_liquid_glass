@@ -143,9 +143,6 @@ too, so it is worked out anew at each touch, wherever the page has scrolled to s
 Give the frame a `rect`, which also says how far around the glass the magnifier has to read. Without
 one it reads nothing outside its own box, too little for a loupe that shows a spot beside itself.
 
-Under the `FlatGlassRenderer`, and so in most tests, a magnifier in a list or under another
-`RepaintBoundary` shows the wrong spot. Fake and liquid glass show the right one.
-
 Text fields have theirs built in: `GlassTextLoupe`, on the same two pieces. See
 [Text fields](/widgets/text-field/).
 
