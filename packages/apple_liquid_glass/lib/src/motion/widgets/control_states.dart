@@ -97,6 +97,20 @@ Set<WidgetState> statesOfControls(WidgetStatesController controller) => {
   for (final shown in [...?_holds[controller]?.values]) ...shown(),
 };
 
+/// Whether the app disposed of [controller], which it may do at once as it
+/// gives the control another.
+///
+/// Known in debug builds alone: a write to a disposed controller is an error
+/// there and unheard in a release build.
+@internal
+bool statesDisposed(WidgetStatesController controller) {
+  try {
+    return !ChangeNotifier.debugAssertNotDisposed(controller);
+  } on Object {
+    return true;
+  }
+}
+
 /// Holds a control's [WidgetState] set in one [WidgetStatesController] of the
 /// state's own ([widgetStates]), in step with the one the control's widget
 /// gives ([statesController]), if any.
@@ -177,7 +191,7 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
 
   void _tell() {
     final given = _given;
-    if (given == null || _isDisposed(given)) return;
+    if (given == null || statesDisposed(given)) return;
     final states = _changedIn(given.value);
     _same = {..._own!.value};
     if (!setEquals(states, given.value)) given.value = states;
@@ -208,23 +222,13 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
     final input = shown.intersection(InputTarget.inputOwned);
     if (input.isEmpty) return;
     tellApp(() {
-      if (_isDisposed(controller)) return;
+      if (statesDisposed(controller)) return;
       final kept = {
         for (final shown in (_holds[controller] ?? const {}).values) ...shown(),
       };
       final states = controller.value.difference(input.difference(kept));
       if (!setEquals(states, controller.value)) controller.value = states;
     });
-  }
-
-  // Known in debug builds alone: a write to a disposed controller is an
-  // error there and unheard in a release build.
-  static bool _isDisposed(WidgetStatesController controller) {
-    try {
-      return !ChangeNotifier.debugAssertNotDisposed(controller);
-    } on Object {
-      return true;
-    }
   }
 
   /// Builds the control's look with its states, as a child of the

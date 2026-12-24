@@ -255,4 +255,42 @@ void main() {
       expect(states.value, isEmpty);
     }
   });
+
+  testWidgets('an app that gives a region another controller as it hears of a '
+      'press, and disposes of the first at once, hears no error', (
+    tester,
+  ) async {
+    var states = WidgetStatesController();
+    late StateSetter setState;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, set) {
+          setState = set;
+          return Center(
+            child: InputRegion(
+              statesController: states,
+              interactions: [
+                PressInteraction(
+                  onHighlightChanged: (_, {required highlighted}) {
+                    if (!highlighted) return;
+                    final before = states;
+                    setState(() => states = WidgetStatesController());
+                    before.dispose();
+                  },
+                ),
+              ],
+              child: box,
+            ),
+          );
+        },
+      ),
+    );
+    final finger = await tester.startGesture(const Offset(400, 300));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(states.value, {WidgetState.pressed});
+    await finger.up();
+    expect(states.value, isEmpty);
+    addTearDown(states.dispose);
+  });
 }

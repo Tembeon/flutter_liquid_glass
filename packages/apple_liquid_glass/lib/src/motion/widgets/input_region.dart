@@ -441,7 +441,8 @@ class _InputRegionState() extends State<InputRegion> {
     );
     _shown = shown;
     _found = const {};
-    if (!setEquals(_states.value, states)) _states.value = states;
+    if (setEquals(_states.value, states) || statesDisposed(_states)) return;
+    _states.value = states;
   }
 
   MouseCursor get _cursor => _target.cursor(widget.mouseCursor, _states.value);
