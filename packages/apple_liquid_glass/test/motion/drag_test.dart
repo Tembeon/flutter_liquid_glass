@@ -1522,6 +1522,33 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a thousand selected of a long list build no row but those in '
+      'view, in the hand and as they land', (tester) async {
+    final all = [for (var i = 0; i < 3000; i++) 'row $i'];
+    final selected = all.take(1000).toList();
+    await tester.pumpWidget(
+      _app(
+        _Board({
+          'long': all,
+          'one': const ['x', 'y'],
+        }, carries: (_) => selected),
+      ),
+    );
+    final built = {..._Card.states};
+    final gesture = await _lift(tester, find.text('row 0'));
+    await _carry(tester, gesture, const Offset(200, 400));
+    await _carry(tester, gesture, const Offset(600, 60));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    final board = tester.state<_BoardState>(find.byType(_Board));
+    expect(board.columns['one'], [...selected, 'x', 'y']);
+    expect(board.columns['long'], hasLength(2000));
+    // A view of the column whose rows left, twice as it is over it, and one of
+    // that which has them now.
+    expect(_Card.states.length - built.length, lessThan(60));
+    expectRest(tester);
+  });
+
   testWidgets('what opens over a list whose things are no Tab stops has '
       'its own', (tester) async {
     late BuildContext row;

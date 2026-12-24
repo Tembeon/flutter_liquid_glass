@@ -333,7 +333,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     if (visit == null || !identical(visit.session, session)) return null;
     return (
       visit.gap + 1,
-      _without(items, visit).length + session.items.length,
+      items.length - _ownOf(session) + session.items.length,
     );
   }
 
@@ -349,13 +349,14 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     _rows.clear();
     _places = null;
     if (places.held case final held?) {
+      late final had = before.toSet();
       for (final item in held.items.toList()) {
         if (!held.isFrom(this, item)) continue;
         final at = _placeOf(item as T);
         if (at == null) {
           // It ends the drag, which other places show: once this build is
           // over.
-          if (before.contains(item)) tellAppThrough(() => held.lose(item));
+          if (had.contains(item)) tellAppThrough(() => held.lose(item));
         } else if (!identical(items[at], item)) {
           held.renew(items[at]);
         }
@@ -366,9 +367,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     final visit = _visit;
     if (visit != null) {
       if (visit.dropped &&
-          visit.session.items.every(
-            (item) => item is T && _placeOf(item) != null,
-          )) {
+          _ownOf(visit.session) == visit.session.items.length) {
         _visit = null;
       } else {
         // The gap stays with the row after it.
@@ -448,8 +447,8 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     }
     if (onDrop == null) return false;
     for (final session in places.running) {
-      if (!session.empties || session.returns) continue;
       if (!session.isFrom(this, item)) continue;
+      if (!session.empties || session.returns) continue;
       // Dropped where it came from.
       if (!session.isHeld && identical(session.site, this)) continue;
       // One the hand draws nothing for stays until the app has moved it.
@@ -514,21 +513,23 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   Map<CustomSemanticsAction, VoidCallback> _moves(T item) {
     if (onDrop == null) return const {};
     final look = MotionDragScope.of(context);
-    final at = items.indexOf(item);
+    final at = _placeOf(item);
+    if (at == null) return const {};
     return {
       if (at > 0)
         CustomSemanticsAction(label: look.moveUp(context)): () =>
             _step(item, -1),
-      if (at >= 0 && at < items.length - 1)
+      if (at < items.length - 1)
         CustomSemanticsAction(label: look.moveDown(context)): () =>
             _step(item, 1),
     };
   }
 
   void _step(T item, int by) {
-    final at = items.indexOf(item);
+    final at = _placeOf(item);
+    if (at == null) return;
     final to = at + by;
-    if (at < 0 || to < 0 || to >= items.length) return;
+    if (to < 0 || to >= items.length) return;
     final drop = MotionDrop<T>(items: [item], index: to);
     withSpring(DragSprings.giveWay, () => tellApp(() => onDrop?.call(drop)));
     final told = MotionDragScope.lookOf(context).tell(
@@ -602,7 +603,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   }
 
   @override
-  bool holds(Object item) => items.contains(item);
+  bool holds(Object item) => item is T && _placeOf(item) != null;
 
   @override
   DragHomeState? placeOf(Object item) => homeOf(item);
@@ -683,16 +684,14 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
 
   @override
   void hoverBeside(DragSession session, DropSite row, {required bool after}) {
-    var index = 0;
-    for (final item in items) {
-      if (session.has(item)) continue;
+    for (final (at, item) in _laidOutBeside(session)) {
       final home = homeOf(item);
-      if (home != null && DragSession.isUnder(row.context, home.context)) {
-        final gap = after ? index + 1 : index;
-        if (gap != _visit?.gap) _setGap(session, gap);
-        return;
+      if (home == null || !DragSession.isUnder(row.context, home.context)) {
+        continue;
       }
-      index++;
+      final gap = after ? at + 1 : at;
+      if (gap != _visit?.gap) _setGap(session, gap);
+      return;
     }
   }
 
@@ -700,11 +699,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   static const double _firm = 8;
 
   void _setGap(DragSession session, int gap) {
-    final others = [
-      for (final item in items)
-        if (!session.has(item)) item,
-    ];
-    final to = gap.clamp(0, others.length);
+    final to = gap.clamp(0, items.length - _ownOf(session));
     _giveWay(() {
       final visit = _visit;
       if (visit != null && identical(visit.session, session)) {
