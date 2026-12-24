@@ -326,6 +326,10 @@ class const InputRegion({
 
 class _InputRegionState() extends State<InputRegion> {
   FocusNode? _ownFocus;
+
+  // Keeps what stands in the region as its interactions come to bind a key, or
+  // no longer bind one.
+  final _focusKey = GlobalKey(debugLabel: 'InputRegion.focus');
   WidgetStatesController? _ownStates;
   NavigationMode? _navigation;
   Set<WidgetState> _shown = const {};
@@ -452,6 +456,30 @@ class _InputRegionState() extends State<InputRegion> {
   @override
   Widget build(BuildContext context) {
     final target = _target;
+    final keys = target.shortcuts(
+      Directionality.maybeOf(context) ?? TextDirection.ltr,
+      grows: widget.adjustGrows,
+    );
+    Widget focus = Focus(
+      key: _focusKey,
+      focusNode: _focus,
+      autofocus: widget.autofocus,
+      canRequestFocus: widget.enabled,
+      // The region's box says whether it is focusable, in the frame
+      // that disables it: Focus learns it a frame later.
+      includeSemantics: false,
+      skipTraversal: widget.focusNode == null ? target.skipsTraversal : null,
+      onFocusChange: _focusChanged,
+      child: ContestScope(
+        contested: target.contestsBelow,
+        goesFirst: target.goesFirst,
+        child: widget.child,
+      ),
+    );
+    // Most regions bind no key: a press hears the app's own.
+    if (keys.isNotEmpty) {
+      focus = Shortcuts(includeSemantics: false, shortcuts: keys, child: focus);
+    }
     return _Region(
       state: this,
       described: (
@@ -461,30 +489,7 @@ class _InputRegionState() extends State<InputRegion> {
       ),
       child: Actions(
         actions: target.actions,
-        child: Shortcuts(
-          includeSemantics: false,
-          shortcuts: target.shortcuts(
-            Directionality.maybeOf(context) ?? TextDirection.ltr,
-            grows: widget.adjustGrows,
-          ),
-          child: Focus(
-            focusNode: _focus,
-            autofocus: widget.autofocus,
-            canRequestFocus: widget.enabled,
-            // The region's box says whether it is focusable, in the frame
-            // that disables it: Focus learns it a frame later.
-            includeSemantics: false,
-            skipTraversal: widget.focusNode == null
-                ? target.skipsTraversal
-                : null,
-            onFocusChange: _focusChanged,
-            child: ContestScope(
-              contested: target.contestsBelow,
-              goesFirst: target.goesFirst,
-              child: widget.child,
-            ),
-          ),
-        ),
+        child: focus,
       ),
     );
   }

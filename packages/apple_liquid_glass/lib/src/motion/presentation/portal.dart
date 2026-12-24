@@ -151,6 +151,11 @@ class _PresentationPortalState()
   final _shown = GlobalKey(debugLabel: 'PresentationPortal.shown');
   bool _active = true;
 
+  // Whether it has presented yet: a page has many portals, one in each row with
+  // a menu, and few are ever opened, so what carries the presentation is built
+  // at the first opening.
+  bool _isCarried = false;
+
   // Whether this frame looks after its layout for a portal that is gone: one
   // moved on the way out leaves its place twice.
   bool _looksAfterLayout = false;
@@ -262,6 +267,7 @@ class _PresentationPortalState()
       _canPop.value = false;
       final overlay = widget.controller.overlay;
       _shownOn = (overlay: overlay, box: overlay.context.findRenderObject());
+      if (!_isCarried) setState(() => _isCarried = true);
       _overlay.show();
     }
     // Presented from a page that is covered, or a tab that is not shown.
@@ -429,14 +435,15 @@ class _PresentationPortalState()
               ? TapRegion(groupId: this, child: widget.child)
               : widget.child,
         ),
-        Positioned.fill(
-          child: OverlayPortal(
-            controller: _overlay,
-            overlayLocation: presentationOverlayLocationOf(context),
-            overlayChildBuilder: _build,
-            child: Semantics(sortKey: const OrdinalSortKey(1)),
+        if (_isCarried)
+          Positioned.fill(
+            child: OverlayPortal(
+              controller: _overlay,
+              overlayLocation: presentationOverlayLocationOf(context),
+              overlayChildBuilder: _build,
+              child: Semantics(sortKey: const OrdinalSortKey(1)),
+            ),
           ),
-        ),
       ],
     ),
   );

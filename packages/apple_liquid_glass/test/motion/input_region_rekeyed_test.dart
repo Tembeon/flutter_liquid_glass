@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,6 +68,46 @@ void main() {
   tearDown(() {
     states.dispose();
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
+  });
+
+  testWidgets('what stands in a region keeps its state and the focus as the '
+      'region comes to bind a key and binds none again', (tester) async {
+    addTearDown(focus.dispose);
+    var opened = 0;
+    Future<void> show({required bool menu}) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputRegion(
+          interactions: [
+            PressInteraction(),
+            if (menu) SecondaryClickInteraction(onClick: (_, _) => opened++),
+          ],
+          focusNode: focus,
+          child: StatefulBuilder(
+            key: const ValueKey('child'),
+            builder: (context, setState) => const SizedBox(height: 40),
+          ),
+        ),
+      ),
+    );
+    final child = find.byKey(const ValueKey('child'));
+    await show(menu: false);
+    expect(find.byType(Shortcuts), findsNothing);
+    focus.requestFocus();
+    await tester.pump();
+    final state = tester.state(child);
+    await show(menu: true);
+    await tester.pump();
+    expect(find.byType(Shortcuts), findsOneWidget);
+    expect(tester.state(child), same(state));
+    expect(focus.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    expect(opened, 1);
+    await show(menu: false);
+    await tester.pump();
+    expect(find.byType(Shortcuts), findsNothing);
+    expect(tester.state(child), same(state));
+    expect(focus.hasPrimaryFocus, isTrue);
   });
 
   testWidgets('a region rebuilt under a new key with the same focus node and '
