@@ -147,6 +147,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
       detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
       showDragHandle: true,
       builder: (context) => GlassPageScaffold(
+        backgroundColor: GlassColors.systemGroupedBackground,
         navigationBar: const GlassNavigationBar(
           automaticallyImplyLeading: false,
           title: Text('Care log'),

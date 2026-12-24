@@ -9,6 +9,9 @@ Future<void> showGallerySettings(BuildContext context) => showGlassSheet<void>(
   detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
   showDragHandle: true,
   semanticLabel: 'Settings',
+  style: const GlassSheetStyle(
+    backgroundColor: GlassColors.systemGroupedBackground,
+  ),
   builder: (context) => const _SettingsSheet(),
 );
 
@@ -24,16 +27,25 @@ class const _SettingsSheet() extends StatelessWidget {
     final settings = GallerySettingsScope.of(context).value;
     void update(GallerySettings Function(GallerySettings s) change) =>
         GallerySettingsScope.update(context, change);
+    final glass = GlassSlider(
+      value: GlassTraits.of(context).glassSliderPosition,
+      semanticLabel: 'Glass',
+      onChanged: (value) => update((s) => s.copyWith(glassTint: () => value)),
+    );
     return ListView(
       controller: GlassSheet.scrollControllerOf(context),
       padding: const EdgeInsets.only(top: 24, bottom: 40),
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
-          child: GlassDefaultTextStyle(
-            role: GlassTextRole.title2,
-            style: TextStyle(fontWeight: FontWeight.w700),
-            child: Text('Settings'),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: GlassDefaultTextStyle(
+              role: GlassTextRole.title2,
+              style: TextStyle(fontWeight: FontWeight.w700),
+              child: Text('Settings'),
+            ),
           ),
         ),
         GlassListSection(
@@ -111,22 +123,29 @@ class const _SettingsSheet() extends StatelessWidget {
           ),
           children: [
             GlassListRow(
-              child: Row(
-                children: [
-                  const Text('Clear'),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GlassSlider(
-                      value: GlassTraits.of(context).glassSliderPosition,
-                      semanticLabel: 'Glass',
-                      onChanged: (value) =>
-                          update((s) => s.copyWith(glassTint: () => value)),
+              // Between large words the slider would have no length.
+              child: GlassTextScale.of(context).isAccessibilitySize
+                  ? Column(
+                      children: [
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          spacing: 12,
+                          children: [
+                            Flexible(child: FittedBox(child: Text('Clear'))),
+                            Flexible(child: FittedBox(child: Text('Tinted'))),
+                          ],
+                        ),
+                        glass,
+                      ],
+                    )
+                  : Row(
+                      spacing: 12,
+                      children: [
+                        const Text('Clear'),
+                        Expanded(child: glass),
+                        const Text('Tinted'),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Text('Tinted'),
-                ],
-              ),
             ),
             if (settings.glassTint != null)
               GlassListRow(

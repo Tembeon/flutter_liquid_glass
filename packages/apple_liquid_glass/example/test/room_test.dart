@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/button_page.dart';
+import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/components/page_control_page.dart';
 import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_card.dart';
+import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
+import 'package:apple_liquid_glass_example/settings_sheet.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -196,5 +201,48 @@ void main() {
       _largeTitle(tester, 'Components').left,
       moreOrLessEquals(card.left, epsilon: 0.5),
     );
+  }, variant: _ios);
+
+  testWidgets('the settings sheet across a phone on its side keeps its title '
+      'in the safe area, and its cards stand on a grouped background', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      const GalleryHome(),
+      window: GlassTestWindows.iPhoneLandscape,
+    );
+    unawaited(showGallerySettings(tester.element(find.byType(ComponentsPage))));
+    await tester.settleMotion();
+    expect(
+      tester.getRect(find.text('Settings').last).left,
+      greaterThanOrEqualTo(GlassTestWindows.iPhoneLandscape.padding.left),
+    );
+    final background = tester.widget<GlassSheetBackground>(
+      find.byType(GlassSheetBackground),
+    );
+    int drawn(Color color) => GlassDynamicColor.resolve(
+      color,
+      tester.element(find.byType(GlassSheetBackground)),
+    ).toARGB32();
+    expect(
+      drawn(background.details.style.backgroundColor!),
+      drawn(GlassColors.systemGroupedBackground),
+    );
+  }, variant: _ios);
+
+  testWidgets("the care log's rows stand on a grouped background", (
+    tester,
+  ) async {
+    await _open(tester, const GreenhousePage());
+    await tester.tap(find.bySemanticsLabel('Care log'));
+    await tester.settleMotion();
+    final page = tester.widget<GlassPageScaffold>(
+      find.ancestor(
+        of: find.text('Cut the tulips'),
+        matching: find.byType(GlassPageScaffold),
+      ),
+    );
+    expect(page.backgroundColor, GlassColors.systemGroupedBackground);
   }, variant: _ios);
 }
