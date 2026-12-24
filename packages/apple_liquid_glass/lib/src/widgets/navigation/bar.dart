@@ -1087,7 +1087,6 @@ final class GlassBarHost {
         previous.title == declaration.title &&
         previous.titled == declaration.titled &&
         (previous.titleMenu == null) == (declaration.titleMenu == null) &&
-        previous.regularWidth == declaration.regularWidth &&
         previous.back == declaration.back &&
         _sameEntries([?previous.beforeBack], [?declaration.beforeBack]) &&
         _sameEntries([?previous.titleItem], [?declaration.titleItem]) &&
@@ -1120,7 +1119,12 @@ final class GlassBarHost {
       first: previous == null,
       same: same,
       edited: edited,
-      restyled: same && _movesGlass(previous.look, declaration.look),
+      // A window of another width class lays the bar out anew at once, as one
+      // of another width does.
+      restyled:
+          same &&
+          (previous.regularWidth != declaration.regularWidth ||
+              _movesGlass(previous.look, declaration.look)),
       drawnAlike:
           edited &&
           _drawnAlike([?previous.beforeBack], [?declaration.beforeBack]) &&

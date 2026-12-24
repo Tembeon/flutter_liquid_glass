@@ -180,4 +180,56 @@ void main() {
       });
     }
   }
+
+  testWidgets('a bar in a window of another width class stands at the edges of '
+      'its layout at once, a finger held on an item or not', (tester) async {
+    for (final held in [null, 'Back', 'More']) {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Page'),
+              leading: [_item('Back')],
+              trailing: [_item('More')],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = held == null
+          ? null
+          : await tester.startGesture(tester.getCenter(find.text(held)));
+      await tester.pumpMotionFrames(12);
+      double centerOf(String name) {
+        final box = tester.renderObject<RenderBox>(find.text(name));
+        return MatrixUtils.transformPoint(
+          box.getTransformTo(null),
+          box.size.center(Offset.zero),
+        ).dx;
+      }
+
+      for (final window in [
+        GlassTestWindows.iPadFull,
+        GlassTestWindows.iPadWindowSmallest,
+      ]) {
+        window.apply(tester);
+        await tester.pumpMotionFrames(1);
+        final first = [centerOf('Back'), centerOf('More')];
+        await tester.pumpMotionFrames(40);
+        expect(
+          first,
+          [
+            for (final name in ['Back', 'More'])
+              moreOrLessEquals(centerOf(name), epsilon: 0.5),
+          ],
+          reason: 'held $held, $window',
+        );
+      }
+      await finger?.up();
+      await tester.settleMotion();
+    }
+  });
 }
