@@ -62,6 +62,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Analyze
         env:
@@ -106,6 +108,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Analyze
         env:
@@ -137,6 +141,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the tests without goldens
         env:
@@ -164,6 +170,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Generate
         run: melos run generate
@@ -201,6 +209,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Build for web
         working-directory: ${{ matrix.example }}

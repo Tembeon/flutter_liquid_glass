@@ -98,6 +98,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the tests without goldens
         env:
@@ -126,6 +128,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the tests with coverage
         run: melos run coverage
@@ -157,6 +161,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the renderer's tests without the composer
         run: melos run test-without-composer
@@ -185,6 +191,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Install the Linux desktop toolchain
         run: |
@@ -233,6 +241,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the gallery on Windows
         working-directory: packages/apple_liquid_glass/example
@@ -302,6 +312,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the device tests
         working-directory: packages/liquid_glass_renderer/example
