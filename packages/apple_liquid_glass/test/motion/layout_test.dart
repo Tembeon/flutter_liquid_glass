@@ -148,6 +148,41 @@ void main() {
     expect(drawn(), ['a', 'b', 'c']);
   });
 
+  testWidgets('the raised child takes the touches where it covers the others, '
+      'and what the layout wraps them in hears them', (tester) async {
+    final heard = <String>[];
+    Widget card(String id, double top) => Positioned(
+      key: ValueKey(id),
+      top: top,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => heard.add(id),
+        child: const SizedBox.square(dimension: 50),
+      ),
+    );
+    Widget layout(String? raised) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        raised: raised == null ? null : ValueKey(raised),
+        layoutBuilder: (context, children) => Listener(
+          onPointerDown: (_) => heard.add('down'),
+          child: Stack(children: children),
+        ),
+        children: [card('a', 0), card('b', 20)],
+      ),
+    );
+    await tester.pumpWidget(layout(null));
+    await tester.tapAt(const Offset(10, 35));
+    expect(heard, ['down', 'b']);
+    heard.clear();
+    await tester.pumpWidget(layout('a'));
+    await tester.tapAt(const Offset(10, 35));
+    expect(heard, ['down', 'a']);
+    heard.clear();
+    await tester.tapAt(const Offset(10, 60));
+    expect(heard, ['down', 'b']);
+  });
+
   testWidgets('it says that a raised key of another type raises nothing', (
     tester,
   ) async {

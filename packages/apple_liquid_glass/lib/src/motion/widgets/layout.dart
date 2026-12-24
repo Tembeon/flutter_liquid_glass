@@ -390,20 +390,46 @@ class _RenderHost(var _MotionLayoutState state, var Object? _raised)
     }
     context.paintChild(main, offset);
     // Painted again, the raised child's layer moves above the others.
-    final raised = _raised;
-    if (raised == null) return;
-    for (final probe in probes) {
-      if (probe.id != raised || probe.ghost) continue;
-      if (probe.layer?.parent == null) return;
-      context.paintChild(probe, offset + probe.layoutRect.topLeft);
-      return;
-    }
+    final raised = _raisedProbe;
+    if (raised?.layer?.parent == null) return;
+    context.paintChild(raised!, offset + raised.layoutRect.topLeft);
   }
+
+  LayoutProbeBox? get _raisedProbe {
+    final raised = _raised;
+    if (raised == null) return null;
+    for (final probe in probes) {
+      if (probe.id == raised && !probe.ghost) return probe;
+    }
+    return null;
+  }
+
+  // The raised child while a touch on it is placed: the children it is drawn
+  // over take no part in it.
+  LayoutProbeBox? _touched;
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     final main = _main;
-    return main != null && main.hitTest(result, position: position);
+    if (main == null) return false;
+    final raised = _raisedProbe;
+    if (raised == null) return main.hitTest(result, position: position);
+    bool hitsRaised(BoxHitTestResult result) => result.addWithPaintOffset(
+      offset: raised.layoutRect.topLeft,
+      position: position,
+      hitTest: (result, position) => raised.hitTest(result, position: position),
+    );
+    if (!hitsRaised(BoxHitTestResult())) {
+      return main.hitTest(result, position: position);
+    }
+    _touched = raised;
+    try {
+      // Through the layout, whose own widgets hear the touch too, or right
+      // away where the child is drawn past what holds it.
+      return main.hitTest(result, position: position) || hitsRaised(result);
+    } finally {
+      _touched = null;
+    }
   }
 
   @override
@@ -461,6 +487,15 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
 
   @override
   Rect? get placed => motion.hostLaidOut(id);
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (host case _RenderHost(:final _touched?)
+        when !identical(_touched, this)) {
+      return false;
+    }
+    return super.hitTest(result, position: position);
+  }
 
   @override
   Size get drawnSize => size;
