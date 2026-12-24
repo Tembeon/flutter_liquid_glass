@@ -101,6 +101,7 @@ final class const GlassTab({
   super.semanticLabel,
   super.atSidebarEnd,
   super.prominent,
+  super.drop,
 }) extends GlassTabDestination {
   /// Creates a tab called [id] showing [icon] and [label] whose root page
   /// [builder] builds.

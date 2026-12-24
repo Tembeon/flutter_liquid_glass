@@ -46,7 +46,10 @@ class const _TabContent({
       hoverColor: look.hoverColor,
       inside: true,
       wash: true,
-      child: SizedBox.expand(child: Center(child: content)),
+      child: destination.dropped(
+        SizedBox.expand(child: Center(child: content)),
+        borderRadius: const BorderRadius.all(Radius.circular(1000)),
+      ),
     );
   }
 }

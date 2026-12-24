@@ -724,6 +724,7 @@ const Map<String, String> _given = {
   'MotionDragSource.item!': "'a'",
   'MotionDragSource.operations': 'const {MotionDragOperation.copy}',
   'MotionDropTarget.accepts': '(_) => false',
+  'MotionSpringLoading.accepts': '(_) => false',
   'MotionReaction.trigger!': '0',
   'MotionValueBuilder.builder!': '(_, _, child) => child!',
   'MotionValueBuilder.converter': 'MotionConverter.opacity',

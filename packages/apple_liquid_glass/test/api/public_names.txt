@@ -443,6 +443,7 @@ GlassTabBarTrailingBuilder
 GlassTabBarTrailingDetails
 GlassTabController
 GlassTabDestination
+GlassTabDrop
 GlassTabLayout
 GlassTabLayoutPolicy
 GlassTabLayoutState
@@ -679,6 +680,7 @@ MotionSize
 MotionSource
 MotionSourceBox
 MotionSourceView
+MotionSpringLoading
 MotionSymbol
 MotionText
 MotionTraits

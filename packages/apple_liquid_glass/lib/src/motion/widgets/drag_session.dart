@@ -9,6 +9,8 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/edge_scroll.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -156,6 +158,19 @@ abstract interface class DropSite() {
 
   /// What was dropped here has landed, or the app did not take it.
   void landed(DragSession session);
+}
+
+/// Whether what a drag carries opens the controls below.
+@internal
+class const SpringScope({
+  /// Whether these things do.
+  required final bool Function(List<Object> items) opens,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  // It is read as something is held over a control.
+  @override
+  bool updateShouldNotify(SpringScope oldWidget) => false;
 }
 
 /// Everything of one view that is lifted from or dropped on, and the drags
@@ -512,12 +527,23 @@ final class DragSession._({
   Offset _grab = Offset.zero;
   DropSite? _site;
 
+  // What opens once the finger has rested: a place or a control, and where the
+  // finger has rested since.
+  Object? _opener;
+  Offset _rested = Offset.zero;
+
+  // The control asked about last, and whether the app lets it open.
+  InputTarget? _asked;
+  bool _askedOpens = false;
+
+  // How far a finger goes on a control and still rests. Not measured.
+  static const double _rest = 10;
+
   // The list that keeps its gap while the hand is over a row of it that takes a
   // drop itself.
   DropSite? _around;
   final Map<DropSite, bool> _answers = {};
   VoidCallback? _cancelDwell;
-  bool _opened = false;
   bool _isNew = false;
   Offset _velocity = Offset.zero;
 
@@ -716,6 +742,7 @@ final class DragSession._({
       if (at == depth && away >= apart) continue;
       (under, depth, apart) = (site, at, away);
     }
+    _wait(under, hits);
     _hoverOver(under, path);
     _scroll(path);
   }
@@ -805,9 +832,6 @@ final class DragSession._({
         _around == null) {
       around.leave(this);
     }
-    _opened = false;
-    _cancelDwell?.call();
-    _cancelDwell = null;
     if (last != null) {
       if (!identical(last, _around)) last.leave(this);
       last.phase = .offered;
@@ -815,17 +839,86 @@ final class DragSession._({
     if (site == null) return;
     site.phase = .over;
     if (site.receives) play(MotionHaptic.selection);
-    if (site.opens != null && pointer != null) {
-      _cancelDwell = clock.schedule(clock.now + _dwell, (_) => _open(site));
-    }
   }
 
-  void _open(DropSite site) {
+  // Finds what opens once the finger has rested: the place it is over that says
+  // so, or a control that a tap opens where the app lets that. A list has its
+  // own use for a finger that rests.
+  void _wait(DropSite? site, HitTestResult hits) {
+    final control = site == null || site.opens == null && !site.keepsPlaces
+        ? _controlIn(hits)
+        : null;
+    final opener = site?.opens != null ? site : control;
+    final moved = control != null && (_finger - _rested).distance >= _rest;
+    if (identical(opener, _opener) && !moved) return;
+    _stopWaiting();
+    _opener = opener;
+    _rested = _finger;
+    if (opener == null || pointer == null) return;
+    _cancelDwell = clock.schedule(clock.now + _dwell, (_) {
+      _cancelDwell = null;
+      if (!isHeld) return;
+      play(MotionHaptic.lightImpact);
+      control != null ? _press() : tellApp(() => site!.opens?.call());
+    });
+  }
+
+  void _stopWaiting() {
+    _opener = null;
+    _cancelDwell?.call();
     _cancelDwell = null;
-    if (!isHeld || _opened || !identical(site, _site)) return;
-    _opened = true;
-    play(MotionHaptic.lightImpact);
-    tellApp(() => site.opens?.call());
+  }
+
+  InputTarget? _controlIn(HitTestResult hits) {
+    for (final entry in hits.path) {
+      if (entry.target case MouseTarget(:final mouseTarget?)
+          when mouseTarget.acts && mouseTarget.enabled) {
+        if (!identical(mouseTarget, _asked)) {
+          final scope = mouseTarget.context
+              .getInheritedWidgetOfExactType<SpringScope>();
+          _asked = mouseTarget;
+          _askedOpens =
+              scope != null &&
+              askApp(() => scope.opens(items), otherwise: false);
+        }
+        return _askedOpens ? mouseTarget : null;
+      }
+    }
+    return null;
+  }
+
+  // The ids of the engine's own touches count up from zero.
+  static int _pressed = 0x40000000;
+
+  // Taps what lies under the finger, as another finger would, at the times of
+  // the frames it is called in.
+  void _press() {
+    final binding = GestureBinding.instance;
+    final scheduler = SchedulerBinding.instance;
+    final hits = HitTestResult();
+    binding.hitTestInView(hits, _finger, places.view.viewId);
+    final (id, at, t) = (_pressed++, _finger, clock.now);
+    binding.dispatchEvent(
+      PointerDownEvent(
+        viewId: places.view.viewId,
+        timeStamp: scheduler.currentSystemFrameTimeStamp,
+        pointer: id,
+        position: at,
+      ),
+      hits,
+    );
+    // Long enough to be seen. Not measured.
+    clock.schedule(t + 0.12, (_) {
+      binding.dispatchEvent(
+        PointerUpEvent(
+          viewId: places.view.viewId,
+          timeStamp: scheduler.currentSystemFrameTimeStamp,
+          pointer: id,
+          position: at,
+        ),
+        hits,
+      );
+    });
   }
 
   void _scroll(Map<Object, int> path) {
@@ -933,8 +1026,7 @@ final class DragSession._({
     }
     if (_around case final around? when around.mounted) around.leave(this);
     _around = null;
-    _cancelDwell?.call();
-    _cancelDwell = null;
+    _stopWaiting();
     _stopScrolls();
   }
 
@@ -998,10 +1090,9 @@ final class DragSession._({
   /// [site] left the tree.
   void siteGone(DropSite site) {
     if (identical(site, _around)) _around = null;
+    if (identical(site, _opener)) _stopWaiting();
     if (!identical(site, _site)) return;
     if (isHeld) {
-      _cancelDwell?.call();
-      _cancelDwell = null;
       _site = null;
       DragPlaces._afterFrame(look);
       return;

@@ -184,6 +184,7 @@ export 'motion.dart'
         MotionSize,
         MotionSource,
         MotionSourceBox,
+        MotionSpringLoading,
         MotionTraitsOverride,
         MotionTransition,
         MotionValue,

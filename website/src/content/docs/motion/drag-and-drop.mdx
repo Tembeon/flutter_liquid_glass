@@ -47,6 +47,8 @@ see when a server says no before the flight is over: put the change back and it 
 | a grid, a wrap, any other layout | `MotionDragLayout` | the same around your `layoutBuilder` |
 | one thing to lift | `MotionDragSource` | a lift, an empty place while it is away |
 | one place to drop on | `MotionDropTarget` | a highlight, and what a held finger opens |
+| a tab to drop on | `GlassTabDrop` | the same on the whole tab or sidebar row |
+| controls that open | `MotionSpringLoading` around them | a tap from a finger that rests on one |
 
 Mix them as you like, as long as the types agree. A `MotionDropTarget<Message>` ignores a drag of
 photos.
@@ -139,8 +141,34 @@ keeps what it carries and goes on in what has opened:
 when the row or its page leaves the tree, the hand keeps what it looked like last. Leave `onDrop` out for
 a place that only opens.
 
-A symbol in a tab bar is a small thing to hit. `MotionDropTarget.reach` lets it take a drop some points past
-its box.
+Controls need no target of their own to open. Say once what may open them, around what holds them:
+
+```dart
+MotionSpringLoading<Photo>(
+  child: GlassTabScaffold(tabs: tabs),
+)
+```
+
+A finger that rests on a tab, a sidebar row, a segment, a button or a list row in there taps it and goes on
+carrying. Whatever a tap does is done, so leave out what deletes, or put a `MotionSpringLoading(enabled: false)`
+around it. The bars of a page are drawn by its route: for the back button, wrap the navigator or the whole app.
+
+A tab takes a drop itself with `GlassTabDestination.drop`, over all of the tab in a bar and over the whole row in a
+sidebar. Its label names it to a screen reader:
+
+```dart
+GlassTab(
+  id: 'favorites',
+  icon: const Icon(CupertinoIcons.heart),
+  label: const Text('Favorites'),
+  drop: GlassTabDrop<Photo>(
+    onDrop: (drop) => setState(() => favorites = drop.into(favorites)),
+  ),
+  builder: (context) => const FavoritesPage(),
+)
+```
+
+For another small thing to hit, `MotionDropTarget.reach` takes a drop some points past its box.
 
 ## Carry several
 
@@ -326,6 +354,14 @@ arrives through one of those, and its drop can change the same list that `onDrop
 ### MotionDropTarget
 
 <Params of="MotionDropTarget" />
+
+### MotionSpringLoading
+
+<Params of="MotionSpringLoading" />
+
+### GlassTabDrop
+
+<Params of="GlassTabDrop" />
 
 ### MotionDrop
 

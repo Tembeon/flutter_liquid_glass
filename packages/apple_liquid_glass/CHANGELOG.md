@@ -221,6 +221,9 @@ Windows and Linux, with fake glass on the web.
   on iOS: the finger goes on, and takes it out of the preview.
   `GlassListSection` and `GlassSliverListSection` take a `GlassListDrag`: their
   rows go from section to section, and each card stays whole around the gap.
+  A `MotionSpringLoading` around controls lets a tab, a segment, a back button or
+  a row open under a thing that rests on it, and `GlassTabDestination.drop` takes
+  what is dropped on a tab.
   `MotionDragSource.lift` lets a control of yours do the same with the finger it
   has.
 - `GlassLocalizations` has `moveToLabel` and `copyToLabel`: a class that extends

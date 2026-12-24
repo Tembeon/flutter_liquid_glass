@@ -75,7 +75,7 @@ export '../src/motion/widgets/drag.dart'
 export '../src/motion/widgets/drag_list.dart'
     show MotionDragLayout, MotionDragRows, SliverMotionDragList;
 export '../src/motion/widgets/drag_target.dart'
-    show MotionDragSource, MotionDropTarget;
+    show MotionDragSource, MotionDropTarget, MotionSpringLoading;
 export '../src/motion/widgets/drawn.dart'
     show MotionHitPolicy, MotionSemanticsPolicy, MotionTransitionLayer;
 export '../src/motion/widgets/driven.dart' show MotionDriven;

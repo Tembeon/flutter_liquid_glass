@@ -341,12 +341,6 @@ class _MotionDropTargetState<T extends Object>()
   bool get keepsPlaces => false;
 
   @override
-  void didUpdateWidget(MotionDropTarget<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.label != widget.label) places.changed();
-  }
-
-  @override
   void hover(DragSession session, Offset at) {}
 
   @override
@@ -380,6 +374,12 @@ class _MotionDropTargetState<T extends Object>()
   void landed(DragSession session) {}
 
   @override
+  void didUpdateWidget(MotionDropTarget<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.label != widget.label) places.changed();
+  }
+
+  @override
   Widget build(BuildContext context) => DropArea(
     site: this,
     child: switch (widget.builder) {
@@ -394,4 +394,74 @@ class _MotionDropTargetState<T extends Object>()
       ),
     },
   );
+}
+
+/// Lets what is held over a control in [child] open it: a tab, a row of a
+/// sidebar, a segment, a back button, a folder.
+///
+/// UIKit: `isSpringLoaded` of a tab bar, a segmented control, a button.
+/// SwiftUI: `springLoadingBehavior(_:)`. Flutter: none.
+///
+/// ```dart
+/// MotionSpringLoading<Photo>(
+///   child: GlassSegmentedControl(
+///     segments: albums,
+///     groupValue: shown,
+///     onChanged: (album) => setState(() => shown = album),
+///   ),
+/// )
+/// ```
+///
+/// The app says once what may open; the controls need nothing for it. A finger
+/// that carries things of type [T], which [accepts] lets in, and that rests on
+/// a control for a moment taps it, as another finger would, and goes on
+/// carrying: whatever a tap there does is done. So put it around what opens
+/// things and not around a page with a button that deletes them. An inner one
+/// decides for what is in it, with [enabled] false too, and a list that takes
+/// the thing itself does that instead.
+///
+/// The bars of a glass page are drawn by its route, outside the page's own
+/// widgets: for a back button put it around the navigator, or the whole app.
+/// The controls are those of this package and whatever else takes its touches
+/// by an `InputRegion`; a Flutter button opens by a [MotionDropTarget] around
+/// it.
+///
+/// See also:
+///
+///  * [MotionDropTarget], which takes a drop as well, and opens what it says.
+///  * [MotionDragSource], what is carried.
+class const MotionSpringLoading<T extends Object>({
+  /// The controls that open.
+  required final Widget child,
+
+  /// Whether they open for these things; they do for all of the type when
+  /// null.
+  final bool Function(List<T> items)? accepts,
+
+  /// Whether they open at all.
+  final bool enabled = true,
+  super.key,
+}) extends StatelessWidget {
+  /// Lets the controls in [child] open under what is held over them.
+  this;
+
+  @override
+  Widget build(BuildContext context) => SpringScope(
+    opens: (items) {
+      if (!enabled || items.any((item) => item is! T)) return false;
+      final accepts = this.accepts;
+      return accepts == null || accepts(items.cast<T>().toList());
+    },
+    child: child,
+  );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ObjectFlagProperty<bool Function(List<T>)>.has('accepts', accepts),
+      )
+      ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'));
+  }
 }

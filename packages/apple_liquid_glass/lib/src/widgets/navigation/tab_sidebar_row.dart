@@ -329,97 +329,100 @@ class const GlassTabSidebarRow({
     );
     final radius = height / 2;
     return ExcludeSemantics(
-      child: SizedBox(
-        height: height,
-        child: GlassHighlightPaint(
-          statesListenable: details.statesListenable,
-          pressColor: look.overlayColor?.resolve({
-            ...states,
-            WidgetState.pressed,
-          }),
-          hoverColor: look.overlayColor?.resolve({
-            ...states,
-            WidgetState.hovered,
-          }),
-          focusColor: look.overlayColor?.resolve({
-            ...states,
-            WidgetState.focused,
-          }),
-          shape: LiquidRoundedSuperellipse(radius: radius),
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: fill,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(radius),
-              ),
-            ),
-            child: ClipRect(
-              child: CustomMultiChildLayout(
-                delegate: _RowLayout(
-                  open: open,
-                  openWidth: details.openWidth,
-                  direction: Directionality.of(context),
-                  look: look,
+      child: destination.dropped(
+        borderRadius: BorderRadius.circular(radius),
+        SizedBox(
+          height: height,
+          child: GlassHighlightPaint(
+            statesListenable: details.statesListenable,
+            pressColor: look.overlayColor?.resolve({
+              ...states,
+              WidgetState.pressed,
+            }),
+            hoverColor: look.overlayColor?.resolve({
+              ...states,
+              WidgetState.hovered,
+            }),
+            focusColor: look.overlayColor?.resolve({
+              ...states,
+              WidgetState.focused,
+            }),
+            shape: LiquidRoundedSuperellipse(radius: radius),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: fill,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(radius),
                 ),
-                children: [
-                  LayoutId(
-                    id: _RowPart.glyph,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      fit: StackFit.expand,
-                      children: [
-                        Center(
-                          child: IconTheme.merge(
-                            data: IconThemeData(
-                              color: glyphColor,
-                              size: look.glyph,
-                            ),
-                            child: icon,
-                          ),
-                        ),
-                        if (badge != null && open < 1)
-                          CustomSingleChildLayout(
-                            delegate: _RailBadgeLayout(
-                              reach: radius * math.sqrt1_2,
-                              direction: Directionality.of(context),
-                            ),
-                            child: Opacity(
-                              opacity: 1 - open,
-                              child: GlassTheme(
-                                data: _railBadges,
-                                child: badge,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+              ),
+              child: ClipRect(
+                child: CustomMultiChildLayout(
+                  delegate: _RowLayout(
+                    open: open,
+                    openWidth: details.openWidth,
+                    direction: Directionality.of(context),
+                    look: look,
                   ),
-                  if (open > 0)
+                  children: [
                     LayoutId(
-                      id: _RowPart.title,
-                      child: Opacity(
-                        opacity: open,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: scale.apply(
-                                DefaultTextStyle(
-                                  style: titleStyle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  child: destination.label,
+                      id: _RowPart.glyph,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        fit: StackFit.expand,
+                        children: [
+                          Center(
+                            child: IconTheme.merge(
+                              data: IconThemeData(
+                                color: glyphColor,
+                                size: look.glyph,
+                              ),
+                              child: icon,
+                            ),
+                          ),
+                          if (badge != null && open < 1)
+                            CustomSingleChildLayout(
+                              delegate: _RailBadgeLayout(
+                                reach: radius * math.sqrt1_2,
+                                direction: Directionality.of(context),
+                              ),
+                              child: Opacity(
+                                opacity: 1 - open,
+                                child: GlassTheme(
+                                  data: _railBadges,
+                                  child: badge,
                                 ),
                               ),
                             ),
-                            if (badge != null) ...[
-                              badge,
-                              const SizedBox(width: _Regular.rowEnd),
-                            ],
-                          ],
-                        ),
+                        ],
                       ),
                     ),
-                ],
+                    if (open > 0)
+                      LayoutId(
+                        id: _RowPart.title,
+                        child: Opacity(
+                          opacity: open,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: scale.apply(
+                                  DefaultTextStyle(
+                                    style: titleStyle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    child: destination.label,
+                                  ),
+                                ),
+                              ),
+                              if (badge != null) ...[
+                                badge,
+                                const SizedBox(width: _Regular.rowEnd),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

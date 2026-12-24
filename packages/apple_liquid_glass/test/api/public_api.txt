@@ -5275,6 +5275,7 @@ final class GlassTab extends GlassTabDestination
     String? semanticLabel,
     bool atSidebarEnd = ...,
     bool prominent = ...,
+    GlassTabDrop<Object>? drop,
   })
   final Widget Function(BuildContext) builder
   final Widget Function(BuildContext)? detailPlaceholderBuilder
@@ -5555,9 +5556,11 @@ base class GlassTabDestination
     String? id,
     bool atSidebarEnd = ...,
     bool prominent = ...,
+    GlassTabDrop<Object>? drop,
   })
   final bool atSidebarEnd
   final Widget? badge
+  final GlassTabDrop<Object>? drop
   final bool enabled
   final Widget icon
   final String? id
@@ -5565,6 +5568,15 @@ base class GlassTabDestination
   final bool prominent
   final Widget? selectedIcon
   final String? semanticLabel
+final class GlassTabDrop<T extends Object>
+  const GlassTabDrop({
+    required void Function(MotionDrop<T>) onDrop,
+    bool Function(List<T>)? accepts,
+    String? label,
+  })
+  final bool Function(List<T>)? accepts
+  final String? label
+  final void Function(MotionDrop<T>) onDrop
 final class GlassTabLayout
   const GlassTabLayout.bottom({
     GlassSplitViewMode list = ...,
@@ -7122,6 +7134,17 @@ class MotionSourceBox extends SingleChildRenderObjectWidget
   final BorderRadius? Function(RenderBox)? measureBorderRadius
   final MotionSource source
   overrides: createRenderObject, debugFillProperties, updateRenderObject
+class MotionSpringLoading<T extends Object> extends StatelessWidget
+  const MotionSpringLoading({
+    required Widget child,
+    bool Function(List<T>)? accepts,
+    bool enabled = ...,
+    Key? key,
+  })
+  final bool Function(List<T>)? accepts
+  final Widget child
+  final bool enabled
+  overrides: build, debugFillProperties
 class MotionTraitsOverride extends StatefulWidget
   const MotionTraitsOverride({
     required Widget child,
@@ -9118,6 +9141,7 @@ abstract base class MotionSourceView
   void leave()
   MotionSource get source
   set source(MotionSource value)
+class MotionSpringLoading (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSymbol extends StatelessWidget
   const MotionSymbol({
     required SymbolEffectMotion motion,
@@ -10204,6 +10228,7 @@ class MotionSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceView (see package:apple_liquid_glass/motion.dart)
+class MotionSpringLoading (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSymbol (see package:apple_liquid_glass/motion.dart)
 class MotionText (see package:apple_liquid_glass/motion.dart)
 class MotionTraits (see package:apple_liquid_glass/motion.dart)
@@ -13841,6 +13866,7 @@ typedef GlassTabBarTrailingBuilder (see package:apple_liquid_glass/apple_liquid_
 class GlassTabBarTrailingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabDestination (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutState (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13888,6 +13914,7 @@ class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)

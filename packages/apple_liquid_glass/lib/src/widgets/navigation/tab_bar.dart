@@ -27,6 +27,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassTabBarMinimizeBehavior;
+export 'package:apple_liquid_glass/motion/widgets.dart' show MotionDrop;
 export 'package:apple_liquid_glass/motion_laws.dart' show GlassTabBarMetrics;
 export 'package:apple_liquid_glass/surfaces.dart' show GlassContainerSlot;
 
@@ -125,9 +126,64 @@ base class const GlassTabDestination({
   /// Measured on the iOS 27.2 simulator (tab bar passport, "Hiding, tabs,
   /// prominence and badges").
   final bool prominent = false,
+
+  /// What the tab does with a thing dropped on it, on all of the tab in a bar
+  /// and on the whole row in a sidebar; null for a tab that takes none.
+  ///
+  /// A tab that only opens under a held thing needs none: put a
+  /// [MotionSpringLoading] around the bar or the scaffold.
+  final GlassTabDrop<Object>? drop,
 }) {
   /// Creates a tab showing [icon] over [label].
   this;
+}
+
+/// Takes the things of a drag that are dropped on a tab
+/// ([GlassTabDestination.drop]), such as a photo on the tab of an album.
+///
+/// UIKit: `tabBarController(_:tab:operationForAcceptingItemsFrom:)`. SwiftUI:
+/// `dropDestination(for:)` on a `Tab`.
+///
+/// ```dart
+/// GlassTabDestination(
+///   icon: const Icon(CupertinoIcons.heart),
+///   label: const Text('Favorites'),
+///   drop: GlassTabDrop<Photo>(
+///     onDrop: (drop) => setState(() => favorites = drop.into(favorites)),
+///   ),
+/// )
+/// ```
+///
+/// See also:
+///
+///  * [MotionDropTarget], the same for any widget.
+@immutable
+final class const GlassTabDrop<T extends Object>({
+  /// Called when something is dropped on the tab.
+  required final ValueChanged<MotionDrop<T>> onDrop,
+
+  /// Whether the tab takes these things; it takes every [T] when null.
+  final bool Function(List<T> items)? accepts,
+
+  /// The name a screen reader offers the tab by, as in "Move to Favorites"; the
+  /// tab's own by default.
+  final String? label,
+}) {
+  /// Takes what is dropped as [onDrop] says.
+  this;
+
+  // [child], a tab called [name], taking the drops.
+  Widget _over(
+    Widget child, {
+    required String? name,
+    required BorderRadius borderRadius,
+  }) => MotionDropTarget<T>(
+    label: label ?? name,
+    accepts: accepts,
+    borderRadius: borderRadius,
+    onDrop: onDrop,
+    child: child,
+  );
 }
 
 /// What a tab reads and shows wherever a bar or a sidebar draws it.
@@ -138,6 +194,11 @@ extension GlassTabDestinationInternal on GlassTabDestination {
 
   /// What accessibility reads after [reading]: what the [badge] counts.
   String? valueAt(BuildContext context) => badgeValueOf(badge, context);
+
+  /// [child], what shows the tab, taking the drops of the tab's
+  /// [GlassTabDestination.drop].
+  Widget dropped(Widget child, {required BorderRadius borderRadius}) =>
+      drop?._over(child, name: reading, borderRadius: borderRadius) ?? child;
 
   /// The glyph of the tab, [selected] or not.
   Widget glyphOf({required bool selected}) =>

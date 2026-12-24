@@ -221,6 +221,10 @@ late TaskColumn column;
 late List<Tag> tags;
 
 # lib/src/motion/widgets/drag_target.dart
+class Photo {}
+
+late List<GlassSegment<String>> albums;
+late String shown;
 class Message {
   const Message();
 }
@@ -506,7 +510,11 @@ late Widget mailboxes;
 late Widget inbox;
 
 # lib/src/widgets/navigation/tab_bar.dart
+class Photo {}
+
 late int tab;
+late List<Photo> favorites;
+void setState(VoidCallback fn) {}
 
 # lib/src/widgets/navigation/tab_scaffold.dart
 class HomePage extends _AppPage {

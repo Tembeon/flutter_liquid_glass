@@ -4949,6 +4949,16 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
     ),
   },
+  'MotionSpringLoading, child': {
+    'accepts': ({required on}) => MotionSpringLoading(
+      child: _child,
+      accepts: on ? (_) => false : null,
+    ),
+    'enabled': ({required on}) => MotionSpringLoading(
+      child: _child,
+      enabled: on,
+    ),
+  },
   'MotionTraitsOverride, child': {
     'reduceMotion': ({required on}) => MotionTraitsOverride(
       child: _child,
