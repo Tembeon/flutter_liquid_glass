@@ -59,13 +59,31 @@ base class GlassMenuController() {
   /// Creates a controller no menu has taken yet.
   this;
 
-  _MenuHost<StatefulWidget>? _host;
+  _MenuHost<StatefulWidget>? _held;
+
+  // Whether a menu has ever taken it: without one, opening it is a mistake,
+  // and with one that has gone it may be a race.
+  bool _debugTaken = false;
+
+  _MenuHost<StatefulWidget>? get _host => _held;
+
+  set _host(_MenuHost<StatefulWidget>? host) {
+    _held = host;
+    _debugTaken = true;
+  }
 
   /// Whether the menu shows or is on its way to showing.
   bool get isOpen => _host?._isOpen ?? false;
 
-  /// Opens the menu.
-  void open() => _host?._openFromCode();
+  /// Opens the menu; does nothing once its menu has left the tree.
+  void open() {
+    assert(
+      _debugTaken,
+      'GlassMenuController.open needs a menu: give the controller to a '
+      'GlassMenuAnchor, a GlassContextMenu or a GlassPopUpButton first.',
+    );
+    _host?._openFromCode();
+  }
 
   /// Closes the menu.
   void close() => _host?._close();

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
@@ -267,20 +268,16 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
     return null;
   }
 
-  bool _debugTold = false;
-
-  // A button with options and an empty label looks broken, and may still be
-  // meant where the chosen option is no longer offered: said once.
   void _debugTellNoTitle() {
-    if (_debugTold || widget.value == null || _entries.any(_defers)) return;
-    final values = _valuesIn(_entries).toList();
-    if (values.isEmpty) return;
-    _debugTold = true;
-    debugPrint(
-      'apple_liquid_glass: a GlassPopUpButton<$T> shows no title, because its '
-      'value, ${widget.value}, is the value of none of its options: '
-      '${values.join(', ')}. Options are equal by ==, so a class of the '
-      "app's needs one.",
+    final value = widget.value;
+    if (value == null || _entries.any(_defers)) return;
+    debugTellNoneHas(
+      context,
+      value,
+      values: _valuesIn(_entries),
+      control: 'GlassPopUpButton<$T>',
+      whose: 'options',
+      shown: 'title',
     );
   }
 

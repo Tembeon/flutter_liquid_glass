@@ -385,6 +385,16 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       ),
       'the values of the segments differ',
     );
+    if (groupValue case final value?) {
+      debugTellNoneHas(
+        context,
+        value,
+        values: segments.map((segment) => segment.value),
+        control: 'GlassSegmentedControl<$T>',
+        whose: 'segments',
+        shown: 'lens',
+      );
+    }
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;
     final onReselected = this.onReselected;

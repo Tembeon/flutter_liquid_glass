@@ -141,6 +141,31 @@ bool debugCheckDistinct(
   return true;
 }
 
+// The controls whose value was named so far.
+final _toldValues = Expando<bool>('told values');
+
+/// Prints, once for the control at [context], that its [value] is the value of
+/// none of its [whose], so it shows no [shown]: that looks broken, and may
+/// still be meant where what was chosen is no longer offered.
+@internal
+void debugTellNoneHas(
+  BuildContext context,
+  Object value, {
+  required Iterable<Object?> values,
+  required String control,
+  required String whose,
+  required String shown,
+}) {
+  if (!kDebugMode || values.isEmpty || values.contains(value)) return;
+  if (_toldValues[context] ?? false) return;
+  _toldValues[context] = true;
+  debugPrint(
+    'apple_liquid_glass: a $control shows no $shown, because its value, '
+    '$value, is the value of none of its $whose: ${values.join(', ')}. Values '
+    "are equal by ==, so a class of the app's needs one.",
+  );
+}
+
 // The sources named so far.
 final _toldSources = Expando<bool>('told sources');
 

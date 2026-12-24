@@ -117,7 +117,18 @@ base class GlassRefreshController() extends ChangeNotifier {
   /// Creates a controller no control has taken yet.
   this;
 
-  _RawGlassSliverRefreshControlState? _control;
+  _RawGlassSliverRefreshControlState? _held;
+
+  // Whether a control has ever taken it: without one, starting a refresh is a
+  // mistake, and with one that has gone it may be a race.
+  bool _debugTaken = false;
+
+  _RawGlassSliverRefreshControlState? get _control => _held;
+
+  set _control(_RawGlassSliverRefreshControlState? control) {
+    _held = control;
+    _debugTaken = true;
+  }
 
   /// Whether the control refreshes: from a pull that starts a refresh, or
   /// [beginRefreshing], until [endRefreshing] or the end of the control's
@@ -128,8 +139,19 @@ base class GlassRefreshController() extends ChangeNotifier {
   /// keeps its height in the content's inset and spins, and the content
   /// does not move, so the spinner stays above what shows until the user
   /// scrolls up to it. The control's `onRefresh` does not run and no haptic
-  /// plays. Does nothing while the control refreshes.
-  void beginRefreshing() => _control?._begin();
+  /// plays. Does nothing while the control refreshes, or once it has left the
+  /// tree.
+  void beginRefreshing() {
+    assert(
+      _debugTaken,
+      'GlassRefreshController.beginRefreshing needs a refresh control: give '
+      'the controller to a GlassSliverRefreshControl. In an initState no '
+      'control has taken it yet: wait for the first frame, '
+      'WidgetsBinding.instance.addPostFrameCallback((_) => '
+      'controller.beginRefreshing()).',
+    );
+    _control?._begin();
+  }
 
   /// Ends the refresh, as UIKit's `endRefreshing()` does: the spin stops,
   /// the ticks turn on to the next half turn, and the content scrolls back

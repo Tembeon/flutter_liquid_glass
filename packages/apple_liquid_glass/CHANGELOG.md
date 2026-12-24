@@ -278,10 +278,12 @@ Windows and Linux, with fake glass on the web.
   toast shown from a context that has left the tree, from an `initState` or
   from above the navigator; two rows, segments or tabs of one id; a picker's
   value outside its rows; a spring of 300 seconds that was meant in
-  milliseconds. And one line in the log for what only looks wrong: glass
-  without a `GlassScope`, a list whose own padding lets it start under the bar,
-  a refresh control in a list that cannot be pulled, a `MotionSource` that no
-  widget holds or several do, islands that share an id.
+  milliseconds; a menu opened or a refresh started by a controller that nothing
+  has taken. And one line in the log for what only looks wrong: glass without a
+  `GlassScope`, a list whose own padding lets it start under the bar, a refresh
+  control in a list that cannot be pulled, a `MotionSource` that no widget
+  holds or several do, islands that share an id, a pop-up button or a segmented
+  control whose value none of its choices has.
 - **Theming:** `GlassThemeData` with a `GlassTextTheme`, a
   `GlassColorScheme` and a `*Style` per widget, `GlassColors` and
   `GlassDynamicColor`. `GlassTraitsOverride` makes a page and its bars light

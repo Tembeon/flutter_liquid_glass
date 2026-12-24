@@ -334,6 +334,70 @@ void main() {
     });
   });
 
+  testWidgets('a segmented control whose value no segment has is named once, '
+      'and not with no value or no segments', (tester) async {
+    Widget control(int? value, List<int> values) => GlassSegmentedControl<int>(
+      groupValue: value,
+      segments: [
+        for (final value in values)
+          GlassSegment(value: value, label: Text('$value')),
+      ],
+      onChanged: (_) {},
+    );
+    expect(
+      await printedIn(() async {
+        await pumpPage(tester, control(null, [1, 2]));
+        await pumpPage(tester, control(9, []));
+        await pumpPage(tester, control(1, [1, 2]));
+      }),
+      isEmpty,
+    );
+    expect(
+      await printedIn(() async {
+        await pumpPage(tester, control(9, [1, 2]));
+        await pumpPage(tester, control(8, [1, 2]));
+      }),
+      [
+        stringContainsInOrder(['GlassSegmentedControl', '9', 'none', '1, 2']),
+      ],
+    );
+  });
+
+  group('a controller', () {
+    testWidgets('that no menu has taken says so when it opens one, and not '
+        'once its menu has gone', (tester) async {
+      final controller = GlassMenuController();
+      expect(controller.open, throwsA(asserts('GlassMenuAnchor')));
+      controller.close();
+      await pumpPage(
+        tester,
+        GlassMenuAnchor(
+          controller: controller,
+          menuChildren: const [GlassMenuItem(title: 'Copy')],
+          child: const Text('Edit'),
+        ),
+      );
+      await pumpPage(tester);
+      controller.open();
+    });
+
+    testWidgets('that no refresh control has taken yet says to wait for the '
+        'frame', (tester) async {
+      final controller = GlassRefreshController();
+      addTearDown(controller.dispose);
+      expect(controller.beginRefreshing, throwsA(asserts('first frame')));
+      controller.endRefreshing();
+      await pumpPage(
+        tester,
+        CustomScrollView(
+          slivers: [GlassSliverRefreshControl(controller: controller)],
+        ),
+      );
+      await pumpPage(tester);
+      controller.beginRefreshing();
+    });
+  });
+
   group('identities', () {
     Widget islands(List<Object> ids) => GlassContainer(
       child: Row(
