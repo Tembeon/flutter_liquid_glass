@@ -595,7 +595,7 @@ void main() {
       );
       final at = _center(tester, 'a');
       final finger = await _lift(tester, 'a');
-      recorder.played.clear();
+      expect(recorder.played, [MotionHaptic.mediumImpact]);
       for (var gap = 1; gap < 4; gap++) {
         await finger.moveTo(at + Offset(0, 60.0 * gap));
         await tester.pump(_frame);
@@ -603,8 +603,7 @@ void main() {
         expect(recorder.played.last, MotionHaptic.selection);
         await finger.moveTo(at + Offset(3, 60.0 * gap + 4));
         await tester.pump(const Duration(milliseconds: 400));
-        expect(recorder.played, hasLength(1), reason: '$gap');
-        recorder.played.clear();
+        expect(recorder.played, hasLength(gap + 1), reason: '$gap');
       }
       await finger.cancel();
       await tester.pumpAndSettle(_frame);
