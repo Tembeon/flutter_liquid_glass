@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/rendering.dart' show Matrix4;
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
@@ -71,8 +72,19 @@ final class ShaderEffectFilter {
   ui.FragmentShader? _shader;
   final HeldFilters<(LiquidGlassShaderFilterEffect, Rect)> _filters;
 
+  // The effect whose uniforms the shader last refused.
+  LiquidGlassShaderFilterEffect? _refused;
+
+  // What a refused effect draws: what it reads, as it is.
+  static final _unfiltered = ui.ImageFilter.matrix(Matrix4.identity().storage);
+
   /// The filter of [effect] whose `uRect` is [rect], in the fragments of the
   /// texture the engine binds as its input.
+  ///
+  /// An effect the shader refuses, with an image the app disposed of or more
+  /// uniforms than it declares, is reported once and filters nothing. Thrown
+  /// on, the error would fail the plan of every glass of the view, which then
+  /// gives up its copies.
   ui.ImageFilter of(LiquidGlassShaderFilterEffect effect, Rect rect) {
     if (!identical(effect.program, _program)) {
       _filters.clear();
@@ -80,13 +92,29 @@ final class ShaderEffectFilter {
       _shader = effect.program.fragmentShader();
       _program = effect.program;
     }
+    if (effect == _refused) return _unfiltered;
     final shader = _shader!;
-    return _filters.of((effect, rect), () {
-      putAppShaderUniforms(shader, rect, effect.floats, effect.images);
-      // The engine's own sampling of the input, as in a BackdropFilter.
-      if (!kReleaseMode) GlassWork.filters++;
-      return _holdingNow(ui.ImageFilter.shader(shader));
-    });
+    try {
+      return _filters.of((effect, rect), () {
+        putAppShaderUniforms(shader, rect, effect.floats, effect.images);
+        // The engine's own sampling of the input, as in a BackdropFilter.
+        if (!kReleaseMode) GlassWork.filters++;
+        return _holdingNow(ui.ImageFilter.shader(shader));
+      });
+    } on Object catch (error, stackTrace) {
+      _refused = effect;
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'liquid_glass_renderer',
+          context: ErrorDescription(
+            'while setting the uniforms of a LiquidGlassFilterEffect.shader',
+          ),
+        ),
+      );
+      return _unfiltered;
+    }
   }
 
   /// Lets go of the shader.
@@ -94,6 +122,7 @@ final class ShaderEffectFilter {
     _shader?.dispose();
     _shader = null;
     _program = null;
+    _refused = null;
     _filters.clear();
   }
 }
