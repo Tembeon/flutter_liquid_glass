@@ -100,6 +100,41 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('given other keyframes it goes on with them from their start', (
+    tester,
+  ) async {
+    const rise = MotionKeyframes<MotionPose>(
+      duration: 1,
+      autoreverses: true,
+      stops: [
+        KeyframeStop(0, MotionPose.identity),
+        KeyframeStop(1, MotionPose(offset: Offset(0, -100))),
+      ],
+    );
+    await tester.pumpWidget(_idle());
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpWidget(_idle(keyframes: rise));
+    expect(_down(tester), closeTo(0, 0.5));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(_down(tester), closeTo(-25, 0.5));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(_down(tester), closeTo(-75, 0.5));
+
+    // A turn already behind it does not count among the new ones.
+    await tester.pumpWidget(_idle(keyframes: _spin));
+    await tester.pump(const Duration(milliseconds: 2100));
+    await tester.pumpWidget(_idle(keyframes: _drift));
+    await tester.pumpWidget(_idle(keyframes: _spin));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(_rotation(tester), closeTo(math.pi / 2, 0.02));
+    await tester.pumpWidget(_idle(active: false, keyframes: _spin));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_rotation(tester), inExclusiveRange(0, math.pi / 2));
+    await untilRest(tester);
+    expect(_rotation(tester), closeTo(0, 1e-6));
+    expect(await framesDrawn(tester), 0);
+  });
+
   testWidgets('inactive from the start it asks for no frames', (tester) async {
     await tester.pumpWidget(_idle(active: false));
     await tester.pump();

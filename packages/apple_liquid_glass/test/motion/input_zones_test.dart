@@ -1470,6 +1470,41 @@ void main() {
     node.removeListener(_ignore);
   });
 
+  testWidgets('a zone given another focus node has the focus that node has', (
+    tester,
+  ) async {
+    final had = FocusNode();
+    final other = FocusNode();
+    addTearDown(had.dispose);
+    addTearDown(other.dispose);
+    Widget host(FocusNode node) => _app(
+      InputZones<String>(
+        zones: [
+          InputZone(
+            id: 'a',
+            interactions: [PressInteraction()],
+            focusNode: node,
+          ),
+        ],
+        frameOf: motion.frameOf,
+        frames: motion,
+        controller: zones,
+        child: const SizedBox(width: 200, height: 32),
+      ),
+    );
+    await tester.pumpWidget(host(had));
+    had.requestFocus();
+    await tester.pump();
+    expect(zones.focusedZone, 'a');
+    await tester.pumpWidget(host(other));
+    await tester.pump();
+    expect(other.hasFocus, isFalse);
+    expect(zones.focusedZone, isNull);
+    other.requestFocus();
+    await tester.pump();
+    expect(zones.focusedZone, 'a');
+  });
+
   testWidgets('a touch reads each zone where it lies once, and again after '
       'the frames move', (tester) async {
     final reads = <String, int>{};
