@@ -1,11 +1,15 @@
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 
 Rect? _approximateClip(RenderObject ancestor, RenderObject child) =>
-    ancestor.describeApproximatePaintClip(child);
+    switch (ancestor.describeApproximatePaintClip(child)) {
+      final clip? => finiteRect(clip),
+      null => null,
+    };
 
 /// The clip [ancestor] paints around [child], in [ancestor]'s coordinates,
 /// or `null` when it does not clip: the clip layers the framework pushes,

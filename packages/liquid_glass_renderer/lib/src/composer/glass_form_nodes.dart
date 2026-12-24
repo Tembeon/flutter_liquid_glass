@@ -89,7 +89,7 @@ final class PictureNode extends FormNode {
     form._enter(this);
     final layer = this.layer as PictureLayer;
     final drawn = layer.picture;
-    final bounds = layer.canvasBounds;
+    final bounds = finiteRect(layer.canvasBounds);
     if (identical(drawn, picture) &&
         (identical(bounds, local) || bounds == local) &&
         _seen == world.stamp &&

@@ -14,6 +14,15 @@ bool encloses(Rect outer, Rect inner) =>
     outer.right >= inner.right &&
     outer.bottom >= inner.bottom;
 
+/// [rect], its sides no farther out than those of [Rect.largest].
+///
+/// A clip may keep all there is to a side, and what is painted in it has the
+/// clip's bounds. No transform takes a rect without end: it multiplies its
+/// sides by the zeros of the matrix, and all four come out as no number.
+@internal
+Rect finiteRect(Rect rect) =>
+    rect.isFinite ? rect : rect.intersect(Rect.largest);
+
 /// How far off a move two places may lie and still count as moved by it, in
 /// logical pixels: what adding offsets rounds off.
 @internal

@@ -245,7 +245,7 @@ final class PaintedPast {
         if (child.isRepaintBoundary || !object.paintsChild(child)) return;
         var shown = clip;
         if (object.describeApproximatePaintClip(child) case final cut?) {
-          final here = MatrixUtils.transformRect(place, cut);
+          final here = MatrixUtils.transformRect(place, finiteRect(cut));
           shown = clip == null ? here : here.intersect(clip);
           if (shown.isEmpty || encloses(held, shown)) return;
         }

@@ -23,7 +23,8 @@ sealed class ClipShape {
         contains(inside.bottomRight);
   }
 
-  /// The rect around what the clip keeps.
+  /// The rect around what the clip keeps, which ends to every side
+  /// ([finiteRect]).
   Rect get bounds;
 
   /// Whether the clip cuts nothing off [rect], as far as the shape tells: a
@@ -52,7 +53,7 @@ final class RectClip extends ClipShape {
   final Rect rect;
 
   @override
-  Rect get bounds => rect;
+  Rect get bounds => finiteRect(rect);
 
   @override
   bool holds(Rect rect) => encloses(this.rect.inflate(moveSlack), rect);
@@ -89,7 +90,7 @@ final class RRectClip extends ClipShape {
   final RRect rrect;
 
   @override
-  Rect get bounds => rrect.outerRect;
+  Rect get bounds => finiteRect(rrect.outerRect);
 
   @override
   bool holds(Rect rect) => ClipShape._holdsCorners(rect, rrect.contains);
@@ -126,7 +127,7 @@ final class RSuperellipseClip extends ClipShape {
   final RSuperellipse rsuperellipse;
 
   @override
-  Rect get bounds => rsuperellipse.outerRect;
+  Rect get bounds => finiteRect(rsuperellipse.outerRect);
 
   @override
   bool holds(Rect rect) =>
@@ -174,7 +175,7 @@ final class OvalClip extends ClipShape {
   late final Path path = Path()..addOval(rect);
 
   @override
-  Rect get bounds => rect;
+  Rect get bounds => finiteRect(rect);
 
   @override
   bool holds(Rect rect) => ClipShape._holdsCorners(rect, path.contains);
@@ -213,7 +214,7 @@ final class PathClip extends ClipShape {
   static final _bounds = Expando<Rect>();
 
   @override
-  Rect get bounds => _bounds[path] ??= path.getBounds();
+  Rect get bounds => _bounds[path] ??= finiteRect(path.getBounds());
 
   @override
   bool holds(Rect rect) => false;
