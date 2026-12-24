@@ -81,6 +81,21 @@ The release carries `DragInteractionDetails.velocity`. Hand it to the value, the
 the disc goes on at the speed it had. [Follow and throw](/motion/follow/) has the tools for where it
 should land.
 
+A finger that stops and then lifts still reports the speed of its last moves, as on iOS. Where the release
+decides something, such as whether a card closes, count that as no speed, or a card the reader has put down
+flies off:
+
+```dart
+DragInteraction(
+  axis: Axis.vertical,
+  onEnd: (drag) {
+    final speed = drag.heldStill ? 0.0 : drag.velocity.dy;
+    final closes = Projection.normal.landing(drag.translation.dy, speed) > 150;
+    debugPrint(closes ? 'close' : 'stay');
+  },
+)
+```
+
 Positions stay in the coordinates the region had when the finger landed, so a drag may move its own region.
 Two arguments measure the travel another way:
 

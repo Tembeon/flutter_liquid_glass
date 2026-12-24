@@ -75,7 +75,9 @@ several widgets draw it.
   last animation. A plain `TimingCurve` does lose the speed.
 - On release, give the finger's speed to the value (`value.velocity =
   details.velocity`) before you spring it. Without it the motion stalls at the
-  moment of letting go.
+  moment of letting go. A finger that rested before it lifted still reports the
+  speed of its last moves: where the speed decides whether something opens or
+  closes, take zero when `details.heldStill`.
 - Draw a moving value with `MotionTransition`, which moves, scales, turns and
   fades one layer without a build, or with `MotionDriven`. A `setState` in
   every frame builds the page each time.

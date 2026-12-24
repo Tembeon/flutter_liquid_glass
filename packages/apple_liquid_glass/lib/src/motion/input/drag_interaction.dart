@@ -23,6 +23,10 @@ final class const DragInteractionDetails({
 
   /// The finger's velocity at the release, in logical pixels per second;
   /// zero before it.
+  ///
+  /// It is the speed of the finger's last moves also when the finger rested
+  /// before it lifted, as UIKit's pan reports it. Where a rest means "leave it
+  /// here", take zero while [heldStill].
   required final Offset velocity,
 
   /// Whether the finger stayed still before the release

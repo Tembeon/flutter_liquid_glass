@@ -42,6 +42,10 @@ final class PlayerMotion() extends Motion with Presented {
   Size get barSize => _bar.size;
   Rect get card => Rect.lerp(_bar, Offset.zero & screen, progress)!;
 
+  // Keeps the clock running under a finger that rests, in a test too.
+  @override
+  bool get holds => _held;
+
   @override
   PresenceStatus get presence => _held ? PresenceStatus.opening : _shown.status;
 
@@ -82,7 +86,8 @@ final class PlayerMotion() extends Motion with Presented {
       final share = _from - drag.translation.dy / _bar.top;
       _shown.hold(drag.time, share.clamp(0, 1));
     },
-    onEnd: (drag) => onEnd(opens: _letGo(drag.time, drag.velocity.dy)),
+    onEnd: (drag) =>
+        onEnd(opens: _letGo(drag.time, drag.heldStill ? 0 : drag.velocity.dy)),
     onCancel: (t) => onEnd(opens: _letGo(t, 0)),
   );
 
@@ -369,7 +374,8 @@ along. This block is for a bar that follows the finger on the way up too.
 
 Where the card stands is one progress, from the bar at 0 to the screen at 1. A spring moves it after a tap,
 and a finger holds it with `Presence.hold`. On release it keeps the finger's speed, and `Projection` says
-where a throw would land, so a short flick is enough:
+where a throw would land, so a short flick is enough. A finger that rested before it lifted counts as no
+speed (`heldStill`):
 
 `website/demos/lib/demos/blocks/pull_up_player.dart`
 
@@ -396,6 +402,10 @@ final class PlayerMotion() extends Motion with Presented {
   double get progress => _shown.progress;
   Size get barSize => _bar.size;
   Rect get card => Rect.lerp(_bar, Offset.zero & screen, progress)!;
+
+  // Keeps the clock running under a finger that rests, in a test too.
+  @override
+  bool get holds => _held;
 
   @override
   PresenceStatus get presence => _held ? PresenceStatus.opening : _shown.status;
@@ -437,7 +447,8 @@ final class PlayerMotion() extends Motion with Presented {
       final share = _from - drag.translation.dy / _bar.top;
       _shown.hold(drag.time, share.clamp(0, 1));
     },
-    onEnd: (drag) => onEnd(opens: _letGo(drag.time, drag.velocity.dy)),
+    onEnd: (drag) =>
+        onEnd(opens: _letGo(drag.time, drag.heldStill ? 0 : drag.velocity.dy)),
     onCancel: (t) => onEnd(opens: _letGo(t, 0)),
   );
 
