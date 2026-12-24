@@ -631,6 +631,9 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _link._titleNode = this;
+    // The bar may have moved in the frame that moves this one, and its place
+    // changed while nobody was here to hear of it.
+    markNeedsSemanticsUpdate();
   }
 
   @override
