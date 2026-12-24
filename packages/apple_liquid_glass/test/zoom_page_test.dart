@@ -756,6 +756,71 @@ void _cases() {
     );
   });
 
+  for (final (what, listed) in [('it', false), ('the list under it', true)]) {
+    for (final gone in ['page', 'app', if (listed) 'list']) {
+      testWidgets('a finger holds a zoomed page by $what as the $gone goes', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        final link = MotionSource();
+        final loading = ValueNotifier(false);
+        addTearDown(loading.dispose);
+        await tester.pumpWidget(_app(navigator, link));
+        final route = GlassPageRoute<void>(
+          source: link,
+          builder: (context) => ColoredBox(
+            key: _page,
+            color: const Color(0xFFFFFFFF),
+            child: ValueListenableBuilder(
+              valueListenable: loading,
+              builder: (context, loading, child) => loading || !listed
+                  ? const SizedBox.expand()
+                  : ListView(
+                      children: [
+                        for (var i = 0; i < 40; i++)
+                          SizedBox(height: 44, child: Text('Row $i')),
+                      ],
+                    ),
+            ),
+          ),
+        );
+        unawaited(navigator.currentState!.push(route));
+        await tester.settleMotion();
+        final finger = await tester.startGesture(const Offset(200, 300));
+        for (var i = 0; i < 12; i++) {
+          await finger.moveBy(const Offset(0, 8));
+          await tester.pump(glassPumpStep);
+        }
+        expect(navigator.currentState!.userGestureInProgress, isTrue);
+        switch (gone) {
+          case 'page':
+            navigator.currentState!.removeRoute(route);
+          case 'app':
+            await tester.pumpWidget(const SizedBox());
+          case 'list':
+            loading.value = true;
+        }
+        await tester.pump(glassPumpStep);
+        expect(tester.takeException(), isNull);
+        await finger.up();
+        if (gone == 'app') return;
+        await tester.settleMotion();
+        expect(navigator.currentState!.userGestureInProgress, isFalse);
+        final page = find.byKey(_page);
+        if (gone == 'page') {
+          expect(page, findsNothing);
+          expect(link.isHidden, isFalse);
+        } else {
+          expect(tester.getRect(page), const Rect.fromLTWH(0, 0, 402, 874));
+          expect(route.animation!.status, AnimationStatus.completed);
+          await tester.dragGlassZoomClosed(page);
+          expect(page, findsNothing);
+        }
+      });
+    }
+  }
+
   testWidgets('on a desktop a list keeps a swipe down from its top unless it '
       'is primary, as Flutter hands the primary controller on there', (
     tester,

@@ -162,6 +162,13 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   @mustCallSuper
   void endInteraction() {
     if (!_interacting) return;
+    // Content that goes under the finger ends its gesture as it is disposed
+    // of, while the tree is locked: a page removed, a list replaced.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      _abandonInteraction();
+      return;
+    }
     _interacting = false;
     navigator?.didStopUserGesture();
     // The status, not isDismissing: once a popped route's close has ended the
@@ -172,8 +179,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     if (navigator case final navigator?) focusTop(navigator);
   }
 
-  // The route goes while a gesture still moves it, so nothing of it is left
-  // to end the gesture: a page removed by a deep link under a back swipe.
+  // The gesture ends once the frame has: where the route goes while one still
+  // moves it, nothing of it is left to end the gesture, as a page removed by
+  // a deep link under a back swipe.
   void _abandonInteraction() {
     _interacting = false;
     final navigator = this.navigator;
@@ -182,6 +190,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (navigator == null || !navigator.mounted) return;
       navigator.didStopUserGesture();
+      if (this.navigator != null &&
+          !_interacting &&
+          _projection.status != AnimationStatus.reverse) {
+        _projection.update(AnimationStatus.completed);
+      }
       focusTop(navigator);
     });
   }
