@@ -329,6 +329,53 @@ void main() {
     });
   }
 
+  testWidgets('a row that comes back into its list as another row that had its '
+      'controller goes has it again', (tester) async {
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    // Two sections, the note b in one of them.
+    final first = ValueNotifier(true);
+    addTearDown(first.dispose);
+    GlassListSection section(List<String> notes) => GlassListSection(
+      ids: notes,
+      children: [
+        for (final note in notes)
+          GlassSwipeActions(
+            key: ValueKey(note),
+            controller: note == 'b' ? controller : null,
+            trailing: [_action('Delete', () {})],
+            child: GlassListRow(title: Text(note)),
+          ),
+      ],
+    );
+    await tester.pumpWidget(
+      listHost(
+        ValueListenableBuilder(
+          valueListenable: first,
+          builder: (context, first, _) => Column(
+            children: [
+              section(['a', if (first) 'b', 'c']),
+              section(['d', if (!first) 'b', 'e']),
+            ],
+          ),
+        ),
+      ),
+    );
+    Future<void> move() async {
+      withSpring(_spring, () => first.value = !first.value);
+      await tester.pumpMotionFrames(3);
+    }
+
+    await move();
+    await move();
+    await tester.settleMotion();
+    expect(find.text('b'), findsOneWidget);
+    controller.open();
+    await tester.settleMotion();
+    expect(controller.openSide, GlassSwipeSide.trailing);
+    expect(_moved(tester), lessThan(-50));
+  });
+
   testWidgets('a deleted row that comes back on its way off closes', (
     tester,
   ) async {

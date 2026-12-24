@@ -818,7 +818,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       scroll?.isScrollingNotifier.addListener(_scrolled);
     }
     final leaving = MotionLayout.leavingOf(context);
-    if (leaving != (_stand is _Gone)) leaving ? _leave() : _goHome();
+    if (leaving != (_stand is _Gone)) leaving ? _leave() : _return();
   }
 
   @override
@@ -868,6 +868,13 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _close();
     }
     _stands(_Gone(asks: _stand.asks));
+  }
+
+  // A row that is back in its list closes. Another may have held its controller
+  // meanwhile, the row its app showed in its place.
+  void _return() {
+    _goHome();
+    widget.controller?._hold(this);
   }
 
   void _openTo(GlassSwipeSide side) {
