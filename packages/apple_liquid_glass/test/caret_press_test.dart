@@ -347,4 +347,41 @@ void main() {
     },
     variant: _ios,
   );
+
+  testWidgets(
+    'a press the app gives a selection under lets its floating cursor go, and '
+    'one on a field disabled under it ends with it',
+    (tester) async {
+      const word = TextSelection(baseOffset: 0, extentOffset: 5);
+      final controller = await _field(tester);
+      final text = tester.getRect(find.byType(EditableText));
+      Future<TestGesture> pressed() async {
+        controller.selection = const TextSelection.collapsed(offset: 0);
+        await tester.pump();
+        await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+        final gesture = await _touch(tester, caretRect(tester).center);
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(_text(tester).renderEditable.floatingCursorOn, isTrue);
+        controller.selection = word;
+        await tester.pump();
+        return gesture;
+      }
+
+      await (await pressed()).cancel();
+      await tester.pumpAndSettle();
+      expect(_text(tester).renderEditable.floatingCursorOn, isFalse);
+      expect(controller.selection, word);
+
+      final gesture = await pressed();
+      await tester.pumpWidget(
+        _app(GlassTextField(controller: controller, enabled: false)),
+      );
+      await tester.pumpAndSettle();
+      expect(_text(tester).renderEditable.floatingCursorOn, isFalse);
+      expect(_text(tester).widget.backgroundCursorColor.a, 1);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    },
+    variant: _ios,
+  );
 }

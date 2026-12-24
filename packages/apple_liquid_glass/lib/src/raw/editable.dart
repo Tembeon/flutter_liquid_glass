@@ -247,13 +247,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     final state = _editableKey.currentState;
     if (state == null) return;
     state.hideMagnifier();
-    if (state.textEditingValue.selection.isCollapsed) {
-      state.updateFloatingCursor(
-        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
-      );
-    } else {
-      _showCaret();
-    }
+    state.updateFloatingCursor(
+      RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+    );
   }
 
   // A screen reader's tap, which says no place for the caret.
