@@ -7114,7 +7114,7 @@ final class WiggleSymbolEffect extends SymbolEffect
   const WiggleSymbolEffect({bool horizontal = ...})
   final bool horizontal
   overrides: ==, cycleDuration, hashCode, toString
-bool debugIsGlassBarItem(Widget widget, LocalKey key)
+bool debugIsGlassBarItem(Widget widget, Object item)
 bool debugWarnWastedFrames
 PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   required BuildContext context,

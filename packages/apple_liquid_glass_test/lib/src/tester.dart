@@ -1277,16 +1277,19 @@ extension GlassTester on WidgetTester {
     }
   }
 
-  /// Taps the bar item whose `GlassBarItem.key` is [key] where the bar
-  /// draws it and waits; the bar, not the item's own box, takes the touch.
-  Future<void> tapGlassBarItem(LocalKey key) async {
-    final item = _oneOf(
-      find.glassBarItem(key),
-      'shown bar item of the key $key',
+  /// Taps the bar item [GlassFinders.glassBarItem] finds for [item], its key
+  /// or its title, where the bar draws it and waits; the bar, not the item's
+  /// own box, takes the touch.
+  Future<void> tapGlassBarItem(Object item) async {
+    final shown = _oneOf(
+      find.glassBarItem(item),
+      item is LocalKey
+          ? 'shown bar item of the key $item'
+          : 'shown bar item titled $item',
     );
     final semantics = await _readSemantics();
     try {
-      final at = getCenter(item);
+      final at = getCenter(shown);
       final off = find.semantics
           .byPredicate(
             (node) => _isDisabled(node) && _onScreen(node).contains(at),
@@ -1294,10 +1297,10 @@ extension GlassTester on WidgetTester {
           .evaluate();
       if (off.isNotEmpty) {
         throw FlutterError(
-          'The bar item $key is disabled: it has no onPressed and no menu.',
+          'The bar item $item is disabled: it has no onPressed and no menu.',
         );
       }
-      await _tap(_reachedInBar(item, 'the bar item $key'));
+      await _tap(_reachedInBar(shown, 'the bar item $item'));
     } finally {
       semantics.dispose();
     }

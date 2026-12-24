@@ -22,7 +22,7 @@
   painted again in a stretch of frames, as a `GlassFrameWork`.
 - `GlassCostTester` on `WidgetTester`: `watchGlassCost`, the passes and reads the glass of a stretch
   of frames takes of the GPU, as a `GlassCost`.
-- `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`, `find.glassTab(tab)`,
+- `GlassFinders` on `CommonFinders`: `find.glassBarItem(keyOrTitle)`, `find.glassTab(tab)`,
   `find.glassListRow(row)`, `find.glassSidebarButton()`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
 - `MotionClockTester` on `WidgetTester`: `runMotionClock`, `expectOnMotionClock` and

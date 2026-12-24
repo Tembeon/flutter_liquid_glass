@@ -357,7 +357,7 @@ finds the page still on its way in.
 <Rows
   caption="Actions on bars, tabs and pages"
   rows={rowsOf('GlassTester', {
-    tapGlassBarItem: 'Taps the item of a navigation bar or toolbar by its `GlassBarItem.key`, where the bar draws it.',
+    tapGlassBarItem: 'Taps the item of a navigation bar or toolbar by its title or its `GlassBarItem.key`, where the bar draws it.',
     selectGlassTab:
       'Taps a tab by its id or its title. Where the tabs hide behind a sidebar button it opens the sidebar first, and out of an open search it leaves the search first.',
     toggleGlassSidebar:
@@ -431,7 +431,7 @@ finders ask for the part.
       glassTab:
         "`find.glassTab('plants')`: a tab by its id, its semantic label or its title, in a tab bar or in a sidebar. Rows of your own `rowBuilder` are not found.",
       glassBarItem:
-        "`find.glassBarItem(ValueKey('sort'))`: an item of a navigation bar or toolbar by its key, where the bar draws it.",
+        "`find.glassBarItem('Sort')`: an item of a navigation bar or toolbar by its title or its key, where the bar draws it.",
       glassSidebarButton:
         '`find.glassSidebarButton()`: the button that shows or hides a sidebar. It reads labels, so call `tester.ensureSemantics()` first, or it throws.',
     }),

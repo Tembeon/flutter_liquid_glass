@@ -48,12 +48,13 @@ bool _isTab(Element element, Object tab) {
 
 /// Finders for the widgets of `apple_liquid_glass`.
 extension GlassFinders on CommonFinders {
-  /// Finds the item of a navigation bar or toolbar whose `GlassBarItem.key`
-  /// is [key], as the bar draws it.
-  Finder glassBarItem(LocalKey key, {bool skipOffstage = true}) =>
+  /// Finds [item] of a navigation bar or toolbar, as the bar draws it: its
+  /// `GlassBarItem.key`, or the title a screen reader reads for it, its
+  /// `semanticLabel` or else the text of its label.
+  Finder glassBarItem(Object item, {bool skipOffstage = true}) =>
       byWidgetPredicate(
-        (widget) => debugIsGlassBarItem(widget, key),
-        description: 'the bar item $key',
+        (widget) => debugIsGlassBarItem(widget, item),
+        description: 'the bar item $item',
         skipOffstage: skipOffstage,
       );
 

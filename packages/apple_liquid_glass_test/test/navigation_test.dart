@@ -973,4 +973,43 @@ void main() {
     await tester.tapGlassBarItem(const ValueKey('share'));
     expect(shared, 1);
   });
+
+  testWidgets('a bar item is found and tapped by its title, as a screen '
+      'reader reads it', (tester) async {
+    final tapped = <String>[];
+    GlassBarItem item(String name, {String? semanticLabel, Widget? icon}) =>
+        GlassBarItem(
+          icon: icon,
+          label: icon == null ? Text(name) : null,
+          semanticLabel: semanticLabel,
+          onPressed: () => tapped.add(name),
+        );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Next'),
+            trailing: [
+              item('Next'),
+              item(
+                'share',
+                semanticLabel: 'Share',
+                icon: const SizedBox.square(dimension: 20),
+              ),
+            ],
+          ),
+          child: const Center(child: Text('Share')),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.glassBarItem('Next'), findsOneWidget);
+    await tester.tapGlassBarItem('Next');
+    await tester.tapGlassBarItem('Share');
+    expect(tapped, ['Next', 'share']);
+    await expectLater(
+      () => tester.tapGlassBarItem('Done'),
+      throwsGlassFailure('An action takes one shown bar item titled Done'),
+    );
+  });
 }

@@ -64,7 +64,7 @@ final class GlassCost
 extension GlassCostTester on WidgetTester
   Future<GlassCost> watchGlassCost(Future<void> Function() action)
 extension GlassFinders on CommonFinders
-  Finder glassBarItem(LocalKey key, {bool skipOffstage = ...})
+  Finder glassBarItem(Object item, {bool skipOffstage = ...})
   Finder glassListRow(Object row, {bool skipOffstage = ...})
   Finder glassSidebarButton({bool skipOffstage = ...})
   Finder glassTab(Object tab, {bool skipOffstage = ...})
@@ -247,7 +247,7 @@ extension GlassTester on WidgetTester
   Future<void> submitGlassText(Finder field, String text)
   Future<void> swipeGlassPageBack()
   Future<void> swipeGlassRow(Finder row, {GlassSwipeSide side = ...})
-  Future<void> tapGlassBarItem(LocalKey key)
+  Future<void> tapGlassBarItem(Object item)
   Future<void> tapGlassRowDetail(Finder row)
   Future<void> toggleGlassOutlineRow(Finder row)
   Future<void> toggleGlassSidebar([Finder? shell])
