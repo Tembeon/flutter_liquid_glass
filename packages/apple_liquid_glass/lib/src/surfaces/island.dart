@@ -3488,13 +3488,14 @@ class _GlassContainerState()
           (island) =>
               !frame.last.had(island) && frame.places[island]!.box != null,
         );
+    // Layout may close up the slot of one that leaves in a later round too.
+    if (_liveLeaving.isNotEmpty) _recordAfterFrame();
     for (final island in _liveLeaving) {
-      if (!_movedAsItLeaves(host, island)) continue;
+      if (island._motion.leaves || !_movedAsItLeaves(host, island)) continue;
       frame.places[island] = (
         box: null,
         laidOut: _placeIn(host, island).laidOut,
       );
-      _recordAfterFrame();
     }
     for (final island in _islands) {
       final (:box, :laidOut) = frame.places[island]!;
