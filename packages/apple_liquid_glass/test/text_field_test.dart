@@ -767,6 +767,31 @@ void main() {
     }),
   );
 
+  testWidgets(
+    "on iOS a user name's or a password's field corrects nothing, and another "
+    'as it is told',
+    (tester) async {
+      Future<bool> corrects(List<String>? hints, {bool told = true}) async {
+        await tester.pumpWidget(
+          _app(GlassTextField(autofillHints: hints, autocorrect: told)),
+        );
+        await tester.showKeyboard(find.byType(EditableText));
+        final corrected = tester
+            .widget<EditableText>(find.byType(EditableText))
+            .autocorrect;
+        await tester.pumpWidget(const SizedBox());
+        return corrected;
+      }
+
+      expect(await corrects(null), isTrue);
+      expect(await corrects(const [AutofillHints.email]), isTrue);
+      expect(await corrects(null, told: false), isFalse);
+      expect(await corrects(const [AutofillHints.username]), isFalse);
+      expect(await corrects(const [AutofillHints.password]), isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets("a disabled field's text is read only", (tester) async {
     await tester.pumpWidget(_app(const GlassTextField(enabled: false)));
     expect(

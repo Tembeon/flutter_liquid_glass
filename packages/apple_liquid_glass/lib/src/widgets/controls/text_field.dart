@@ -339,6 +339,9 @@ class const GlassTextField({
   final TextCapitalization textCapitalization = TextCapitalization.sentences,
 
   /// Whether the keyboard corrects what the user types.
+  ///
+  /// On iOS it never does in a field whose [autofillHints] name a user name or
+  /// a password, where correction makes the keyboard's password bar flash.
   final bool autocorrect = true,
 
   /// Whether the keyboard suggests words.

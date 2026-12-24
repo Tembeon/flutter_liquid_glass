@@ -619,7 +619,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       keyboardAppearance:
           keyboardAppearance ?? GlassTraits.of(context).brightness,
       textCapitalization: textCapitalization,
-      autocorrect: autocorrect,
+      // Null infers it: on iOS a field for a user name or a password corrects
+      // nothing, or the keyboard's password bar flashes.
+      autocorrect: autocorrect ? null : false,
       enableSuggestions: enableSuggestions,
       smartDashesType: smartDashesType,
       smartQuotesType: smartQuotesType,
