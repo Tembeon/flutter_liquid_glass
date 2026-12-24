@@ -2161,12 +2161,17 @@ class _GlassContainerState()
       final turns = previous.isNotEmpty && previous.keys.first != first
           ? _change()
           : null;
-      slot.motion.tintTo(
-        now,
-        first._tint,
-        animation: turns?.animation?.center,
-        delay: turns?.wait ?? 0,
-      );
+      // What comes to rest by now stands where it rests: a page that is covered
+      // meanwhile gets no tick that would place it there.
+      slot.motion
+        ..advance(now)
+        ..settle()
+        ..tintTo(
+          now,
+          first._tint,
+          animation: turns?.animation?.center,
+          delay: turns?.wait ?? 0,
+        );
       var before = slot.motion.boundsAt(now);
       if (before == null) {
         _bear(

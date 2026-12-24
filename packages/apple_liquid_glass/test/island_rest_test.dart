@@ -278,6 +278,68 @@ void main() {
     }
   });
 
+  testWidgets("a union's body comes to rest over its members in a page that is "
+      'covered as it moves', (tester) async {
+    var ids = ['a', 'b'];
+    var covered = false;
+    final still = ValueNotifier<double>(0);
+    addTearDown(still.dispose);
+    // What runs the clock on while the page is covered, as the page over it.
+    final over = MotionValue<double>(0)..addListener(() {});
+    late StateSetter set;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Resolves in each frame, and the covered container with it.
+                _LateShift(shift: still, child: const SizedBox()),
+                TickerMode(
+                  enabled: !covered,
+                  child: GlassContainer(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final id in ids)
+                          GlassIsland(
+                            key: ValueKey(id),
+                            id: id,
+                            union: 'one',
+                            child: const SizedBox(width: 60, height: 44),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    for (var frames = 1; frames < 5; frames++) {
+      final next = ids.length == 2 ? ['a', 'b', 'c'] : ['a', 'b'];
+      withSpring(const Spring.response(0.4), () => set(() => ids = next));
+      await tester.pumpMotionFrames(frames);
+      set(() => covered = true);
+      over.retarget(
+        MotionClock.instance.now,
+        over.target + 1000,
+        spring: const Spring.response(2, dampingRatio: 1),
+      );
+      await tester.pumpMotionFrames(90);
+      expect(tester.takeException(), isNull, reason: 'after $frames frames');
+      final body = tester.probeGlassContainer().bodies.single;
+      expect(body.rect.right, moreOrLessEquals(60.0 * ids.length));
+      set(() => covered = false);
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('a scroll inside the container that moves its islands resolves '
       'in the frame it moves, and the idle frame after it resolves nothing', (
     tester,
