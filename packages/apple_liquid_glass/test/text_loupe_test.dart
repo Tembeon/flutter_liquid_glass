@@ -250,6 +250,36 @@ void main() {
   );
 
   testWidgets(
+    'a selection drag whose touch the system takes lets the loupe go',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      final text = tester.getRect(find.byType(EditableText));
+      final word = text.centerLeft + const Offset(20, 0);
+      await tester.tapAt(word);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAt(word);
+      await tester.pump(const Duration(milliseconds: 50));
+      final gesture = await tester.startGesture(word);
+      await tester.pump(const Duration(milliseconds: 20));
+      for (var i = 0; i < 6; i++) {
+        await gesture.moveBy(const Offset(20, 0));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(_lens, findsOneWidget);
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
     'a drag that starts past where the loupe drops leaves none',
     (tester) async {
       final controller = TextEditingController(text: 'Hello wide world');

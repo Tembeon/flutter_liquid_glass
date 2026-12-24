@@ -719,6 +719,15 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
     super.onSecondaryTapDown(details);
   }
 
+  // Flutter's drag over the text, which raises the loupe, ends here when the
+  // system takes the touch, and lowers none.
+  @override
+  void onSingleTapCancel() {
+    if (_owner._caretDrag == null) {
+      _owner._editableKey.currentState?.hideMagnifier();
+    }
+  }
+
   // Where the field's caret press takes the text's long press, the text
   // hears no long press of Flutter's.
   @override
