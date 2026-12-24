@@ -716,6 +716,9 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     translation: compositorTranslation,
   );
 
+  // Of the glass wherever it lies, and of the filter that reads its backdrop
+  // there.
+  MatteMapping _mapping = MatteMapping.none;
   MatteMapping _backdropMapping = MatteMapping.none;
   Rect? _backdropBounds;
   bool _mappingMoved = true;
@@ -732,14 +735,15 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     // clip. With a blur pass, Impeller re-rasterizes the blurred input into
     // the filter's coverage, which every clip around the filter narrows: the
     // retained clips between this layer and its shapes, and the clips above
-    // this layer up to its pass. The texture is transparent outside it, and
-    // both end at the screen, where a copy ends too.
+    // this layer up to its pass. The texture is transparent outside it.
+    if (!_blurs) return clip;
     var captured = clip.shift(translation);
-    for (final edge in [
-      _screenHere,
-      if (_blurs) ...[retainedClipBounds, localPaintClipAbove(this)],
-    ]) {
-      if (edge != null) captured = captured.intersect(edge);
+    final ancestorClips = [
+      retainedClipBounds,
+      localPaintClipAbove(this),
+    ];
+    for (final ancestorClip in ancestorClips) {
+      if (ancestorClip != null) captured = captured.intersect(ancestorClip);
     }
     // Glass they leave nothing of shows only in an image of a layer below
     // them, as a page longer than the screen is saved, and they cut nothing
@@ -751,14 +755,30 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   // The screen in the coordinates [compositorTranslation] moves the glass in,
   // or null where the glass is turned against it.
   Rect? get _screenHere {
-    final view = owner?.rootNode;
-    if (view is! RenderView) return null;
+    final size = _viewSize;
+    if (size == null) return null;
     final toScreen = transformToScreen();
     if (!isRectilinearTransform(toScreen)) return null;
     final toGlass = invertPlane(toScreen);
     return toGlass == null
         ? null
-        : MatrixUtils.transformRect(toGlass, Offset.zero & view.size);
+        : MatrixUtils.transformRect(toGlass, Offset.zero & size);
+  }
+
+  Size? get _viewSize => switch (owner?.rootNode) {
+    RenderView(:final size) => size,
+    _ => null,
+  };
+
+  // The part of [captured] that lies on the screen, past which the backdrop is
+  // transparent as well. A copy says itself where it ends, and what glass over
+  // one draws stays as it moves off the screen.
+  Rect? _onScreen(Rect? captured) {
+    final screen = _screenHere;
+    if (captured == null || screen == null) return captured;
+    final shown = captured.intersect(screen.shift(-compositorTranslation));
+    // As in [backdropSampleBounds].
+    return shown.isEmpty ? captured : shown;
   }
 
   bool _remap() {
@@ -769,11 +789,13 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     );
     if (toGlass == null) return false;
     final backdropBounds = backdropSampleBounds;
-    final mapping = MatteMapping.of(
+    MatteMapping mappingIn(Rect? bounds) => MatteMapping.of(
       toGlass,
       devicePixelRatio: devicePixelRatio,
-      backdropBounds: backdropBounds,
+      backdropBounds: bounds,
     );
+    _mapping = mappingIn(backdropBounds);
+    final mapping = mappingIn(_onScreen(backdropBounds));
     final changed = mapping != _backdropMapping;
     _backdropMapping = mapping;
     _backdropBounds = backdropBounds;
@@ -1042,7 +1064,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
             devicePixelRatio,
             retainedClipBounds,
             localPaintClipAbove(this),
-            _screenHere,
+            _viewSize,
           );
     if (inputs != null && inputs == _mappingInputs) return;
     _mappingMoved = false;
@@ -1288,7 +1310,7 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   };
 
   GlassDraw _paintsOver(GeometryBinding binding) =>
-      drawOver(binding, mapping: _backdropMapping.anywhere);
+      drawOver(binding, mapping: _mapping.anywhere);
 
   /// The sigma the glass's backdrop read blurs by, in logical pixels.
   double get blurSigma => _blurSigmaForCurrentShapes();
