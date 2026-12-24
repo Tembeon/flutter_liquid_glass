@@ -1384,6 +1384,12 @@ void main() {
         [('bcd', one, 5), ('bd', one, 60)],
       ),
       (
+        'an island that still materializes alone joins a union',
+        false,
+        ('', none),
+        [('a', none, 9), ('a', front, 60)],
+      ),
+      (
         'an island nearly at rest joins a union as its row moves',
         true,
         ('ac', front),

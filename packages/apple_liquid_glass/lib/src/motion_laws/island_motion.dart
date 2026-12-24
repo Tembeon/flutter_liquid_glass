@@ -1504,18 +1504,15 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     box.size,
   ).drawnRect;
 
-  /// The glass as another island's goes on from it at [t], its rect moving at
+  /// The glass as another body goes on from it at [t], its rect moving at
   /// [velocity]; or null where there is none to go on from: before a body
-  /// growing out of a neighbour shows, while one materializes, and once it
-  /// left.
+  /// growing out of a neighbour shows, and once it left.
   GlassHandOver? handOverAt(
     double t, {
     RectVelocity velocity = RectVelocity.zero,
   }) {
+    if (_left || holdsAt(t)) return null;
     final presence = _presence.valueAt(t);
-    if (_left || holdsAt(t) || _materializing != null && presence < 1) {
-      return null;
-    }
     return GlassHandOver(
       momentum: GlassIslandMomentum(
         presence: presence,
@@ -1527,6 +1524,7 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
       tint: _tint.drawnAt(t),
       partner: _partner,
       press: press,
+      materializes: presence < 1 ? _materializing : null,
     );
   }
 

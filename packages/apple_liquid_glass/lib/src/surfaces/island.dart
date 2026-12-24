@@ -3218,7 +3218,7 @@ class _GlassContainerState()
         island._motion.frame,
         box.size,
       ).drawnRect.shift(box.topLeft);
-      momentum = island._motion.momentumAt(now);
+      momentum = island._motion.handOverAt(now)?.momentum;
     }
     _slotOf(island)
       ..begin(now, into: island)
@@ -5428,7 +5428,8 @@ class _GlassIslandState() extends State<GlassIsland> {
       holds: holds,
       momentum: _motion.momentumAt(now, velocity: velocity),
       onward: switch (_motion.handOverAt(now, velocity: velocity)) {
-        final glass? when _matches && !live => (
+        // One that materializes does so in the container it is in.
+        final glass? when _matches && !live && glass.materializes == null => (
           glass: glass,
           content: _motion.contentMomentumAt(now),
         ),
