@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
@@ -355,6 +356,29 @@ void main() {
           last = center;
         }
       }
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('stays in the window on its way to a side that moves there', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      // Up against the window's top, then to the other side while the source
+      // goes on up, as over a keyboard that rises: the place below follows it
+      // past where the popover left.
+      var y = 0.0;
+      var lowest = 0.0;
+      while (y > -420) {
+        y -= 60;
+        shift.value = Offset(0, y);
+        await tester.pump(glassPumpStep);
+        lowest = math.min(lowest, box().top);
+      }
+      expect(lowest, 0);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
       await tester.settleMotion();
       expect(tester.takeException(), isNull);
     });

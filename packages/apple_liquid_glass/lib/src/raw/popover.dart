@@ -339,9 +339,10 @@ typedef _Standing = ({
   Offset anchor,
 });
 
-/// What a popover that changes sides or size leaves behind: how far it showed
-/// from the place it goes to, and its arrow.
+/// What a popover that changes sides or size leaves behind: where it showed,
+/// how far that is from the place it goes to, and its arrow.
 typedef _Departure = ({
+  Rect content,
   Offset topLeft,
   Offset bottomRight,
   Offset anchor,
@@ -587,6 +588,7 @@ class _RenderPopover({
       _resizing = resizes || _resizing && _departure != null;
       final (:content, :side, arrowAt: _, :arrowOut, anchor: from) = _standing;
       _departure = (
+        content: content,
         topLeft: content.topLeft - placement.content.topLeft,
         bottomRight: content.bottomRight - placement.content.bottomRight,
         anchor: from - placement.anchor,
@@ -669,9 +671,13 @@ class _RenderPopover({
       return _standingAt(placement);
     }
     final left = 1 - progress;
-    final content = Rect.fromPoints(
-      placement.content.topLeft + departure.topLeft * left,
-      placement.content.bottomRight + departure.bottomRight * left,
+    final from = departure.content;
+    final to = placement.content;
+    final content = Rect.fromLTRB(
+      _onTheWay(from.left, to.left, departure.topLeft.dx, left),
+      _onTheWay(from.top, to.top, departure.topLeft.dy, left),
+      _onTheWay(from.right, to.right, departure.bottomRight.dx, left),
+      _onTheWay(from.bottom, to.bottom, departure.bottomRight.dy, left),
     );
     if (departure.side == placement.arrowDirection) {
       return (
@@ -693,6 +699,18 @@ class _RenderPopover({
           : departure.arrowOut * (1 - 2 * progress),
       anchor: placement.anchor + departure.anchor * left,
     );
+  }
+
+  // An edge that left [from], [away] from where it goes, with the part [left]
+  // of the way to go. That place, now at [to], may move under way, as over a
+  // keyboard that rises: where it turned back, the rest of the way would carry
+  // the edge past where it started, out of the window. Past the way's end the
+  // spring carries it on.
+  static double _onTheWay(double from, double to, double away, double left) {
+    final edge = to + away * left;
+    return left < 0
+        ? edge
+        : clampDouble(edge, math.min(from, to), math.max(from, to));
   }
 
   PopoverPlacement _placementAt(
