@@ -289,12 +289,14 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       clipBehavior: Clip.none,
       children: [
         // A fade in a chain drops what it hides from screen readers, as
-        // a transition's would not.
+        // a transition's would not; the rows of an open menu are read from
+        // its first frame, where they are clear yet.
         _driven(
           (motion) => Opacity(
             opacity: motion.cardGlassTransferred
                 ? 0
                 : motion.contentOpacity.clamp(0.0, 1.0),
+            alwaysIncludeSemantics: motion.isOpen,
           ),
           child: MotionTransition(
             blur: _contentBlur,

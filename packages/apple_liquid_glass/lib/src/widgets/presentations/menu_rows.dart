@@ -54,6 +54,12 @@ class const MenuClip(
   @override
   RRect getClip(Size size) => rrect;
 
+  // What screen readers are told is cut: nothing, so the rows of a menu that
+  // still grows are read from its first frame. The scroll view of a list cuts
+  // those past its edge.
+  @override
+  Rect getApproximateClipRect(Size size) => Rect.largest;
+
   @override
   bool shouldReclip(MenuClip oldClipper) => oldClipper.rrect != rrect;
 }

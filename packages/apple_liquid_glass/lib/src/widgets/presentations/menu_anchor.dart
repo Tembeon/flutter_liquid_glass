@@ -30,6 +30,7 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion_laws.dart' show MenuSource;
@@ -354,24 +355,26 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (motion == null || !(motion.isPresented || motion.isArming)) return;
     final animated = animate && motion.isPresented;
     _command((motion, t) => motion.updateLayout(t, animate: animated));
-    _tellRole(motion);
+    _tellRole();
   }
 
   // Whether the last build gave the menu its role: Flutter holds a node of it
   // to its rows and the rows to it, so a menu with no row at all has none, as
-  // when a deferred group brings none, nor has one that closes, whose rows
-  // are gone before its presentation leaves the semantics tree.
+  // when a deferred group brings none, nor has one of free-form rows alone,
+  // which may say nothing.
   bool _listed = false;
 
-  bool get _lists {
-    final motion = _motion;
-    return motion != null && motion.isOpen && motion.layout.elements.isNotEmpty;
-  }
+  bool get _lists =>
+      _motion?.layout.elements.any(
+        (element) =>
+            element.kind != MenuPlacedKind.widget &&
+            element.kind != MenuPlacedKind.separator,
+      ) ??
+      false;
 
-  // The role comes and goes in the frame the rows do. A closing menu needs no
-  // build for it: its presentation says nothing by then.
-  void _tellRole(MenuMotion motion) {
-    if (motion.isOpen && _lists != _listed) setState(() {});
+  // The role comes and goes in the frame the rows do.
+  void _tellRole() {
+    if (_lists != _listed) setState(() {});
   }
 
   /// The motion, laid out for the source where it is now and advanced to
@@ -542,7 +545,6 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (!mounted) return;
     _portal.present();
     _shown(true);
-    _tellRole(_motion!);
   }
 
   void _openFromCode() {
@@ -570,6 +572,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _close() {
     final motion = _motion;
     if (motion == null) return;
+    // A build that turns the menu off closes it in the next frame: its rows
+    // would go in this one, before its presentation says that it leaves.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      motion.clock.schedule(motion.clock.now, (_) {
+        if (mounted) _close();
+      });
+      return;
+    }
     _command((motion, t) => motion.close(t), at: math.max(_now, motion.now));
     // The presentation hears its motion once a frame, so one opened again and
     // closed within a frame leaves without its word.

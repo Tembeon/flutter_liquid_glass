@@ -91,6 +91,56 @@ void main() {
     expect(find.semantics.byLabel('Copy').evaluate(), hasLength(1));
   });
 
+  testWidgets('a menu of a free-form row that says nothing opens for a screen '
+      'reader', (tester) async {
+    await open(tester, GlassMenuController(), [
+      GlassMenuWidget(height: 44, builder: (_) => const SizedBox()),
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  // A disabled row is no target, whose zone stands where it ends up, but reads
+  // where it is drawn: clear and cut to a small shape in the first frame.
+  testWidgets('a disabled row alone in a menu is read from its first frame, '
+      'also where a build turns the menu off', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    final enabled = ValueNotifier(true);
+    addTearDown(enabled.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: enabled,
+            builder: (context, enabled, _) => GlassContextMenu(
+              controller: controller,
+              enabled: enabled,
+              menuChildren: const [
+                GlassMenuItem(title: 'Copy', enabled: false),
+              ],
+              child: const SizedBox(width: 140, height: 70),
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.pump();
+    expect(menuLayerMotion(tester)!.progress, 0);
+    expect(tester.takeException(), isNull);
+    expect(find.semantics.byLabel('Copy').evaluate(), hasLength(1));
+    await tester.settleMotion();
+
+    enabled.value = false;
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(glassPumpStep);
+      expect(tester.takeException(), isNull);
+    }
+    expect(controller.isOpen, isFalse);
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester), isNull);
+  });
+
   testWidgets('the "More" menu of a toolbar stays open with no row, as every '
       'item it holds turns into one without a row', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
