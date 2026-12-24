@@ -168,7 +168,6 @@ void main() {
     unawaited(
       navigator.currentState!.push(
         PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 300),
           pageBuilder: (context, _, _) => photo(300),
         ),
       ),
