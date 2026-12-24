@@ -15,11 +15,20 @@ class const _Slide({
 mixin _MovesInSight<T extends StatefulWidget> on State<T> {
   ValueListenable<TickerModeData>? _ticking;
 
+  /// The route whose page this is; a [GlassPageRoute] asks it whether it moves.
+  PresentationRouteMixin<Object?> get route;
+
   /// Whether the page moves now.
   bool get moves => _ticking?.value.enabled ?? true;
 
   /// [moves] has changed, or is known for the first time.
   void movesChanged();
+
+  @override
+  void initState() {
+    super.initState();
+    if (route case final GlassPageRoute<Object?> page) page._content = this;
+  }
 
   @override
   void didChangeDependencies() {
@@ -34,6 +43,10 @@ mixin _MovesInSight<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     _ticking?.removeListener(movesChanged);
+    if (route case final GlassPageRoute<Object?> page
+        when identical(page._content, this)) {
+      page._content = null;
+    }
     super.dispose();
   }
 }
@@ -46,6 +59,7 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
   bool _phone = true;
   double _portraitWidth = 402;
 
+  @override
   GlassPageRoute<Object?> get route => widget.route;
   PageSlideMotion get motion => widget.motion;
 

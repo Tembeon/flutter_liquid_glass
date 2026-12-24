@@ -254,6 +254,10 @@ class GlassPageRoute<T>({
   final _covers = ValueNotifier<List<GlassPageRoute<Object?>>>(const []);
   GlassPageRoute<Object?>? _below;
 
+  // What the page builds, which knows whether it moves on the screen: one under
+  // a page at rest does not.
+  _MovesInSight<StatefulWidget>? _content;
+
   // The page right under this one, which may have been popped since.
   GlassPageRoute<Object?>? _over;
 
@@ -373,18 +377,12 @@ class GlassPageRoute<T>({
       under != null && !identical(under, previous);
       under = under._over
     ) {
-      if (!under._motion.isShown && under._shows) return true;
+      if (!under._motion.isShown && (under._content?.moves ?? false)) {
+        return true;
+      }
     }
     return false;
   }
-
-  // Whether the page moves on the screen: one under a page at rest does not.
-  bool get _shows => switch (subtreeContext) {
-    final context? when navigator != null => TickerMode.getValuesNotifier(
-      context,
-    ).value.enabled,
-    _ => false,
-  };
 
   // The finger that pulled the page open let it go toward its place. The bar
   // stayed the page below's until then, under this page: it changes now.

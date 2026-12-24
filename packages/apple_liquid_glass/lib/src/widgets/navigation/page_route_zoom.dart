@@ -39,6 +39,7 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
   VoidCallback? _cancelStart;
 
   GlassZoomHost get host => widget.host;
+  @override
   PresentationRouteMixin<Object?> get route => host.route;
   ZoomPageMotion get motion => widget.motion;
 
