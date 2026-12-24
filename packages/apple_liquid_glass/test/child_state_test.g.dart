@@ -3620,29 +3620,36 @@ final Map<String, Map<String, _Change>> _written = {
     'leading': ({required on}) => on
         ? GlassSwipeActions(
             child: _child,
+            trailing: heldActions,
             leading: heldActions,
           )
         : GlassSwipeActions(
             child: _child,
+            trailing: heldActions,
           ),
     'trailingFullSwipe': ({required on}) => GlassSwipeActions(
       child: _child,
+      trailing: heldActions,
       trailingFullSwipe: on,
     ),
     'leadingFullSwipe': ({required on}) => GlassSwipeActions(
       child: _child,
+      trailing: heldActions,
       leadingFullSwipe: on,
     ),
     'controller': ({required on}) => GlassSwipeActions(
       child: _child,
+      trailing: heldActions,
       controller: on ? heldSwipe : null,
     ),
     'statesController': ({required on}) => GlassSwipeActions(
       child: _child,
+      trailing: heldActions,
       statesController: on ? heldStates : null,
     ),
     'style': ({required on}) => GlassSwipeActions(
       child: _child,
+      trailing: heldActions,
       style: on ? const GlassSwipeActionsStyle() : null,
     ),
   },
@@ -5261,60 +5268,72 @@ final Map<String, Map<String, _Change>> _written = {
         ? RawGlassSwipeActions(
             actionBuilder: (_, _) => heldOther,
             child: _child,
+            trailing: heldActions,
             leading: heldActions,
           )
         : RawGlassSwipeActions(
             actionBuilder: (_, _) => heldOther,
             child: _child,
+            trailing: heldActions,
           ),
     'trailingFullSwipe': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       trailingFullSwipe: on,
     ),
     'leadingFullSwipe': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       leadingFullSwipe: on,
     ),
     'swipedColor': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       swipedColor: on ? heldColor : null,
     ),
     'revealColor': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       revealColor: on ? heldColor : null,
     ),
     'spring': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       spring: on ? Spring.smooth : null,
     ),
     'actionSpring': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       actionSpring: on ? Spring.smooth : null,
     ),
     'stagger': ({required on}) => on
         ? RawGlassSwipeActions(
             actionBuilder: (_, _) => heldOther,
             child: _child,
+            trailing: heldActions,
             stagger: const Duration(milliseconds: 40),
           )
         : RawGlassSwipeActions(
             actionBuilder: (_, _) => heldOther,
             child: _child,
+            trailing: heldActions,
           ),
     'controller': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       controller: on ? heldSwipe : null,
     ),
     'statesController': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,
+      trailing: heldActions,
       statesController: on ? heldStates : null,
     ),
   },

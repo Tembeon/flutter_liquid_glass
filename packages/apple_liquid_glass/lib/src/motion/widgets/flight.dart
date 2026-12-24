@@ -111,7 +111,7 @@ void showMotionFlight(
     withAnimation(
       animation,
       () => way.target = 1,
-      completion: (_) {
+      onComplete: (_) {
         final gone = !overlay.mounted;
         entry
           ..remove()

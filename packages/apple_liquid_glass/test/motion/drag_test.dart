@@ -1526,7 +1526,7 @@ void main() {
       'there', (tester) async {
     await tester.pumpWidget(
       _app(
-        _Board({
+        const _Board({
           'one': ['a', 'b'],
           'two': ['x', 'y'],
         }),
