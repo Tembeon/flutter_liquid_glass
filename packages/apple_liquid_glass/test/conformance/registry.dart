@@ -1719,6 +1719,9 @@ const Map<String, String> nonInteractive = {
       "a part of a menu's look, painted from its details; it takes no "
       "input",
   'GlassMenuCheckmark': "a row's selection mark; it draws and takes no input",
+  'GlassPopoverBackground':
+      "a part of a popover's look, drawn from its details under the "
+      'content; it takes no input',
   'GlassSheetBackground':
       "a part of a sheet's look, drawn from its details under the "
       "content; it "
