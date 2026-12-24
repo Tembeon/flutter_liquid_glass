@@ -14,6 +14,18 @@ Widget _rows([String of = 'Row', int count = 40]) => ListView(
   ],
 );
 
+/// A scroll configuration that shows neither a scrollbar nor an overscroll
+/// indicator, as an app writes one.
+class const _Bare({required final Widget child}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(
+      context,
+    ).copyWith(scrollbars: false, overscroll: false),
+    child: child,
+  );
+}
+
 Widget _beside(List<Widget> lists) =>
     Row(children: [for (final list in lists) Expanded(child: list)]);
 
@@ -200,35 +212,44 @@ void main() {
     );
   });
 
-  testWidgets('a list that makes room for an empty page gives the large title '
-      'back, and the next one is followed', (tester) async {
-    final trips = ValueNotifier(true);
-    addTearDown(trips.dispose);
-    await tester.pumpWidget(
-      _page(
-        ValueListenableBuilder(
-          valueListenable: trips,
-          builder: (context, some, _) =>
-              some ? _rows() : const Center(child: Text('No trips')),
-        ),
-      ),
+  for (final bare in [false, true]) {
+    testWidgets(
+      'a list that makes room for an empty page gives the large title '
+      'back, and the next one is followed'
+      '${bare ? ', with neither scrollbar nor overscroll' : ''}',
+      (
+        tester,
+      ) async {
+        final trips = ValueNotifier(true);
+        addTearDown(trips.dispose);
+        await tester.pumpWidget(
+          _page(
+            ValueListenableBuilder(
+              valueListenable: trips,
+              builder: (context, some, _) => some
+                  ? (bare ? _Bare(child: _rows()) : _rows())
+                  : const Center(child: Text('No trips')),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final title = find.text('Trips').first;
+        final rest = tester.getTopLeft(title);
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+        await tester.settleMotion();
+        expect(tester.getTopLeft(title), isNot(rest));
+
+        trips.value = false;
+        await tester.settleMotion();
+        expect(_followed(), isNull);
+        expect(tester.getTopLeft(title), rest);
+
+        trips.value = true;
+        await tester.settleMotion();
+        expect(_followed()?.metrics?.pixels, 0);
+      },
     );
-    await tester.settleMotion();
-    final title = find.text('Trips').first;
-    final rest = tester.getTopLeft(title);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
-    await tester.settleMotion();
-    expect(tester.getTopLeft(title), isNot(rest));
-
-    trips.value = false;
-    await tester.settleMotion();
-    expect(_followed(), isNull);
-    expect(tester.getTopLeft(title), rest);
-
-    trips.value = true;
-    await tester.settleMotion();
-    expect(_followed()?.metrics?.pixels, 0);
-  });
+  }
 
   testWidgets('of lists that take turns the bars follow the one shown', (
     tester,

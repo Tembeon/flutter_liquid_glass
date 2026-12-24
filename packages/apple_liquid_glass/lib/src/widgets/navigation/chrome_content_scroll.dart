@@ -560,7 +560,11 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   // stand without one.
   void _left(_FollowableState scrollView) {
     _scrollViews.remove(scrollView);
-    if (!_follows || !identical(scrollView.position, _scroll.position)) return;
+    _gone(scrollView.position);
+  }
+
+  void _gone(ScrollPosition position) {
+    if (!_follows || !identical(position, _scroll.position)) return;
     for (final other in _scrollViews.reversed) {
       if (other.isShown && _leads(other)) return;
     }
@@ -585,6 +589,17 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     scrollView.heard = true;
     _follow(metrics);
     return true;
+  }
+
+  // A scroll view whose own behavior shows no overscroll indicator has no
+  // [_Followable] to tell that it leaves: the widget it was heard from does.
+  void _watch() {
+    final (position, context) = (_scroll.position, _lookedUp);
+    if (position == null || context == null || !context.mounted) return;
+    for (final scrollView in _scrollViews) {
+      if (identical(scrollView.position, position)) return;
+    }
+    context.dependOnInheritedWidgetOfExactType<_Watched>(aspect: position);
   }
 
   // Whether the bars leave the scroll view of [notification] for the one they
@@ -614,6 +629,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
 
   void _follow(Notification notification) {
     _scroll.handle(notification);
+    _watch();
     if (_follows) return;
     if (_shown) _claim();
     setState(() => _follows = true);
@@ -717,7 +733,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         insets: _follows
             ? EdgeInsets.only(top: _covered.$1, bottom: _covered.$2)
             : EdgeInsets.zero,
-        child: widget.child,
+        child: _Watched(page: this, child: widget.child),
       ),
     );
     final content =
@@ -961,6 +977,39 @@ class _FollowableState() extends State<_Followable> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Hears that a scroll view [page] follows leaves the tree, from the widget
+/// that depends on it with the scroll view's position
+/// ([_GlassContentScrollState._watch]).
+class const _Watched({
+  required final _GlassContentScrollState page,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_Watched oldWidget) => false;
+
+  @override
+  InheritedElement createElement() => _WatchedElement(this);
+}
+
+class _WatchedElement(super.widget) extends InheritedElement {
+  @override
+  void updateDependencies(Element dependent, Object? aspect) =>
+      setDependencies(dependent, aspect);
+
+  @override
+  void removeDependent(Element dependent) {
+    final position = getDependencies(dependent);
+    super.removeDependent(dependent);
+    if (position is! ScrollPosition) return;
+    final page = (widget as _Watched).page;
+    // After the frame: a scroll view that moves in the tree is back by its end,
+    // and heard of again.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (page.mounted && !dependent.mounted) page._gone(position);
+    }, debugLabel: 'GlassContentScroll.scrollViewGone');
+  }
 }
 
 /// Marks the scroll views inside a vertical one, which lies under the bars.
