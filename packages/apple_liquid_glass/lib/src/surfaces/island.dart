@@ -665,9 +665,6 @@ final class _UnionSlot(
   final GlassUnionMotion motion;
   late final press = _BodyPress(motion.press, _place);
 
-  // The members it was drawn over in the last resolve, where they stood in
-  // the container: a member that joins or leaves since moves the body.
-  Map<_GlassIslandState, Rect> shown = const {};
   final frame = ValueNotifier<GlassFrame>(
     const GlassFrame(rect: Rect.zero, opacity: 0),
   );
@@ -842,6 +839,10 @@ final class const _Match(
 /// container have it at their start, the last one known.
 typedef _Place = ({Rect? box, Rect? laidOut});
 
+/// The members each union's body was drawn over, the first one first, where
+/// they stood in the container.
+typedef _Drawn = Map<_UnionSlot, Map<_GlassIslandState, Rect>>;
+
 /// What a frame left of a container's islands, as the next one finds it: a
 /// value, moved whole into the coordinates of a container that grew around its
 /// islands and written by nothing.
@@ -853,6 +854,8 @@ final class const _Ledger({
   // Where each island stood: one coming in finds its neighbours where they
   // were before the change, as iOS reads them.
   final Map<_GlassIslandState, _Place> places = const {},
+
+  final _Drawn unions = const {},
 
   // Where the container stood, in the content of the scroll views above it,
   // and the size it was laid out at.
@@ -870,8 +873,15 @@ final class const _Ledger({
   // The islands that stood in the container.
   Iterable<_GlassIslandState> get islands => places.keys.where(had);
 
-  _Ledger moved(Offset Function(_GlassIslandState island) by) =>
-      _Ledger(places: movedPlaces(places, by), host: host, moving: moving);
+  _Ledger moved({
+    required Offset Function(_GlassIslandState island) islands,
+    required Offset Function(_UnionSlot union) unions,
+  }) => _Ledger(
+    places: movedPlaces(places, islands),
+    unions: movedUnions(this.unions, unions),
+    host: host,
+    moving: moving,
+  );
 
   // As though [island] had stood at [box].
   _Ledger having(_GlassIslandState island, Rect box) => _Ledger(
@@ -879,6 +889,7 @@ final class const _Ledger({
       ...places,
       island: (box: box, laidOut: places[island]?.laidOut),
     },
+    unions: unions,
     host: host,
     moving: moving,
   );
@@ -892,6 +903,17 @@ final class const _Ledger({
         box: box?.shift(by(island)),
         laidOut: laidOut?.shift(by(island)),
       ),
+  };
+
+  static _Drawn movedUnions(
+    _Drawn unions,
+    Offset Function(_UnionSlot union) by,
+  ) => {
+    for (final MapEntry(key: union, value: members) in unions.entries)
+      union: {
+        for (final MapEntry(key: member, value: rect) in members.entries)
+          member: rect.shift(by(union)),
+      },
   };
 
   // Whether [other] holds what this does. Where a container with no islands
@@ -923,11 +945,13 @@ bool _samePlace(Rect? a, Rect? b) => a == null || b == null
 /// ([_GlassContainerState._endFrame]), and all it holds goes with it; one that
 /// marks no change goes on in the next.
 final class _Frame(var _Ledger last) {
-  this : places = last.places, host = last.host;
+  this : places = last.places, unions = last.unions, host = last.host;
 
   // Where the islands are as far as the frame has read, at first where the
-  // last one left them; and where the container stands.
+  // last one left them; what its last resolve drew the unions over; and where
+  // the container stands.
   Map<_GlassIslandState, _Place> places;
+  _Drawn unions;
   ({Rect rect, Size size})? host;
 
   // Whether [last] was moved to the size the container has now, whether the
@@ -1042,8 +1066,9 @@ class _GlassContainerState()
   List<_UnionSlot> _builtUnions = const [];
   final _letGoUnions = <_UnionSlot>[];
   // This frame and, in it, the last one; what the next resolve is asked;
-  // whether the frame's ledger is asked for once it is over; and whether the container's motion moved since the last
-  // resolve, or had not come to rest as that ended.
+  // whether the frame's ledger is asked for once it is over; and whether the
+  // container's motion moved since the last resolve, or had not come to rest
+  // as that ended.
   _Frame _frame = _Frame(const _Ledger());
   _Asks _asks = _Asks();
   bool _recordArmed = false;
@@ -1285,7 +1310,7 @@ class _GlassContainerState()
     if (toScreen == null) return onScreen;
     for (final slot in _unions.values) {
       final bounds = slot.motion.boundsAt(now);
-      if (bounds == null || slot.shown.isEmpty) continue;
+      if (bounds == null || _membersOf(slot).isEmpty) continue;
       final from = slot.motion.handOverAt(now, slot.shape);
       onScreen[slot] = (
         rect: MatrixUtils.transformRect(toScreen, bounds),
@@ -1668,6 +1693,7 @@ class _GlassContainerState()
     };
     final next = _Ledger(
       places: places,
+      unions: frame.unions,
       host: host == null ? null : (rect: _standing(host), size: host.size),
       moving: {
         for (final MapEntry(key: island, value: (:box, :laidOut))
@@ -1717,14 +1743,11 @@ class _GlassContainerState()
     if (host == null || !host.attached || !host.hasSize) return true;
     final now = _clock.now;
     for (final slot in _unions.values) {
-      final shown = <_GlassIslandState, Rect>{
-        for (final member in slot.members)
-          if (_islands.contains(member))
-            if (member._shownRectIn(host) case final rect?) member: rect,
-      };
-      if (shown.length != slot.shown.length) return false;
+      final shown = _standingIn(slot, host);
+      final drawn = _membersOf(slot);
+      if (shown.length != drawn.length) return false;
       for (final MapEntry(key: member, value: rect) in shown.entries) {
-        final was = slot.shown[member];
+        final was = drawn[member];
         if (was == null || !_samePlace(was, rect)) return false;
       }
       final bounds = _boundsOf(shown.values);
@@ -1864,15 +1887,11 @@ class _GlassContainerState()
     required Offset Function(_UnionSlot union) unions,
   }) {
     _frame
-      ..last = _frame.last.moved(islands)
-      ..places = _Ledger.movedPlaces(_frame.places, islands);
+      ..last = _frame.last.moved(islands: islands, unions: unions)
+      ..places = _Ledger.movedPlaces(_frame.places, islands)
+      ..unions = _Ledger.movedUnions(_frame.unions, unions);
     for (final slot in _letGoUnions.followedBy(_unions.values)) {
-      final shift = unions(slot);
-      slot.shown = {
-        for (final MapEntry(key: member, value: rect) in slot.shown.entries)
-          member: rect.shift(shift),
-      };
-      slot.motion.carry(shift);
+      slot.motion.carry(unions(slot));
     }
   }
 
@@ -1898,12 +1917,26 @@ class _GlassContainerState()
     _recordAfterFrame();
   }
 
+  // The members [slot] was drawn over in the last resolve, where they stood.
+  Map<_GlassIslandState, Rect> _membersOf(_UnionSlot slot) =>
+      _frame.unions[slot] ?? const {};
+
+  // The members of [slot] where they stand in [host] now.
+  Map<_GlassIslandState, Rect> _standingIn(
+    _UnionSlot slot,
+    _RenderIslandHost host,
+  ) => {
+    for (final member in slot.members)
+      if (_islands.contains(member))
+        if (member._shownRectIn(host) case final rect?) member: rect,
+  };
+
   // The union whose body drew [island]'s glass in the last frame, if any:
   // that union, one element over its members' bounds, is a partner, not
   // the member (islands passport, union).
   _UnionSlot? _drawingUnion(_GlassIslandState island) {
     for (final slot in _unions.values) {
-      if (slot.shown.containsKey(island)) return slot;
+      if (_membersOf(slot).containsKey(island)) return slot;
     }
     return null;
   }
@@ -1964,7 +1997,8 @@ class _GlassContainerState()
       for (final slot in _unions.values) {
         if (identical(slot, union)) continue;
         final bounds = _boundsOf([
-          for (final member in slot.shown.keys) ?_frame.last.boxOf(member),
+          for (final member in _membersOf(slot).keys)
+            ?_frame.last.boxOf(member),
         ]);
         if (bounds == null) continue;
         final rect = MatrixUtils.transformRect(toGlobal, bounds);
@@ -2252,11 +2286,19 @@ class _GlassContainerState()
   // the body follows the layout. A press on an interactive member lifts
   // the body, the members' content with it.
   void _resolveUnions(_RenderIslandHost host) {
-    if (_unions.isEmpty && _letGoUnions.isEmpty) return;
+    final was = _frame.unions;
+    if (_unions.isEmpty && was.isEmpty) return;
+    // What every union draws over now, before any of them is drawn: one that
+    // is born beside another finds it as it will be.
+    _frame.unions = {
+      for (final slot in _unions.values)
+        if (_standingIn(slot, host) case final members when members.isNotEmpty)
+          slot: members,
+    };
     final now = _clock.now;
     final wasIn = {
-      for (final slot in _letGoUnions.followedBy(_unions.values))
-        for (final member in slot.shown.keys) member: slot,
+      for (final MapEntry(key: slot, value: members) in was.entries)
+        for (final member in members.keys) member: slot,
     };
     final stood = {
       for (final slot in {...wasIn.values}) slot: slot.motion.boundsAt(now),
@@ -2267,13 +2309,8 @@ class _GlassContainerState()
     );
     final gone = <_UnionKey>[];
     for (final MapEntry(key: key, value: slot) in _unions.entries) {
-      final shown = <_GlassIslandState, Rect>{
-        for (final member in slot.members)
-          if (_islands.contains(member))
-            if (member._shownRectIn(host) case final rect?) member: rect,
-      };
-      final previous = slot.shown;
-      slot.shown = shown;
+      final shown = _membersOf(slot);
+      final previous = was[slot] ?? const {};
       if (shown.isEmpty) {
         if (slot.leaving && slot.motion.leaves) {
           slot.frame.value = slot.motion.frameAt(now, slot.shape);
@@ -2313,18 +2350,19 @@ class _GlassContainerState()
       if (before == null) {
         _bear(
           slot,
+          shown,
           bounds,
           host,
           appearance,
           origin: widget.controller?._asked?.unionOrigins[key.$2],
-          gather: () => _gather(slot, bounds, host, appearance, {
+          gather: () => _gather(slot, shown, bounds, host, appearance, {
             for (final member in shown.keys)
               if (wasIn[member] case final union?)
                 if (stood[union] case final rect?) member: (union, rect),
           }, handed),
         );
         slot.frame.value = slot.motion.frameAt(now, slot.shape);
-        _liftMembers(slot, now);
+        _liftMembers(slot, shown, now);
         continue;
       }
       final joined = [
@@ -2404,15 +2442,17 @@ class _GlassContainerState()
         }
       }
       slot.frame.value = slot.motion.frameAt(now, slot.shape);
-      _liftMembers(slot, now);
+      _liftMembers(slot, shown, now);
     }
-    for (final union in stood.keys) {
-      if (union.members.any(_islands.contains) || handed.contains(union)) {
+    // A union the container still has leaves as one body, though others of its
+    // members stay.
+    for (final MapEntry(key: union, value: rect) in stood.entries) {
+      if (rect == null ||
+          handed.contains(union) ||
+          _unions.containsValue(union)) {
         continue;
       }
-      if (stood[union] case final rect?) {
-        _dissolve(union, rect, host);
-      }
+      _dissolve(union, was[union]!.keys, rect, host);
     }
     if (gone.isEmpty) return;
     for (final key in gone) {
@@ -2434,6 +2474,7 @@ class _GlassContainerState()
   // ([_gather]). Any other stands at once.
   void _bear(
     _UnionSlot slot,
+    Map<_GlassIslandState, Rect> members,
     Rect bounds,
     _RenderIslandHost host,
     GlassIslandAppearance appearance, {
@@ -2441,7 +2482,6 @@ class _GlassContainerState()
     Rect? origin,
   }) {
     final now = _clock.now;
-    final members = slot.shown;
     final whole =
         _settled &&
         members.keys.every(
@@ -2592,15 +2632,19 @@ class _GlassContainerState()
   // into their own on the frame's change: the body parts between them, or
   // goes on whole as the one island it is left to. NEAR, ours: iOS's own way
   // out of a union that is no more is not measured.
-  void _dissolve(_UnionSlot union, Rect stood, _RenderIslandHost host) {
+  void _dissolve(
+    _UnionSlot union,
+    Iterable<_GlassIslandState> members,
+    Rect stood,
+    _RenderIslandHost host,
+  ) {
     final parts = {
-      for (final member in union.shown.keys)
+      for (final member in members)
         if (_islands.contains(member) &&
             member._union == null &&
             !member._motion.flies)
           if (_frame.last.boxOf(member) case final rect?) member: rect,
     };
-    union.shown = const {};
     if (parts.isEmpty) return;
     final change = _change();
     final animation = change.animation;
@@ -2652,13 +2696,14 @@ class _GlassContainerState()
   // a union is not measured.
   bool _gather(
     _UnionSlot slot,
+    Map<_GlassIslandState, Rect> members,
     Rect bounds,
     _RenderIslandHost host,
     GlassIslandAppearance appearance,
     Map<_GlassIslandState, (_UnionSlot, Rect)> was,
     Set<_UnionSlot> handed,
   ) {
-    if (!_settled || slot.shown.keys.any((member) => member._motion.flies)) {
+    if (!_settled || members.keys.any((member) => member._motion.flies)) {
       return false;
     }
     // A member whose glass turned clear or regular takes its new body at once.
@@ -2670,7 +2715,7 @@ class _GlassContainerState()
     final change = _change();
     final animation = change.animation;
     final standing = [
-      for (final member in slot.shown.keys)
+      for (final member in members.keys)
         if (_frame.last.had(member)) member,
     ];
     if (animation == null || standing.isEmpty) return false;
@@ -2731,7 +2776,7 @@ class _GlassContainerState()
         )
         ..follow(now, bounds, animation: animation, delay: change.wait);
     }
-    for (final MapEntry(key: member, value: rest) in slot.shown.entries) {
+    for (final MapEntry(key: member, value: rest) in members.entries) {
       if (member == first) continue;
       if (was[member] case final union?) {
         if (!emptied.contains(member)) continue;
@@ -2810,13 +2855,17 @@ class _GlassContainerState()
 
   // Each member of [slot] draws its content lifted with the union's body by
   // a press on it, about the body's center.
-  void _liftMembers(_UnionSlot slot, double now) {
+  void _liftMembers(
+    _UnionSlot slot,
+    Map<_GlassIslandState, Rect> members,
+    double now,
+  ) {
     final press = slot.motion.press;
     final bounds = slot.motion.boundsAt(now);
     final center = bounds == null
         ? null
         : GlassIslandLaw.unionRect(slot.shape, bounds).center;
-    for (final MapEntry(key: member, value: rect) in slot.shown.entries) {
+    for (final MapEntry(key: member, value: rect) in members.entries) {
       member._liftBy(
         press.isAtRest || center == null
             ? null
@@ -3265,7 +3314,7 @@ class _GlassContainerState()
         delay: change.wait,
       );
       if (island._unionSlot case final slot?
-          when slot.shown.keys.firstOrNull == island) {
+          when _membersOf(slot).keys.firstOrNull == island) {
         slot.motion.tintTo(
           now,
           island._tint,
