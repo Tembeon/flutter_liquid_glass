@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
@@ -830,7 +831,9 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         occlusions: const [],
         child: GlassMaterialScope(
           glass: glassSheetGlassOf(context),
-          child: GlassLookText(style: textStyle, child: _app),
+          child: GlassPresentedBars(
+            child: GlassLookText(style: textStyle, child: _app),
+          ),
         ),
       ),
     );

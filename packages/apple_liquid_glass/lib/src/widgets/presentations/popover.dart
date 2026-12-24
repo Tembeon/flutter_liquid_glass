@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion_laws/popover_motion.dart'
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -419,7 +420,9 @@ class _PopoverViewState() extends State<_PopoverView> {
                 windowControls: GlassWindowControls.none,
                 barColumn: GlassBarColumn.none,
                 occlusions: const [],
-                child: GlassOwnBars(child: Builder(builder: widget.builder)),
+                child: GlassPresentedBars(
+                  child: GlassOwnBars(child: Builder(builder: widget.builder)),
+                ),
               ),
             ),
           ),
