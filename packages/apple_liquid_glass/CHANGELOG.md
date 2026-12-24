@@ -43,6 +43,10 @@ Windows and Linux, with fake glass on the web.
   `ScrollHandoffController` hands the finger back.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- `GlassLocalizations` has an `openLabel`, "Open", for a screen reader's action
+  on a selectable row. Strings of yours that extend `DefaultGlassLocalizations`
+  have the English word until they override it; ones that extend
+  `GlassLocalizations` itself have to give it.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
@@ -184,7 +188,8 @@ Windows and Linux, with fake glass on the web.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
-  the whole list.
+  the whole list. Return, a double click and a screen reader's action "Open"
+  open what is selected (`onPrimaryAction`).
 - `InputZones.takesSpace` says that a space goes on with what is typed on a
   zone, as `TypeSelectFocus.takesSpace` does. A space inside a title typed in a
   menu belongs to it now, and no longer chooses the row the first word led to.
