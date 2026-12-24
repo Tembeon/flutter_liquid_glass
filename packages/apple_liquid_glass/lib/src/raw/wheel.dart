@@ -538,6 +538,13 @@ class _RawGlassWheelState()
 
   void _up() {
     if (_pointers > 0) _pointers--;
+    // A wheel hidden under the finger stays on its row: the scroll view would
+    // turn on under a finger no one sees it follow.
+    if (_pointers == 0 &&
+        _controller.hasClients &&
+        !TickerMode.getValuesNotifier(context).value.enabled) {
+      _controller.jumpToItem(_controller.selectedItem);
+    }
     _askEnd();
   }
 

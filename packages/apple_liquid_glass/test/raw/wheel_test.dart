@@ -954,7 +954,7 @@ void main() {
     for (final (held, expected) in [
       (400, [1]),
       (600, <int>[]),
-      (1000, []),
+      (1000, <int>[]),
     ]) {
       reports.clear();
       final from = _shownRow(tester);

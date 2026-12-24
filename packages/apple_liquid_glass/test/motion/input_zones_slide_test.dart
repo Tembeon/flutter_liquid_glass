@@ -141,6 +141,29 @@ void main() {
     expect(taps, [1]);
   });
 
+  testWidgets('a finger sliding over rows that no longer show picks none, on '
+      'a row or between two as they go', (tester) async {
+    for (final at in [_row(1), const Offset(100, 94)]) {
+      Widget rows({required bool shown}) => _app(
+        TickerMode(
+          enabled: shown,
+          child: _Rows(zones: zones, taps: taps, gap: 8),
+        ),
+      );
+      await tester.pumpWidget(rows(shown: true));
+      final finger = await tester.startGesture(_row(0));
+      await finger.moveTo(at);
+      await tester.pumpWidget(rows(shown: false));
+      await tester.pump();
+      expect(pressed(1), isFalse);
+      await finger.moveTo(_row(2));
+      await tester.pump();
+      expect(pressed(2), isFalse);
+      await finger.up();
+      expect(taps, isEmpty);
+    }
+  });
+
   testWidgets('a touch that lands between the rows where the control says '
       'slides onto them', (tester) async {
     await tester.pumpWidget(

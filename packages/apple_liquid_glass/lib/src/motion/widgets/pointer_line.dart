@@ -218,8 +218,43 @@ abstract class PointerLine<P extends InputTarget>() {
     });
   }
 
+  // Whether the box shows, heard from the first touch on: a box no finger came
+  // to has nothing to end.
+  ValueListenable<TickerModeData>? _shown;
+
+  void _hearShown() {
+    if (!mounted) return;
+    final shown = TickerMode.getValuesNotifier(context);
+    if (identical(shown, _shown)) return;
+    _shown?.removeListener(_shownChanged);
+    _shown = shown..addListener(_shownChanged);
+  }
+
+  // A tab left or a page covered under the finger takes its touches along, as
+  // UIKit cancels the touches of a view that leaves its window: nothing repeats,
+  // opens or is picked where no one sees it.
+  void _shownChanged() {
+    if (_shown!.value.enabled || !touched) return;
+    final targets = <InputTarget>{};
+    for (final touch in _touches.values.toList()) {
+      // A finger between two parts has none to end, and comes onto no more.
+      touch.slides = false;
+      targets.addAll([?touch.base, ?touch.part]);
+      if (touch.base != null || touch.part != null) continue;
+      _touches.remove(touch.pointer);
+      final entry = touch.member?.entry;
+      _leave(touch);
+      entry?.resolve(GestureDisposition.rejected);
+    }
+    for (final target in targets) {
+      drop(target, PointerCancelReason.platform);
+    }
+  }
+
   /// Lets go of the port.
   void dispose() {
+    _shown?.removeListener(_shownChanged);
+    _shown = null;
     _port?.detach(_receive);
     _port = null;
   }
@@ -528,6 +563,7 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     if (touch.base != null || touch.part != null || touch.slides) {
       _touches[pointer] = touch;
+      _hearShown();
       final target = touch.part ?? touch.base;
       if (target != null && target.mounted && !down.isTrackpadPan) {
         touchBeganHaptics(target.context);
