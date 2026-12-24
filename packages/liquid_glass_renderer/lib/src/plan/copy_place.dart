@@ -217,13 +217,38 @@ sealed class CopyPlace {
   // and the rect of it the copy fills, in the copy's own pixels.
   (Size, Rect) get _inPlaceInput;
 
+  // The part of [copy], where the copy lies in its texture, in the texture's
+  // pixels, that reads between its pixels stay in: half a pixel in from its
+  // edge, where they read nothing past it.
+  //
+  // Where the screen ends inside the copy's last pixels, what it shows covers
+  // them in part. A frost read there again and again for what lies past the
+  // edge lost as much of itself, and showed the page under it sharp: the
+  // reads end at the last pixels covered whole.
+  static Rect _readable(Rect copy) {
+    double end(double start, double end) {
+      final whole = (end + _wholeSlack).floorToDouble();
+      return whole - start >= 1 ? whole : end;
+    }
+
+    return Rect.fromLTRB(
+      copy.left,
+      copy.top,
+      end(copy.left, copy.right),
+      end(copy.top, copy.bottom),
+    ).deflate(0.5);
+  }
+
+  // How far short of a whole pixel an edge may lie that only rounds off it.
+  static const _wholeSlack = 1e-6;
+
   /// How `backdrop_frost.frag` frosts the copy in place by [baked], at its
   /// own pixels.
   FrostSampling get inPlace {
     final (size, rect) = _inPlaceInput;
     return FrostSampling(
       size: size,
-      bounds: rect.deflate(0.5),
+      bounds: _readable(rect),
       frost: residual(baked) / fragmentsPerTexel,
       texelsPerFragment: 1,
       shown: Offset.zero & size,
@@ -233,6 +258,45 @@ sealed class CopyPlace {
   // The texture's pixels one device pixel of the screen spans as the copy is
   // drawn, before the halvings take it back.
   double get _perFragment => (1 << layout.halvings) / fragmentsPerTexel;
+
+  /// Where the layers that halve the copy ([ReadLayout.halvings]) lie, for a
+  /// copy with its top left at [origin] of coordinates that lie [bias] above
+  /// and left of their pixels ([ImpellerLayers.nestedOriginBias]): where the
+  /// outermost starts, what each holds, from its start, and where in the
+  /// innermost the copy is drawn.
+  ///
+  /// A layer that starts a hair above its pixel is cut a row and a column
+  /// short, and halved, half of the copy's last ones: they were half
+  /// transparent, and a frost read there for what lies past them showed the
+  /// page under it sharp along the screen's bottom and right edges
+  /// (frost_at_screen_edge_test). These start a hair past it, and what they
+  /// hold is drawn [bias] above and left of its own pixels.
+  ({Offset start, List<Size> sizes, Offset content}) halvedAt(
+    Offset origin, {
+    required double bias,
+  }) {
+    // The coordinates count the screen's pixels, which a coarser target
+    // holds as many of in one of its own.
+    final pixel = (share ~/ fragmentsPerTexel).toDouble();
+    final hair = pixel * _halvedPast;
+    final content = -(hair * (1 << layout.halvings) + bias);
+    return (
+      start: origin.translate(bias + hair, bias + hair),
+      sizes: [
+        for (var i = 1; i <= layout.halvings; i++)
+          switch (replayed.pixelsOn(share >> i)) {
+            (final width, final height) => Size(width * pixel, height * pixel),
+          },
+      ],
+      content: Offset(content, content),
+    );
+  }
+
+  // How far past its pixel a halved layer starts, in the target's pixels:
+  // more than 32-bit floats lose on a screen's coordinates, and so little
+  // that what is drawn in a layer of twice the pixels, or four times, still
+  // covers all four samples of its last ones.
+  static const _halvedPast = 1 / 64;
 
   /// Whether text drawn into the copy lies on the quarter of the texture's
   /// pixel it falls on ([deviceToCopy]): the copy is coarser than the
@@ -596,12 +660,14 @@ final class CornerPlace extends CopyPlace {
     final pixels = 1 / targetShare;
     return FrostSampling(
       size: size * pixels,
-      bounds: Rect.fromLTRB(
-        max(at.dx, inset.dx),
-        max(at.dy, inset.dy),
-        min(at.dx + footprint.width, end.dx),
-        min(at.dy + footprint.height, end.dy),
-      ).scaled(pixels).deflate(0.5),
+      bounds: CopyPlace._readable(
+        Rect.fromLTRB(
+          max(at.dx, inset.dx),
+          max(at.dy, inset.dy),
+          min(at.dx + footprint.width, end.dx),
+          min(at.dy + footprint.height, end.dy),
+        ).scaled(pixels),
+      ),
       frost: tap / share,
       texelsPerFragment: 1 / fragmentsPerTexel,
       shown: fragments,
@@ -808,10 +874,12 @@ final class ImagePlace extends CopyPlace {
     final texel = fragmentsPerTexel.toDouble();
     return FrostSampling(
       size: image,
-      bounds: Rect.fromPoints(
-        (held.topLeft - zero) / texel,
-        (held.bottomRight - zero) / texel,
-      ).deflate(0.5),
+      bounds: CopyPlace._readable(
+        Rect.fromPoints(
+          (held.topLeft - zero) / texel,
+          (held.bottomRight - zero) / texel,
+        ),
+      ),
       frost: tap / fragmentsPerTexel,
       texelsPerFragment: 1,
       // The rect drawn bounds the frost.
@@ -833,7 +901,8 @@ final class ImagePlace extends CopyPlace {
   double get baked => layout.bakedFrost;
 
   @override
-  (Size, Rect) get _inPlaceInput => (size, Offset.zero & size);
+  (Size, Rect) get _inPlaceInput =>
+      (size, Offset.zero & replayed.size / fragmentsPerTexel.toDouble());
 
   @override
   LevelStrip? get levels => switch (layout.levels) {

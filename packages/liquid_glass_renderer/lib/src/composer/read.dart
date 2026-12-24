@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/frame_clock.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
+import 'package:liquid_glass_renderer/src/composer/pinned_layer.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
@@ -57,7 +58,13 @@ final class ReplayedCopy {
     RetainedLayers retained,
   ) {
     builder.pushClipRect(place.copyIn(within), clipBehavior: Clip.hardEdge);
-    _replay(builder, place, place.copyOrigin, retained);
+    _replay(
+      builder,
+      place,
+      place.copyOrigin,
+      retained,
+      bias: ImpellerLayers.nestedOriginBias,
+    );
     builder.pop();
   }
 
@@ -69,12 +76,15 @@ final class ReplayedCopy {
     }
   }
 
+  // Adds the copy with its top left at [origin], which [builder] holds [bias]
+  // above and left of its pixel ([ImpellerLayers.nestedOriginBias]).
   void _replay(
     ui.SceneBuilder builder,
     CopyPlace place,
     Offset origin,
-    RetainedLayers retained,
-  ) {
+    RetainedLayers retained, {
+    required double bias,
+  }) {
     final halvings = place.layout.halvings;
     if (!kReleaseMode) {
       for (var i = 1; i <= halvings; i++) {
@@ -84,13 +94,16 @@ final class ReplayedCopy {
         );
       }
     }
-    if (halvings > 0) builder.pushOffset(origin.dx, origin.dy);
-    for (var i = 0; i < halvings; i++) {
-      builder.pushImageFilter(halvingFilter);
+    final halved = halvings > 0 ? place.halvedAt(origin, bias: bias) : null;
+    if (halved != null) {
+      builder.pushOffset(halved.start.dx, halved.start.dy);
+      for (final size in halved.sizes) {
+        PinnedLayers.push(builder, halvingFilter, Offset.zero, size);
+      }
     }
     final out = SceneOut(
       builder,
-      place.deviceToCopy(halvings > 0 ? Offset.zero : origin),
+      place.deviceToCopy(halved?.content ?? origin),
       retained,
       flat: read.flat,
     );
@@ -106,10 +119,12 @@ final class ReplayedCopy {
       _Replay(out, this, at, rect).from(top);
     }
     out.finish();
-    for (var i = 0; i < halvings; i++) {
+    if (halved != null) {
+      for (var i = 0; i < halvings; i++) {
+        PinnedLayers.pop(builder);
+      }
       builder.pop();
     }
-    if (halvings > 0) builder.pop();
   }
 }
 
@@ -458,9 +473,15 @@ final class _ImageCopies {
   void _draw(List<_Tile> tiles, int width, int height) {
     if (!kReleaseMode) GlassWork.images++;
     final b = ui.SceneBuilder();
-    void add(_Tile tile, Rect within) {
+    void add(_Tile tile, Rect within, {bool biased = false}) {
       b.pushClipRect(within, clipBehavior: Clip.hardEdge);
-      tile.copy._replay(b, tile.place, tile.offset, _layers);
+      tile.copy._replay(
+        b,
+        tile.place,
+        tile.offset,
+        _layers,
+        bias: biased ? ImpellerLayers.nestedOriginBias : 0,
+      );
       b.pop();
     }
 
@@ -475,7 +496,7 @@ final class _ImageCopies {
             tile.place.quartersText && tile.copy.read.inFrame != null;
         if (biased) b.pushOffset(-_bias.dx, -_bias.dy);
         if (filter == null && levels == null && blur == null) {
-          add(tile, tile.bounds);
+          add(tile, tile.bounds, biased: biased);
         } else {
           final size = tile.bounds.size;
           b.pushOffset(tile.offset.dx, tile.offset.dy);
@@ -492,7 +513,13 @@ final class _ImageCopies {
             copySize: size,
             draw: () {
               b.pushClipRect(Offset.zero & size, clipBehavior: Clip.hardEdge);
-              tile.copy._replay(b, tile.place, Offset.zero, _layers);
+              tile.copy._replay(
+                b,
+                tile.place,
+                Offset.zero,
+                _layers,
+                bias: biased ? ImpellerLayers.nestedOriginBias : 0,
+              );
               b.pop();
             },
           );
