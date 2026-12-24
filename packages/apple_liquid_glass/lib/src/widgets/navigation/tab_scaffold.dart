@@ -639,21 +639,34 @@ class _GlassTabScaffoldState()
     return math.max(tabs.indexWhere((tab) => tab.enabled), 0);
   }
 
+  _TabFocus? _focusOfShown() => switch (_shown) {
+    null => null,
+    (_, true) => _searchFocus,
+    (final index, _) => index < 0 ? null : _focusOf(_ids[index]),
+  };
+
   // Moves the focus left in a tab or the search no longer shown to the tab
   // shown, as CupertinoTabScaffold does, so the keys reach the tab on
-  // screen. The search keeps the focus its field takes.
+  // screen. The search keeps the focus its field takes. What is hidden takes
+  // no focus until it shows: its pages ask for it as they are built anew,
+  // where the window grows and they move beside their list.
   void _focusShown() {
-    final shown = _shown;
     final focus = FocusManager.instance.primaryFocus;
-    if (!mounted || shown == null || shown.$2 || focus == null) return;
-    if (shown.$1 < 0) return;
-    final tab = _focusOf(_ids[shown.$1]);
-    for (final node in [..._focus.values, _searchFocus]) {
-      if (identical(node, tab)) continue;
-      if (identical(focus, node) || focus.ancestors.contains(node)) {
-        tab.take();
-        return;
-      }
+    if (!mounted) return;
+    final shown = _focusOfShown();
+    if (shown == null) return;
+    final hidden = [
+      for (final node in [..._focus.values, _searchFocus])
+        if (!identical(node, shown)) node,
+    ];
+    if (focus != null &&
+        hidden.any(
+          (node) => identical(focus, node) || focus.ancestors.contains(node),
+        )) {
+      shown.take();
+    }
+    for (final node in hidden) {
+      node.canRequestFocus = false;
     }
   }
 
@@ -809,6 +822,7 @@ class _GlassTabScaffoldState()
     if (shown != _shown) {
       final first = _shown == null;
       _shown = shown;
+      _focusOfShown()?.canRequestFocus = true;
       if (!first) {
         // After the frame: a tab built in this frame attaches its focus
         // scope in it, and where the focus lies draws nothing.
@@ -903,7 +917,13 @@ class _GlassTabScaffoldState()
                                       ),
                                 _ => null,
                               },
-                              child: Builder(builder: searchBuilder),
+                              // What Tab from the field reaches in results
+                              // that take no focus, as a tab's page does.
+                              child: Focus(
+                                debugLabel: 'GlassTabScaffold search page',
+                                includeSemantics: false,
+                                child: Builder(builder: searchBuilder),
+                              ),
                             ),
                           ),
                         ),

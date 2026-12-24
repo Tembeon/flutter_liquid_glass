@@ -363,6 +363,37 @@ void main() {
     );
   });
 
+  testWidgets('a hidden tab whose pages move beside their list as the window '
+      'grows leaves the focus to the tab shown', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone, list: true);
+    await tester.tap(find.text('One page'));
+    await tester.settleMotion();
+    controller.selectedTab = 'two';
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
+    tester.view.physicalSize = _iPadPro13Portrait * 2;
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
+    controller.selectedTab = 'one';
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('One.next page')), isTrue);
+  });
+
+  testWidgets('Tab from the search field goes to the search page, not to the '
+      'tab hidden under it', (tester) async {
+    final controller = GlassTabController();
+    final search = GlassSearchController();
+    addTearDown(controller.dispose);
+    addTearDown(search.dispose);
+    await _pump(tester, controller, _phone, search: search);
+    await tester.openGlassSearch();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Search page')), isTrue);
+  });
+
   testWidgets('Tab enters the sidebar at the selected row, and an arrow '
       'selects the next tab and keeps the focus in the sidebar', (
     tester,
