@@ -621,6 +621,43 @@ void main() {
   );
 
   testWidgets(
+    'a drag that brings the content to the top and lets go at rest expands '
+    'the minimized bar',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+        ),
+      );
+      await tester.pump();
+      await dragContentUp(tester, 200);
+      expect(_minimized(tester), isTrue);
+      final finger = await tester.startGesture(const Offset(201, 300));
+      for (var i = 0; i < 30; i++) {
+        await finger.moveBy(const Offset(0, 10));
+        await tester.pump(glassPumpStep);
+      }
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(controller.offset, lessThanOrEqualTo(0));
+      expect(_minimized(tester), isTrue, reason: 'the finger is down');
+      await finger.up();
+      await tester.settleMotion();
+      expect(controller.offset, 0);
+      expect(_expanded(tester), isTrue);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
     'a fling let go within a frame of the top expands the minimized bar',
     (tester) async {
       GlassTestWindows.iPhone.apply(tester);

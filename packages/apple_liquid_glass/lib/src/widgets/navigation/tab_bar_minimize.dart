@@ -252,6 +252,12 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
           }
           away.endDeceleration();
         }
+        // Clamped content let go at an end has nothing to glide back from,
+        // as content past its end does.
+        if (previous == MotionScrollPhase.dragging &&
+            phase == MotionScrollPhase.idle) {
+          away.scroll(offset, min: min, max: max, tracking: false);
+        }
         away.last = offset;
     }
   }
