@@ -563,6 +563,9 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   // What a finger's travel adds to: how far the page it took was out.
   double? _grip;
 
+  // The finger's travel since it took the grid.
+  double _distance = 0;
+
   static const _settling = #settling;
   static const _paging = PagingPhysics();
 
@@ -615,6 +618,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   void dragPage(double t, double distance, {required double width}) {
     advance(t);
     final grip = _grip ??= _take(t, width);
+    _distance = distance;
     var travel = grip + distance;
     if (grip != 0 && _dragged != 0 && travel * _dragged >= width) {
       _grip = grip - _dragged * width;
@@ -633,6 +637,16 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
       t,
       _dragged == 0 ? 1 : (travel.abs() / width).clamp(0.0, 1.0),
     );
+  }
+
+  void _showPage(double t) {
+    advance(t);
+    unschedule(_settling);
+    _queued = 0;
+    _swiped = 0;
+    _dragged = 0;
+    if (_grip != null) _grip = -_distance;
+    _page.snap(t, 1);
   }
 
   // A finger takes the grid; the answer is how far the page it lets no
@@ -748,4 +762,14 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   /// How far the calendar has turned to its month and year wheels: 0 the
   /// day grid, 1 the wheels.
   double get yearPicker => _years.valueAt(now);
+}
+
+/// What the calendar tells its motion.
+@internal
+extension DatePickerCalendarMotionInternal on DatePickerCalendarMotion {
+  /// Another month shows at time [t] than the one the page comes to, as when
+  /// the app sets a value: the page is in place, no turn asked for before is
+  /// still to come and none goes back. A finger that holds the page drags the
+  /// new month from where the finger is.
+  void showPage(double t) => _showPage(t);
 }

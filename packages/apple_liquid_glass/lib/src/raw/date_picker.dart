@@ -9,6 +9,8 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
+import 'package:apple_liquid_glass/src/motion_laws/date_picker_motion.dart'
+    show DatePickerCalendarMotionInternal;
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
@@ -408,6 +410,15 @@ class _RawGlassDatePickerState()
     runAfterBuild(() => widget.onDisplayedMonthChanged?.call(month));
   }
 
+  // Shows [month] at once, in place of one that comes in or goes back.
+  void _showMonth(DateTime month) {
+    _month = month;
+    _previousMonth = null;
+    _swiping = false;
+    _motion.showPage(_motion.clock.now);
+    _keepMonth();
+  }
+
   void _keepMonth() {
     if (_keepsMonth) _restoredMonth.value = _month.year * 12 + _month.month - 1;
   }
@@ -421,10 +432,8 @@ class _RawGlassDatePickerState()
     final before = oldWidget._bounds.clamp(oldWidget.value);
     if (month != _month &&
         (!_sameDay(before, value) || !widget._bounds.offersMonth(_month))) {
-      _month = month;
-      _previousMonth = null;
+      _showMonth(month);
       _reported = _month;
-      _keepMonth();
     }
   }
 
@@ -545,11 +554,7 @@ class _RawGlassDatePickerState()
       null => null,
     };
     // A wheel at rest shows its month without a turn.
-    setState(() {
-      _previousMonth = null;
-      _month = DateTime(day.year, day.month);
-    });
-    _keepMonth();
+    setState(() => _showMonth(DateTime(day.year, day.month)));
     _report();
     if (next != null && next != v) widget.onChanged?.call(next);
   }
@@ -607,11 +612,7 @@ class _RawGlassDatePickerState()
       return;
     }
     // A month further away shows at once, as one the wheels pick does.
-    setState(() {
-      _previousMonth = null;
-      _month = DateTime(day.year, day.month);
-    });
-    _keepMonth();
+    setState(() => _showMonth(DateTime(day.year, day.month)));
     _report();
   }
 

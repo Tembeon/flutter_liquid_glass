@@ -1189,9 +1189,7 @@ class _GlassContainerState()
     required double opacity,
   }) {
     final host = _host;
-    final toHost = host == null || !host.attached
-        ? null
-        : _fromScreen(host);
+    final toHost = host == null || !host.attached ? null : _fromScreen(host);
     final animation = _change().animation;
     if (toHost == null) return;
     _anchor();
