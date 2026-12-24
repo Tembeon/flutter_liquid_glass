@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/raw/caret_press.dart';
 import 'package:apple_liquid_glass/src/raw/caret_room.dart';
 import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
+import 'package:apple_liquid_glass/src/raw/text_history.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe_stage.dart';
 import 'package:apple_liquid_glass/src/raw/text_menu.dart';
@@ -86,6 +87,7 @@ mixin GlassEditable<T extends StatefulWidget>
   bool _blinksHere = false;
   final _text = GlobalKey();
   final _menu = TextMenu();
+  final _history = TextHistory();
   late final CaretHold _caret = CaretHold(
     text: () => _editableKey.currentState,
     menu: _menu,
@@ -215,6 +217,7 @@ mixin GlassEditable<T extends StatefulWidget>
   void _hideReplaced() {
     final was = _was;
     final now = _was = controller.value;
+    _history.has(now);
     final selected = was.selection;
     if (now.text == was.text || !selected.isValid) return;
     if (now.selection == selected &&
@@ -347,6 +350,7 @@ mixin GlassEditable<T extends StatefulWidget>
   void dispose() {
     _heardText?.removeListener(_textChanged);
     _loupe.dispose();
+    _history.dispose();
     _listened
       ?..removeListener(_dropUnfocused)
       ..removeListener(focusChanged)
@@ -558,11 +562,11 @@ mixin GlassEditable<T extends StatefulWidget>
       maxLines: maxLines,
       minLines: minLines,
       autofillHints: autofillHints,
-      inputFormatters: [
+      inputFormatters: _history.around(controller: undoController, [
         if (maxLines == 1) _oneLine,
         ...?inputFormatters,
         if (maxLength case final most?) LengthLimitingTextInputFormatter(most),
-      ],
+      ]),
       rendererIgnoresPointer: true,
       // The field's input region says the cursor, over the text too.
       mouseCursor: MouseCursor.defer,

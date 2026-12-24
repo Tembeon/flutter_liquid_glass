@@ -1,0 +1,95 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Adds a mark to whatever is typed, so no value it gave stays as it is under
+/// it, and puts the caret after it.
+final _marks = TextInputFormatter.withFunction((was, now) {
+  final text = '${now.text}!';
+  return TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: text.length),
+  );
+});
+
+void main() {
+  for (final (name, field)
+      in <
+        (
+          String,
+          Widget Function(
+            TextEditingController text,
+            UndoHistoryController undo,
+          ),
+        )
+      >[
+        (
+          'text field',
+          (text, undo) => GlassTextField(
+            controller: text,
+            undoController: undo,
+            inputFormatters: [_marks],
+            autofocus: true,
+          ),
+        ),
+        (
+          'text view',
+          (text, undo) => SizedBox(
+            height: 100,
+            child: GlassTextView(
+              controller: text,
+              undoController: undo,
+              inputFormatters: [_marks],
+              autofocus: true,
+            ),
+          ),
+        ),
+        (
+          'search field',
+          (text, undo) => GlassSearchField(
+            controller: text,
+            undoController: undo,
+            inputFormatters: [_marks],
+            autofocus: true,
+          ),
+        ),
+      ]) {
+    testWidgets('undo and redo bring back in a $name what it had, whatever its '
+        'formatter would make of it, and typing goes on through that', (
+      tester,
+    ) async {
+      final text = TextEditingController(text: 'one');
+      addTearDown(text.dispose);
+      final undo = UndoHistoryController();
+      addTearDown(undo.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(home: Center(child: field(text, undo))),
+      );
+      // Flutter keeps a value half a second after it came.
+      Future<void> kept() => tester.pump(const Duration(seconds: 1));
+      Future<void> type(String typed) {
+        tester.testTextInput.enterText(typed);
+        return kept();
+      }
+
+      await kept();
+      await type('one two');
+      await type('one two three');
+      expect(text.text, 'one two three!');
+      undo.undo();
+      expect(text.text, 'one two!');
+      undo.undo();
+      expect(text.text, 'one');
+      undo.redo();
+      expect(text.text, 'one two!');
+      undo.redo();
+      expect(text.text, 'one two three!');
+      undo.undo();
+      await tester.pump();
+      await type('one two!, four');
+      expect(text.text, 'one two!, four!');
+    }, variant: TargetPlatformVariant.all());
+  }
+}
