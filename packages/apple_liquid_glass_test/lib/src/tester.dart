@@ -2323,7 +2323,9 @@ extension on WidgetTester {
               'runs whose value nothing on screen shows, such as an '
               'AnimationController without a listener.'
         : 'a motion waits out a delay longer than that, or moves something '
-              'that does not paint. A longer timeout waits it out.';
+              'that does not paint. A longer timeout waits it out. A motion '
+              'whose Motion.holds is true, as while a finger is down, never '
+              'rests: let it go first, or step it with pumpMotionFrames.';
   }
 
   // An app's localizations stand below its root: its navigator reads them.

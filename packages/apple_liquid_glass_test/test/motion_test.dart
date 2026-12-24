@@ -139,6 +139,12 @@ void main() {
       delay: 60,
     );
     expect(await waits, startsWith('${start}a motion waits out a delay'));
+
+    // A motion that says it holds, as for a finger still down.
+    expect(
+      await failure(MotionScope(motion: _Held(), child: const Text(''))),
+      contains('Motion.holds'),
+    );
   });
 
   testWidgets('a tree under a manual clock moves only as the test runs that '
@@ -296,4 +302,9 @@ class _TurningState()
     final child? => RotationTransition(turns: _turns, child: child),
     null => const SizedBox.expand(),
   };
+}
+
+final class _Held() extends Motion {
+  @override
+  bool get holds => true;
 }
