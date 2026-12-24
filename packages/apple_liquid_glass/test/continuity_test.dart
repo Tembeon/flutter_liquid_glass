@@ -457,4 +457,38 @@ void main() {
       expect(probe.take(), isEmpty, reason: '$next');
     }
   });
+
+  testWidgets("a bar's capsule takes the tint of the button that comes into it "
+      'on the way, and lets go of it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final done = ValueNotifier(false);
+    addTearDown(done.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: done,
+          builder: (_, done, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                if (done)
+                  GlassBarItem.prominent(
+                    label: const Text('Done'),
+                    onPressed: () {},
+                  )
+                else
+                  GlassBarItem(label: const Text('Select'), onPressed: () {}),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final next in [true, false]) {
+      done.value = next;
+      await _frames(tester, probe, 60);
+      expect(probe.take(), isEmpty, reason: '$next');
+    }
+  });
 }

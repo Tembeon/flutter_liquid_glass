@@ -2160,7 +2160,16 @@ class _GlassContainerState()
       final bounds = shown.values.reduce(
         (bounds, rect) => bounds.expandToInclude(rect),
       );
-      slot.motion.tintTo(now, first._tint);
+      // Another first member brings its tint on the change that made it so.
+      final turns = previous.isNotEmpty && previous.keys.first != first
+          ? _change()
+          : null;
+      slot.motion.tintTo(
+        now,
+        first._tint,
+        animation: turns?.animation?.center,
+        delay: turns?.wait ?? 0,
+      );
       var before = slot.motion.boundsAt(now);
       if (before == null) {
         _bear(
