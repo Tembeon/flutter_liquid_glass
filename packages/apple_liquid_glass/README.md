@@ -77,13 +77,14 @@ change the glass as they do on iOS.
 
 1. Run `flutter pub add apple_liquid_glass cupertino_ui`. It needs Flutter 3.47
    or newer, and Xcode 27.1 to build for iOS or macOS; the short app below takes
-   its icons from `cupertino_ui`.
+   its icons from `cupertino_ui`. Until `1.0.0-beta.1` is on pub.dev, that
+   finds an older version without the widgets: take the package from Git, as
+   [Install](doc/pages/guide/install.md#add-the-packages) shows.
 2. Turn on Flutter GPU, which Flutter leaves off: one line for each platform,
    [listed here](../liquid_glass_renderer/README.md#requirements). Without it
    you get fake glass.
 3. Copy from [`example/lib/main.dart`](example/lib/main.dart), a whole app in
-   one short file: tabs, a list, a switch, a sheet and a toast. Its icons come
-   from `cupertino_ui`: run `flutter pub add cupertino_ui` too.
+   one short file: tabs, a list, a switch, a sheet and a toast.
 
 `dart run apple_liquid_glass:doctor` checks that your app is set up for glass.
 
