@@ -80,4 +80,42 @@ void main() {
     motion.set(0.3, animated: false);
     expect(_at(motion, 2), (0.3, 1.0));
   });
+
+  test('a progress set without animation to where it is going stops the way '
+      'there', () {
+    for (final (from, to, run) in [
+      (0.0, 0.5, false),
+      (0.8, 0.0, false),
+      (0.2, 0.9, true),
+    ]) {
+      final clock = ManualMotionClock();
+      final motion = ProgressMotion(progress: from, clock: clock);
+      if (run) {
+        motion.run(0, from, to, 4);
+      } else {
+        motion.set(to, animated: true);
+      }
+      clock.advanceTo(0.1);
+      motion.set(to, animated: false);
+      expect(_at(motion, 0.1), (to, to > 0 ? 1.0 : 0.0));
+      expect(motion.isSettled, isTrue);
+    }
+  });
+
+  test('a progress set during a run leaves the run where it stands and takes '
+      'its own time from there', () {
+    for (final (to, seconds) in [(0.2, 0.3), (0.9, 0.4), (1.0, 0.5)]) {
+      final clock = ManualMotionClock();
+      final motion = ProgressMotion(progress: 0, clock: clock)
+        ..run(0, 0, 1, 60);
+      clock.advanceTo(30);
+      motion.set(to, animated: true);
+      final (halfway, seen) = _at(motion, 30 + seconds / 2);
+      expect(halfway, closeTo((0.5 + to) / 2, 1e-9));
+      expect(seen, 1);
+      final (fraction, _) = _at(motion, 30 + seconds);
+      expect(fraction, closeTo(to, 1e-9));
+      expect(motion.isSettled, isTrue);
+    }
+  });
 }

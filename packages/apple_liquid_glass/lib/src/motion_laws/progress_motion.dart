@@ -58,26 +58,38 @@ final class ProgressMotion({
     ),
   );
 
-  /// Changes the progress to [progress], moving there when [animated].
+  // When the run under way ends.
+  double _runEnd = double.negativeInfinity;
+
+  /// Changes the progress to [progress], moving there when [animated] and
+  /// standing there at once otherwise.
+  ///
+  /// A [run] under way ends where it stands.
   void set(double progress, {required bool animated}) {
-    final from = fraction.target;
-    if (progress == from) return;
-    final shows = progress > 0;
-    final turns = shows != (from > 0);
     final t = clock.now;
     advance(t);
+    if (t < _runEnd) {
+      fraction.snap(t, fraction.valueAt(t));
+      opacity.snap(t, opacity.valueAt(t));
+    }
+    _runEnd = double.negativeInfinity;
+    final from = fraction.target;
+    final seen = progress > 0 ? 1.0 : 0.0;
+    final fades = opacity.target != seen;
     if (!animated) {
+      if (progress == from && !fades && isSettled) return;
       fraction.snap(t, progress);
-      if (turns) opacity.snap(t, shows ? 1 : 0);
+      opacity.snap(t, seen);
       return;
     }
+    if (progress == from && !fades) return;
     final seconds = (progress - from).abs();
     final curve = TimingCurve.linear(
-      duration: turns ? math.max(seconds, fadeDuration) : seconds,
+      duration: fades ? math.max(seconds, fadeDuration) : seconds,
       additive: true,
     );
     fraction.animate(t, progress, animation: curve);
-    if (turns) opacity.animate(t, shows ? 1 : 0, animation: curve);
+    if (fades) opacity.animate(t, seen, animation: curve);
   }
 
   /// Runs the progress from [from] to [to] at a constant speed over
@@ -88,6 +100,7 @@ final class ProgressMotion({
     advance(t);
     fraction.snap(t, from);
     opacity.snap(t, from > 0 ? 1 : 0);
+    _runEnd = t + seconds;
     if (seconds <= 0) {
       fraction.snap(t, to);
       opacity.snap(t, to > 0 ? 1 : 0);

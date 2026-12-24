@@ -320,6 +320,12 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
       }
       return;
     }
+    // A rebuild with the same value sets nothing: what moves goes on.
+    if (oldWidget.start == null &&
+        widget.value == oldWidget.value &&
+        widget.total == oldWidget.total) {
+      return;
+    }
     _motion.set(_fraction, animated: widget.animated);
   }
 

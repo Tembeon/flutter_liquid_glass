@@ -157,6 +157,44 @@ void main() {
     expect(_bar, _fill(_width * 0.4));
   });
 
+  testWidgets('a rebuild with the same value lets a change go on, animated or '
+      'not; the same value anew without animation is there', (tester) async {
+    await tester.pumpWidget(_app(const GlassProgressView(value: 0.2)));
+    await tester.pumpWidget(_app(const GlassProgressView(value: 0.8)));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_bar, _fill(90));
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 0.8, animated: false)),
+    );
+    expect(_bar, _fill(90));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_bar, _fill(120));
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 0.4, animated: false)),
+    );
+    expect(_bar, _fill(120));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(MotionClock.instance.isSettled, isTrue);
+  });
+
+  testWidgets('a timer that gives way to a value goes there from where it '
+      'stands, in the time of that change', (tester) async {
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      _app(
+        GlassProgressView.timer(
+          start: now.subtract(const Duration(seconds: 60)),
+          end: now.add(const Duration(seconds: 60)),
+          countsDown: false,
+        ),
+      ),
+    );
+    await tester.pumpWidget(_app(const GlassProgressView(value: 1)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_bar, _fill(300));
+    expect(MotionClock.instance.isSettled, isTrue);
+  });
+
   testWidgets('screen readers read the label and the percentage', (
     tester,
   ) async {
