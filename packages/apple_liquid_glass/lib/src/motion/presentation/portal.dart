@@ -233,12 +233,6 @@ class _PresentationPortalState()
     });
   }
 
-  bool _end() {
-    if (!_session.end()) return false;
-    widget.presentation.dismissed(_session.result);
-    return true;
-  }
-
   @override
   void dismiss(DismissTrigger trigger, [Object? result]) {
     if (_session.motion == null || _session.isDismissing) return;
@@ -272,10 +266,12 @@ class _PresentationPortalState()
       widget.presentation.dismiss.allows(trigger);
 
   void _didLeave() {
-    if (!_end()) return;
+    if (!_session.end()) return;
     _restoreFocus();
     _restore = null;
     if (mounted) _overlay.hide();
+    // Last: what hears of the end may present again, which shows the overlay.
+    widget.presentation.dismissed(_session.result);
   }
 
   @override

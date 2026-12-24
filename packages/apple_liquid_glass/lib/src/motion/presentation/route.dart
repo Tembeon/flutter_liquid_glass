@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
@@ -125,7 +127,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     final presentation = this.presentation;
     final scheduler = SchedulerBinding.instance;
     if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
-      presentation.dismissed(result);
+      // What hears of the end may push the next route.
+      _popping
+          ? scheduleMicrotask(() => presentation.dismissed(result))
+          : presentation.dismissed(result);
       return;
     }
     // After the frame: a navigator taken out of the tree disposes its routes
@@ -458,6 +463,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _projection.update(AnimationStatus.completed);
   }
 
+  // Whether the navigator is in the middle of popping this route, which takes
+  // no push or pop then.
+  bool _popping = false;
+
   @override
   @nonVirtual
   bool didPop(T? result) {
@@ -471,7 +480,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _exit = _Exit.popped;
     _completeSettle();
     _projection.update(AnimationStatus.reverse);
-    if (!closing && !_leave(trigger, resolved)) _didLeave();
+    if (!closing) {
+      _popping = true;
+      if (!_leave(trigger, resolved)) _didLeave();
+      _popping = false;
+    }
     return true;
   }
 
