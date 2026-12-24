@@ -44,15 +44,6 @@ const Map<String, _Place> _places = {
   'a regular window': _Place(size: Size(1366, 1024)),
 };
 
-/// What fails today: the bars of a glass page moved by the traits around it
-/// leave the semantics tree. Remove the lines with the bug.
-const _moved = 'semantics.parentDataDirt';
-const _known = {
-  'GlassPageRoute': _moved,
-  'GlassPageRoute.zoom': _moved,
-  'GlassSplitView.stacked': _moved,
-};
-
 void main() {
   // What a control shows after a change is what it would show built, laid out,
   // painted and read anew, as a hot reload does: a value it caches and does
@@ -70,12 +61,7 @@ void main() {
           tester,
           () => _goAndCome(tester, entry, name, place),
         );
-        final known = _known[entry.id];
-        expect(
-          reason,
-          known == null ? isNull : anyOf(isNull, contains(known)),
-          reason: name,
-        );
+        expect(reason, isNull, reason: name);
       }
     });
   }

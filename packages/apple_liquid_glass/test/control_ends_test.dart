@@ -62,11 +62,6 @@ final List<Entry> _reporting = [
   ),
 ];
 
-/// What fails today: disabled, a menu that is open closes in the build, and
-/// for a frame its node is left without its rows, which Flutter asserts
-/// against. Remove the line with the bug.
-const _known = {('GlassPopUpButton', _End.disabled): 'a menu cannot be empty'};
-
 void main() {
   for (final entry in [..._reporting, ...registry]) {
     if (entry.id.startsWith('reference.')) continue;
@@ -81,11 +76,7 @@ void main() {
             tester,
             () => _holdAndEnd(tester, entry, hold, end),
           );
-          expect(
-            reason,
-            anyOf(isNull, _known[(entry.id, end)]),
-            reason: '${hold.name}, ${end.name}',
-          );
+          expect(reason, isNull, reason: '${hold.name}, ${end.name}');
         }
       }
     });
