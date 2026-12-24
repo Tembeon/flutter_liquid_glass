@@ -167,6 +167,19 @@ void main() {
     expect(selection.value, {'Fig', 'Lily'});
   }, variant: const TargetPlatformVariant({.windows, .linux}));
 
+  testWidgets('Escape goes back to one row after all were selected with no row '
+      'the keys were at', (tester) async {
+    final selection = _selection();
+    await tester.pumpWidget(GlassTestApp(home: _Plants(selection: selection)));
+    await _press(tester, LogicalKeyboardKey.tab);
+    await _press(tester, LogicalKeyboardKey.keyA, held: _command);
+    expect(selection.value, _names.toSet());
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(selection.value, {'Fern'});
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(selection.value, {'Fig'});
+  }, variant: _desktops);
+
   testWidgets(
     'a row the keys leave is unlit at once, one a click leaves fades',
     (

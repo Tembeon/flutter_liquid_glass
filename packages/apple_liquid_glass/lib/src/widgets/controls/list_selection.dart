@@ -363,7 +363,7 @@ class _GlassListSelectionState<T extends Object>()
       _ListKey.act => widget.onPrimaryAction != null,
       _ListKey.toggle => _lead != null,
       _ListKey.all => widget.multiple,
-      _ListKey.one => _lead != null && widget.controller.value.length > 1,
+      _ListKey.one => widget.controller.value.length > 1,
       _ => true,
     };
   }
@@ -377,7 +377,15 @@ class _GlassListSelectionState<T extends Object>()
       case _ListKey.all:
         _write(widget.ids.toSet());
       case _ListKey.one:
-        _only(_lead!);
+        // All may be selected with no row the keys were at: the first is, then.
+        final chosen = widget.controller.value;
+        _only(
+          _lead ??
+              widget.ids.firstWhere(
+                chosen.contains,
+                orElse: () => widget.ids.first,
+              ),
+        );
       case _ListKey.next ||
           _ListKey.previous ||
           _ListKey.first ||
