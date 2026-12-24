@@ -138,7 +138,7 @@ class _PresentationPortalState()
     implements PresentationHandle, PopEntry<Object?> {
   final OverlayPortalController _overlay = OverlayPortalController();
   final ValueNotifier<bool> _canPop = ValueNotifier<bool>(true);
-  final FocusScopeNode _scope = FocusScopeNode(
+  final _PortalScope _scope = _PortalScope(
     debugLabel: 'PresentationPortal',
   );
   late final PresentationSession _session;
@@ -283,6 +283,29 @@ class _PresentationPortalState()
       if (!_scope.hasFocus) _restore = FocusManager.instance.primaryFocus;
       _scope.requestFocus();
     });
+  }
+
+  // What a presentation that holds the page stands under in the
+  // focus tree: the page's own scope, or that of the portal it opened from. A
+  // key goes up from there, past what lies between the opener and the page: a
+  // list that answers the arrows and Escape itself hears none that the menu on
+  // its row is for, and one that keeps the focus out of its rows
+  // (`ExcludeFocus`) keeps no menu from it. Null for the opener's own place.
+  FocusNode? get _above {
+    if (widget.presentation.changesModality) return null;
+    final opener = Focus.maybeOf(
+      context,
+      scopeOk: true,
+      createDependency: false,
+    );
+    final page = switch (_route?.subtreeContext) {
+      final page? => FocusScope.of(page, createDependency: false),
+      null => null,
+    };
+    for (final node in [?opener, ...?opener?.ancestors]) {
+      if (node is _PortalScope || identical(node, page)) return node;
+    }
+    return null;
   }
 
   // A page is over the portal's, or its tab is left. The motion takes its
@@ -461,14 +484,23 @@ class _PresentationPortalState()
     // and all glass would read it anew.
     return RepaintBoundary(
       key: _shown,
-      child: PresentationInert(
-        session: _session,
-        child: Semantics(
-          container: true,
-          explicitChildNodes: true,
-          child: content,
+      child: Focus(
+        parentNode: _above,
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        child: PresentationInert(
+          session: _session,
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            child: content,
+          ),
         ),
       ),
     );
   }
 }
+
+// The focus scope of what a portal shows.
+class _PortalScope({super.debugLabel}) extends FocusScopeNode;

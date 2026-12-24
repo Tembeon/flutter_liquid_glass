@@ -1127,6 +1127,44 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets('a menu over a list that keeps the focus out of its rows has the '
+      'keys, not the list', (tester) async {
+    final heard = <LogicalKeyboardKey>[];
+    final list = FocusNode();
+    addTearDown(list.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Focus(
+          focusNode: list,
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent) heard.add(event.logicalKey);
+            return KeyEventResult.handled;
+          },
+          child: ExcludeFocus(
+            child: Center(
+              child: GlassContextMenu(
+                menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+                child: const SizedBox.square(dimension: 80, child: Text('Row')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    list.requestFocus();
+    await tester.pump();
+    await _secondaryClick(tester, tester.getCenter(find.text('Row')));
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.settleMotion();
+    expect(heard, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsNothing);
+    expect(heard, isEmpty);
+    expect(list.hasPrimaryFocus, isTrue);
+  });
+
   testWidgets('the secondary button held on slides over the rows and chooses '
       'where it lifts; lifted near its press it leaves the menu open', (
     tester,
