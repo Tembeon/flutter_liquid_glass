@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/raw/source.dart'
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_covers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart'
@@ -247,19 +248,20 @@ class GlassPageRoute<T>({
   // The motion time of the call that presented the page.
   double _presented = 0;
 
-  // The page above this one, last, whose progress moves and dims this one, or
-  // makes it recede when the page above zooms; before it those that were above
-  // it and still show, on their way out or until another covers them, which
-  // hold it where it is meanwhile.
-  final _covers = ValueNotifier<List<GlassPageRoute<Object?>>>(const []);
-  GlassPageRoute<Object?>? _below;
+  // The pages above this one, whose progress moves and dims it, or makes it
+  // recede where they zoom: the one on top last, and before it those that still
+  // show, on their way out or until another covers them.
+  late final ValueListenable<List<GlassPageRoute<Object?>>> _covers = _stack
+      .over(this);
 
-  // The pages that were under this one until the app took them from its list,
-  // and are drawn there until the page over them has come in.
-  final _takenBelow = <GlassPageRoute<Object?>>[];
-
-  // The page right under this one, which may have been popped since.
-  GlassPageRoute<Object?>? _over;
+  // Which page of the navigator lies over which: its pages share the record.
+  late final PageCovers<GlassPageRoute<Object?>> _stack =
+      _stacks[navigator!] ??= PageCovers(
+        isActive: (page) => page.isActive,
+        isShown: (page) => page._motion.isShown,
+        isInSight: (page) => page.isInSight,
+      );
+  static final _stacks = Expando<PageCovers<GlassPageRoute<Object?>>>();
 
   // Null until the navigator installs the route: one that it adds below a
   // page still on its way in may go before that, and is only disposed of.
@@ -331,19 +333,11 @@ class GlassPageRoute<T>({
   void didChangePrevious(Route<Object?>? previousRoute) {
     super.didChangePrevious(previousRoute);
     _previous = previousRoute;
-    _uncover(gone: false);
-    final givesWay = _leavesOverLeaving(previousRoute);
-    if (_over?._motion.isShown ?? true) {
-      _over = previousRoute is GlassPageRoute ? previousRoute : null;
-    }
-    if (previousRoute is GlassPageRoute && !givesWay) {
+    if (previousRoute is GlassPageRoute) {
       if (_presenting) _comesBackOver(previousRoute);
-      _below = previousRoute;
-      previousRoute._covers.value = [
-        for (final cover in previousRoute._covers.value)
-          if (!identical(cover, this)) cover,
-        this,
-      ];
+      _stack.put(this, previousRoute);
+    } else {
+      _stack.put(this, null);
     }
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {
@@ -388,24 +382,6 @@ class GlassPageRoute<T>({
         _ => null,
       };
 
-  // Whether a page between this one, on its way out, and [previous] still shows
-  // on a way out of its own, as after two pops in a row: that one covers
-  // [previous], and this one never did. One that a pop to the first page drops
-  // unseen, under this one, leaves [previous] to it.
-  bool _leavesOverLeaving(Route<Object?>? previous) {
-    if (_motion.isShown) return false;
-    for (
-      var under = _over;
-      under != null && !identical(under, previous);
-      under = under._over
-    ) {
-      if (!under._motion.isShown && under.isInSight) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   // The finger that pulled the page open let it go toward its place. The bar
   // stayed the page below's until then, under this page: it changes now.
   void _pulledOpen() {
@@ -442,44 +418,20 @@ class GlassPageRoute<T>({
     _bar.host.swipeEnded(_bar);
   }
 
-  // This page covers the one below it no more, nor, once it is [gone], those
-  // the app took from under it, which stand where it has them meanwhile.
-  void _uncover({bool gone = true}) {
-    final below = _below;
-    _below = null;
-    if (!gone && below != null && !below.isActive) {
-      _takenBelow.add(below);
-      return;
-    }
-    for (final page in [?below, if (gone) ..._takenBelow]) {
-      if (!page._covers.value.contains(this)) continue;
-      page._covers.value = [
-        for (final cover in page._covers.value)
-          if (!identical(cover, this)) cover,
-      ];
-    }
-    if (gone) _takenBelow.clear();
-  }
-
   @override
   void didFinish(T? result) {
-    _uncover();
+    _stack.lift(this);
     _bar.host.finished(_bar);
     super.didFinish(result);
   }
 
   @override
   void dispose() {
-    _uncover();
-    for (final above in _covers.value) {
-      if (identical(above._below, this)) above._below = null;
-      above._takenBelow.remove(this);
-    }
     if (_link case final bar?) {
+      _stack.forget(this);
       bar.host.detach(bar);
       _motion.onDeferredLeave = null;
     }
-    _covers.dispose();
     super.dispose();
   }
 
