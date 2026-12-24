@@ -392,6 +392,15 @@ class const _RouteBack({
   }
 }
 
+/// The widget a tab holds in its inset, and what it was made of.
+typedef _TabContents = ({
+  GlassSplitViewMode list,
+  GlassWidthRange listWidth,
+  double inset,
+  List<GlassPage<Object?>> pages,
+  Widget child,
+});
+
 class _GlassTabScaffoldState()
     extends State<GlassTabScaffold>
     with RestorationMixin<GlassTabScaffold> {
@@ -423,6 +432,10 @@ class _GlassTabScaffoldState()
   // widgets, so their pages are not built again.
   final _rootPages = <String, Widget>{};
   Widget? _searchPage;
+  // What each tab holds in its inset, its stack of pages or its split view,
+  // and what it was made of besides [widget]: a change of tab builds none of
+  // them again, neither those it shows and hides nor the others.
+  final _tabContents = <String, _TabContents>{};
   final _stacks = <String, GlobalKey<NavigatorState>>{};
   // How deep the page of each route stood while the route was on its stack,
   // for a route on its way out, which keeps its stack until it is gone,
@@ -470,6 +483,7 @@ class _GlassTabScaffoldState()
   void didUpdateWidget(GlassTabScaffold oldWidget) {
     super.didUpdateWidget(oldWidget);
     _rootPages.clear();
+    _tabContents.clear();
     _searchPage = null;
     final oldController = oldWidget.controller ?? _own;
     if (!identical(oldController, _controller)) {
@@ -770,10 +784,36 @@ class _GlassTabScaffoldState()
     required double inset,
     required bool live,
   }) {
+    final id = _ids[index];
+    final pages = _navigatorPages(widget.tabs[index]);
+    final kept = _tabContents[id];
+    final contents =
+        kept != null &&
+            kept.list == layout.list &&
+            kept.listWidth == layout.listWidth &&
+            kept.inset == inset &&
+            listEquals(kept.pages, pages)
+        ? kept
+        : _tabContents[id] = (
+            list: layout.list,
+            listWidth: layout.listWidth,
+            inset: inset,
+            // A copy: the app may change its own list.
+            pages: [...pages],
+            child: _contentsOf(index, pages, layout: layout, inset: inset),
+          );
+    return _TabInset(settled: inset, live: live, child: contents.child);
+  }
+
+  Widget _contentsOf(
+    int index,
+    List<GlassPage<Object?>> entries, {
+    required GlassTabLayout layout,
+    required double inset,
+  }) {
     final tab = widget.tabs[index];
     final id = _ids[index];
     final controller = _controller;
-    final entries = _navigatorPages(tab);
     final root = _rootPages[id] ??= GlassMovableSubtree(
       key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $id')),
       child: _GlassTabStackScope(
@@ -782,6 +822,9 @@ class _GlassTabScaffoldState()
       ),
     );
     void removed(Page<Object?> page) {
+      // The navigator lacks the page now, and hears of the same pages again
+      // where the app puts it back before a frame.
+      _tabContents.remove(id);
       if (tab.onDidRemovePage case final heard?) {
         // In the middle of the stack's pop, which would leave the navigator
         // locked if an app's error broke it off.
@@ -823,33 +866,25 @@ class _GlassTabScaffoldState()
           ),
         ),
       );
-      return _TabInset(
-        settled: inset,
-        live: live,
-        child: _Beside(inset: inset, child: child),
-      );
+      return _Beside(inset: inset, child: child);
     }
-    return _TabInset(
-      settled: inset,
-      live: live,
-      child: wrapped(
-        GlassSplitView(
-          controller: controller.splitOf(id),
-          mode: layout.list,
-          primaryWidth: layout.listWidth,
-          leadingInset: inset,
-          resizable: widget.resizable,
-          shortcuts: const {},
-          showsSidebarButton: tab.showsListButton,
-          restorationScopeId: 'tab:$id',
-          primary: root,
-          secondary: GlassPageScaffold(
-            navigationBar: const GlassNavigationBar(),
-            child: Builder(builder: placeholder),
-          ),
-          secondaryPages: entries,
-          onDidRemoveSecondaryPage: removed,
+    return wrapped(
+      GlassSplitView(
+        controller: controller.splitOf(id),
+        mode: layout.list,
+        primaryWidth: layout.listWidth,
+        leadingInset: inset,
+        resizable: widget.resizable,
+        shortcuts: const {},
+        showsSidebarButton: tab.showsListButton,
+        restorationScopeId: 'tab:$id',
+        primary: root,
+        secondary: GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(),
+          child: Builder(builder: placeholder),
         ),
+        secondaryPages: entries,
+        onDidRemoveSecondaryPage: removed,
       ),
     );
   }

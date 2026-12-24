@@ -10,6 +10,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/fixtures/work_meter.dart';
+
 final _navigator = GlobalKey<NavigatorState>();
 
 BuildContext get _context => _navigator.currentState!.overlay!.context;
@@ -118,6 +120,112 @@ void main() {
     expect(await after(_search.openView), {'search'});
     expect(await after(_search.closeView), isEmpty);
     expect(await after(_search.openView), isEmpty);
+  });
+
+  testWidgets('a change of tab leaves the stacks of its tabs as built, and a '
+      'tab that neither goes nor comes wholly', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final tabs = GlassTabController();
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: tabs,
+          tabs: [
+            for (final id in const ['one', 'two', 'three'])
+              GlassTab(
+                id: id,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text(id),
+                builder: (context) => GlassPageScaffold(
+                  key: ValueKey('page $id'),
+                  navigationBar: GlassNavigationBar(title: Text('Page $id')),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    for (final id in const ['three', 'two', 'one']) {
+      tabs.selectedTab = id;
+      await tester.settleMotion();
+    }
+    final third = tester.element(
+      find.byKey(const ValueKey('page three'), skipOffstage: false),
+    );
+    final stack = third.findAncestorWidgetOfExactType<Navigator>();
+    final meter = await WorkMeter.watch(() async {
+      tabs.selectedTab = 'two';
+      await tester.settleMotion();
+    });
+    final inTabs = [
+      for (final element in meter.rebuilt)
+        if (element.mounted && element.widget is Navigator) element,
+    ];
+    expect(inTabs, isEmpty);
+    bool under(Element element) {
+      var found = false;
+      element.visitAncestorElements((ancestor) {
+        found = identical(ancestor.widget, stack);
+        return !found;
+      });
+      return found;
+    }
+
+    expect([
+      for (final element in meter.built)
+        if (element.mounted && under(element)) element.widget,
+    ], isEmpty);
+    expect(find.text('Page two'), findsOneWidget);
+
+    // Its pages are still followed: a push while another tab is out of sight.
+    tabs
+      ..push('three', const GlassPage<void>(child: Text('Above three')))
+      ..selectedTab = 'three';
+    await tester.settleMotion();
+    expect(find.text('Above three'), findsOneWidget);
+  });
+
+  testWidgets('a page popped in its tab and pushed again before a frame '
+      'shows', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final tabs = GlassTabController();
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: tabs,
+          tabs: [
+            for (final id in const ['one', 'two'])
+              GlassTab(
+                id: id,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text(id),
+                builder: (context) => Center(child: Text('Page $id')),
+              ),
+          ],
+        ),
+      ),
+    );
+    const above = GlassPage<void>(child: Text('Above'));
+    tabs.push('one', above);
+    await tester.settleMotion();
+    expect(find.text('Above'), findsOneWidget);
+
+    var popped = 0;
+    void again() {
+      if (tabs.pagesOf('one').isNotEmpty) return;
+      popped++;
+      tabs.push('one', above);
+    }
+
+    tabs.addListener(again);
+    Navigator.of(tester.element(find.text('Above'))).pop();
+    await tester.settleMotion();
+    tabs.removeListener(again);
+    expect(popped, 1);
+    expect(find.text('Above'), findsOneWidget);
   });
 
   testWidgets('an app that builds its scaffold again builds its tabs again', (
