@@ -101,8 +101,8 @@ final class const GlassIslandAppearance({
   /// corner facing the island, its far edge on an axis where the two stand
   /// level, so a neighbour of the island's size starts it at its center
   /// (islands passport, start rect, iOS 27.2 simulator: 60 x 40 to the right
-  /// of a 140 x 120 neighbour at [10, 377] starts at 12 x 8 about
-  /// (120, 477); above one at [131, 467] about (241, 487)). An island inside
+  /// of a 140 x 120 neighbour at (10, 377) starts at 12 x 8 about
+  /// (120, 477); above one at (131, 467) about (241, 487)). An island inside
   /// the neighbour, as one that leaves a union or joins one is, grows out of
   /// its own center (islands passport, split and merge: an 80 x 50 island
   /// split off a 170 x 50 union starts at 16 x 10 about its own center).
