@@ -578,7 +578,7 @@ final class ClipNode extends OpenNode {
       _seen = outside.stamp;
       _clip = outside.reaching(shape.bounds);
       _chain = StateChain(
-        StateChain(outside.state, shape, keepsOpaque: true),
+        StateChain(outside.state, shape, clips: true, keepsOpaque: true),
         behavior,
         keepsOpaque: true,
       );
@@ -689,6 +689,7 @@ final class EffectsNode extends OpenNode with _Matrix {
               token,
               fades: (effects.alpha ?? 255) < 255,
               filters: effects.blurSigma > 0,
+              clips: effects.clip != null,
             )
           : outside.state;
       _chainParent = outside.state;

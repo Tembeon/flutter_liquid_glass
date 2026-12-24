@@ -390,8 +390,10 @@ abstract base class SiteFacts {
 
   /// Whether its read may come only from an image or the backdrop: its look
   /// reads only an image, or it fades, and Impeller drops an opacity handed
-  /// down to the filter a scene read draws through.
-  bool get readsNoScene => ask.look.imageOnly || state.fades;
+  /// down to the filter a scene read draws through, or a clip inside a filter
+  /// cuts the layers of a scene read ([StateChain.clipsFiltered]).
+  bool get readsNoScene =>
+      ask.look.imageOnly || state.fades || state.clipsFiltered;
 
   /// The clip around what it draws on the screen, if any: the clips the walk
   /// found around it and those its [ask] names below it.
@@ -473,16 +475,20 @@ enum ReadLimit {
 /// identity first.
 final class StateChain {
   /// Adds [token] under [parent], an opacity short of whole where [fades],
-  /// an image filter where [filters], a clip or nothing at all where it
-  /// [keepsOpaque] what is.
+  /// an image filter where [filters], a clip where [clips], a clip or nothing
+  /// at all where it [keepsOpaque] what is.
   StateChain(
     this.parent,
     this.token, {
     bool fades = false,
     bool filters = false,
+    bool clips = false,
     bool keepsOpaque = false,
   }) : fades = fades || (parent?.fades ?? false),
        filters = filters || (parent?.filters ?? false),
+       clipsFiltered =
+           (clips && (parent?.filters ?? false)) ||
+           (parent?.clipsFiltered ?? false),
        keepsOpaque = keepsOpaque && (parent?.keepsOpaque ?? true);
 
   /// The state outside every layer.
@@ -499,6 +505,15 @@ final class StateChain {
 
   /// Whether an image filter lies among these links.
   final bool filters;
+
+  /// Whether a clip lies among these links under an image filter.
+  ///
+  /// What it keeps may land anywhere, so a read is not laid out in it, and it
+  /// cuts the read's layers all the same: they start at the clip's corner in
+  /// place of their own. Glass in a clip of its own size under a blur drew as
+  /// far aside as it lies from the screen's corner, and in a smaller one
+  /// nowhere (clip_under_filter_test).
+  final bool clipsFiltered;
 
   /// Whether what is opaque stays opaque under these links, inside their
   /// clips: they add nothing else.
