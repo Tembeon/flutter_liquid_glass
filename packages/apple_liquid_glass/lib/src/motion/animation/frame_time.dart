@@ -272,8 +272,9 @@ final class FrameTime({
   void sleep() {
     final frame = _advanced;
     if (!_stampsAgree || !_ticking || (_dozeStamp == null && frame == null)) {
-      final fake = _ticking && !_stampsAgree;
-      _sleptIn = frame;
+      // One that drew nothing since it woke has only held since then.
+      final fake = !_stampsAgree && (_ticking || _heldWatch != null);
+      _sleptIn = frame ?? _sleptIn;
       stop();
       if (!fake) return;
       if (_heldWatch == null) _hold(_time);

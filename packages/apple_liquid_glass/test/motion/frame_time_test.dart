@@ -171,6 +171,32 @@ void main() {
     expect(frames.read(), closeTo(slept + 3 + frame / 1e6, 1e-4));
   });
 
+  test('under a fake frame clock the wait counts on after an input that moved '
+      'nothing', () {
+    final engine = _Engine();
+    final frames = engine.frames();
+    for (var i = 0; i < 3; i++) {
+      final stamp = _us(i * frame);
+      frames.advance(stamp, stamp);
+      engine.now = stamp + const Duration(seconds: 10);
+    }
+    final slept = frames.time;
+    frames.sleep();
+    engine.tested = const Duration(seconds: 1);
+    expect(frames.stamp(Duration.zero), closeTo(slept + 1, 1e-6));
+    frames
+      ..wake()
+      ..sleep();
+    engine.tested = const Duration(seconds: 3);
+    expect(frames.read(), closeTo(slept + 3, 1e-6));
+    // A change made now starts in its first frame, not at the input.
+    frames.wake();
+    engine.tested += _us(frame);
+    const stamp = Duration(seconds: 5);
+    frames.advance(stamp, stamp);
+    expect(frames.time, closeTo(slept + 3, 1e-4));
+  });
+
   for (final slept in [true, false]) {
     test(
       'under a fake frame clock the frame after an input counts from the '
