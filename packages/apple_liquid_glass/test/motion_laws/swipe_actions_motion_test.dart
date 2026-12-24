@@ -54,6 +54,22 @@ void main() {
     }
   });
 
+  test('a row swept off its place stands off it at every width it is laid '
+      'out at', () {
+    final motion = SwipeActionsMotion(clock: ManualMotionClock(frameRate: 60))
+      ..trailingCount = 1
+      ..layOut(0, width: 370, trailing: const [80], leading: const [])
+      ..open(0)
+      ..advance(2)
+      ..leave(2)
+      ..advance(5);
+    expect(motion.offset, closeTo(-370, 0.5));
+    for (final width in [800.0, 320.0]) {
+      motion.layOut(5, width: width, trailing: const [80], leading: const []);
+      expect(motion.offset, closeTo(-width, 0.5), reason: '$width');
+    }
+  });
+
   test('a full swipe commits where UIKit sets it: a destructive first '
       'action short of the row by its insets and 64, 29 leading; another '
       'at 0.525 of the row, at least 20 past its open strip', () {
