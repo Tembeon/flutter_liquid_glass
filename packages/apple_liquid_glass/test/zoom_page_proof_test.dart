@@ -338,15 +338,22 @@ void main() {
 
   testWidgets("a zoom's worst frame costs a slide's, reading no backdrop of "
       "its own beside the bar's, but one pass where the page crossfades "
-      "under the bar's glass", (tester) async {
+      "under the bar's glass and one picture of the glass", (tester) async {
     final zoom = await _cost(tester, _barred, zoom: true);
     await tester.pumpWidget(const SizedBox());
     MotionClock.debugReset();
     final slide = await _cost(tester, _barred, zoom: false);
     expect(
-      (zoom.reads, zoom.filters, zoom.pictures, zoom.layers),
-      (slide.reads, slide.filters, slide.pictures, slide.layers),
+      (zoom.reads, zoom.filters, zoom.layers),
+      (slide.reads, slide.filters, slide.layers),
       reason: 'zoom $zoom, slide $slide',
+    );
+    expect(
+      zoom.pictures,
+      lessThanOrEqualTo(slide.pictures + 1),
+      reason:
+          "a slide leaves the bar's glass as it was drawn, a zoom draws it "
+          'again: zoom $zoom, slide $slide',
     );
     expect(
       zoom.passes,
