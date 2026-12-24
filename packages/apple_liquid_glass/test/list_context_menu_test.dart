@@ -3,8 +3,11 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class const _Plants({final bool editing = false, final bool empty = false})
-    extends StatefulWidget {
+class const _Plants({
+  final bool editing = false,
+  final bool empty = false,
+  final GlassMenuStyle? style,
+}) extends StatefulWidget {
   @override
   State<_Plants> createState() => _PlantsState();
 }
@@ -37,6 +40,7 @@ class _PlantsState() extends State<_Plants> {
           ),
         ];
       },
+      style: widget.style,
       onPrimaryAction: (values) => log.add('open ${values.join(',')}'),
       child: GlassListEditing(
         editing: widget.editing,
@@ -68,6 +72,24 @@ Future<void> _hold(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets("the rows' menus wear the style given around the list", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const style = GlassMenuStyle(
+      textStyle: TextStyle(color: Color(0xFF336699)),
+    );
+    await tester.pumpWidget(const _Plants(style: style));
+    await _hold(tester, 'Fig');
+    final title = tester.widget<RichText>(
+      find.descendant(
+        of: find.text('Water 1'),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(title.text.style!.color, isSameColorAs(const Color(0xFF336699)));
+  });
+
   testWidgets('a held row out of editing opens a menu over its own value', (
     tester,
   ) async {

@@ -1684,6 +1684,7 @@ final class GlassDatePickerMonthYearDetails
 final class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   const GlassDatePickerStyle({
     Color? accentColor,
+    Color? backgroundColor,
     Color? labelColor,
     Color? labelFillColor,
     Color? weekdayColor,
@@ -1707,8 +1708,10 @@ final class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   })
   final Color? accentColor
   final Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder
+  final Color? backgroundColor
   GlassDatePickerStyle copyWith({
     Color? accentColor,
+    Color? backgroundColor,
     Color? labelColor,
     Color? labelFillColor,
     Color? weekdayColor,
@@ -2219,11 +2222,13 @@ class GlassListContextMenu<T extends Object?> extends StatelessWidget
     required List<GlassMenuEntry> Function(BuildContext, Set<T>) menuBuilder,
     required Widget child,
     void Function(Set<T>)? onPrimaryAction,
+    GlassMenuStyle? style,
     Key? key,
   })
   final Widget child
   final List<GlassMenuEntry> Function(BuildContext, Set<T>) menuBuilder
   final void Function(Set<T>)? onPrimaryAction
+  final GlassMenuStyle? style
   overrides: build
 class GlassListEditing<T extends Object?> extends StatelessWidget
   const GlassListEditing({
@@ -5888,6 +5893,8 @@ class GlassTextField extends StatelessWidget
     Color? placeholderColor,
     Color? cursorColor,
     TextStyle? textStyle,
+    TextStyle? labelTextStyle,
+    TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
     Color? focusColor,
@@ -5950,6 +5957,8 @@ final class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
     WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
     WidgetStateProperty<TextStyle?>? textStyle,
+    TextStyle? labelTextStyle,
+    TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
     Color? focusColor,
@@ -5967,6 +5976,8 @@ final class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
     WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
     WidgetStateProperty<TextStyle?>? textStyle,
+    TextStyle? labelTextStyle,
+    TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
     Color? focusColor,
@@ -5977,7 +5988,9 @@ final class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   final Color? errorColor
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
+  final TextStyle? helperTextStyle
   final Color? hoverColor
+  final TextStyle? labelTextStyle
   final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge

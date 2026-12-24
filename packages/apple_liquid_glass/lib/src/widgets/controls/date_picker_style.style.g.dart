@@ -11,6 +11,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     if (other == null) return self;
     return GlassDatePickerStyle(
       accentColor: self.accentColor ?? other.accentColor,
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
       labelColor: self.labelColor ?? other.labelColor,
       labelFillColor: self.labelFillColor ?? other.labelFillColor,
       weekdayColor: self.weekdayColor ?? other.weekdayColor,
@@ -48,6 +49,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   /// A copy of this style with the given fields replaced.
   GlassDatePickerStyle copyWith({
     Color? accentColor,
+    Color? backgroundColor,
     Color? labelColor,
     Color? labelFillColor,
     Color? weekdayColor,
@@ -72,6 +74,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     final self = _self;
     return GlassDatePickerStyle(
       accentColor: accentColor ?? self.accentColor,
+      backgroundColor: backgroundColor ?? self.backgroundColor,
       labelColor: labelColor ?? self.labelColor,
       labelFillColor: labelFillColor ?? self.labelFillColor,
       weekdayColor: weekdayColor ?? self.weekdayColor,
@@ -104,6 +107,11 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       accentColor: GlassDynamicColor.lerp(
         self.accentColor,
         other.accentColor,
+        t,
+      ),
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
         t,
       ),
       labelColor: GlassDynamicColor.lerp(self.labelColor, other.labelColor, t),
@@ -177,6 +185,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     final self = _self;
     return other is GlassDatePickerStyle &&
         other.accentColor == self.accentColor &&
+        other.backgroundColor == self.backgroundColor &&
         other.labelColor == self.labelColor &&
         other.labelFillColor == self.labelFillColor &&
         other.weekdayColor == self.weekdayColor &&
@@ -204,6 +213,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     final self = _self;
     return Object.hashAll([
       self.accentColor,
+      self.backgroundColor,
       self.labelColor,
       self.labelFillColor,
       self.weekdayColor,
@@ -235,6 +245,13 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       DiagnosticsProperty<Color>(
         'accentColor',
         self.accentColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
         defaultValue: null,
       ),
     );

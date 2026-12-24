@@ -46,6 +46,65 @@ Rect _box(WidgetTester tester) =>
     tester.getRect(find.byType(DecoratedBox).first);
 
 void main() {
+  testWidgets("a field's label, helper and error wear its style's text, then "
+      "the theme's, then iOS's roles", (tester) async {
+    const brand = GlassDynamicColor.withBrightness(
+      color: Color(0xFF224466),
+      darkColor: Color(0xFFAACCEE),
+    );
+    const themed = GlassTextFieldStyle(
+      labelTextStyle: TextStyle(fontWeight: FontWeight.w700, color: brand),
+      helperTextStyle: TextStyle(fontStyle: FontStyle.italic, color: brand),
+    );
+    TextStyle shown(String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style!;
+    Future<void> pump({
+      GlassTextFieldStyle? theme,
+      GlassTextFieldStyle? own,
+      String? error,
+    }) => tester.pumpWidget(
+      _app(
+        GlassTheme(
+          data: GlassThemeData(styles: [?theme]),
+          child: GlassTextField(
+            labelText: 'Name',
+            helperText: 'As on your ticket',
+            errorText: error,
+            style: own,
+          ),
+        ),
+      ),
+    );
+
+    await pump();
+    final native = (label: shown('Name'), helper: shown('As on your ticket'));
+    expect(native.label.fontSize, 17);
+    expect(native.helper.fontSize, 13);
+    await pump(theme: themed);
+    expect(shown('Name').fontWeight, FontWeight.w700);
+    expect(shown('Name').fontSize, native.label.fontSize);
+    expect(shown('Name').color, isSameColorAs(const Color(0xFF224466)));
+    expect(shown('As on your ticket').fontStyle, FontStyle.italic);
+    await pump(
+      theme: themed,
+      own: const GlassTextFieldStyle(
+        labelTextStyle: TextStyle(fontSize: 13),
+      ),
+    );
+    expect(shown('Name').fontSize, 13);
+    expect(shown('Name').fontWeight, FontWeight.w700);
+    await pump(theme: themed, error: 'No such name');
+    final red = GlassColors.systemRed.resolveFrom(
+      tester.element(find.byType(GlassTextField)),
+    );
+    expect(shown('No such name').color, isSameColorAs(red));
+    expect(shown('No such name').fontStyle, FontStyle.italic);
+  });
+
   testWidgets('each border style is as tall as iOS draws it with its text as '
       'far inside, and a field has no border by default', (tester) async {
     for (final (border, height, inset) in [

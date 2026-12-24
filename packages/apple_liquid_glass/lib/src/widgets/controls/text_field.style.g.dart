@@ -29,6 +29,12 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
         other.textStyle,
         merge: GlassStyle.mergeTextStyles,
       ),
+      labelTextStyle:
+          other.labelTextStyle?.merge(self.labelTextStyle) ??
+          self.labelTextStyle,
+      helperTextStyle:
+          other.helperTextStyle?.merge(self.helperTextStyle) ??
+          self.helperTextStyle,
       errorColor: self.errorColor ?? other.errorColor,
       borderStyle: self.borderStyle ?? other.borderStyle,
       focusColor: self.focusColor ?? other.focusColor,
@@ -45,6 +51,8 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
     WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
     WidgetStateProperty<TextStyle?>? textStyle,
+    TextStyle? labelTextStyle,
+    TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
     Color? focusColor,
@@ -59,6 +67,8 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       placeholderColor: placeholderColor ?? self.placeholderColor,
       cursorColor: cursorColor ?? self.cursorColor,
       textStyle: textStyle ?? self.textStyle,
+      labelTextStyle: labelTextStyle ?? self.labelTextStyle,
+      helperTextStyle: helperTextStyle ?? self.helperTextStyle,
       errorColor: errorColor ?? self.errorColor,
       borderStyle: borderStyle ?? self.borderStyle,
       focusColor: focusColor ?? self.focusColor,
@@ -108,6 +118,16 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
         t,
         GlassStyle.lerpTextStyle,
       ),
+      labelTextStyle: GlassStyle.lerpTextStyle(
+        self.labelTextStyle,
+        other.labelTextStyle,
+        t,
+      ),
+      helperTextStyle: GlassStyle.lerpTextStyle(
+        self.helperTextStyle,
+        other.helperTextStyle,
+        t,
+      ),
       errorColor: GlassDynamicColor.lerp(self.errorColor, other.errorColor, t),
       borderStyle: t < 0.5 ? self.borderStyle : other.borderStyle,
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
@@ -127,6 +147,8 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
         other.placeholderColor == self.placeholderColor &&
         other.cursorColor == self.cursorColor &&
         other.textStyle == self.textStyle &&
+        other.labelTextStyle == self.labelTextStyle &&
+        other.helperTextStyle == self.helperTextStyle &&
         other.errorColor == self.errorColor &&
         other.borderStyle == self.borderStyle &&
         other.focusColor == self.focusColor &&
@@ -144,6 +166,8 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       self.placeholderColor,
       self.cursorColor,
       self.textStyle,
+      self.labelTextStyle,
+      self.helperTextStyle,
       self.errorColor,
       self.borderStyle,
       self.focusColor,
@@ -195,6 +219,20 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       DiagnosticsProperty<WidgetStateProperty<TextStyle?>>(
         'textStyle',
         self.textStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<TextStyle>(
+        'labelTextStyle',
+        self.labelTextStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<TextStyle>(
+        'helperTextStyle',
+        self.helperTextStyle,
         defaultValue: null,
       ),
     );

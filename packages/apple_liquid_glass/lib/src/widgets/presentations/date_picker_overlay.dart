@@ -239,6 +239,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     // iPhone 16 Pro film, as the native menu does.
     final glass = GlassSurface.written(
       role: GlassRole.panel,
+      glass: Glass.regular(tint: look.backgroundColor),
       frame: _frame,
       child: const SizedBox.expand(),
     );

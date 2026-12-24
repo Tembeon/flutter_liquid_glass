@@ -283,4 +283,38 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_marked('own ground'), findsOneWidget);
   });
+
+  testWidgets("a compact picker's overlay is tinted by its style, then the "
+      "theme's", (tester) async {
+    Future<Color?> tint({GlassDatePickerStyle? theme, Color? own}) async {
+      await _pump(
+        tester,
+        GlassCompactDatePicker(
+          value: _day,
+          onChanged: (_) {},
+          style: own == null
+              ? null
+              : GlassDatePickerStyle(backgroundColor: own),
+        ),
+        theme: theme,
+      );
+      await tester.settleMotion();
+      await tester.tap(find.byType(GlassCompactDatePicker));
+      await tester.settleMotion();
+      final glass = tester.widget<GlassSurface>(
+        find.byWidgetPredicate(
+          (widget) => widget is GlassSurface && widget.role == GlassRole.panel,
+        ),
+      );
+      await tester.tapAt(const Offset(790, 590));
+      await tester.settleMotion();
+      return glass.glass.tint;
+    }
+
+    const themed = GlassDatePickerStyle(backgroundColor: Color(0x33112233));
+    const own = Color(0x33445566);
+    expect(await tint(), isNull);
+    expect(await tint(theme: themed), isSameColorAs(const Color(0x33112233)));
+    expect(await tint(theme: themed, own: own), isSameColorAs(own));
+  });
 }

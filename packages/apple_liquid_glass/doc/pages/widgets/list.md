@@ -924,6 +924,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - `menuBuilder`: `List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)`. The entries of the menu over the ids of the rows a held row acts on.
 - `child`: `Widget`. The rows, usually in one or more list sections.
 - `onPrimaryAction`: `ValueChanged<Set<T>>?`. Called with a tapped row's id, out of editing, for a row without an `onPressed` of its own; null for rows a tap leaves alone.
+- `style`: `GlassMenuStyle?`. The look of the rows' menus, over the theme's.
 
 ### RawGlassListRow
 

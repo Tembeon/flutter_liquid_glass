@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/script.dart';
 
 final script = Script(

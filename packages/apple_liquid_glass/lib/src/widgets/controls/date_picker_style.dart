@@ -75,6 +75,10 @@ final class const GlassDatePickerStyle({
   /// then systemBlue, by default.
   final Color? accentColor,
 
+  /// The tint of the glass a compact picker opens its calendar or its wheels
+  /// on, or null for untinted glass, the default.
+  final Color? backgroundColor,
+
   /// The text of a compact label, the month title, a day, the month
   /// chevrons and the disc behind the chosen day when it is not today; label
   /// by default. A chevron that leads past the picker's range takes
@@ -266,6 +270,7 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
           maybeResolved(look.selectedDayTextColor) ??
           GlassTheme.contentColorOf(context)(labelColor),
       unavailableDayTextColor: resolved(look.unavailableDayTextColor!),
+      backgroundColor: maybeResolved(look.backgroundColor),
       focusColor: maybeResolved(look.focusColor),
       hoverColor: maybeResolved(look.hoverColor),
       titleTextStyle: look.titleTextStyle,

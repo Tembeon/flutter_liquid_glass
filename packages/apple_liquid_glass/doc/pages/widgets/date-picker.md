@@ -337,6 +337,7 @@ A style in the theme reaches every date picker below it, and a style on the widg
 by field.
 
 - `accentColor`: `Color?`. The accent: the text of an open label, the month title's chevron, today's number and, when today is the chosen day, its disc, with the number on it in the color that reads on it (`GlassThemeData.primaryContrastingColor`); the theme's primary color, then systemBlue, by default.
+- `backgroundColor`: `Color?`. The tint of the glass a compact picker opens its calendar or its wheels on, or null for untinted glass, the default.
 - `labelColor`: `Color?`. The text of a compact label, the month title, a day, the month chevrons and the disc behind the chosen day when it is not today; label by default. A chevron that leads past the picker's range takes tertiaryLabel instead. The wheels' rows take `wheels`.
 - `labelFillColor`: `Color?`. The fill of a compact label; tertiarySystemFill by default.
 - `weekdayColor`: `Color?`. The weekday initials; secondaryLabel by default.

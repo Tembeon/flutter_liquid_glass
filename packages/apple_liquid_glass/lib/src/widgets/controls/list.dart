@@ -36,6 +36,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -335,6 +336,9 @@ class const GlassListContextMenu<T extends Object?>({
   /// Called with a tapped row's id, out of editing, for a row without an
   /// `onPressed` of its own; null for rows a tap leaves alone.
   final ValueChanged<Set<T>>? onPrimaryAction,
+
+  /// The look of the rows' menus, over the theme's.
+  final GlassMenuStyle? style,
   super.key,
 }) extends StatelessWidget {
   /// Gives the rows below context menus of [menuBuilder]'s entries.
@@ -371,7 +375,8 @@ class const _MenuScope({
   @override
   bool updateShouldNotify(_MenuScope oldWidget) =>
       menu._builderKey != oldWidget.menu._builderKey ||
-      menu._actionKey != oldWidget.menu._actionKey;
+      menu._actionKey != oldWidget.menu._actionKey ||
+      menu.style != oldWidget.menu.style;
 }
 
 // A card's margin from the list's edges, past the safe area's sides as

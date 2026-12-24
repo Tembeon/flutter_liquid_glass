@@ -103,11 +103,11 @@ enum GlassTextFieldBorderStyle({
 
 /// The look of a [GlassTextField], like Flutter's `ButtonStyle`.
 ///
-/// Every property but [errorColor], [borderStyle], [focusColor], [hoverColor]
-/// and [builder] resolves against the field's states (focused, hovered,
-/// disabled, error) and falls through, state by state, from this style to the
-/// theme's to the field's defaults: a null for a state leaves that state to
-/// the next one.
+/// Every property but [labelTextStyle], [helperTextStyle], [errorColor],
+/// [borderStyle], [focusColor], [hoverColor] and [builder] resolves against the
+/// field's states (focused, hovered, disabled, error) and falls through, state
+/// by state, from this style to the theme's to the field's defaults: a null for
+/// a state leaves that state to the next one.
 ///
 /// See also:
 ///
@@ -152,6 +152,16 @@ final class const GlassTextFieldStyle({
   ///
   /// Measured on the iOS 27.2 simulator (text field passport, "Look").
   final WidgetStateProperty<TextStyle?>? textStyle,
+
+  /// The text style of [GlassTextField.labelText], over the theme's body style
+  /// in the secondary label color.
+  final TextStyle? labelTextStyle,
+
+  /// The text style of [GlassTextField.helperText] and of the error in its
+  /// place, over the theme's footnote style in the secondary label color.
+  ///
+  /// Its color does nothing to the error: [errorColor] colors it.
+  final TextStyle? helperTextStyle,
 
   /// The color of the error text; the destructive color of
   /// [GlassTheme.colorsOf], systemRed, by default.
@@ -556,6 +566,8 @@ class const GlassTextField({
     Color? placeholderColor,
     Color? cursorColor,
     TextStyle? textStyle,
+    TextStyle? labelTextStyle,
+    TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
     Color? focusColor,
@@ -579,6 +591,8 @@ class const GlassTextField({
     placeholderColor: GlassStyle.allOrNull(placeholderColor),
     cursorColor: GlassStyle.allOrNull(cursorColor),
     textStyle: GlassStyle.allOrNull(textStyle),
+    labelTextStyle: labelTextStyle,
+    helperTextStyle: helperTextStyle,
     errorColor: errorColor,
     borderStyle: borderStyle,
     focusColor: focusColor,
@@ -886,7 +900,10 @@ class const _TextFieldLook({
                     child: ExcludeSemantics(
                       child: GlassDefaultTextStyle(
                         role: GlassTextRole.body,
-                        child: Text(label, style: TextStyle(color: secondary)),
+                        style: TextStyle(
+                          color: secondary,
+                        ).merge(style.labelTextStyle),
+                        child: Text(label),
                       ),
                     ),
                   ),
@@ -900,18 +917,15 @@ class const _TextFieldLook({
                     ),
                     child: GlassDefaultTextStyle(
                       role: GlassTextRole.footnote,
-                      child: Text(
-                        note,
-                        style: TextStyle(
-                          color: error == null
-                              ? secondary
-                              : GlassDynamicColor.resolve(
-                                  style.errorColor ??
+                      style: TextStyle(color: secondary)
+                          .merge(style.helperTextStyle)
+                          .copyWith(
+                            color: error == null
+                                ? null
+                                : style.errorColor ??
                                       GlassTheme.colorsOf(context).destructive,
-                                  context,
-                                ),
-                        ),
-                      ),
+                          ),
+                      child: Text(note),
                     ),
                   ),
               ],

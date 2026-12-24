@@ -226,6 +226,9 @@ Windows and Linux, with fake glass on the web.
   they wear, `ContentTransition.pose` among them. A page (`GlassPageStyle`) moves
   the one below along, and a swipe still takes it back.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
+- `GlassTextFieldStyle` styles the label, the helper and the error of a field,
+  `GlassDatePickerStyle.backgroundColor` tints the glass a compact picker opens,
+  and `GlassListContextMenu` takes a `style` for its rows' menus.
 - More parts to draw yourself, each a builder in its style that may keep the stock
   part: a compact date picker's label (`GlassDatePickerStyle.labelBuilder`), the
   band of every picker (`GlassPickerStyle.bandBuilder`), a section index's titles

@@ -569,6 +569,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       key: _held,
       menuChildren: entries,
       enabled: entries.isNotEmpty,
+      style: menus.style,
       child: row,
     );
   }

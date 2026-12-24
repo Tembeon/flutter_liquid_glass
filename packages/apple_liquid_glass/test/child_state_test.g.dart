@@ -822,6 +822,11 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       onPrimaryAction: on ? (_) {} : null,
     ),
+    'style': ({required on}) => GlassListContextMenu(
+      menuBuilder: (_, _) => heldEntries,
+      child: _child,
+      style: on ? const GlassMenuStyle() : null,
+    ),
   },
   'GlassListEditing, child': {
     'selection': ({required on}) => GlassListEditing(
