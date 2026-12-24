@@ -464,7 +464,11 @@ void main() {
   testWidgets('pullGlassRefresh says why no refresh starts', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     var refreshes = 0;
-    Widget list({ScrollPhysics? physics, bool refresh = true}) => _app(
+    Widget list({
+      ScrollPhysics? physics,
+      bool refresh = true,
+      int rows = 100,
+    }) => _app(
       SizedBox.expand(
         child: CustomScrollView(
           physics: physics,
@@ -472,7 +476,7 @@ void main() {
             if (refresh)
               GlassSliverRefreshControl(onRefresh: () async => refreshes++),
             SliverList.builder(
-              itemCount: 100,
+              itemCount: rows,
               itemBuilder: (context, i) =>
                   SizedBox(height: 44, child: Text('Row $i')),
             ),
@@ -487,6 +491,13 @@ void main() {
       throwsGlassFailure(
         'No refresh started: the content does not follow a pull past its top',
       ),
+    );
+    await tester.pumpWidget(
+      list(physics: const GlassPageScrollPhysics(), rows: 3),
+    );
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure('No refresh started: the content fits its window'),
     );
     await tester.pumpWidget(list(refresh: false));
     await expectLater(

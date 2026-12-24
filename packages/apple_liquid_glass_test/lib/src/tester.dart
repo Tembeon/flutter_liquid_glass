@@ -1636,6 +1636,56 @@ extension GlassTester on WidgetTester {
     }
   }
 
+  /// Scrolls with a finger until what [target] finds stands clear of the
+  /// bars, in the middle of its scroll view or as near as the content goes,
+  /// and waits; where a finger reaches it already, nothing moves.
+  ///
+  /// It scrolls every scroll view around the target, the outermost first. A
+  /// target its list has not built yet is searched for in [scrollView], or in
+  /// the scroll view under the middle of the page on top: toward the end of
+  /// the content, then toward its start. It fails where the target does not
+  /// show up on the way, and where something lies over the scroll view.
+  ///
+  /// flutter_test's `ensureVisible` leaves a control at the edge of its scroll
+  /// view, which on a page with glass bars lies under a bar.
+  Future<void> scrollGlassTo(Finder target, {Finder? scrollView}) async {
+    if (target.evaluate().isEmpty) {
+      await _scrollUntilBuilt(target, scrollView);
+    }
+    final found = _oneOf(target, 'widget to scroll to');
+    // A large title that folds on the way moves the content under the finger.
+    for (var tries = 0; tries < 4; tries++) {
+      if (_clearInScrollView(found)) return;
+      // What each scroll view brings into view: its inner one's window, and
+      // the innermost the target. A finger reaches an inner one only once
+      // those around it show it.
+      final reveals = <(Finder, RenderAbstractViewport, RenderObject)>[];
+      var inner = renderObject(found);
+      for (final around in _scrollablesAround(found)) {
+        final viewport = RenderAbstractViewport.maybeOf(inner.parent);
+        if (viewport == null) break;
+        reveals.add((around, viewport, inner));
+        inner = viewport;
+      }
+      for (final (around, viewport, shown) in reveals.reversed) {
+        final position = state<ScrollableState>(around).position;
+        final by =
+            clampDouble(
+              viewport.getOffsetToReveal(shown, 0.5).offset,
+              position.minScrollExtent,
+              position.maxScrollExtent,
+            ) -
+            position.pixels;
+        if (by.abs() >= 0.5) await scrollGlassContent(around, by);
+      }
+    }
+    if (_clearInScrollView(found)) return;
+    throw FlutterError(
+      'scrollGlassTo could not bring ${_nameOf(element(found))} clear: '
+      '${_whyUnreached(element(found), getCenter(found))}',
+    );
+  }
+
   /// Pulls the content of the scroll view [scrollView] finds down from its
   /// top far enough to start its `GlassSliverRefreshControl`, lifts the
   /// finger and waits for the refresh to end and the content to go back.
@@ -1668,6 +1718,7 @@ extension GlassTester on WidgetTester {
     }
     if (position.pixels >= position.minScrollExtent) {
       final at = position.pixels - position.minScrollExtent;
+      final fits = !position.physics.shouldAcceptUserOffset(position);
       await gesture.up();
       await settleMotion();
       throw FlutterError(
@@ -1675,6 +1726,10 @@ extension GlassTester on WidgetTester {
             ? 'No refresh started: the content is scrolled '
                   '${at.toStringAsFixed(0)} points down after a pull of 1000. '
                   'Scroll it to its top first, with scrollGlassContent.'
+            : fits
+            ? 'No refresh started: the content fits its window, and its '
+                  'physics take no drag there, on a device either. Give it '
+                  'an AlwaysScrollableScrollPhysics around its physics.'
             : 'No refresh started: the content does not follow a pull past '
                   'its top. Its physics clamp, as every scroll view does by '
                   'default on Android, the platform of a test: give it '
@@ -2069,13 +2124,14 @@ extension on WidgetTester {
   String? _routeOver(Element element, Offset point) {
     final over = _elementAt(point);
     if (over == null) return null;
-    final own = ModalRoute.of(element);
     final route = ModalRoute.of(over);
     // The dimming around a presentation lies in no route of its own.
     final dims = over.findAncestorWidgetOfExactType<ModalBarrier>() != null;
-    if (route == own || route == null && !dims) return null;
+    if (route == null ? !dims : _routesAround(element).contains(route)) {
+      return null;
+    }
     bool isOver(ModalRoute<Object?>? shown) => route == null
-        ? shown != own && (shown?.isCurrent ?? false)
+        ? shown != ModalRoute.of(element) && (shown?.isCurrent ?? false)
         : shown == route;
     final shown = find
         .byType(Text)
@@ -2089,26 +2145,57 @@ extension on WidgetTester {
         'Close that first.';
   }
 
-  // The widgets a touch at [position] lands on, the topmost first, then the
-  // ones around it that the app or the glass widgets wrote.
-  String _widgetsAt(Offset position) {
-    final names = <String>[];
-    bool take(Element element) {
-      final widget = element.widget;
-      final name = widget.toStringShort();
-      if (!name.startsWith('_') &&
-          (names.isEmpty ||
-              name.startsWith('Glass') ||
-              debugIsWidgetLocalCreation(widget))) {
-        names.add(name);
-      }
-      return names.length < 4;
+  // The routes [element] lies in, its own first, then those of the
+  // navigators around it, as a tab's page lies in the app's.
+  Set<ModalRoute<Object?>> _routesAround(Element element) {
+    final routes = <ModalRoute<Object?>>{};
+    for (
+      BuildContext? at = element;
+      at != null;
+      at = at.findAncestorStateOfType<NavigatorState>()?.context
+    ) {
+      if (ModalRoute.of(at) case final route?) routes.add(route);
     }
+    return routes;
+  }
 
+  // What the glass widgets are built of, which names none of them.
+  static const _glassParts = {
+    'GlassBody',
+    'GlassContainer',
+    'GlassGround',
+    'GlassGroup',
+    'GlassIsland',
+    'GlassSurface',
+  };
+
+  // The widgets a touch at [position] lands on: the topmost, then those
+  // around it a reader knows, the glass widgets and the app's keyed ones, or
+  // else what the app wrote around it.
+  String _widgetsAt(Offset position) {
     final topmost = _elementAt(position);
     if (topmost == null) return 'nothing';
-    if (take(topmost)) topmost.visitAncestorElements(take);
-    return names.join(' in ');
+    final known = <String>[];
+    final written = <String>[];
+    var named = topmost;
+    topmost.visitAncestorElements((ancestor) {
+      final widget = ancestor.widget;
+      final name = widget.toStringShort();
+      if (name.startsWith('_')) return true;
+      if ('${named.widget.runtimeType}'.startsWith('_')) {
+        named = ancestor;
+      } else if (widget.key is ValueKey ||
+          name.startsWith('Glass') && !_glassParts.contains(name)) {
+        known.add(name);
+      } else if (debugIsWidgetLocalCreation(widget)) {
+        written.add(name);
+      }
+      return known.length < 3 && widget is! Navigator;
+    });
+    return [
+      named.widget.toStringShort(),
+      ...(known.isEmpty ? written : known).take(3),
+    ].join(' in ');
   }
 
   // The topmost widget a touch at [position] lands on.
@@ -2486,6 +2573,127 @@ extension on WidgetTester {
     return (gesture, time);
   }
 
+  // The scroll views around what [finder] finds, the innermost first.
+  List<Finder> _scrollablesAround(Finder finder) {
+    final around = <Finder>[];
+    element(finder).visitAncestorElements((ancestor) {
+      if (ancestor.widget is Scrollable) around.add(GlassTester._the(ancestor));
+      return true;
+    });
+    return around;
+  }
+
+  // Whether a finger on the middle of what [finder] finds touches its scroll
+  // view there, and no bar over it; true outside a scroll view.
+  bool _clearInScrollView(Finder finder) {
+    final around = _scrollablesAround(finder).firstOrNull;
+    if (around == null) return true;
+    final view = renderObject(around);
+    return hitTestOnBinding(getCenter(finder)).path.any(
+      (entry) => switch (entry.target) {
+        final RenderObject target => _isUnder(target, view),
+        _ => false,
+      },
+    );
+  }
+
+  bool _isUnder(RenderObject target, RenderObject ancestor) {
+    for (RenderObject? up = target; up != null; up = up.parent) {
+      if (identical(up, ancestor)) return true;
+    }
+    return false;
+  }
+
+  // Where a finger drags the content of [scrollable]: its middle, or the
+  // nearest place above or below that no scroll view inside it takes, such as
+  // the wheel of a picker, which the drag would turn.
+  Offset _clearOf(Finder scrollable) {
+    final middle = _reached(scrollable);
+    final view = element(scrollable);
+    final box = getRect(scrollable);
+    bool isFree(Offset point) {
+      Element? nearest;
+      _elementAt(point)?.visitAncestorElements((ancestor) {
+        if (ancestor.widget is Scrollable) nearest = ancestor;
+        return nearest == null;
+      });
+      return identical(nearest, view);
+    }
+
+    for (var off = 0.0; off < box.height / 2; off += 24) {
+      for (final point in [
+        middle + Offset(0, off),
+        middle - Offset(0, off),
+      ]) {
+        if (isFree(point)) return point;
+      }
+    }
+    return middle;
+  }
+
+  // Scrolls [scrollView], or the scroll view under the middle of the window,
+  // toward its end and then toward its start until [target] is built.
+  Future<void> _scrollUntilBuilt(Finder target, Finder? scrollView) async {
+    Element? under;
+    if (scrollView == null) {
+      final window = view.physicalSize / view.devicePixelRatio;
+      final middle = _elementAt(window.center(Offset.zero));
+      // The outermost of its page, not a picker's wheel inside it.
+      middle?.visitAncestorElements((ancestor) {
+        if (ancestor.widget case Scrollable(axis: Axis.vertical)) {
+          under = ancestor;
+        }
+        return ancestor.widget is! Navigator;
+      });
+    }
+    final found = switch ((scrollView, under)) {
+      (final given?, _) => _inside<Scrollable>(given),
+      (_, final under?) => GlassTester._the(under),
+      _ => throw FlutterError(
+        'scrollGlassTo finds nothing to scroll for: $target. No scroll view '
+        'lies under the middle of the window; name one as its scrollView.',
+      ),
+    };
+    final position = state<ScrollableState>(found).position;
+    for (final toward in [1.0, -1.0]) {
+      final gesture = await startGesture(_clearOf(found));
+      var stalled = 0;
+      while (target.evaluate().isEmpty && stalled < 8) {
+        final before = position.pixels;
+        await gesture.moveBy(_fingerFor(found, toward * _searchStep));
+        await pump(glassPumpStep);
+        // Past its end the content stretches, or stands still.
+        final ended = toward > 0
+            ? position.extentAfter < 0.5
+            : position.extentBefore < 0.5;
+        stalled = ended || position.pixels == before ? stalled + 1 : 0;
+      }
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(Offset.zero);
+        await pump(glassPumpStep);
+      }
+      await gesture.up();
+      await settleMotion();
+      if (target.evaluate().isNotEmpty) return;
+    }
+    throw FlutterError(
+      'scrollGlassTo scrolled ${_nameOf(element(found), public: true)} from '
+      'end to end, and nothing showed up for: $target.',
+    );
+  }
+
+  // How far a finger that looks for a row moves in a frame.
+  static const double _searchStep = 80;
+
+  // The move of a finger that scrolls [scrollable] by [by] toward its end.
+  Offset _fingerFor(Finder scrollable, double by) =>
+      switch (state<ScrollableState>(scrollable).axisDirection) {
+        AxisDirection.down => Offset(0, -by),
+        AxisDirection.up => Offset(0, by),
+        AxisDirection.right => Offset(-by, 0),
+        AxisDirection.left => Offset(by, 0),
+      };
+
   // Moves [gesture] until the content of [scrollable] has scrolled by [by]
   // toward its end, or to the end it reaches first, then holds it still;
   // returns how far short of that the content stopped. It follows the
@@ -2498,12 +2706,7 @@ extension on WidgetTester {
   ) async {
     final state = this.state<ScrollableState>(scrollable);
     final start = state.position.pixels;
-    Offset finger(double scroll) => switch (state.axisDirection) {
-      AxisDirection.down => Offset(0, -scroll),
-      AxisDirection.up => Offset(0, scroll),
-      AxisDirection.right => Offset(-scroll, 0),
-      AxisDirection.left => Offset(scroll, 0),
-    };
+    Offset finger(double scroll) => _fingerFor(scrollable, scroll);
     final slop =
         MediaQuery.maybeGestureSettingsOf(element(scrollable))?.touchSlop ??
         kTouchSlop;

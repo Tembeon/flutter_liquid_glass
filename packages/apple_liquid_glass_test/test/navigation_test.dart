@@ -714,6 +714,40 @@ void main() {
     }
   });
 
+  testWidgets('a toolbar the tab bar lies over fails by the tab bar, not by a '
+      'page over it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          tabs: [
+            GlassTab(
+              id: 'inbox',
+              icon: const SizedBox.square(dimension: 24),
+              label: const Text('Inbox'),
+              builder: (context) => Align(
+                alignment: const Alignment(-0.6, 0.92),
+                child: GlassSwitch(value: false, onChanged: (_) {}),
+              ),
+            ),
+            ..._tabs().skip(1),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      () => tester.toggleGlassSwitch(find.byType(GlassSwitch)),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          allOf(contains('GlassTabBar'), isNot(contains('Close that first'))),
+        ),
+      ),
+    );
+  });
+
   testWidgets('swipeGlassPageBack fails on a page no finger swipes back, and '
       'says why', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
