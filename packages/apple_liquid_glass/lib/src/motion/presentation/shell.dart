@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/source_follower.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -119,16 +120,60 @@ class const PresentationRoot({
         : TextFieldTapRegion(child: _told(root));
   }
 
-  // Hears a tap outside where the presentation asks for one.
+  // Hears a tap outside where the presentation asks for one, and the clicks
+  // that move the keys where the page beside it is live.
   Widget _told(Widget root) {
-    if (!session.presentation.dismissesOnOutsideTap) return root;
-    return TapRegion(
-      groupId: tapRegion,
-      onTapOutside: (_) {
-        if (!session.modal.value) dismiss(DismissTrigger.outsideTap);
-      },
-      child: root,
+    final presentation = session.presentation;
+    final dismisses = presentation.dismissesOnOutsideTap;
+    final shares =
+        presentation.takesFocus &&
+        (presentation.changesModality || !session.modal.value);
+    if (!dismisses && !shares) return root;
+    return Builder(
+      builder: (context) => TapRegion(
+        groupId: tapRegion,
+        onTapInside: shares ? (event) => _clickedInside(context, event) : null,
+        onTapOutside: (event) {
+          if (session.modal.value) return;
+          if (dismisses) return dismiss(DismissTrigger.outsideTap);
+          _clickedOutside(context, event);
+        },
+        child: root,
+      ),
     );
+  }
+
+  // The keys go where the mouse clicks, as among the windows of a desktop: the
+  // place clicked gets back what had them there. A finger moves no focus, as on
+  // iOS, where a field in a sheet goes on taking what is typed.
+  static bool _movesKeys(PointerDownEvent event) =>
+      event.kind == PointerDeviceKind.mouse;
+
+  void _clickedInside(BuildContext context, PointerDownEvent event) {
+    if (session.modal.value || session.isDismissing) return;
+    if (!_movesKeys(event)) return;
+    final scope = FocusScope.of(context, createDependency: false);
+    if (!scope.hasFocus) scope.requestFocus();
+  }
+
+  // To the page under the click: what else lies over the page, such as a toast,
+  // is no page beside this one.
+  void _clickedOutside(BuildContext context, PointerDownEvent event) {
+    if (!_movesKeys(event)) return;
+    final scope = FocusScope.of(context, createDependency: false);
+    final around = scope.enclosingScope;
+    if (!scope.hasFocus || around == null) return;
+    final hits = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(hits, event.position, event.viewId);
+    final under = {for (final entry in hits.path) entry.target};
+    for (final page in around.descendants) {
+      if (page is! FocusScopeNode || identical(page, scope)) continue;
+      if (!identical(page.enclosingScope, around)) continue;
+      if (!page.canRequestFocus) continue;
+      if (under.contains(page.context?.findRenderObject())) {
+        return page.requestFocus();
+      }
+    }
   }
 }
 

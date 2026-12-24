@@ -1883,6 +1883,69 @@ void main() {
     });
   }
 
+  testWidgets('a click on the page behind an undimmed sheet gives the page its '
+      'keys back, and one on the sheet the sheet', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final heard = <String>[];
+    Widget place(String name) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK): () => heard.add(name),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Center(
+          heightFactor: 1,
+          child: GlassButton(
+            onPressed: () => heard.add('tap $name'),
+            child: Text(name),
+          ),
+        ),
+      ),
+    );
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return Align(alignment: Alignment.topCenter, child: place('page'));
+          },
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    unawaited(
+      showGlassSheet<void>(
+        context: page,
+        builder: (_) => place('sheet'),
+        detents: const [GlassSheetDetent.medium],
+        largestUndimmedDetent: GlassSheetDetent.medium,
+      ),
+    );
+    await tester.settleMotion();
+    Future<List<String>> press() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      final now = [...heard];
+      heard.clear();
+      return now;
+    }
+
+    Future<void> click(String name, PointerDeviceKind kind) async {
+      await tester.tap(find.text(name), kind: kind);
+      await tester.settleMotion();
+    }
+
+    expect(await press(), ['sheet']);
+    // A finger leaves the keys where they are, as on iOS: a field in the sheet
+    // goes on taking what is typed.
+    await click('page', PointerDeviceKind.touch);
+    expect(await press(), ['tap page', 'sheet']);
+    await click('page', PointerDeviceKind.mouse);
+    expect(await press(), ['tap page', 'page']);
+    await click('sheet', PointerDeviceKind.mouse);
+    expect(await press(), ['tap sheet', 'sheet']);
+  });
+
   testWidgets('a second finger on a sheet picked up from the page above '
       'waits for the first one', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
