@@ -899,6 +899,44 @@ void main() {
     expect(FocusManager.instance.primaryFocus, same(first));
   });
 
+  testWidgets('a view takes the Tab stop back from a control inside once that '
+      'is disabled, and gives it up again', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    Future<String?> stopWith({required bool enabled}) async {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContextMenu(
+              menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+              child: GlassButton(
+                onPressed: enabled ? () {} : null,
+                child: const Text('Held'),
+              ),
+            ),
+          ),
+        ),
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      return FocusManager.instance.primaryFocus!.debugLabel;
+    }
+
+    const anchor = 'GlassContextMenu';
+    expect(await stopWith(enabled: true), isNot(anchor));
+    expect(await stopWith(enabled: true), isNot(anchor));
+    expect(await stopWith(enabled: false), anchor);
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(await stopWith(enabled: true), isNot(anchor));
+    semantics.dispose();
+  });
+
   testWidgets('a row under the menu is the one Tab stop: Enter presses it, '
       'the menu key opens the menu, and only the row shows the focus', (
     tester,

@@ -779,6 +779,11 @@ class _AnchorFocusNode() extends FocusNode {
 
   @override
   bool get skipTraversal => super.skipTraversal || _holdsStop(this);
+
+  // Focus writes back what it read here at each build, which would outlast the
+  // stop inside.
+  @override
+  set skipTraversal(bool value) {}
 }
 
 /// Whether a Tab stop lies inside [node].
