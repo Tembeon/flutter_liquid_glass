@@ -1,9 +1,12 @@
 // A sheet under events in an order no one chose: fingers on its band, its
 // content and the page above, a back gesture, detents and pops from code, a
-// pop scope that turns, a list that jumps, a page over it. Whatever came,
-// once the fingers are up and the motion rests the sheet stands at a detent
-// or is gone with its route, its source and the page below are back, and no
-// frame is asked for.
+// pop scope that turns, a list that jumps or is another, a page over it.
+// Whatever came, once the fingers are up and the motion rests the sheet stands
+// at a detent or is gone with its route, its source and the page below are
+// back, and no frame is asked for.
+//
+// To run more of them: --dart-define=SHEET_SEEDS=200, from another seed with
+// SHEET_FROM.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -14,6 +17,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/device_time.dart';
 import 'support.dart';
+
+const _seeds = int.fromEnvironment('SHEET_SEEDS', defaultValue: 12);
+const _from = int.fromEnvironment('SHEET_FROM');
 
 const _frame = Duration(microseconds: 8333);
 
@@ -32,6 +38,7 @@ class _Run(final WidgetTester tester, int seed) {
   final navigator = GlobalKey<NavigatorState>();
   final source = MotionSource();
   final canPop = ValueNotifier(true);
+  final lists = ValueNotifier(0);
   final log = <String>[];
   final fingers = <(TestGesture, double)>[];
   GlassSheetController? controller;
@@ -95,11 +102,15 @@ class _Run(final WidgetTester tester, int seed) {
             valueListenable: canPop,
             builder: (context, can, _) => PopScope(
               canPop: can,
-              child: ListView.builder(
-                controller: GlassSheet.scrollControllerOf(context),
-                itemCount: 40,
-                itemExtent: 44,
-                itemBuilder: (_, i) => Text('row $i'),
+              child: ValueListenableBuilder(
+                valueListenable: lists,
+                builder: (context, list, _) => ListView.builder(
+                  key: ValueKey(list),
+                  controller: GlassSheet.scrollControllerOf(context),
+                  itemCount: 40,
+                  itemExtent: 44,
+                  itemBuilder: (_, i) => Text('row $i'),
+                ),
               ),
             ),
           );
@@ -159,7 +170,7 @@ class _Run(final WidgetTester tester, int seed) {
     final act = one(const [
       'open', 'open', 'down', 'down', 'down', 'down', 'up', 'up', 'up', //
       'back', 'back', 'detent', 'detents', 'pop', 'remove', 'scope', //
-      'jump', 'page', 'late',
+      'jump', 'list', 'list', 'page', 'late', //
     ]);
     switch (act) {
       case 'open' when closed && !(route?.isActive ?? false):
@@ -183,6 +194,8 @@ class _Run(final WidgetTester tester, int seed) {
       case 'jump' when shown:
         final rows = tester.stateList<ScrollableState>(find.byType(Scrollable));
         rows.lastOrNull?.position.jumpTo(random.nextDouble() * 200);
+      case 'list':
+        lists.value++;
       case 'page':
         unawaited(
           navigator.currentState!.push(
@@ -269,7 +282,7 @@ class _Run(final WidgetTester tester, int seed) {
 }
 
 void main() {
-  for (var seed = 0; seed < 12; seed++) {
+  for (var seed = _from; seed < _from + _seeds; seed++) {
     testWidgets('a sheet comes to rest whatever moved it, seed $seed', (
       tester,
     ) async {

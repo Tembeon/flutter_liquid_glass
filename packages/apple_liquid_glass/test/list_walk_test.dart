@@ -386,14 +386,18 @@ class _Walk(final WidgetTester tester, final math.Random random) {
     final row = 60 * list.scale + 40;
     switch (random.nextInt(20)) {
       case 0 || 1:
-        final id = 20 + random.nextInt(60);
-        if (list.notes.contains(id)) return;
+        final first = 20 + random.nextInt(60);
+        final end = first + 1 + random.nextInt(4);
+        final ids = [
+          for (var id = first; id < end; id++)
+            if (!list.notes.contains(id)) id,
+        ];
         final at = random.nextInt(list.notes.length + 1);
-        log.add('$id arrives at $at${animated ? '' : ', at once'}');
+        log.add('$ids arrive at $at${animated ? '' : ', at once'}');
         list.change(
-          () => list.notes = [...list.notes]..insert(at, id),
+          () => list.notes = [...list.notes]..insertAll(at, ids),
           animated: animated,
-          way: row,
+          way: row * ids.length,
         );
       case 2 || 3 when list.notes.isNotEmpty:
         final id = list.notes[random.nextInt(list.notes.length)];

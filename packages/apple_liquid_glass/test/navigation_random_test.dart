@@ -1,6 +1,7 @@
-// Random pushes, pops, back swipes and bar edits, each cutting into the one
-// before it: at rest the navigator then stands as one that is built with the
-// pages it ended with, its glass and what a screen reader finds alike.
+// Random pushes, pops, the system's back, back swipes and bar edits, each
+// cutting into the one before it: at rest the navigator then stands as one that
+// is built with the pages it ended with, its glass and what a screen reader
+// finds alike.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -13,7 +14,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'conformance/harness.dart' show globalRect, semanticsNodes;
 import 'support/bar_items.dart';
 
-const _runs = 14;
+// To run more of them: --dart-define=WALKS=200, from another one with
+// WALKS_FROM.
+const _runs = int.fromEnvironment('WALKS', defaultValue: 14);
+const _from = int.fromEnvironment('WALKS_FROM');
 const _steps = 24;
 
 // A route of the walk; a glass page's bars change under it.
@@ -129,7 +133,7 @@ List<String> _screen(WidgetTester tester) {
 }
 
 void main() {
-  for (var run = 0; run < _runs; run++) {
+  for (var run = _from; run < _from + _runs; run++) {
     testWidgets('random walk $run of a navigator ends as one built where it '
         'ended', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
@@ -148,7 +152,16 @@ void main() {
         final navigator = key.currentState!;
         final at = pages[random.nextInt(pages.length)];
         final only = pages.length == 1;
-        switch (random.nextInt(18)) {
+        switch (random.nextInt(20)) {
+          case 18:
+            final next = page(_Kind.glass);
+            log.add('push ${next.name}, then the system goes back');
+            pages.add(next);
+            unawaited(navigator.push(next.route));
+            await tester.binding.handlePopRoute();
+          case 19 when !only:
+            log.add('the system goes back');
+            await tester.binding.handlePopRoute();
           case < 4:
             final next = page(
               random.nextInt(4) == 0
