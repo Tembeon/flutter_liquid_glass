@@ -292,8 +292,8 @@ once, so the knob follows the finger. Inside it the value travels there, at the 
 
 This version stops being enough when
 
-- the finger should turn the knob around its center: a `DragInteraction` reports how far a finger went, not
-  where it is;
+- the finger should turn the knob around its center, as the angle from there to
+  `DragInteractionDetails.position` does;
 - the knob should answer at contact: the drag starts after 10 points;
 - the ends should give way under the finger;
 - keys and screen readers should turn it too: a drag hears pointers alone;

@@ -69,6 +69,43 @@ final class HintMotion({super.clock}) extends Motion with Presented {
 Return false from `Presented.leave` if nothing shows, and the presentation ends at once. It is removed when
 `presence` is `PresenceStatus.hidden`.
 
+A motion whose `presence` turns to `leaving` by itself is dismissed, and what was dismissed takes no touch. For a
+player that a finger may catch on its way home, answer that it is up until it has landed:
+
+```dart
+final class PlayerMotion({super.clock}) extends Motion with Presented {
+  late final _shown = own(Presence(openAnimation: Spring.smooth));
+  bool _dismissed = false;
+
+  @override
+  PresenceStatus get presence => switch (_shown.status) {
+    PresenceStatus.leaving when !_dismissed => PresenceStatus.opening,
+    final status => status,
+  };
+
+  @override
+  void open(double t) {
+    advance(t);
+    _dismissed = false;
+    _shown.open(t);
+  }
+
+  @override
+  bool leave(double t) {
+    advance(t);
+    _dismissed = true;
+    _shown.leave(t);
+    return true;
+  }
+
+  void grab(double t) => _shown.hold(t, _shown.progress);
+  void flyHome(double t) => _shown.leave(t);
+}
+```
+
+A finger that lets go calls `flyHome`, and one that catches it `grab`. Back and Escape call `leave`, and from there
+nothing on the player takes a touch.
+
 If all you need is one number that goes up and down, extend `PresentedProgress`. It writes the three for
 you and follows Android's back gesture:
 

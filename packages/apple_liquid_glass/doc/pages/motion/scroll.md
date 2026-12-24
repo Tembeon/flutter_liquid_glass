@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollStep, ScrollToTopCurve, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -191,6 +191,79 @@ it to a point on the screen and you have the point in the content, which a scrol
 the flight there, and take the offset away again when you paint. `Matched` does this for its own
 flights.
 
+## Let a list pull what holds it
+
+A card with a list in it, a player with its lyrics, a page that a pull past its top opens a drawer over: one
+finger scrolls the content, and at the content's start it goes on to move what lies around. A scroll view takes
+every drag along its axis, so a `DragInteraction` around it hears nothing.
+
+`ScrollHandoffController.drag` hands those drags on. Give it the drag that already moves the card by its header,
+and the controller to the list:
+
+```dart
+class const PulledCard({
+  required final Widget header,
+  required final List<Widget> rows,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<PulledCard> createState() => _PulledCardState();
+}
+
+class _PulledCardState() extends State<PulledCard> {
+  final _down = MotionValue<double>(0);
+  var _from = 0.0;
+
+  late final _pull = DragInteraction(
+    axis: Axis.vertical,
+    onStart: (drag) => _from = _down.value,
+    onUpdate: (drag) => _down.target =
+        (_from + drag.translation.dy).clamp(0, double.infinity),
+    onEnd: (drag) {
+      _down.velocity = drag.velocity.dy;
+      withSpring(Spring.snappy, () => _down.target = 0);
+    },
+  );
+  late final _scroll = ScrollHandoffController.drag(
+    _pull,
+    isAway: () => _down.value > 0,
+  );
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MotionTransition(
+    translateY: _down,
+    child: InputRegion(
+      interactions: [_pull],
+      child: Column(
+        children: [
+          widget.header,
+          Expanded(
+            child: ListView(controller: _scroll, children: widget.rows),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+```
+
+- A finger that moves toward the start of content that stands there pulls. On its way back the card comes home
+  first, and then the content scrolls again.
+- `isAway` answers whether the card is out of its place. While it is, a finger on the list moves the card wherever
+  the list stands, so a card that still flies home can be caught by its content.
+- The drag's callbacks get the travel and the velocity along the scroll's axis, in the finger's own directions, and
+  no positions.
+
+A sheet and a zoomed page of the package move by the same controller. For rules of your own, such as a card that
+grows before its content scrolls up, implement `ScrollHandoff`, which is asked at every move, and pass it to the
+plain constructor.
+
 ## Paint from a motion
 
 A render object can hear motion values by itself. With `RenderMotionFollowMixin` it names in
@@ -318,6 +391,8 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - PagingPhysics: UIKit `UIScrollView.isPagingEnabled` and `UIPageViewController` page target selection and settling spring.
 - RenderMotionFollowMixin: A render object that hears its motion through `motionFollow` while it is attached and `following`: the follow attaches after the render object and detaches before it.
 - ScrollDeceleration: UIKit `UIScrollView` exponential deceleration and unified edge-bounce physics (`UIScrollView.DecelerationRate`).
+- ScrollHandoff: What a drag of a scroll view asks of the container around it, which it moves in place of the content: a sheet that comes down once its list is at the top, a player that a flick of its lyrics puts away.
+- ScrollHandoffController: The controller of a scroll view whose drags move what lies around it: one finger pulls the container, and on the way back scrolls the content.
 - ScrollStep: Result of a single `ScrollDeceleration.step`.
 - ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
 - WholePixelScrollPhysics: Scroll physics that move the content by whole device pixels, on the physics they stand over.

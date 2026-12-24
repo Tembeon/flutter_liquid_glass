@@ -122,7 +122,8 @@ withSpring(
 If the call changed no value, `completion` runs at once.
 
 The change can also be a `setState`, and then it's the layout that moves. See
-[Layouts that animate](motion/layout). `completion` doesn't wait for a layout.
+[Layouts that animate](motion/layout). A second `withSpring` in the same handler that only sets
+targets leaves the layout on the first. `completion` doesn't wait for a layout.
 
 ## Draw it
 
@@ -383,7 +384,8 @@ void previousMonth() => withSpring(
 bool get isGoingBack => MotionTransaction.layoutValue(backwards);
 ```
 
-`MotionTransaction.layoutAnimation` is the animation of the same change, and
+`MotionTransaction.layoutAnimation` is the animation of the same change, whatever else a `withSpring`
+moves in that frame, and
 `MotionTransaction.layoutWait` how long it still waits on the clock you pass, for a render object that
 places its children itself. All three are kept for that one frame, and only while a `MotionLayout` or
 another `MotionResolveHost` is on the screen; without one `layoutValue` answers the default.
