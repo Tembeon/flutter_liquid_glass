@@ -258,6 +258,8 @@ class _SliverMotionListState()
       updateGhosts(const [], const {});
       _arrived = const {};
       _keeps = true;
+      // As the app has them now: one that is equal may say something else.
+      _order = _ids = List.of(widget.ids);
     } else {
       _sort(List.of(widget.ids));
     }

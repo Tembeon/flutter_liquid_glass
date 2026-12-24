@@ -734,6 +734,28 @@ void main() {
     await tester.pump();
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+
+  testWidgets('a row whose id another equal one takes the place of is built '
+      'for that one', (tester) async {
+    Future<void> show(List<_Named> ids) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CustomScrollView(
+          slivers: [
+            SliverMotionList(
+              ids: ids,
+              itemBuilder: (context, id) =>
+                  SizedBox(height: 50, child: Text((id as _Named).name)),
+            ),
+          ],
+        ),
+      ),
+    );
+    await show(const [_Named(1, 'old'), _Named(2, 'other')]);
+    await show(const [_Named(1, 'new'), _Named(2, 'other')]);
+    expect(find.text('new'), findsOneWidget);
+    expect(find.text('old'), findsNothing);
+  });
 }
 
 /// Whether [row] of a list is in the scene: its layer, or that of the row
@@ -796,4 +818,14 @@ class _EndedState() extends State<_Ended> {
       ),
     ),
   );
+}
+
+/// A thing that is told by its [id], whatever its [name] is.
+@immutable
+class const _Named(final int id, final String name) {
+  @override
+  bool operator ==(Object other) => other is _Named && other.id == id;
+
+  @override
+  int get hashCode => id;
 }
