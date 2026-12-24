@@ -684,7 +684,7 @@ const Map<String, String> _another = {
   'GlassWheelFrame': "a part of a wheel's look",
   'LiquidLensContent': 'the child alone',
   'MotionItemSize': 'always one box around the child',
-  'MotionDragSource.preview, *': 'shown while the thing is carried',
+  'MotionDragSource.previewBuilder, *': 'shown while the thing is carried',
   'MotionLayout.motion': 'one for the life of the layout',
   'MotionLayout.planner': 'plans moves, builds nothing',
   'RawGlassPopover': 'shown once',

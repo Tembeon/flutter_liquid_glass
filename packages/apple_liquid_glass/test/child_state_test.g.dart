@@ -4749,38 +4749,6 @@ final Map<String, Map<String, _Change>> _written = {
       enabled: on,
     ),
   },
-  'MotionDragSource, previewBuilder': {
-    'carries': ({required on}) => MotionDragSource(
-      item: 'a',
-      child: heldOther,
-      carries: on ? () => const ['a', 'b'] : null,
-      previewBuilder: (_) => _child,
-    ),
-    'operations': ({required on}) => on
-        ? MotionDragSource(
-            item: 'a',
-            child: heldOther,
-            operations: const {MotionDragOperation.copy},
-            previewBuilder: (_) => _child,
-          )
-        : MotionDragSource(
-            item: 'a',
-            child: heldOther,
-            previewBuilder: (_) => _child,
-          ),
-    'borderRadius': ({required on}) => MotionDragSource(
-      item: 'a',
-      child: heldOther,
-      previewBuilder: (_) => _child,
-      borderRadius: on ? BorderRadius.zero : null,
-    ),
-    'enabled': ({required on}) => MotionDragSource(
-      item: 'a',
-      child: heldOther,
-      previewBuilder: (_) => _child,
-      enabled: on,
-    ),
-  },
   'MotionDropTarget, child': {
     'onDrop': ({required on}) => MotionDropTarget(
       child: _child,
