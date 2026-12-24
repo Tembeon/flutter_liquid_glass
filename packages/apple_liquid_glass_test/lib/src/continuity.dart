@@ -230,8 +230,8 @@ final class GlassContinuityProbe(
         final comes =
             i == _Item._blur &&
             (item.values[i] - was.values[i]).abs() > sharp &&
-            !(item.shows && was.shows);
-        double valueOf(_Item item) => comes ? item.weight : item.values[i];
+            math.min(item.clear, was.clear) < 0.3;
+        double valueOf(_Item item) => comes ? item.clear : item.values[i];
         final still = comes ? 0.3 : sharp;
         final (from, to) = (valueOf(was), valueOf(item));
         // A path does not say its corners.
@@ -536,9 +536,13 @@ class _Item({
   /// little of it, whatever its opacity.
   double get weight {
     final side = math.min(shown.width, shown.height);
+    return covered || side < 1 ? 0 : alpha * clear;
+  }
+
+  /// How much of it its blur leaves.
+  double get clear {
     final height = math.min(bounds.width, bounds.height);
-    if (covered || side < 1) return 0;
-    return alpha * height / (height + 3 * values[_blur]);
+    return height / (height + 3 * values[_blur]);
   }
 
   static const int _blur = 6;
