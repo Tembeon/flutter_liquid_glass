@@ -104,6 +104,10 @@ final Map<String, Map<String, _Change>> _changes = {
             ? GlassScrollEdgeEffect.hidden
             : GlassScrollEdgeEffect.automatic,
       ),
+    'keyboard dismiss behavior': ({required on}) => GlassContentScroll(
+      keyboardDismissBehavior: on
+          ? GlassKeyboardDismissBehavior.interactive
+          : GlassKeyboardDismissBehavior.manual,
       child: ListView(children: const [_child]),
     ),
   },
