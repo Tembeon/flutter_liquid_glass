@@ -841,8 +841,10 @@ int _chooseSources(
   // glass over 13 pt stripes stood up to 148 levels off (69 under 44 pt
   // rows) while the glass read the scene. Nor does any copy hide a fill,
   // which glass mixes in from all its copy holds: from a cut of it, a menu
-  // under a slider's lens stood 50 levels off (nested_fill_test). Glass a copy
-  // holds so reads an image, bought every frame it changes.
+  // under a slider's lens stood 50 levels off (nested_fill_test), and where
+  // the copy has no room for its levels, clear glass under clear glass 79
+  // (nested_level_bound_test). Glass a copy holds so reads an image, bought
+  // every frame it changes.
   final fromImage = Set<GlassRead>.identity();
   for (final read in reads) {
     fromImage.addAll(
@@ -1027,15 +1029,17 @@ ReadLayout _laidIn(
   rode: rode,
 );
 
-// Whether the copy of [read] holds only part of the copy the glass of [inner]
-// mixes a fill in from.
-bool _cutsFill(GlassRead read, GlassRead inner) =>
-    read.source is! BackdropRead &&
-    (inner.layout.levels?.fills ?? false) &&
-    !encloses(
-      CornerPlace.inFrame(read.layout).heldInFrame,
-      inner.layout.copyBounds,
-    );
+// Whether the glass of [inner], drawn again in the copy of [read], loses the
+// fill it mixes in from its own copy, or some of it: the copy holds part of
+// that copy, or has no room for its levels ([CornerPlace.losesFill]), whose
+// rows it cuts at its own end.
+bool _cutsFill(GlassRead read, GlassRead inner) {
+  if (read.source is BackdropRead) return false;
+  if (!(inner.layout.levels?.fills ?? false)) return false;
+  final outer = CornerPlace.inFrame(read.layout);
+  return !encloses(outer.heldInFrame, inner.layout.copyBounds) ||
+      (CornerPlace.nestedIn(inner.layout, outer)?.losesFill ?? false);
+}
 
 // What [read] shows of its copy, on the screen: a read whose filter maps each
 // pixel under it to the pixel it draws ([SiteAsk.pointwise]) shows nothing

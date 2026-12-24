@@ -80,6 +80,25 @@ Widget _scene(
   ),
 );
 
+class const _Rows() extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFF3048E0),
+    );
+    for (var row = 0; row * 22 < size.height; row++) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, row * 22 + 3, size.width, 6),
+        Paint()..color = const [Color(0xFFF0F060), Color(0xFF100818)][row % 2],
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rows oldDelegate) => false;
+}
+
 void main() => runNestedLevelBoundTests(SubmittedSceneBinding());
 
 /// Shared host/device workload: Impeller weighs a layer's cut by the clip on
@@ -128,6 +147,52 @@ void runNestedLevelBoundTests(SubmittedSceneCapture binding) {
       tops: [252, for (var top = 314.0; top <= 332; top++) top],
     );
     expect(targetShares, {1, 2});
+  }, skip: skipProperGlassTests);
+
+  // The lower glass reads all the upper one's copy holds of the page, but its
+  // levels hang past that copy by more than Impeller's bound: drawn again in
+  // it, the glass blurred by one sigma and mixed in no fill, and it stepped
+  // to its own look where it came to rest and read an image.
+  testWidgets('glass whose levels a copy has no room for reads an image from '
+      'its first frame', (tester) async {
+    binding.captureView(tester, const Size(160, 200), devicePixelRatio: 1);
+    GlassPlan? plan;
+    GlassComposer.debugOnPlan = (_, next) => plan = next;
+    Widget clear(Rect rect) => Positioned.fromRect(
+      rect: rect,
+      child: const RawGlassLayer(
+        settings: GlassOptics.ios27Clear(),
+        child: RawGlass(
+          shape: LiquidRoundedSuperellipse(radius: 14),
+          child: SizedBox.expand(),
+        ),
+      ),
+    );
+    final scene = Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: RepaintBoundary(child: CustomPaint(painter: _Rows())),
+          ),
+          clear(const Rect.fromLTRB(54, 21, 132, 89)),
+          clear(const Rect.fromLTRB(38, 29, 110, 104)),
+        ],
+      ),
+    );
+    Future<Uint8List> drawn() =>
+        binding.bytesOf(tester, () => tester.pumpWidget(scene));
+
+    final first = await drawn();
+    for (var i = 0; i < 60; i++) {
+      await tester.pumpWidget(scene);
+    }
+    final atRest = await drawn();
+    expect(
+      plan!.reads.map((read) => read.source),
+      everyElement(isA<ImageRead>()),
+    );
+    expect(largestDifference(first, atRest), lessThanOrEqualTo(2));
   }, skip: skipProperGlassTests);
 }
 
