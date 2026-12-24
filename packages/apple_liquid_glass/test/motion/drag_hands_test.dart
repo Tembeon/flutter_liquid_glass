@@ -1,7 +1,7 @@
 // What a list and a grid do under the hand: which gap opens, what scrolls into
 // view, what the hand shows, and what may be picked up at all.
 
-import 'dart:ui' as ui;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
@@ -69,26 +69,17 @@ void _expectRest(WidgetTester tester) {
 /// The color the screen shows at [at].
 Future<Color> _shown(WidgetTester tester, Offset at) async {
   final view = tester.binding.renderViews.single;
-  final bytes = await tester.runAsync(() async {
-    // The size of the view, in points.
+  final ratio = view.flutterView.devicePixelRatio;
+  final data = await tester.runAsync(() async {
     final image = await (view.debugLayer! as OffsetLayer).toImage(
-      Offset.zero & (view.size * view.flutterView.devicePixelRatio),
+      at * ratio & const Size.square(1),
     );
     final data = await image.toByteData();
-    final width = image.width;
     image.dispose();
-    return (data!, width);
+    return data!;
   });
-  final (data, width) = bytes!;
-  final ratio = view.flutterView.devicePixelRatio;
-  final (x, y) = ((at.dx * ratio).round(), (at.dy * ratio).round());
-  final i = (y * width + x) * 4;
-  return Color.fromARGB(
-    255,
-    data.getUint8(i),
-    data.getUint8(i + 1),
-    data.getUint8(i + 2),
-  );
+  final [red, green, blue, ...] = data!.buffer.asUint8List();
+  return Color.fromARGB(255, red, green, blue);
 }
 
 void main() {
@@ -360,7 +351,7 @@ void main() {
     final width = tester.getRect(find.text('a')).width;
     finger = await tester.startGesture(
       const Offset(50, 30),
-      kind: ui.PointerDeviceKind.mouse,
+      kind: PointerDeviceKind.mouse,
     );
     await finger.moveBy(const Offset(0, 5));
     final held = _places(tester).held!;
@@ -525,6 +516,331 @@ void main() {
     await tester.pumpAndSettle(_frame);
     expect(into, ['f1']);
     expect(did, isEmpty);
+    _expectRest(tester);
+  });
+
+  testWidgets('the gap the keys have opened stays with the row after it as the '
+      'app changes the list', (tester) async {
+    late StateSetter change;
+    var items = ['a', 'b', 'c', 'd'];
+    final dropped = <int>[];
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            change = setState;
+            return Row(
+              children: [
+                MotionDragSource<String>(item: 'thing', child: _tile('thing')),
+                Expanded(
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverMotionDragList<String>(
+                        items: items,
+                        itemBuilder: (context, item) => _tile(item),
+                        onDrop: (drop) => dropped.add(drop.index),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    Future<void> check(List<String> after, {required String? before}) async {
+      change(() => items = ['a', 'b', 'c', 'd']);
+      await tester.pumpAndSettle(_frame);
+      dropped.clear();
+      _places(
+        tester,
+      ).homes.firstWhere((home) => home.item == 'thing').takeFocus();
+      await tester.pump(_frame);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump(_frame);
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      while (_places(tester).held!.site!.positionOf(_places(tester).held!) !=
+          (3, 5)) {
+        await _press(tester, LogicalKeyboardKey.arrowUp);
+      }
+      change(() => items = after);
+      await tester.pumpAndSettle(_frame);
+      final gap = _places(tester).held!.lead.motion.frame.target.top;
+      final index = before == null ? after.length : after.indexOf(before);
+      expect(gap, 60.0 * index, reason: '$after');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(dropped, [index], reason: '$after');
+      await tester.pumpAndSettle(_frame);
+    }
+
+    // It opened between b and c.
+    await check(['z', 'a', 'b', 'c', 'd'], before: 'c');
+    await check(['b', 'c', 'd'], before: 'c');
+    await check(['a', 'b', 'd'], before: 'd');
+    await check(['a', 'b'], before: null);
+    await check(['c', 'a', 'b', 'd'], before: 'c');
+    _expectRest(tester);
+  });
+
+  testWidgets(
+    'under Reduce Motion a thing flies nowhere: it goes from the hand as '
+    'it comes to its place',
+    (tester) async {
+      const red = Color(0xFFFF0000);
+      const black = Color(0xFF000000);
+      await tester.pumpWidget(
+        _app(
+          const MotionTraitsOverride(
+            reduceMotion: true,
+            child: ColoredBox(
+              color: black,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: MotionDragSource<String>(
+                  item: 'a',
+                  child: ColoredBox(
+                    color: red,
+                    child: SizedBox(width: 100, height: 60, child: Text('a')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      const home = Offset(80, 45);
+      const hand = Offset(480, 345);
+      final finger = await _lift(tester, 'a');
+      await _carry(
+        tester,
+        finger,
+        const Offset(50, 30),
+        const Offset(450, 330),
+      );
+      expect(await _shown(tester, home), black);
+      expect(await _shown(tester, hand), red);
+      await finger.up();
+      final reds = <(double, double, double)>[];
+      while (_places(tester).running.isNotEmpty) {
+        await tester.pump(_frame);
+        reds.add((
+          (await _shown(tester, home)).r,
+          (await _shown(tester, Offset.lerp(home, hand, 0.5)!)).r,
+          (await _shown(tester, hand)).r,
+        ));
+      }
+      for (final (i, (at, between, held)) in reds.indexed) {
+        expect(between, 0, reason: '$i');
+        if (i == 0) continue;
+        final (last, _, lastHeld) = reds[i - 1];
+        expect(at, greaterThanOrEqualTo(last), reason: '$i');
+        expect(at - last, lessThan(0.4), reason: '$i');
+        expect(held, lessThanOrEqualTo(lastHeld), reason: '$i');
+        expect(lastHeld - held, lessThan(0.4), reason: '$i');
+      }
+      await tester.pumpAndSettle(_frame);
+      expect(await _shown(tester, home), red);
+      expect(await _shown(tester, hand), black);
+      _expectRest(tester);
+    },
+  );
+
+  testWidgets(
+    'a thing that went into a place and that the app keeps comes back to '
+    'view where it lay',
+    (tester) async {
+      const red = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        _app(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const MotionDragSource<String>(
+                item: 'a',
+                child: ColoredBox(
+                  color: red,
+                  child: SizedBox(width: 100, height: 60, child: Text('a')),
+                ),
+              ),
+              const SizedBox(height: 200),
+              MotionDropTarget<String>(onDrop: (_) {}, child: _tile('target')),
+            ],
+          ),
+        ),
+      );
+      const at = Offset(80, 45);
+      final finger = await _lift(tester, 'a');
+      await _carry(
+        tester,
+        finger,
+        const Offset(50, 30),
+        _center(tester, 'target'),
+      );
+      await finger.up();
+      while (_places(tester).running.isNotEmpty) {
+        expect((await _shown(tester, at)).r, 0);
+        await tester.pump(_frame);
+      }
+      final reds = <double>[];
+      while (tester.binding.hasScheduledFrame) {
+        await tester.pump(_frame);
+        reds.add((await _shown(tester, at)).r);
+      }
+      expect(reds.first, lessThan(0.5));
+      expect(reds.last, 1);
+      expect(reds.length, greaterThan(4));
+      _expectRest(tester);
+    },
+  );
+
+  testWidgets('a screen reader is offered the places that take the thing and '
+      'that can be got to, and none for one that cannot be picked up', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    Widget place(String name, {bool accepts = true, bool receives = true}) =>
+        MotionDropTarget<String>(
+          label: name,
+          accepts: (_) => accepts,
+          onDrop: receives ? (_) {} : null,
+          opens: () {},
+          child: const SizedBox(width: 50, height: 20),
+        );
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            MotionDragSource<String>(item: 'a', child: _tile('a')),
+            MotionDragSource<String>(
+              item: 'fixed',
+              enabled: false,
+              child: _tile('fixed'),
+            ),
+            place('Takes'),
+            place('Refuses', accepts: false),
+            place('Opens', receives: false),
+            // A tab that does not show.
+            Offstage(
+              child: TickerMode(enabled: false, child: place('Hidden')),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    Set<String?> offered(String name) => {
+      for (final id
+          in tester
+                  .getSemantics(find.text(name))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)!.label,
+    };
+    expect(offered('a'), {'Move to Takes'});
+    expect(offered('fixed'), isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('things of sources of their own are carried together, each from '
+      'its place and back to it', (tester) async {
+    const names = ['a', 'b', 'c'];
+    await tester.pumpWidget(
+      _app(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, name) in names.indexed)
+              MotionDragSource<String>(
+                item: name,
+                carries: () => names,
+                child: _tile(name, width: 100.0 + 40 * i),
+              ),
+          ],
+        ),
+      ),
+    );
+    final before = [for (final name in names) tester.getRect(find.text(name))];
+    final finger = await _lift(tester, 'b');
+    await tester.pump(const Duration(seconds: 1));
+    final held = _places(tester).held!;
+    expect(held.items, ['b', 'a', 'c']);
+    expect(
+      [for (final item in held.carried) item.size.width],
+      [140, 100, 180],
+    );
+    final top = _center(tester, 'b');
+    expect(_center(tester, 'a').dy - top.dy, moreOrLessEquals(7, epsilon: 0.5));
+    expect(
+      _center(tester, 'c').dy - top.dy,
+      moreOrLessEquals(14, epsilon: 0.5),
+    );
+    await finger.cancel();
+    await tester.pumpAndSettle(_frame);
+    expect(
+      [for (final name in names) tester.getRect(find.text(name))],
+      before,
+    );
+    _expectRest(tester);
+  });
+
+  testWidgets('a control that shows its thing elsewhere, and larger, lifts it '
+      'from there', (tester) async {
+    late BuildContext inner;
+    var lifted = false;
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.topLeft,
+          child: MotionDragSource<String>(
+            item: 'a',
+            child: SizedBox(
+              width: 200,
+              height: 100,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 20,
+                    top: 50,
+                    child: Builder(
+                      builder: (context) {
+                        inner = context;
+                        return _tile('a', width: 40, height: 20);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(MotionDragSource.lifts(inner, at: const Offset(30, 55)), isTrue);
+    final finger = await tester.startGesture(
+      const Offset(30, 55),
+      pointer: 9,
+    );
+    // Its part, 40 by 20 at (20, 50), shows twice as large at (300, 200).
+    const drawn = Rect.fromLTWH(300, 200, 80, 40);
+    lifted = MotionDragSource.lift(
+      inner,
+      pointer: 9,
+      at: const Offset(310, 210),
+      drawn: drawn,
+    );
+    expect(lifted, isTrue);
+    final motion = _places(tester).held!.lead.motion;
+    // The whole is then 400 by 200, with that part where it shows.
+    expect(
+      motion.frame.valueAt(motion.now),
+      const Rect.fromLTWH(260, 100, 400, 200),
+    );
+    expect(MotionDragSource.lifts(inner, at: const Offset(30, 55)), isFalse);
+    await finger.cancel();
+    await tester.pumpAndSettle(_frame);
     _expectRest(tester);
   });
 }
