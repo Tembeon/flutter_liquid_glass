@@ -20,6 +20,9 @@ const _runs = int.fromEnvironment('WALKS', defaultValue: 14);
 const _from = int.fromEnvironment('WALKS_FROM');
 const _steps = 24;
 
+// The lists that found something since fixed, past the first [_runs].
+const _found = [15, 55];
+
 // A route of the walk; a glass page's bars change under it.
 final class _Page(final String name, final _Kind kind) {
   final change = ValueNotifier<int>(0);
@@ -251,7 +254,7 @@ void main() {
     });
   }
 
-  for (var run = 0; run < _runs; run++) {
+  for (final run in {for (var run = 0; run < _runs; run++) run, ..._found}) {
     testWidgets('random lists of pages $run leave a navigator as one built '
         'with the last', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

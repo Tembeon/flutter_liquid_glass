@@ -2010,6 +2010,9 @@ class _GlassContainerState()
         _islands.any(
           (island) => _placeIn(host, island) != _frame.places[island],
         ) ||
+        _liveLeaving.any(
+          (island) => _movedAsItLeaves(host, island),
+        ) ||
         stood.rect != _standing(host);
   }
 
@@ -3436,6 +3439,14 @@ class _GlassContainerState()
           (island) =>
               !frame.last.had(island) && frame.places[island]!.box != null,
         );
+    for (final island in _liveLeaving) {
+      if (!_movedAsItLeaves(host, island)) continue;
+      frame.places[island] = (
+        box: null,
+        laidOut: _placeIn(host, island).laidOut,
+      );
+      _recordAfterFrame();
+    }
     for (final island in _islands) {
       final (:box, :laidOut) = frame.places[island]!;
       if (box == null || laidOut == null) continue;
@@ -3461,6 +3472,16 @@ class _GlassContainerState()
       if (animation != null) frame.slid.add(island);
     }
   }
+
+  // Whether layout has [island], which leaves and is still built, elsewhere
+  // than the frame read it, as its slot closes up: it goes on from there if it
+  // comes back.
+  bool _movedAsItLeaves(_RenderIslandHost host, _GlassIslandState island) =>
+      !island._out &&
+      !_samePlace(
+        _placeIn(host, island).laidOut,
+        _frame.places[island]?.laidOut,
+      );
 
   void _dropRetired() {
     _slots.removeWhere((slot) {
