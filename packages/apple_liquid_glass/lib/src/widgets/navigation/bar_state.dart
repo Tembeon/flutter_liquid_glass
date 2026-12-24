@@ -1085,10 +1085,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// [page]'s search, while no slot hosts its field, stands as its
   /// controller has it: open, focused over no keyboard; closed, at rest.
-  /// The bar reads it before it builds the page's items, so a field built
-  /// again (its page shown again after a push, its tab chosen again) starts
-  /// where its search stands, with no turn, and whatever change heads to
-  /// the page heads to that layout.
+  /// The bar reads it as the page declares its toolbar, which it may lay out
+  /// before its view builds, and before it builds the page's items. So a
+  /// field built again (its page shown again after a push, its tab chosen
+  /// again) starts where its search stands, with no turn, and whatever change
+  /// heads to the page heads to that layout.
   void standAsControlled(GlassPageBarLink page) {
     final search = _navigation ? null : page._search;
     if (search == null || search.slot != null) return;

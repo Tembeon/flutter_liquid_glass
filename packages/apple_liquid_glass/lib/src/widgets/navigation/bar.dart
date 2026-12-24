@@ -1136,6 +1136,8 @@ final class GlassBarHost {
         ..closeLabel = closeLabel
         ..searching = searching
         ..controller = item.controller;
+      // The bar may lay the page out before its view builds again.
+      _bars[GlassBarKind.toolbar]!.standAsControlled(link);
     } else {
       _dropSearch(link);
     }
