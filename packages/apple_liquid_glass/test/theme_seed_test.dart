@@ -135,6 +135,43 @@ void main() {
     );
   });
 
+  test('a color that reads stays as it is until the contrast is increased', () {
+    const teal = Color(0xFF0E7A6A);
+    final theme = GlassThemeData.fromSeed(seedColor: teal);
+    final accent = theme.primaryColor! as GlassDynamicColor;
+    final page = GlassDynamicColor.resolveWith(
+      theme.colorScheme!.background!,
+      const GlassTraits(),
+    );
+    expect(_contrast(teal, page), inInclusiveRange(4.5, 7));
+    expect(accent.color.toARGB32(), teal.toARGB32());
+    expect(_contrast(accent.highContrastColor, page), greaterThanOrEqualTo(7));
+  });
+
+  test('labels are near black on a light page and near white on a dark one, '
+      'each fainter than the one before', () {
+    final scheme = GlassThemeData.fromSeed(
+      seedColor: const Color(0xFF0E5C4F),
+    ).colorScheme!;
+    final ink = [
+      for (final color in [
+        scheme.label,
+        scheme.secondaryLabel,
+        scheme.tertiaryLabel,
+        scheme.quaternaryLabel,
+      ])
+        color! as GlassDynamicColor,
+    ];
+    final light = [for (final color in ink) color.color.computeLuminance()];
+    final dark = [for (final color in ink) color.darkColor.computeLuminance()];
+    expect(light.first, lessThan(0.03));
+    expect(dark.first, greaterThan(0.8));
+    for (var i = 1; i < ink.length; i++) {
+      expect(light[i], greaterThan(light[i - 1]));
+      expect(dark[i], lessThan(dark[i - 1]));
+    }
+  });
+
   test('a color that reads stays as it is, and another keeps its hue', () {
     const green = Color(0xFF0E5C4F);
     final brand = GlassThemeData.fromSeed(seedColor: green);
