@@ -574,11 +574,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         _scrolled();
       }
 
-      if (_bar.link case final link?) {
-        link.runInResolve(turn);
-      } else {
-        turn();
-      }
+      _bar.target.runInResolve(turn);
     }
     if (_risen) _rise();
   }

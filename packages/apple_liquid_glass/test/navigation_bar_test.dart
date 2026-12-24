@@ -102,6 +102,31 @@ void main() {
     );
   });
 
+  testWidgets('a bar without a page shows its title in the frame that takes '
+      'its large title away, and hides it in the one that gives it', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Future<double> shownWith({required bool large}) async {
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.topCenter,
+            child: GlassNavigationBar(
+              title: const Text('A'),
+              largeTitle: large ? const Text('Large') : null,
+            ),
+          ),
+        ),
+      );
+      return _titleOpacity(tester);
+    }
+
+    expect(await shownWith(large: true), 0);
+    expect(await shownWith(large: false), 1);
+    expect(await shownWith(large: true), 0);
+  });
+
   testWidgets('a title of text lets a hit through to what lies under the '
       'bar, and a title that takes input keeps it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
