@@ -3973,6 +3973,13 @@ class GlassSearchField extends StatelessWidget
     SmartQuotesType? smartQuotesType,
     SpellCheckConfiguration? spellCheckConfiguration,
     UndoHistoryController? undoController,
+    MaxLengthEnforcement? maxLengthEnforcement,
+    ContentInsertionConfiguration? contentInsertionConfiguration,
+    bool enableIMEPersonalizedLearning = ...,
+    List<Locale>? hintLocales,
+    bool enableInteractiveSelection = ...,
+    bool? showCursor,
+    EdgeInsets scrollPadding = ...,
     ScrollController? scrollController,
     TextSelectionControls? selectionControls,
     double cursorWidth = ...,
@@ -3989,16 +3996,21 @@ class GlassSearchField extends StatelessWidget
   final Iterable<String>? autofillHints
   final bool autofocus
   final String? clearSemanticLabel
+  final ContentInsertionConfiguration? contentInsertionConfiguration
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
   final Radius? cursorRadius
   final double cursorWidth
+  final bool enableIMEPersonalizedLearning
+  final bool enableInteractiveSelection
   final bool enabled
   final FocusNode? focusNode
+  final List<Locale>? hintLocales
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final int? maxLength
+  final MaxLengthEnforcement? maxLengthEnforcement
   final MouseCursor? mouseCursor
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
@@ -4009,8 +4021,10 @@ class GlassSearchField extends StatelessWidget
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
+  final EdgeInsets scrollPadding
   final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final bool? showCursor
   final SmartDashesType? smartDashesType
   final SmartQuotesType? smartQuotesType
   final SpellCheckConfiguration? spellCheckConfiguration
@@ -5998,6 +6012,14 @@ class GlassTextField extends StatelessWidget
     SmartQuotesType? smartQuotesType,
     SpellCheckConfiguration? spellCheckConfiguration,
     UndoHistoryController? undoController,
+    String obscuringCharacter = ...,
+    MaxLengthEnforcement? maxLengthEnforcement,
+    ContentInsertionConfiguration? contentInsertionConfiguration,
+    bool enableIMEPersonalizedLearning = ...,
+    List<Locale>? hintLocales,
+    bool enableInteractiveSelection = ...,
+    bool? showCursor,
+    EdgeInsets scrollPadding = ...,
     TextSelectionControls? selectionControls,
     double cursorWidth = ...,
     Radius? cursorRadius,
@@ -6021,26 +6043,32 @@ class GlassTextField extends StatelessWidget
   final bool autofocus
   final AutovalidateMode? autovalidateMode
   final GlassClearButtonMode clearButtonMode
+  final ContentInsertionConfiguration? contentInsertionConfiguration
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
   final Radius? cursorRadius
   final double cursorWidth
+  final bool enableIMEPersonalizedLearning
+  final bool enableInteractiveSelection
   final bool enableSuggestions
   final bool enabled
   final String? errorText
   final bool expands
   final FocusNode? focusNode
   final String? helperText
+  final List<Locale>? hintLocales
   final String? initialValue
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final String? labelText
   final int? maxLength
+  final MaxLengthEnforcement? maxLengthEnforcement
   final int? maxLines
   final int? minLines
   final MouseCursor? mouseCursor
   final bool obscureText
+  final String obscuringCharacter
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
   final void Function(String)? onSaved
@@ -6052,9 +6080,11 @@ class GlassTextField extends StatelessWidget
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
+  final EdgeInsets scrollPadding
   final ScrollPhysics? scrollPhysics
   final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final bool? showCursor
   final SmartDashesType? smartDashesType
   final SmartQuotesType? smartQuotesType
   final SpellCheckConfiguration? spellCheckConfiguration
@@ -6316,6 +6346,13 @@ class GlassTextView extends StatefulWidget
     SmartQuotesType? smartQuotesType,
     SpellCheckConfiguration? spellCheckConfiguration,
     UndoHistoryController? undoController,
+    MaxLengthEnforcement? maxLengthEnforcement,
+    ContentInsertionConfiguration? contentInsertionConfiguration,
+    bool enableIMEPersonalizedLearning = ...,
+    List<Locale>? hintLocales,
+    bool enableInteractiveSelection = ...,
+    bool? showCursor,
+    EdgeInsets scrollPadding = ...,
     TextSelectionControls? selectionControls,
     double cursorWidth = ...,
     Radius? cursorRadius,
@@ -6333,17 +6370,22 @@ class GlassTextView extends StatefulWidget
   final bool autocorrect
   final Iterable<String>? autofillHints
   final bool autofocus
+  final ContentInsertionConfiguration? contentInsertionConfiguration
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
   final Radius? cursorRadius
   final double cursorWidth
+  final bool enableIMEPersonalizedLearning
+  final bool enableInteractiveSelection
   final bool enableSuggestions
   final bool enabled
   final FocusNode? focusNode
+  final List<Locale>? hintLocales
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType keyboardType
   final int? maxLength
+  final MaxLengthEnforcement? maxLengthEnforcement
   final MouseCursor? mouseCursor
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
@@ -6354,9 +6396,11 @@ class GlassTextView extends StatefulWidget
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
+  final EdgeInsets scrollPadding
   final ScrollPhysics? scrollPhysics
   final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final bool? showCursor
   final SmartDashesType? smartDashesType
   final SmartQuotesType? smartQuotesType
   final SpellCheckConfiguration? spellCheckConfiguration
@@ -13091,6 +13135,13 @@ class RawGlassSearchField extends StatefulWidget
     SmartQuotesType? smartQuotesType,
     SpellCheckConfiguration? spellCheckConfiguration,
     UndoHistoryController? undoController,
+    MaxLengthEnforcement? maxLengthEnforcement,
+    ContentInsertionConfiguration? contentInsertionConfiguration,
+    bool enableIMEPersonalizedLearning = ...,
+    List<Locale>? hintLocales,
+    bool enableInteractiveSelection = ...,
+    bool? showCursor,
+    EdgeInsets scrollPadding = ...,
     ScrollController? scrollController,
     TextSelectionControls? selectionControls,
     double cursorWidth = ...,
@@ -13105,17 +13156,22 @@ class RawGlassSearchField extends StatefulWidget
   final Iterable<String>? autofillHints
   final bool autofocus
   final Widget Function(BuildContext, GlassSearchFieldDetails) builder
+  final ContentInsertionConfiguration? contentInsertionConfiguration
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
   final Radius? cursorRadius
   final double cursorWidth
+  final bool enableIMEPersonalizedLearning
+  final bool enableInteractiveSelection
   final bool enabled
   final FocusNode? focusNode
   static const double height
+  final List<Locale>? hintLocales
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final int? maxLength
+  final MaxLengthEnforcement? maxLengthEnforcement
   final MouseCursor? mouseCursor
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
@@ -13125,8 +13181,10 @@ class RawGlassSearchField extends StatefulWidget
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
+  final EdgeInsets scrollPadding
   final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final bool? showCursor
   final SmartDashesType? smartDashesType
   final SmartQuotesType? smartQuotesType
   final SpellCheckConfiguration? spellCheckConfiguration
@@ -13463,6 +13521,14 @@ class RawGlassTextField extends StatefulWidget
     SmartQuotesType? smartQuotesType,
     SpellCheckConfiguration? spellCheckConfiguration,
     UndoHistoryController? undoController,
+    String obscuringCharacter = ...,
+    MaxLengthEnforcement? maxLengthEnforcement,
+    ContentInsertionConfiguration? contentInsertionConfiguration,
+    bool enableIMEPersonalizedLearning = ...,
+    List<Locale>? hintLocales,
+    bool enableInteractiveSelection = ...,
+    bool? showCursor,
+    EdgeInsets scrollPadding = ...,
     TextSelectionControls? selectionControls,
     double cursorWidth = ...,
     Radius? cursorRadius,
@@ -13478,22 +13544,28 @@ class RawGlassTextField extends StatefulWidget
   final Iterable<String>? autofillHints
   final bool autofocus
   final Widget Function(BuildContext, GlassTextFieldDetails) builder
+  final ContentInsertionConfiguration? contentInsertionConfiguration
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
   final Radius? cursorRadius
   final double cursorWidth
+  final bool enableIMEPersonalizedLearning
+  final bool enableInteractiveSelection
   final bool enableSuggestions
   final bool enabled
   final bool expands
   final FocusNode? focusNode
+  final List<Locale>? hintLocales
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final int? maxLength
+  final MaxLengthEnforcement? maxLengthEnforcement
   final int? maxLines
   final int? minLines
   final MouseCursor? mouseCursor
   final bool obscureText
+  final String obscuringCharacter
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
   final void Function(String)? onSubmitted
@@ -13502,10 +13574,12 @@ class RawGlassTextField extends StatefulWidget
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
+  final EdgeInsets scrollPadding
   final ScrollPhysics? scrollPhysics
   final TextSelectionControls? selectionControls
   final String? semanticHint
   final String? semanticLabel
+  final bool? showCursor
   final SmartDashesType? smartDashesType
   final SmartQuotesType? smartQuotesType
   final SpellCheckConfiguration? spellCheckConfiguration

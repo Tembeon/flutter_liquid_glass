@@ -4294,6 +4294,46 @@ final Map<String, Map<String, _Change>> _written = {
       prefix: _child,
       undoController: on ? heldUndo : null,
     ),
+    'obscuringCharacter': ({required on}) => on
+        ? GlassTextField(
+            prefix: _child,
+            obscuringCharacter: '*',
+          )
+        : GlassTextField(
+            prefix: _child,
+          ),
+    'maxLengthEnforcement': ({required on}) => GlassTextField(
+      prefix: _child,
+      maxLengthEnforcement: on ? MaxLengthEnforcement.values.last : null,
+    ),
+    'contentInsertionConfiguration': ({required on}) => GlassTextField(
+      prefix: _child,
+      contentInsertionConfiguration: on ? heldContent : null,
+    ),
+    'enableIMEPersonalizedLearning': ({required on}) => GlassTextField(
+      prefix: _child,
+      enableIMEPersonalizedLearning: on,
+    ),
+    'hintLocales': ({required on}) => GlassTextField(
+      prefix: _child,
+      hintLocales: on ? const [Locale('ja')] : null,
+    ),
+    'enableInteractiveSelection': ({required on}) => GlassTextField(
+      prefix: _child,
+      enableInteractiveSelection: on,
+    ),
+    'showCursor': ({required on}) => GlassTextField(
+      prefix: _child,
+      showCursor: on ? true : null,
+    ),
+    'scrollPadding': ({required on}) => on
+        ? GlassTextField(
+            prefix: _child,
+            scrollPadding: const EdgeInsets.all(3),
+          )
+        : GlassTextField(
+            prefix: _child,
+          ),
     'selectionControls': ({required on}) => GlassTextField(
       prefix: _child,
       selectionControls: on ? heldControls : null,
@@ -4482,6 +4522,46 @@ final Map<String, Map<String, _Change>> _written = {
       suffix: _child,
       undoController: on ? heldUndo : null,
     ),
+    'obscuringCharacter': ({required on}) => on
+        ? GlassTextField(
+            suffix: _child,
+            obscuringCharacter: '*',
+          )
+        : GlassTextField(
+            suffix: _child,
+          ),
+    'maxLengthEnforcement': ({required on}) => GlassTextField(
+      suffix: _child,
+      maxLengthEnforcement: on ? MaxLengthEnforcement.values.last : null,
+    ),
+    'contentInsertionConfiguration': ({required on}) => GlassTextField(
+      suffix: _child,
+      contentInsertionConfiguration: on ? heldContent : null,
+    ),
+    'enableIMEPersonalizedLearning': ({required on}) => GlassTextField(
+      suffix: _child,
+      enableIMEPersonalizedLearning: on,
+    ),
+    'hintLocales': ({required on}) => GlassTextField(
+      suffix: _child,
+      hintLocales: on ? const [Locale('ja')] : null,
+    ),
+    'enableInteractiveSelection': ({required on}) => GlassTextField(
+      suffix: _child,
+      enableInteractiveSelection: on,
+    ),
+    'showCursor': ({required on}) => GlassTextField(
+      suffix: _child,
+      showCursor: on ? true : null,
+    ),
+    'scrollPadding': ({required on}) => on
+        ? GlassTextField(
+            suffix: _child,
+            scrollPadding: const EdgeInsets.all(3),
+          )
+        : GlassTextField(
+            suffix: _child,
+          ),
     'selectionControls': ({required on}) => GlassTextField(
       suffix: _child,
       selectionControls: on ? heldControls : null,

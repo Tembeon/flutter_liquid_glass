@@ -506,8 +506,9 @@ void main() {
 
   testWidgets('a text view holds a limit, its formatters and an edit menu of '
       "the app's", (tester) async {
+    const own = Key('own');
     Widget menu(BuildContext context, EditableTextState state) =>
-        const SizedBox();
+        const SizedBox(key: own);
     await tester.pumpWidget(
       _app(
         GlassTextView(
@@ -525,7 +526,11 @@ void main() {
     final editable = _editable(tester);
     expect(editable.controller.text, 'abcde');
     expect(editable.textAlign, TextAlign.center);
-    expect(editable.contextMenuBuilder, same(menu));
+    expect(find.byKey(own), findsNothing);
+    await tester.longPress(find.byType(EditableText));
+    await tester.pumpAndSettle();
+    expect(find.byKey(own), findsOneWidget);
+    expect(find.byType(GlassEditMenu), findsNothing);
   });
 
   testWidgets("a placeholder's color comes from the view's style, then the "

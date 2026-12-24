@@ -613,6 +613,7 @@ final heldPages = PageController();
 final heldFocus = FocusNode();
 final heldText = TextEditingController();
 final heldUndo = UndoHistoryController();
+final heldContent = ContentInsertionConfiguration(onContentInserted: (_) {});
 final heldSearch = GlassSearchController();
 final heldMenu = GlassMenuController();
 final heldSwipe = GlassSwipeActionsController();
@@ -713,6 +714,7 @@ const Map<String, String> _given = {
   'GlassListSelection.ids': "const ['a', 'b']",
   'GlassListSelection.labelOf': r"(id) => '$id'",
   'GlassMenuAnchor.child!': 'heldOther',
+  'GlassTextField.obscuringCharacter': "'*'",
   'GlassNavigationBar.largeTitle!': 'heldOther',
   'GlassNavigationBar.title!': 'heldOther',
   'GlassPageScaffold.navigationBar':

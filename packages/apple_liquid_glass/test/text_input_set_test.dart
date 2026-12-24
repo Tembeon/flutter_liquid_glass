@@ -24,6 +24,13 @@ const _inputSet = {
   'cursorWidth',
   'cursorRadius',
   'mouseCursor',
+  'maxLengthEnforcement',
+  'contentInsertionConfiguration',
+  'enableIMEPersonalizedLearning',
+  'hintLocales',
+  'enableInteractiveSelection',
+  'showCursor',
+  'scrollPadding',
 };
 
 /// What only the text field takes: lines, dots and alignment a search has no
@@ -34,6 +41,7 @@ const _textOnly = {
   'minLines',
   'expands',
   'obscureText',
+  'obscuringCharacter',
   'textAlign',
   'scrollPhysics',
   'states',
@@ -112,6 +120,7 @@ void main() {
       'minLines',
       'expands',
       'obscureText',
+      'obscuringCharacter',
     });
   });
 

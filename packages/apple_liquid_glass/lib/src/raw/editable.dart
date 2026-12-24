@@ -51,6 +51,9 @@ mixin GlassEditable<T extends StatefulWidget>
   /// Whether the field shows its text and takes none.
   bool get readOnly;
 
+  /// Whether a gesture or a key selects text.
+  bool get selects;
+
   /// Called for each change of the text the user makes; or null.
   ValueChanged<String>? get onChanged;
 
@@ -266,7 +269,7 @@ mixin GlassEditable<T extends StatefulWidget>
   bool get forcePressEnabled => false;
 
   @override
-  bool get selectionEnabled => editable;
+  bool get selectionEnabled => editable && selects;
 
   @override
   void initState() {
@@ -290,7 +293,9 @@ mixin GlassEditable<T extends StatefulWidget>
         !_gestures.shouldShowSelectionHandles) {
       return false;
     }
-    if (!editable || cause == SelectionChangedCause.keyboard) return false;
+    if (!editable || !selects || cause == SelectionChangedCause.keyboard) {
+      return false;
+    }
     if (readOnly && controller.selection.isCollapsed) return false;
     if (cause == SelectionChangedCause.longPress ||
         cause == SelectionChangedCause.stylusHandwriting) {
@@ -469,6 +474,13 @@ mixin GlassEditable<T extends StatefulWidget>
     SmartQuotesType? smartQuotesType,
     SpellCheckConfiguration? spellCheckConfiguration,
     UndoHistoryController? undoController,
+    String obscuringCharacter = '•',
+    MaxLengthEnforcement? maxLengthEnforcement,
+    ContentInsertionConfiguration? contentInsertionConfiguration,
+    bool enableIMEPersonalizedLearning = true,
+    List<Locale>? hintLocales,
+    bool? showCursor,
+    EdgeInsets scrollPadding = const EdgeInsets.all(20),
     TextSelectionControls? selectionControls,
     double cursorWidth = 2,
     Radius? cursorRadius,
@@ -479,7 +491,10 @@ mixin GlassEditable<T extends StatefulWidget>
   }) {
     _loupe.look = loupeBuilder;
     final pressesCaret =
-        editable && !readOnly && defaultTargetPlatform == TargetPlatform.iOS;
+        editable &&
+        selects &&
+        !readOnly &&
+        defaultTargetPlatform == TargetPlatform.iOS;
     if (!editable || readOnly) _caret.drop();
     if (pressesCaret && !_pressesCaret) {
       // Flutter's long press leaves the gestures of a read-only text that
@@ -501,7 +516,8 @@ mixin GlassEditable<T extends StatefulWidget>
     // text fields take it.
     final followsReader = editable && !touch;
     _hearText();
-    _blinksHere = editable && !readOnly && followsMotion(context);
+    final showsCursor = showCursor ?? (editable && !readOnly);
+    _blinksHere = editable && showsCursor && followsMotion(context);
     _caretFade
       ..color = cursorColor
       ..check();
@@ -558,6 +574,14 @@ mixin GlassEditable<T extends StatefulWidget>
       smartQuotesType: smartQuotesType,
       spellCheckConfiguration: spellCheckConfiguration,
       undoController: undoController,
+      obscuringCharacter: obscuringCharacter,
+      contentInsertionConfiguration: contentInsertionConfiguration,
+      enableIMEPersonalizedLearning: enableIMEPersonalizedLearning,
+      hintLocales: hintLocales,
+      // Null leaves Flutter its rule for a read-only password.
+      enableInteractiveSelection: selects ? null : false,
+      showCursor: showsCursor,
+      scrollPadding: scrollPadding,
       obscureText: obscureText,
       maxLines: maxLines,
       minLines: minLines,
@@ -565,17 +589,23 @@ mixin GlassEditable<T extends StatefulWidget>
       inputFormatters: _history.around(controller: undoController, [
         if (maxLines == 1) _oneLine,
         ...?inputFormatters,
-        if (maxLength case final most?) LengthLimitingTextInputFormatter(most),
+        if (maxLength case final most?)
+          LengthLimitingTextInputFormatter(
+            most,
+            maxLengthEnforcement: maxLengthEnforcement,
+          ),
       ]),
       rendererIgnoresPointer: true,
       // The field's input region says the cursor, over the text too.
       mouseCursor: MouseCursor.defer,
-      contextMenuBuilder: _menu.builderOf(
-        context,
-        given: contextMenuBuilder,
-        readOnly: readOnly || !editable,
-        obscured: obscureText,
-      ),
+      contextMenuBuilder: !selects
+          ? null
+          : _menu.builderOf(
+              context,
+              given: contextMenuBuilder,
+              readOnly: readOnly || !editable,
+              obscured: obscureText,
+            ),
       onChanged: onChanged,
       onEditingComplete:
           onEditingComplete ??

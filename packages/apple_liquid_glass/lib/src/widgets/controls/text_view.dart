@@ -210,6 +210,33 @@ class const GlassTextView({
   /// The undo and redo history of the text, or null for the view's own.
   final UndoHistoryController? undoController,
 
+  /// How [maxLength] holds what an input method composes, or null for the
+  /// platform's way: most let the composing run over and cut it as it ends.
+  final MaxLengthEnforcement? maxLengthEnforcement,
+
+  /// Takes the pictures the user puts in from the keyboard on Android, as a
+  /// chat does, or null for a view of text alone.
+  final ContentInsertionConfiguration? contentInsertionConfiguration,
+
+  /// Whether the keyboard may learn from what is typed; false for what it
+  /// should not suggest later, on Android.
+  final bool enableIMEPersonalizedLearning = true,
+
+  /// The languages the keyboard should offer first, or null for the user's.
+  final List<Locale>? hintLocales,
+
+  /// Whether a gesture or a key selects text and an edit menu shows for it;
+  /// false leaves the caret and typing.
+  final bool enableInteractiveSelection = true,
+
+  /// Whether the caret shows while the view has the focus, or null for yes
+  /// unless it is [readOnly]: an app with a keypad of its own shows it in a
+  /// read-only view.
+  final bool? showCursor,
+
+  /// The room around the caret that a scroll view brings into view with it.
+  final EdgeInsets scrollPadding = const EdgeInsets.all(20),
+
   /// The handles of a selection, or null for UIKit's on a touch platform
   /// and none elsewhere.
   final TextSelectionControls? selectionControls,
@@ -437,6 +464,51 @@ class const GlassTextView({
         ),
       )
       ..add(
+        EnumProperty<MaxLengthEnforcement>(
+          'maxLengthEnforcement',
+          maxLengthEnforcement,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ContentInsertionConfiguration>(
+          'contentInsertionConfiguration',
+          contentInsertionConfiguration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'enableIMEPersonalizedLearning',
+          enableIMEPersonalizedLearning,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        IterableProperty<Locale>(
+          'hintLocales',
+          hintLocales,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'enableInteractiveSelection',
+          enableInteractiveSelection,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('showCursor', showCursor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'scrollPadding',
+          scrollPadding,
+          defaultValue: const EdgeInsets.all(20),
+        ),
+      )
+      ..add(
         DiagnosticsProperty<TextSelectionControls>(
           'selectionControls',
           selectionControls,
@@ -556,6 +628,13 @@ class _GlassTextViewState() extends State<GlassTextView> {
         mouseCursor: widget.mouseCursor,
         spellCheckConfiguration: widget.spellCheckConfiguration,
         undoController: widget.undoController,
+        maxLengthEnforcement: widget.maxLengthEnforcement,
+        contentInsertionConfiguration: widget.contentInsertionConfiguration,
+        enableIMEPersonalizedLearning: widget.enableIMEPersonalizedLearning,
+        hintLocales: widget.hintLocales,
+        enableInteractiveSelection: widget.enableInteractiveSelection,
+        showCursor: widget.showCursor,
+        scrollPadding: widget.scrollPadding,
         scrollPhysics: widget.scrollPhysics,
         textCapitalization: widget.textCapitalization,
         autocorrect: widget.autocorrect,

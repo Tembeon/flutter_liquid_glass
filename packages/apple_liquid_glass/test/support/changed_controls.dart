@@ -59,6 +59,13 @@ const _keyboard = {
   'textCapitalization',
   'textInputAction',
   'undoController',
+  'maxLengthEnforcement',
+  'contentInsertionConfiguration',
+  'enableIMEPersonalizedLearning',
+  'hintLocales',
+  'enableInteractiveSelection',
+  'showCursor',
+  'scrollPadding',
   // The caret shows in a field that has the focus.
   'cursorWidth',
   'cursorRadius',

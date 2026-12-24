@@ -172,6 +172,13 @@ Windows and Linux, with fake glass on the web.
 - `GlassTextView` takes what a text field does of the keyboard, the cursor and
   the edit menu, with a `placeholder` and a `maxLength`: `onSubmitted` hears a
   `textInputAction`, and a view for code turns the smart quotes and dashes off.
+- Every field takes what a chat, a keypad of the app's or a private field needs:
+  `contentInsertionConfiguration`, `enableIMEPersonalizedLearning`,
+  `hintLocales`, `maxLengthEnforcement`, `enableInteractiveSelection`,
+  `showCursor` and `scrollPadding`, and a `GlassTextField` an
+  `obscuringCharacter`.
+- Undo and redo bring back what a field had, whatever its `inputFormatters`
+  make of it, and the edit menu goes while the page under it scrolls.
 - `GlassKeyboardBar.panel` takes the place of the keyboard, for styles or
   stickers, and gives it back: the bar stays where it stands, and the text keeps
   its focus and its caret.
