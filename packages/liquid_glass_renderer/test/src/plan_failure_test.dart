@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
@@ -138,6 +139,59 @@ void main() {
       wrapWithView: false,
       const ViewCollection(views: []),
     );
+  }, skip: skipProperGlassTests);
+
+  testWidgets('a frame whose plan throws draws the atlases its glass places', (
+    tester,
+  ) async {
+    useView(tester, _view);
+    final apart = ValueNotifier<double>(0);
+    addTearDown(apart.dispose);
+    const drop = LiquidGlass(
+      shape: LiquidOval(),
+      child: SizedBox(width: 50, height: 50),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LiquidGlassLayer(
+          child: LiquidGlassBlendGroup(
+            child: Stack(
+              children: [
+                const Positioned(left: 20, top: 20, child: drop),
+                Positioned(
+                  left: 65,
+                  top: 20,
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder(
+                      valueListenable: apart,
+                      builder: (_, by, child) => Transform.translate(
+                        offset: Offset(by, 0),
+                        child: child,
+                      ),
+                      child: drop,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    _Failing.fails = () => true;
+    final drawn = FlutterGpuGeometryRenderer.debugBatchedSubmitCount;
+    final late = FlutterGpuGeometryRenderer.debugPostFrameFlushCount;
+    apart.value = 7;
+    await tester.pump();
+    expect(tester.takeException(), isStateError);
+    expect(
+      FlutterGpuGeometryRenderer.debugBatchedSubmitCount,
+      greaterThan(drawn),
+    );
+    expect(FlutterGpuGeometryRenderer.debugPostFrameFlushCount, late);
   }, skip: skipProperGlassTests);
 
   testWidgets('a planner that throws frame after frame gives way to reads of '

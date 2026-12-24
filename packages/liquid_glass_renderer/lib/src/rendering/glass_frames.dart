@@ -496,6 +496,12 @@ final class GlassFrames extends PipelineOwner {
         // did.
       }
     }
+    try {
+      // The atlases the sites placed since the plan drew its own.
+      FlutterGpuGeometryRenderer.flush();
+    } on Object {
+      // As above.
+    }
   }
 
   // Has [site] read its own backdrop, where no plan covers it.
