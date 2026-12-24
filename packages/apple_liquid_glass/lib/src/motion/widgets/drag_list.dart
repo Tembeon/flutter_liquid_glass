@@ -612,7 +612,8 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   bool drop(DragSession session) {
     final visit = _visit;
     if (visit == null || !identical(visit.session, session)) return false;
-    if (session.empties && listEquals(_ordered, items)) return false;
+    // A copy is of what it does not have.
+    if (listEquals(_ordered, items)) return false;
     _giveWay(() => visit.dropped = true);
     return true;
   }
