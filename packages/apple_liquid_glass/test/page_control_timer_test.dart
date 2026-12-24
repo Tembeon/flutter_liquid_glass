@@ -207,4 +207,20 @@ void main() {
     expect(timer.progress, lessThan(0.05));
     expect(timer.isRunning, isTrue);
   });
+
+  testWidgets('a wait longer than several pages turns one page, which starts '
+      'as the app shows again', (tester) async {
+    final timer = _timer(tester, resets: true);
+    final picks = <int>[];
+    await tester.pumpWidget(_Stories(timer: timer, picks: picks));
+    timer.resume();
+    await _run(tester, 0.5);
+    await tester.pump(const Duration(hours: 8));
+    await tester.pump();
+    expect(picks, [1]);
+    expect(timer.progress, lessThan(0.1));
+    await _run(tester, 1.6);
+    expect(picks, [1, 2]);
+    timer.pause();
+  });
 }

@@ -524,7 +524,11 @@ class _RawGlassPageControlState()
     if (timer.shouldAdvanceToPage?.call(next) == false) {
       return _stopTimer(timer, t);
     }
-    _motion.startTimerPage(t, timer.duration);
+    // A wait longer than the next page, as an app that was away has, turns one
+    // page: the app shows none of those between, and the next starts now.
+    final now = _motion.clock.frameTime;
+    final late = now - t >= timer.duration;
+    _motion.startTimerPage(late ? now : t, timer.duration);
     notifyChanged(() {
       if (next != _page) widget.onChanged?.call(next);
     });
