@@ -141,6 +141,12 @@ abstract base class Interaction({
   Set<Axis> get dragAxes => const {};
 
   /// Answers [input].
+  ///
+  /// No input comes while the tree is built. A touch whose region is disabled,
+  /// given other interactions or removed under the finger ends with a
+  /// [PointerCancelInput] as that frame ends, stamped with the time it ended:
+  /// what an interaction calls may set a state then, once it knows that the
+  /// state's widget is still mounted.
   InteractionUpdate handle(InteractionInput input);
 
   /// The time of its next timed reaction, or null.
