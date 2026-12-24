@@ -33,6 +33,11 @@ Future<Color> _shown(WidgetTester tester, Offset at) async {
   return Color.fromARGB(255, red, green, blue);
 }
 
+final _opposite = {
+  LogicalKeyboardKey.arrowDown: LogicalKeyboardKey.arrowUp,
+  LogicalKeyboardKey.arrowUp: LogicalKeyboardKey.arrowDown,
+};
+
 void main() {
   for (final grid in [false, true]) {
     testWidgets('a ${grid ? 'grid' : 'list'} without an onDrop gives and takes '
@@ -177,6 +182,52 @@ void main() {
     await _press(tester, LogicalKeyboardKey.escape);
     expectDragRest(tester);
   });
+
+  for (final reverse in [false, true]) {
+    testWidgets('the keys scroll the gap they open clear of the bars over the '
+        'list${reverse ? ' that grows from the bottom' : ''}', (tester) async {
+      const bars = EdgeInsets.only(top: 100, bottom: 80);
+      await tester.pumpWidget(
+        dragApp(
+          MediaQuery(
+            data: const MediaQueryData(size: Size(800, 600), padding: bars),
+            child: CustomScrollView(
+              reverse: reverse,
+              slivers: [
+                const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                SliverMotionDragList<String>(
+                  items: [for (var i = 0; i < 40; i++) 'row $i'],
+                  itemBuilder: (context, item) => dragTile(item),
+                  onDrop: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      dragPlaces(tester).homes
+          .firstWhere((home) => home.item == 'row 0')
+          .takeFocus();
+      await tester.pump(dragFrame);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump(dragFrame);
+      final clear = bars.deflateRect(Offset.zero & const Size(800, 600));
+      for (final key in [
+        for (var i = 0; i < 20; i++) LogicalKeyboardKey.arrowDown,
+        for (var i = 0; i < 20; i++) LogicalKeyboardKey.arrowUp,
+      ]) {
+        await _press(tester, reverse ? _opposite[key]! : key);
+        final held = dragPlaces(tester).held!.lead.motion.frame.target;
+        expect(
+          clear.intersect(held).height,
+          moreOrLessEquals(60, epsilon: 0.5),
+          reason: 'seen whole at $held',
+        );
+      }
+      await _press(tester, LogicalKeyboardKey.escape);
+      expectDragRest(tester);
+    });
+  }
 
   testWidgets('a control in a thing keeps Space, and Shift+Space picks the '
       'thing up, but not from a text field', (tester) async {

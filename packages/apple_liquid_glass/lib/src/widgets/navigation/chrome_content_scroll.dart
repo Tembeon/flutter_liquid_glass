@@ -401,27 +401,12 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       at = scrollable.context;
     }
     final focused = at?.findRenderObject();
-    final viewport = RenderAbstractViewport.maybeOf(focused);
-    if (focused == null || viewport == null) return;
-    final (above, below) = _covered;
-    final (before, after) = switch (position.axisDirection) {
-      AxisDirection.down => (above, below),
-      AxisDirection.up => (below, above),
-      AxisDirection.left || AxisDirection.right => (0.0, 0.0),
-    };
-    // Where the focused part touches the bar after it, and the one before it:
-    // between the two offsets it is clear of both, or, taller than the room
-    // between the bars, fills it.
-    final first = viewport.getOffsetToReveal(focused, 1).offset + after;
-    final last = viewport.getOffsetToReveal(focused, 0).offset - before;
-    final to = clampDouble(
-      clampDouble(
-        position.pixels,
-        math.min(first, last),
-        math.max(first, last),
-      ),
-      position.minScrollExtent,
-      position.maxScrollExtent,
+    if (focused == null) return;
+    final (top, bottom) = _covered;
+    final to = revealOffsetOf(
+      position,
+      focused,
+      covered: EdgeInsets.only(top: top, bottom: bottom),
     );
     if (to != position.pixels) position.jumpTo(to);
   }

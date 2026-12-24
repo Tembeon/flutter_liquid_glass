@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -318,6 +320,37 @@ Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
     scrolled += offsetAlong(above.axisDirection, pixels);
   }
   return scrolled;
+}
+
+/// The offset nearest to [from], where [position] is when null, that shows
+/// [box] clear of the bars over its scroll view, which cover [covered] of it.
+///
+/// A box taller than the room between the bars fills that room. Flutter:
+/// `ScrollPosition.ensureVisible`, which knows of no bars.
+double revealOffsetOf(
+  ScrollPosition position,
+  RenderObject box, {
+  EdgeInsets covered = EdgeInsets.zero,
+  double? from,
+}) {
+  final near = from ?? position.pixels;
+  final viewport = RenderAbstractViewport.maybeOf(box);
+  if (viewport == null) return near;
+  final (before, after) = switch (position.axisDirection) {
+    AxisDirection.down => (covered.top, covered.bottom),
+    AxisDirection.up => (covered.bottom, covered.top),
+    AxisDirection.right => (covered.left, covered.right),
+    AxisDirection.left => (covered.right, covered.left),
+  };
+  // Where the box touches the bar after it, and the one before it: between the
+  // two offsets it is clear of both.
+  final first = viewport.getOffsetToReveal(box, 1).offset + after;
+  final last = viewport.getOffsetToReveal(box, 0).offset - before;
+  return clampDouble(
+    clampDouble(near, math.min(first, last), math.max(first, last)),
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
 }
 
 /// A way of [by] toward [direction].

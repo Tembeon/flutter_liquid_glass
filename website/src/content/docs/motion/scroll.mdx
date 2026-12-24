@@ -111,7 +111,8 @@ which turns around with a list that runs from right to left. The photos here mov
 Under Reduce Motion an item wears the opacity of its pose and nothing else.
 
 Something that flies over a list, such as a photo on its way to a row, has to go along when the list
-scrolls. `scrollOffsetOf` adds up how far the scroll views around a render object have scrolled. Add
+scrolls. `scrollOffsetOf` adds up how far the scroll views around a render object have scrolled. `revealOffsetOf`
+gives the offset at which a part of the content shows clear of the bars over the list. Add
 it to a point on the screen and you have the point in the content, which a scroll doesn't move. Keep
 the flight there, and take the offset away again when you paint. `Matched` does this for its own
 flights.

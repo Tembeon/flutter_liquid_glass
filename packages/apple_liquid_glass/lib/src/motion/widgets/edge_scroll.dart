@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Scrolls a scroll view while something a finger carries is held at an end of
@@ -66,12 +68,7 @@ final class MotionEdgeScroll({
     final box = scrollable.context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
     _hear();
-    final bars =
-        scrollable.context
-            .getInheritedWidgetOfExactType<MediaQuery>()
-            ?.data
-            .padding ??
-        EdgeInsets.zero;
+    final bars = _barsOver(scrollable);
     final vertical =
         axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical;
     final extent = vertical
@@ -93,4 +90,24 @@ final class MotionEdgeScroll({
     stop();
     _follow.detach();
   }
+}
+
+// What the bars cover of [scrollable].
+EdgeInsets _barsOver(ScrollableState scrollable) =>
+    scrollable.context
+        .getInheritedWidgetOfExactType<MediaQuery>()
+        ?.data
+        .padding ??
+    EdgeInsets.zero;
+
+/// Scrolls [box], what is at [context], into view and clear of the bars over
+/// the scroll view around it.
+@internal
+void showClearOfBars(BuildContext context, RenderBox box) {
+  box.showOnScreen();
+  final scrollable = context.findAncestorStateOfType<ScrollableState>();
+  if (scrollable == null) return;
+  final position = scrollable.position;
+  final to = revealOffsetOf(position, box, covered: _barsOver(scrollable));
+  if (to != position.pixels) position.jumpTo(to);
 }

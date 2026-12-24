@@ -10134,6 +10134,12 @@ variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glas
 bool followsMotion(BuildContext context)
 void keepTouch(BuildContext context, int pointer)
 TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
+double revealOffsetOf(
+  ScrollPosition position,
+  RenderObject box, {
+  EdgeInsets covered = ...,
+  double? from,
+})
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
 function showMotionFlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 Future<T?> showPresentation<T>(
@@ -10480,6 +10486,7 @@ variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glas
 function followsMotion (see package:apple_liquid_glass/motion.dart)
 function keepTouch (see package:apple_liquid_glass/motion.dart)
 function readerTextStyleOf (see package:apple_liquid_glass/motion.dart)
+function revealOffsetOf (see package:apple_liquid_glass/motion.dart)
 function scrollOffsetOf (see package:apple_liquid_glass/motion.dart)
 function showMotionFlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 

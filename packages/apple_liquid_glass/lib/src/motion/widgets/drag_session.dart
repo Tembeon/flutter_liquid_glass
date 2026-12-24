@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_carrier.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_opener.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_scroller.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/edge_scroll.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:flutter/foundation.dart';
@@ -1351,7 +1352,7 @@ final class DragSession._({
         from.dy.clamp(bounds.top, bounds.bottom),
       ),
     );
-    site.area?.showOnScreen();
+    if (site.area case final area?) showClearOfBars(site.context, area);
     _moveOn();
   }
 

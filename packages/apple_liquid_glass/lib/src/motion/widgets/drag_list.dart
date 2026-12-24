@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_site.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_target.dart'
     show MotionDragSource;
+import 'package:apple_liquid_glass/src/motion/widgets/edge_scroll.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout.dart';
@@ -743,8 +744,9 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     _setGap(session, to);
     // After the frame: it scrolls to the gap where the frame laid it out.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (homeOf(session.lead.value)?.box case final box? when box.isLaidOut) {
-        box.showOnScreen();
+      final home = homeOf(session.lead.value);
+      if (home?.box case final box? when box.isLaidOut) {
+        showClearOfBars(home!.context, box);
       }
     });
     return true;

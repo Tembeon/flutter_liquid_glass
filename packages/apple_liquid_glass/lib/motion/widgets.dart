@@ -171,7 +171,7 @@ export '../src/motion/widgets/scope.dart'
         MotionScope,
         MotionTraitsOverride;
 export '../src/motion/widgets/scroll.dart'
-    show MotionScroll, MotionScrollPhase, scrollOffsetOf;
+    show MotionScroll, MotionScrollPhase, revealOffsetOf, scrollOffsetOf;
 export '../src/motion/widgets/scroll_handoff.dart'
     show DragInteraction, ScrollHandoff, ScrollHandoffController;
 export '../src/motion/widgets/scroll_posed.dart'

@@ -905,6 +905,7 @@ precacheGlass
 readerTextStyleOf
 resolveGlassArrangement
 revealGlassText
+revealOffsetOf
 scrollOffsetOf
 searchTabLayout
 showGlassActionSheet

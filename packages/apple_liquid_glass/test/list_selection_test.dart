@@ -758,6 +758,56 @@ void main() {
       await shows(LogicalKeyboardKey.arrowDown, 'Row 2501');
     });
 
+    testWidgets('the keys bring a row clear of the bar in a list that grows '
+        'from the bottom', (tester) async {
+      final selection = _selection();
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Rows')),
+            child: GlassListSelection<String>(
+              controller: selection,
+              ids: many,
+              autofocus: true,
+              child: CustomScrollView(
+                reverse: true,
+                slivers: [
+                  GlassSliverListSection(
+                    layout: GlassListLayout.plain,
+                    ids: many,
+                    itemCount: many.length,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text(many[i])),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final bar = tester.getRect(find.byType(GlassNavigationBar)).bottom;
+      for (final (key, count) in [
+        (LogicalKeyboardKey.arrowDown, 30),
+        (LogicalKeyboardKey.arrowUp, 25),
+        (LogicalKeyboardKey.pageDown, 3),
+      ]) {
+        for (var i = 0; i < count; i++) {
+          await tester.sendKeyEvent(key);
+          await tester.settleMotion();
+          final rect = tester.getRect(
+            find.ancestor(
+              of: find.text(selection.value.single),
+              matching: find.byType(GlassListRow),
+            ),
+          );
+          final row = '${selection.value} at $rect';
+          expect(rect.top, greaterThanOrEqualTo(bar - 0.01), reason: row);
+          expect(rect.bottom, lessThanOrEqualTo(600.01), reason: row);
+        }
+      }
+    });
+
     testWidgets('a step of the keys builds the two rows it changes', (
       tester,
     ) async {

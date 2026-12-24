@@ -147,6 +147,8 @@ Windows and Linux, with fake glass on the web.
   own.
 - `revealGlassText` scrolls a range of a field into view, clear of the bars:
   the match a search steps to.
+- `revealOffsetOf` is where a scroll view shows a part of its content clear of
+  the bars over it, in a list that grows from the bottom too.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
