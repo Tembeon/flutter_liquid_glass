@@ -51,14 +51,24 @@ Color glyphColorOf(BuildContext context, [Color? color]) {
 /// boundary, which first resets the style a portal's content would inherit
 /// from the control it opened from.
 @internal
-class const GlassPlaceStyle({required final Widget child, super.key})
-    extends StatelessWidget {
+class const GlassPlaceStyle({
+  required final Widget child,
+
+  /// The lines on the text, or null for those of the style around it. The
+  /// root lays none: a `MaterialApp` draws two yellow ones under the text of
+  /// a page without a `Material`, as a glass page is.
+  final TextDecoration? decoration,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const role = GlassTextRole.body;
     return GlassTextScale.of(context, role: role).apply(
       DefaultTextStyle.merge(
-        style: GlassTheme.textStyleOf(context, role),
+        style: GlassTheme.textStyleOf(
+          context,
+          role,
+        ).copyWith(decoration: decoration),
         child: GlassAmbientStyle(child: child),
       ),
     );

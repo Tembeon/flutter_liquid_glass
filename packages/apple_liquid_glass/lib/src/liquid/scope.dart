@@ -70,7 +70,8 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 ///    this scope and every [GlassTraitsOverride] below it write;
 ///  * the window's tint, which a presentation that occludes it dims;
 ///  * the default text and icons: the body style in the label color of the
-///    traits.
+///    traits, without the two yellow lines a `MaterialApp` draws under text
+///    that has no `Material` above it.
 ///
 /// An app places itself what shows over its pages: a `GlassToaster` for
 /// its toasts, under this scope, as in the example above. A `GlassApp` does
@@ -152,7 +153,10 @@ class const GlassScope({
                 GlassTraitsCarrier(
                   carry: carryTraitsToLiquidGlass,
                   child: GlassTintAdjustmentInternal.window(
-                    child: GlassPlaceStyle(child: child),
+                    child: GlassPlaceStyle(
+                      decoration: TextDecoration.none,
+                      child: child,
+                    ),
                   ),
                 ),
               ),
