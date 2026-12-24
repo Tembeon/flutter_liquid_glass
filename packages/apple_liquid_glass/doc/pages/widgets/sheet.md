@@ -1,6 +1,6 @@
 ---
 title: Sheet
-words: showModalBottomSheet, BottomSheet, DraggableScrollableSheet, modal, showCupertinoSheet, wizard, multi step, stepper form, opaque sheet
+words: showModalBottomSheet, BottomSheet, DraggableScrollableSheet, modal, showCupertinoSheet, wizard, multi step, stepper form, opaque sheet, showCupertinoModalPopup, showModalPopup, half sheet, isScrollControlled
 names: GlassSheet, GlassSheetBackground, GlassSheetBackgroundBuilder, GlassSheetBackgroundDetails, GlassSheetCapsule, GlassSheetController, GlassSheetDetent, GlassSheetDetentContext, GlassSheetDetentResolver, GlassSheetDragHandle, GlassSheetDragHandleBuilder, GlassSheetDragHandleDetails, GlassSheetMotionStyle, GlassSheetPlacement, GlassSheetSizing, GlassSheetStackHost, GlassSheetStyle, RawGlassSheet, RawGlassSheetBackgroundBuilder, RawGlassSheetBackgroundDetails, RawGlassSheetDragHandleBuilder, RawGlassSheetDragHandleDetails, glassSheetRoute, showGlassSheet
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Editing, moving and selecting rows
-words: ReorderableListView, reorder, drag handle, select rows
+words: ReorderableListView, reorder, drag handle, select rows, multi select, EditButton
 ---
 
 # Editing, moving and selecting rows

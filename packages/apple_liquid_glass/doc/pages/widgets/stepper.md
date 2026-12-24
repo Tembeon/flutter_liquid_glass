@@ -1,5 +1,6 @@
 ---
 title: Stepper
+words: quantity, plus minus, increment, number stepper
 names: GlassStepper, GlassStepperBuilder, GlassStepperDetails, GlassStepperHalf, GlassStepperMetrics, GlassStepperPlatter, GlassStepperSign, GlassStepperStyle, RawGlassStepper
 ---
 

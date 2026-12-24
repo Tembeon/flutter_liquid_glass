@@ -42,6 +42,88 @@ void main() {
     expect(names.where((name) => find(name) == null), isEmpty);
   });
 
+  test(
+    'a name an app guesses from Material or Cupertino leads to the page that '
+    'has what does its work',
+    () {
+      // Guessed by writing a settings page, a chat, a shop and a dashboard with
+      // no documentation at hand; none is a name of the package.
+      const guesses = {
+        'GlassScaffold': 'widgets/page-scaffold',
+        'GlassAppBar': 'widgets/navigation-bar',
+        'GlassBackButton': 'widgets/navigation-bar',
+        'GlassSliverNavigationBar': 'widgets/navigation-bar',
+        'GlassNavigationDestination': 'widgets/tab-bar',
+        'GlassTabView': 'widgets/tab-scaffold',
+        'GlassSidebar': 'widgets/tab-scaffold',
+        'GlassDrawer': 'widgets/tab-scaffold',
+        'GlassListTile': 'widgets/list',
+        'GlassListTileChevron': 'widgets/list',
+        'GlassDivider': 'widgets/list',
+        'GlassExpansionTile': 'widgets/list',
+        'GlassCard': 'glass/surface',
+        'GlassChip': 'gallery/filter-chips',
+        'GlassIcons': 'guide/from-cupertino',
+        'GlassTextStyles': 'guide/typography',
+        'GlassHaptics': 'motion/haptics',
+        'GlassSnackBar': 'widgets/toast',
+        'GlassScrollbar': 'widgets/scroll-indicator',
+        'GlassRefreshIndicator': 'widgets/refresh',
+        'GlassPopupMenuButton': 'widgets/menu',
+        'GlassMenuButton': 'widgets/menu',
+        'GlassContextMenuAction': 'widgets/context-menu',
+        'GlassDropdownButton': 'widgets/pop-up-button',
+        'GlassAlertDialog': 'widgets/alert',
+        'GlassDialogAction': 'widgets/alert',
+        'GlassActionSheetAction': 'widgets/alert',
+        'GlassPopover': 'widgets/popover',
+        'GlassIconButton': 'widgets/button',
+        'GlassTextButton': 'widgets/button',
+        'GlassFloatingActionButton': 'widgets/button',
+        'GlassCheckbox': 'guide/from-material',
+        'GlassRadio': 'guide/from-material',
+        'GlassTextFormField': 'widgets/text-field',
+        'GlassSearchTextField': 'widgets/search-field',
+        'GlassProgressIndicator': 'widgets/progress',
+        'GlassPageIndicator': 'widgets/page-control',
+        'PopScope': 'widgets/page-route',
+      };
+      for (final MapEntry(key: name, value: page) in guesses.entries) {
+        err.clear();
+        expect(command.run([name]), isNot(0), reason: '$name is a name now');
+        expect('$err', contains(' $page - '), reason: name);
+      }
+    },
+  );
+
+  test('what people call a thing finds its page first', () {
+    const words = {
+      'showGlassDialog': 'widgets/alert',
+      'showGlassDatePicker': 'widgets/date-picker',
+      'showGlassModalBottomSheet': 'widgets/sheet',
+      'showGlassMenu': 'widgets/menu',
+      'mention': 'gallery/note-editor',
+      'undo': 'widgets/toast',
+      'one-time code': 'widgets/text-field',
+      'otp': 'widgets/text-field',
+      'pin code': 'widgets/text-field',
+      'hint text': 'widgets/text-field',
+      'quantity': 'widgets/stepper',
+      'unread count': 'widgets/badge',
+      'loading button': 'widgets/button',
+      'prevent back': 'widgets/page-route',
+      'multi select': 'widgets/list-editing',
+      'hide keyboard': 'guide/environment',
+      'themeMode': 'guide/theme',
+      'credit card': 'gallery/slide-to-pay',
+    };
+    for (final MapEntry(key: word, value: page) in words.entries) {
+      out.clear();
+      expect(command.run([word]), 0, reason: word);
+      expect('$out'.split(' - ').first.trim(), page, reason: word);
+    }
+  });
+
   test('the skills ask it for pages, sections and names it has', () {
     final wrong = <String>[];
     for (final (skill, text) in _skills()) {

@@ -1,6 +1,6 @@
 ---
 title: Menu
-words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu
+words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu, MenuButton, PopupMenuItem, CheckedPopupMenuItem, MenuItemButton, showMenu
 names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuIconVisibility, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
 ---
 

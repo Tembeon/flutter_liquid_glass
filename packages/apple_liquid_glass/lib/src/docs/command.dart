@@ -280,12 +280,12 @@ class DocsCommand({
       return;
     }
     final standing = pages.standingFor(name);
-    if (standing.isEmpty) {
-      final near = nearest(name, api.names).take(5);
-      err.writeln('Names near it: ${near.join(', ')}.');
-    }
     for (final page in standing) {
       err.writeln('What does its work here: ${page.slug} - ${page.title}.');
+    }
+    if (standing.isEmpty || name.startsWith('Glass')) {
+      final near = nearest(name, api.names).take(5);
+      err.writeln('Names near it: ${near.join(', ')}.');
     }
   }
 

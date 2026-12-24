@@ -1,6 +1,6 @@
 ---
 title: Tab bar
-words: NavigationBar, BottomNavigationBar, CupertinoTabBar, bottom bar
+words: NavigationBar, BottomNavigationBar, CupertinoTabBar, bottom bar, NavigationDestination, BottomNavigationBarItem
 names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination, GlassTabDrop
 ---
 

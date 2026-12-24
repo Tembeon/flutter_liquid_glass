@@ -1,6 +1,6 @@
 ---
 title: Typography
-words: TextTheme, font, font family, text style, dynamic type, san francisco
+words: TextTheme, font, font family, text style, dynamic type, san francisco, TextStyles
 names: GlassDefaultTextStyle, GlassTextMeasure, GlassTextRole, GlassTextScale, GlassTextTheme, glassLabelTextOf
 ---
 

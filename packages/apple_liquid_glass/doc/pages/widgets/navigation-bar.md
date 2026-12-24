@@ -1,6 +1,6 @@
 ---
 title: Navigation bar
-words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header
+words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header, BackButton, CupertinoNavigationBarBackButton, SliverNavigationBar, CupertinoSliverNavigationBar, previousPageTitle
 names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, debugIsGlassBarItem
 ---
 

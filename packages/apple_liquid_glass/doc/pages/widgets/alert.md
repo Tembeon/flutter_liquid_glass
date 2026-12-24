@@ -1,6 +1,6 @@
 ---
 title: Alert and action sheet
-words: showDialog, AlertDialog, CupertinoAlertDialog, dialog, CupertinoActionSheet, action sheet, confirm
+words: showDialog, AlertDialog, CupertinoAlertDialog, dialog, CupertinoActionSheet, action sheet, confirm, DialogAction, CupertinoDialogAction, ActionSheetAction, CupertinoActionSheetAction, SimpleDialog
 names: GlassAlert, GlassAlertAction, GlassAlertActions, GlassAlertBuilder, GlassAlertCancel, GlassAlertCommand, GlassAlertDetails, GlassAlertFields, GlassAlertForm, GlassAlertMetrics, GlassAlertStyle, GlassAlertTextField, glassActionSheetRoute, glassAlertRoute, showGlassActionSheet, showGlassAlert, showGlassConfirmation
 ---
 

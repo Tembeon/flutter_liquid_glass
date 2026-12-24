@@ -1,6 +1,6 @@
 ---
 title: Scroll indicator
-words: Scrollbar, CupertinoScrollbar
+words: Scrollbar, CupertinoScrollbar, RawScrollbar
 names: GlassScrollIndicator, GlassScrollIndicatorShade, GlassScrollIndicatorStyle
 ---
 

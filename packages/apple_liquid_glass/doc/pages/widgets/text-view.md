@@ -1,5 +1,6 @@
 ---
 title: Text view
+words: undo typing, redo, multiline, TextArea
 names: GlassTextView, GlassTextViewStyle, revealGlassText
 ---
 

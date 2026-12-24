@@ -1,6 +1,6 @@
 ---
 title: Slide to pay
-words: slide to confirm, swipe to pay, slide to unlock, swipe button, wallet, card stack, stack of cards, fan out, bank card, payment
+words: slide to confirm, swipe to pay, slide to unlock, swipe button, wallet, card stack, stack of cards, fan out, bank card, payment, credit card
 ---
 
 # Slide to pay

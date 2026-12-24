@@ -1,6 +1,6 @@
 ---
 title: Coming from Cupertino
-words: CupertinoApp, cupertino_ui, Checkbox, Radio
+words: CupertinoApp, cupertino_ui, Checkbox, Radio, CupertinoIcons, Icons, icon font, SF Symbols, CupertinoPopupSurface
 ---
 
 # Coming from Cupertino

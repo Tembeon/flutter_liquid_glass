@@ -1,5 +1,6 @@
 ---
 title: Badge
+words: Badge, unread count, notification dot, red dot
 names: GlassBadge, GlassBadgeStyle
 ---
 

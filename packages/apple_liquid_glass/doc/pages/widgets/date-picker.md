@@ -1,6 +1,6 @@
 ---
 title: Date and time pickers
-words: showDatePicker, showTimePicker, CupertinoDatePicker, CupertinoTimerPicker, calendar
+words: showDatePicker, showTimePicker, CupertinoDatePicker, CupertinoTimerPicker, calendar, TimeOfDay, CalendarDatePicker
 names: GlassCompactDatePicker, GlassCountDownPicker, GlassDateBounds, GlassDatePicker, GlassDatePickerArrowBuilder, GlassDatePickerArrowChevron, GlassDatePickerArrowDetails, GlassDatePickerDayBuilder, GlassDatePickerDayCell, GlassDatePickerDayDetails, GlassDatePickerLabelBuilder, GlassDatePickerLabelDetails, GlassDatePickerMode, GlassDatePickerMonthYearBuilder, GlassDatePickerMonthYearDetails, GlassDatePickerStyle, GlassDatePickerTitleBuilder, GlassDatePickerTitleDetails, GlassDatePickerTitleLabel, GlassDatePickerWeekdayBuilder, GlassDatePickerWeekdayDetails, GlassMonthYearPicker, GlassTimePicker, RawGlassDatePicker
 ---
 

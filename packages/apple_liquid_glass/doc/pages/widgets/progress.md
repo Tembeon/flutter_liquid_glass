@@ -1,6 +1,6 @@
 ---
 title: Progress and activity
-words: CircularProgressIndicator, LinearProgressIndicator, CupertinoActivityIndicator, spinner, loading
+words: CircularProgressIndicator, LinearProgressIndicator, CupertinoActivityIndicator, spinner, loading, ProgressIndicator
 names: GlassActivityIndicator, GlassActivityIndicatorBuilder, GlassActivityIndicatorDetails, GlassActivityIndicatorSize, GlassActivityIndicatorSpokes, GlassActivityIndicatorStyle, GlassProgressBar, GlassProgressView, GlassProgressViewBuilder, GlassProgressViewDetails, GlassProgressViewKind, GlassProgressViewStyle
 ---
 

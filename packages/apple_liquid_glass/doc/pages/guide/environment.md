@@ -1,6 +1,6 @@
 ---
 title: Windows and size classes
-words: MediaQuery, responsive, ipad, tablet, foldable, breakpoints, screen size, keyboard, soft keyboard, keyboard height, viewInsets
+words: MediaQuery, responsive, ipad, tablet, foldable, breakpoints, screen size, keyboard, soft keyboard, keyboard height, viewInsets, hide keyboard, dismiss keyboard
 names: GlassBarColumn, GlassBarColumnSide, GlassEnvironment, GlassEnvironmentOverride, GlassFormFactor, GlassInsets, GlassKeyboard, GlassKeyboardDismissBehavior, GlassKeyboardDismissRegion, GlassKeyboardGuide, GlassKeyboardInsets, GlassKeyboardPhase, GlassKeyboardReading, GlassSizeClass, GlassWindowControls, glassKeyboardDuration
 ---
 

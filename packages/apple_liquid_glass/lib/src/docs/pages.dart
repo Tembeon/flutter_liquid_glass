@@ -4,6 +4,8 @@ library;
 
 import 'dart:io';
 
+import 'package:apple_liquid_glass/src/docs/search.dart';
+
 /// A page: a component, a guide or a recipe.
 class DocPage({
   /// Its address, as in `widgets/switch`.
@@ -89,12 +91,23 @@ class DocPages(
   DocPage? about(String name) =>
       all.where((page) => page.names.contains(name)).firstOrNull;
 
-  /// The pages that stand for [word], a name of another library.
-  List<DocPage> standingFor(String word) => [
-    for (final page in all)
-      if (page.words.any((own) => own.toLowerCase() == word.toLowerCase()))
-        page,
-  ];
+  /// The pages that stand for [word], a name of another library, or one of
+  /// that library's made up for this one: `GlassListTile` stands where
+  /// `ListTile` does.
+  List<DocPage> standingFor(String word) {
+    final wanted = {
+      spellingOf(word),
+      if (word.startsWith('Glass')) ...{
+        spellingOf(word.substring('Glass'.length)),
+        spellingOf(word.replaceFirst('Glass', 'Cupertino')),
+      },
+    };
+    return [
+      for (final page in all)
+        if ([page.title, ...page.words].map(spellingOf).any(wanted.contains))
+          page,
+    ];
+  }
 
   List<DocPage> _readAll() {
     final pages = <DocPage>[];

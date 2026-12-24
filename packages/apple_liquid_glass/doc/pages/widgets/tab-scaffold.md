@@ -1,6 +1,6 @@
 ---
 title: Tabs and sidebar
-words: CupertinoTabScaffold, NavigationRail, NavigationDrawer, Drawer, sidebar
+words: CupertinoTabScaffold, NavigationRail, NavigationDrawer, Drawer, sidebar, TabView, CupertinoTabView, NavigationDestination
 names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack
 ---
 

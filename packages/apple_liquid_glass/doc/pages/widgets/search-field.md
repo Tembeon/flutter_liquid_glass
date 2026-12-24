@@ -1,6 +1,6 @@
 ---
 title: Search field
-words: SearchBar, SearchAnchor, CupertinoSearchTextField
+words: SearchBar, SearchAnchor, CupertinoSearchTextField, SearchTextField, SearchDelegate
 names: GlassCloseIcon, GlassSearchController, GlassSearchField, GlassSearchFieldBuilder, GlassSearchFieldDetails, GlassSearchFieldHost, GlassSearchFieldStyle, GlassSearchIcon, GlassSearchScope, RawGlassSearchField
 ---
 

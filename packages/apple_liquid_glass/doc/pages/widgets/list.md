@@ -1,6 +1,6 @@
 ---
 title: List
-words: ListTile, ListView, CupertinoListTile, CupertinoListSection, ExpansionTile, settings list, group by date, sections, accordion, expandable list
+words: ListTile, ListView, CupertinoListTile, CupertinoListSection, ExpansionTile, settings list, group by date, sections, accordion, expandable list, ListTileChevron, CupertinoListTileChevron, disclosure indicator, Divider, separator, RadioListTile, CheckboxListTile
 names: GlassListAccessory, GlassListAccessoryDisplay, GlassListBackground, GlassListContextMenu, GlassListDrag, GlassListEditing, GlassListEditingDetails, GlassListLayout, GlassListRow, GlassListRowAnimation, GlassListRowBody, GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListRowBuilder, GlassListRowDetails, GlassListRowMark, GlassListSection, GlassListSelection, GlassListSelectionController, GlassListStyle, GlassSliverListSection, GlassSwitchRow, GlassTextFieldRow, RawGlassList, RawGlassListRow, RawGlassReorderHandle
 ---
 

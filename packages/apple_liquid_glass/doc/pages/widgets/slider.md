@@ -1,6 +1,6 @@
 ---
 title: Slider
-words: CupertinoSlider, seek bar, scrubber, volume
+words: CupertinoSlider, seek bar, scrubber, volume, divisions, RangeSlider
 names: GlassSlider, GlassSliderBuilder, GlassSliderDetails, GlassSliderMetrics, GlassSliderStyle, GlassSliderThumb, GlassSliderTrack, RawGlassSlider
 ---
 
