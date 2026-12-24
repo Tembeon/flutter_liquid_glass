@@ -314,4 +314,4 @@ Semantics(
 ## Reference
 
 - DefaultGlassLocalizations: The English `GlassLocalizations`, used where an app loaded none.
-- GlassLocalizations: The words the package's widgets say to assistive technology, such as the label of a sheet's drag handle or of the dimming behind a popover.
+- GlassLocalizations: The words the package's widgets say by themselves, most of them to assistive technology, such as the label of a sheet's drag handle, and the formats of their dates, times and numbers.

@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// The words the package's widgets say to assistive technology, such as the
-/// label of a sheet's drag handle or of the dimming behind a popover.
+/// The words the package's widgets say by themselves, most of them to
+/// assistive technology, such as the label of a sheet's drag handle, and the
+/// formats of their dates, times and numbers.
+///
+/// The package ships English alone: another language is the app's to give.
 ///
 /// UIKit: the system's own localized accessibility strings. Flutter:
 /// `CupertinoLocalizations`, `WidgetsLocalizations`.
@@ -195,6 +198,9 @@ abstract class const GlassLocalizations() {
 
   /// The initial a calendar heads the column of [weekday] with, as a
   /// [DateTime] weekday: 1 for Monday to 7 for Sunday.
+  ///
+  /// A column is 42.67 points wide: a word too long for it ends in an
+  /// ellipsis.
   String weekdayAbbreviation(int weekday);
 
   /// The one letter a calendar heads the column of [weekday] with at the
