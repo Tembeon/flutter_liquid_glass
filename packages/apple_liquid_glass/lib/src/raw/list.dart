@@ -11,6 +11,99 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show LayoutPlanner;
+export 'package:apple_liquid_glass/motion/widgets.dart'
+    show MotionDragOperation, MotionDrop;
+
+/// Lets the rows of a list be picked up and dropped into it and into the other
+/// lists that take a [T], by a hold, by a mouse, by the keyboard and by a
+/// screen reader: the [RawGlassList.drag] of a list, the `drag` of a
+/// `GlassListSection` and of a `GlassSliverListSection`.
+///
+/// UIKit: `UITableViewDragDelegate` and `UITableViewDropDelegate`. SwiftUI:
+/// `draggable` rows in a `ForEach` with a `dropDestination`.
+///
+/// ```dart
+/// GlassSliverListSection(
+///   header: const Text('Today'),
+///   ids: today,
+///   itemCount: today.length,
+///   itemBuilder: (context, i) => GlassListRow(title: Text(today[i].name)),
+///   drag: GlassListDrag<Task>(
+///     label: 'Today',
+///     onDrop: (drop) => setState(() {
+///       later = drop.outOf(later);
+///       today = drop.into(today);
+///     }),
+///   ),
+/// )
+/// ```
+///
+/// The ids of the list are what is carried, each a [T], and they are taken by
+/// everything that takes a [T]: another section, a `SliverMotionDragList`, a
+/// `MotionDropTarget`. The rows part for what is held over them, at the height
+/// it has where it comes from, and the card stays one card around the gap.
+///
+/// It behaves as a [SliverMotionDragList], which says what [onDrop] and the
+/// others do, and goes beside [RawGlassList.onReorderItem], whose handles move
+/// a row inside its own list in editing.
+///
+/// See also:
+///
+///  * [SliverMotionDragList], the same for rows with no list's look.
+///  * [MotionDropTarget], a place that takes a row, such as a folder.
+@immutable
+final class const GlassListDrag<T extends Object>({
+  /// Called when something is dropped on the list; null for one that gives and
+  /// takes nothing.
+  required final ValueChanged<MotionDrop<T>>? onDrop,
+
+  /// The list's name, such as "Today": a screen reader offers "Move to Today"
+  /// on everything that can be dropped here. Null offers nothing.
+  final String? label,
+
+  /// Whether the list takes these things; it takes every [T] when null.
+  final bool Function(List<T> items)? accepts,
+
+  /// Everything that is carried when a row is picked up, such as all that is
+  /// selected if it is among them; the row alone when null.
+  final List<T> Function(T item)? carries,
+
+  /// What a drag from here may do; the first is what it does by itself.
+  final Set<MotionDragOperation> operations = const {.move},
+
+  /// Whether a row can be picked up; all can when null.
+  final bool Function(T item)? canLift,
+}) {
+  /// Lets rows be dropped as [onDrop] takes them.
+  this;
+
+  Widget _list(_RawGlassListState list) => SliverMotionDragList<T>(
+    items: switch (list._shown) {
+      final List<T> items => items,
+      final ids => ids.cast<T>().toList(),
+    },
+    itemBuilder: list._buildRow,
+    onDrop: onDrop,
+    label: label,
+    accepts: accepts,
+    carries: carries,
+    operations: operations,
+    canLift: canLift,
+    borderRadius: list.widget.dragRadius,
+    motion: list._motion,
+    rowsBuilder: (context, rows) {
+      final sliver = list._sliver(
+        rows.ids,
+        away: rows.away,
+        still: rows.still,
+        guests: rows.guests,
+        rowOf: (id) => rows.itemBuilder(context, id),
+      );
+      return list.widget.cardBuilder?.call(context, rows.parted, sliver) ??
+          sliver;
+    },
+  );
+}
 
 /// The rows of a list by id in a sliver: a change of [ids] inside
 /// `withSpring` slides the rows that stay to their new places, fades new
@@ -71,10 +164,38 @@ class const RawGlassList({
   /// had and the index it takes once moved; null for a list whose rows do
   /// not reorder.
   final void Function(int fromIndex, int toIndex)? onReorderItem,
+
+  /// Lets rows be picked up and dropped into this list and others; null for
+  /// rows that stay in their list.
+  ///
+  /// [itemBuilder] is then asked for the row of an id [ids] does not have, as
+  /// one is held over the list: [guestSizeOf] says how large it is where it
+  /// comes from.
+  final GlassListDrag<Object>? drag,
+
+  /// The corners of a row in the hand of a [drag], or null for a row that has a
+  /// look of its own: with them it lies on a platter with a shadow.
+  final BorderRadius? dragRadius,
+
+  /// Puts something around the sliver of the rows of a list with a [drag], such
+  /// as the card they stand on, given whether a drag parts them
+  /// (`MotionDragRows.parted`).
+  final Widget Function(
+    BuildContext context,
+    ValueListenable<bool> parted,
+    Widget rows,
+  )?
+  cardBuilder,
   super.key,
 }) extends StatefulWidget {
   /// Creates a list of the rows [itemBuilder] builds for [ids].
   this;
+
+  /// The size the row around [context] has where a [drag] picked it up, for a
+  /// widget inside a row [itemBuilder] built for an id the list does not have;
+  /// null for the list's own rows.
+  static Size? guestSizeOf(BuildContext context) =>
+      _ReorderItem.maybeOf(context, .row)?.guest;
 
   /// How lifted the row around [context] is, for a widget inside a row
   /// [itemBuilder] built: 1 while a finger holds it, falling to 0 as it
@@ -118,6 +239,13 @@ class const RawGlassList({
         ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
           'onReorderItem',
           onReorderItem,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListDrag<Object>>(
+          'drag',
+          drag,
+          defaultValue: null,
         ),
       );
   }
@@ -165,7 +293,7 @@ class _RawGlassListState() extends State<RawGlassList> {
   // leaves the list its row stays as it was: the app knows the id no more.
   final Map<Object, Widget> _built = {};
 
-  Widget _buildRow(BuildContext context, Object id) => _position.containsKey(id)
+  Widget _buildRow(BuildContext context, Object id) => _present.contains(id)
       ? _built[id] = widget.itemBuilder(context, id)
       : _built[id] ?? const SizedBox.shrink();
 
@@ -175,9 +303,12 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   List<Object> get _shown => _order ?? widget.ids;
 
-  // Where each row shown stands, made anew as the rows change.
+  // The rows shown, and where each that takes room stands among them, made anew
+  // as the rows change.
   List<Object> _placed = const [];
+  Set<Object> _present = const {};
   Map<Object, int> _position = const {};
+  Set<Object> _away = const {};
 
   @override
   void initState() {
@@ -372,20 +503,34 @@ class _RawGlassListState() extends State<RawGlassList> {
   );
 
   // One for as long as the row is there: a row built again keeps its clip.
-  final Map<Object, (double, MotionSelection<ListRowEnds>)> _ends = {};
+  final Map<
+    Object,
+    (double, ValueListenable<double>?, MotionSelection<ListRowEnds>)
+  >
+  _ends = {};
 
-  MotionSelection<ListRowEnds> _endsNear(Object id, double within) {
-    if (_ends[id] case (final last, final ends) when last == within) {
+  MotionSelection<ListRowEnds> _endsNear(
+    Object id,
+    double within,
+    ValueListenable<double>? lift,
+  ) {
+    if (_ends[id] case (final last, final by, final ends)
+        when last == within && identical(by, lift)) {
       return ends;
     }
     final shown = _motion.select(
       (motion) => motion.contains(id) ? _shownOf(id).$1 : null,
     );
     final ends = MotionSelection(
-      () => _endsOf(id, shown.value, within),
+      () {
+        final (:top, :bottom) = _endsOf(id, shown.value, within);
+        // In the hand it is a card of its own, round at both ends.
+        final lies = lift == null ? 1 : 1 - lift.value.clamp(0.0, 1.0);
+        return (top: top * lies, bottom: bottom * lies);
+      },
       clock: _motion.clock,
     );
-    _ends[id] = (within, ends);
+    _ends[id] = (within, lift, ends);
     return ends;
   }
 
@@ -395,7 +540,7 @@ class _RawGlassListState() extends State<RawGlassList> {
       final at = (places ?? _position)[id];
       return (
         top: at == 0 ? 0 : within,
-        bottom: at == _placed.length - 1 ? 0 : within,
+        bottom: at == _position.length - 1 ? 0 : within,
       );
     }
     final (:top, :bottom) = _edges.value;
@@ -465,16 +610,32 @@ class _RawGlassListState() extends State<RawGlassList> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final shown = _shown;
-    if (!listEquals(shown, _placed)) {
+  Widget build(BuildContext context) =>
+      widget.drag?._list(this) ?? _sliver(_shown);
+
+  // The rows of [shown], those [away] with a drag taking no room, each as
+  // [rowOf] gives it or built here.
+  Widget _sliver(
+    List<Object> shown, {
+    Set<Object> away = const {},
+    Set<Object> still = const {},
+    Map<Object, Size> guests = const {},
+    Widget Function(Object id)? rowOf,
+  }) {
+    if (!listEquals(shown, _placed) || !setEquals(away, _away)) {
       _placed = List.of(shown);
-      _position = {for (final (i, id) in shown.indexed) id: i};
-      bool gone(Object id) =>
-          !_position.containsKey(id) && !_motion.contains(id);
+      _present = _placed.toSet();
+      _away = away;
+      var at = 0;
+      _position = {
+        for (final id in shown)
+          if (!away.contains(id)) id: at++,
+      };
+      bool gone(Object id) => !_present.contains(id) && !_motion.contains(id);
       _built.removeWhere((id, _) => gone(id));
       _ends.removeWhere((id, _) => gone(id));
     }
+    final count = _position.length;
     final raised = _held ?? _landing;
     final levelOf = switch (widget.planner) {
       final ListRowPlanner planner => planner.levelOf,
@@ -486,21 +647,27 @@ class _RawGlassListState() extends State<RawGlassList> {
       onLayout: _laidOut,
       raised: raised,
       lowered: _under,
+      still: still,
       itemBuilder: (context, id) {
         final last = _rows[id];
+        final position = _position[id];
         final row = _ReorderItem(
           state: this,
           id: id,
           level: levelOf?.call(id),
-          position: _position[id],
-          last: id == shown.last,
+          position: position,
+          last: position == count - 1,
           lift: id == raised ? _lift : null,
           reorders: widget.onReorderItem != null,
+          guest: guests[id],
           child:
+              rowOf?.call(id) ??
               last?.child ??
               Builder(builder: (context) => _buildRow(context, id)),
         );
-        return last != null && !row.updateShouldNotify(last)
+        return last != null &&
+                identical(row.child, last.child) &&
+                !row.updateShouldNotify(last)
             ? last
             : _rows[id] = row;
       },
@@ -528,8 +695,16 @@ MotionSelection<ListRowEnds>? listRowEndsOf(
   required double within,
 }) {
   final row = _ReorderItem.maybeOf(context, .row);
-  return row?.state._endsNear(row.id, within);
+  return row?.state._endsNear(row.id, within, listRowLiftOf(context));
 }
+
+/// How far a [RawGlassList.drag] has lifted the row around [context], for a
+/// widget inside a row of a [RawGlassList]; null where none can.
+@internal
+ValueListenable<double>? listRowLiftOf(BuildContext context) =>
+    _ReorderItem.maybeOf(context, .row)?.state.widget.drag == null
+    ? null
+    : MotionDragSource.liftOf(context);
 
 // What a widget inside a row reads of it: what the row is, where it stands
 // in the list, or how lifted it is. A row that only moves builds again just
@@ -548,13 +723,18 @@ class const _ReorderItem({
   required final bool last,
   required final ValueListenable<double>? lift,
   required final bool reorders,
+  required final Size? guest,
   required super.child,
 }) extends InheritedModel<_RowAspect> {
   static _ReorderItem? maybeOf(BuildContext context, _RowAspect aspect) =>
       InheritedModel.inheritFrom<_ReorderItem>(context, aspect: aspect);
 
   bool _changed(_ReorderItem old, _RowAspect aspect) => switch (aspect) {
-    .row => id != old.id || level != old.level || reorders != old.reorders,
+    .row =>
+      id != old.id ||
+          level != old.level ||
+          reorders != old.reorders ||
+          guest != old.guest,
     .place => position != old.position || last != old.last,
     .lift => lift != old.lift,
   };

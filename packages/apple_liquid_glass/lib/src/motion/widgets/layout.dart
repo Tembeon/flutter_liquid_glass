@@ -88,6 +88,10 @@ class const MotionLayout({
   /// rests, where it rests.
   final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
 
+  /// The keys of the children that a change puts in their places at once,
+  /// whatever the planner says, such as those a finger carries.
+  final Set<Object> still = const {},
+
   /// The key of the child drawn above the others, as one lifted under a
   /// finger, or null to draw them as the layout does.
   final Object? raised,
@@ -188,6 +192,13 @@ class const MotionLayout({
           'semanticsPolicy',
           semanticsPolicy,
           defaultValue: MotionSemanticsPolicy.atRest,
+        ),
+      )
+      ..add(
+        IterableProperty<Object>(
+          'still',
+          still,
+          defaultValue: const <Object>{},
         ),
       )
       ..add(DiagnosticsProperty<Object>('raised', raised, defaultValue: null));
@@ -305,7 +316,7 @@ class _MotionLayoutState()
   void _resolve(_RenderHost host) => place(host, {
     for (final probe in host.probes)
       if (!probe.ghost) probe.id: probe.layoutRect,
-  });
+  }, still: widget.still);
 }
 
 class const _Host({

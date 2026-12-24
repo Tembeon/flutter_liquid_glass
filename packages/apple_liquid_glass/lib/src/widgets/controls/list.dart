@@ -21,7 +21,7 @@ import 'package:apple_liquid_glass/src/foundation/traits.dart'
     show GlassTraitsInternal;
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/list.dart'
-    show ListRowEnds, listRowEndsOf;
+    show ListRowEnds, listRowEndsOf, listRowLiftOf;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
@@ -49,6 +49,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassListRowAnimation;
+export 'package:apple_liquid_glass/raw.dart' show GlassListDrag;
 
 part 'package:apple_liquid_glass/src/widgets/controls/list_accessory.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_field_row.dart';
@@ -723,6 +724,10 @@ class const GlassListSection({
   /// rows need [ids].
   final void Function(int fromIndex, int toIndex)? onReorderItem,
 
+  /// Lets the rows be picked up and dropped, here and in other sections; the
+  /// rows need [ids].
+  final GlassListDrag<Object>? drag,
+
   /// The label above the card, usually a [Text]: 17 points semibold in the
   /// secondary color unless it sets its own style.
   final Widget? header,
@@ -754,6 +759,10 @@ class const GlassListSection({
       assert(
         onReorderItem == null || ids != null,
         'Rows reorder by their ids.',
+      ),
+      assert(
+        drag == null || ids != null,
+        'Rows are dragged by their ids.',
       ),
       assert(
         outlineLevelOf == null || ids != null,
@@ -844,6 +853,7 @@ class const GlassListSection({
         rowAnimation: rowAnimation,
         outlineLevelOf: outlineLevelOf,
         onReorderItem: onReorderItem,
+        drag: drag,
         header: header,
         footer: footer,
         showsSeparators: showsSeparators,
@@ -985,6 +995,15 @@ class const GlassSliverListSection({
   /// Needs [ids].
   final void Function(int fromIndex, int toIndex)? onReorderItem,
 
+  /// Lets the rows be picked up, by a hold or with a mouse, and dropped into
+  /// this section and into others; null for rows that stay in their section.
+  ///
+  /// The [ids] are what is carried. The rows part and close on UIKit's table
+  /// spring, the card stays one card around the gap, with its corners on
+  /// whatever ends it, and what the hand has is the row on a platter of the
+  /// card's corners, without its separator. Needs [ids].
+  final GlassListDrag<Object>? drag,
+
   /// The label above the card; see [GlassListSection.header].
   final Widget? header,
 
@@ -1017,6 +1036,10 @@ class const GlassSliverListSection({
         'Rows reorder by their ids.',
       ),
       assert(
+        drag == null || ids != null,
+        'Rows are dragged by their ids.',
+      ),
+      assert(
         outlineLevelOf == null || ids != null,
         'An outline gives the levels of ids.',
       );
@@ -1030,6 +1053,7 @@ class const GlassSliverListSection({
     rowAnimation: rowAnimation,
     outlineLevelOf: outlineLevelOf,
     onReorderItem: onReorderItem,
+    drag: drag,
     header: header,
     footer: footer,
     showsSeparators: showsSeparators,
@@ -1105,6 +1129,7 @@ Widget _section(
   required GlassListRowAnimation rowAnimation,
   required int? Function(Object id)? outlineLevelOf,
   required void Function(int fromIndex, int toIndex)? onReorderItem,
+  required GlassListDrag<Object>? drag,
   required Widget? header,
   required Widget? footer,
   required bool showsSeparators,
@@ -1126,15 +1151,22 @@ Widget _section(
     'the ids of the rows differ',
   );
   final look = _sectionLook(context, style, layout);
-  Widget piece(BuildContext context, int i) => _SliverRow(
-    index: i,
+  final corners = layout == GlassListLayout.insetGrouped
+      ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
+      : BorderRadius.zero;
+  // The row at [i]; null for one held over the section, of which it knows no
+  // more than the room it takes.
+  Widget piece(BuildContext context, int? i) => _SliverRow(
+    index: i ?? itemCount,
     count: itemCount,
     layout: layout,
     look: look,
     separators: showsSeparators,
     endSeparator: _endSeparator(layout, footer),
     fills: ids != null,
-    row: itemBuilder(context, i),
+    row: i == null
+        ? SizedBox(height: RawGlassList.guestSizeOf(context)?.height)
+        : itemBuilder(context, i),
   );
 
   final indexOf = {for (final (i, id) in (ids ?? const []).indexed) id: i};
@@ -1169,15 +1201,27 @@ Widget _section(
           levelOf: outlineLevelOf,
         ),
         onReorderItem: onReorderItem,
-        itemBuilder: (context, id) => piece(context, indexOf[id]!),
+        drag: drag,
+        dragRadius: corners,
+        cardBuilder: drag == null
+            ? null
+            : (context, parted, rows) => _SliverCardFill(
+                // Two vibrant fills would show through each other.
+                fill: switch (_cardFill(context, look)) {
+                  (_, true) => const SizedBox.shrink(),
+                  (final fill, false) => fill,
+                },
+                corners: corners,
+                parted: parted,
+                rows: rows,
+              ),
+        itemBuilder: (context, id) => piece(context, indexOf[id]),
       )
     else
       _SliverCardFill(
         key: _rowsKey,
         fill: _cardFill(context, look).$1,
-        corners: layout == GlassListLayout.insetGrouped
-            ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
-            : BorderRadius.zero,
+        corners: corners,
         rows: SliverList.builder(
           itemCount: itemCount,
           itemBuilder: piece,
@@ -1285,6 +1329,9 @@ class const _SliverRow({
             layout: layout,
             endSeparator: endSeparator,
             look: look,
+            around: listRowLiftOf(context) == null
+                ? MotionDragSource.liftOf(context)
+                : null,
             child: SwipePlace(index: at, child: row),
           ),
         ),

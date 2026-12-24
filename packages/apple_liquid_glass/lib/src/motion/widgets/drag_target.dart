@@ -83,6 +83,14 @@ class const MotionDragSource<T extends Object>({
   /// Lets [child] be picked up as [item].
   this;
 
+  /// How far the thing [context] is in is lifted: 0 where it lies, 1 in the
+  /// hand, and back to 0 as it lands; null in no thing that can be picked up.
+  ///
+  /// It moves without a build, for a part of a thing that looks otherwise in
+  /// the hand, such as the line under a row.
+  static ValueListenable<double>? liftOf(BuildContext context) =>
+      context.findAncestorStateOfType<DragHomeState>()?.lift;
+
   /// Whether [lift] would pick something up for a finger at [at].
   static bool lifts(BuildContext context, {required Offset at}) =>
       DragHomeState.around(context, at)?.canPickUp ?? false;

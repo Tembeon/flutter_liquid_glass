@@ -244,7 +244,8 @@ final class LayoutMotion({
   /// from [rects] leaves on its plan, or goes at once when the change jumps
   /// or it was never laid out; one that comes back while it leaves enters
   /// again from where it is drawn. With [arrived], an entering item not in
-  /// it came into view, not into the data, and is put in place at once.
+  /// it came into view, not into the data, and is put in place at once, as is
+  /// every item of [still].
   /// Under Reduce Motion an item enters and leaves with its absent pose's
   /// opacity alone. With a [delay] in seconds every item that moves keeps
   /// its course that long first, on top of its plan's own delay.
@@ -253,6 +254,7 @@ final class LayoutMotion({
     Map<Object, Rect> rects, {
     MotionAnimation? animation,
     Set<Object>? arrived,
+    Set<Object> still = const {},
     double delay = 0,
   }) {
     final change = _layout(
@@ -260,6 +262,7 @@ final class LayoutMotion({
       rects,
       animation: animation,
       arrived: arrived,
+      still: still,
       delay: delay,
     );
     if (kDebugMode) _debugCheckAsked();
@@ -271,6 +274,7 @@ final class LayoutMotion({
     Map<Object, Rect> rects, {
     required MotionAnimation? animation,
     required Set<Object>? arrived,
+    required Set<Object> still,
     required double delay,
   }) {
     advance(t);
@@ -318,7 +322,7 @@ final class LayoutMotion({
     for (final MapEntry(key: id, value: entry) in entries.entries) {
       final scrolledIn =
           arrived != null && entry is LayoutEntering && !arrived.contains(id);
-      final plan = scrolledIn
+      final plan = scrolledIn || still.contains(id)
           ? const LayoutPlan()
           : plans[id] ?? LayoutPlan(animation: moving);
       _place(id, entry, plan, t, jumps: jumps, carry: carry, wait: delay);

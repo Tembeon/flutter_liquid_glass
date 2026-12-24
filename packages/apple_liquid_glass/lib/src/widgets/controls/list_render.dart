@@ -11,6 +11,9 @@ class const _RowSeparator({
   required final double endIndent,
   required final ValueListenable<double>? leadingWidth,
   required final SwipeLine? line,
+
+  // How lifted the row is: one in the hand stands beside no other.
+  required final ValueListenable<double>? lift,
   required final TextDirection direction,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
@@ -25,6 +28,7 @@ class const _RowSeparator({
         endIndent: endIndent,
         leadingWidth: leadingWidth,
         line: line,
+        lift: lift,
         direction: direction,
       )..following = followsMotion(context);
 
@@ -42,6 +46,7 @@ class const _RowSeparator({
       ..endIndent = endIndent;
     renderObject.leadingWidth = leadingWidth;
     renderObject.line = line;
+    renderObject.lift = lift;
     renderObject.direction = direction;
     renderObject.following = followsMotion(context);
   }
@@ -56,6 +61,7 @@ class _RenderRowSeparator({
   required var double _endIndent,
   required var ValueListenable<double>? _leadingWidth,
   required var SwipeLine? _line,
+  required var ValueListenable<double>? _lift,
   required var TextDirection _direction,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
@@ -128,6 +134,14 @@ class _RenderRowSeparator({
     _lineChanged();
   }
 
+  ValueListenable<double>? get lift => _lift;
+  set lift(ValueListenable<double>? value) {
+    if (identical(value, _lift)) return;
+    _lift = value;
+    _hear();
+    markNeedsPaint();
+  }
+
   // Whether the separator hid as it was last painted.
   bool _hidden = false;
 
@@ -144,6 +158,7 @@ class _RenderRowSeparator({
 
   void _hear() => motionFollow.hear([
     if (_line case final line?) (line.swiped, _lineChanged),
+    if (_lift case final lift?) (lift, markNeedsPaint),
     if (_leadingWidth case final width?) (width, markNeedsPaint),
     if (_edit case final edit?) (edit, markNeedsPaint),
   ]);
@@ -168,7 +183,8 @@ class _RenderRowSeparator({
     final left = ltr ? start : end;
     final right = size.width - (ltr ? end : start);
     final line = Paint();
-    line.color = color;
+    final lies = 1 - (_lift?.value ?? 0).clamp(0.0, 1.0);
+    line.color = color.withValues(alpha: color.a * lies);
     context.canvas.drawRect(
       Rect.fromLTRB(
         left,
@@ -1196,6 +1212,9 @@ class const _SliverCardFill({
   required final Widget fill,
   required final BorderRadius corners,
   required final Widget rows,
+
+  // When the card shows, or null for one that always does.
+  final ValueListenable<bool>? parted,
   super.key,
 }) extends SlottedMultiChildRenderObjectWidget<_CardSlot, RenderObject> {
   @override
@@ -1209,20 +1228,44 @@ class const _SliverCardFill({
 
   @override
   _RenderSliverCardFill createRenderObject(BuildContext context) =>
-      _RenderSliverCardFill(corners);
+      _RenderSliverCardFill(corners, parted)
+        ..following = followsMotion(context);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderSliverCardFill renderObject,
   ) {
-    renderObject.corners = corners;
+    renderObject
+      ..corners = corners
+      ..parted = parted
+      ..following = followsMotion(context);
   }
 }
 
-class _RenderSliverCardFill(var BorderRadius _corners)
-    extends RenderSliver
-    with SlottedContainerRenderObjectMixin<_CardSlot, RenderObject> {
+class _RenderSliverCardFill(
+  var BorderRadius _corners,
+  var ValueListenable<bool>? _parted,
+) extends RenderSliver
+    with
+        SlottedContainerRenderObjectMixin<_CardSlot, RenderObject>,
+        RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    if (_parted case final parted?) (parted, markNeedsPaint),
+  ]);
+
+  ValueListenable<bool>? get parted => _parted;
+  set parted(ValueListenable<bool>? value) {
+    if (identical(value, _parted)) return;
+    _parted = value;
+    _hear();
+    markNeedsPaint();
+  }
+
   BorderRadius get corners => _corners;
   set corners(BorderRadius value) {
     if (value == _corners) return;
@@ -1278,7 +1321,7 @@ class _RenderSliverCardFill(var BorderRadius _corners)
   void paint(PaintingContext context, Offset offset) {
     final rows = _rows;
     if (rows == null || !geometry!.visible) return;
-    if (_fill case final fill?) {
+    if (_fill case final fill? when _parted?.value ?? true) {
       if (_corners == BorderRadius.zero) {
         _clip.layer = null;
         context.paintChild(fill, offset);

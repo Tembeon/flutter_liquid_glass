@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_site.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_target.dart'
     show MotionDragSource;
+import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
@@ -99,8 +100,18 @@ class const SliverMotionDragList<T extends Object>({
   /// Whether an item can be picked up; all can when null.
   final bool Function(T item)? canLift,
 
-  /// How a change of the items that no drag made animates.
+  /// How a change of the items that no drag made animates, when the list keeps
+  /// its own [motion].
   final LayoutPlanner planner = const LayoutPlanner.flip(),
+
+  /// The motion the list drives, kept by an owner that also reads it, such as
+  /// one that draws a card under the rows, and lays out on its own planner; one
+  /// of the list's on [planner] when null.
+  final LayoutMotion? motion,
+
+  /// Makes the sliver of the rows, in place of a [SliverMotionList] of them,
+  /// for an owner that puts something around each.
+  final Widget Function(BuildContext context, MotionDragRows rows)? rowsBuilder,
   super.key,
 }) extends StatefulWidget {
   /// Makes a list of the rows [itemBuilder] builds for [items].
@@ -121,6 +132,41 @@ class const SliverMotionDragList<T extends Object>({
       operations: operations,
     );
   }
+}
+
+/// The rows of a [SliverMotionDragList] as it shows them now, for
+/// [SliverMotionDragList.rowsBuilder].
+@immutable
+final class const MotionDragRows({
+  /// Every row in the order it shows, the gap of what is held over the list
+  /// among them: the ids of a [SliverMotionList].
+  required final List<Object> ids,
+
+  /// The motion the rows are to be laid out by.
+  required final LayoutMotion motion,
+
+  /// Builds a row, the same widget as last time where nothing changed.
+  required final Widget Function(BuildContext context, Object id) itemBuilder,
+
+  /// Those of [ids] that take no room: a drag has them elsewhere.
+  required final Set<Object> away,
+
+  /// Those of [ids] a drag has, here or elsewhere, which take their places at
+  /// once: [SliverMotionList.still].
+  required final Set<Object> still,
+
+  /// The size where they lay of those of [ids] that come from elsewhere and
+  /// that the list's items do not have.
+  required final Map<Object, Size> guests,
+
+  /// Whether a drag parts the rows, until they lie edge to edge again: when a
+  /// card under them shows, for the gap, and what a row that slides has left or
+  /// not come to yet, is a part of it. The sliver ends where the last row is
+  /// drawn to end.
+  required final ValueListenable<bool> parted,
+}) {
+  /// Describes the rows of a list.
+  this;
 }
 
 /// A layout whose children can be picked up, that makes room for what is held
@@ -253,6 +299,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   EdgeInsets get margin => EdgeInsets.zero;
   bool Function(T item)? get canLift;
   LayoutPlanner get planner;
+  LayoutMotion? get givenMotion => null;
 
   /// The axis a row that is carried elsewhere takes no room along, and the way
   /// the rows follow each other; null for a layout, which leaves the child out.
@@ -261,10 +308,12 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   /// What the layout knows [item] by.
   Object idOf(Object item);
 
-  late final LayoutMotion _motion = LayoutMotion(
-    planner: _DragPlanner(this),
-    clock: MotionClockScope.of(context),
-  );
+  late final LayoutMotion _motion =
+      givenMotion ??
+      LayoutMotion(
+        planner: _GivenPlanner(this),
+        clock: MotionClockScope.of(context),
+      );
 
   _Visit? _visit;
 
@@ -395,6 +444,21 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       moves: () => _moves(item),
       child: last?.child ?? _built(item),
     );
+  }
+
+  // What a drag has is in its place at once: it shows in the hand, and flies to
+  // a place that stands still.
+  Set<Object> get _still => {
+    for (final session in places.running)
+      for (final item in session.carried)
+        if (!item.done) idOf(item.value),
+  };
+
+  // The rows of things that show no more.
+  void _forget(List<T> order) {
+    if (_rows.isEmpty) return;
+    final shown = order.toSet();
+    _rows.removeWhere((item, _) => !shown.contains(item));
   }
 
   Widget _built(T item) =>
@@ -721,9 +785,8 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   }
 }
 
-// Plans as the app's planner does, but puts what a drag has where it belongs at
-// once: it shows in the hand, and flies to a place that stands still.
-final class _DragPlanner(final _DragItems<Object, StatefulWidget> state)
+// The planner the app gives now.
+final class _GivenPlanner(final _DragItems<Object, StatefulWidget> state)
     extends LayoutPlanner {
   @override
   MotionAnimation? get animation => state.planner.animation;
@@ -732,22 +795,8 @@ final class _DragPlanner(final _DragItems<Object, StatefulWidget> state)
   bool get appears => state.planner.appears;
 
   @override
-  Map<Object, LayoutPlan> plan(LayoutChange change) {
-    final plans = state.planner.plan(change);
-    final carried = {
-      for (final session in state.places.running)
-        for (final item in session.carried)
-          if (!item.done) item.value,
-    };
-    if (carried.isEmpty) return plans;
-    return {
-      ...plans,
-      for (final id in change.entries.keys)
-        if (carried.contains(_itemOf(id))) id: const LayoutPlan(),
-    };
-  }
-
-  static Object? _itemOf(Object id) => id is _ItemKey ? id.value : id;
+  Map<Object, LayoutPlan> plan(LayoutChange change) =>
+      state.planner.plan(change);
 }
 
 // The key of an item's child in a layout.
@@ -796,6 +845,9 @@ class _SliverMotionDragListState<T extends Object>()
   LayoutPlanner get planner => widget.planner;
 
   @override
+  LayoutMotion? get givenMotion => widget.motion;
+
+  @override
   EdgeInsets get margin =>
       widget.margin.resolve(Directionality.maybeOf(context));
 
@@ -842,18 +894,73 @@ class _SliverMotionDragListState<T extends Object>()
     if (oldWidget.label != widget.label) places.changed();
   }
 
+  MotionDragRows _shown(
+    List<T> order,
+    Widget Function(BuildContext context, Object id) itemBuilder,
+  ) {
+    final away = {
+      if (places.running.isNotEmpty)
+        for (final item in order)
+          if (_isOut(item)) item,
+    };
+    _part(isParted: _visit != null || away.isNotEmpty);
+    return MotionDragRows(
+      ids: order,
+      motion: _motion,
+      itemBuilder: itemBuilder,
+      away: away,
+      still: _still,
+      guests: {
+        for (final carried in _visit?.session.carried ?? const <CarriedItem>[])
+          if (!items.contains(carried.value)) carried.value: carried.size,
+      },
+      parted: _parted,
+    );
+  }
+
+  // Whether a drag parts the rows, or parted them and they still come to rest.
+  late final _parted = MotionSignal<bool>(false, clock: _motion.clock);
+  bool _isParted = false;
+
+  late final MotionFollow _rest = MotionFollow.widget(following: true)
+    ..hear([(_motion.select((m) => m.isSettled), _rests)]);
+
+  void _part({required bool isParted}) {
+    _isParted = isParted;
+    if (!isParted || _parted.value) return;
+    _parted.write(_motion.clock.now, true);
+    _rest.attach();
+  }
+
+  void _rests() {
+    if (_isParted || !_motion.isSettled) return;
+    _rest.detach();
+    _parted.write(_motion.clock.now, false);
+  }
+
+  @override
+  void dispose() {
+    if (_parted.value) _rest.detach();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final order = _order;
     _visit?.laid = _visit!.gap;
-    _rows.removeWhere((item, _) => !order.contains(item));
+    _forget(order);
+    Widget row(BuildContext context, Object id) => _row(context, id as T);
     return KeyedSubtree(
       key: _sliver,
-      child: SliverMotionList(
-        ids: order,
-        motion: _motion,
-        itemBuilder: (context, id) => _row(context, id as T),
-      ),
+      child: switch (widget.rowsBuilder) {
+        final builder? => builder(context, _shown(order, row)),
+        null => SliverMotionList(
+          ids: order,
+          motion: _motion,
+          still: _still,
+          itemBuilder: row,
+        ),
+      },
     );
   }
 }
@@ -915,11 +1022,12 @@ class _MotionDragLayoutState<T extends Object>()
   Widget build(BuildContext context) {
     final order = _order;
     _visit?.laid = _visit!.gap;
-    _rows.removeWhere((item, _) => !order.contains(item));
+    _forget(order);
     return DropArea(
       site: this,
       child: MotionLayout(
         motion: _motion,
+        still: _still,
         // A child that is carried elsewhere is no part of the layout, so that
         // no spacing is left of it; it stays built beside it.
         layoutBuilder: (context, children) {

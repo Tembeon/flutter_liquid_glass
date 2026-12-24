@@ -918,6 +918,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         ],
       ),
     );
+    final lift = MotionDragSource.liftOf(context);
     final separated =
         place != null &&
         (!place.last || place.endSeparator) &&
@@ -935,6 +936,7 @@ class _GlassListRowState() extends State<GlassListRow> {
             endIndent: look.separatorEndIndent ?? inset,
             leadingWidth: !separated || leading == null ? null : _leadingWidth,
             line: separated ? SwipeLine.maybeOf(context) : null,
+            lift: separated && !identical(lift, place.around) ? lift : null,
             direction: Directionality.of(context),
             child: row,
           );
@@ -1113,6 +1115,8 @@ class const _RowPlace({
   // Whether the last row draws a separator too.
   required final bool endSeparator,
   required final GlassListStyle look,
+  // The lift of what a drag takes with the whole section in it.
+  required final ValueListenable<double>? around,
   required super.child,
 }) extends InheritedWidget {
   static _RowPlace? maybeOf(BuildContext context) =>
@@ -1124,6 +1128,7 @@ class const _RowPlace({
       separators != oldWidget.separators ||
       layout != oldWidget.layout ||
       endSeparator != oldWidget.endSeparator ||
+      !identical(around, oldWidget.around) ||
       look != oldWidget.look;
 }
 

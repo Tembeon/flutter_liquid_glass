@@ -4770,6 +4770,16 @@ final Map<String, Map<String, _Change>> _written = {
           ? MotionSemanticsPolicy.values.last
           : MotionSemanticsPolicy.values.first,
     ),
+    'still': ({required on}) => on
+        ? MotionLayout(
+            layoutBuilder: (_, children) => Column(children: children),
+            children: const [_child],
+            still: {const ValueKey('a')},
+          )
+        : MotionLayout(
+            layoutBuilder: (_, children) => Column(children: children),
+            children: const [_child],
+          ),
     'raised': ({required on}) => MotionLayout(
       layoutBuilder: (_, children) => Column(children: children),
       children: const [_child],

@@ -589,6 +589,7 @@ final class DragSession._({
       ..hear([
         for (final item in carried)
           (item.motion.select((m) => m.isSettled), () => _settled(item)),
+        if (pointer == null) (focus, _focusMoved),
       ])
       ..attach();
     _entry = OverlayEntry(

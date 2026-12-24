@@ -96,6 +96,7 @@ export 'src/widgets/controls/list.dart'
         GlassListAccessoryDisplay,
         GlassListBackground,
         GlassListContextMenu,
+        GlassListDrag,
         GlassListEditing,
         GlassListEditingDetails,
         GlassListLayout,

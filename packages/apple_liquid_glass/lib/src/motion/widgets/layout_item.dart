@@ -235,17 +235,20 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
 
   /// Hands [rects] to `LayoutMotion.layout` with the frame's layout
   /// animation and, when that changed the items, tells the probes of
-  /// [host] and [onLayout]; [arrived] as `LayoutMotion.layout` takes it.
+  /// [host] and [onLayout]; [arrived] and [still] as `LayoutMotion.layout`
+  /// takes them.
   void place(
     LayoutProbeHost host,
     Map<Object, Rect> rects, {
     Set<Object>? arrived,
+    Set<Object> still = const {},
   }) {
     final change = motion.layout(
       motion.clock.now,
       rects,
       animation: _animation,
       arrived: arrived,
+      still: still,
       delay: _muted ? 0 : MotionTransaction.layoutWait(motion.clock),
     );
     if (change == null) return;

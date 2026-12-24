@@ -648,6 +648,7 @@ const Map<String, String> _another = {
   'GlassListRow.detail, title': 'a row has a title or a child',
   'GlassListRow.leading, title': 'a row has a title or a child',
   'GlassListRow.subtitle, title': 'a row has a title or a child',
+  'GlassListSection.drag': 'the rows of a drag lie in things to pick up',
   'GlassListSection.header, layout': 'a header that pins is another sliver',
   'GlassListSection.ids': 'they make a list of rows that move, told by them',
   'GlassMenuAnchor.child, sourceLook': 'given with sourceOf',
@@ -658,6 +659,7 @@ const Map<String, String> _another = {
   'GlassNavigationBar.titleItem': 'it stands in place of the title',
   'GlassScope.keyboardReader': 'one for the life of the scope',
   'GlassSectionIndexTarget': 'always one sliver around the sliver',
+  'GlassSliverListSection.drag': 'the rows of a drag lie in things to pick up',
   'GlassSliverListSection.header, layout':
       'a header that pins is another sliver',
   'GlassSliverListSection.ids':
@@ -699,6 +701,7 @@ const Map<String, String> _hosts = {
 };
 
 const Map<String, String> _given = {
+  'MotionLayout.still': "{const ValueKey('a')}",
   'GlassFloatingTabBar.tabBar!':
       'const GlassTabBar(destinations: '
       'heldDestinations, selectedIndex: 0, onDestinationSelected: null)',

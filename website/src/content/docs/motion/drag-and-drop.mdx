@@ -42,6 +42,7 @@ see when a server says no before the flight is over: put the change back and it 
 
 | You have | Use | It gives |
 | --- | --- | --- |
+| sections of a glass list | `GlassListDrag` on each | the same with their cards, corners and separators |
 | a list that scrolls | `SliverMotionDragList` | things to lift, gaps, scrolling at the ends |
 | a grid, a wrap, any other layout | `MotionDragLayout` | the same around your `layoutBuilder` |
 | one thing to lift | `MotionDragSource` | a lift, an empty place while it is away |
@@ -49,6 +50,39 @@ see when a server says no before the flight is over: put the change back and it 
 
 Mix them as you like, as long as the types agree. A `MotionDropTarget<Message>` ignores a drag of
 photos.
+
+## Rows of a list, from section to section
+
+A `GlassSliverListSection` or a `GlassListSection` with `ids` takes a `drag`, and its rows go from card to card:
+
+```dart
+GlassSliverListSection(
+  header: const Text('Today'),
+  ids: today,
+  itemCount: today.length,
+  itemBuilder: (context, i) => GlassListRow(title: Text(today[i].name)),
+  drag: GlassListDrag<Task>(
+    label: 'Today',
+    onDrop: (drop) => setState(() {
+      later = drop.outOf(later);
+      today = drop.into(today);
+    }),
+  ),
+)
+```
+
+The `ids` are what is carried, so use the things themselves or a type of your own for their ids. The card stays one
+card around the gap, and its corners sit on whatever ends it. In the hand a row is round on all sides and has no
+separator.
+
+- What is held over a section finds a gap of the height it has where it comes from. The section isn't asked for a
+  row it doesn't have.
+- An empty section takes a drop at its header.
+- `GlassListDrag` has the `accepts`, `carries`, `operations` and `canLift` of a `SliverMotionDragList`.
+- The grip of `onReorderItem` works beside it, in [editing](/widgets/list-editing/).
+
+A card of your own under the rows of a `SliverMotionDragList` is what `rowsBuilder` is for: `MotionDragRows` says
+which rows are away and when they are parted.
 
 ## Rows into folders
 
@@ -277,6 +311,10 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 <Params of="SliverMotionDragList" />
 
+### GlassListDrag
+
+<Params of="GlassListDrag" />
+
 ### MotionDragLayout
 
 <Params of="MotionDragLayout" />
@@ -292,6 +330,10 @@ arrives through one of those, and its drop can change the same list that `onDrop
 ### MotionDrop
 
 <Fields of="MotionDrop" />
+
+### MotionDragRows
+
+<Fields of="MotionDragRows" />
 
 ### MotionCarried
 

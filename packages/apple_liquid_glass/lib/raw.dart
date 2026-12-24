@@ -52,7 +52,13 @@ export 'src/raw/date_picker_values.dart'
         GlassDatePickerWeekdayDetails;
 export 'src/raw/keyboard_guide.dart' show GlassKeyboardGuide, MotionClock;
 export 'src/raw/list.dart'
-    show LayoutPlanner, RawGlassList, RawGlassReorderHandle;
+    show
+        GlassListDrag,
+        LayoutPlanner,
+        MotionDragOperation,
+        MotionDrop,
+        RawGlassList,
+        RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
     show GlassListRowBuilder, GlassListRowDetails, RawGlassListRow;
 export 'src/raw/page_control.dart'

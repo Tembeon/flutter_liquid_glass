@@ -1,0 +1,312 @@
+// Rows that are dragged between the sections of a list: the data, the card
+// around the gap in every frame, and what else a row can do.
+
+import 'dart:typed_data';
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Three sections that take each other's rows, the last one empty.
+class const _Lists({
+  final bool box = false,
+  final GlassListLayout layout = GlassListLayout.insetGrouped,
+  final Widget Function(String item)? row,
+  final Widget? above,
+}) extends StatefulWidget {
+  @override
+  State<_Lists> createState() => _ListsState();
+}
+
+class _ListsState() extends State<_Lists> {
+  Map<String, List<String>> lists = {
+    'One': ['a0', 'a1', 'a2', 'a3'],
+    'Two': ['b0', 'b1', 'b2'],
+    'Three': [],
+  };
+  final Map<String, int> builds = {};
+
+  GlassListDrag<String> _drag(String name) => GlassListDrag<String>(
+    label: name,
+    onDrop: (drop) => setState(() {
+      lists = {
+        for (final MapEntry(:key, :value) in lists.entries)
+          key: key == name ? drop.into(value) : drop.outOf(value),
+      };
+    }),
+  );
+
+  void _reorder(String name, int from, int to) => setState(() {
+    final list = [...lists[name]!];
+    list.insert(to, list.removeAt(from));
+    lists = {...lists, name: list};
+  });
+
+  Widget _row(String item) => Builder(
+    builder: (context) {
+      builds.update(item, (n) => n + 1, ifAbsent: () => 1);
+      return widget.row?.call(item) ??
+          GlassListRow(title: Text(item), onPressed: () {});
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) => GlassListBackground(
+    child: widget.box
+        ? ListView(
+            children: [
+              ?widget.above,
+              for (final MapEntry(:key, :value) in lists.entries)
+                GlassListSection(
+                  layout: widget.layout,
+                  header: Text(key),
+                  ids: value,
+                  drag: _drag(key),
+                  children: [for (final item in value) _row(item)],
+                ),
+            ],
+          )
+        : CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: widget.above),
+              for (final MapEntry(:key, :value) in lists.entries)
+                GlassSliverListSection(
+                  layout: widget.layout,
+                  header: Text(key),
+                  ids: value,
+                  itemCount: value.length,
+                  itemBuilder: (context, i) => _row(value[i]),
+                  onReorderItem: (from, to) => _reorder(key, from, to),
+                  drag: _drag(key),
+                ),
+            ],
+          ),
+  );
+}
+
+void main() {
+  DragSession? held(WidgetTester tester) => DragPlaces.of(tester.view).held;
+
+  Future<_ListsState> open(WidgetTester tester, Widget lists) async {
+    tester.view
+      ..physicalSize = const Size(402, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(child: GlassTestApp(home: lists)),
+    );
+    await tester.settleMotion();
+    return tester.state(find.byType(_Lists));
+  }
+
+  Future<ByteData> pixels(WidgetTester tester) async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byType(RepaintBoundary).first,
+    );
+    late ByteData data;
+    await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      data = (await image.toByteData())!;
+      image.dispose();
+    });
+    return data;
+  }
+
+  for (final box in [false, true]) {
+    for (final layout in GlassListLayout.values) {
+      testWidgets('a row goes from one section into another without a jump, '
+          '${layout.name}${box ? ' in a box' : ''}', (tester) async {
+        final state = await open(tester, _Lists(box: box, layout: layout));
+        final probe = GlassContinuityProbe(tester)
+          // The platter that fades in under a row as opaque as itself.
+          ..cuts = (jump) => jump.toString().contains('_Platter');
+        await probe.pump(3);
+        final from = tester.getCenter(find.text('a3'));
+        final to = tester.getCenter(find.text('b1'));
+        final finger = await tester.startGesture(from);
+        await probe.pump(40);
+        for (var i = 1; i <= 30; i++) {
+          await finger.moveTo(Offset.lerp(from, to, i / 30)!);
+          await tester.pump(glassPumpStep);
+          probe.sample(driven: (to - from).distance / 30);
+        }
+        await probe.pump(30);
+        await finger.up();
+        await probe.pump(70);
+        await tester.settleMotion();
+        expect(probe.takeJumps(), isEmpty);
+        expect(state.lists, {
+          'One': ['a0', 'a1', 'a2'],
+          'Two': ['b0', 'b1', 'a3', 'b2'],
+          'Three': <String>[],
+        });
+        await tester.dragGlassItem(
+          find.text('a0'),
+          onto: find.text('Three'),
+          at: const Alignment(0, 2),
+        );
+        expect(state.lists['Three'], ['a0']);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+  }
+
+  testWidgets('the card has no hole in any frame, and ends where its rows do', (
+    tester,
+  ) async {
+    await open(tester, const _Lists());
+    final page = (await pixels(tester)).getUint32(4 * 402 * 100 + 4 * 4);
+    final from = tester.getCenter(find.text('a1'));
+    final finger = await tester.startGesture(from);
+    await tester.pumpMotionFrames(36);
+    // Aside, so that the hand leaves the cards' far side free to look at.
+    const aside = Offset(-250, 0);
+    Future<void> look(String at) async {
+      final data = await pixels(tester);
+      bool isPage(double x, double y) =>
+          data.getUint32(4 * (402 * y.round() + x.round())) == page;
+      // Down the middle of the cards' last 60 points: page, card, page, card,
+      // page, whatever the rows do.
+      var changes = 0;
+      var last = true;
+      for (var y = 60; y < 560; y++) {
+        final now = isPage(330, y.toDouble());
+        if (now != last) changes++;
+        last = now;
+      }
+      expect(changes, 4, reason: at);
+    }
+
+    for (var i = 1; i <= 40; i++) {
+      await finger.moveTo(
+        from + Offset(aside.dx * (i / 6).clamp(0, 1), i > 6 ? (i - 6) * 7 : 0),
+      );
+      await tester.pump(glassPumpStep);
+      await look('carried, frame $i');
+    }
+    await finger.up();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(glassPumpStep);
+      if (i > 24) await look('landing, frame $i');
+    }
+    await tester.settleMotion();
+    await look('at rest');
+  });
+
+  testWidgets('a gap that moves builds the rows whose place it changes, and '
+      'none again', (tester) async {
+    final state = await open(tester, const _Lists());
+    final finger = await tester.liftGlassItem(find.text('a0'));
+    await tester.pumpMotionFrames(10);
+    state.builds.clear();
+    for (var i = 0; i < 40; i++) {
+      await finger.moveBy(const Offset(0, 9));
+      await tester.pump(glassPumpStep);
+    }
+    expect(state.builds, isEmpty);
+    await finger.up();
+    await tester.settleMotion();
+  });
+
+  testWidgets('what comes from elsewhere finds a gap as tall as it is, and a '
+      'thing of another type none', (tester) async {
+    final state = await open(
+      tester,
+      const _Lists(
+        above: Row(
+          children: [
+            MotionDragSource<String>(
+              item: 'new',
+              child: SizedBox(width: 90, height: 80, child: Text('new')),
+            ),
+            MotionDragSource<int>(
+              item: 7,
+              child: SizedBox(width: 90, height: 80, child: Text('seven')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final row = tester.getCenter(find.text('a2'));
+    for (final (name, opens) in [('seven', 0.0), ('new', 80.0)]) {
+      final before = tester.getCenter(find.text('a3')).dy;
+      final finger = await tester.liftGlassItem(find.text(name));
+      await finger.moveTo(row - const Offset(0, 10));
+      await tester.pumpMotionFrames(60);
+      expect(
+        tester.getCenter(find.text('a3')).dy - before,
+        opens,
+        reason: name,
+      );
+      await finger.up();
+      await tester.settleMotion();
+    }
+    expect(state.lists['One'], hasLength(5));
+    expect(state.lists['One'], contains('new'));
+  });
+
+  testWidgets('a handle still reorders its section in editing', (
+    tester,
+  ) async {
+    final state = await open(
+      tester,
+      GlassListEditing(
+        editing: true,
+        child: _Lists(
+          row: (item) => GlassListRow(
+            title: Text(item),
+            accessories: const [GlassListAccessory.reorder()],
+          ),
+        ),
+      ),
+    );
+    final grip = tester.getCenter(find.byType(RawGlassReorderHandle).first);
+    final finger = await tester.startGesture(grip);
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, 6));
+      await tester.pump(glassPumpStep);
+    }
+    expect(held(tester), isNull);
+    await finger.up();
+    await tester.settleMotion();
+    expect(state.lists['One'], ['a1', 'a2', 'a0', 'a3']);
+  });
+
+  testWidgets('a row with a menu and swipe actions is lifted, swiped and '
+      'opened', (tester) async {
+    final state = await open(
+      tester,
+      GlassListContextMenu<String>(
+        menuBuilder: (context, ids) => [
+          GlassMenuItem(title: 'Copy', onPressed: () {}),
+        ],
+        child: _Lists(
+          row: (item) => GlassSwipeActions(
+            trailing: [GlassSwipeAction(title: 'Delete', onPressed: () {})],
+            child: GlassListRow(title: Text(item), onPressed: () {}),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('a0')),
+    );
+    await tester.pumpMotionFrames(80);
+    expect(find.text('Copy'), findsOneWidget);
+    final to = tester.getCenter(find.text('b0'));
+    await finger.moveBy(const Offset(0, 12));
+    await tester.pump(glassPumpStep);
+    expect(held(tester)?.lead.value, 'a0');
+    await finger.moveTo(to);
+    await tester.pumpMotionFrames(40);
+    await finger.up();
+    await tester.settleMotion();
+    expect(state.lists['Two'], contains('a0'));
+    await tester.swipeGlassRow(find.text('a1'));
+    expect(find.text('Delete'), findsOneWidget);
+  });
+}

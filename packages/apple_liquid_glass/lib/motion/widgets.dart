@@ -73,7 +73,7 @@ export '../src/motion/widgets/drag.dart'
         MotionDropPhase,
         MotionPickUpIntent;
 export '../src/motion/widgets/drag_list.dart'
-    show MotionDragLayout, SliverMotionDragList;
+    show MotionDragLayout, MotionDragRows, SliverMotionDragList;
 export '../src/motion/widgets/drag_target.dart'
     show MotionDragSource, MotionDropTarget;
 export '../src/motion/widgets/drawn.dart'

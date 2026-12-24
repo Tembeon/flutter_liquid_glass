@@ -548,3 +548,13 @@ class MyNotice extends _AppPage {
 
 # lib/src/widgets/presentations/tooltip.dart
 void compose() {}
+
+# lib/src/raw/list.dart
+class Task {
+  final String name;
+  Task(this.name);
+}
+
+List<Task> today = [];
+List<Task> later = [];
+void setState(VoidCallback fn) => fn();

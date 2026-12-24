@@ -109,6 +109,10 @@ class const SliverMotionList({
 
   /// The ids of the rows drawn below the others.
   final Set<Object> lowered = const {},
+
+  /// The ids of the rows that a change puts in their places at once,
+  /// whatever the planner says, such as those a finger carries.
+  final Set<Object> still = const {},
   super.key,
 }) extends StatefulWidget {
   /// Creates a list of the rows of [ids].
@@ -162,6 +166,13 @@ class const SliverMotionList({
         IterableProperty<Object>(
           'lowered',
           lowered,
+          defaultValue: const <Object>{},
+        ),
+      )
+      ..add(
+        IterableProperty<Object>(
+          'still',
+          still,
           defaultValue: const <Object>{},
         ),
       );
@@ -351,7 +362,7 @@ class _SliverMotionListState()
     for (final id in motion.ids.toList()) {
       if (!rects.containsKey(id) && !ghosts.contains(id)) motion.forget(id);
     }
-    place(host, rects, arrived: _arrived);
+    place(host, rects, arrived: _arrived, still: widget.still);
     _arrived = const {};
   }
 }

@@ -103,6 +103,18 @@ class DragHomeState()
   CarriedItem? _lifted;
   VoidCallback? _letLeave;
 
+  // What a drag has of the thing, for those that ask how lifted it is.
+  MotionSignal<CarriedItem?>? _carried;
+
+  /// How lifted the thing is: 0 while it lies here.
+  late final ValueListenable<double> lift = () {
+    final carried = _carried = MotionSignal(_lifted, clock: clock);
+    return MotionSelection(
+      () => carried.value?.motion.lift.value ?? 0,
+      clock: clock,
+    );
+  }();
+
   // Not the gap of a list the thing was only held over.
   bool get _holdsLeave => switch (_lifted) {
     final lifted? =>
@@ -121,6 +133,7 @@ class DragHomeState()
   set lifted(CarriedItem? value) {
     if (identical(value, _lifted)) return;
     _lifted = value;
+    _carried?.write(clock.now, value);
     box?.away = value;
     // A row the app takes out of its list as it is dropped stays until it has
     // landed: it is what is seen in flight.

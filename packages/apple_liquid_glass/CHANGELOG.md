@@ -219,6 +219,8 @@ Windows and Linux, with fake glass on the web.
   `GlassScope`. `MotionEdgeScroll` scrolls a view for a drag of your own.
   A thing with a `GlassContextMenu` is lifted by the hold that opens its menu, as
   on iOS: the finger goes on, and takes it out of the preview.
+  `GlassListSection` and `GlassSliverListSection` take a `GlassListDrag`: their
+  rows go from section to section, and each card stays whole around the gap.
   `MotionDragSource.lift` lets a control of yours do the same with the finger it
   has.
 - `GlassLocalizations` has `moveToLabel` and `copyToLabel`: a class that extends

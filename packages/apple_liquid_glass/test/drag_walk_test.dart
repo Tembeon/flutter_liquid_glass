@@ -18,6 +18,9 @@ class const _Places({
 
   /// The way the rows of the columns follow each other.
   final AxisDirection rows = AxisDirection.down,
+
+  /// Whether the columns are sections of a list, on their cards.
+  final bool sections = false,
 }) extends StatefulWidget {
   @override
   State<_Places> createState() => _PlacesState();
@@ -75,15 +78,27 @@ class _PlacesState() extends State<_Places> {
       scrollDirection: axisDirectionToAxis(widget.rows),
       reverse: axisDirectionIsReversed(widget.rows),
       slivers: [
-        SliverMotionDragList<String>(
-          items: things[name]!,
-          label: name,
-          carries: _carries,
-          margin: const EdgeInsets.all(4),
-          borderRadius: BorderRadius.zero,
-          itemBuilder: _card,
-          onDrop: (drop) => _drop(name, drop),
-        ),
+        if (widget.sections)
+          GlassSliverListSection(
+            ids: things[name],
+            itemCount: things[name]!.length,
+            itemBuilder: (context, i) => _card(context, things[name]![i]),
+            drag: GlassListDrag<String>(
+              label: name,
+              carries: _carries,
+              onDrop: (drop) => _drop(name, drop),
+            ),
+          )
+        else
+          SliverMotionDragList<String>(
+            items: things[name]!,
+            label: name,
+            carries: _carries,
+            margin: const EdgeInsets.all(4),
+            borderRadius: BorderRadius.zero,
+            itemBuilder: _card,
+            onDrop: (drop) => _drop(name, drop),
+          ),
       ],
     ),
   );
@@ -142,6 +157,7 @@ void main() {
     WidgetTester tester, {
     int right = 14,
     AxisDirection rows = AxisDirection.down,
+    bool sections = false,
   }) async {
     tester.view
       ..physicalSize = size
@@ -149,7 +165,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       GlassTestApp(
-        home: _Places(right: right, rows: rows),
+        home: _Places(right: right, rows: rows, sections: sections),
       ),
     );
     await tester.settleMotion();
@@ -216,10 +232,13 @@ void main() {
     if (_first == 0) 1900,
   ]) {
     final rows = AxisDirection.values[const [2, 2, 0, 1, 3][seed % 5]];
+    final sections = seed % 5 == 1;
     testWidgets('at rest nothing is lost or doubled, whatever the data does '
-        'under the finger (${rows.name}, $seed)', (tester) async {
+        'under the finger (${sections ? 'sections' : rows.name}, $seed)', (
+      tester,
+    ) async {
       final random = math.Random(seed);
-      final state = await open(tester, rows: rows);
+      final state = await open(tester, rows: rows, sections: sections);
       final reduced = seed % 7 == 3;
       if (reduced) {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -414,13 +433,19 @@ void main() {
     });
   }
 
-  for (var seed = 0; seed < 12; seed++) {
+  for (var seed = 0; seed < 16; seed++) {
+    final sections = seed >= 12;
     testWidgets('nothing jumps between two frames as a thing is carried, '
-        'dropped or taken home ($seed)', (tester) async {
+        'dropped or taken home${sections ? ' in sections' : ''} ($seed)', (
+      tester,
+    ) async {
       final random = math.Random(100 + seed);
       // None of the columns scrolls, which is as fast as the finger is far.
-      final state = await open(tester, right: 3);
-      final probe = GlassContinuityProbe(tester);
+      final state = await open(tester, right: 3, sections: sections);
+      final probe = GlassContinuityProbe(tester)
+        // The card under a section's rows comes and goes while they cover it.
+        ..cuts = (jump) =>
+            RegExp('(appears|vanishes).*_SliverCardFill').hasMatch('$jump');
       Future<void> frame({double driven = 0}) async {
         await tester.pump(glassPumpStep);
         probe.sample(driven: driven);
