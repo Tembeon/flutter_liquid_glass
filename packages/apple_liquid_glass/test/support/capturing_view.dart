@@ -61,14 +61,16 @@ final class CapturingView(
   ui.Scene? _last;
 
   /// An image of the last scene rendered, until [release], which the caller
-  /// disposes.
-  Future<ui.Image> image() {
+  /// disposes: of the view, or of the [topLeft] of it alone, which takes the
+  /// time of the pixels it has.
+  Future<ui.Image> image({Size? topLeft}) {
     final last = _last ?? (throw StateError('Nothing was rendered.'));
+    final size = topLeft ?? logicalSize;
     return imageNextTask(
       _tester,
       () => last.toImage(
-        (logicalSize.width * pixelRatio).toInt(),
-        (logicalSize.height * pixelRatio).toInt(),
+        (size.width * pixelRatio).toInt(),
+        (size.height * pixelRatio).toInt(),
       ),
     );
   }
@@ -96,9 +98,9 @@ final class CapturingView(
     wrapWithView: false,
   );
 
-  /// The pixels of the last scene.
-  Future<RgbaPixels> pixels() async {
-    final image = await this.image();
+  /// The pixels of the last scene, or of the [topLeft] of it ([image]).
+  Future<RgbaPixels> pixels({Size? topLeft}) async {
+    final image = await this.image(topLeft: topLeft);
     try {
       return await readPixels(_tester, image, pixelRatio: pixelRatio);
     } finally {

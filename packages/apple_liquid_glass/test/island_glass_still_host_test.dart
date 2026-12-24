@@ -86,15 +86,19 @@ Widget _scene(CapturingView view, int islands) => View(
   ),
 );
 
+// The part of the view the islands stand in: an image takes the time of its
+// pixels.
+const _part = Size(240, 190);
+
 Future<Uint8List> _frame(WidgetTester tester, CapturingView view) async {
   await tester.pump(glassPumpStep);
-  return (await view.pixels()).bytes;
+  return (await view.pixels(topLeft: _part)).bytes;
 }
 
 // The most any channel of a pixel of the first island differs between [a]
 // and [b].
 int _firstIslandDiff(Uint8List a, Uint8List b) {
-  final width = (_size.width * _dpr).toInt();
+  final width = (_part.width * _dpr).toInt();
   final box = _origin & const Size.square(48);
   var most = 0;
   for (var y = (box.top * _dpr).toInt(); y < (box.bottom * _dpr).toInt(); y++) {
@@ -122,10 +126,10 @@ void main() {
     // How far the first island moves in each frame after the container
     // changes to [islands], against the frame before, once it rests.
     Future<List<int>> change(int islands) async {
-      var before = await _frame(tester, view);
       for (var i = 0; i < 90; i++) {
-        before = await _frame(tester, view);
+        await pacedFrame(tester, glassPumpStep);
       }
+      final before = await _frame(tester, view);
       await tester.pumpWidget(_scene(view, islands), wrapWithView: false);
       return [
         for (var i = 0; i < 70; i++)
