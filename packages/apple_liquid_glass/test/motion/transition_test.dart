@@ -482,6 +482,40 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a child that a value written during the frame shows is read '
+      'from the next one', (tester) async {
+    final opacity = MotionSignal<double>(0);
+    var label = 'before';
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            MotionTransition(
+              opacity: opacity,
+              child: Semantics(label: 'faded', child: const Text('in')),
+            ),
+            StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                // The clock published this frame before it was built.
+                if (label == 'after') opacity.write(opacity.clock.now, 1);
+                return Semantics(label: label, child: const Text('beside'));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(semanticLabels(tester), isNot(contains(startsWith('faded'))));
+    rebuild(() => label = 'after');
+    await tester.pump(frame);
+    expect(tester.takeException(), isNull);
+    await tester.pump(frame);
+    expect(tester.takeException(), isNull);
+    expect(semanticLabels(tester), contains(startsWith('faded')));
+  });
+
   testWidgets('the child semantics move with the values in the frame they '
       'come to rest, the last value reached before it too', (tester) async {
     final semantics = tester.ensureSemantics();

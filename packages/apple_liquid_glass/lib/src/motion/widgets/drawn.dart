@@ -118,9 +118,19 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     markNeedsSemanticsUpdate();
   }
 
+  // Whether semantics read the child, as they last asked since they were
+  // marked: a value written during a frame shows in the drawn opacity before
+  // its clock tells of it, and semantics that then found a child they were
+  // not marked for would assert.
   bool? _wasRead;
 
   bool get _read => !absent && _alphaOf(drawnOpacity) != 0;
+
+  @override
+  void markNeedsSemanticsUpdate() {
+    _wasRead = null;
+    super.markNeedsSemanticsUpdate();
+  }
 
   /// Marks what a change of the look needs: the layer, or the paint while
   /// the box is no repaint boundary; and the semantics when the child turns
@@ -129,11 +139,9 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   @protected
   void drawnChanged() {
     markNeedsCompositedLayerUpdate();
-    final read = _read;
-    if (read != _wasRead ||
+    if (_read != _wasRead ||
         !moving ||
         _semanticsPolicy == MotionSemanticsPolicy.everyFrame) {
-      _wasRead = read;
       markNeedsSemanticsUpdate();
     }
   }
@@ -173,7 +181,7 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (_read) super.visitChildrenForSemantics(visitor);
+    if (_wasRead ??= _read) super.visitChildrenForSemantics(visitor);
   }
 
   // Where the child is hit now, or null where it takes no touch; a place
