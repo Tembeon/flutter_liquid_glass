@@ -197,6 +197,29 @@ void main() {
     });
   }
 
+  for (final mode in [GlassSplitViewMode.stacked, GlassSplitViewMode.beside]) {
+    testWidgets('$mode: a page given in the frame Back pops the one in its '
+        'place is a page of its own beside the one that leaves', (
+      tester,
+    ) async {
+      final split = _Pages(['A', 'B'], mode, keyed: false);
+      await tester.pumpWidget(GlassTestApp(home: split.build()));
+      await tester.settleMotion();
+      await tester.tap(find.text('B count 0'));
+      await tester.pump();
+      expect(find.text('B count 1'), findsOneWidget);
+
+      await tester.tap(find.backButton().last);
+      expect(split.removed, ['B']);
+      split.update(() => split.pages = ['A', 'C']);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.settleMotion();
+      expect(find.text('C count 0'), findsOneWidget);
+      expect(find.textContaining('B count'), findsNothing);
+    });
+  }
+
   testWidgets('stacked, the leading inset is the leading safe area of every '
       'page of the stack, as a list stacked beside a tab sidebar takes it', (
     tester,
