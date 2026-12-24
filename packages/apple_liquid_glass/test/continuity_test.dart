@@ -332,4 +332,50 @@ void main() {
       const Size(200, 140),
     );
   });
+
+  testWidgets("a bar's title goes to the room other items leave it as their "
+      'capsules do, also on its way to another', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final items = ValueNotifier(1);
+    addTearDown(items.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: items,
+          builder: (_, count, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Notes'),
+              trailing: [
+                for (var i = 0; i < count; i++)
+                  GlassBarItem(
+                    key: ValueKey(i),
+                    icon: const SizedBox.square(dimension: 20),
+                    semanticLabel: 'item $i',
+                    onPressed: () {},
+                  ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final title = find.text('Notes');
+    final probe = await _atRest(tester);
+    final centered = tester.getTopLeft(title);
+    for (final (count, frames) in const [(3, 60), (1, 8), (3, 8), (1, 60)]) {
+      items.value = count;
+      await _frames(tester, probe, frames);
+      if (count == 3 && frames == 60) {
+        expect(tester.getTopLeft(title).dx, lessThan(centered.dx - 20));
+      }
+      expect(
+        probe.take().where((jump) => jump.item.contains('Notes')),
+        isEmpty,
+        reason: '$count',
+      );
+    }
+    await tester.settleMotion();
+    expect(tester.getTopLeft(title), centered);
+  });
 }

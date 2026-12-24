@@ -1,10 +1,12 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 
-/// line of the capsules' centers, when it fits in the [room] between the
+/// line of the capsules' centers, when it fits in the room between the
 /// page's capsules; else from the room's leading end, truncated at the
 /// other.
 class _TitleLayout(
-  final ValueListenable<GlassTitleRoom?> room,
+  // The page's end of its bar, which has the title's room and is told where
+  // it stands there.
+  final GlassPageBarLink link,
   final TextDirection direction, {
 
   /// Where the bar's items stand in the row.
@@ -30,14 +32,14 @@ class _TitleLayout(
   /// does, rather than centered.
   final bool leading = false,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: room);
+  this : super(relayout: link.titleRoom);
 
   ({double left, double right}) _boxIn(Size size) =>
       (left: covered.left, right: size.width - covered.right);
 
   GlassTitleRoom _roomIn(Size size) {
     final bandLeft = sides.left - inset;
-    final room = this.room.value;
+    final room = link.titleRoom.value;
     if (room == null) {
       return (start: sides.left, end: size.width - sides.right);
     }
@@ -55,6 +57,12 @@ class _TitleLayout(
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    final place = _placeOf(size, childSize);
+    link.titleStands(place.dx);
+    return place;
+  }
+
+  Offset _placeOf(Size size, Size childSize) {
     final room = _roomIn(size);
     if (leading) {
       return Offset(
@@ -80,7 +88,7 @@ class _TitleLayout(
   @override
   bool shouldRelayout(_TitleLayout oldDelegate) =>
       leading != oldDelegate.leading ||
-      !identical(room, oldDelegate.room) ||
+      !identical(link, oldDelegate.link) ||
       direction != oldDelegate.direction ||
       sides != oldDelegate.sides ||
       inset != oldDelegate.inset ||

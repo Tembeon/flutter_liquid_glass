@@ -645,17 +645,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // layout) share them, and so do the frames between two declarations.
   final _madeOf = Expando<_Made>();
 
-  /// The title rooms the latest layout computed, which the pages take in
-  /// the frame's resolve phase ([giveRooms]).
-  List<(GlassPageBarLink, GlassTitleRoom)> pendingRooms = const [];
+  /// The title rooms the latest layout computed, each with the change that
+  /// moves the title there or none, which the pages take in the frame's
+  /// resolve phase ([giveRooms]).
+  List<(GlassPageBarLink, GlassTitleRoom, BarTransition?)> pendingRooms =
+      const [];
 
   /// Gives the pages the title rooms the latest layout computed.
   void giveRooms() {
+    for (final page in host._pages) {
+      page._moveTitle();
+    }
     final rooms = pendingRooms;
     pendingRooms = const [];
-    for (final (page, room) in rooms) {
+    for (final (page, room, moves) in rooms) {
       if (!host._pages.contains(page)) continue;
-      page.titleRoom.value = room;
+      page
+        .._titleMoves = moves
+        ..titleRoom.value = room;
       page._titlePlace?.markNeedsSemanticsUpdate();
     }
   }
@@ -689,7 +696,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final stood = host._shown?._layouts[kind];
     final pages = host._measured(this).toList();
-    final rooms = <(GlassPageBarLink, GlassTitleRoom)>[];
+    final rooms = <(GlassPageBarLink, GlassTitleRoom, BarTransition?)>[];
     prominent.clear();
     bare.clear();
     var overflowChanged = false;
@@ -747,7 +754,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
       if (_navigation) {
         final room = _titleRoomOf(_overflows[page], layout);
-        if (page.titleRoom.value != room) rooms.add((page, room));
+        if (page.titleRoom.value != room) {
+          final spec = resized
+              ? null
+              : changes
+                        .where((change) => identical(change.page, page))
+                        .lastOrNull
+                        ?.spec ??
+                    (motion.isSettled ? null : motion.spec);
+          rooms.add((page, room, spec));
+        }
       }
     }
     _overflows.removeWhere((page, _) => !pages.contains(page));

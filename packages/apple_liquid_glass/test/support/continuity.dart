@@ -111,10 +111,11 @@ class ContinuityProbe(final WidgetTester tester) {
         if (i < 4) step -= frame.driven;
         if (!(step > still)) continue;
         final speed = step / math.max(frame.time, 1);
-        var around = 0.0;
+        var (around, known) = (0.0, false);
         void near(_Item? a, _Item? b, double time) {
           if (a == null || b == null) return;
           final d = (b.values[i] - a.values[i]).abs() / math.max(time, 1);
+          known = true;
           if (d > around) around = d;
         }
 
@@ -127,7 +128,7 @@ class ContinuityProbe(final WidgetTester tester) {
             near(next, next?.next, _frames[at + 2].time);
           }
         }
-        if (speed > still && speed > around * _faster) {
+        if (known && speed > still && speed > around * _faster) {
           final course = [
             was.was?.values[i],
             from,
@@ -959,7 +960,7 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     final baseline = offset.dy + (line?.baseline ?? paragraph.height);
     final left = offset.dx + (line?.left ?? 0);
     _draws.add(
-      'text',
+      'text of ${paragraph.numberOfLines} lines',
       Rect.fromLTWH(
         left,
         offset.dy,

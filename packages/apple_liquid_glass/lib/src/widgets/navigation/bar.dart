@@ -260,6 +260,63 @@ final class GlassPageBarLink._(
   /// The room of the page's inline title in its final layout.
   final ValueNotifier<GlassTitleRoom?> titleRoom = ValueNotifier(null);
 
+  /// How far to the side of its place in [titleRoom] the inline title draws:
+  /// where a change of the bar's items gives it another place, it goes there
+  /// as their capsules do. A title that says something else stands in its place
+  /// at once. NEAR, ours: iOS's own way of the title is not measured.
+  late final titleShift = MotionValue<double>(
+    0,
+    clock: _navigationBar.motion.clock,
+  );
+
+  // Where the title was last laid out, what it says and since when; the change
+  // that moves it, until it is laid out again; and how far it is then to go,
+  // which the bar's resolve phase starts.
+  double? _titleLeft;
+  String? _titleSaid;
+  double? _titleSaidAt;
+  BarTransition? _titleMoves;
+  double _titleAway = 0;
+
+  /// The title is laid out [left] in the bar's row, in its layout.
+  void titleStands(double left) {
+    final was = _titleLeft;
+    _titleLeft = left;
+    // Its words change in a layout before the one that gives it the new room.
+    if (_declaration?.title case final says when says != _titleSaid) {
+      _titleSaid = says;
+      _titleSaidAt = host._now;
+    }
+    if (was == null ||
+        _titleMoves == null ||
+        _titleSaidAt == host._now ||
+        was == left) {
+      return;
+    }
+    _titleAway += was - left;
+    _navigationBar._items?.scheduleResolve();
+  }
+
+  _Bar get _navigationBar => host._bars[GlassBarKind.navigation]!;
+
+  void _moveTitle() {
+    final spec = _titleMoves;
+    if (_titleAway == 0 || spec == null) return;
+    final now = host._now;
+    titleShift
+      ..shift(0, _titleAway)
+      ..animate(
+        now,
+        0,
+        animation: spec.frameAnimation.resolve(
+          reduceMotion: _navigationBar.motion.traits.reduceMotion,
+        ),
+        delay: spec.frameDelay,
+      );
+    _titleAway = 0;
+    _titleMoves = null;
+  }
+
   /// The page's inline title as the bar's row lays it out, which the bar
   /// asks for its width with room to spare; null while none is attached.
   RenderBox? titleBox;
