@@ -1647,6 +1647,38 @@ void main() {
     },
   );
 
+  testWidgets('the dim under a sheet that turns to a lower detent on its way '
+      'in goes on from where it is', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final sheet = GlassSheetController();
+    addTearDown(sheet.dispose);
+    final home = GlobalKey();
+    await tester.pumpWidget(GlassTestApp(home: SizedBox.expand(key: home)));
+    const low = GlassSheetDetent.height(72);
+    const half = GlassSheetDetent.height(330);
+    for (final frames in [8, 12, 18]) {
+      unawaited(
+        showGlassSheet<void>(
+          context: home.currentContext!,
+          controller: sheet,
+          detents: const [low, half, GlassSheetDetent.large],
+          initialDetent: GlassSheetDetent.large,
+          largestUndimmedDetent: half,
+          builder: (_) => const Center(child: Text('body')),
+        ),
+      );
+      final probe = GlassContinuityProbe(tester);
+      await _frames(tester, probe, frames);
+      sheet.animateTo(low);
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty, reason: 'after $frames frames');
+      Navigator.of(home.currentContext!).pop();
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('the sidebar button comes in with its glass as the primary '
       'column hides', (tester) async {
     GlassTestWindows.iPadPro11.apply(tester);

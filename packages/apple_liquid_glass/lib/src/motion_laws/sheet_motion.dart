@@ -308,6 +308,15 @@ final class SheetMotion extends Motion
       converter: MotionConverter.length,
     ),
   );
+  // How far the entry and the dimming still are from their laws, which another
+  // detent, or a finger that catches the sheet on its way in, changes at once
+  // ([_keepingShade]).
+  late final MotionValue<double> _entryHeld = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
+  late final MotionValue<double> _dimHeld = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
   late final MotionValue<double> _fill = own(
     MotionValue<double>(
       _restingFill,
@@ -535,13 +544,33 @@ final class SheetMotion extends Motion
 
   /// How far the sheet has come up from below the screen to its detent: 0
   /// hidden or not laid out yet, 1 there.
-  double get entry {
-    if (!isLaidOut) return 0;
+  double get entry =>
+      isLaidOut ? (_lawEntry + _entryHeld.valueAt(now)).clamp(0.0, 1.0) : 0;
+
+  double get _lawEntry {
     if (_zoom.draws) return _zoom.shade;
     final hidden = hiddenOffset;
     return hidden <= 0
         ? 1.0
         : (1 - _offset.valueAt(now) / hidden).clamp(0.0, 1.0);
+  }
+
+  // Runs [change], which takes the sheet to another detent or into a finger,
+  // with the entry and the dimming going on from where they were at [t].
+  void _keepingShade(double t, void Function() change) {
+    if (!isLaidOut) return change();
+    final (was, dimmed) = (entry, dimming);
+    change();
+    _lag(t, _entryHeld, was - _lawEntry);
+    _lag(t, _dimHeld, dimmed - _lawDimming);
+  }
+
+  // What [held] keeps back starts at [by] and goes on the sheet's spring.
+  void _lag(double t, MotionValue<double> held, double by) {
+    if (by.abs() < MotionRest.opacity) return held.snap(t, 0);
+    held
+      ..snap(t, by)
+      ..retarget(t, 0, spring: _spring);
   }
 
   /// How far the sheet presses a docked sheet below it back, from 0 to 1.
@@ -752,9 +781,11 @@ final class SheetMotion extends Motion
   ///
   /// Measured (sheets passport, "Spec - sheet on sheet, dimming, Reduce
   /// Motion").
-  double get dimming {
+  double get dimming => (_lawDimming + _dimHeld.valueAt(now)).clamp(0.0, 1.0);
+
+  double get _lawDimming {
     final t = now;
-    final shown = entry;
+    final shown = isLaidOut ? _lawEntry : 0.0;
     final undimmed = undimmedIndex;
     if (undimmed == null) return shown;
     if (undimmed >= _heights.length - 1) return 0;
@@ -1096,6 +1127,25 @@ final class SheetMotion extends Motion
     Spring? spring,
     bool atOnce = false,
   }) {
+    void head() => _head(
+      t,
+      index,
+      velocity: velocity,
+      byUser: byUser,
+      spring: spring,
+      atOnce: atOnce,
+    );
+    atOnce ? head() : _keepingShade(t, head);
+  }
+
+  void _head(
+    double t,
+    int index, {
+    required double? velocity,
+    required bool byUser,
+    required Spring? spring,
+    required bool atOnce,
+  }) {
     if (_zoom.phase == _ZoomPhase.scrubbing) _zoom.turnBack(t);
     // While the zoom opens it draws the sheet, which stands at its new
     // detent at once; the zoom heads there from where it is, and the height
@@ -1225,6 +1275,7 @@ final class SheetMotion extends Motion
     // still opens may stand.
     if (!dismissible) top = math.max(0, _refusedBand.invert(top));
     _hold = _DragHold(
+      catches: isLaidOut && _offset.valueAt(t) > 0,
       from: y,
       top: top,
       grip: grip,
@@ -1265,6 +1316,27 @@ final class SheetMotion extends Motion
     final raw = drag.top - moved;
     final top = _stretchBand.apply(raw);
     drag.slope = _stretchBand.slopeAt(raw);
+    if (drag.catches) {
+      // Still on its way in, it goes on by its height from now on.
+      drag.catches = false;
+      _keepingShade(t, () => _drawTo(t, drag, top));
+    } else {
+      _drawTo(t, drag, top);
+    }
+    if (drag.flex != null) {
+      // The pan's translation is the finger's travel less the slop.
+      final travel = moved + moved.sign * InteractionSession.panHysteresis;
+      final shown = _zoom.phase == _ZoomPhase.scrubbing
+          ? top
+          : _height.valueAt(t) - _offset.valueAt(t);
+      final sheet = drag.top - shown;
+      drag.flex = (travel: travel, trail: travel - sheet);
+      _retargetFlex(t);
+    }
+  }
+
+  // [drag] has the sheet's top at [top], after the bands that hold it.
+  void _drawTo(double t, _DragHold drag, double top) {
     final lowest = _heights.first;
     if (top >= lowest) {
       _height.snap(t, top);
@@ -1286,16 +1358,6 @@ final class SheetMotion extends Motion
         _offset.snap(t, -_refusedBand.overshoot(top));
         drag.slope = _refusedBand.slopeAt(top);
       }
-    }
-    if (drag.flex != null) {
-      // The pan's translation is the finger's travel less the slop.
-      final travel = moved + moved.sign * InteractionSession.panHysteresis;
-      final shown = _zoom.phase == _ZoomPhase.scrubbing
-          ? top
-          : _height.valueAt(t) - _offset.valueAt(t);
-      final sheet = drag.top - shown;
-      drag.flex = (travel: travel, trail: travel - sheet);
-      _retargetFlex(t);
     }
   }
 
@@ -1572,6 +1634,9 @@ final class _DragHold({
 
   /// Where it holds the sheet's top, before any band resists it.
   required final double top,
+
+  /// Whether it has yet to take the sheet from its way in.
+  required var bool catches,
 
   /// Whether a finger holds a form sheet's card, which it does not move: the
   /// drag only measures how far it went, and its release dismisses the card or

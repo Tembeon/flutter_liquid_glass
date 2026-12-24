@@ -71,6 +71,34 @@ void main() {
     }
   });
 
+  test('the dimming goes on from where it is as a sheet on its way in turns '
+      'to another detent or into a finger', () {
+    SheetMotion opening() => SheetMotion(
+      heights: const [72, 330, 800],
+      width: 402,
+      initial: 2,
+      undimmedIndex: 1,
+      clock: ManualMotionClock(frameRate: 120),
+    )..present(0);
+    for (final t in [0.08, 0.12, 0.2]) {
+      for (final turn in <void Function(SheetMotion)>[
+        (motion) => motion.animateTo(t, 0),
+        (motion) => motion
+          ..dragStart(t, 700)
+          ..dragUpdate(t, 700),
+      ]) {
+        final motion = opening()..advance(t);
+        final (entry, dimming) = (motion.entry, motion.dimming);
+        expect(dimming, inExclusiveRange(0.1, 1));
+        turn(motion);
+        expect(motion.entry, closeTo(entry, 0.01), reason: '$t');
+        expect(motion.dimming, closeTo(dimming, 0.01), reason: '$t');
+        motion.advance(t + 2);
+        expect(motion.entry, closeTo(1, 1e-6));
+      }
+    }
+  });
+
   test('a detent set from code raises a change not by the user', () {
     final events = <SheetEvent>[];
     final motion = _sheet(onEvent: events.add);
