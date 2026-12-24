@@ -185,6 +185,43 @@ when the row lands where it was.
   takes a new list, as `[...songs]` makes: a row removed from the very list you passed throws instead.
 - A row moves inside its own section only.
 
+For rows that always show their grip and can be swiped away as well, as in the queue of a music player,
+leave the editing out and put the parts together: a `RawGlassList` for the order, and in each row a
+`RawGlassReorderHandle` as an accessory of its own:
+
+```dart
+RawGlassList(
+  ids: [...songs],
+  onReorderItem: (from, to) => setState(() => songs.insert(to, songs.removeAt(from))),
+  itemBuilder: (context, song) => GlassSwipeActions(
+    trailing: [
+      GlassSwipeAction(
+        title: 'Remove',
+        destructive: true,
+        onPressed: () => withSpring(Spring.smooth, () => setState(() => songs.remove(song))),
+      ),
+    ],
+    child: GlassListRow(
+      title: Text('$song'),
+      accessories: [
+        GlassListAccessory.custom(
+          RawGlassReorderHandle(
+            child: SizedBox.square(
+              dimension: 44,
+              child: Center(
+                child: GlassListRowMark.reorder(color: GlassTheme.colorsOf(context).tertiaryLabel),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+)
+```
+
+It is a sliver, for a `CustomScrollView`.
+
 For a move across several screens, offer another way too, such as "Move to top" in a menu.
 
 ## Select several rows

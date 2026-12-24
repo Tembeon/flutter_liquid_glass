@@ -66,7 +66,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | progress, pull to refresh | `GlassProgressView`, `GlassActivityIndicator`, `GlassSliverRefreshControl` | `widgets/progress`, `widgets/refresh` |
 | glass behind a widget of your own | `GlassSurface` | `glass/surface` |
 | glass that merges, splits, turns into other glass | `GlassContainer` of `GlassIsland`s | `glass/containers` |
-| loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a chart, a slide to confirm, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
+| loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a player pulled up from its bar, a chart, a slide to confirm, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
 | a control with your look and iOS behavior | its `style`, then a `Raw*` core | `guide/customization`, `widgets/raw` |
 
 More names, one by one: `guide/from-cupertino` and
@@ -117,6 +117,10 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   A `ListView` with a `padding` of its own no longer keeps clear of the bars or
   the keyboard. Give it `MediaQuery.paddingOf(context)` plus yours, with the
   `context` of a `Builder` right around the list.
+- **Beside a sidebar.** In a wide window the sidebar lies over the page. Bars and
+  `GlassListSection` keep clear of it, a card or a control straight in a
+  `ListView` doesn't. Put it in a `SafeArea(top: false, bottom: false, ...)`,
+  and look at each tab once in a window 1180 wide.
 - **A value under a finger.** A slider reports every frame of a drag. Keep the
   value in a `ValueNotifier` and put a `ValueListenableBuilder` around the
   slider and one around what shows the value. A `setState` in the page builds

@@ -32,6 +32,9 @@ InputRegion(
 )
 ```
 
+`SemanticsProperties` is Flutter's and comes from `package:flutter/semantics.dart`, not from its
+`widgets.dart`.
+
 Keep the list in a `late final` field of your `State`. An interaction remembers the touch it is
 following, as a Flutter `GestureRecognizer` does. If a build does make a new list with the same kinds
 in the same order, the region takes it over once no touch is under way. Any other list ends the touch at

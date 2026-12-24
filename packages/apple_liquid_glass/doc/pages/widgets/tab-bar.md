@@ -327,8 +327,11 @@ class const NowPlaying({super.key}) extends StatelessWidget {
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
 `bottomAccessory` is a widget on a glass strip of its own, 48 points tall and 8 above the bar: a
-player, a timer, an order on its way. When the bar minimizes, the strip slides down beside the circle
-and gets narrower.
+player, a timer, an order on its way. The strip pads it by 8 points above and below and 16 at the sides,
+so your widget has 32 points of height: a cover of 32, or two lines of small text such as
+`GlassTextRole.footnote` over `GlassTextRole.caption2`. The height is the same at every text size, so keep
+that text from growing with `MediaQuery.withNoTextScaling`. When the bar minimizes, the strip slides down
+beside the circle and gets narrower.
 
 `GlassTabBar.accessoryPlacementOf` tells the accessory which `GlassTabAccessoryPlacement` it stands
 in, or is on its way to. It flips as the move starts, so you can drop what no longer fits:
