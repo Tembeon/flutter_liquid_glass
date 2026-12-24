@@ -258,9 +258,10 @@ class const MotionDragScope({
           ?.takesFocus ??
       true;
 
+  // What opens over the list stands outside it, where its keys do not reach.
   @override
   Widget wrap(BuildContext context, Widget child) =>
-      MotionDragScope(look: look, takesFocus: takesFocus, child: child);
+      MotionDragScope(look: look, child: child);
 
   @override
   bool updateShouldNotify(MotionDragScope oldWidget) =>

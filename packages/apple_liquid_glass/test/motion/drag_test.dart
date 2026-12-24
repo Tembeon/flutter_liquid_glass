@@ -1521,6 +1521,39 @@ void main() {
     expect(keys - fewer, 4);
     semantics.dispose();
   });
+
+  testWidgets('what opens over a list whose things are no Tab stops has '
+      'its own', (tester) async {
+    late BuildContext row;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MotionDragScope(
+          look: const MotionDragLook(),
+          takesFocus: false,
+          child: Builder(
+            builder: (context) {
+              row = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(MotionDragScope.takesFocusAt(row), isFalse);
+    late BuildContext opened;
+    await tester.pumpWidget(
+      InheritedTheme.capture(from: row, to: null).wrap(
+        Builder(
+          builder: (context) {
+            opened = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(MotionDragScope.takesFocusAt(opened), isTrue);
+  });
 }
 
 /// A second view beside the tester's.
