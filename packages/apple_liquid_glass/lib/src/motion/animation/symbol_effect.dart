@@ -149,6 +149,15 @@ enum SymbolEffectDirection() {
   down,
 }
 
+/// Which way a [WiggleSymbolEffect] shakes the symbol.
+enum WiggleDirection() {
+  /// From side to side.
+  horizontal,
+
+  /// Up and down.
+  vertical,
+}
+
 /// Bounces the symbol once: it grows, or shrinks, and springs back to its size
 /// in 0.73 s (`BounceSymbolEffect`).
 ///
@@ -238,11 +247,11 @@ final class const BounceSymbolEffect({
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class const WiggleSymbolEffect({
-  /// Whether the oscillation is horizontal (true) or vertical (false).
-  final bool horizontal = true,
+  /// Which way the symbol shakes.
+  final WiggleDirection direction = WiggleDirection.horizontal,
 }) extends SymbolEffect {
-  /// Creates a wiggle effect (horizontal by default; vertical when
-  /// [horizontal] is false).
+  /// Creates a wiggle effect shaking along [direction] (from side to side by
+  /// default).
   this;
 
   static const _cycle = 0.97;
@@ -270,19 +279,22 @@ final class const WiggleSymbolEffect({
   MotionPose _poseAt(double u) {
     final v = _keyframes.valueAt(u * _cycle);
     return MotionPose(
-      offsetFraction: horizontal ? Offset(v, 0) : Offset(0, v),
+      offsetFraction: switch (direction) {
+        WiggleDirection.horizontal => Offset(v, 0),
+        WiggleDirection.vertical => Offset(0, v),
+      },
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is WiggleSymbolEffect && other.horizontal == horizontal;
+      other is WiggleSymbolEffect && other.direction == direction;
 
   @override
-  int get hashCode => Object.hash(WiggleSymbolEffect, horizontal);
+  int get hashCode => Object.hash(WiggleSymbolEffect, direction);
 
   @override
-  String toString() => 'WiggleSymbolEffect(horizontal: $horizontal)';
+  String toString() => 'WiggleSymbolEffect(direction: $direction)';
 }
 
 /// Turns the symbol around once, clockwise or the other way, in 2.02 s

@@ -203,6 +203,7 @@ export 'motion.dart'
         SymbolEffect,
         ValueCommand,
         VisibleTickerMode,
+        WiggleDirection,
         WiggleSymbolEffect,
         debugWarnWastedFrames,
         showMotionFlight,

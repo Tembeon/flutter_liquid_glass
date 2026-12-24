@@ -13,7 +13,6 @@ class const CrewPage(final Map<String, List<String>> crew, {super.key})
     // #docregion look
     child: GlassSectionIndex(
       titles: [...crew.keys],
-      layout: GlassListLayout.insetGrouped,
       child: CustomScrollView(
         slivers: [
           SliverSafeArea(

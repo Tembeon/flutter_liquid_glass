@@ -160,6 +160,7 @@ export '../src/motion/widgets/reaction.dart'
         RotateSymbolEffect,
         ScaleSymbolEffect,
         SymbolEffect,
+        WiggleDirection,
         WiggleSymbolEffect;
 export '../src/motion/widgets/reader_text_style.dart' show readerTextStyleOf;
 export '../src/motion/widgets/resolve.dart' show MotionResolveHost;

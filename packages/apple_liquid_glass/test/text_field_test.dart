@@ -447,6 +447,52 @@ void main() {
     expect(button, findsNothing);
   });
 
+  testWidgets('a padding of its own stands around the text, the label and the '
+      'helper with it, in the reading direction, over one line and several', (
+    tester,
+  ) async {
+    Widget field({int maxLines = 1, TextDirection? direction}) => _app(
+      Directionality(
+        textDirection: direction ?? TextDirection.ltr,
+        child: GlassTextField(
+          placeholder: 'Name',
+          labelText: 'Label',
+          helperText: 'Helper',
+          maxLines: maxLines,
+          style: const GlassTextFieldStyle(
+            borderStyle: GlassTextFieldBorderStyle.roundedRect,
+            padding: EdgeInsetsDirectional.fromSTEB(20, 16, 12, 18),
+          ),
+        ),
+      ),
+    );
+    Rect bordered() => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(GlassTextField),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    for (final lines in [1, 3]) {
+      await tester.pumpWidget(field(maxLines: lines));
+      await tester.pumpAndSettle();
+      final box = bordered();
+      final text = _text(tester);
+      expect(text.left - box.left, 20, reason: '$lines');
+      expect(text.top - box.top, 16, reason: '$lines');
+      expect(box.bottom - text.bottom, 18, reason: '$lines');
+      expect(tester.getRect(find.text('Label')).left, text.left);
+      expect(tester.getRect(find.text('Helper')).left, text.left);
+    }
+    await tester.pumpWidget(field(direction: TextDirection.rtl));
+    await tester.pumpAndSettle();
+    final box = bordered();
+    expect(box.right - tester.getRect(find.text('Label')).right, 20);
+    // The box of the text itself keeps the caret's room at its right.
+    expect(box.right - tester.getRect(find.text('Name')).right, 20);
+  });
+
   testWidgets('the text ends before the clear button by its border', (
     tester,
   ) async {

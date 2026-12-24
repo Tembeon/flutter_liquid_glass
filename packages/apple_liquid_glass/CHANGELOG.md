@@ -66,6 +66,11 @@ Windows and Linux, with fake glass on the web.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
+- `WiggleSymbolEffect` takes a `direction`, a `WiggleDirection`, in place of
+  `horizontal`, which `dart fix` turns into one.
+- A `GlassSectionIndex` with no `layout` follows the list sections in it, where
+  it stood beside plain ones. Around slivers of your own alone give it
+  `layout: GlassListLayout.plain`.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
@@ -147,6 +152,8 @@ Windows and Linux, with fake glass on the web.
   time pickers, wheels, progress and activity indicators, refresh control.
 - **Forms:** a text field with a `validator` or an `onSaved` is a field of the
   `Form` above, as a `TextFormField` is.
+- `GlassTextFieldStyle.padding` is the space around the text of a field, as a
+  text view's is.
 - `GlassTextView` takes what a text field does of the keyboard, the cursor and
   the edit menu, with a `placeholder` and a `maxLength`: `onSubmitted` hears a
   `textInputAction`, and a view for code turns the smart quotes and dashes off.

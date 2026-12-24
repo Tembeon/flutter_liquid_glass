@@ -91,6 +91,7 @@ export '../src/motion/animation/symbol_effect.dart'
         SymbolEffectMotion,
         SymbolEffectOptions,
         SymbolEffectRepeat,
+        WiggleDirection,
         WiggleSymbolEffect;
 export '../src/motion/animation/traits.dart' show MotionTraits;
 export '../src/motion/animation/transaction.dart'

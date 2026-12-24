@@ -35,6 +35,20 @@ void main() {
     );
   });
 
+  test('a column divider has one, and a text field takes its padding', () {
+    final divider = GlassColumnDivider.styleFrom(
+      grabberColor: a,
+      grabberSize: const Size(3, 40),
+    );
+    expect(divider.grabberColor!.resolve({WidgetState.hovered}), a);
+    expect(divider.grabberSize, const Size(3, 40));
+    expect(GlassColumnDivider.styleFrom(), const GlassColumnDividerStyle());
+    expect(
+      GlassTextField.styleFrom(padding: const EdgeInsets.all(16)).padding,
+      const EdgeInsets.all(16),
+    );
+  });
+
   test('a text view and a section index have one too', () {
     const text = TextStyle(fontSize: 15);
     final view = GlassTextView.styleFrom(

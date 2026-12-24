@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/list.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/raw.dart'
@@ -87,7 +88,6 @@ final class const GlassSectionIndexStyle({
 /// ```dart
 /// GlassSectionIndex(
 ///   titles: letters,
-///   layout: GlassListLayout.plain,
 ///   child: CustomScrollView(
 ///     slivers: [
 ///       for (final letter in letters)
@@ -108,10 +108,11 @@ final class const GlassSectionIndexStyle({
 /// its top to its bottom, its titles 11 point semibold in the theme's tint,
 /// 13.79 points apart around its middle, with no background, unless the
 /// [style] or the theme's says otherwise. It is 15 points wide beside the
-/// sections of a plain or grouped [layout] and 18.33 beside inset grouped
-/// cards, and [child] sees its trailing padding grown by what of that width
-/// the cards' margin does not already leave, so the sections end beside the
-/// strip, as UIKit's inset grouped cards narrow beside its index.
+/// sections of a plain or grouped layout and 18.33 beside inset grouped
+/// cards, as the sections in [child] say, or [layout]. [child] sees its
+/// trailing padding grown by what of that width the cards' margin does not
+/// already leave, so the sections end beside the strip, as UIKit's inset
+/// grouped cards narrow beside its index.
 ///
 /// A touch picks the title under it at once and a slide picks every title it
 /// passes, each with the selection haptic: the index jumps to the section
@@ -157,8 +158,11 @@ class const GlassSectionIndex({
   final int Function(int index)? sectionForTitle,
 
   /// The layout of the list's sections, which sets the strip's width and how
-  /// far the sections end from the list's trailing edge.
-  final GlassListLayout layout = GlassListLayout.plain,
+  /// far the sections end from the list's trailing edge; null for the one the
+  /// `GlassListSection`s and `GlassSliverListSection`s in [child] have.
+  ///
+  /// Slivers of an app's own say none: give the layout they look like.
+  final GlassListLayout? layout,
 
   /// The look, over the theme's and the index's defaults.
   final GlassSectionIndexStyle? style,
@@ -216,14 +220,8 @@ class const GlassSectionIndex({
 
   // UIKit's inset grouped cards end at the strip, 18.33 from the edge, not
   // 18.33 past their margin (diffable API passport, the table's index).
-  static double _inset(BuildContext context, GlassListLayout layout) {
-    final metrics = _metricsOf(layout);
-    if (layout != GlassListLayout.insetGrouped) return metrics.width;
-    final margin =
-        GlassTheme.styleOf<GlassListStyle>(context)?.sectionMargin ??
-        GlassListSection.margin;
-    return math.max(0, metrics.width - margin);
-  }
+  static double _insetOf(GlassListLayout layout, double margin) =>
+      math.max(0, _metricsOf(layout).width - margin);
 
   static GlassSectionIndexMetrics _metricsOf(GlassListLayout layout) =>
       layout == GlassListLayout.insetGrouped
@@ -249,7 +247,7 @@ class const GlassSectionIndex({
         EnumProperty<GlassListLayout>(
           'layout',
           layout,
-          defaultValue: GlassListLayout.plain,
+          defaultValue: null,
         ),
       )
       ..add(
@@ -292,6 +290,24 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
   )?
   _backgroundLook;
   GlassSectionIndexBuilder? _background;
+
+  // The layout of the sections below, or null before one was built; and the
+  // one the index stands beside, which follows after the frame.
+  GlassListLayout? _told;
+  GlassListLayout? _followed;
+  bool _settles = false;
+
+  void _tell(GlassListLayout layout) {
+    _told = layout;
+    if (_settles || widget.layout != null || layout == _followed) return;
+    _settles = true;
+    // After the frame: a section tells as it builds below the index, and has
+    // its own place in this frame already.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _settles = false;
+      if (mounted && _told != _followed) setState(() => _followed = _told);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -348,19 +364,71 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
         },
       );
     }
-    final layout = widget.layout;
+    final layout = widget.layout ?? _followed;
+    // Until a section has said its layout the padding is the least one, that of
+    // cards: a section adds what it lacks, and none could take back a padding a
+    // SliverSafeArea has spent.
+    final inset = switch (layout) {
+      null || GlassListLayout.insetGrouped => GlassSectionIndex._insetOf(
+        GlassListLayout.insetGrouped,
+        GlassTheme.styleOf<GlassListStyle>(context)?.sectionMargin ??
+            GlassListSection.margin,
+      ),
+      GlassListLayout.grouped ||
+      GlassListLayout.plain => GlassSectionIndex._insetOf(layout, 0),
+    };
     return RawGlassSectionIndex(
       titles: widget.titles,
       onSelected: widget.onSelected,
       sectionForTitle: widget.sectionForTitle,
-      metrics: GlassSectionIndex._metricsOf(layout),
-      inset: GlassSectionIndex._inset(context, layout),
+      metrics: GlassSectionIndex._metricsOf(layout ?? GlassListLayout.plain),
+      inset: inset,
       statesController: widget.statesController,
       focusNode: widget.focusNode,
       semanticLabel: widget.semanticLabel,
       titleBuilder: look.titleBuilder ?? _title,
       backgroundBuilder: _background,
-      child: widget.child,
+      child: SectionIndexRoom(
+        inset: inset,
+        tell: _tell,
+        child: widget.child,
+      ),
     );
   }
+}
+
+/// What a [GlassSectionIndex] leaves the sections of its list, which tell it
+/// their layout.
+@internal
+class const SectionIndexRoom({
+  /// How far the index has grown the trailing padding.
+  required final double inset,
+
+  /// Hears the layout of a section as it builds.
+  required final void Function(GlassListLayout layout) tell,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Makes room for an index beside [child].
+  this;
+
+  /// How far a section of [layout], its card [margin] in from the padding, ends
+  /// before that margin to clear the index above [context]; 0 without one.
+  static double lackingOf(
+    BuildContext context, {
+    required GlassListLayout layout,
+    required double margin,
+  }) {
+    final room = context.dependOnInheritedWidgetOfExactType<SectionIndexRoom>();
+    if (room == null) return 0;
+    room.tell(layout);
+    return math.max(
+      0,
+      GlassSectionIndex._insetOf(layout, margin) - room.inset,
+    );
+  }
+
+  @override
+  bool updateShouldNotify(SectionIndexRoom oldWidget) =>
+      inset != oldWidget.inset;
 }

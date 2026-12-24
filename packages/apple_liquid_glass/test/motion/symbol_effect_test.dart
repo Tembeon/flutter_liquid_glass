@@ -6,6 +6,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a wiggle shakes the symbol along its direction alone', () {
+    Offset shaken(WiggleDirection direction) {
+      final motion = SymbolEffectMotion(
+        clock: ManualMotionClock(frameRate: 120),
+      )..add(0, WiggleSymbolEffect(direction: direction));
+      motion.advance(0.18);
+      return motion.pose.offsetFraction;
+    }
+
+    final across = shaken(WiggleDirection.horizontal);
+    expect(across.dx, closeTo(0.05, 0.001));
+    expect(across.dy, 0);
+    expect(shaken(WiggleDirection.vertical), Offset(0, across.dx));
+  });
+
   group('SymbolEffectMotion', () {
     test('queues same discrete effect and stacks distinct effects', () {
       const bounce = BounceSymbolEffect();

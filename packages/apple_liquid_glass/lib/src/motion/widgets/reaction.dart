@@ -23,6 +23,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
         RotateSymbolEffect,
         ScaleSymbolEffect,
         SymbolEffect,
+        WiggleDirection,
         WiggleSymbolEffect;
 
 /// Plays a movement on [child], and a [haptic] with it, each time a build

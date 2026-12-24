@@ -1423,6 +1423,11 @@ class GlassColumnDivider extends StatefulWidget
     required double max,
   })
   final GlassColumnDividerStyle? style
+  static GlassColumnDividerStyle styleFrom({
+    Color? grabberColor,
+    Size? grabberSize,
+    Widget Function(BuildContext, GlassColumnDividerDetails)? builder,
+  })
   final String value
   static const double width
   overrides: createState, debugFillProperties
@@ -4096,7 +4101,7 @@ class GlassSectionIndex extends StatefulWidget
     required Widget child,
     void Function(int)? onSelected,
     int Function(int)? sectionForTitle,
-    GlassListLayout layout = ...,
+    GlassListLayout? layout,
     GlassSectionIndexStyle? style,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
@@ -4105,7 +4110,7 @@ class GlassSectionIndex extends StatefulWidget
   })
   final Widget child
   final FocusNode? focusNode
-  final GlassListLayout layout
+  final GlassListLayout? layout
   final void Function(int)? onSelected
   final int Function(int)? sectionForTitle
   final String? semanticLabel
@@ -6079,6 +6084,7 @@ class GlassTextField extends StatelessWidget
     TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    EdgeInsetsGeometry? padding,
     Color? focusColor,
     Color? hoverColor,
     Widget Function(BuildContext, GlassTextFieldDetails)? builder,
@@ -6144,6 +6150,7 @@ final class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
     TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    EdgeInsetsGeometry? padding,
     Color? focusColor,
     Color? hoverColor,
     Widget Function(BuildContext, GlassTextFieldDetails)? builder,
@@ -6163,6 +6170,7 @@ final class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
     TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    EdgeInsetsGeometry? padding,
     Color? focusColor,
     Color? hoverColor,
     Widget Function(BuildContext, GlassTextFieldDetails)? builder,
@@ -6174,6 +6182,7 @@ final class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   final TextStyle? helperTextStyle
   final Color? hoverColor
   final TextStyle? labelTextStyle
+  final EdgeInsetsGeometry? padding
   final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -7638,9 +7647,12 @@ class VisibleTickerMode extends StatefulWidget
   const VisibleTickerMode({required Widget child, Key? key})
   final Widget child
   overrides: createState
+enum WiggleDirection
+  horizontal,
+  vertical,
 final class WiggleSymbolEffect extends SymbolEffect
-  const WiggleSymbolEffect({bool horizontal = ...})
-  final bool horizontal
+  const WiggleSymbolEffect({WiggleDirection direction = ...})
+  final WiggleDirection direction
   overrides: ==, cycleDuration, hashCode, toString
 bool debugIsGlassBarItem(Widget widget, Object item)
 bool debugWarnWastedFrames
@@ -10129,6 +10141,7 @@ class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics extends ScrollPhysics
   const WholePixelScrollPhysics({ScrollPhysics? parent})
   overrides: ==, allowImplicitScrolling, allowUserScrolling, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, hashCode, toString
+enum WiggleDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 bool followsMotion(BuildContext context)
@@ -10232,6 +10245,7 @@ class SymbolEffectOptions (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectRepeat (see package:apple_liquid_glass/motion.dart)
 class TextStyleMotionConverter (see package:apple_liquid_glass/motion.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum WiggleDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withSpring (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10481,6 +10495,7 @@ class TypeSelectFocus (see package:apple_liquid_glass/motion.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics (see package:apple_liquid_glass/motion.dart)
+enum WiggleDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/motion.dart)

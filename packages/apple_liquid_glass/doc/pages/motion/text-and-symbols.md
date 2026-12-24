@@ -1,7 +1,7 @@
 ---
 title: Text, numbers and symbols
 words: icon morph, swap icon, AnimatedIcon, AnimatedSwitcher, contentTransition, counter, number animation, animated number
-names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleSymbolEffect, readerTextStyleOf
+names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleDirection, WiggleSymbolEffect, readerTextStyleOf
 ---
 
 # Text, numbers and symbols
@@ -228,7 +228,7 @@ For an effect that plays once whenever something changes, a
 | Effect | What the icon does | Use it when |
 | --- | --- | --- |
 | `BounceSymbolEffect` | swells by a quarter, dips below its size and settles in 0.7 s; with `down` it shrinks first | a tap did something: liked, added, saved |
-| `WiggleSymbolEffect` | shakes sideways and dies down in 1 s; up and down with `horizontal: false` | it wants to be noticed: a bell, a wrong code |
+| `WiggleSymbolEffect` | shakes sideways and dies down in 1 s; up and down with `direction: .vertical` | it wants to be noticed: a bell, a wrong code |
 | `RotateSymbolEffect` | makes one full turn in 2 s, either way | something was refreshed or is set in motion |
 | `BreatheSymbolEffect` | grows by a fifth, holds and eases back, every 3 s | something is live: a recording, a call |
 | `PulseSymbolEffect` | dims and returns, every 2 s | something is being waited for |
@@ -334,5 +334,6 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 - SymbolEffectMotion: Pure motion engine scheduling and composing `SymbolEffect`s with UIKit's exact queueing, concurrent stacking, and completion semantics.
 - SymbolEffectOptions: Playback options for a `SymbolEffect` added to `SymbolEffectMotion`.
 - SymbolEffectRepeat: How many times a discrete or cyclic `SymbolEffect` plays.
+- WiggleDirection: Which way a `WiggleSymbolEffect` shakes the symbol.
 - WiggleSymbolEffect: Shakes the symbol once, sideways or up and down, until it dies down after 0.97 s (`WiggleSymbolEffect`).
 - readerTextStyleOf: What the reader's settings ask of every text, whatever its own style: the weight of Bold Text, and the line height, letter spacing and word spacing they set; null when they ask nothing.

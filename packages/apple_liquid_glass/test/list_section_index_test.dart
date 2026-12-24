@@ -325,6 +325,80 @@ void main() {
     expect(card.right, moreOrLessEquals(strip.left));
   });
 
+  for (final layout in GlassListLayout.values) {
+    testWidgets('$layout sections end beside the strip with nothing said to '
+        'the index, from the first frame on', (tester) async {
+      _phone.apply(tester);
+      Widget index({required bool said, required bool safeArea}) {
+        final sections = [
+          for (final letter in ['A', 'B'])
+            GlassSliverListSection(
+              layout: layout,
+              header: Text(letter),
+              itemCount: 2,
+              itemBuilder: (context, i) => GlassListRow(title: Text('$i')),
+            ),
+        ];
+        return _scope(
+          GlassSectionIndex(
+            key: ValueKey((said, safeArea)),
+            titles: const ['A', 'B'],
+            layout: said ? layout : null,
+            child: CustomScrollView(
+              slivers: safeArea
+                  ? [
+                      for (final section in sections)
+                        SliverSafeArea(sliver: section),
+                    ]
+                  : sections,
+            ),
+          ),
+        );
+      }
+
+      Rect row() => tester.getRect(find.byType(GlassListRow).first);
+      for (final safeArea in [true, false]) {
+        await tester.pumpWidget(index(said: true, safeArea: safeArea));
+        final (said, strip) = (row(), _strip(tester));
+        await tester.pumpWidget(index(said: false, safeArea: safeArea));
+        expect(row(), said);
+        await tester.pump();
+        expect((row(), _strip(tester)), (said, strip));
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      }
+    });
+  }
+
+  testWidgets('an index follows its sections into another layout', (
+    tester,
+  ) async {
+    _phone.apply(tester);
+    Widget index(GlassListLayout layout) => _scope(
+      GlassSectionIndex(
+        titles: const ['A'],
+        child: ListView(
+          children: [
+            GlassListSection(
+              layout: layout,
+              children: const [GlassListRow(title: Text('One'))],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(index(GlassListLayout.plain));
+    await tester.pump();
+    expect(_strip(tester).width, 15);
+    await tester.pumpWidget(index(GlassListLayout.insetGrouped));
+    await tester.pump();
+    final strip = _strip(tester);
+    expect(strip.width, moreOrLessEquals(18.33));
+    expect(
+      tester.getRect(find.byType(GlassListRow)).right,
+      moreOrLessEquals(strip.left),
+    );
+  });
+
   group('the list sees its trailing padding grown', () {
     late EdgeInsets seen;
     Widget index({

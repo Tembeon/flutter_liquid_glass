@@ -173,8 +173,7 @@ void main() {
               !fromPlain.containsKey(style))
             style,
       },
-      // One color, which only a divider being dragged changes.
-      {'GlassColumnDividerStyle'},
+      isEmpty,
     );
   });
 

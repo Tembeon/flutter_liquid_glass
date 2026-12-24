@@ -422,6 +422,7 @@ fill, border, text, placeholder and cursor are a `WidgetStateProperty` each, ove
 - `helperTextStyle`: `TextStyle?`. The text style of `GlassTextField.helperText` and of the error in its place, over the theme's footnote style in the secondary label color.
 - `errorColor`: `Color?`. The color of the error text; the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `borderStyle`: `GlassTextFieldBorderStyle?`. The field's border; `GlassTextFieldBorderStyle.none` by default, as UIKit's and SwiftUI's.
+- `padding`: `EdgeInsetsGeometry?`. The space between the field's edges, or a side view, and its text; by default the `borderStyle`'s (`GlassTextFieldBorderStyle.textInset`, and over and under several lines `GlassTextFieldBorderStyle.lineInset`).
 - `focusColor`: `Color?`. The ring around the field and its clear button focused from the keyboard; null derives it from systemBlue as every control's, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over the field adds to it, and over the clear button to its disc; null adds nothing over the field, as over a `UITextField`, and a pressed glass's wash at half strength over the clear button, and a transparent color shows none over either.
 - `builder`: `GlassTextFieldBuilder?`. Builds the field in place of its default look, which then ignores the other fields.

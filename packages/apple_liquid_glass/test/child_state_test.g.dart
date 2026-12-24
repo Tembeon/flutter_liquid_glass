@@ -2478,7 +2478,7 @@ final Map<String, Map<String, _Change>> _written = {
     'layout': ({required on}) => GlassSectionIndex(
       titles: const ['A', 'B'],
       child: _child,
-      layout: on ? GlassListLayout.values.last : GlassListLayout.values.first,
+      layout: on ? GlassListLayout.values.last : null,
     ),
     'style': ({required on}) => GlassSectionIndex(
       titles: const ['A', 'B'],

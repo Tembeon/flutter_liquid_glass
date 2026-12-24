@@ -472,6 +472,7 @@ final List<_Subject<_Style>> _subjects = [
                 ? GlassTextFieldBorderStyle.filled
                 : GlassTextFieldBorderStyle.line,
           ),
+          'padding': (c, n) => GlassTextFieldStyle(padding: EdgeInsets.all(n)),
           'labelTextStyle': (c, n) =>
               GlassTextFieldStyle(labelTextStyle: _text(n)),
           'helperTextStyle': (c, n) =>

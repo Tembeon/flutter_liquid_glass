@@ -37,6 +37,7 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
           self.helperTextStyle,
       errorColor: self.errorColor ?? other.errorColor,
       borderStyle: self.borderStyle ?? other.borderStyle,
+      padding: self.padding ?? other.padding,
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
       builder: self.builder ?? other.builder,
@@ -55,6 +56,7 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
     TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    EdgeInsetsGeometry? padding,
     Color? focusColor,
     Color? hoverColor,
     GlassTextFieldBuilder? builder,
@@ -71,6 +73,7 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       helperTextStyle: helperTextStyle ?? self.helperTextStyle,
       errorColor: errorColor ?? self.errorColor,
       borderStyle: borderStyle ?? self.borderStyle,
+      padding: padding ?? self.padding,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
       builder: builder ?? self.builder,
@@ -130,6 +133,11 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       ),
       errorColor: GlassDynamicColor.lerp(self.errorColor, other.errorColor, t),
       borderStyle: t < 0.5 ? self.borderStyle : other.borderStyle,
+      padding: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
+        self.padding,
+        other.padding,
+        t,
+      ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
       builder: t < 0.5 ? self.builder : other.builder,
@@ -151,6 +159,7 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
         other.helperTextStyle == self.helperTextStyle &&
         other.errorColor == self.errorColor &&
         other.borderStyle == self.borderStyle &&
+        other.padding == self.padding &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
         other.builder == self.builder;
@@ -170,6 +179,7 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       self.helperTextStyle,
       self.errorColor,
       self.borderStyle,
+      self.padding,
       self.focusColor,
       self.hoverColor,
       self.builder,
@@ -247,6 +257,13 @@ base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
       DiagnosticsProperty<GlassTextFieldBorderStyle>(
         'borderStyle',
         self.borderStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<EdgeInsetsGeometry>(
+        'padding',
+        self.padding,
         defaultValue: null,
       ),
     );

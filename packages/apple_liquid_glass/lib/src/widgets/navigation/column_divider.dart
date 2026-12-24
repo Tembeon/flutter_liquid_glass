@@ -200,6 +200,18 @@ class const GlassColumnDivider({
     };
   }
 
+  /// A style from plain values: [grabberColor] is the grabber's under a mouse,
+  /// and a null value keeps the default.
+  static GlassColumnDividerStyle styleFrom({
+    Color? grabberColor,
+    Size? grabberSize,
+    GlassColumnDividerBuilder? builder,
+  }) => GlassColumnDividerStyle(
+    grabberColor: GlassStyle.allOrNull(grabberColor),
+    grabberSize: grabberSize,
+    builder: builder,
+  );
+
   static const _defaults = GlassColumnDividerStyle(
     grabberColor: WidgetStateMapper<Color?>({
       WidgetState.hovered: GlassColors.tertiaryLabel,

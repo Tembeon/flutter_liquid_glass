@@ -138,3 +138,6 @@ Widget card(WidgetBuilder lifted) => MotionDragSource<String>(
 );
 
 WidgetBuilder? liftedOf(MotionDragSource<String> source) => source.preview;
+
+const nod = WiggleSymbolEffect(horizontal: false);
+const shake = WiggleSymbolEffect(horizontal: true);

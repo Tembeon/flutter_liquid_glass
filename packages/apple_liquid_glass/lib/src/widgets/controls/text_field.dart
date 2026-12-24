@@ -104,10 +104,10 @@ enum GlassTextFieldBorderStyle({
 /// The look of a [GlassTextField], like Flutter's `ButtonStyle`.
 ///
 /// Every property but [labelTextStyle], [helperTextStyle], [errorColor],
-/// [borderStyle], [focusColor], [hoverColor] and [builder] resolves against the
-/// field's states (focused, hovered, disabled, error) and falls through, state
-/// by state, from this style to the theme's to the field's defaults: a null for
-/// a state leaves that state to the next one.
+/// [borderStyle], [padding], [focusColor], [hoverColor] and [builder] resolves
+/// against the field's states (focused, hovered, disabled, error) and falls
+/// through, state by state, from this style to the theme's to the field's
+/// defaults: a null for a state leaves that state to the next one.
 ///
 /// See also:
 ///
@@ -173,6 +173,15 @@ final class const GlassTextFieldStyle({
   /// A theme's sets the border of every field below it, as SwiftUI's
   /// `textFieldStyle` does.
   final GlassTextFieldBorderStyle? borderStyle,
+
+  /// The space between the field's edges, or a side view, and its text; by
+  /// default the [borderStyle]'s ([GlassTextFieldBorderStyle.textInset], and
+  /// over and under several lines [GlassTextFieldBorderStyle.lineInset]).
+  ///
+  /// A field stays at least as tall as its [borderStyle] makes it, and the
+  /// clear button keeps its own space to the text. The label and the helper
+  /// start where the text does.
+  final EdgeInsetsGeometry? padding,
 
   /// The ring around the field and its clear button focused from the
   /// keyboard; null derives it from systemBlue as every control's, and a
@@ -572,6 +581,7 @@ class const GlassTextField({
     TextStyle? helperTextStyle,
     Color? errorColor,
     GlassTextFieldBorderStyle? borderStyle,
+    EdgeInsetsGeometry? padding,
     Color? focusColor,
     Color? hoverColor,
     GlassTextFieldBuilder? builder,
@@ -598,6 +608,7 @@ class const GlassTextField({
     helperTextStyle: helperTextStyle,
     errorColor: errorColor,
     borderStyle: borderStyle,
+    padding: padding,
     focusColor: focusColor,
     hoverColor: hoverColor,
     builder: builder,
@@ -1032,6 +1043,17 @@ class const _TextFieldLook({
     );
     final border = style.borderStyle ?? GlassTextFieldBorderStyle.none;
     final lineColor = resolve(style.borderColor, GlassTextField._hairline);
+    final given = style.padding?.resolve(Directionality.of(context));
+    final inset =
+        given ??
+        EdgeInsets.symmetric(
+          horizontal: border.textInset,
+          vertical: one ? 0 : border.lineInset,
+        );
+    final (start, trailing) = switch (Directionality.of(context)) {
+      TextDirection.ltr => (inset.left, inset.right),
+      TextDirection.rtl => (inset.right, inset.left),
+    };
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: math.max(
@@ -1043,7 +1065,7 @@ class const _TextFieldLook({
       ),
       child: _withClearButton(text, scale, (clear) {
         final end = clear == null
-            ? (suffix == null ? border.textInset : 0.0)
+            ? (suffix == null || given != null ? trailing : 0.0)
             : GlassTextField._clearButtonGapOf(border);
         return Row(
           children: [
@@ -1051,10 +1073,10 @@ class const _TextFieldLook({
             Expanded(
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
-                  start: border.textInset,
+                  start: start,
                   end: end,
-                  top: one ? 0 : border.lineInset,
-                  bottom: one ? 0 : border.lineInset,
+                  top: inset.top,
+                  bottom: inset.bottom,
                 ),
                 child: expands
                     ? SizedBox(height: double.infinity, child: shown)
@@ -1129,8 +1151,8 @@ class const _TextFieldLook({
                 if (label != null)
                   Padding(
                     padding: EdgeInsetsDirectional.only(
-                      start: border.textInset,
-                      end: border.textInset,
+                      start: start,
+                      end: trailing,
                       bottom: GlassTextField._errorGap,
                     ),
                     child: ExcludeSemantics(
@@ -1147,8 +1169,8 @@ class const _TextFieldLook({
                 if (note != null)
                   Padding(
                     padding: EdgeInsetsDirectional.only(
-                      start: border.textInset,
-                      end: border.textInset,
+                      start: start,
+                      end: trailing,
                       top: GlassTextField._errorGap,
                     ),
                     child: GlassDefaultTextStyle(

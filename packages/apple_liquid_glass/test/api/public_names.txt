@@ -874,6 +874,7 @@ TypeSelectFocus
 ValueCommand
 VisibleTickerMode
 WholePixelScrollPhysics
+WiggleDirection
 WiggleSymbolEffect
 ZoomPageMotion
 ZoomPlacement

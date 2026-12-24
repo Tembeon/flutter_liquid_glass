@@ -50,7 +50,7 @@ fit, the ones at the ends are cut off: in landscape, give the index fewer.
 
 ## Match the list
 
-`layout` follows the look of the sections. Beside an inset grouped list the strip is 18.33 points
+The index follows the layout of the sections. Beside an inset grouped list the strip is 18.33 points
 wide, which puts the letters in the middle of the margin:
 
 <Demo
@@ -110,7 +110,8 @@ GlassSectionIndex(
 ## Jump to slivers of your own
 
 A grid or a group of slivers becomes a section inside a `GlassSectionIndexTarget`. It counts together
-with the list sections, in the order they stand:
+with the list sections, in the order they stand. Where none of them is a list section, tell the index
+how they look with its `layout`: `GlassListLayout.plain` for slivers that reach the edge.
 
 ```dart
 CustomScrollView(

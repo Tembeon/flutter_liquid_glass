@@ -31,6 +31,7 @@ import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/list_section_index.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
@@ -438,7 +439,11 @@ EdgeInsets _sectionMargin(
   final margin = layout == GlassListLayout.insetGrouped
       ? look.sectionMargin ?? GlassListSection.margin
       : 0.0;
-  return EdgeInsets.only(left: margin + safe.left, right: margin + safe.right);
+  final index = EdgeInsetsDirectional.only(
+    end: SectionIndexRoom.lackingOf(context, layout: layout, margin: margin),
+  ).resolve(Directionality.of(context));
+  return EdgeInsets.only(left: margin + safe.left, right: margin + safe.right) +
+      index;
 }
 
 /// How a list section lays out its rows, as UIKit's table styles do.

@@ -2924,3 +2924,35 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'isHighlighted'
+
+  - title: "Use 'direction'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/animation.dart', 'motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'WiggleSymbolEffect'
+    oneOf:
+      - if: "horizontal == 'false'"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'direction'
+            style: optional_named
+            argumentValue:
+              expression: '{% direction %}.vertical'
+              requiredIf: "horizontal == 'false'"
+              variables:
+                direction:
+                  kind: 'import'
+                  uris: ['motion.dart', 'apple_liquid_glass.dart']
+                  name: 'WiggleDirection'
+          - kind: 'removeParameter'
+            name: 'horizontal'
+      - if: "horizontal == 'true'"
+        changes:
+          - kind: 'removeParameter'
+            name: 'horizontal'
+    variables:
+      horizontal:
+        kind: 'fragment'
+        value: 'arguments[horizontal]'
