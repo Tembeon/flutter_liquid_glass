@@ -7,6 +7,20 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
+// How a capsule takes its items along.
+enum _Part() {
+  // It rides with the others of its bar, and its items show on their own.
+  rides,
+
+  // It comes or goes where it stands, by its own presence, and its items by
+  // theirs as well.
+  fades,
+
+  // It comes or goes where it stands and its items with it, at its presence
+  // alone: items born in place already show.
+  carries,
+}
+
 // A capsule's identity across layouts: the key of its item in the
 // capsules' layout motion.
 final class _Capsule(
@@ -14,11 +28,9 @@ final class _Capsule(
   final Object? segment, {
   required final bool anonymous,
 }) {
-  bool apart = false;
+  _Part part = _Part.rides;
 
-  // Whether, leaving apart, it carries its items at its own opacity: they
-  // do not fade on their own as well. Items born in place already show.
-  bool carries = false;
+  bool get apart => part != _Part.rides;
 
   // The spec of the change it comes or goes apart in, whose looks it has to the
   // end of that way.
@@ -28,6 +40,65 @@ final class _Capsule(
 // [moves] is whether the change has the item elsewhere than it was drawn, where
 // it fades out, and [dips] whether it then fades in there.
 typedef _Cross = ({BarItemFrame was, double from, bool moves, bool dips});
+
+// An item of the bar, coming, staying or going.
+final class _Item(var _Capsule capsule) {
+  // The spec of the change it comes or goes in, whose looks it has to the end
+  // of that way; null once it shows whole.
+  BarTransition? look;
+
+  // How it was drawn as the last change came, where its capsule fades around
+  // it, and how present the capsule was then: an item both layouts of a
+  // cross-fade have is one, so it cannot fade out with the old capsule and in
+  // with the new one at once, and one that was on its way goes on from there.
+  _Cross? cross;
+}
+
+// What a change makes of a capsule, which its items go by.
+sealed class const _Way();
+
+// It goes on, from a box whose center was [from].
+final class const _Stays(final Offset from) extends _Way;
+
+// It grows out of the capsule beside it, from [at].
+final class const _Grows(final Offset at) extends _Way;
+
+// It comes where it stands.
+final class const _Comes() extends _Way;
+
+// It shrinks into the capsule beside it, at [into].
+final class const _Shrinks(final Offset into) extends _Way;
+
+// It goes where it stands.
+final class const _Goes() extends _Way;
+
+// One change of the layout, whole: what was paired for it, and what its items
+// do by the capsules they stand in.
+final class const _Pass({
+  // Each capsule of the layout as it is laid out.
+  required final Map<_Capsule, GlassBarCapsuleLayout> layoutOf,
+
+  // The capsule each item of the layout stands in.
+  required final Map<Object, _Capsule> capsuleOf,
+
+  // Where the items that change in place meet ([BarItemMotion._swaps]).
+  required final Map<Object, Offset> swaps,
+
+  // The boxes that what comes in place comes from, by the ids of capsules and
+  // items.
+  required final Map<Object, Rect> froms,
+
+  // What becomes of each capsule.
+  required final Map<_Capsule, _Way> ways,
+}) {
+  _Pass withWays(Map<_Capsule, _Way> ways) => _Pass(
+    layoutOf: layoutOf,
+    capsuleOf: capsuleOf,
+    swaps: swaps,
+    froms: froms,
+    ways: ways,
+  );
+}
 
 final class _Planner(
   final Map<Object, LayoutPlan> Function(LayoutChange change) _plan,
@@ -82,17 +153,13 @@ final class BarItemMotion({
   // came under Reduce Motion.
   BarTransition _spec = BarTransition.standard;
 
-  // The spec of the change each item comes or goes in, whose looks it has to
-  // the end of that way.
-  final Map<Object, BarTransition> _looks = {};
-
   late final LayoutMotion _capsules = own(
     LayoutMotion(planner: _Planner(_planCapsules)),
   );
   late final LayoutMotion _items = own(
     LayoutMotion(planner: _Planner(_planItems)),
   );
-  final Map<Object, _Capsule> _capsuleOf = {};
+  final Map<Object, _Item> _known = {};
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
@@ -100,22 +167,9 @@ final class BarItemMotion({
   List<GlassBarCapsuleLayout>? _driftPaired;
   double _drift = 0;
 
-  // Valid only inside setLayout: the planners run inside its two layout
-  // calls and read what it paired.
-  Map<_Capsule, GlassBarCapsuleLayout> _layoutOf = const {};
-  Map<Object, _Capsule> _nextCapsuleOf = const {};
-  Map<_Capsule, Offset> _births = const {};
-  Map<_Capsule, Offset> _deaths = const {};
-  Map<_Capsule, Offset> _oldCenters = const {};
-  Set<_Capsule> _bornInPlace = const {};
-  Map<Object, Offset> _swapCenters = const {};
-  Map<Object, Rect> _froms = const {};
-
-  // How each item whose capsule fades around it was drawn as the last change
-  // came, and how present its capsule was then: an item both layouts of a
-  // cross-fade have is one, so it cannot fade out with the old capsule and in
-  // with the new one at once, and one that was on its way goes on from there.
-  final Map<Object, _Cross> _crosses = {};
+  // The change under way: the planners run inside its two layout calls, and
+  // outside of them there is none to read.
+  _Pass? _pass;
 
   Iterable<_Capsule> get _all => _capsules.ids.cast<_Capsule>();
 
@@ -124,22 +178,21 @@ final class BarItemMotion({
     // A capsule with an item that fades out with its coming stays apart until
     // that item has gone, which shows on its own course else.
     final held = {
-      for (final id in _crosses.keys)
-        if (_items.contains(id) && _items.isLeaving(id)) _capsuleOf[id],
+      for (final MapEntry(key: id, value: item) in _known.entries)
+        if (item.cross != null && _items.contains(id) && _items.isLeaving(id))
+          item.capsule,
     };
     for (final c in _all) {
       if (c.apart &&
           !held.contains(c) &&
           !_capsules.isLeaving(c) &&
           _capsules.presenceRests(c)) {
-        c.apart = false;
-        c.carries = false;
+        c.part = _Part.rides;
       }
     }
-    if (_crosses.isNotEmpty) {
-      _crosses.removeWhere(
-        (id, _) => !_items.contains(id) || !(_capsuleOf[id]?.apart ?? false),
-      );
+    for (final MapEntry(key: id, value: item) in _known.entries) {
+      if (item.cross == null) continue;
+      if (!_items.contains(id) || !item.capsule.apart) item.cross = null;
     }
     final gone = [
       for (final c in _pulses.keys)
@@ -359,7 +412,7 @@ final class BarItemMotion({
   /// The box [rest] of the capsule [item] stands in leans to under
   /// [setDrift]: [rest] itself while that capsule does not lean.
   Rect leaning(Object item, Rect rest) {
-    final c = _capsuleOf[item];
+    final c = _known[item]?.capsule;
     final toward = _driftTo[c];
     if (c == null || toward == null || _capsules.isLeaving(c) || _drift == 0) {
       return rest;
@@ -380,7 +433,7 @@ final class BarItemMotion({
       final riding = <Object, Rect>{
         for (final id in _items.ids)
           if (!_items.isLeaving(id))
-            if (_capsuleOf[id] case final c?)
+            if (_known[id]?.capsule case final c?)
               if (_driftOf(c) case final d when d != Offset.zero)
                 id: _items.item(id).rect.shift(d),
       };
@@ -408,7 +461,7 @@ final class BarItemMotion({
     for (final id in items) {
       if (!_items.contains(id) || _items.isLeaving(id)) continue;
       _items.shiftItem(t, id, offset);
-      if (_capsuleOf[id] case final c? when !_capsules.isLeaving(c)) {
+      if (_known[id]?.capsule case final c? when !_capsules.isLeaving(c)) {
         capsules.add(c);
       }
     }
@@ -427,7 +480,7 @@ final class BarItemMotion({
       _capsules.shiftItem(t, c, offsetOf(c.segment));
     }
     for (final id in _items.ids) {
-      if (_capsuleOf[id] case final c?) {
+      if (_known[id]?.capsule case final c?) {
         _items.shiftItem(t, id, offsetOf(c.segment));
       }
     }
@@ -451,10 +504,10 @@ final class BarItemMotion({
     if (transition != null) spec = transition;
     _spec = traits.reduceMotion ? spec.reduced : spec;
     advance(t);
-    _capsuleOf.removeWhere((id, _) => !_items.contains(id));
-    _looks.removeWhere(
-      (id, _) => _items.presence(id) == 0 || _there(_items, id),
-    );
+    _known.removeWhere((id, _) => !_items.contains(id));
+    for (final MapEntry(key: id, value: item) in _known.entries) {
+      if (_items.presence(id) == 0 || _there(_items, id)) item.look = null;
+    }
     if (!_hasLayout || !animated) {
       _hasLayout = true;
       _snap(t, layout);
@@ -506,7 +559,9 @@ final class BarItemMotion({
     for (var k = 0; k < layout.length; k++) {
       if (resolved[k].anonymous) resolved[k].id = layout[k].id;
       // One that comes back carries nothing: its items fade on their own.
-      if (_capsules.isLeaving(resolved[k])) resolved[k].carries = false;
+      if (_capsules.isLeaving(resolved[k]) && resolved[k].apart) {
+        resolved[k].part = _Part.fades;
+      }
     }
     final liveIds = {for (final c in resolved) c.id};
     for (final c in _all) {
@@ -514,32 +569,32 @@ final class BarItemMotion({
         c.id = GlassBarDepartedId(c.id);
       }
     }
-    _layoutOf = {
-      for (var k = 0; k < layout.length; k++) resolved[k]: layout[k],
-    };
-    _nextCapsuleOf = {
+    final capsuleOf = {
       for (var k = 0; k < layout.length; k++)
         for (final item in layout[k].items) item.id: resolved[k],
-    };
-    _swapCenters = _swaps(layout, paired);
-    _froms = {
-      for (final capsule in from) ...{
-        capsule.id: capsule.rect,
-        for (final item in capsule.items) item.id: item.rect,
-      },
     };
     for (final c in {..._all, ...resolved}) {
       if (!_capsules.contains(c) || _there(_capsules, c)) c.look = _spec;
     }
-    // Where no capsule moves none is planned, and the items change in those
-    // that stand.
-    _births = const {};
-    _deaths = const {};
-    _bornInPlace = const {};
-    _oldCenters = {
-      for (final c in resolved)
-        if (_capsules.contains(c)) c: _capsules.item(c).rect.center,
-    };
+    _pass = _Pass(
+      layoutOf: {
+        for (var k = 0; k < layout.length; k++) resolved[k]: layout[k],
+      },
+      capsuleOf: capsuleOf,
+      swaps: _swaps(layout, paired),
+      froms: {
+        for (final capsule in from) ...{
+          capsule.id: capsule.rect,
+          for (final item in capsule.items) item.id: item.rect,
+        },
+      },
+      // Where no capsule moves none is planned, and the items change in those
+      // that stand.
+      ways: {
+        for (final c in resolved)
+          if (_capsules.contains(c)) c: _Stays(_capsules.item(c).rect.center),
+      },
+    );
     _capsules.layout(t, {
       for (var k = 0; k < layout.length; k++) resolved[k]: layout[k].rect,
     }, animation: _spec.frameAnimation);
@@ -547,15 +602,14 @@ final class BarItemMotion({
       for (final c in layout)
         for (final item in c.items) item.id: item.rect,
     }, animation: _spec.contentAnimation);
-    _capsuleOf.addAll(_nextCapsuleOf);
+    for (final MapEntry(key: id, value: c) in capsuleOf.entries) {
+      (_known[id] ??= _Item(c)).capsule = c;
+    }
+    _pass = null;
     for (final id in _items.ids) {
-      _looks.putIfAbsent(id, () => _spec);
+      _known[id]?.look ??= _spec;
     }
     _cross(t, drawn);
-    _layoutOf = const {};
-    _nextCapsuleOf = const {};
-    _swapCenters = const {};
-    _froms = const {};
   }
 
   // Whether [id] shows whole, so that another look of its coming or going
@@ -568,9 +622,12 @@ final class BarItemMotion({
   void _cross(double t, Map<Object, BarItemFrame> drawn) {
     for (final MapEntry(key: id, value: was) in drawn.entries) {
       if (_stood.contains(id)) continue;
-      final crossed = _crosses.remove(id) != null;
-      final capsule = _capsuleOf[id];
-      if (!_items.contains(id) || capsule == null || !capsule.apart) continue;
+      final item = _known[id];
+      if (item == null) continue;
+      final crossed = item.cross != null;
+      item.cross = null;
+      final capsule = item.capsule;
+      if (!_items.contains(id) || !capsule.apart) continue;
       final now = _frameOf(id);
       if (now == null) continue;
       if (crossed && !_spec.inPlace) {
@@ -587,7 +644,7 @@ final class BarItemMotion({
       }
       final moves = (now.center - was.center).distance >= MotionRest.length;
       if ((now.presence - was.presence).abs() < 1e-3 && !moves) continue;
-      _crosses[id] = (
+      item.cross = (
         was: was,
         from: _capsules.presence(capsule).clamp(0.0, 1.0),
         moves: moves,
@@ -609,8 +666,9 @@ final class BarItemMotion({
     final out = <Object, Offset>{};
     for (final MapEntry(key: k, value: capsule) in paired.entries) {
       final before = [
-        for (final MapEntry(key: id, value: c) in _capsuleOf.entries)
-          if (c == capsule && !_items.isLeaving(id)) (id, _items.laidOut(id)!),
+        for (final MapEntry(key: id, value: item) in _known.entries)
+          if (item.capsule == capsule && !_items.isLeaving(id))
+            (id, _items.laidOut(id)!),
       ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
       final after = [
         for (final item in layout[k].items) (item.id, item.rect),
@@ -639,7 +697,8 @@ final class BarItemMotion({
   }
 
   Map<Object, LayoutPlan> _planCapsules(LayoutChange change) {
-    if (change.animation == null) return const {};
+    final pass = _pass;
+    if (change.animation == null || pass == null) return const {};
     final animation = _spec.frameAnimation;
     final entries = change.entries;
     final survivors = {
@@ -665,8 +724,10 @@ final class BarItemMotion({
     }
 
     final plans = <Object, LayoutPlan>{};
-    final births = <_Capsule, Offset>{};
-    final bornInPlace = <_Capsule>{};
+    final ways = <_Capsule, _Way>{
+      for (final MapEntry(key: c, value: entry) in survivors.entries)
+        c: _Stays(entry.shown.center),
+    };
     final hosts = <_Capsule>{};
     final birthSegments = <Object?>{};
     final pulses = <_Capsule, Size>{};
@@ -679,7 +740,7 @@ final class BarItemMotion({
           (null, Rect.zero);
       if (host != null && _fits(to.size, source)) {
         final box = _inside(to.size, to.center, source);
-        births[c] = box.center;
+        ways[c] = _Grows(box.center);
         hosts.add(host);
         birthSegments.add(c.segment);
         plans[c] = LayoutPlan(
@@ -689,19 +750,17 @@ final class BarItemMotion({
         );
         pulses[c] = to.size;
       } else {
-        c.apart = true;
-        c.carries = !_spec.grows;
-        bornInPlace.add(c);
+        c.part = _spec.grows ? _Part.fades : _Part.carries;
+        ways[c] = const _Comes();
         plans[c] = _spec.appearsAtOnce
             ? const LayoutPlan()
             : LayoutPlan(
                 animation: animation,
                 delay: _spec.segmentDelay,
-                origin: _froms[_layoutOf[c]?.id],
+                origin: pass.froms[pass.layoutOf[c]?.id],
               );
       }
     }
-    final deaths = <_Capsule, Offset>{};
     for (final MapEntry(:key, value: entry) in entries.entries) {
       if (entry is! LayoutLeaving) continue;
       final c = key as _Capsule;
@@ -710,13 +769,13 @@ final class BarItemMotion({
       final (host, sink) =
           nearestSurvivor(c.segment, here, after: true) ?? (null, Rect.zero);
       if (host == null || !_fits(size, sink)) {
-        c.apart = true;
-        c.carries = _spec.inPlace || !_spec.grows;
+        c.part = _spec.inPlace || !_spec.grows ? _Part.carries : _Part.fades;
+        ways[c] = const _Goes();
         plans[c] = LayoutPlan(animation: animation, delay: _spec.segmentDelay);
         continue;
       }
       final box = _inside(size, here, sink);
-      deaths[c] = box.center;
+      ways[c] = _Shrinks(box.center);
       hosts.add(host);
       plans[c] = LayoutPlan(
         animation: animation,
@@ -730,7 +789,7 @@ final class BarItemMotion({
         continue;
       }
       final c = key as _Capsule;
-      final target = _layoutOf[c]!;
+      final target = pass.layoutOf[c]!;
       final moves = _capsules.laidOut(c) != target.rect;
       final changed = hosts.contains(c) || _itemsChanged(c, target.items);
       plans[c] = LayoutPlan(
@@ -746,13 +805,7 @@ final class BarItemMotion({
     for (final MapEntry(key: c, value: size) in pulses.entries) {
       _startPulse(c, size, change.time);
     }
-    _births = births;
-    _deaths = deaths;
-    _bornInPlace = bornInPlace;
-    _oldCenters = {
-      for (final MapEntry(key: c, value: entry) in survivors.entries)
-        c: entry.shown.center,
-    };
+    _pass = pass.withWays(ways);
     return plans;
   }
 
@@ -765,7 +818,7 @@ final class BarItemMotion({
     final next = {for (final i in items) i.id};
     final before = [
       for (final id in _items.ids)
-        if (identical(_capsuleOf[id], capsule) &&
+        if (identical(_known[id]?.capsule, capsule) &&
             (!_items.isLeaving(id) || next.contains(id)))
           id,
     ];
@@ -777,17 +830,21 @@ final class BarItemMotion({
   }
 
   Map<Object, LayoutPlan> _planItems(LayoutChange change) {
-    if (change.animation == null) return const {};
+    final pass = _pass;
+    if (change.animation == null || pass == null) return const {};
     final animation = _spec.contentAnimation;
     final delay = _spec.contentDelay;
     final plans = <Object, LayoutPlan>{};
     for (final MapEntry(key: id, value: entry) in change.entries.entries) {
       switch (entry) {
         case LayoutLeaving(:final from, :final shown):
-          final c = _capsuleOf[id];
+          final c = _known[id]?.capsule;
           final end =
-              _swapCenters[id] ??
-              (c == null ? null : _deaths[c] ?? _layoutOf[c]?.rect.center) ??
+              pass.swaps[id] ??
+              switch (pass.ways[c]) {
+                _Shrinks(:final into) => into,
+                _ => pass.layoutOf[c]?.rect.center,
+              } ??
               shown.center;
           plans[id] = LayoutPlan(
             animation: animation,
@@ -799,9 +856,9 @@ final class BarItemMotion({
             ),
           );
         case LayoutEntering(:final to, shown: null):
-          final c = _nextCapsuleOf[id]!;
-          if (_bornInPlace.contains(c)) {
-            plans[id] = switch (_froms[id]) {
+          final way = pass.ways[pass.capsuleOf[id]];
+          if (way is _Comes) {
+            plans[id] = switch (pass.froms[id]) {
               final from? => LayoutPlan(
                 animation: animation,
                 delay: delay,
@@ -812,7 +869,12 @@ final class BarItemMotion({
             continue;
           }
           final start =
-              _swapCenters[id] ?? _oldCenters[c] ?? _births[c] ?? to.center;
+              pass.swaps[id] ??
+              switch (way) {
+                _Stays(:final from) => from,
+                _Grows(:final at) => at,
+                _ => to.center,
+              };
           plans[id] = LayoutPlan(
             animation: animation,
             delay: delay,
@@ -851,10 +913,10 @@ final class BarItemMotion({
       for (final c in layout)
         for (final item in c.items) item.id: item.rect,
     }, animation: Spring.immediate);
-    _capsuleOf.clear();
+    _known.clear();
     for (var k = 0; k < layout.length; k++) {
       for (final item in layout[k].items) {
-        _capsuleOf[item.id] = capsules[k];
+        _known[item.id] = _Item(capsules[k]);
       }
     }
   }
@@ -867,7 +929,7 @@ final class BarItemMotion({
   /// The capsule [item] stands in at the current time, or null when it stands
   /// in none.
   BarCapsuleFrame? capsuleOf(Object item) {
-    final capsule = _capsuleOf[item];
+    final capsule = _known[item]?.capsule;
     return capsule != null && _capsules.contains(capsule)
         ? _capsuleFrame(capsule)
         : null;
@@ -923,14 +985,15 @@ final class BarItemMotion({
   ];
 
   BarItemFrame? _frameOf(Object id) {
-    final capsule = _capsuleOf[id];
-    if (capsule == null) return null;
+    final item = _known[id];
+    if (item == null) return null;
+    final capsule = item.capsule;
     final present = _capsules.contains(capsule);
     if (capsule.apart && !present) return null;
     final leaving = _items.isLeaving(id);
     final riding = present && !_capsules.isLeaving(capsule);
     final p = _items.presence(id);
-    final look = _looks[id] ?? _spec;
+    final look = item.look ?? _spec;
     var center =
         _items.item(id).rect.center +
         (riding && !leaving ? _driftOf(capsule) : Offset.zero);
@@ -952,7 +1015,7 @@ final class BarItemMotion({
           );
       // A capsule that carries its items shows them at its own presence,
       // swell and blur alone.
-      if (capsule.carries) {
+      if (capsule.part == _Part.carries) {
         scale = f.dy;
         presence = q.clamp(0.0, 1.0);
         blur = capsule.look.appearBlur * (1 - q).clamp(0.0, 1.0);
@@ -963,7 +1026,7 @@ final class BarItemMotion({
       }
       // One that stands stays as the glass under it changes; one that moves
       // fades out where it was, then in where it goes.
-      if (_crosses[id]
+      if (item.cross
           case (
                 :final was,
                 :final from,
