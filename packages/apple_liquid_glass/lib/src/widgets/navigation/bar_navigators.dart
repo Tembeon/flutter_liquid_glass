@@ -101,3 +101,41 @@ class _RenderMovableSubtree() extends RenderProxyBox {
     _placed = true;
   }
 }
+
+/// A subtree that a tab scaffold keeps while it shows another: under an
+/// [Offstage], [hidden] as it is offstage.
+///
+/// It lets its semantics go as it hides. The framework does not read what is
+/// offstage, but keeps its nodes: where the subtree builds and lays out again
+/// out of sight, as search results do once the search has closed, some of
+/// them lose the geometry the next read asks for, which throws. Cleared, the
+/// subtree waits as any blocked branch does, and is read whole as it shows.
+@internal
+class const GlassHiddenSubtree({
+  /// Whether the subtree is out of sight.
+  required final bool hidden,
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Creates a subtree that is not read while it is [hidden].
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHiddenSubtree(hidden);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderHiddenSubtree).hidden = hidden;
+}
+
+class _RenderHiddenSubtree(var bool _hidden) extends RenderProxyBox {
+  bool get hidden => _hidden;
+  set hidden(bool value) {
+    if (value == _hidden) return;
+    _hidden = value;
+    if (!value || owner?.semanticsOwner == null) return;
+    clearSemantics();
+    markNeedsSemanticsUpdate();
+  }
+}

@@ -879,13 +879,16 @@ class _GlassTabScaffoldState()
                       enabled: !searching && i == selected,
                       child: GlassTabShown(
                         shown: !searching && i == selected,
-                        child: FocusScope(
-                          node: _focusOf(_ids[i]),
-                          child: _tab(
-                            i,
-                            layout: layout,
-                            inset: inset,
-                            live: !searching && i == selected,
+                        child: GlassHiddenSubtree(
+                          hidden: searching || i != selected,
+                          child: FocusScope(
+                            node: _focusOf(_ids[i]),
+                            child: _tab(
+                              i,
+                              layout: layout,
+                              inset: inset,
+                              live: !searching && i == selected,
+                            ),
                           ),
                         ),
                       ),
@@ -899,28 +902,31 @@ class _GlassTabScaffoldState()
                     enabled: searching,
                     child: GlassTabShown(
                       shown: searching,
-                      child: FocusScope(
-                        node: _searchFocus,
-                        child: _TabInset(
-                          settled: inset,
-                          live: searching,
-                          child: _Beside(
-                            inset: inset,
-                            child: GlassSearchSupplement(
-                              field: switch (widget.search) {
-                                final search? when pageSearch =>
-                                  search.field ??
-                                      GlassSearchField(
-                                        controller: search.controller,
-                                      ),
-                                _ => null,
-                              },
-                              // What Tab from the field reaches in results
-                              // that take no focus, as a tab's page does.
-                              child: Focus(
-                                debugLabel: 'GlassTabScaffold search page',
-                                includeSemantics: false,
-                                child: Builder(builder: searchBuilder),
+                      child: GlassHiddenSubtree(
+                        hidden: !searching,
+                        child: FocusScope(
+                          node: _searchFocus,
+                          child: _TabInset(
+                            settled: inset,
+                            live: searching,
+                            child: _Beside(
+                              inset: inset,
+                              child: GlassSearchSupplement(
+                                field: switch (widget.search) {
+                                  final search? when pageSearch =>
+                                    search.field ??
+                                        GlassSearchField(
+                                          controller: search.controller,
+                                        ),
+                                  _ => null,
+                                },
+                                // What Tab from the field reaches in results
+                                // that take no focus, as a tab's page does.
+                                child: Focus(
+                                  debugLabel: 'GlassTabScaffold search page',
+                                  includeSemantics: false,
+                                  child: Builder(builder: searchBuilder),
+                                ),
                               ),
                             ),
                           ),
