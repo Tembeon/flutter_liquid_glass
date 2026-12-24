@@ -17,7 +17,7 @@ export 'package:apple_liquid_glass/foundation.dart' show GlassMenuMetrics;
 ///  * [MenuSpec], what [MenuLayout.build] lays out.
 ///  * [MenuTarget] and [MenuPlaced], its touch places and elements.
 @immutable
-class const MenuLayout({
+final class const MenuLayout({
   /// The height of the content.
   required final double height,
 

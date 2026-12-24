@@ -58,7 +58,7 @@ final class const GlassSheetDetentContext({
 ///  * `SheetLayout`, which lists a sheet's detents.
 ///  * `GlassSheet`, the widget that rests at them.
 @immutable
-class GlassSheetDetent {
+final class GlassSheetDetent {
   const GlassSheetDetent._(this._kind, this._value)
     : _resolver = null,
       _identifier = null;

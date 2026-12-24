@@ -72,7 +72,7 @@ final class const SessionOutput({
 ///  * [Interaction], what a session runs.
 ///  * [InteractionInput], what it takes.
 ///  * [SessionOutput], what it answers.
-class InteractionSession(List<Interaction> interactions) {
+final class InteractionSession(List<Interaction> interactions) {
   /// Creates a session over [interactions].
   this : interactions = List.unmodifiable(interactions) {
     _observers = [

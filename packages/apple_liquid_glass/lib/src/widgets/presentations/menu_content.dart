@@ -376,7 +376,7 @@ MenuOptionRow menuOptionRow(
 /// accessibility and finds by type select; choosing it reports the option's
 /// value through the menu's selection.
 @internal
-class const MenuOptionRow(
+final class const MenuOptionRow(
   /// The option the row stands for.
   final GlassPopUpItem<Object?> option, {
   required super.title,

@@ -170,7 +170,7 @@ class const GlassSheetStyle({
 ///  * [GlassSheetStyle.motion], which holds it.
 ///  * `GlassMenuMotionStyle`, the same for menus.
 @immutable
-class const GlassSheetMotionStyle({
+final class const GlassSheetMotionStyle({
   /// The spring the sheet comes in, leaves and moves between its detents
   /// on, and its fill turns between glass and opaque on.
   ///

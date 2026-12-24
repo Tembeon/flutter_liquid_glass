@@ -34,7 +34,7 @@ enum GlassBarButtonKind() {
 ///  * [GlassBarCapsuleSpec], the capsule its buttons share.
 ///  * [layoutGlassBar], which places them.
 @immutable
-class const GlassBarButtonSpec(
+final class const GlassBarButtonSpec(
   /// The button's identity across layouts.
   final Object id,
 
@@ -69,7 +69,7 @@ class const GlassBarButtonSpec(
 ///  * [GlassBarButtonSpec], one of its buttons.
 ///  * [layoutGlassBar], which places them.
 @immutable
-class const GlassBarCapsuleSpec(
+final class const GlassBarCapsuleSpec(
   /// The buttons, in reading order.
   final List<GlassBarButtonSpec> buttons, {
 
@@ -110,7 +110,7 @@ class const GlassBarCapsuleSpec(
 /// before it: the [index]-th repeat of [id] in reading order (from 1), as
 /// UIKit's unique semantic id pairs a semantic id with an index.
 @immutable
-class const GlassBarItemId(
+final class const GlassBarItemId(
   /// The id the button carries.
   final Object id,
 

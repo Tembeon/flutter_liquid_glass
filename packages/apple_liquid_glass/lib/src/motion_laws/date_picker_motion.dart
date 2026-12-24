@@ -151,7 +151,7 @@ abstract final class DatePickerTuning() {
 ///
 ///  * [placeDatePicker], which computes it.
 @immutable
-class const DatePickerPlacement({
+final class const DatePickerPlacement({
   /// The overlay's box.
   required final Rect rect,
 

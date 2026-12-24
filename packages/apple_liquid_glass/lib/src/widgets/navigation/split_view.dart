@@ -43,7 +43,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/split_view_layout.dart';
 ///
 ///  * [GlassSplitView] and `GlassTabScaffold`, which handle it.
 ///  * `GlassSelectTabIntent`, which selects a tab.
-class const GlassToggleSidebarIntent() extends Intent {
+final class const GlassToggleSidebarIntent() extends Intent {
   /// Creates the intent.
   this;
 

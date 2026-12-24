@@ -75,12 +75,15 @@ enum GlassMenuOrder() {
 
 /// A row that runs an action: `UIAction` or a SwiftUI `Button`.
 ///
+/// An app extends it to carry something of its own on the row, such as the
+/// shortcut a `GlassMenuStyle.rowBuilder` draws beside the title.
+///
 /// See also:
 ///
 ///  * [GlassSubmenu], a row that opens more rows.
 ///  * [GlassMenuWidget], a row an app builds.
 ///  * [GlassMenuSection], a group of rows.
-class const GlassMenuItem({
+base class const GlassMenuItem({
   /// The row's title.
   required final String title,
 
@@ -165,7 +168,7 @@ class const GlassMenuItem({
 ///
 ///  * [GlassSubmenu], a group behind a row of its own.
 ///  * [GlassMenuDivider], a break between rows.
-class const GlassMenuSection({
+final class const GlassMenuSection({
   /// The entries of the section.
   required final List<GlassMenuEntry> children,
 
@@ -208,7 +211,7 @@ class const GlassMenuSection({
 ///
 ///  * [GlassMenuSection], a group shown inline.
 ///  * [GlassMenuItem], a row that runs an action.
-class const GlassSubmenu({
+final class const GlassSubmenu({
   /// The row's title, also the bold title of the card's header.
   required final String title,
 
@@ -240,7 +243,7 @@ class const GlassSubmenu({
 /// See also:
 ///
 ///  * [GlassMenuSection], a group that divides itself from the next.
-class const GlassMenuDivider() extends GlassMenuEntry {
+final class const GlassMenuDivider() extends GlassMenuEntry {
   /// Creates a divider.
   this;
 }
@@ -262,7 +265,7 @@ class const GlassMenuDivider() extends GlassMenuEntry {
 ///
 ///  * [GlassMenuItem], what it loads into.
 ///  * `GlassMenuAnchor`, whose menu shows what it loads.
-class const GlassMenuDeferred(
+final class const GlassMenuDeferred(
   /// Loads the entries.
   final Future<List<GlassMenuEntry>> Function() load, {
 
@@ -302,7 +305,7 @@ class const GlassMenuDeferred(
 ///
 ///  * [GlassMenuItem], a row the menu draws.
 ///  * [GlassMenuSection], a group of rows.
-class const GlassMenuWidget({
+final class const GlassMenuWidget({
   /// Builds the row's content.
   required final WidgetBuilder builder,
 
@@ -333,7 +336,7 @@ class const GlassMenuWidget({
 ///  * `GlassPopUpButton`, whose menu holds options of its value.
 ///  * [GlassMenuSelection], the value the row is checked against.
 ///  * [GlassMenuItem], a row that runs an action.
-class const GlassPopUpItem<T>({
+final class const GlassPopUpItem<T>({
   /// What the row stands for.
   required final T value,
 

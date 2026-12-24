@@ -71,7 +71,7 @@ abstract final class NavigationTuning() {
 /// See also:
 ///
 ///  * [PageSlideMotion], whose released drag it decides.
-class NavigationPopMotion(
+final class NavigationPopMotion(
   /// The page width captured when the pointer starts.
   final double width,
 ) {

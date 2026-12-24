@@ -33,7 +33,7 @@ import 'package:flutter/painting.dart';
 ///  * [GlassPopoverArrowDirection], the edge the arrow sits on.
 ///  * `placePopover`, where the popover stands.
 @immutable
-class const PopoverShape({
+final class const PopoverShape({
   /// The content box, without the arrow.
   required final Rect content,
 
@@ -116,7 +116,7 @@ class const PopoverShape({
 /// The shape of a popover on its way to another side, its arrow [arrowExtent]
 /// of its length: 0 draws the content's box alone.
 @internal
-class const TurningPopoverShape({
+final class const TurningPopoverShape({
   required super.content,
   required super.arrowDirection,
   required super.arrowCenter,

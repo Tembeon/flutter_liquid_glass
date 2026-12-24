@@ -16,7 +16,7 @@ export 'package:apple_liquid_glass/foundation.dart'
 ///  * [placePopover], which computes it.
 ///  * `PopoverShape`, the outline drawn there.
 @immutable
-class const PopoverPlacement({
+final class const PopoverPlacement({
   /// The popover's content box, without the arrow.
   required final Rect content,
 

@@ -29,7 +29,7 @@ const _barLabel = TextStyle(fontWeight: FontWeight.w500, height: 1.2);
 ///  * [GlassBarItem], whose look it sets.
 ///  * `GlassNavigationBarStyle` and `GlassToolbarStyle`, which hold it.
 @immutable
-class const GlassBarItemStyle({
+final class const GlassBarItemStyle({
   /// The glyphs and labels of items, resolved against [WidgetState.disabled]
   /// for an item without an action.
   ///

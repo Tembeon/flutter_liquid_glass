@@ -186,7 +186,7 @@ class const GlassAlertStyle({
 ///
 ///  * [showGlassAlert] and [showGlassActionSheet], which take them.
 @immutable
-class GlassAlertAction {
+final class GlassAlertAction {
   /// Creates an action showing [child].
   const GlassAlertAction({
     required this.child,
@@ -304,7 +304,7 @@ class GlassAlertAction {
 ///  * [showGlassAlert], which shows the fields.
 ///  * `GlassTextField`, a text field outside an alert.
 @immutable
-class const GlassAlertTextField({
+final class const GlassAlertTextField({
   /// The text, or null for the field's own.
   final TextEditingController? controller,
 

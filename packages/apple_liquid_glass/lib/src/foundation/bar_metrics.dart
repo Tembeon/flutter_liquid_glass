@@ -15,7 +15,7 @@ import 'package:flutter/foundation.dart';
 ///  * `GlassBarButtonSpec` and `GlassBarCapsuleSpec`, what it sizes.
 ///  * `layoutGlassBar`, which lays a bar out with it.
 @immutable
-class const GlassBarMetrics({
+final class const GlassBarMetrics({
   /// The height of a capsule; no capsule is narrower.
   required final double capsuleHeight,
 

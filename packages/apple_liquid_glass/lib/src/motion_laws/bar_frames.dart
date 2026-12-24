@@ -4,7 +4,7 @@ import 'package:flutter/painting.dart';
 
 /// Where one item of a bar sits in a [GlassBarCapsuleLayout].
 @immutable
-class const GlassBarItemLayout(
+final class const GlassBarItemLayout(
   /// The identity of the item across layouts.
   final Object id,
 
@@ -31,7 +31,7 @@ class const GlassBarItemLayout(
 /// An app that draws its own bar can stand a `GlassIsland` per item at its
 /// slice of the capsule, with the capsule's [id] as the islands' `union`.
 @immutable
-class const GlassBarCapsuleLayout(
+final class const GlassBarCapsuleLayout(
   /// The identity of the capsule across layouts.
   final Object id,
 

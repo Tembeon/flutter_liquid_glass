@@ -156,7 +156,7 @@ abstract final class SearchTuning() {
 ///  * [searchTabLayout], which lays it out.
 ///  * `GlassToolbar`, whose search the bar lays out.
 @immutable
-class const SearchTabGeometry({
+final class const SearchTabGeometry({
   /// The tab bar at rest.
   required final Rect bar,
 

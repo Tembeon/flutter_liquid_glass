@@ -105,7 +105,7 @@ final class const InputZoneFrame(
 ///  * [InputZoneFrame], where a zone lies in a frame.
 ///  * `InputRegion`, the same for a box.
 @immutable
-class const InputZone<T extends Object>({
+final class const InputZone<T extends Object>({
   /// What the zone stands for; unique among the host's zones.
   ///
   /// The host keeps the zone's focus node, session and states across rebuilds

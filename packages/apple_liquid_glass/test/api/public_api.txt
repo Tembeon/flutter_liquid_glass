@@ -348,7 +348,7 @@ class GlassAlert extends StatefulWidget
   final List<GlassAlertTextField> textFields
   final Widget? title
   overrides: createState
-class GlassAlertAction
+final class GlassAlertAction
   const GlassAlertAction.cancel({
     required Widget child,
     void Function()? onPressed,
@@ -527,7 +527,7 @@ class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   final GlassAlertMetrics? metrics
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassAlertTextField
+final class GlassAlertTextField
   const GlassAlertTextField({
     TextEditingController? controller,
     FocusNode? focusNode,
@@ -807,7 +807,7 @@ enum GlassBarItemPriority
   normal,
   high,
   final int value
-class GlassBarItemStyle with Diagnosticable
+final class GlassBarItemStyle with Diagnosticable
   const GlassBarItemStyle({
     WidgetStateProperty<Color?>? foregroundColor,
     Color? prominentColor,
@@ -831,7 +831,7 @@ class GlassBarItemStyle with Diagnosticable
   final Color? prominentForegroundColor
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode
-class GlassBarMetrics with Diagnosticable
+final class GlassBarMetrics with Diagnosticable
   const GlassBarMetrics({
     required double capsuleHeight,
     required double buttonHeight,
@@ -2270,7 +2270,7 @@ class GlassLensShadows extends LeafRenderObjectWidget
   const GlassLensShadows({required GlassSurfaceDetails details, Key? key})
   final GlassSurfaceDetails details
   overrides: createRenderObject, debugFillProperties, updateRenderObject
-class GlassListAccessory
+final class GlassListAccessory
   const GlassListAccessory.checkmark({
     GlassListAccessoryDisplay displayed = ...,
     bool hidden = ...,
@@ -2764,7 +2764,7 @@ class GlassMenuController
   void close()
   bool get isOpen
   void open()
-class GlassMenuDeferred extends GlassMenuEntry
+final class GlassMenuDeferred extends GlassMenuEntry
   const GlassMenuDeferred(
     Future<List<GlassMenuEntry>> Function() load, {
     bool cache = ...,
@@ -2776,7 +2776,7 @@ class GlassMenuDeferred extends GlassMenuEntry
   final Object? id
   final Future<List<GlassMenuEntry>> Function() load
   final String? loadingTitle
-class GlassMenuDivider extends GlassMenuEntry
+final class GlassMenuDivider extends GlassMenuEntry
   const GlassMenuDivider()
 enum GlassMenuElementSize
   small,
@@ -2820,7 +2820,7 @@ enum GlassMenuIconVisibility
   automatic,
   visible,
   hidden,
-class GlassMenuItem extends GlassMenuEntry
+base class GlassMenuItem extends GlassMenuEntry
   const GlassMenuItem({
     required String title,
     String? subtitle,
@@ -2857,7 +2857,7 @@ enum GlassMenuItemState
   off,
   on,
   mixed,
-class GlassMenuMetrics with Diagnosticable
+final class GlassMenuMetrics with Diagnosticable
   const GlassMenuMetrics({
     double width = ...,
     double topInset = ...,
@@ -2950,7 +2950,7 @@ class GlassMenuMetrics with Diagnosticable
   final double widgetInset
   final double width
   overrides: ==, debugFillProperties, hashCode
-class GlassMenuMotionStyle with Diagnosticable
+final class GlassMenuMotionStyle with Diagnosticable
   const GlassMenuMotionStyle({
     Spring? open,
     Spring? close,
@@ -3008,7 +3008,7 @@ final class GlassMenuRowDetails
   final GlassMenuMetrics metrics
   final GlassMenuStyle style
   final TextDirection textDirection
-class GlassMenuSection extends GlassMenuEntry
+final class GlassMenuSection extends GlassMenuEntry
   const GlassMenuSection({
     required List<GlassMenuEntry> children,
     String? title,
@@ -3082,7 +3082,7 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   final Color? separatorColor
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassMenuWidget extends GlassMenuEntry
+final class GlassMenuWidget extends GlassMenuEntry
   const GlassMenuWidget({
     required Widget Function(BuildContext) builder,
     double? height,
@@ -3614,7 +3614,7 @@ final class GlassPopUpButtonDetails
   final Widget label
   final void Function()? onPressed
   final WidgetStatesController? statesController
-class GlassPopUpItem<T> extends GlassMenuEntry
+final class GlassPopUpItem<T> extends GlassMenuEntry
   const GlassPopUpItem({
     required T value,
     required String title,
@@ -4281,7 +4281,7 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassSelectTabIntent extends Intent
+final class GlassSelectTabIntent extends Intent
   const GlassSelectTabIntent.at(int position)
   const GlassSelectTabIntent(String tab)
   static Map<ShortcutActivator, Intent> numberShortcutsFor(
@@ -4396,7 +4396,7 @@ class GlassSheetController extends ChangeNotifier
     GlassSheetDetent? selected,
     GlassSheetDetent? largestUndimmedDetent,
   })
-class GlassSheetDetent
+final class GlassSheetDetent
   const GlassSheetDetent.custom(
     double? Function(GlassSheetDetentContext) resolver, {
     Object? identifier,
@@ -4442,7 +4442,7 @@ final class GlassSheetDragHandleDetails extends RawGlassSheetDragHandleDetails
     required GlassSheetStyle style,
   })
   final GlassSheetStyle style
-class GlassSheetMotionStyle with Diagnosticable
+final class GlassSheetMotionStyle with Diagnosticable
   const GlassSheetMotionStyle({
     Spring? spring,
     Spring? flingSpring,
@@ -5080,7 +5080,7 @@ abstract class GlassStyle<T extends Object> with Diagnosticable
     T Function(T, T)? merge,
   })
   static TextStyle mergeTextStyles(TextStyle over, TextStyle under)
-class GlassSubmenu extends GlassMenuEntry
+final class GlassSubmenu extends GlassMenuEntry
   const GlassSubmenu({
     required String title,
     required List<GlassMenuEntry> children,
@@ -6588,7 +6588,7 @@ class GlassToaster extends StatefulWidget
   static const Duration duration
   final int maxShown
   overrides: createState
-class GlassToggleSidebarIntent extends Intent
+final class GlassToggleSidebarIntent extends Intent
   const GlassToggleSidebarIntent()
   static Map<ShortcutActivator, Intent> defaultShortcutsFor(
     TargetPlatform platform,
@@ -6724,7 +6724,7 @@ class GlassTooltipStyle extends GlassStyle<GlassTooltipStyle>
   final TextStyle? textStyle
   final Duration? waitDuration
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassTouchGlow
+final class GlassTouchGlow
   const GlassTouchGlow({
     required double wash,
     required Offset center,
@@ -6900,7 +6900,7 @@ class LiquidLensContent extends StatefulWidget
   final Widget child
   final GlassSurfaceDetails details
   overrides: createState
-class MenuPlaced
+final class MenuPlaced
   const MenuPlaced({
     required MenuPlacedKind kind,
     required Rect rect,
@@ -6926,7 +6926,7 @@ class MenuPlaced
   final double titleEnd
   final double titleStart
   overrides: ==, hashCode, toString
-class MenuSource
+final class MenuSource
   MenuSource(Rect rect, {double? height, double? radius})
   final Rect body
   final double height
@@ -7330,7 +7330,7 @@ final class PopoverMotion extends PresentedProgress
   static const double margin
   static const double maxContentExtent
   MotionPose get pose
-class PopoverShape
+final class PopoverShape
   const PopoverShape({
     required Rect content,
     required GlassPopoverArrowDirection arrowDirection,
@@ -8844,7 +8844,7 @@ final class AdjustInput extends InteractionInput
   final ValueCommand command
   overrides: source
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class AdjustValueIntent extends Intent
+final class AdjustValueIntent extends Intent
   const AdjustValueIntent(ValueCommand command)
   final ValueCommand command
   static Map<ShortcutActivator, Intent> defaultShortcuts(
@@ -8896,7 +8896,7 @@ final class ContextMenuInput extends InteractionInput
   const ContextMenuInput({required double time, required Offset position})
   final Offset position
   overrides: source
-class ContextMenuIntent extends Intent
+final class ContextMenuIntent extends Intent
   const ContextMenuIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
 mixin ControlStates<T extends StatefulWidget> on State<T>
@@ -9088,7 +9088,7 @@ enum InputSource
   pointer,
   keyboard,
   accessibility,
-class InputZone<T extends Object>
+final class InputZone<T extends Object>
   const InputZone({
     required T id,
     List<Interaction> interactions = ...,
@@ -9223,7 +9223,7 @@ enum InteractionRole
   content,
   gesture,
   observer,
-class InteractionSession
+final class InteractionSession
   InteractionSession(List<Interaction> interactions)
   SessionOutput advance(double time)
   SessionOutput handle(InteractionInput input)
@@ -10912,7 +10912,7 @@ final class DatePickerMotion extends Motion with Presented
   bool get switching
   static const Size timeSize
   overrides: didAdvance, leave, open, presence
-class DatePickerPlacement
+final class DatePickerPlacement
   const DatePickerPlacement({required Rect rect, required Offset anchor})
   final Offset anchor
   bool get below
@@ -10970,7 +10970,7 @@ enum GlassBarButtonKind
   back,
   custom,
   field,
-class GlassBarButtonSpec
+final class GlassBarButtonSpec
   const GlassBarButtonSpec(
     Object id,
     double contentWidth,
@@ -10980,7 +10980,7 @@ class GlassBarButtonSpec
   final Object id
   final GlassBarButtonKind kind
   overrides: ==, hashCode, toString
-class GlassBarCapsuleLayout
+final class GlassBarCapsuleLayout
   const GlassBarCapsuleLayout(
     Object id,
     Rect rect, {
@@ -10994,7 +10994,7 @@ class GlassBarCapsuleLayout
   final Rect rect
   final Object? segment
   overrides: ==, hashCode, toString
-class GlassBarCapsuleSpec
+final class GlassBarCapsuleSpec
   const GlassBarCapsuleSpec(
     List<GlassBarButtonSpec> buttons, {
     double spaceBefore = ...,
@@ -11004,12 +11004,12 @@ class GlassBarCapsuleSpec
   final bool flexible
   final double spaceBefore
   overrides: ==, hashCode, toString
-class GlassBarItemId
+final class GlassBarItemId
   const GlassBarItemId(Object id, int index)
   final Object id
   final int index
   overrides: ==, hashCode, toString
-class GlassBarItemLayout
+final class GlassBarItemLayout
   const GlassBarItemLayout(Object id, Rect rect)
   final Object id
   final Rect rect
@@ -11526,7 +11526,7 @@ enum MenuArea
   widgetRow,
   beside,
   off,
-class MenuAttachment
+final class MenuAttachment
   const MenuAttachment({
     required Rect held,
     required Rect preview,
@@ -11550,7 +11550,7 @@ class MenuAttachment
   static Size originSize(Size held, Size menu)
   final Rect preview
   overrides: ==, hashCode, toString
-class MenuBlob
+final class MenuBlob
   const MenuBlob({
     required Rect rect,
     required double radius,
@@ -11577,7 +11577,7 @@ final class MenuCapsuleSource extends MenuSource
     required bool alone,
   })
   final bool alone
-class MenuCard
+final class MenuCard
   const MenuCard({
     required MenuLayout layout,
     required Rect rect,
@@ -11632,7 +11632,7 @@ final class MenuHighlightChanged extends MenuEvent
   const MenuHighlightChanged(double time, MenuTarget? from, MenuTarget? to)
   final MenuTarget? from
   final MenuTarget? to
-class MenuLayout
+final class MenuLayout
   factory MenuLayout.build(
     List<MenuSpec> specs, {
     GlassMenuMetrics metrics = ...,
@@ -11847,7 +11847,7 @@ enum MenuSpecSize
   small,
   medium,
   palette,
-class MenuTarget
+final class MenuTarget
   const MenuTarget({
     required Rect rect,
     MenuTargetKind kind = ...,
@@ -11876,7 +11876,7 @@ class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class NavigationPopMotion
+final class NavigationPopMotion
   NavigationPopMotion(double width)
   void addPosition(double t, double x)
   double get averageAcceleration
@@ -12002,7 +12002,7 @@ abstract final class PartPresence
   static Presence scrollEdge({MotionClock? clock})
 class PointerFollower (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PopoverMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class PopoverPlacement
+final class PopoverPlacement
   const PopoverPlacement({
     required Rect content,
     required GlassPopoverArrowDirection arrowDirection,
@@ -12051,7 +12051,7 @@ final class RefreshMotion extends Motion
   static const double turn
   static const double windUpTurns
 class RubberBand (see package:apple_liquid_glass/motion.dart)
-class ScrollAway
+final class ScrollAway
   ScrollAway({bool minimizesOnScrollUp = ...})
   void beginDrag()
   void endDeceleration()
@@ -12085,7 +12085,7 @@ final class SearchMotion extends Motion
   double? get turnedAt
   void unfocus(double t, {double delay = ...})
   bool get waitsForKeyboard
-class SearchTabGeometry
+final class SearchTabGeometry
   const SearchTabGeometry({
     required Rect bar,
     required Rect search,

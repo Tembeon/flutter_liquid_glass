@@ -168,7 +168,7 @@ abstract final class TabBarMinimizeTuning() {
 ///
 ///  * [TabBarMinimizeMotion], which turns its progress into motion.
 ///  * [GlassTabBarMinimizeBehavior], which picks its direction.
-class ScrollAway({
+final class ScrollAway({
   /// Whether scrolling toward the content's start minimizes the bar.
   var bool minimizesOnScrollUp = false,
 }) {

@@ -121,7 +121,7 @@ class const GlassMenuStyle({
 ///
 ///  * [GlassMenuStyle.motion], which holds it.
 @immutable
-class const GlassMenuMotionStyle({
+final class const GlassMenuMotionStyle({
   /// The spring the menu opens on, out of its source, unless Reduce Motion
   /// is on.
   ///

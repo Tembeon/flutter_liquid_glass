@@ -18,7 +18,7 @@ import 'package:flutter/foundation.dart';
 ///  * `MenuLayout`, the layout these metrics give a menu's content.
 ///  * `MenuTuning`, the springs and delays of the same menu.
 @immutable
-class const GlassMenuMetrics({
+final class const GlassMenuMetrics({
   /// The width of the menu.
   final double width = 250,
 
