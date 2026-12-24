@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
@@ -709,7 +710,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        child: Semantics(header: true, child: title),
+        child: Semantics(
+          header: true,
+          child: RowActionsText(child: title),
+        ),
       ),
     );
   }
@@ -738,7 +742,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           : _subtitled(title, subtitle, look, color, context),
     );
     final menu = widget.titleMenu;
-    if (menu == null) return block;
+    if (menu == null) return RowActionsText(child: block);
     return GlassMenuAnchor(
       menuChildren: menu,
       builder: (context, controller, _) => RawGlassButton(
@@ -1012,52 +1016,56 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     if (largeTitle != null)
                       SizedBox(
                         height: _largeHeight,
-                        child: _ScrollAway(
-                          shift: _awayAfter(
-                            field == null
-                                ? 0
-                                : StackedSearchMetrics.addedHeight,
-                          ),
-                          opacity: _largeShown,
-                          child: Padding(
-                            padding: EdgeInsetsDirectional.only(
-                              start: margin,
-                              end: margin,
-                              top: _Metrics.largeTitleTop,
+                        child: RowActionsText(
+                          // Around what takes no touch, and so no action
+                          // either.
+                          child: _ScrollAway(
+                            shift: _awayAfter(
+                              field == null
+                                  ? 0
+                                  : StackedSearchMetrics.addedHeight,
                             ),
-                            child: Stack(
-                              children: [
-                                // The largest sizes' line runs past the
-                                // area by its descent.
-                                OverflowBox(
-                                  alignment: AlignmentDirectional.topStart,
-                                  maxHeight: double.infinity,
-                                  child: largeScale.apply(
-                                    DefaultTextStyle(
-                                      style: largeScale.resolve(
-                                        _Metrics.largeTitle
-                                            .merge(look.largeTitleTextStyle)
-                                            .copyWith(color: color),
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      child: Semantics(
-                                        header: true,
-                                        child: largeTitle,
+                            opacity: _largeShown,
+                            child: Padding(
+                              padding: EdgeInsetsDirectional.only(
+                                start: margin,
+                                end: margin,
+                                top: _Metrics.largeTitleTop,
+                              ),
+                              child: Stack(
+                                children: [
+                                  // The largest sizes' line runs past the
+                                  // area by its descent.
+                                  OverflowBox(
+                                    alignment: AlignmentDirectional.topStart,
+                                    maxHeight: double.infinity,
+                                    child: largeScale.apply(
+                                      DefaultTextStyle(
+                                        style: largeScale.resolve(
+                                          _Metrics.largeTitle
+                                              .merge(look.largeTitleTextStyle)
+                                              .copyWith(color: color),
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        child: Semantics(
+                                          header: true,
+                                          child: largeTitle,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                if (widget.largeSubtitle case final line?)
-                                  PositionedDirectional(
-                                    top: _Metrics.largeSubtitleTopAt(
-                                      GlassTextScale.of(context),
+                                  if (widget.largeSubtitle case final line?)
+                                    PositionedDirectional(
+                                      top: _Metrics.largeSubtitleTopAt(
+                                        GlassTextScale.of(context),
+                                      ),
+                                      start: 0,
+                                      end: 0,
+                                      child: _largeSubtitle(line, context),
                                     ),
-                                    start: 0,
-                                    end: 0,
-                                    child: _largeSubtitle(line, context),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

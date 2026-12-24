@@ -103,6 +103,34 @@ void main() {
       {'Fern', 'Buy'},
     ),
     'a text': (const Text('Fern'), {'Fern'}),
+    'a toolbar': (
+      GlassToolbar(
+        items: [
+          GlassBarItem(label: const Text('Reply'), onPressed: () {}),
+          GlassBarItem(
+            icon: const SizedBox.square(dimension: 24),
+            semanticLabel: 'Archive',
+            menuChildren: [GlassMenuItem(title: 'All', onPressed: () {})],
+          ),
+        ],
+      ),
+      {'Reply', 'Archive'},
+    ),
+    'a navigation bar': (
+      GlassNavigationBar(
+        title: const Text('Trip'),
+        trailing: [GlassBarItem(label: const Text('Edit'), onPressed: () {})],
+      ),
+      {'Trip', 'Edit'},
+    ),
+    'a bar with a large title': (
+      const GlassNavigationBar(largeTitle: Text('Trips')),
+      {'Trips'},
+    ),
+    'a bar with a title alone': (
+      const GlassNavigationBar(title: Text('Trip')),
+      {'Trip'},
+    ),
   };
 
   for (final MapEntry(key: place, value: (wrap, actions)) in around.entries) {

@@ -347,7 +347,7 @@ class const _Band({required final _Bar bar, final double bottom = 0})
   State<_Band> createState() => _BandState();
 }
 
-class _BandState() extends State<_Band> {
+class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   final _zones = InputZonesController<Object>();
 
   _Bar get bar => widget.bar;
@@ -423,7 +423,8 @@ class _BandState() extends State<_Band> {
         },
         button: true,
         expanded: menu ? bar.menuShows(id) : null,
-        onLongPress: hold ? input.menu.open : null,
+        onLongPress: hold ? input.menu.open : onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
     );
   }

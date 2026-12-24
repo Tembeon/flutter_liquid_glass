@@ -101,6 +101,26 @@ mixin RowActionsClaim<T extends StatefulWidget> on State<T> {
   }
 }
 
+/// A text that is a node of its own under [RowActions], such as a bar's title:
+/// it takes what they offer, as a control does.
+@internal
+class const RowActionsText({required final Widget child, super.key})
+    extends StatefulWidget {
+  @override
+  State<RowActionsText> createState() => _RowActionsTextState();
+}
+
+class _RowActionsTextState()
+    extends State<RowActionsText>
+    with RowActionsClaim<RowActionsText> {
+  @override
+  Widget build(BuildContext context) => Semantics(
+    customSemanticsActions: rowActions,
+    onLongPress: onRowLongPress,
+    child: widget.child,
+  );
+}
+
 class const _RowActionsScope({
   required final _Offered offered,
   required final ValueNotifier<int> claims,
