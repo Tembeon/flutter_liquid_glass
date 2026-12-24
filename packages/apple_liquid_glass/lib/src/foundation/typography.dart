@@ -498,7 +498,7 @@ final class const GlassTextScale._(
     scaler,
     GlassTheme.fontFamilyOf(context),
     glassTextBaseOf(context),
-    followsBoldText && GlassTraits.of(context).boldText,
+    followsBoldText && GlassTraitsInternal.boldTextAt(context),
     !followsBoldText,
     DefaultTextStyle.of(context).style.fontSize ?? kDefaultFontSize,
     readerTextStyleOf(context, followsBoldText: followsBoldText),

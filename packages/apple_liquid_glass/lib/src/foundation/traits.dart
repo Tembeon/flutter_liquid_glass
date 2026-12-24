@@ -148,15 +148,8 @@ final class const GlassTraits({
       glassSliderPosition: (settings.glassSliderPosition ?? 0).clamp(0.0, 1.0),
       prefersReducedResourceUsage:
           settings.prefersReducedResourceUsage ?? false,
-      viewPixelRatio: _viewPixelRatioOf(context),
+      viewPixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
     );
-  }
-
-  // The view's own ratio, read again when the view's metrics change, which
-  // the nearest MediaQuery reports.
-  static double _viewPixelRatioOf(BuildContext context) {
-    MediaQuery.maybeDevicePixelRatioOf(context);
-    return View.maybeOf(context)?.devicePixelRatio ?? 1;
   }
 
   @override
@@ -204,6 +197,37 @@ final class const GlassTraits({
       'glassSliderPosition: $glassSliderPosition, '
       'prefersReducedResourceUsage: $prefersReducedResourceUsage, '
       'viewPixelRatio: $viewPixelRatio)';
+}
+
+/// Parts of the traits of a place, for what reads no more of them: the widget
+/// there rebuilds with those parts alone, and looks up only them. A row of a
+/// list resolves its colors a dozen times.
+@internal
+extension GlassTraitsInternal on GlassTraits {
+  /// The traits at [context] that a dynamic color resolves against, its
+  /// brightness, contrast and interface level; the others are the defaults.
+  static GlassTraits appearanceAt(BuildContext context) => GlassTraits(
+    brightness:
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light,
+    interfaceLevel:
+        context
+            .dependOnInheritedWidgetOfExactType<_GlassTraitsScope>()
+            ?.interfaceLevel ??
+        GlassInterfaceLevel.base,
+    highContrast: MediaQuery.maybeHighContrastOf(context) ?? false,
+  );
+
+  /// [GlassTraits.boldText] at [context].
+  static bool boldTextAt(BuildContext context) =>
+      MediaQuery.maybeBoldTextOf(context) ?? false;
+
+  /// [GlassTraits.viewPixelRatio] at [context]: the view's own ratio, read
+  /// again when the view's metrics change, which the nearest MediaQuery
+  /// reports.
+  static double viewPixelRatioAt(BuildContext context) {
+    MediaQuery.maybeDevicePixelRatioOf(context);
+    return View.maybeOf(context)?.devicePixelRatio ?? 1;
+  }
 }
 
 /// The traits a [GlassTraitsOverride] sets for its subtree; a null field

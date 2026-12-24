@@ -835,7 +835,7 @@ class const GlassTheme({
   /// widget at [context] rebuilds when the scheme or the traits change.
   static GlassResolvedColorScheme colorsOf(BuildContext context) {
     final scheme = colorSchemeOf(context);
-    final traits = GlassTraits.of(context);
+    final traits = GlassTraitsInternal.appearanceAt(context);
     Color resolved(Color? color, Color native) =>
         GlassDynamicColor.resolveWith(color ?? native, traits);
     return GlassResolvedColorScheme(
@@ -859,7 +859,7 @@ class const GlassTheme({
   /// white, or black where white would not read, by the rule that property
   /// gives.
   static Color Function(Color fill) contentColorOf(BuildContext context) {
-    final traits = GlassTraits.of(context);
+    final traits = GlassTraitsInternal.appearanceAt(context);
     final contrasting = primaryContrastingColorOf(context);
     final accent = contrasting == null
         ? null

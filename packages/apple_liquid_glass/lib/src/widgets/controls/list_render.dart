@@ -899,12 +899,12 @@ class const _LabelHeight({required super.child})
     extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderLabelHeight(GlassTraits.of(context).viewPixelRatio);
+      _RenderLabelHeight(GlassTraitsInternal.viewPixelRatioAt(context));
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    (renderObject as _RenderLabelHeight).pixelRatio = GlassTraits.of(context)
-        .viewPixelRatio;
+    (renderObject as _RenderLabelHeight).pixelRatio =
+        GlassTraitsInternal.viewPixelRatioAt(context);
   }
 }
 

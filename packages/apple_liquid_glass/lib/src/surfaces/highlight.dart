@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart'
+    show GlassTraitsInternal;
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -122,7 +124,7 @@ final class const GlassHighlightLook._(
     Color? hoverColor,
     Color? tint,
   }) {
-    final traits = GlassTraits.of(context);
+    final traits = GlassTraitsInternal.appearanceAt(context);
     return GlassHighlightLook._(
       _ringColor(focusColor, tint, traits),
       GlassDynamicColor.resolveWith(

@@ -186,7 +186,7 @@ final class GlassDynamicColor implements Color {
 
   /// This color resolved against the traits at [context].
   GlassDynamicColor resolveFrom(BuildContext context) =>
-      resolvedWith(GlassTraits.of(context));
+      resolvedWith(GlassTraitsInternal.appearanceAt(context));
 
   /// This color resolved against [traits].
   GlassDynamicColor resolvedWith(GlassTraits traits) {
