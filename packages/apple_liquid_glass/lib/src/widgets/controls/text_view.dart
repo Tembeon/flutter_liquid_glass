@@ -23,7 +23,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 ///
 /// See also:
 ///
-///  * [GlassTextView], the view it styles.
+///  * [GlassTextView], the view it styles, and [GlassTextView.styleFrom],
+///    which builds one from plain values.
 ///  * `GlassTextFieldStyle`, the look of a text field, with the border,
 ///    error and fill a text view does not draw.
 @immutable
@@ -211,6 +212,30 @@ class const GlassTextView({
 }) extends StatefulWidget {
   /// Creates a text view.
   this;
+
+  /// A style from plain values; a null value keeps the default.
+  ///
+  /// ```dart
+  /// GlassTextView(
+  ///   style: GlassTextView.styleFrom(
+  ///     textStyle: const TextStyle(fontFamily: 'Menlo', fontSize: 15),
+  ///     padding: const EdgeInsets.all(16),
+  ///   ),
+  /// )
+  /// ```
+  static GlassTextViewStyle styleFrom({
+    TextStyle? textStyle,
+    Color? placeholderColor,
+    Color? cursorColor,
+    EdgeInsetsGeometry? padding,
+    Color? focusColor,
+  }) => GlassTextViewStyle(
+    textStyle: GlassStyle.allOrNull(textStyle),
+    placeholderColor: GlassStyle.allOrNull(placeholderColor),
+    cursorColor: GlassStyle.allOrNull(cursorColor),
+    padding: padding,
+    focusColor: focusColor,
+  );
 
   static Widget _editMenu(BuildContext context, EditableTextState state) =>
       GlassEditMenu.editableText(editableTextState: state);

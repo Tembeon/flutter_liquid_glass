@@ -301,6 +301,10 @@ Windows and Linux, with fake glass on the web.
   (`GlassColumnDividerStyle.builder`).
 - `GlassScrollIndicatorStyle` colors the scroll indicators of an app and sets how
   thick they are, at rest and under a finger.
+- A `styleFrom` takes the whole of its style, so a `builder` goes beside plain
+  colors: `GlassButton.styleFrom(foregroundColor: brand, builder: ...)`, a tab
+  bar's, a text field's and a search field's too, and `itemBuilder` in the
+  bars'. `GlassTextView` and `GlassSectionIndex` have one.
 - `GlassBarItemStyle.builder` draws the buttons of every bar from the theme.
 - `GlassListRowAnimation.pose` brings a list's rows in and out by poses of your
   own, one after another with a `stagger`, and those it starts with too.

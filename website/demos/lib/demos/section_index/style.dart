@@ -14,13 +14,10 @@ class const GuestsPage(final Map<String, List<String>> guests, {super.key})
     child: GlassSectionIndex(
       titles: [...guests.keys],
       // #docregion look
-      style: GlassSectionIndexStyle(
+      style: GlassSectionIndex.styleFrom(
         foregroundColor: _raspberry,
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => _raspberry.withValues(
-            alpha: states.contains(WidgetState.pressed) ? 0.25 : 0.06,
-          ),
-        ),
+        backgroundColor: _raspberry.withValues(alpha: 0.06),
+        pressedBackgroundColor: _raspberry.withValues(alpha: 0.25),
         textStyle: const TextStyle(fontWeight: FontWeight.w800),
       ),
       // #enddocregion look

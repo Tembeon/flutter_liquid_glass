@@ -246,6 +246,7 @@ sealed class const GlassBarItem._({
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    GlassBarItemBuilder? builder,
   }) => GlassBarItemStyle(
     foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
@@ -254,6 +255,7 @@ sealed class const GlassBarItem._({
     prominentColor: prominentColor,
     prominentForegroundColor: prominentForegroundColor,
     textStyle: textStyle,
+    builder: builder,
   );
 }
 

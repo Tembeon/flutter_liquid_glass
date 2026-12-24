@@ -538,6 +538,7 @@ class GlassButton extends StatelessWidget {
     LiquidShape? shape,
     Color? focusColor,
     Color? hoverColor,
+    GlassButtonBuilder? builder,
   }) => GlassButtonStyle(
     backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
@@ -556,6 +557,7 @@ class GlassButton extends StatelessWidget {
     shape: shape,
     focusColor: focusColor,
     hoverColor: hoverColor,
+    builder: builder,
   );
 
   // A subtitle's distance under the title (button passport).

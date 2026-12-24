@@ -572,6 +572,7 @@ class const GlassTextField({
     GlassTextFieldBorderStyle? borderStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassTextFieldBuilder? builder,
   }) => GlassTextFieldStyle(
     backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
@@ -597,6 +598,7 @@ class const GlassTextField({
     borderStyle: borderStyle,
     focusColor: focusColor,
     hoverColor: hoverColor,
+    builder: builder,
   );
 
   @override

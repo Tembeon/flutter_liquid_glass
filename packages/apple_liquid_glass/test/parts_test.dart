@@ -89,6 +89,56 @@ void main() {
     }
   });
 
+  // Each style by the `styleFrom` that builds it.
+  final fromPlain = <String, (String, List<_Parameter>)>{
+    for (final declaration in declared)
+      for (final member in declaration.members)
+        if (RegExp(r'^  static (\w+) styleFrom\(').firstMatch(member.first)
+            case final match?)
+          match[1]!: (declaration.name!, _parametersOf(member)),
+  };
+
+  test('a styleFrom takes every part of its style, the parts of a style in it '
+      'too', () {
+    expect(fromPlain, hasLength(greaterThan(10)));
+    final missing = <String>[];
+    for (final MapEntry(key: style, value: (widget, plain))
+        in fromPlain.entries) {
+      final names = {for (final parameter in plain) parameter.name};
+      for (final part in _constructorOf(declared, style)) {
+        if (names.contains(part.name)) continue;
+        // `itemStyle` is spread as `itemTextStyle` or as `textStyle`.
+        final prefix = part.name.replaceFirst(RegExp(r'Style$'), '');
+        final inner = part.type.endsWith('Style') && part.name != 'textStyle'
+            ? _constructorOf(declared, part.type)
+            : const <_Parameter>[];
+        if (inner.isEmpty) missing.add('$widget.styleFrom(${part.name})');
+        for (final (type: _, :name) in inner) {
+          final whole = '$prefix${name[0].toUpperCase()}${name.substring(1)}';
+          if (!names.contains(name) && !names.contains(whole)) {
+            missing.add('$widget.styleFrom($whole)');
+          }
+        }
+      }
+    }
+    expect(missing, isEmpty);
+  });
+
+  test('a style with a value for each state has a styleFrom', () {
+    expect(
+      {
+        for (final style in styles.keys)
+          if (_constructorOf(declared, style).any(
+                (part) => part.type.startsWith('WidgetStateProperty'),
+              ) &&
+              !fromPlain.containsKey(style))
+            style,
+      },
+      // One color, which only a divider being dragged changes.
+      {'GlassColumnDividerStyle'},
+    );
+  });
+
   test("the site's page names every style and every builder in one", () {
     final page = File(
       '../../website/src/content/docs/guide/customization.mdx',
@@ -232,14 +282,31 @@ typedef _Parameter = ({String type, String name});
 /// The parameters of the constructors and static methods of [declaration], a
 /// nullable type without its question mark.
 List<_Parameter> _parameters(ListedDeclaration declaration) => [
-  for (final member in declaration.members)
-    for (final part in _split(member.map((line) => line.trim()).join(' ')))
-      if (RegExp(
-            r'^(?:required )?(.+?)\?? (\w+)(?: = \.\.\.)?$',
-          ).firstMatch(part)
-          case final match?)
-        (type: match[1]!, name: match[2]!),
+  for (final member in declaration.members) ..._parametersOf(member),
 ];
+
+/// The parameters of one [member], a constructor or a method.
+List<_Parameter> _parametersOf(List<String> member) => [
+  for (final part in _split(member.map((line) => line.trim()).join(' ')))
+    if (RegExp(
+          r'^(?:required )?(.+?)\?? (\w+)(?: = \.\.\.)?$',
+        ).firstMatch(part)
+        case final match?)
+      (type: match[1]!, name: match[2]!),
+];
+
+/// The parameters of the unnamed constructor of the class [name].
+List<_Parameter> _constructorOf(List<ListedDeclaration> declared, String name) {
+  for (final declaration in declared) {
+    if (declaration.kind != 'class' || declaration.name != name) continue;
+    for (final member in declaration.members) {
+      if (member.first.startsWith('  const $name(')) {
+        return _parametersOf(member);
+      }
+    }
+  }
+  return const [];
+}
 
 /// What stands between the commas of the signature [text], its nested
 /// functions and type arguments whole.

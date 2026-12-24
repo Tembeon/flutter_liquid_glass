@@ -27,7 +27,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_section_index.style.g
 ///
 /// See also:
 ///
-///  * [GlassSectionIndex], the index it styles.
+///  * [GlassSectionIndex], the index it styles, and
+///    [GlassSectionIndex.styleFrom], which builds one from plain values.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
 final class const GlassSectionIndexStyle({
@@ -175,6 +176,33 @@ class const GlassSectionIndex({
 }) extends StatefulWidget {
   /// Shows [titles] beside [child].
   this;
+
+  /// A style from plain values: [pressedBackgroundColor] fills the strip while
+  /// a finger is on it, [backgroundColor] otherwise, and there too where no
+  /// pressed color is given; a null value keeps the default.
+  static GlassSectionIndexStyle styleFrom({
+    Color? foregroundColor,
+    Color? backgroundColor,
+    Color? pressedBackgroundColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+    GlassSectionIndexTitleBuilder? titleBuilder,
+    GlassSectionIndexBuilder? backgroundBuilder,
+  }) => GlassSectionIndexStyle(
+    foregroundColor: foregroundColor,
+    backgroundColor: backgroundColor == null && pressedBackgroundColor == null
+        ? null
+        : WidgetStateMapper<Color?>({
+            WidgetState.pressed: pressedBackgroundColor ?? backgroundColor,
+            WidgetState.any: backgroundColor,
+          }),
+    textStyle: textStyle,
+    focusColor: focusColor,
+    hoverColor: hoverColor,
+    titleBuilder: titleBuilder,
+    backgroundBuilder: backgroundBuilder,
+  );
 
   /// UIKit's index font, SF semibold 11, its own at every text size (list
   /// API passport, "Index glyphs and scrubbing").

@@ -62,9 +62,10 @@ A `style` has only optional fields. A field you leave null comes from the
 theme, then from iOS, so a style says only what differs.
 
 Most colors are a `WidgetStateProperty`, as in Flutter's `ButtonStyle`, because they can differ
-while the component is pressed, selected or disabled. Where a component has a `styleFrom`, it takes
-plain values and wraps them. One with a `disabledForegroundColor`, as a button's, leaves the disabled
-state alone until you give it. The others don't tell it apart:
+while the component is pressed, selected or disabled. A component whose style has such colors has a
+`styleFrom` too, which takes plain values for the whole style, its builder included, and wraps them.
+One with a `disabledForegroundColor`, as a button's, leaves the disabled state alone until you give
+it. The others don't tell it apart:
 `GlassSegmentedControl.styleFrom(foregroundColor: brand)` also colors a disabled segment, which iOS
 draws gray. Name the states to keep the gray. Null leaves a state to the theme and iOS:
 

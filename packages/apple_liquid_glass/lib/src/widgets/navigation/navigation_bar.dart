@@ -339,6 +339,7 @@ class const GlassNavigationBar({
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
     TextStyle? itemTextStyle,
+    GlassBarItemBuilder? itemBuilder,
     Glass? glass,
     GlassBarMetrics? metrics,
   }) => GlassNavigationBarStyle(
@@ -353,6 +354,7 @@ class const GlassNavigationBar({
       prominentColor: prominentColor,
       prominentForegroundColor: prominentForegroundColor,
       textStyle: itemTextStyle,
+      builder: itemBuilder,
     ),
     glass: glass,
     metrics: metrics,

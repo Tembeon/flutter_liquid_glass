@@ -823,6 +823,7 @@ sealed class GlassBarItem extends GlassBarEntry
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    Widget Function(BuildContext, GlassBarItemDetails)? builder,
   })
   final GlassBarItemPriority visibilityPriority
 typedef GlassBarItemBuilder = Widget Function(BuildContext, GlassBarItemDetails)
@@ -1104,6 +1105,7 @@ class GlassButton extends StatelessWidget
     LiquidShape? shape,
     Color? focusColor,
     Color? hoverColor,
+    Widget Function(BuildContext, GlassButtonDetails)? builder,
   })
   final Widget? subtitle
   overrides: build, debugFillProperties
@@ -3127,6 +3129,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
     TextStyle? itemTextStyle,
+    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     Glass? glass,
     GlassBarMetrics? metrics,
   })
@@ -3964,6 +3967,7 @@ class GlassSearchField extends StatelessWidget
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    Widget Function(BuildContext, GlassSearchFieldDetails)? builder,
   })
   final TextCapitalization textCapitalization
   final TextInputAction textInputAction
@@ -4044,6 +4048,16 @@ class GlassSectionIndex extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassSectionIndexStyle? style
+  static GlassSectionIndexStyle styleFrom({
+    Color? foregroundColor,
+    Color? backgroundColor,
+    Color? pressedBackgroundColor,
+    TextStyle? textStyle,
+    Color? focusColor,
+    Color? hoverColor,
+    Widget Function(BuildContext, GlassSectionIndexTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassSectionIndexDetails)? backgroundBuilder,
+  })
   final List<String> titles
   overrides: createState, debugFillProperties
 typedef GlassSectionIndexBuilder = Widget Function(BuildContext, GlassSectionIndexDetails)
@@ -5376,7 +5390,10 @@ class GlassTabBar extends StatelessWidget
     Color? selectedForegroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    Color? focusColor,
+    Color? hoverColor,
     GlassTabBarMetrics? metrics,
+    Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final GlassTabBarTrailing? trailing
   overrides: build, debugFillProperties
@@ -6001,6 +6018,7 @@ class GlassTextField extends StatelessWidget
     GlassTextFieldBorderStyle? borderStyle,
     Color? focusColor,
     Color? hoverColor,
+    Widget Function(BuildContext, GlassTextFieldDetails)? builder,
   })
   final Widget? suffix
   final TextAlign textAlign
@@ -6262,6 +6280,13 @@ class GlassTextView extends StatefulWidget
   final SpellCheckConfiguration? spellCheckConfiguration
   final WidgetStatesController? statesController
   final GlassTextViewStyle? style
+  static GlassTextViewStyle styleFrom({
+    TextStyle? textStyle,
+    Color? placeholderColor,
+    Color? cursorColor,
+    EdgeInsetsGeometry? padding,
+    Color? focusColor,
+  })
   final TextAlign textAlign
   final TextCapitalization textCapitalization
   final TextInputAction? textInputAction
@@ -6507,6 +6532,7 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     Glass? glass,
     GlassBarMetrics? metrics,
   })

@@ -641,8 +641,8 @@ class const GlassTabBar({
     );
   }
 
-  /// A style from plain colors, text styles and metrics; a null value
-  /// leaves the field to the theme, then the default.
+  /// A style from plain values: each `selected` value applies to the selected
+  /// tab, the other to every other one, and a null value keeps the default.
   static GlassTabBarStyle styleFrom({
     Color? backgroundColor,
     Color? thumbColor,
@@ -650,7 +650,10 @@ class const GlassTabBar({
     Color? selectedForegroundColor,
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
+    Color? focusColor,
+    Color? hoverColor,
     GlassTabBarMetrics? metrics,
+    GlassSelectorBuilder? builder,
   }) => GlassTabBarStyle(
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     thumbColor: GlassStyle.allOrNull(thumbColor),
@@ -666,7 +669,10 @@ class const GlassTabBar({
             WidgetState.selected: selectedTextStyle,
             WidgetState.any: textStyle,
           }),
+    focusColor: focusColor,
+    hoverColor: hoverColor,
     metrics: metrics,
+    builder: builder,
   );
 
   GlassTabBarStyle _defaults(

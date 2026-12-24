@@ -77,10 +77,10 @@ commands to that one as on the [edit menu](/widgets/edit-menu/) page.
   }}
 />
 
-`GlassTextViewStyle` holds the text's style, the placeholder's color, the cursor, the padding and the
-keyboard's focus ring. The first three are a `WidgetStateProperty` over `focused`, `hovered` and
-`disabled`; a state you give null for falls through to the theme, then to iOS: body text in the
-label color, a cursor in the tint.
+`GlassTextView.styleFrom` builds a `GlassTextViewStyle` from plain values: the text's style, the
+placeholder's color, the cursor, the padding and the keyboard's focus ring. In the style itself the
+first three are a `WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give
+null for falls through to the theme, then to iOS: body text in the label color, a cursor in the tint.
 
 <Params of="GlassTextViewStyle" />
 

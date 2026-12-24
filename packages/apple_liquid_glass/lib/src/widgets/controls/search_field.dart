@@ -297,6 +297,7 @@ class const GlassSearchField({
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassSearchFieldBuilder? builder,
   }) => GlassSearchFieldStyle(
     backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
@@ -312,6 +313,7 @@ class const GlassSearchField({
     textStyle: GlassStyle.allOrNull(textStyle),
     focusColor: focusColor,
     hoverColor: hoverColor,
+    builder: builder,
   );
 
   @override
