@@ -13,11 +13,12 @@ class _Engine() {
     pointerClockOffset: () => offset,
     dilation: () => dilation,
     frameRate: () => 60,
-    stopwatch: () => _Watch(() => tested),
+    stopwatch: () => watched ? _Watch(() => tested) : null,
   );
 
   /// The time a test fakes, which a doze under a fake frame clock counts.
   Duration tested = Duration.zero;
+  bool watched = true;
 }
 
 class _Watch(final Duration Function() _now) extends Fake implements Stopwatch {
@@ -113,7 +114,8 @@ void main() {
     expect(frames.read(), frames.time);
   });
 
-  test('time stands still asleep under a fake frame clock', () {
+  test('asleep under a fake frame clock the time the test fakes counts, and '
+      'the first frame after a change starts where the change was made', () {
     final engine = _Engine();
     final frames = engine.frames();
     for (var i = 0; i < 3; i++) {
@@ -124,9 +126,32 @@ void main() {
     final slept = frames.time;
     frames.sleep();
     expect(frames.read(), slept);
-    final woken = _us(2 * frame) + const Duration(seconds: 3);
+    engine.tested = const Duration(seconds: 3);
+    expect(frames.read(), closeTo(slept + 3, 1e-6));
+    frames.wake();
+    engine.tested += _us(frame);
+    expect(frames.read(), closeTo(slept + 3, 1e-6));
+    final woken = _us(3 * frame) + const Duration(seconds: 3);
     frames.advance(woken, woken);
-    expect(frames.time, closeTo(slept, 0.02));
+    expect(frames.time, closeTo(slept + 3, 1e-4));
+    // The frame that started from the change took no time of its own.
+    frames.sleep();
+    expect(frames.read(), closeTo(slept + 3 + frame / 1e6, 1e-4));
+  });
+
+  test('without a stopwatch of its own a sleep under a fake frame clock '
+      'counts no time', () {
+    final engine = _Engine()..watched = false;
+    final frames = engine.frames();
+    for (var i = 0; i < 3; i++) {
+      final stamp = _us(i * frame);
+      frames.advance(stamp, stamp);
+      engine.now = stamp + const Duration(seconds: 10);
+    }
+    final slept = frames.time;
+    frames.sleep();
+    engine.tested = const Duration(seconds: 3);
+    expect(frames.read(), slept);
   });
 
   test('asleep where the stamps agree, the wait counts and a touch held '

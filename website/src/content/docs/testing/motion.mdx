@@ -204,13 +204,11 @@ gesture and pump to go on. Lift a finger before the test ends. The mouse leaves 
 ## Move a finger by hand
 
 The actions of `GlassTester` and Flutter's `fling` are enough for most drags. With a `TestGesture` of your own,
-three things decide what speed a release reports:
+keep three things in mind:
 
-- Pump a frame after each move, and give the events a `timeStamp` that goes along. Without one they all happen
-  at zero.
-- Let the motion that the finger moves say so: `Motion.holds` is true while the finger is down. A motion that is
-  only set, and never springs, counts as resting, and under a test's clock time then stands still between
-  two moves. The speed comes out wrong, and a finger that rests never counts as `heldStill`.
+- Pump a frame after each move. The time you pump is the time between two moves.
+- A motion with a filter of its own, such as a `MotionLoop` that follows the finger, says that it still moves:
+  `Motion.holds` is true while the finger is down.
 - `settleMotion` and `expectGlassGolden` wait for a motion that holds, so lift the finger first. To look at the
   middle of the drag, pump frames and read what you need.
 

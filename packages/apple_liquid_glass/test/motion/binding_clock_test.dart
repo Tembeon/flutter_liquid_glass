@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -371,10 +371,17 @@ void main() {
     clock.stopStepping(second);
   });
 
-  testWidgets('under a fake frame clock, time asleep does not count', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const SizedBox());
+  testWidgets('under a fake frame clock, time asleep counts too, and what '
+      'starts then starts in the first frame after', (tester) async {
+    // A widget of the library gives the clock the time the test fakes.
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          MotionClockScope.of(context);
+          return const SizedBox();
+        },
+      ),
+    );
     const frame = Duration(microseconds: 16667);
     final clock = MotionClock.instance;
     final first = _Stepped(frames: 3);
@@ -384,14 +391,61 @@ void main() {
     }
     final slept = clock.now;
     await tester.pump(const Duration(seconds: 3));
-    expect(clock.now, slept);
+    expect(clock.now, closeTo(slept + 3, 0.02));
+    final started = clock.now;
     final second = _Stepped(frames: 2);
     clock.startStepping(second);
+    expect(clock.now, started);
     await tester.pump(frame);
-    expect(second.steps.single, closeTo(slept, 0.02));
+    expect(second.steps.single, closeTo(started, 1e-4));
     clock.stopStepping(first);
     clock.stopStepping(second);
   });
+
+  for (final stamped in [true, false]) {
+    testWidgets(
+      'a finger that moves a value by hand keeps its speed in a test, '
+      '${stamped ? 'with' : 'without'} time stamps on its events',
+      (
+        tester,
+      ) async {
+        final x = MotionValue<double>(0);
+        late DragInteractionDetails end;
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: InputRegion(
+              interactions: [
+                DragInteraction(
+                  onUpdate: (drag) => x.snap(drag.time, drag.translation.dx),
+                  onEnd: (drag) => end = drag,
+                ),
+              ],
+              child: MotionTransition(
+                translateX: x,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        const step = Duration(milliseconds: 16);
+        var at = Duration.zero;
+        final finger = await tester.startGesture(const Offset(100, 100));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(step);
+          at += step;
+          await finger.moveBy(
+            const Offset(10, 0),
+            timeStamp: stamped ? at : Duration.zero,
+          );
+        }
+        await tester.pump(step);
+        expect(tester.binding.hasScheduledFrame, isFalse, reason: 'it rests');
+        await finger.up(timeStamp: stamped ? at + step : Duration.zero);
+        expect(end.velocity.dx, closeTo(625, 1));
+      },
+    );
+  }
 
   testWidgets('where frame stamps follow the engine clock, time asleep '
       'counts, a touch held still included', (tester) async {

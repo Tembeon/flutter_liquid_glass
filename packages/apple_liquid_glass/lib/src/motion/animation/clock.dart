@@ -71,11 +71,11 @@ void _reportMotionError(Object exception, StackTrace stack, String context) =>
 /// Makes the stopwatch the binding's clock counts a wait with where the
 /// engine clock does not follow the frames.
 ///
-/// A plain one counts real time. The widgets library, which reaches Flutter's
-/// gesture binding, puts that binding's here (`SamplingClock.stopwatch`): a
-/// test fakes it, as it fakes the frames.
+/// The widgets library, which reaches Flutter's gesture binding, puts that
+/// binding's here (`SamplingClock.stopwatch`): a test fakes it, as it fakes the
+/// frames. Until it has, a doze counts real time and a sleep none.
 @internal
-Stopwatch Function() waitStopwatch = Stopwatch.new;
+Stopwatch Function()? waitStopwatch;
 
 /// Owns motion time and the frame: the one ordered step in which every
 /// value of the app advances.
@@ -734,7 +734,7 @@ final class _BindingClock() extends MotionClock {
     pointerClockOffset: _pointerClockOffset,
     dilation: () => timeDilation,
     frameRate: () => frameRate,
-    stopwatch: () => waitStopwatch(),
+    stopwatch: () => waitStopwatch?.call(),
   );
   bool _running = false;
   bool _phasesQueued = false;
@@ -810,6 +810,7 @@ final class _BindingClock() extends MotionClock {
       return;
     }
     _running = true;
+    _frames.wake();
     // As a Ticker started inside a frame does, count from that frame, so
     // the next frame already moves by a frame.
     _frames.origin =

@@ -129,6 +129,9 @@ Windows and Linux, with fake glass on the web.
 - **Lists that come in one after another:** `LayoutPlanner.flip` takes
   `appears`, for the children a `MotionLayout` or a `SliverMotionList` starts
   with, and `stagger`, the time between two that enter.
+- **A test's clock is right between frames:** time passes for motion that rests
+  too, as on a device, so a finger that moves a value by hand has its own speed
+  at the release without `Motion.holds`.
 - **Motion without an end** says so: `MotionPart.isEndless`, true by itself for
   what repeats forever. The actions of `apple_liquid_glass_test` do not wait
   for it, so a test drives a screen with a spinner or typing dots.
