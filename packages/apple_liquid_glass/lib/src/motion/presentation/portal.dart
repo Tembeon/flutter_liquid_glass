@@ -274,6 +274,8 @@ class _PresentationPortalState()
       _shownOn = (overlay: overlay, box: overlay.context.findRenderObject());
       _overlay.show();
     }
+    // Presented from a page that is covered, or a tab that is not shown.
+    if (!followsMotion(context)) return _placeLeft();
     final motion = _session.motion;
     // After the frame: the scope's node joins the focus tree only in the
     // build that shows the overlay, and a content brought back stays out of
@@ -289,7 +291,7 @@ class _PresentationPortalState()
     });
   }
 
-  // A page came over the portal's, or its tab was left. The motion takes its
+  // A page is over the portal's, or its tab is left. The motion takes its
   // ticks from there, so it would stand on the overlay, taking every touch,
   // with no way to close: it goes with its place, at once.
   void _placeLeft() {
