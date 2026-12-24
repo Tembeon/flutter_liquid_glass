@@ -2145,7 +2145,9 @@ class _GlassContainerState()
           slot.frame.value = slot.motion.frameAt(now, slot.shape);
           continue;
         }
-        if (slot.leaving) gone.add(key);
+        // A member that comes in the frame that ends the leave hides until
+        // the one that left lets go of their identity, after the frame.
+        if (slot.leaving && !slot.members.any(_islands.contains)) gone.add(key);
         slot.frame.value = const GlassFrame(rect: Rect.zero, opacity: 0);
         continue;
       }
@@ -2828,8 +2830,8 @@ class _GlassContainerState()
     _admit(island);
     if (_yielded) return;
     _gone.remove(island._identity);
-    final union = island._union;
-    if (union != null && !identical(_unions[union], island._unionSlot)) {
+    // Its union's body may have gone while the island was still leaving.
+    if (island._union case final union?) {
       _unite(island, union);
       island._unionSlot = _unions[union];
     }

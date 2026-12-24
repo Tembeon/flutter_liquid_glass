@@ -909,6 +909,38 @@ void main() {
     expect(_content(tester, 'y').width, _item);
   });
 
+  testWidgets('members back in any frame after their union left whole draw one '
+      'body again, their glass changed or not', (tester) async {
+    const both = [
+      ('a', ['x']),
+      ('b', ['y', 'z']),
+    ];
+    for (final tint in [null, _red]) {
+      for (var frames = 1; frames < 80; frames++) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(const _Bar(slides: true, capsules: both));
+        await tester.pump();
+        withGlassContainerAnimation(
+          () => _bar(tester).show(const [
+            ('a', ['x']),
+          ]),
+        );
+        await tester.pumpMotionFrames(frames);
+        withGlassContainerAnimation(
+          () => _bar(tester)
+            ..show(both)
+            ..restyle({'y': ?tint, 'z': ?tint}),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          (_own(tester, 'y'), _own(tester, 'z'), _unions(tester).length),
+          (null, null, 2),
+          reason: 'back after $frames frames, tint $tint',
+        );
+      }
+    }
+  });
+
   testWidgets('a member back while its content shrinks into its union grows '
       'again from where it is, with no jump', (tester) async {
     await tester.pumpWidget(
