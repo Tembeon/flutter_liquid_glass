@@ -9683,9 +9683,11 @@ final class ScrollDeceleration
     required double max,
     bool bounces = ...,
   })
+    bool answersInText = ...,
   static const double stopSpeed
   static double zoomDuration(double fromScale, double toScale)
   overrides: ==, hashCode, toString
+  final bool answersInText
 final class ScrollGlide extends MotionSimulation
   const ScrollGlide({
     ScrollDeceleration deceleration = ...,

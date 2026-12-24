@@ -83,6 +83,10 @@ Windows and Linux, with fake glass on the web.
   `MenuEvent`, `LensEvent` and `PageControlEvent`, is no longer sealed: a
   `switch` over one needs a default.
 
+- `ScopeCommands` answer over a focused text field too, with the keys the field
+  has no use for, such as Command-K. Give them `answersInText: false` to leave
+  it every key.
+
 ### New
 
 - **The app:** `GlassApp`, a `WidgetsApp` with the scope, the toaster and glass

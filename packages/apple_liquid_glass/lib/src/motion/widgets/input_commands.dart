@@ -76,10 +76,15 @@ class const InputCommands({
 ///
 /// The commands read keys on the enclosing scope's node, after a handler the
 /// node already had, before the scope's ancestors. A key whose action here
-/// is disabled, or that no shortcut here binds, goes on to them, and so
-/// does every key while a text field holds the focus, whose editing keys
-/// are bound above. Of several in one scope, the one laid last answers
-/// first.
+/// is disabled, or that no shortcut here binds, goes on to them. Of several in
+/// one scope, the one laid last answers first.
+///
+/// While a text field holds the focus it keeps what it types and edits with:
+/// a key alone, with Shift or with Option, a key that its editing binds, such
+/// as Command-A and Command-Z (Control outside of Apple's platforms), and on
+/// macOS Control with a key, which moves the caret there. The rest are the
+/// commands' ([answersInText]): Command-K (Control-K) opens a palette from a
+/// search field, and F5 reloads.
 ///
 /// See also:
 ///
@@ -94,6 +99,11 @@ class const ScopeCommands({
 
   /// What answers each type of intent.
   final Map<Type, Action<Intent>> actions = const {},
+
+  /// Whether the commands answer the keys a focused text field has no use for;
+  /// false leaves it every key, for a command that would take a person away
+  /// from what they are typing.
+  final bool answersInText = true,
   super.key,
 }) extends StatefulWidget {
   /// Creates the commands of the scope around [child].
@@ -101,6 +111,18 @@ class const ScopeCommands({
 
   @override
   State<ScopeCommands> createState() => _ScopeCommandsState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      FlagProperty(
+        'answersInText',
+        value: answersInText,
+        ifFalse: 'leaves a text field every key',
+      ),
+    );
+  }
 }
 
 class _ScopeCommandsState() extends State<ScopeCommands> {
@@ -201,13 +223,57 @@ class _ScopeHook._(final FocusScopeNode scope) {
     final chained = _chained?.call(node, event) ?? KeyEventResult.ignored;
     if (chained != KeyEventResult.ignored) return chained;
     final focus = FocusManager.instance.primaryFocus?.context;
-    if (focus?.findAncestorStateOfType<EditableTextState>() != null) {
-      return KeyEventResult.ignored;
-    }
+    final inText = focus?.findAncestorStateOfType<EditableTextState>() != null;
+    if (inText && _isText(focus!, event)) return KeyEventResult.ignored;
     for (final commands in _commands.reversed) {
+      if (inText && !commands.widget.answersInText) continue;
       final answer = commands._key(event);
       if (answer != KeyEventResult.ignored) return answer;
     }
     return KeyEventResult.ignored;
   }
+
+  // Whether the text field at [focus] types or edits with [event]: all but a
+  // shortcut and a function key are its own, and so is a shortcut bound above
+  // it to something it does.
+  static bool _isText(BuildContext focus, KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    final shortcut = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => keyboard.isMetaPressed,
+      // Control and Alt together are the AltGr of many layouts, which types.
+      _ =>
+        keyboard.isMetaPressed ||
+            keyboard.isControlPressed && !keyboard.isAltPressed,
+    };
+    if (!shortcut) return !_functionKeys.contains(event.logicalKey);
+    var edits = false;
+    focus.visitAncestorElements((element) {
+      if (element.widget case Shortcuts(:final shortcuts)) {
+        for (final MapEntry(key: activator, value: intent)
+            in shortcuts.entries) {
+          if (activator.accepts(event, keyboard) &&
+              Actions.maybeFind<Intent>(focus, intent: intent) != null) {
+            edits = true;
+          }
+        }
+      }
+      return !edits;
+    });
+    return edits;
+  }
+
+  static final _functionKeys = {
+    LogicalKeyboardKey.f1,
+    LogicalKeyboardKey.f2,
+    LogicalKeyboardKey.f3,
+    LogicalKeyboardKey.f4,
+    LogicalKeyboardKey.f5,
+    LogicalKeyboardKey.f6,
+    LogicalKeyboardKey.f7,
+    LogicalKeyboardKey.f8,
+    LogicalKeyboardKey.f9,
+    LogicalKeyboardKey.f10,
+    LogicalKeyboardKey.f11,
+    LogicalKeyboardKey.f12,
+  };
 }

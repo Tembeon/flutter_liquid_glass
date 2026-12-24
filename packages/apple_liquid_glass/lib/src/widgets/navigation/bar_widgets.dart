@@ -183,6 +183,7 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
     return ScopeCommands(
       shortcuts: {_backKeyFor(defaultTargetPlatform): const _BackIntent()},
       actions: {_BackIntent: _back},
+      answersInText: false,
       child: _LinkScope(
         link: link,
         child: OverlayPortal(

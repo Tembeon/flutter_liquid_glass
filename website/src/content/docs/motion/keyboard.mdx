@@ -171,8 +171,11 @@ Once a zone has it, they go to `InputZones.onType`.
 second part is what `Shortcuts` alone misses: a page that has just opened has focused nothing, and its
 keys do nothing.
 
-It steps aside for text. While a field has the focus every key goes on to the field. A key whose action is
-disabled goes on as well.
+A text field keeps the keys it types and edits with: letters, Return, Delete, Escape, the arrows, and
+shortcuts such as Command-A and Command-Z (Control outside of Apple's platforms). The page still answers the
+others while somebody types, so Command-K opens your palette from the search field and F5 reloads. For a
+command that would take people away from what they are typing, set `answersInText` to false: the field then
+keeps every key. A key whose action is disabled goes on as well.
 
 `InputCommands` is for one part of the page. Its keys work while the focus is inside that part and are
 silent otherwise. An action you leave in but disable stops the key here, as in Flutter, so leave out what
