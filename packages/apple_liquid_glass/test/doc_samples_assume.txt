@@ -119,6 +119,9 @@ late double travel;
 late double grab;
 late double finger;
 late MotionValue<double> knob;
+late MotionValue<double> value;
+late PointerUpInput input;
+late RubberBand band;
 
 # lib/src/motion/animation/simulation.dart
 class GlideSimulation extends Simulation {
