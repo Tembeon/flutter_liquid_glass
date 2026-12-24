@@ -41,6 +41,9 @@ bool _packageCuts(GlassJump jump, {required bool reduced}) {
       of('_TabTitle') ||
       // A title cut to less room or more is other text.
       of('GlassBarTitleNode') && what == 'right' ||
+      // Under a page that covers the screen a zoom draws the page's own ground,
+      // which nobody sees, and as the page goes the dim over the page below.
+      of('_RenderZoom') && jump.from == 1 ||
       // A calendar's title names another month as its page passes the middle,
       // and its chevron stands behind the name.
       of('GlassDatePickerTitleLabel') && (what == 'left' || what == 'right') ||

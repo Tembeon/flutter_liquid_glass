@@ -16,7 +16,15 @@ class Stage() extends ChangeNotifier {
   final barSearch = GlassSearchController();
   final split = GlassSplitViewController();
   final field = TextEditingController();
+  final notes = TextEditingController();
   final focus = FocusNode();
+
+  /// The navigator of a scene that keeps a page list, and the list.
+  final nested = GlobalKey<NavigatorState>();
+  List<String> pages = const [];
+
+  /// The rows deleted from a list.
+  final Set<int> gone = {};
   final scroll = ScrollController();
   final source = MotionSource();
   final rows = [for (var i = 0; i < 30; i++) MotionSource()];
@@ -69,6 +77,7 @@ class Stage() extends ChangeNotifier {
     barSearch.dispose();
     split.dispose();
     field.dispose();
+    notes.dispose();
     focus.dispose();
     scroll.dispose();
     super.dispose();
@@ -85,8 +94,26 @@ class const Scene(
   /// own content laid out anew, a tab or a search page shown in place of
   /// another, a navigation bar back in place as its toolbar's search ends
   /// (`SearchMotionInternal.toolbarBarSpring`).
-  final Map<String, void Function(Stage stage)> actions,
-);
+  final Map<String, void Function(Stage stage)> actions, {
+
+  /// What else the walk does here, beside what it does to every scene.
+  final List<Deed> deeds = const [],
+
+  /// The windows [Deed.resize] turns to.
+  final List<Size> sizes = const [],
+});
+
+/// What a walk does in the scenes that ask for it.
+enum Deed() {
+  /// A finger held on a text field for the loupe, then moved along it.
+  hold,
+
+  /// A finger that drags far over a row, a wheel or a page.
+  swipe,
+
+  /// The window gets another of [Scene.sizes], as an iPad app's does.
+  resize,
+}
 
 /// The app a scene stands in.
 Widget continuityApp(
@@ -382,7 +409,7 @@ final List<Scene> continuityScenes = [
                 ],
                 builder: (_, menu, _) => GlassButton(
                   onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-                  child: Text(s.on('label') ? 'A longer label' : 'Menu'),
+                  child: Text(s.on('label') ? 'Longer' : 'Menu'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -770,6 +797,204 @@ final List<Scene> continuityScenes = [
       'alert': _alert,
     },
   ),
+  Scene(
+    'a form',
+    (s) => GlassPageScaffold(
+      navigationBar: const GlassNavigationBar(title: Text('Form')),
+      child: ListView(
+        controller: s.scroll,
+        padding: const EdgeInsets.fromLTRB(20, 120, 20, 400),
+        children: [
+          GlassTextField(
+            controller: s.field,
+            focusNode: s.focus,
+            placeholder: 'Name',
+          ),
+          const SizedBox(height: 12),
+          GlassTextField(
+            controller: s.notes,
+            placeholder: 'Notes',
+            minLines: 3,
+            maxLines: 5,
+          ),
+          const SizedBox(height: 12),
+          GlassPicker(
+            columns: [
+              GlassPickerColumn(
+                titles: [for (var i = 0; i < 12; i++) 'Hour $i'],
+                value: s['hour'] % 12,
+                onChanged: (i) => s.change(() => s._values['hour'] = i),
+              ),
+              GlassPickerColumn(
+                titles: [for (var i = 0; i < 6; i++) 'Minute $i'],
+                value: s['minute'] % 6,
+                onChanged: (i) => s.change(() => s._values['minute'] = i),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+    {
+      ..._scrolls,
+      // "jumping to it": a picker turns to no value on its own
+      // (`RawGlassWheel.animatesValue`).
+      '!hour': (s) => s.turn('hour'),
+      'focus': (s) =>
+          s.focus.hasFocus ? s.focus.unfocus() : s.focus.requestFocus(),
+      '!text': (s) =>
+          s.field.text = s.field.text.isEmpty ? 'some words to choose' : '',
+      '!notes': (s) => s.notes.text = s.notes.text.isEmpty
+          ? 'one line\nanother line\nand a third'
+          : '',
+      'select': (s) => s.field.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: s.field.text.length ~/ 2,
+      ),
+    },
+    deeds: const [Deed.hold, Deed.hold, Deed.swipe, Deed.swipe],
+  ),
+  Scene(
+    'swipe rows',
+    (s) => GlassPageScaffold(
+      navigationBar: const GlassNavigationBar(title: Text('Mail')),
+      child: GlassListEditing<int>(
+        editing: s.on('editing'),
+        child: ListView(
+          padding: const EdgeInsets.only(top: 120),
+          children: [
+            GlassListSection(
+              ids: [
+                for (var i = 0; i < 9; i++)
+                  if (!s.gone.contains(i)) i,
+              ],
+              children: [
+                for (var i = 0; i < 9; i++)
+                  if (!s.gone.contains(i))
+                    GlassSwipeActions(
+                      key: ValueKey(i),
+                      leading: [
+                        GlassSwipeAction(title: 'Pin', onPressed: () {}),
+                      ],
+                      trailing: [
+                        GlassSwipeAction(
+                          title: 'Delete',
+                          destructive: true,
+                          onPressed: () => _sprung(s, () => s.gone.add(i)),
+                        ),
+                        GlassSwipeAction(title: 'Flag', onPressed: () {}),
+                      ],
+                      child: GlassListRow(
+                        title: Text('Message $i'),
+                        subtitle: Text('from $i'),
+                        onPressed: () {},
+                      ),
+                    ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+    {
+      'delete': (s) => _sprung(s, () => s.gone.add(2 + s.gone.length % 7)),
+      'undo': (s) => _sprung(s, s.gone.clear),
+      'editing': (s) => s.turn('editing'),
+    },
+    deeds: const [Deed.swipe, Deed.swipe, Deed.swipe, Deed.swipe],
+  ),
+  Scene(
+    'a resized split view',
+    (s) => continuityScenes
+        .firstWhere((scene) => scene.name == 'a split view')
+        .page(s),
+    {
+      ..._barActions,
+      ..._scrolls,
+      'secondary': (s) => s.split.show(GlassSplitViewColumn.secondary),
+      'primary': (s) => s.split.show(GlassSplitViewColumn.primary),
+      'hide primary': (s) => s.split.hide(GlassSplitViewColumn.primary),
+    },
+    deeds: const [Deed.resize, Deed.resize, Deed.resize, Deed.swipe],
+    sizes: const [
+      Size(1194, 834),
+      Size(834, 1194),
+      Size(678, 834),
+      Size(507, 834),
+      Size(375, 834),
+    ],
+  ),
+  Scene(
+    'a page list',
+    (s) => Navigator(
+      key: s.nested,
+      pages: [
+        GlassPage(
+          key: const ValueKey('home'),
+          child: ListenableBuilder(
+            listenable: s,
+            builder: (_, _) => GlassPageScaffold(
+              navigationBar: _bar(s, 'Home'),
+              toolbar: GlassToolbar(items: [_item('Home tool')]),
+              child: _rows(s, scroll: s.scroll),
+            ),
+          ),
+        ),
+        for (final name in s.pages)
+          GlassPage(
+            key: ValueKey(name),
+            child: GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: Text(name),
+                trailing: [_words('Do $name'), _item('Add')],
+              ),
+              toolbar: name == 'b'
+                  ? null
+                  : GlassToolbar(
+                      items: [_item('Tool'), _words('Tool $name')],
+                    ),
+              child: Center(child: Text('page $name')),
+            ),
+          ),
+      ],
+      onDidRemovePage: (page) {
+        if (page.key
+            case ValueKey<String>(
+              :final value,
+            )
+            when s.pages.contains(value)) {
+          s.change(() => s.pages = [...s.pages]..remove(value));
+        }
+      },
+    ),
+    {
+      ..._barActions,
+      'pages a': (s) => s.change(() => s.pages = ['a']),
+      'pages a b': (s) => s.change(() => s.pages = ['a', 'b']),
+      'pages b': (s) => s.change(() => s.pages = ['b']),
+      'pages b c': (s) => s.change(() => s.pages = ['b', 'c']),
+      'no pages': (s) => s.change(() => s.pages = []),
+      'pop': (s) {
+        if (s.nested.currentState!.canPop()) s.nested.currentState!.pop();
+      },
+      'foreign': (s) => unawaited(
+        s.nested.currentState!.push(
+          PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) => const GlassPageScaffold(
+              navigationBar: GlassNavigationBar(title: Text('Foreign')),
+              child: ColoredBox(
+                color: Color(0xFFDDEEFF),
+                child: Center(child: Text('foreign page')),
+              ),
+            ),
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+          ),
+        ),
+      ),
+    },
+    deeds: const [Deed.swipe],
+  ),
 ];
 
 const _medium = [GlassSheetDetent.medium, GlassSheetDetent.large];
@@ -779,6 +1004,10 @@ void _detent(Stage s, GlassSheetDetent detent) {
     s.sheet.animateTo(detent);
   }
 }
+
+/// A change of a list's rows, which animate in a [withSpring].
+void _sprung(Stage s, VoidCallback change) =>
+    withSpring(Spring.smooth, () => s.change(change));
 
 void _alert(Stage s) => unawaited(
   showGlassAlert(

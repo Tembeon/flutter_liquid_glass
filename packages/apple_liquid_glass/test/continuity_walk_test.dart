@@ -38,6 +38,10 @@ const _walked = {
   'islands': [8, 13],
   'a split view': [13],
   'a chat': [10],
+  'a form': [0],
+  'swipe rows': [1],
+  'a resized split view': [6],
+  'a page list': [1, 3, 7, 12],
 };
 
 class _Walk(final WidgetTester tester, final Scene scene, int seed) {
@@ -50,7 +54,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     // What a popover holds stands there at once under Reduce Motion
     // (`RawGlassPopover`).
     ..cuts = (jump) =>
-        jump.frame < reducedUntil && jump.widget.startsWith('"body"');
+        jump.frame < reducedUntil && jump.widget.startsWith('"body"') ||
+        // Cut to its room it is another text, in the middle under its title.
+        jump.widget.startsWith('"A subtitle"') && jump.value == 'left';
   int reducedUntil = 0;
   int uncut = -1;
   (String?, bool)? front;
@@ -110,7 +116,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   }
 
   Future<void> act() async {
-    final (name, action) = switch (random.nextInt(22)) {
+    final pick = random.nextInt(22 + scene.deeds.length);
+    if (pick >= 22) return _do(scene.deeds[pick - 22]);
+    final (name, action) = switch (pick) {
       < 12 => () {
         final MapEntry(:key, :value) = scene.actions.entries.elementAt(
           random.nextInt(scene.actions.length),
@@ -145,8 +153,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       case '100 ms':
         await frame(const Duration(milliseconds: 100));
       case 'muted':
-        // A menu over what the app stills is gone at once.
-        cut = true;
+        // A menu over what the app stills is gone at once, and what was on its
+        // way there stands where it heads, within two frames.
+        uncut = probe.frame + 3;
         stage.change(() => stage.muted = true);
         await frames(1 + random.nextInt(6));
         // What was muted shows as it was left for up to two frames, then where
@@ -171,11 +180,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
                   : const EdgeInsets.only(top: 62, bottom: 34),
               devicePixelRatio: 3,
             ).apply(tester);
-            raised = 0;
-            keyboard
-              ..move([const GlassKeyboardReading(height: 0)])
-              ..announce(GlassKeyboard.hidden);
-            tester.setGlassKeyboardInset(0);
+            _dropKeyboard();
           case 1:
             text = text == 1 ? 1.35 : 1;
             tester.platformDispatcher.textScaleFactorTestValue = text;
@@ -190,6 +195,15 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         }
         action!();
     }
+  }
+
+  // The keyboard leaves with the window it stood in.
+  void _dropKeyboard() {
+    raised = 0;
+    keyboard
+      ..move([const GlassKeyboardReading(height: 0)])
+      ..announce(GlassKeyboard.hidden);
+    tester.setGlassKeyboardInset(0);
   }
 
   // As iOS moves it: announced first, then in each frame.
@@ -223,6 +237,69 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           ? GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: to)
           : GlassKeyboard.hidden,
     );
+  }
+
+  Future<void> _do(Deed deed) async {
+    log.add((probe.frame, deed.name));
+    switch (deed) {
+      case Deed.hold:
+        final fields = find.byType(EditableText).evaluate().toList();
+        if (fields.isEmpty) return;
+        final field = tester.getRect(
+          find.byWidget(fields[random.nextInt(fields.length)].widget),
+        );
+        await _drag(
+          field.topLeft +
+              Offset(random.nextDouble() * field.width, field.height / 2),
+          Offset(random.nextDouble() * 8 - 4, random.nextDouble() * 2 - 1),
+          held: 40,
+          moves: 10 + random.nextInt(20),
+        );
+      case Deed.swipe:
+        await _drag(
+          _anywhere(),
+          random.nextInt(3) == 0
+              ? Offset(0, random.nextDouble() * 24 - 12)
+              : Offset(random.nextDouble() * 40 - 20, 0),
+          moves: 6 + random.nextInt(16),
+        );
+      case Deed.resize:
+        uncut = probe.frame + 3;
+        size = scene.sizes[random.nextInt(scene.sizes.length)];
+        log.add((probe.frame, '$size'));
+        GlassTestWindow(
+          'w',
+          size: size,
+          padding: const EdgeInsets.only(top: 24, bottom: 20),
+          devicePixelRatio: 2,
+        ).apply(tester);
+        _dropKeyboard();
+        await frame();
+    }
+  }
+
+  Offset _anywhere() {
+    final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+    return Offset(
+      window.width * (0.05 + 0.9 * random.nextDouble()),
+      window.height * (0.05 + 0.9 * random.nextDouble()),
+    );
+  }
+
+  Future<void> _drag(
+    Offset from,
+    Offset by, {
+    required int moves,
+    int held = 0,
+  }) async {
+    log.add((probe.frame, 'at $from by $by'));
+    final gesture = await tester.startGesture(from, pointer: 7);
+    await frames(held);
+    for (var i = 0; i < moves; i++) {
+      await gesture.moveBy(by * math.min(1, i / 4), timeStamp: now());
+      await frame();
+    }
+    await gesture.up(timeStamp: now());
   }
 
   Future<void> _finger() async {
