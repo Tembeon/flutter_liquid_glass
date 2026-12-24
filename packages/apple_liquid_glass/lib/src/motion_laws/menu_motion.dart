@@ -1252,6 +1252,8 @@ final class MenuMotion._({
     if (pointer.fromButton) _press.release(t);
   }
 
+  void _dropChosenCard() => unschedule(_cardSlot);
+
   // A command advances to its time and tells the selections it may have
   // changed what they read, the flags of the layout and the highlight
   // included.

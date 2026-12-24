@@ -105,6 +105,8 @@ extension _MenuCommands on MenuMotion {
     if (_phase != _Phase.opening) return;
     final under = _stack.back(t);
     if (under == null) return;
+    // One chosen in the card goes back with it.
+    _dropChosenCard();
     _frameMemo = null;
     _setHighlight(null, under);
   }
