@@ -156,6 +156,41 @@ double _x(WidgetTester tester, String text) =>
     tester.getCenter(find.text(text)).dx;
 
 void main() {
+  testWidgets('semantics read a page where it stands once the pages over it '
+      'are popped', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    Widget page(int depth) => Center(
+      child: Semantics(container: true, child: Text('Page $depth')),
+    );
+    await tester.pumpWidget(_app(navigator));
+    await tester.settleMotion();
+    Rect read(int depth) {
+      final node = tester.getSemantics(find.text('Page $depth'));
+      var rect = node.rect;
+      for (SemanticsNode? at = node; at != null; at = at.parent) {
+        if (at.transform case final to?) {
+          rect = MatrixUtils.transformRect(to, rect);
+        }
+      }
+      return rect;
+    }
+
+    final at = <Rect>[];
+    for (var depth = 0; depth < 4; depth++) {
+      navigator.currentState!
+          .push(GlassPageRoute<void>(builder: (_) => page(depth)))
+          .ignore();
+      await tester.settleMotion();
+      at.add(read(depth));
+    }
+    for (var depth = 2; depth >= 0; depth--) {
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+      expect(read(depth), at[depth], reason: 'page $depth');
+    }
+  });
+
   testWidgets('a push slides the page in over the page below, which moves '
       'aside by the width less 0.7 of it', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);
