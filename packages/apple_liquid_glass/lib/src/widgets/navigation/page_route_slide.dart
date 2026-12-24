@@ -238,7 +238,8 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
         predictor.update(input.time, progress, ending: true);
         _slide._released(
           input.time,
-          pops: predictor.shouldPop(progress),
+          // Not from under a page that came over it meanwhile.
+          pops: _slide.route.isCurrent && predictor.shouldPop(progress),
           velocity: predictor.settleVelocity,
         );
       case PointerCancelInput() when _touching:

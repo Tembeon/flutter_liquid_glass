@@ -147,6 +147,23 @@ void main() {
     });
   }
 
+  testWidgets('a page that comes over the one a finger swipes back leaves it '
+      'in its place, with its state', (tester) async {
+    final names = await pump(tester, start);
+    final page = tester.element(find.text('Page C'));
+    final finger = await tester.startGlassPageBackSwipe(0.6);
+    names.value = [...start, 'D'];
+    await tester.pumpMotionFrames(2);
+    await finger.up();
+    await tester.settleMotion();
+    expect(find.text('Page C', skipOffstage: false), findsOneWidget);
+    expect(
+      tester.element(find.text('Page C', skipOffstage: false)),
+      same(page),
+    );
+    await _expectWalksBack(tester, names);
+  });
+
   testWidgets('two pages that come at once under a sheet with a page on it '
       'leave that page its bar', (tester) async {
     final names = await pump(tester, ['A', 'sheet', 'B']);
