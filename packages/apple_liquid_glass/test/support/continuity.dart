@@ -65,11 +65,10 @@ class ContinuityProbe(final WidgetTester tester) {
   /// What the last frame sampled drew, a line a draw, to look into a jump.
   Iterable<String> get drawn => _frames.isEmpty
       ? const []
-      : _frames.last.items.map(
-          (item) =>
-              '${item.name}: ${item.look} color '
-              '${item.values.skip(8).map((v) => v.toStringAsFixed(2)).join(' ')}',
-        );
+      : _frames.last.items.map((item) {
+          final color = item.values.skip(8).map((v) => v.toStringAsFixed(2));
+          return '${item.name}: ${item.look} color ${color.join(' ')}';
+        });
 
   /// The number of the last frame sampled.
   int get frame => _frames.isEmpty ? -1 : _frames.last.index;

@@ -61,7 +61,7 @@ List<Offset> _cornersOnCard(WidgetTester tester, Key key) {
   ];
 }
 
-class _Log() extends Interaction {
+final class _Log() extends Interaction {
   this : super(role: InteractionRole.gesture);
 
   final List<(Offset, Rect)> heard = [];

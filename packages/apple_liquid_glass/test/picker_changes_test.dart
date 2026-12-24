@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Eastern Arabic digits, as an app gives them for ar.
-class const _Digits() extends DefaultGlassLocalizations {
+final class const _Digits() extends DefaultGlassLocalizations {
   @override
   String formatDigits(int number, {int minimumDigits = 1}) => super
       .formatDigits(number, minimumDigits: minimumDigits)
