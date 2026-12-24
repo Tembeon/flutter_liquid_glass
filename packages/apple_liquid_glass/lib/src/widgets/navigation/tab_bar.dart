@@ -452,6 +452,10 @@ class const GlassTabBar({
   /// The content of the glass accessory above the bar (UIKit
   /// `bottomAccessory`, SwiftUI `tabViewBottomAccessory`), or null.
   ///
+  /// Its glass is as tall at every text size, so its text grows as far as
+  /// that of a bar's items does, to 21 points for body text (not measured on
+  /// the accessory).
+  ///
   /// Set or taken away on a bar that minimizes or has a search tab, the
   /// accessory's glass and content materialize, or dematerialize, over 0.3 s,
   /// easing in and out, as UIKit's `setBottomAccessory(_:animated:)` runs; on

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -411,6 +412,49 @@ void main() {
       above = text;
     }
   }, variant: _ios);
+
+  testWidgets("a tab bar's accessory holds its text at every text size", (
+    tester,
+  ) async {
+    for (final scale in [1.0, 21 / 17, 53 / 17]) {
+      _phone(tester, textScale: scale);
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: GlassTabBar(
+              destinations: const [
+                GlassTabDestination(
+                  id: 'a',
+                  icon: SizedBox.square(dimension: 20),
+                  label: Text('One'),
+                ),
+                GlassTabDestination(
+                  id: 'b',
+                  icon: SizedBox.square(dimension: 20),
+                  label: Text('Two'),
+                ),
+              ],
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+              bottomAccessory: const Center(child: Text('Now playing')),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final text = tester.renderObject<RenderParagraph>(
+        find.text('Now playing'),
+      );
+      // The accessory's glass is 48 tall and clips what is in it.
+      expect(
+        text.getMaxIntrinsicHeight(double.infinity),
+        lessThanOrEqualTo(48),
+        reason: 'at $scale',
+      );
+      expect(text.textScaler.scale(17), 17 * math.min(scale, 21 / 17));
+    }
+  });
 
   testWidgets('text is measured as it draws, under Bold Text too', (
     tester,

@@ -138,7 +138,13 @@ class _AccessoryState() extends State<_Accessory> {
   Widget build(BuildContext context) {
     // A node where it stands, over the tabs: a plain text would else name
     // the page around the bar.
-    final content = Semantics(container: true, child: widget.child);
+    final content = Semantics(
+      container: true,
+      child: GlassTextScale.of(
+        context,
+        max: _restingTextScale.max,
+      ).apply(widget.child),
+    );
     if (widget.builder case final builder?) {
       return _AccessoryScope(
         notifier: _placement,
