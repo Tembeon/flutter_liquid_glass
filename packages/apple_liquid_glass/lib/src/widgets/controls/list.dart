@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart'
     show GlassDynamicColorInternal;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
@@ -416,30 +417,39 @@ extension on GlassListLayout {
 
 // A grouped card's separators across its whole width at its top and
 // bottom.
-class _EdgeLines(
+@immutable
+class const _EdgeLines(
   final Color color, {
   required final bool top,
   required final bool bottom,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+}) {
+  void paint(Canvas canvas, Rect card) {
     final line = Paint();
     line.color = color;
     const thickness = _Metrics.separatorThickness;
-    if (top) canvas.drawRect(Rect.fromLTWH(0, 0, size.width, thickness), line);
+    if (top) canvas.drawRect(card.topLeft & Size(card.width, thickness), line);
     if (bottom) {
       canvas.drawRect(
-        Rect.fromLTWH(0, size.height - thickness, size.width, thickness),
+        Rect.fromLTWH(
+          card.left,
+          card.bottom - thickness,
+          card.width,
+          thickness,
+        ),
         line,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_EdgeLines oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.top != top ||
-      oldDelegate.bottom != bottom;
+  bool operator ==(Object other) =>
+      other is _EdgeLines &&
+      other.color == color &&
+      other.top == top &&
+      other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(color, top, bottom);
 }
 
 // The fill of a card in [look], or of a [lifted] piece of it, and whether
@@ -470,18 +480,15 @@ class _EdgeLines(
 }
 
 // The card of a section, or a piece of it: its fill where it [fills] its
-// piece, its corners where the layout rounds them and a grouped card's edge
-// lines. A section of rows that never come or go fills its card once under
-// all of them ([_SliverCardFill]); a row that can come, go or be held up
-// fills its own piece, which goes with it.
+// piece, and its corners where the layout rounds them. A section of rows that
+// never come or go fills its card once under all of them ([_SliverCardFill]);
+// a row that can come, go or be held up fills its own piece, which goes with
+// it.
 Widget _card(
   BuildContext context, {
   required GlassListLayout layout,
   required GlassListStyle look,
-  required bool separators,
   required BorderRadius radius,
-  required bool top,
-  required bool bottom,
   required bool fills,
   required Widget child,
   bool lifted = false,
@@ -505,19 +512,15 @@ Widget _card(
       ],
     );
   }
-  final color = StateColors(context, const {});
-  if (layout == GlassListLayout.grouped) {
-    // A row keeps its place in the tree as it becomes the first or the last,
-    // or no longer is.
-    card = CustomPaint(
-      foregroundPainter: separators && (top || bottom)
-          ? _EdgeLines(color(look.separatorColor), top: top, bottom: bottom)
-          : null,
-      child: card,
-    );
-  }
-  if (layout != GlassListLayout.insetGrouped) return card;
-  return ClipRSuperellipse(borderRadius: radius, child: card);
+  // The same widgets around a row in every layout: it keeps its state as the
+  // layout changes.
+  return ClipRSuperellipse(
+    borderRadius: radius,
+    clipBehavior: layout == GlassListLayout.insetGrouped
+        ? Clip.antiAlias
+        : Clip.none,
+    child: card,
+  );
 }
 
 /// One section of an inset grouped list, as iOS 27 settings screens draw
@@ -878,6 +881,10 @@ class const GlassSliverListSection({
   );
 }
 
+// The rows among a section's slivers, which hold their place in the tree as a
+// header over them starts to pin.
+const _rowsKey = ValueKey('rows');
+
 /// A list section as slivers, the one core of both sections. In a viewport
 /// a plain section's header pins and each row of a lazy list is its own
 /// layer; in a [box] the rows of a list without ids paint with the section,
@@ -947,6 +954,7 @@ Widget _section(
       ),
     if (ids case final ids?)
       RawGlassList(
+        key: _rowsKey,
         ids: ids,
         planner: ListRowPlanner(
           rowAnimation: rowAnimation,
@@ -957,6 +965,7 @@ Widget _section(
       )
     else
       _SliverCardFill(
+        key: _rowsKey,
         fill: _cardFill(context, look).$1,
         corners: layout == GlassListLayout.insetGrouped
             ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
@@ -977,13 +986,12 @@ Widget _section(
   ];
   final section = SliverPadding(
     padding: _sectionMargin(context, layout, look),
-    sliver: pins
-        ? PinnedSectionLayout(
-            headers: scope?.headers,
-            gap: layout.headerGap,
-            slivers: slivers,
-          )
-        : SliverMainAxisGroup(slivers: slivers),
+    // With no header that pins it lays out as a SliverMainAxisGroup.
+    sliver: PinnedSectionLayout(
+      headers: scope?.headers,
+      gap: layout.headerGap,
+      slivers: slivers,
+    ),
   );
   return SwipeGroup(
     child: GlassTheme(
@@ -1041,14 +1049,19 @@ class const _SliverRow({
       radius: layout == GlassListLayout.insetGrouped
           ? corners
           : BorderRadius.zero,
+      edges:
+          layout == GlassListLayout.grouped && separators && (at == 0 || last)
+          ? _EdgeLines(
+              StateColors(context, const {})(look.separatorColor),
+              top: at == 0,
+              bottom: last,
+            )
+          : null,
       child: _card(
         context,
         layout: layout,
         look: look,
-        separators: separators,
         radius: corners,
-        top: at == 0,
-        bottom: last,
         fills: fills,
         lifted: lift != null,
         child: _RowCorners(

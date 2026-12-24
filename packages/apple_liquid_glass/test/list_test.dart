@@ -218,9 +218,7 @@ void main() {
       ),
     );
     final card = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          '${widget.foregroundPainter.runtimeType}' == '_EdgeLines',
+      (widget) => '${widget.runtimeType}' == '_LiftShadow',
     );
     final rows = find.byType(GlassListRow);
     for (final (piece, edge, row, atTop) in [

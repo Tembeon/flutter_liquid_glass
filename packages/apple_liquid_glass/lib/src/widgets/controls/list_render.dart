@@ -983,15 +983,19 @@ class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
 /// A lifted row's shadow outside its card, black at 0.2 with a blur of 16,
 /// 2 down, scaled by [lift] as it lands; inside the card nothing, as the
 /// lifted fill shows what lies under it. Every row has one, so lifting a
-/// row keeps its elements, and the touch that lifted it.
+/// row keeps its elements, and the touch that lifted it. Over the row it draws
+/// the [edges] of a grouped card.
 class const _LiftShadow({
   required final ValueListenable<double>? lift,
   required final BorderRadius radius,
+
+  // The lines a grouped card draws over the row's edges, or null.
+  required final _EdgeLines? edges,
   required Widget super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderLiftShadow createRenderObject(BuildContext context) =>
-      _RenderLiftShadow(lift, radius);
+      _RenderLiftShadow(lift, radius, edges);
 
   @override
   void updateRenderObject(
@@ -1000,13 +1004,15 @@ class const _LiftShadow({
   ) {
     renderObject
       ..lift = lift
-      ..radius = radius;
+      ..radius = radius
+      ..edges = edges;
   }
 }
 
 class _RenderLiftShadow(
   var ValueListenable<double>? _lift,
   var BorderRadius _radius,
+  var _EdgeLines? _edges,
 ) extends RenderProxyBox {
   ValueListenable<double>? get lift => _lift;
   set lift(ValueListenable<double>? value) {
@@ -1021,6 +1027,13 @@ class _RenderLiftShadow(
   set radius(BorderRadius value) {
     if (value == _radius) return;
     _radius = value;
+    markNeedsPaint();
+  }
+
+  _EdgeLines? get edges => _edges;
+  set edges(_EdgeLines? value) {
+    if (value == _edges) return;
+    _edges = value;
     markNeedsPaint();
   }
 
@@ -1073,6 +1086,7 @@ class _RenderLiftShadow(
       canvas.restore();
     }
     super.paint(context, offset);
+    _edges?.paint(context.canvas, offset & size);
   }
 }
 
@@ -1217,6 +1231,7 @@ class const _SliverCardFill({
   required final Widget fill,
   required final BorderRadius corners,
   required final Widget rows,
+  super.key,
 }) extends SlottedMultiChildRenderObjectWidget<_CardSlot, RenderObject> {
   @override
   Iterable<_CardSlot> get slots => _CardSlot.values;

@@ -180,6 +180,8 @@ final Map<String, Map<String, _Change>> _changes = {
         GlassListRow(title: _child, subtitle: on ? _other : null),
     'leading': ({required on}) =>
         GlassListRow(title: _child, leading: on ? _other : null),
+    'detail': ({required on}) =>
+        GlassListRow(title: _child, detail: on ? _other : null),
     'accessory': ({required on}) => GlassListRow(
       title: _child,
       accessories: [if (on) const GlassListAccessory.disclosureIndicator()],
@@ -432,6 +434,10 @@ final Map<String, _Change> _parts = {
       titleMenu: on ? _menu : null,
     ),
     child: _other,
+  ),
+  'GlassListSection, layout': ({required on}) => GlassListSection(
+    layout: on ? GlassListLayout.plain : GlassListLayout.insetGrouped,
+    children: const [GlassListRow(title: _child)],
   ),
   'GlassToolbar, an item before': ({required on}) => GlassPageScaffold(
     toolbar: GlassToolbar(
