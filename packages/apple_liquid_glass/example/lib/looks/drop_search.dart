@@ -116,8 +116,8 @@ class _DropLookState() extends State<_DropLook> {
                             ? const SizedBox(width: 18)
                             : GlassClearButton.searchField(
                                 onPressed: clear,
-                                fill: widget.accent,
-                                cross: const Color(0xFFFFFFFF),
+                                backgroundColor: widget.accent,
+                                foregroundColor: const Color(0xFFFFFFFF),
                               ),
                       ),
                     ],

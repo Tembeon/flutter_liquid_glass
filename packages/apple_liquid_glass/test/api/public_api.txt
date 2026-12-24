@@ -1146,8 +1146,8 @@ final class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
 class GlassClearButton extends StatefulWidget
   const GlassClearButton.searchField({
     required void Function()? onPressed,
-    required Color fill,
-    required Color cross,
+    required Color backgroundColor,
+    required Color foregroundColor,
     FocusNode? focusNode,
     WidgetStatesController? statesController,
     Color? focusColor,

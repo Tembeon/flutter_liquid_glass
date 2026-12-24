@@ -78,3 +78,9 @@ Widget still(List<GlassMenuEntry> entries) =>
     GlassMenuAnchor(menuChildren: entries, scalesOnPress: false);
 
 bool scales(GlassMenuAnchor anchor) => anchor.scalesOnPress;
+
+Widget clear(VoidCallback onPressed) => GlassClearButton.searchField(
+  onPressed: onPressed,
+  fill: const Color(0xFF8E8E93),
+  cross: const Color(0xFFFFFFFF),
+);

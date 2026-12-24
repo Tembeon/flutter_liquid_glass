@@ -562,8 +562,8 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
         child: Center(
           child: GlassClearButton.searchField(
             onPressed: details.clear,
-            fill: icon,
-            cross: GlassDynamicColor.resolve(
+            backgroundColor: icon,
+            foregroundColor: GlassDynamicColor.resolve(
               const GlassDynamicColor.withBrightness(
                 color: Color(0xFFFFFFFF),
                 darkColor: Color(0xFF000000),

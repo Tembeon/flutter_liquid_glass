@@ -73,8 +73,8 @@ void main() {
       (
         GlassClearButton.searchField(
           onPressed: () => cleared++,
-          fill: const Color(0xFF000000),
-          cross: const Color(0xFFFFFFFF),
+          backgroundColor: const Color(0xFF000000),
+          foregroundColor: const Color(0xFFFFFFFF),
         ),
         20.0,
       ),

@@ -2374,3 +2374,25 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'backgroundBuilder'
+
+  - title: "Rename to 'backgroundColor'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'searchField'
+      inClass: 'GlassClearButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fill'
+        newName: 'backgroundColor'
+
+  - title: "Rename to 'foregroundColor'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'searchField'
+      inClass: 'GlassClearButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'cross'
+        newName: 'foregroundColor'
