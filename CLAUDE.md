@@ -15,8 +15,9 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   UIKit, AppKit and Win32 through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in
   `src/` compiled by `hook/build.dart`, Windows' system libraries loaded by name): the window on
   iOS, and the accessibility settings Flutter does not report on iOS, macOS and Windows. Its edit
-  menu is the system's: UIKit's through Flutter's `SystemContextMenu`, Android's floating toolbar
-  through jni (jnigen bindings from `tool/jnigen.dart`, `foundation/edit_menu_android.dart`).
+  menu is the system's (`foundation/edit_menu_*.dart`): UIKit's through Flutter's `SystemContextMenu`,
+  or through FFI over text no input holds; an `NSMenu`, a Win32 menu and a `GtkMenu` through FFI;
+  Android's floating toolbar through jni (jnigen bindings from `tool/jnigen.dart`).
   The motion libraries the widgets build on (springs, one clock, input regions,
   presentations) are its bottom namespace, part of the package and of no other:
   `package:apple_liquid_glass/motion.dart` and `motion/{animation,input,widgets,presentation,testing}.dart`,
