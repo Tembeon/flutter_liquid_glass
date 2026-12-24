@@ -163,6 +163,9 @@ class _SliverMotionListState()
   final Map<Object, int> _indexOf = {};
   Set<Object> _arrived = const {};
 
+  // Whether the build keeps the rows and lets go only of some that have left.
+  bool _keeps = true;
+
   // How far from where the list ends its end is drawn.
   late MotionSelection<Offset> _endLag = motion.select((m) => m.endLag);
 
@@ -185,6 +188,7 @@ class _SliverMotionListState()
   }
 
   void _sort(List<Object> ids) {
+    _keeps = listEquals(ids, _ids);
     final present = ids.toSet();
     updateGhosts(_ids, present);
     _arrived = present.difference(_ids.toSet());
@@ -226,6 +230,7 @@ class _SliverMotionListState()
         listEquals(widget.ids, _ids)) {
       updateGhosts(const [], const {});
       _arrived = const {};
+      _keeps = true;
     } else {
       _sort(List.of(widget.ids));
     }
@@ -239,6 +244,7 @@ class _SliverMotionListState()
         raised: widget.raised,
         lowered: widget.lowered,
         sliver: _SliverRows(
+          keeps: _keeps,
           delegate: SliverChildBuilderDelegate(
             (context, i) => _probe(context, order[i], semantics[i]),
             childCount: order.length,
@@ -307,12 +313,47 @@ class _SliverMotionListState()
 
 /// The rows of a [SliverMotionList], drawn wherever they slide through what the
 /// scroll view shows: a [SliverList] draws only those it places there.
-class const _SliverRows({required super.delegate}) extends SliverList {
+class const _SliverRows({
+  required super.delegate,
+
+  /// Whether the rows are those of the last build, but for some that have left.
+  required final bool keeps,
+}) extends SliverList {
+  @override
+  SliverMultiBoxAdaptorElement createElement() => _SliverRowsElement(this);
+
   @override
   RenderSliverList createRenderObject(BuildContext context) =>
       _RenderSliverRows(
         childManager: context as SliverMultiBoxAdaptorElement,
       );
+}
+
+class _SliverRowsElement(_SliverRows super.widget)
+    extends SliverMultiBoxAdaptorElement {
+  this : super(replaceMovedChildren: true);
+
+  static SliverMultiBoxAdaptorParentData? _placeOf(Element child) =>
+      child.renderObject?.parentData as SliverMultiBoxAdaptorParentData?;
+
+  // A row takes the place of the row that had its index, for the rows above it
+  // that came or went out of view. One that had left took no room: the rows
+  // after it stay where they were.
+  @override
+  void performRebuild() {
+    if (!(widget as _SliverRows).keeps) {
+      super.performRebuild();
+      return;
+    }
+    final places = <Element, double?>{};
+    visitChildren((child) => places[child] = _placeOf(child)?.layoutOffset);
+    super.performRebuild();
+    visitChildren((child) {
+      if (places.containsKey(child)) {
+        _placeOf(child)?.layoutOffset = places[child];
+      }
+    });
+  }
 }
 
 class _RenderSliverRows({required super.childManager})

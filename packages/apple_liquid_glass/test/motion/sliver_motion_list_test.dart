@@ -477,6 +477,37 @@ void main() {
     });
   }
 
+  testWidgets('a row that finishes leaving after the list has scrolled away '
+      'from it moves no row in view', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 60,
+      ),
+    );
+    final list = host.currentState!;
+    withSpring(_spring, () => list.change([...list.ids]..remove(1)));
+    await tester.pump(frame);
+    await tester.pump(frame);
+    scroll.jumpTo(600);
+    await tester.pump(frame);
+    double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+    expect(top(33), 40);
+    while (tester.binding.hasScheduledFrame) {
+      await tester.pump(frame);
+      expect(top(33), 40);
+    }
+    scroll.jumpTo(0);
+    await tester.pump(frame);
+    expect(top(0), 0);
+    expect(top(2), 20);
+  });
+
   testWidgets('a list whose rows change without an animation has its new '
       'length at once', (tester) async {
     final scroll = ScrollController();
