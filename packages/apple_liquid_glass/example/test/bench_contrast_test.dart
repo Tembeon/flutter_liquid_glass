@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/components/alert_page.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
+import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/components/tab_bar_page.dart';
 import 'package:apple_liquid_glass_example/components/toast_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
@@ -14,7 +15,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The panel of a component's page is glass, and most of the pages stand on a
-// photo: what the panel says has to read over it. The text is the solid blocks
+// photo: what the panel says has to read over it, and so does a label on
+// glass. The text is the solid blocks
 // flutter_tester draws, read against the glass right around them.
 
 double _contrast(double a, double b) =>
@@ -95,5 +97,30 @@ void main() {
         }
       }, skip: !ui.ImageFilter.isShaderFilterSupported);
     }
+
+    testWidgets('a label on regular glass reads over the photo in '
+        '${brightness.name}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(402, 874);
+      await tester.pumpWidget(
+        GalleryApp(
+          settings: GallerySettings(brightness: brightness),
+          home: const SurfacePage(),
+        ),
+      );
+      await tester.runAsync(
+        () => precacheImage(
+          Wallpaper.coast.image,
+          tester.element(find.byType(SurfacePage)),
+        ),
+      );
+      await tester.settleMotion();
+      expect(
+        await _contrastOf(tester, find.text('Glass').first),
+        // Text of 20 semibold is large: 3 is enough for it.
+        greaterThanOrEqualTo(brightness == Brightness.light ? 4.5 : 3),
+      );
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
 }

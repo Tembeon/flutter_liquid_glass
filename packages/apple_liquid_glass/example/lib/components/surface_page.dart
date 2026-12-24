@@ -106,15 +106,20 @@ class _SurfacePageState() extends State<SurfacePage> {
         GlassSurface(
           shape: _outline.shape,
           glass: _glass,
-          child: const SizedBox(
+          child: SizedBox(
             width: 150,
             height: 96,
             child: Padding(
-              padding: EdgeInsets.all(12),
+              padding: const EdgeInsets.all(12),
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: PhotoText('Glass', size: 20, weight: FontWeight.w600),
+                  child: PhotoText(
+                    'Glass',
+                    size: 20,
+                    weight: FontWeight.w600,
+                    glass: _glass,
+                  ),
                 ),
               ),
             ),
@@ -128,11 +133,11 @@ class _SurfacePageState() extends State<SurfacePage> {
         GlassSurface(
           shape: const LiquidOval(),
           glass: _glass,
-          child: const SizedBox.square(
+          child: SizedBox.square(
             dimension: 64,
             child: Icon(
               CupertinoIcons.drop_fill,
-              color: Color(0xFFFFFFFF),
+              color: inkOn(context, _glass),
               size: 24,
             ),
           ),

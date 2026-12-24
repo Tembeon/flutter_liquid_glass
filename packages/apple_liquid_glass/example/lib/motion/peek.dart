@@ -123,9 +123,9 @@ class _PeekSectionState() extends State<PeekSection> {
                         semantics: const SemanticsProperties(
                           label: 'Reactions',
                         ),
-                        child: const GlassSurface(
+                        child: GlassSurface(
                           child: Padding(
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                               horizontal: 20,
                               vertical: 12,
                             ),
@@ -134,10 +134,14 @@ class _PeekSectionState() extends State<PeekSection> {
                               children: [
                                 Icon(
                                   CupertinoIcons.heart,
-                                  color: Color(0xFFFFFFFF),
+                                  color: inkOn(context, const Glass.regular()),
                                 ),
-                                SizedBox(width: 8),
-                                PhotoText('Hold to react', size: 17),
+                                const SizedBox(width: 8),
+                                const PhotoText(
+                                  'Hold to react',
+                                  size: 17,
+                                  glass: Glass.regular(),
+                                ),
                               ],
                             ),
                           ),

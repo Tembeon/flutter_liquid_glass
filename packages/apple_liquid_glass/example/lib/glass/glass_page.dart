@@ -245,8 +245,19 @@ class _KindsState() extends State<_Kinds> {
                   child: GlassSurface(
                     shape: const LiquidRoundedSuperellipse(radius: 30),
                     glass: glass,
-                    child: Center(
-                      child: PhotoText(name, size: 20, weight: FontWeight.w600),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: PhotoText(
+                            name,
+                            size: 20,
+                            weight: FontWeight.w600,
+                            glass: glass,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

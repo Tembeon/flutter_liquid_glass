@@ -72,6 +72,7 @@ class _TwoLinesState() extends State<TwoLines> {
                                   'Tap me',
                                   size: 22,
                                   weight: FontWeight.w600,
+                                  glass: Glass.regular(),
                                 ),
                               ),
                             ),

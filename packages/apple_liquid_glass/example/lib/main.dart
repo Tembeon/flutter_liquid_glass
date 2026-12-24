@@ -81,16 +81,19 @@ class _NotesPageState() extends State<NotesPage> {
           ],
         ),
         Center(
-          child: GlassButton(
-            onPressed: () => showGlassSheet<void>(
-              context: context,
-              detents: const [
-                GlassSheetDetent.medium,
-                GlassSheetDetent.large,
-              ],
-              builder: (context) => const Center(child: Text('A sheet')),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: GlassButton(
+              onPressed: () => showGlassSheet<void>(
+                context: context,
+                detents: const [
+                  GlassSheetDetent.medium,
+                  GlassSheetDetent.large,
+                ],
+                builder: (context) => const Center(child: Text('A sheet')),
+              ),
+              child: const Text('Open the sheet'),
             ),
-            child: const Text('Open the sheet'),
           ),
         ),
       ],

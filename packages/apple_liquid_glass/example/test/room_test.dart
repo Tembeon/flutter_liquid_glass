@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass_example/components/navigation_bar_page.dart';
 import 'package:apple_liquid_glass_example/components/page_control_page.dart';
 import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
+import 'package:apple_liquid_glass_example/glass/glass_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_card.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
@@ -139,6 +140,26 @@ void main() {
             .first,
       ),
     );
+    await _open(tester, const GlassGalleryPage(), textScale: _largest);
+    for (final name in ['Clear', 'Regular']) {
+      await tester.scrollUntilVisible(
+        find.text(name),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      _onOneLineIn(
+        tester,
+        name,
+        tester.getRect(
+          find
+              .ancestor(
+                of: find.text(name),
+                matching: find.byType(GlassSurface),
+              )
+              .first,
+        ),
+      );
+    }
     await _open(tester, const MotionPage(), textScale: _largest);
     _onOneLineIn(
       tester,
