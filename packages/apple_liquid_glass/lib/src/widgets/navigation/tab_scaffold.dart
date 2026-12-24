@@ -903,7 +903,8 @@ class _GlassTabScaffoldState()
       required bool pageSearch,
     }) => _RouteBack(
       onLeave: _leave,
-      child: KeyedSubtree(
+      // The tabs move between the layouts, whose nodes around them differ.
+      child: GlassMovableSubtree(
         key: _content,
         child: UnmanagedRestorationScope(
           bucket: bucket,

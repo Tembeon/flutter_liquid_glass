@@ -64,7 +64,8 @@ class const GlassNestedPop({
 /// column of a split view collapsing under the secondary, the root of a
 /// list tab under the page open beside it, the bars of a navigator moving
 /// into the page it pushed; or that moves while a tab left behind hides it,
-/// as the secondary column and its pages do.
+/// as the secondary column and its pages do; or from one layout to another, as
+/// the tabs of a scaffold do where the window narrows past its sidebar.
 ///
 /// It starts its semantics afresh in each new place. A semantics node that
 /// moves keeps its old parent until its new one reads it again, and a page

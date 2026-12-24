@@ -58,4 +58,37 @@ void main() {
       handle.dispose();
     });
   }
+
+  testWidgets('a tab that shows its list beside a detail is read as the window '
+      'narrows past the sidebar and widens again', (tester) async {
+    final handle = tester.ensureSemantics();
+    const wide = GlassTestWindow('wide', size: Size(1194, 834));
+    const narrow = GlassTestWindow('narrow', size: Size(700, 834));
+    wide.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          tabs: [
+            GlassTab(
+              id: 'mail',
+              icon: const SizedBox.square(dimension: 20),
+              label: const Text('Mail'),
+              builder: (_) => _page('List'),
+              detailPlaceholderBuilder: (_) => const Text('Nothing open'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.semantics.byLabel('Nothing open'), findsOne);
+    for (final window in [narrow, wide]) {
+      window.apply(tester);
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: '$window');
+      expect(find.semantics.byLabel('Nothing open'), findsOne);
+    }
+    expect(find.semantics.byLabel('body of List'), findsOne);
+    handle.dispose();
+  });
 }
