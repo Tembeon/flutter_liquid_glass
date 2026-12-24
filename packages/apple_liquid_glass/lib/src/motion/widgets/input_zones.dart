@@ -803,6 +803,12 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
       for (final zone in _zones.values) {
         final anchor = zone._anchor;
         if (anchor == null || !anchor.attached) continue;
+        // A zone that came where nothing moves hears of no frame: the layout
+        // that gave it its place is read here, and it takes the focus from now.
+        if (zone._focusable != (zone.zone.focusable && zone.takesInput)) {
+          zone._syncNode();
+          anchor.markNeedsSemanticsUpdate();
+        }
         final wanted = zone.bounds.size;
         if (anchor.wanted == wanted) continue;
         anchor.wanted = wanted;

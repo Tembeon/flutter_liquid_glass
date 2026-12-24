@@ -768,6 +768,39 @@ Future<List<String>> editedUnlikeNew(
   return screen.wrong;
 }
 
+/// How [child] differs from itself built anew after a hot reload with a mistake
+/// in the functions it was given, by [breaks], and one more with it mended: the
+/// next save brings the screen back. The first of the two reloads must report
+/// an error, the second none.
+Future<List<String>> mendedUnlikeNew(
+  WidgetTester tester,
+  Widget child,
+  void Function({required bool on}) breaks, {
+  Future<void> Function()? reach,
+}) async {
+  final screen = _Screen(tester, reach);
+  final whole = await screen.mount(child);
+  final errors = <String>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) => errors.add(reasonOf(details.exception));
+  try {
+    breaks(on: true);
+    await hotReload(tester);
+    await tester.pumpMotionFrames(entryFrames ~/ 4);
+    if (errors.isEmpty) screen.wrong.add('the mistake is not told');
+    errors.clear();
+    breaks(on: false);
+    await hotReload(tester);
+    await screen.rest();
+    if (errors.isNotEmpty) screen.wrong.add('mended: $errors');
+  } finally {
+    breaks(on: false);
+    FlutterError.onError = previous;
+  }
+  screen.compare('mended', await screen.seen(), whole);
+  return screen.wrong;
+}
+
 // How many pixels of two screenshots of a [phone] differ, by how much at most
 // and where; null where the most is one level, which blending rounds by.
 String? _difference(Uint8List a, Uint8List b) {

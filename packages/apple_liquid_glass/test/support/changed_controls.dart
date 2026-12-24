@@ -1120,22 +1120,42 @@ void editBuilders({required bool on}) => _edited = on;
 
 bool _edited = false;
 
-Widget _code([Object? _, Object? _, Object? _]) => Text(
-  _edited ? 'new' : 'old',
-  style: TextStyle(fontSize: 14, color: _edited ? _red : _blue),
+/// Has the code of [editedBuilders] throw, as an app's developer saves a
+/// mistake in it.
+void breakBuilders({required bool on}) => _broken = on;
+
+bool _broken = false;
+
+/// The builders whose mistake takes what was open with it, and why.
+final Map<String, String> closedByMistake = {
+  'GlassListContextMenu.menuBuilder, open': 'the row that holds the menu goes',
+  for (final part in const ['dayBuilder', 'titleBuilder', 'arrowBuilder'])
+    'GlassDatePickerStyle.$part, open':
+        'the calendar goes, and the focus in it',
+  'GlassDatePickerStyle.weekdayBuilder, open':
+      'the calendar goes, and the focus in it',
+};
+
+T _working<T>(T made) => _broken ? throw StateError('A mistake') : made;
+
+Widget _code([Object? _, Object? _, Object? _]) => _working(
+  Text(
+    _edited ? 'new' : 'old',
+    style: TextStyle(fontSize: 14, color: _edited ? _red : _blue),
+  ),
 );
 const _blue = Color(0xFF0000FF);
 const _wideBox = SizedBox(width: 200, height: 120);
-Path _outline(Size size) => Path()
+Path _outline(Size size) => _working(Path())
   ..moveTo(size.width / 2, 0)
   ..lineTo(size.width, size.height)
   ..lineTo(0, size.height * (_edited ? 0.4 : 1))
   ..close();
-String _says(Object _, [Object? _]) => _edited ? 'new' : 'old';
-bool _open(DateTime day) => _edited ? day.day < 9 : day.day.isOdd;
-List<GlassMenuEntry> _entries([Object? _, Object? _]) => [
+String _says(Object _, [Object? _]) => _working(_edited ? 'new' : 'old');
+bool _open(DateTime day) => _working(_edited ? day.day < 9 : day.day.isOdd);
+List<GlassMenuEntry> _entries([Object? _, Object? _]) => _working([
   GlassMenuItem(title: _edited ? 'New entry' : 'Entry', onPressed: _nothing),
-];
+]);
 
 Widget _themed(GlassStyle<Object> style, Widget child) => GlassTheme(
   data: GlassThemeData(styles: [style]),

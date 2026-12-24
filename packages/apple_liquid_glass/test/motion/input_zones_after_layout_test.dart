@@ -84,4 +84,18 @@ void main() {
 
     expect(taps, 1);
   });
+
+  testWidgets('a zone its first layout alone places takes the focus', (
+    tester,
+  ) async {
+    await pumpZone(tester, Alignment.center);
+    await tester.pump();
+    final zone = tester.widget<Focus>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Focus && widget.focusNode?.debugLabel == 'InputZone a',
+      ),
+    );
+    expect(zone.focusNode!.canRequestFocus, isTrue);
+  });
 }

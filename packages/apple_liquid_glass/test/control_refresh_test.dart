@@ -118,6 +118,27 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: name, value: (child, reach))
+      in editedBuilders.entries) {
+    if (closedByMistake.containsKey(name)) continue;
+    testWidgets('$name: a mistake in it goes with the save that mends it', (
+      tester,
+    ) async {
+      phone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      expect(
+        await mendedUnlikeNew(
+          tester,
+          child,
+          breakBuilders,
+          reach: reach == null ? null : () => reach(tester),
+        ),
+        isEmpty,
+      );
+      semantics.dispose();
+    });
+  }
+
   test('every parameter of these controls is changed, or shows nothing', () {
     for (final declaration in readApiListing(
       File('test/api/public_api.txt').readAsStringSync(),
