@@ -11,14 +11,15 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_theme_data.dart'
 /// values it is given over it. Where no theme gives
 /// [LiquidGlassThemeData.brightness], [LiquidGlassThemeData.highContrast] or
 /// [LiquidGlassThemeData.reduceMotion], glass follows the platform's
-/// (`MediaQuery`). Flutter reports neither the
-/// slider nor Reduce Transparency, so an app passes them once, above its
-/// glass:
+/// (`MediaQuery`). Flutter reports neither the slider, nor Reduce
+/// Transparency, nor the wish for less resource use, so an app passes them
+/// once, above its glass:
 ///
 /// ```dart
 /// LiquidGlassTheme.merge(
 ///   sliderPosition: settings.glassSlider,
 ///   reduceTransparency: settings.reduceTransparency,
+///   prefersReducedResourceUsage: settings.prefersReducedResourceUsage,
 ///   child: app,
 /// )
 /// ```

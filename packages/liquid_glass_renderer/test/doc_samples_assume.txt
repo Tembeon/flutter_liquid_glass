@@ -8,9 +8,7 @@ import 'package:flutter/widgets.dart';
 
 # README.md
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.fullGlass = true});
-
-  final bool fullGlass;
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) => const SizedBox();
@@ -23,13 +21,10 @@ class MyContent extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox();
 }
 
-late List<Offset> points;
-late double glassSlider;
-late bool reduceTransparency;
-late Widget app;
-late Animation<double> animation;
-late double time;
-
 # lib/src/widgets/liquid_glass_theme.dart
-late ({double glassSlider, bool reduceTransparency}) settings;
+late ({
+  double glassSlider,
+  bool reduceTransparency,
+  bool prefersReducedResourceUsage,
+}) settings;
 late Widget app;
