@@ -585,9 +585,9 @@ platform view or a `BackdropFilter`, where glass reads its backdrop itself. A
 fade that stays part way draws that copy into a new image in every frame that
 changes it, so dim glass for longer with `LiquidGlassVisibility`.
 
-On the web every fade starts empty, one over a single layer too, and glass under
-an `Opacity` or a `FadeTransition` shows nothing but its rim until the fade ends.
-Fade it with `LiquidGlassVisibility` there.
+On the web a fade over glass starts on what lies under it, whatever else it holds,
+so an `Opacity` or a `FadeTransition` fades glass as it fades the rest. A fade that
+holds a platform view too starts empty, and glass in it shows its rim alone.
 
 ## Fake glass
 

@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_rendere
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_opacity_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
@@ -417,6 +418,7 @@ final class GlassFrames extends PipelineOwner {
     census.frames++;
     census.tracked += _tracked.length;
     if (_root() case final root?) {
+      if (debugSeedsOpacities) _seedOpacities();
       _planFrame(root);
     } else {
       // The glass painted, and what stands around it then left it out: its
@@ -425,6 +427,17 @@ final class GlassFrames extends PipelineOwner {
     }
     for (final tracked in _tracked) {
       tracked.noteScene();
+    }
+  }
+
+  void _seedOpacities() {
+    for (final tracked in _tracked) {
+      if (tracked.layer case final layer?) SeededOpacityLayer.seedAbove(layer);
+    }
+    for (final host in _hosts) {
+      if (host.backdropFilterLayer case final layer?) {
+        SeededOpacityLayer.seedAbove(layer);
+      }
     }
   }
 

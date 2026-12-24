@@ -29,6 +29,7 @@ import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/painted_ink.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_opacity_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
 part 'package:liquid_glass_renderer/src/composer/glass_form_layers.dart';

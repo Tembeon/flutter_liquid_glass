@@ -7,6 +7,7 @@ import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_opacity_layer.dart';
 
 /// Lets glass inside a fractional `Opacity` or `FadeTransition` read what
 /// lies under the fade.
@@ -21,6 +22,9 @@ import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
 /// does there; the composer's copies read past it. The seed reads the
 /// backdrop the glass's rig reads ([BackdropRig.keySeed]), so the glass
 /// reads that same backdrop rather than one inside the seed's.
+///
+/// Where the opacity itself starts on its backdrop ([debugSeedsOpacities])
+/// the glass finds it there, and nothing is seeded here.
 @internal
 class OpacityPassSeed {
   final _layer = LayerHandle<OpacitySeedLayer>();
@@ -28,6 +32,8 @@ class OpacityPassSeed {
   // Whether the owner paints inside a fractional opacity pass that a backdrop
   // read needs seeded, also while [suppressed] leaves it unseeded.
   bool _insideOpacityPass = false;
+
+  bool get _seeds => _insideOpacityPass && !_suppressed && !debugSeedsOpacities;
 
   /// Where on the screen, in logical pixels, the pass begins that the
   /// owner's backdrop reads run in: the one the seed opens, also while
@@ -47,7 +53,7 @@ class OpacityPassSeed {
     if (value == _suppressed) return;
     _suppressed = value;
     _layer.layer
-      ?..seeded = _insideOpacityPass && !value
+      ?..seeded = _seeds
       ..holdsClips = !value;
   }
 
@@ -107,7 +113,7 @@ class OpacityPassSeed {
     }
     _insideOpacityPass = fractional && !blocked;
     layer
-      ..seeded = _insideOpacityPass && !_suppressed
+      ..seeded = _seeds
       ..holdsClips = !_suppressed
       ..passCorner = _suppressed || _insideOpacityPass
           ? null
