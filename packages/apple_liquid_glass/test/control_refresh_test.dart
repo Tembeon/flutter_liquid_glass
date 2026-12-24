@@ -1,11 +1,14 @@
+import 'dart:io';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart';
 import 'conformance/registry.dart';
+import 'support/api_listing.dart';
+import 'support/changed_controls.dart';
 
 /// Where a control stands: what the system and the app set around it.
 final class const _Place({
@@ -65,6 +68,62 @@ void main() {
       }
     });
   }
+
+  // An app's developer changes one value in the code and reloads.
+  for (final MapEntry(key: name, value: control) in changedControls.entries) {
+    testWidgets('$name: a parameter changed on screen is as built there at '
+        'once', (tester) async {
+      phone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      final wrong = <String>[];
+      for (final MapEntry(key: parameter, value: changed)
+          in control.changed.entries) {
+        final differences = await unlikeNew(
+          tester,
+          control.first,
+          changed,
+          mustShow: true,
+          reach: switch (control.reach) {
+            final reach? => () => reach(tester),
+            null => null,
+          },
+        );
+        wrong.addAll([
+          for (final difference in differences) '$parameter, $difference',
+        ]);
+      }
+      expect(wrong, isEmpty);
+      semantics.dispose();
+    });
+  }
+
+  test('every parameter of these controls is changed, or shows nothing', () {
+    for (final declaration in readApiListing(
+      File('test/api/public_api.txt').readAsStringSync(),
+    )) {
+      final control = changedControls[declaration.name];
+      if (control == null || declaration.byReference) continue;
+      // A raw core draws what its builder makes.
+      if (declaration.name!.startsWith('Raw')) continue;
+      final constructor = declaration.members.firstWhere(
+        (member) => member.first.trim().startsWith(
+          'const ${declaration.name}(',
+        ),
+      );
+      final parameters = {
+        for (final line in constructor.skip(1))
+          ?RegExp(r'(\w+)(?: = \.\.\.)?,$').firstMatch(line)?.group(1),
+      }..remove('key');
+      expect(
+        {
+          for (final name in control.changed.keys) name.split('.').first,
+          ...control.unseen,
+        },
+        containsAll(parameters),
+        reason: declaration.name,
+      );
+    }
+  });
 }
 
 Future<void> _goAndCome(
@@ -96,14 +155,10 @@ Future<void> _goAndCome(
     await go(to);
     expect(_lost(before, _states(tester)), isEmpty, reason: way);
 
-    final read = _read(tester);
+    final read = readSemantics(tester);
     final drawn = await screenshot(tester);
-    tester.binding.buildOwner!.reassemble(tester.binding.rootElement!);
-    for (final view in tester.binding.renderViews) {
-      view.reassemble();
-    }
-    await tester.pump();
-    expect(_read(tester), read, reason: '$way, semantics');
+    await hotReload(tester);
+    expect(readSemantics(tester), read, reason: '$way, semantics');
     expect(
       differs(drawn, await screenshot(tester)),
       isFalse,
@@ -134,31 +189,3 @@ List<Type> _lost(
             were.any((was) => !now.any((state) => identical(state, was))))
       type,
 ];
-
-List<String> _read(WidgetTester tester) {
-  final lines = <String>[];
-  void visit(SemanticsNode node, Matrix4 outer) {
-    final at = switch (node.transform) {
-      final transform? => outer.multiplied(transform),
-      null => outer,
-    };
-    final Rect(:left, :top, :right, :bottom) = MatrixUtils.transformRect(
-      at,
-      node.rect,
-    );
-    final data = node.getSemanticsData();
-    lines.add(
-      '${[left, top, right, bottom].map((x) => x.toStringAsFixed(1))} '
-      '${data.label} ${data.value} ${data.actions}',
-    );
-    for (final child in node.debugListChildrenInOrder(
-      DebugSemanticsDumpOrder.traversalOrder,
-    )) {
-      visit(child, at);
-    }
-  }
-
-  final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
-  visit(owner.rootSemanticsNode!, Matrix4.identity());
-  return lines;
-}

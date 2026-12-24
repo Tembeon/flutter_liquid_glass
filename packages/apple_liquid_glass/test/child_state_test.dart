@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'conformance/harness.dart' show unlikeNew;
 import 'support/api_listing.dart';
 import 'support/child_state_cases.dart';
 import 'support/windows.dart';
@@ -32,7 +33,20 @@ class _ChildState() extends State<_Child> {
   Widget build(BuildContext context) => Semantics(
     label: 'child',
     container: true,
-    child: const SizedBox(width: 40, height: 20),
+    child: const SizedBox(
+      width: 40,
+      height: 20,
+      // What a style around it shows in: text and an icon.
+      child: ExcludeSemantics(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Text('a'),
+            Positioned(left: 20, child: Icon(IconData(0x41))),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -934,6 +948,47 @@ void main() {
     });
   }
 
+  // The same changes, told by what shows: what a widget captured once stays old
+  // under a hot reload. A parameter is changed around one child alone.
+  final held = <String>{};
+  for (final MapEntry(key: name, value: each) in {
+    ..._written,
+    for (final MapEntry(key: name, value: each) in _changes.entries)
+      '$name by hand': each,
+    'parts': _parts,
+  }.entries) {
+    // It turns on its own, and shows another spoke in every frame.
+    if (name.startsWith('GlassActivityIndicator')) continue;
+    final constructor = name.split(',').first;
+    final changes = {
+      for (final MapEntry(key: parameter, :value) in each.entries)
+        if (!_unlikeNew.containsKey('$constructor.$parameter') &&
+            !_unlikeNew.containsKey('*.$parameter') &&
+            held.add('$constructor.$parameter'))
+          parameter: value,
+    };
+    if (changes.isEmpty) continue;
+    testWidgets('$name: changed on screen is as built there at once', (
+      tester,
+    ) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final semantics = tester.ensureSemantics();
+      final wrong = <String>[];
+      for (final MapEntry(key: parameter, value: change) in changes.entries) {
+        wrong.addAll([
+          for (final difference in await unlikeNew(
+            tester,
+            change(on: false),
+            change(on: true),
+          ))
+            '$parameter, $difference',
+        ]);
+      }
+      expect(wrong, isEmpty);
+      semantics.dispose();
+    });
+  }
+
   test('every public widget with a child is held here, or says why its child '
       'stays', () {
     final holds = {
@@ -960,5 +1015,20 @@ void main() {
     expect(holds.difference(told), isEmpty);
   });
 }
+
+/// The parameters that do nothing to a widget on screen, and why.
+const _unlikeNew = {
+  '*.autofocus': "a field's first focus, as Flutter's",
+  'GlassButton by hand.loading': 'its spinner turns on its own',
+  'parts.GlassPageView, a page after':
+      "Flutter's PageView says it scrolls once its second page has gone too",
+  // Known, and of the semantics alone. A title with a node of its own keeps the
+  // rectangle the subtitle gave it, 10 points off.
+  'GlassNavigationBar.subtitle': 'the title says its old place',
+  'parts.GlassNavigationBar, a subtitle': 'the title says its old place',
+  // Known, and of the semantics alone. A context menu's anchor says it takes
+  // the focus where nothing in it does, and hears of no change in there.
+  'GlassListContextMenu by hand.primary action': 'the anchor of the menu',
+};
 
 final _holdsChild = RegExp(r'^  final Widget\?? child$');

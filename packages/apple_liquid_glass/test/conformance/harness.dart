@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -572,6 +575,168 @@ Future<Uint8List> screenshot(WidgetTester tester) async {
   final data = await tester.runAsync(image.toByteData);
   image.dispose();
   return data!.buffer.asUint8List();
+}
+
+/// Rebuilds, lays out and paints everything anew, as a hot reload does: every
+/// element builds, and no State is made.
+Future<void> hotReload(WidgetTester tester) async {
+  tester.binding.buildOwner!.reassemble(tester.binding.rootElement!);
+  for (final view in tester.binding.renderViews) {
+    view.reassemble();
+  }
+  await tester.pump();
+}
+
+/// What assistive technology reads, a line for each node in reading order.
+List<String> readSemantics(WidgetTester tester) {
+  final lines = <String>[];
+  void visit(SemanticsNode node, Matrix4 outer) {
+    final at = switch (node.transform) {
+      final transform? => outer.multiplied(transform),
+      null => outer,
+    };
+    final Rect(:left, :top, :right, :bottom) = MatrixUtils.transformRect(
+      at,
+      node.rect,
+    );
+    final data = node.getSemanticsData();
+    lines.add(
+      '${[left, top, right, bottom].map((x) => x.toStringAsFixed(1))} '
+      '${data.label} ${data.value} ${data.increasedValue} '
+      '${data.decreasedValue} ${data.hint} ${data.tooltip} '
+      '${data.flagsCollection.toStrings()} ${data.actions}',
+    );
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      visit(child, at);
+    }
+  }
+
+  final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+  visit(owner.rootSemanticsNode!, Matrix4.identity());
+  return lines;
+}
+
+/// How [changed], given in place of [first] to a widget that is on screen,
+/// differs from [changed] built there at once: what a widget captured once
+/// stays old, as an app's developer sees after a hot reload.
+///
+/// It changes at rest, then back and forth in the middle of the motion, to
+/// [first] again, and is reloaded there. [reach] brings each fresh screen to
+/// the state it is held in, as an open menu. With [mustShow] a change that
+/// shows nothing is told too, as it proves nothing. Needs semantics on.
+Future<List<String>> unlikeNew(
+  WidgetTester tester,
+  Widget first,
+  Widget changed, {
+  Future<void> Function()? reach,
+  bool mustShow = false,
+}) async {
+  Future<void> show(Widget child) => tester.pumpWidget(
+    RepaintBoundary(
+      key: _screenKey,
+      child: WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        builder: (context, child) => ColoredBox(
+          color: const Color(0xFF90A0B0),
+          child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        ),
+        home: Center(child: child),
+      ),
+    ),
+  );
+  // An entry that spins never rests, and a field's caret blinks on.
+  Future<void> rest() async {
+    for (var i = 0; i < entryFrames * 4; i++) {
+      await tester.pump(glassPumpStep);
+      if (i > entryFrames ~/ 2 &&
+          MotionClock.instance.isSettled &&
+          !tester.binding.hasScheduledFrame) {
+        return;
+      }
+    }
+  }
+
+  Future<(Uint8List, List<String>)> seen() async =>
+      (await screenshot(tester), readSemantics(tester));
+  Future<void> mount(Widget child) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    await show(child);
+    await rest();
+    if (reach == null) return;
+    await reach();
+    await rest();
+  }
+
+  final wrong = <String>[];
+  void compare(
+    String when,
+    (Uint8List, List<String>) is_,
+    (Uint8List, List<String>) as,
+  ) {
+    if (_difference(is_.$1, as.$1) case final difference?) {
+      wrong.add('$when: $difference');
+    }
+    if (!listEquals(is_.$2, as.$2)) {
+      wrong.add(
+        '$when: semantics '
+        '${is_.$2.where((line) => !as.$2.contains(line)).toList()} for '
+        '${as.$2.where((line) => !is_.$2.contains(line)).toList()}',
+      );
+    }
+  }
+
+  await mount(changed);
+  final newChanged = await seen();
+  await mount(first);
+  final newFirst = await seen();
+  if (mustShow &&
+      !differs(newFirst.$1, newChanged.$1) &&
+      listEquals(newFirst.$2, newChanged.$2)) {
+    wrong.add('shows nothing');
+  }
+  await show(changed);
+  await rest();
+  compare('changed', await seen(), newChanged);
+  for (final child in [first, changed]) {
+    await show(child);
+    await tester.pumpMotionFrames(4);
+  }
+  await show(first);
+  await rest();
+  final back = await seen();
+  compare('changed back in the middle of the motion', back, newFirst);
+  await hotReload(tester);
+  compare('reloaded', await seen(), back);
+  return wrong;
+}
+
+// How many pixels of two screenshots of a [phone] differ, by how much at most
+// and where; null where the most is one level, which blending rounds by.
+String? _difference(Uint8List a, Uint8List b) {
+  final width = phone.size.width.round();
+  var count = 0;
+  var most = 0;
+  Rect? where;
+  for (var i = 0; i < a.length; i += 4) {
+    var by = 0;
+    for (var c = 0; c < 4; c++) {
+      by = math.max(by, (a[i + c] - b[i + c]).abs());
+    }
+    if (by == 0) continue;
+    count++;
+    most = math.max(most, by);
+    final at = Offset(i ~/ 4 % width.toDouble(), (i ~/ 4 ~/ width).toDouble());
+    where = where?.expandToInclude(at & Size.zero) ?? (at & Size.zero);
+  }
+  if (most <= 1) return null;
+  return '$count pixels, by $most at most, in $where';
 }
 
 /// Whether two screenshots differ.
