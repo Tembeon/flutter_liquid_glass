@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -63,9 +65,52 @@ void main() {
       semantics.dispose();
     });
   }
-  testWidgets("an assistive technology's focus on a region that only hears a "
-      'long press leaves it to a part inside that has it, and one that acts '
-      'takes it', (tester) async {
+  testWidgets('a region whose focus would do nothing offers assistive '
+      'technology none', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final given = FocusNode();
+    addTearDown(given.dispose);
+    for (final (name, interaction, focus, offered)
+        in <(String, Interaction, FocusNode?, bool)>[
+          ('long press', LongPressInteraction(), null, false),
+          ('dismiss', CommandInteraction(onDismiss: (_) {}), null, false),
+          ('press', PressInteraction(), null, true),
+          ('long press of a given node', LongPressInteraction(), given, true),
+        ]) {
+      await tester.pumpWidget(
+        WidgetsApp(
+          key: UniqueKey(),
+          color: const Color(0xFF000000),
+          builder: (context, _) => Center(
+            child: InputRegion(
+              interactions: [interaction],
+              focusNode: focus,
+              semantics: const SemanticsProperties(label: 'row'),
+              child: const SizedBox(width: 80, height: 40),
+            ),
+          ),
+        ),
+      );
+      final data = tester
+          .getSemantics(find.bySemanticsLabel('row'))
+          .getSemanticsData();
+      expect(
+        data.hasAction(SemanticsAction.focus),
+        offered,
+        reason: name,
+      );
+      expect(
+        data.flagsCollection.isFocused,
+        offered ? isNot(Tristate.none) : Tristate.none,
+        reason: name,
+      );
+    }
+    semantics.dispose();
+  });
+
+  testWidgets("an assistive technology's focus on a region with a long press "
+      'and a context menu leaves it to a part inside that has it, and one that '
+      'acts takes it', (tester) async {
     final semantics = tester.ensureSemantics();
     final inside = FocusNode();
     addTearDown(inside.dispose);
@@ -95,7 +140,13 @@ void main() {
       return inside.hasFocus;
     }
 
-    expect(await keeps([LongPressInteraction()]), isTrue);
+    expect(
+      await keeps([
+        LongPressInteraction(),
+        SecondaryClickInteraction(onClick: (_, _) {}),
+      ]),
+      isTrue,
+    );
     expect(await keeps([PressInteraction()]), isFalse);
     semantics.dispose();
   });

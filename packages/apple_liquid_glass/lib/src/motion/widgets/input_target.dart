@@ -408,6 +408,10 @@ abstract class InputTarget(
   /// [InputKind.longPress] and the dismiss of one that takes
   /// [InputKind.dismiss].
   ///
+  /// It offers its focus where the focus does something there, a key of its
+  /// [actions], or where the app gave it a node of the Tab order: a row that
+  /// hears a long press alone would take the focus and answer no key.
+  ///
   /// A target that takes no activation or adjustment owns no node of its
   /// own: its long press and dismiss land on the node around it, the row
   /// or the toast they belong to. One that only watches, such as a
@@ -427,6 +431,7 @@ abstract class InputTarget(
     // after the box was described for the frame that disables it.
     if (node != null &&
         focusable &&
+        (actions.isNotEmpty || !node.skipTraversal) &&
         node.ancestors.every((ancestor) => ancestor.descendantsAreFocusable)) {
       config.isFocused = node.hasPrimaryFocus;
       // As Focus does: iOS takes no focus action (flutter/flutter#150030).
@@ -458,7 +463,7 @@ abstract class InputTarget(
   }
 
   // A target that is no control leaves the focus to what it holds, such as a
-  // text field in a row with a long press: its own node shows none.
+  // text field in a row with a context menu: its own node shows none.
   void _takeFocus(FocusNode node) {
     if (skipsTraversal && node.hasFocus) return;
     node.requestFocus();
