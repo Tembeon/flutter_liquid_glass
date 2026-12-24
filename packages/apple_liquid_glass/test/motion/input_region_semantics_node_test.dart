@@ -63,4 +63,40 @@ void main() {
       semantics.dispose();
     });
   }
+  testWidgets("an assistive technology's focus on a region that only hears a "
+      'long press leaves it to a part inside that has it, and one that acts '
+      'takes it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final inside = FocusNode();
+    addTearDown(inside.dispose);
+    Future<bool> keeps(List<Interaction> interactions) async {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => InputRegion(
+            interactions: interactions,
+            semantics: const SemanticsProperties(label: 'row'),
+            child: Focus(
+              focusNode: inside,
+              includeSemantics: false,
+              child: const SizedBox(width: 80, height: 40),
+            ),
+          ),
+        ),
+      );
+      inside.requestFocus();
+      await tester.pump();
+      expect(inside.hasFocus, isTrue);
+      tester.semantics.performAction(
+        find.semantics.byAction(SemanticsAction.focus),
+        SemanticsAction.focus,
+      );
+      await tester.pump();
+      return inside.hasFocus;
+    }
+
+    expect(await keeps([LongPressInteraction()]), isTrue);
+    expect(await keeps([PressInteraction()]), isFalse);
+    semantics.dispose();
+  });
 }

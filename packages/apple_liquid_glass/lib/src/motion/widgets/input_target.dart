@@ -428,7 +428,7 @@ abstract class InputTarget(
       config.isFocused = node.hasPrimaryFocus;
       // As Focus does: iOS takes no focus action (flutter/flutter#150030).
       if (defaultTargetPlatform != TargetPlatform.iOS) {
-        config.onFocus = node.requestFocus;
+        config.onFocus = () => _takeFocus(node);
       }
     }
     if (!enabled) return;
@@ -452,6 +452,13 @@ abstract class InputTarget(
     if (_takes.contains(InputKind.dismiss)) {
       config.onDismiss = () => input(DismissInput(time: clock.now));
     }
+  }
+
+  // A target that is no control leaves the focus to what it holds, such as a
+  // text field in a row with a long press: its own node shows none.
+  void _takeFocus(FocusNode node) {
+    if (skipsTraversal && node.hasFocus) return;
+    node.requestFocus();
   }
 
   double? _scheduled;
