@@ -285,6 +285,18 @@ RawGlassSelector(
 )
 ```
 
+The states change when the selection does. What should change with the lens as it slides, under a finger too,
+draws from `GlassSelectorItemDetails.lensShare`: how much of the lens lies over the item now, from 0 to 1. The
+icons of the [mode selector](/gallery/mode-selector/) grow by it:
+
+```dart
+Widget growing(BuildContext context, GlassSelectorItemDetails item) =>
+    MotionTransition(
+      scale: MotionSelection(() => 1 + 0.18 * item.lensShare.value),
+      child: Icon(icons[item.index]),
+    );
+```
+
 What a `GlassSegment` would carry is spread over the selector's own parameters. `itemLabels` is what
 a screen reader says, since the items themselves are not read. `disabledItems` are the ones that are
 off. `itemKeys` tell items apart when the list changes. `selectionFollowsFocus: false` lets the arrow

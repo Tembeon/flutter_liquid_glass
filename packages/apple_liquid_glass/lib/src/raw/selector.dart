@@ -715,6 +715,7 @@ class _RawGlassSelectorState()
   // of the widget's any more.
   Widget _item(BuildContext context, int index, {required bool copy}) {
     final builder = widget.itemBuilder;
+    final lensShare = _frames.lensShareOf(_keys[index]);
     return _zones.withStates(
       _keys[index],
       (context, states) => Center(
@@ -724,10 +725,12 @@ class _RawGlassSelectorState()
               ? GlassSelectorItemDetailsInternal.circled(
                   index: index,
                   states: states,
+                  lensShare: lensShare,
                 )
               : GlassSelectorItemDetails(
                   index: index,
                   states: {if (copy) WidgetState.selected, ...states},
+                  lensShare: lensShare,
                 ),
         ),
       ),
@@ -810,6 +813,7 @@ class _RawGlassSelectorState()
     _ghosts.removeWhere((key) {
       if (_motion.items.contains(key)) return false;
       _built.remove(key);
+      _frames.forget(key);
       return true;
     });
     final look = withStates(

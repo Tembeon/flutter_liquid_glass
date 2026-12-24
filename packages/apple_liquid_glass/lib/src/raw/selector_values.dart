@@ -84,6 +84,25 @@ final class const GlassSelectorItemDetails({
   /// copy under the lens, [WidgetState.disabled] for one that cannot be
   /// selected, and the pressed, hovered and focused states of its target.
   required final Set<WidgetState> states,
+
+  /// How much of the lens lies over the item now, along the row: 1 where it
+  /// rests on the item, 0 where it is on another one, and in between as it
+  /// goes from one to the next, under a finger too: the two items it is
+  /// between share it. 0 too while the lens is hidden.
+  ///
+  /// It changes frame by frame and never builds the item. Draw from it what
+  /// should change with the lens, a color or a size, as the finished controls
+  /// do. It is the same for both copies of the item, and costs nothing while
+  /// nobody listens. A details object made without one reads 0.
+  ///
+  /// ```dart
+  /// Widget growing(BuildContext context, GlassSelectorItemDetails item) =>
+  ///     MotionTransition(
+  ///       scale: MotionSelection(() => 1 + 0.15 * item.lensShare.value),
+  ///       child: Icon(icons[item.index]),
+  ///     );
+  /// ```
+  final ValueListenable<double> lensShare = const AlwaysStoppedAnimation(0),
 }) {
   /// Describes item [index] in [states].
   this;
@@ -97,7 +116,8 @@ extension GlassSelectorItemDetailsInternal on GlassSelectorItemDetails {
   static GlassSelectorItemDetails circled({
     required int index,
     required Set<WidgetState> states,
-  }) => _CircledItemDetails(index: index, states: states);
+    required ValueListenable<double> lensShare,
+  }) => _CircledItemDetails(index: index, states: states, lensShare: lensShare);
 
   /// Whether this describes the copy a circle shows, which the bar's lens
   /// showed: the selected look's, or [circled].
@@ -108,6 +128,7 @@ extension GlassSelectorItemDetailsInternal on GlassSelectorItemDetails {
 final class const _CircledItemDetails({
   required super.index,
   required super.states,
+  required super.lensShare,
 }) extends GlassSelectorItemDetails;
 
 /// {@template apple_liquid_glass.raw_builder}

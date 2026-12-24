@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -197,6 +198,90 @@ RenderBox _row(WidgetTester tester) {
 }
 
 void main() {
+  for (final direction in TextDirection.values) {
+    for (final layout in const <SelectorLayout>[
+      SegmentedSelectorLayout(),
+      TabBarSelectorLayout(),
+    ]) {
+      testWidgets('lensShare tells an item how much of the lens is over it, '
+          'without a build, in a ${layout.runtimeType}, ${direction.name}', (
+        tester,
+      ) async {
+        final shares = <int, Set<ValueListenable<double>>>{};
+        var builds = 0;
+        await tester.pumpWidget(
+          _app(
+            direction: direction,
+            RawGlassSelector(
+              layout: layout,
+              itemCount: 3,
+              selectedIndex: 0,
+              onChanged: (_) {},
+              itemBuilder: (context, item) {
+                builds++;
+                (shares[item.index] ??= {}).add(item.lensShare);
+                return _item(context, item);
+              },
+              builder: (context, details) => details.items(),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        List<double> read() => [
+          for (var i = 0; i < 3; i++) shares[i]!.single.value,
+        ];
+        expect(read(), [1, 0, 0], reason: 'both copies hear the same one');
+
+        final heard = <double>[];
+        shares[1]!.single.addListener(
+          () => heard.add(shares[1]!.single.value),
+        );
+        Offset at(int i) =>
+            tester.getCenter(find.byKey(ValueKey('item $i')).first);
+        final finger = await tester.startGesture(at(0));
+        await tester.pump(const Duration(milliseconds: 300));
+        await finger.moveTo(at(0) + (at(1) - at(0)) * 0.3);
+        await tester.pump(const Duration(milliseconds: 16));
+        final before = builds;
+        await finger.moveTo(at(0) + (at(1) - at(0)) * 0.5);
+        await tester.settleMotion();
+        final [first, second, third] = read();
+        expect(first, inExclusiveRange(0.2, 0.8));
+        expect(second, closeTo(first, 0.1));
+        expect(third, 0);
+        await finger.moveTo(at(1));
+        await tester.settleMotion();
+        expect(read()[1], closeTo(1, 0.01));
+        expect(heard.toSet().length, greaterThan(3));
+        expect(builds, before);
+        await finger.up();
+        await tester.settleMotion();
+      });
+    }
+  }
+
+  testWidgets('lensShare is 0 for every item of a selector with none '
+      'selected', (tester) async {
+    final shares = <ValueListenable<double>>{};
+    await tester.pumpWidget(
+      _app(
+        RawGlassSelector(
+          layout: const SegmentedSelectorLayout(),
+          itemCount: 3,
+          selectedIndex: null,
+          onChanged: (_) {},
+          itemBuilder: (context, item) {
+            shares.add(item.lensShare);
+            return _item(context, item);
+          },
+          builder: (context, details) => details.items(),
+        ),
+      ),
+    );
+    expect(shares, hasLength(3));
+    expect([for (final share in shares) share.value], [0, 0, 0]);
+  });
+
   testWidgets("an app's tab bar layout lays the items out where its geometry "
       'says, and GlassTabBar goes through the same door', (tester) async {
     const layout = TabBarSelectorLayout(

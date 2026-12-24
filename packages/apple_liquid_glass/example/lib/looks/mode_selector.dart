@@ -12,7 +12,8 @@ class const Mode(
 ) {}
 
 /// A selector of an app's own: tall tiles of an icon over a name, and a lens
-/// that changes color on its way from one to the next.
+/// that changes color on its way from one to the next, under icons that grow
+/// as it comes over them.
 ///
 /// `RawGlassSelector` brings the drag, the lift, the keys and the semantics;
 /// the layout's metrics make it twice a segmented control's height.
@@ -45,7 +46,10 @@ class const ModeSelector({
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(mode.icon, size: height * 0.34, color: color),
+            MotionTransition(
+              scale: MotionSelection(() => 1 + 0.18 * item.lensShare.value),
+              child: Icon(mode.icon, size: height * 0.34, color: color),
+            ),
             if (height >= 60) ...[
               const SizedBox(height: 3),
               Text(

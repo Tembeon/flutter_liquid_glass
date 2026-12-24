@@ -50,6 +50,16 @@ MotionSelection(() {
 })
 ```
 
+**Let the icon hear the lens.** `item.lensShare` says how much of the lens lies over a tile now. The icon
+grows by it, under a finger as well, and nothing is built for it:
+
+```dart
+MotionTransition(
+  scale: MotionSelection(() => 1 + 0.18 * item.lensShare.value),
+  child: Icon(mode.icon, size: height * 0.34, color: color),
+)
+```
+
 **Build each tile twice.** The core asks for every item plain and again as `WidgetState.selected`,
 and shows the second copy only inside the lens. A white icon there and a dark one outside give a
 label that changes color along the edge of the glass:

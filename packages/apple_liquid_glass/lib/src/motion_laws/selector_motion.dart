@@ -576,6 +576,10 @@ final class SelectorMotion._({
 /// Package-internal members of [SelectorMotion].
 @internal
 extension SelectorMotionInternal on SelectorMotion {
+  /// Whether [id], of those in [SelectorMotion.items], is an item, and not
+  /// the bar's own bounds.
+  bool isItem(Object id) => !identical(id, SelectorMotion._bounds);
+
   /// The spring a tab bar and its tabs move on as the bar's accessory comes or
   /// goes: the one of a change of tabs.
   ///

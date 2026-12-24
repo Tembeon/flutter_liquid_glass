@@ -282,6 +282,9 @@ late Mailbox mail;
 # lib/src/raw/selector.dart
 late int tab;
 
+# lib/src/raw/selector_values.dart
+late List<IconData> icons;
+
 # lib/src/raw/slider.dart
 late double volume;
 
