@@ -453,7 +453,7 @@ class const AlbumCard(
 
 `GlassSwipeActionsStyle` has the colors of the row and its buttons:
 
-- `swipedColor`: `Color?`. What the moved row is drawn on: systemGray5 by default.
+- `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home: systemGray5 by default.
 - `revealColor`: `Color?`. What shows behind the open strip: the page's background, as UIKit cuts the card there. A list section sets its page's (systemGroupedBackground, systemBackground in a plain list) where the theme sets none; outside a section it is systemGroupedBackground.
 - `backgroundColor`: `Color?`. The fill of an action that does not destroy: systemGray3 by default.
 - `destructiveBackgroundColor`: `Color?`. The fill of a destructive action: systemRed by default.
@@ -544,7 +544,7 @@ testWidgets('a letter is deleted', (tester) async {
 - `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
 - `trailingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first trailing action: a `GlassSwipeAction.destructive` one sweeps the row off, for the app to remove, and any other sends it home.
 - `leadingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first leading action.
-- `swipedColor`: `Color?`. What the moved row is drawn on, or null for nothing.
+- `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home, or null for nothing.
 - `revealColor`: `Color?`. What shows behind the open strip, or null for what lies under the row.
 - `controller`: `GlassSwipeActionsController?`. Opens and closes the row from code and hears which side is open, or null.
 - `statesController`: `WidgetStatesController?`. Where the row publishes its states, or null.
