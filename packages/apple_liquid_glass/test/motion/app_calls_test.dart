@@ -153,6 +153,47 @@ void main() {
     expect(heard, ['one', 'two', 'ended by one', 'one done']);
   });
 
+  testWidgets("what a step of the package's own tells is heard in the step's "
+      'place', (tester) async {
+    final heard = <String>[];
+    void step() {
+      tellApp(() {
+        heard.add('one');
+        tellApp(() => heard.add('ended by one'));
+      });
+      tellApp(() => heard.add('two'));
+    }
+
+    tellAppThrough(step);
+    expect(heard, ['one', 'ended by one', 'two']);
+
+    heard.clear();
+    await tester.pumpWidget(
+      _Ends(
+        onBuild: () {
+          tellAppThrough(step);
+          tellApp(() => heard.add('told after the step'));
+        },
+      ),
+    );
+    // The app's own call ends something now, after what waited.
+    expect(heard, ['one', 'told after the step', 'ended by one', 'two']);
+
+    heard.clear();
+    await tester.pumpWidget(
+      _Ends(
+        key: UniqueKey(),
+        onBuild: () {
+          tellAppThrough(() => tellApp(() => heard.add('cancel')));
+          tellApp(() => heard.add('dismissed'));
+        },
+      ),
+    );
+    expect(heard, ['cancel', 'dismissed']);
+    tellApp(() => heard.add('later'));
+    expect(heard.last, 'later');
+  });
+
   testWidgets('one that throws is reported and stops nothing', (tester) async {
     final heard = <String>[];
     final errors = <FlutterErrorDetails>[];

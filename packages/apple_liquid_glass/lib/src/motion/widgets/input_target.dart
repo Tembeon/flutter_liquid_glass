@@ -215,11 +215,12 @@ abstract class InputTarget(
   }
 
   /// Hands the session [input], an end the host makes as it builds or goes, and
-  /// answers it through [tellApp], at the time it is stamped with; the session
-  /// is the one the target has now, whatever interactions it is given since.
+  /// answers it through [tellAppThrough], at the time it is stamped with; the
+  /// session is the one the target has now, whatever interactions it is given
+  /// since.
   void hearLater(InteractionInput input) {
     final (clock, session) = (this.clock, this.session);
-    tellApp(
+    tellAppThrough(
       () => clock.input(input.time, () => answer(session.handle(input))),
     );
   }
@@ -320,7 +321,7 @@ abstract class InputTarget(
     if (!_takes.contains(InputKind.pinch) || session.isIdle) return;
     final (clock, heard) = (this.clock, session);
     final time = clock.now;
-    tellApp(
+    tellAppThrough(
       () => clock.input(time, () {
         heard.endWheel(time, reason);
         answer(SessionOutput.none);

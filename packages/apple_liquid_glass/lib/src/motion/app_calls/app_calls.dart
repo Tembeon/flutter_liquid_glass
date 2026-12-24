@@ -29,13 +29,42 @@ import 'package:flutter/scheduler.dart';
 /// no tree to wait for.
 @internal
 void tellApp(VoidCallback call) {
-  if (_treeIsBusy) {
-    _waiting.add(call);
-    if (_waiting.length > 1) return;
-    // After the frame: the tree is locked, or lays out what a call may change.
-    SchedulerBinding.instance.addPostFrameCallback((_) => _tellWaiting());
-    return;
+  if (_treeIsBusy) return _wait(call);
+  if (!_inStep) return _tellAfterWaiting(call);
+  _inStep = false;
+  _make(call);
+  _inStep = true;
+}
+
+/// Takes a [step] of the package's own that asks or tells the app as it goes,
+/// as the cancel of a touch whose control is taken down does through its
+/// interactions: at once where the tree may be changed, in line with what
+/// [tellApp] was told while it may not.
+///
+/// What the step tells the app ended when the step was told, not when it is
+/// taken: it is heard in the step's place, before what waits behind it.
+@internal
+void tellAppThrough(VoidCallback step) {
+  void take() {
+    final outer = _inStep;
+    _inStep = true;
+    _make(step);
+    _inStep = outer;
   }
+
+  _treeIsBusy ? _wait(take) : _tellAfterWaiting(take);
+}
+
+bool _inStep = false;
+
+void _wait(VoidCallback call) {
+  _waiting.add(call);
+  if (_waiting.length > 1) return;
+  // After the frame: the tree is locked, or lays out what a call may change.
+  SchedulerBinding.instance.addPostFrameCallback((_) => _tellWaiting());
+}
+
+void _tellAfterWaiting(VoidCallback call) {
   _tellWaiting();
   _make(call);
 }
