@@ -464,6 +464,37 @@ void main() {
     expect(menu.shown, hasLength(1));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  testWidgets('the edit menu of a field that a list scrolls out of view at '
+      'once goes, and the keys go on selecting', (tester) async {
+    final menu = _fakeAndroidMenu();
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ListView(
+          controller: scroll,
+          children: [
+            GlassTextField(controller: controller),
+            const SizedBox(height: 4000),
+          ],
+        ),
+      ),
+    );
+    await _doubleTap(tester);
+    expect(menu.shown.single.closed, isFalse);
+    scroll.jumpTo(3000);
+    await tester.pumpAndSettle();
+    expect(menu.shown.single.closed, isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(menu.shown, hasLength(1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('on Android the toolbar goes when the selection does, and '
       "Flutter's menu goes when the system closes the toolbar", (
     tester,

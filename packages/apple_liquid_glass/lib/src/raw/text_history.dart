@@ -13,8 +13,10 @@ final class TextHistory() {
   /// The history of one field's text.
   this;
 
-  // The history gives back the very values the field had. On Android it keeps
-  // copies of them, which the controller of an undo button announces.
+  // The keys and the controller of an undo button say themselves that one
+  // comes. The system's undo on iOS goes to the history alone, which gives back
+  // the very values the field had; a field of one line takes a copy, Flutter's
+  // own formatter having gone before these.
   final _had = Expando<bool>();
   UndoHistoryController? _controller;
   bool _restores = false;
@@ -47,6 +49,23 @@ final class TextHistory() {
     ];
   }
 
+  /// The actions of the keys around [text], which go on to its history.
+  Widget heard({required Widget text}) => Builder(
+    builder: (context) => Actions(
+      actions: {
+        UndoTextIntent: Action<UndoTextIntent>.overridable(
+          context: context,
+          defaultAction: _Announced(_restore),
+        ),
+        RedoTextIntent: Action<RedoTextIntent>.overridable(
+          context: context,
+          defaultAction: _Announced(_restore),
+        ),
+      },
+      child: text,
+    ),
+  );
+
   // The history answers within the call.
   void _restore() {
     _restores = true;
@@ -59,5 +78,18 @@ final class TextHistory() {
       ?..onUndo.removeListener(_restore)
       ..onRedo.removeListener(_restore);
     _controller = null;
+  }
+}
+
+/// Announces an undo or a redo and leaves it to the action it stands in for.
+final class _Announced<T extends Intent>(final VoidCallback _announce)
+    extends Action<T> {
+  @override
+  bool isEnabled(T intent) => callingAction?.isEnabled(intent) ?? false;
+
+  @override
+  Object? invoke(T intent) {
+    _announce();
+    return callingAction?.invoke(intent);
   }
 }

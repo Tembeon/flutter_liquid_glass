@@ -85,7 +85,11 @@ class _MenuState() extends State<_Menu> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final place = _place();
-      if (place != null && place != _placed) {
+      if (place == null || !widget.text.widget.focusNode.hasFocus) {
+        // A list keeps a field that is edited and scrolled away, and the menu
+        // of a field without the focus acts on what nobody sees selected.
+        if (widget.text.mounted) widget.text.hideToolbar(false);
+      } else if (place != _placed) {
         if (place == _last) {
           setState(() => _placed = place);
         } else {

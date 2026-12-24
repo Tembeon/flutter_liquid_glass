@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,6 +66,40 @@ void main() {
       await tester.restartAndRestore();
       expect(_value(tester).text, 'edited');
     });
+
+    testWidgets('a $name edited as the app gives it another controller has its '
+        'caret at the end of the new text, and a drag selects there', (
+      tester,
+    ) async {
+      final texts = [
+        for (final text in ['first', 'second one'])
+          TextEditingController(text: text),
+      ];
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      for (final text in texts) {
+        addTearDown(text.dispose);
+      }
+      await tester.pumpWidget(_app(field(texts[0], focus)));
+      focus.requestFocus();
+      await tester.pump();
+      final box = tester.getRect(find.byType(EditableText));
+      final finger = await tester.startGesture(
+        box.topLeft + const Offset(20, 9),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpWidget(_app(field(texts[1], focus)));
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+      expect(texts[1].selection, const TextSelection.collapsed(offset: 10));
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(const Offset(15, 0));
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+      await finger.up();
+      await tester.pumpAndSettle();
+    }, variant: TargetPlatformVariant.desktop());
 
     testWidgets(
       'a $name edited as the app swaps its focus node keeps the keyboard, its '

@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,5 +92,43 @@ void main() {
       await type('one two!, four');
       expect(text.text, 'one two!, four!');
     }, variant: TargetPlatformVariant.all());
+
+    testWidgets(
+      'the undo and redo keys of a $name do the same',
+      (
+        tester,
+      ) async {
+        final text = TextEditingController(text: 'one');
+        addTearDown(text.dispose);
+        final undo = UndoHistoryController();
+        addTearDown(undo.dispose);
+        await tester.pumpWidget(
+          GlassTestApp(home: Center(child: field(text, undo))),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        tester.testTextInput.enterText('one two');
+        await tester.pump(const Duration(seconds: 1));
+        final command = switch (defaultTargetPlatform) {
+          .iOS || .macOS => LogicalKeyboardKey.metaLeft,
+          _ => LogicalKeyboardKey.controlLeft,
+        };
+        Future<void> press({bool shift = false}) async {
+          await tester.sendKeyDownEvent(command);
+          if (shift)
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+          if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.sendKeyUpEvent(command);
+          await tester.pump();
+        }
+
+        expect(text.text, 'one two!');
+        await press();
+        expect(text.text, 'one');
+        await press(shift: true);
+        expect(text.text, 'one two!');
+      },
+      variant: const TargetPlatformVariant({.iOS, .android, .macOS, .windows}),
+    );
   }
 }
