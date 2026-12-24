@@ -19,6 +19,7 @@ class const _List({
   final String? raised,
   final Set<Object> lowered = const {},
   final Axis axis = Axis.vertical,
+  super.key,
 }) extends StatefulWidget {
   @override
   State<_List> createState() => _ListState();
@@ -118,6 +119,32 @@ void main() {
     controller.jumpTo(600);
     await tester.pump();
     expect(_alpha(tester, '32'), isNull);
+  });
+
+  testWidgets('a row that has left is not drawn again as another one starts '
+      'to leave', (tester) async {
+    final left = find.byKey(const ValueKey('c'));
+    int shown() => left.evaluate().isEmpty ? 0 : _alpha(tester, 'c') ?? 255;
+    // Whichever frame of the first leave the second starts in, the last one
+    // among them.
+    for (var frames = 1; ; frames++) {
+      await tester.pumpWidget(
+        _List(key: UniqueKey(), ids: const ['a', 'b', 'c']),
+      );
+      final list = tester.state<_ListState>(find.byType(_List));
+      withSpring(_spring, () => list.change(['a', 'b']));
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(frame);
+      }
+      if (left.evaluate().isEmpty) break;
+      withSpring(_spring, () => list.change(['a']));
+      for (var i = 0, last = shown(); i < 12; i++) {
+        await tester.pump(frame);
+        final now = shown();
+        expect(now, lessThanOrEqualTo(last), reason: '$frames frames, then $i');
+        last = now;
+      }
+    }
   });
 
   testWidgets('a delete in view leaves a ghost of no extent where the row '

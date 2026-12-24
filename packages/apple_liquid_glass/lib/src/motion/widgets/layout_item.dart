@@ -288,9 +288,9 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
     final hears = ghosts.isNotEmpty;
     if (hears == _hearsGhosts) return;
     _hearsGhosts = hears;
-    _follow.hear([
-      if (hears) (motion.select((m) => ghosts.where(m.contains).length), _left),
-    ]);
+    // Each item that goes, not how many are left: one that leaves as another
+    // goes keeps their number.
+    _follow.hear([if (hears) (motion.select((m) => m.dropped), _left)]);
   }
 
   void _left() {

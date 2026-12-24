@@ -46,6 +46,8 @@ final class LayoutMotion({
   MotionRect? _end;
   bool _endHeld = false;
 
+  int _dropped = 0;
+
   @override
   String toString() => '${describeIdentity(this)}(planner: $planner)';
 
@@ -479,6 +481,7 @@ final class LayoutMotion({
   void _drop(Object id) {
     final slot = _slots.remove(id);
     if (slot == null) return;
+    _dropped++;
     disown(slot.frame);
     disown(slot.presence);
   }
@@ -535,6 +538,10 @@ extension LayoutMotionHosting on LayoutMotion {
     return slot != null &&
         LayoutMotion._keepsLeaving(slot, _movingOn(animation));
   }
+
+  /// How many items have gone since the motion was made: what tells a host
+  /// that one did.
+  int get dropped => _dropped;
 
   /// Whether a layout given [animation] moves what it changes.
   bool moves(MotionAnimation? animation) => _movingOn(animation) != null;
