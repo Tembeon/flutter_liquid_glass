@@ -177,4 +177,35 @@ void main() {
     expect(leftOf(tester, 'a'), -swipeStrip);
     expect(find.text('Delete a'), findsOneWidget);
   });
+
+  testWidgets('a finger that comes down, swipes and lifts between two frames '
+      'sends a row the same way whether or not it built its actions', (
+    tester,
+  ) async {
+    for (final swipe in [-30.0, -swipeOpen, -200.0, 60.0]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, ['new', 'touched']);
+      await tester.tap(find.text('touched'));
+      await tester.settleMotion();
+      expect(built, {'touched': 2});
+
+      Future<void> flick(String name) async {
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text(name)),
+        );
+        for (var i = 0; i < 4; i++) {
+          await finger.moveBy(Offset(swipe / 4, 0));
+        }
+        await finger.up();
+      }
+
+      final touched = await path(tester, 'touched', () => flick('touched'));
+      final fresh = await path(tester, 'new', () => flick('new'));
+      expect(
+        fresh,
+        [for (final x in touched) closeTo(x, 1e-9)],
+        reason: 'swiped by $swipe',
+      );
+    }
+  });
 }

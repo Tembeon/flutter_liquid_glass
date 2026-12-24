@@ -607,9 +607,16 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   // rows, and few are swiped.
   bool _built = false;
 
-  // When and on which side the row was opened before its actions were laid
-  // out: it sets out once their widths say how far.
-  ({double time, GlassSwipeSide side})? _opening;
+  // What a finger or an opening did before the actions were first laid out,
+  // null from then on. Their widths say where the row opens and where a swipe
+  // commits, so it goes there in the layout that tells them: a finger may come
+  // down, swipe and lift between two frames.
+  List<VoidCallback>? _early = [];
+
+  void _move(VoidCallback move) {
+    final early = _early;
+    early == null ? move() : early.add(move);
+  }
 
   // Whether an action's confirm is pending, which holds the row.
   bool _pending = false;
@@ -725,7 +732,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _goHome() {
-    _opening = null;
+    _early?.clear();
     _place = _Place.home;
     _motion.moveTo(_motion.clock.now, 0);
     _closed();
@@ -757,12 +764,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     }
     _place = _Place.open;
     _group?.opened(this);
-    if (_built && _opening == null) {
-      _motion.open(_motion.clock.now, side: side);
-    } else {
-      _opening = (time: _opening?.time ?? _motion.clock.now, side: side);
-      _buildActions();
-    }
+    final now = _motion.clock.now;
+    _early?.clear();
+    _move(() => _motion.open(now, side: side));
+    _buildActions();
     _report(side);
   }
 
@@ -781,52 +786,62 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _laidOut() {
-    final opening = _opening;
-    if (opening == null || !_built) return;
-    _opening = null;
-    _motion
-      ..open(opening.time, side: opening.side)
-      ..advance(_motion.clock.now);
+    final early = _early;
+    if (early == null || !_built) return;
+    _early = null;
+    if (early.isEmpty) return;
+    for (final move in early) {
+      move();
+    }
+    _motion.advance(_motion.clock.now);
     final swipe = _swipeKey.currentContext?.findRenderObject();
     if (swipe is _RenderSwipe) swipe.follow();
+    _tellSwiped();
   }
 
   void _start(DragInteractionDetails details) {
     if (_taken) return;
     if (_bare) setState(() => _draw(all: true));
-    _opening = null;
     _place = _Place.dragged;
     _group?.opened(this);
-    _motion.grab(details.time);
+    _move(() => _motion.grab(details.time));
     _update(details);
   }
 
   void _update(DragInteractionDetails details) {
     if (_place != _Place.dragged) return;
-    final committed = _motion.isCommitted;
     final list = (_list?.context ?? context).findRenderObject()! as RenderBox;
     final x = list.globalToLocal(_drag.position).dx;
     final width = list.size.width;
-    final rtl = context.isRightToLeft;
-    _motion.drag(
-      details.time,
-      details.translation.dx,
-      touchX: rtl ? width - x : x,
-      listWidth: width,
-      velocity: _drag.velocity,
-    );
-    if (_motion.isCommitted != committed) {
-      (_motion.isCommitted ? MotionHaptic.lightImpact : MotionHaptic.selection)
-          .play(context);
-    }
-    final value = _motion.offsetValue.valueAt(details.time);
-    if (value != 0) {
-      _report(value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing);
-    }
+    final touchX = context.isRightToLeft ? width - x : x;
+    final velocity = _drag.velocity;
+    _move(() {
+      final committed = _motion.isCommitted;
+      _motion.drag(
+        details.time,
+        details.translation.dx,
+        touchX: touchX,
+        listWidth: width,
+        velocity: velocity,
+      );
+      if (_motion.isCommitted != committed) {
+        (_motion.isCommitted
+                ? MotionHaptic.lightImpact
+                : MotionHaptic.selection)
+            .play(context);
+      }
+      final value = _motion.offsetValue.valueAt(details.time);
+      if (value != 0) {
+        _report(value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing);
+      }
+    });
   }
 
   void _end(DragInteractionDetails details) {
-    if (_place != _Place.dragged) return;
+    if (_place == _Place.dragged) _move(() => _lift(details));
+  }
+
+  void _lift(DragInteractionDetails details) {
     final actions = _actionsOf(
       leading: _motion.offsetValue.valueAt(details.time) > 0,
     );
@@ -835,7 +850,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       details.velocity.dx,
       canPerform: actions.isNotEmpty,
     );
-    if (release == SwipeRelease.performs) _run(actions.first);
+    if (release == SwipeRelease.performs) tellApp(() => _run(actions.first));
   }
 
   // The finger lets go of the row, which goes where that sends it.

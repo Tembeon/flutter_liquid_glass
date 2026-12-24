@@ -171,13 +171,16 @@ class _RenderSwipedRow({
   set color(Color? value) {
     if (value == _color) return;
     _color = value;
-    _ground();
+    if (moved) markNeedsPaint();
   }
 
   void _hear() => motionFollow.hear([(_offset, _follow), (_swiped, _ground)]);
 
+  // Whether the row was painted as a swiped one.
+  bool _grounded = false;
+
   void _ground() {
-    if (moved) markNeedsPaint();
+    if (moved && _swiped.value != _grounded) markNeedsPaint();
   }
 
   // Where the row stands: positive toward the right.
@@ -224,7 +227,8 @@ class _RenderSwipedRow({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (_color case final color? when moved && _swiped.value) {
+    _grounded = moved && _swiped.value;
+    if (_color case final color? when _grounded) {
       final round = Radius.circular(math.min(_corner, size.height / 2));
       final towardRight = _shift < 0;
       context.canvas.drawRRect(
@@ -401,12 +405,15 @@ class _RenderActionStrip({
   bool _open = false;
 
   void _follow() {
-    final open = _strip.value.buttons.isNotEmpty;
-    if (open != _open) {
-      _open = open;
-      markNeedsCompositingBitsUpdate();
-    }
+    _opens();
     markNeedsLayout();
+  }
+
+  void _opens() {
+    final open = _strip.value.buttons.isNotEmpty;
+    if (open == _open) return;
+    _open = open;
+    markNeedsCompositingBitsUpdate();
   }
 
   @override
@@ -506,6 +513,7 @@ class _RenderActionStrip({
       leading: leading.widths,
     );
     onLayout();
+    _opens();
     final strip = motion.strip;
     for (final (i, action) in actions.indexed) {
       final leading = i >= _trailingCount;

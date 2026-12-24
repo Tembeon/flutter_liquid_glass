@@ -638,7 +638,13 @@ void main() {
         ),
       ),
     );
-    await swipeRow(tester, 'row', 350);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('row')),
+    );
+    await tester.pump(glassPumpStep);
+    await finger.moveBy(const Offset(350, 0));
+    await finger.up();
+    await tester.settleMotion();
     expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(log, isEmpty);
     expect(controller.openSide, isNull);
