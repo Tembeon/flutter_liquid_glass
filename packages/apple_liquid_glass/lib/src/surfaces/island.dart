@@ -1724,6 +1724,10 @@ class _GlassContainerState()
       frame.resolved || !debugCheckIslandRecords || _unionsHold(),
       'A GlassContainer left a frame unresolved in which a union moved.',
     );
+    assert(
+      !debugCheckIslandRecords || _recordsAgree(),
+      'A GlassContainer drew an island it does not have, or drew one twice.',
+    );
     // A later round that moved an island or the container after the frame's
     // resolve leaves the unions' bodies to the next one.
     if (!next.agreesWith(_Ledger(places: frame.places, host: frame.host))) {
@@ -1738,6 +1742,21 @@ class _GlassContainerState()
         final box? => (box: box, laidOut: island._laidOutFrom(box, host)),
         null => (box: null, laidOut: _frame.places[island]?.laidOut),
       };
+
+  // Whether what the frame drew is what the container has: each union over
+  // islands of its own, which draw no glass, and no island both in the
+  // container and on its way out of it.
+  bool _recordsAgree() =>
+      _islands.intersection(_liveLeaving).isEmpty &&
+      _frame.unions.entries.every(
+        (entry) =>
+            _unions.containsValue(entry.key) &&
+            entry.value.keys.every(
+              (member) =>
+                  _islands.contains(member) &&
+                  identical(member._unionSlot, entry.key),
+            ),
+      );
 
   // Whether each union's body stands over its members where they stand
   // now, as a resolve would place it: what a frame left unresolved keeps.
