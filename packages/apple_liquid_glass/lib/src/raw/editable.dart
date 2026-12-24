@@ -720,6 +720,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                       run: _handleRun,
                     )
                   : PointerSelectionControls.instance);
+    final selected =
+        selectionColor ?? GlassColors.selectionFor(cursorColor, context);
     final text = EditableText(
       key: _editableKey,
       controller: controller,
@@ -744,8 +746,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
           : backgroundCursorColor ?? cursorColor,
       cursorWidth: cursorWidth,
       cursorRadius: cursorRadius ?? const Radius.circular(_caretRadius),
-      selectionColor:
-          selectionColor ?? GlassColors.selectionFor(cursorColor, context),
+      // The word the keyboard is about to correct is marked as a selection is.
+      autocorrectionTextRectColor: selected,
+      selectionColor: selected,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       keyboardAppearance:
