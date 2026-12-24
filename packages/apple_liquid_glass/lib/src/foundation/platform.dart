@@ -62,7 +62,9 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// settings plugin reports only the brightness. It reads them all again
 /// when Flutter reports a change of the accessibility features or of the
 /// brightness, and when the app resumes, which on Windows is how a change
-/// made in Settings arrives: coming back from Settings resumes the app. A
+/// made in Settings arrives: coming back from Settings resumes the app. On
+/// Linux Flutter reports Reduce Motion and Increase Contrast itself, from the
+/// desktop portal, and no desktop has a setting for transparency. A
 /// `GlassTraitsOverride` overrides them. In `flutter test` it reads nothing,
 /// so a test does not depend on the settings of the machine it runs on.
 ///
