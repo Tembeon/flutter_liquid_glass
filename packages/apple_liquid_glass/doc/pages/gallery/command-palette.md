@@ -332,8 +332,7 @@ class const Workspace({super.key}) extends StatelessWidget {
     );
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): open,
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): open,
+        const KeyShortcut(LogicalKeyboardKey.keyK, command: true): open,
       },
       child: Focus(autofocus: true, child: NotesPage(onCommands: open)),
     );

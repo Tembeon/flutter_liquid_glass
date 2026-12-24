@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: snap to item, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -489,4 +489,5 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - SnapScrollPhysics: Scroll physics that let a scroll run out as any list does, and rest with an item in its place: a week of days under a lens that stands still, a strip of photos, a row of cards.
 - WholePixelScrollPhysics: Scroll physics that move the content by whole device pixels, on the physics they stand over.
 - followsMotion: Whether what is built at `context` follows its motion: false under a muted `TickerMode`, where a host stops hearing its motion so that nothing it shows keeps the clock stepping, and reads it again when the ticker runs again.
+- revealOffsetOf: The offset nearest to `from`, where `position` is when null, that shows `box` clear of the bars over its scroll view, which cover `covered` of it.
 - scrollOffsetOf: How far the scroll views `node` is in have scrolled their content from its start, `node` itself included where it is one, up to `ancestor` (left out) or the view when null.

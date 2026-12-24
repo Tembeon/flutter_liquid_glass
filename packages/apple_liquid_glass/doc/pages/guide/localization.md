@@ -279,6 +279,7 @@ translating: for the person who hears it, it is the whole button.
 - `deleteLabel`: `String`. A list row's delete control in editing, and the action it reveals.
 - `insertLabel`: `String`. A list row's insert control in editing.
 - `reorderLabel`: `String`. A list row's reorder control in editing.
+- `openLabel`: `String`. The action that opens a list row, with the rest of the selection it is in: a screen reader's way to double click.
 - `moveUpLabel`: `String`. The action that moves a list row one place up.
 - `moveDownLabel`: `String`. The action that moves a list row one place down.
 - `pickedUpLabel`: `String`. What is said as a thing is picked up without a finger.

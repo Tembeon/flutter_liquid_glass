@@ -340,7 +340,7 @@ whose id is not among them can't be selected. A row in it selects when it is tap
 | Command-A, Control-A | Selects all |
 | Escape | Goes from several rows back to one. With one row the key goes on, to close a sheet for example |
 | Letters | Go to the next row whose `labelOf` starts with them. A space inside a name counts as one |
-| Return, a double click | Call `onPrimaryAction` with the selected ids |
+| Return, a double click, the action "Open" of a screen reader | Call `onPrimaryAction` with the selected ids |
 | Space | Picks up the row in a [`MotionDragSource`](motion/drag-and-drop#keyboard-pointer-and-screen-reader), to carry it by keys |
 
 - Tab stops once at the list and not at each row. A switch inside a row keeps its own stop.
@@ -491,7 +491,7 @@ testWidgets('a song leaves the queue', (tester) async {
 - `ids`: `List<T>`. The ids of all rows that can be selected, in the order they show, those scrolled out of view and those of every section included.
 - `child`: `Widget`. The list, with its scroll view.
 - `labelOf`: `String Function(T id)?`. What typed letters are matched with, usually the title of the row of an id; null for a list that does not answer letters.
-- `onPrimaryAction`: `ValueChanged<Set<T>>?`. Called with the selection on Return and on a double click; null leaves both alone.
+- `onPrimaryAction`: `ValueChanged<Set<T>>?`. Called with the selection on Return, on a double click and by the action "Open" of a screen reader; null leaves them alone.
 - `multiple`: `bool`, by default `true`. Whether more than one row can be selected at a time.
 - `focusNode`: `FocusNode?`. The list's focus node, or null for its own.
 - `autofocus`: `bool`, by default `false`. Whether the list takes the focus when it first appears.

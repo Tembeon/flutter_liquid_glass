@@ -62,8 +62,8 @@ is written by its `label` as the platform writes it: `shortcut: Text(archive.lab
 The buttons of a [bar](widgets/bar-items#say-its-name-and-its-keys) take a `tooltip` of their own.
 
 The hint shows half a second after a mouse comes onto the child, whether it rests there or moves on
-it. It leaves at once when the mouse leaves or presses, and after a press it waits until the mouse has
-gone and come back. A finger never shows it. Don't put anything into a tooltip that somebody on a
+it. It leaves at once when the mouse leaves or presses, and on Escape. After a press or Escape it waits
+until the mouse has gone and come back. A finger never shows it. Don't put anything into a tooltip that somebody on a
 phone needs to know.
 
 The hint stands on the nearest `Overlay`, which every navigator brings. Above the navigator there is
