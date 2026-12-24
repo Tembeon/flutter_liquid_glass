@@ -72,6 +72,9 @@ The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
 - **`LiquidPathShape`:** a shape from any path, such as a speech bubble or a
   star, on one layer with the others, that morphs into any other shape. An
   exhaustive `switch` over `LiquidShape` needs a case for it.
+- **Shapes by dot shorthand:** `shape: const .roundedSuperellipse(radius: 24)`,
+  `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
+  parameter takes a `LiquidShape`.
   `LiquidGlassBentContent.paint` bends content by its rim (`shape`).
 - **`LiquidGlassField.fromPath`:** glass of any closed outline.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and

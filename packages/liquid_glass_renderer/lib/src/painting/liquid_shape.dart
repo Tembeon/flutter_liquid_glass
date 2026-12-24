@@ -13,9 +13,13 @@ part 'package:liquid_glass_renderer/src/painting/liquid_path_shape.dart';
 ///
 /// The set of shapes is closed and sealed: use [LiquidRoundedSuperellipse],
 /// [LiquidOval] or [LiquidRoundedRectangle], and [LiquidPathShape] for any
-/// other outline. `switch`es over a [LiquidShape]
-/// are exhaustive, and adding a shape in a future release is a compile-time
-/// error for them rather than a silent fall-through.
+/// other outline. Where a parameter takes a [LiquidShape], a dot shorthand
+/// makes one: `shape: const .roundedSuperellipse(radius: 24)`, `.oval()`,
+/// `.roundedRectangle(radius: 8)` or `.path(bubble)`.
+///
+/// `switch`es over a [LiquidShape] are exhaustive, and adding a shape in a
+/// future release is a compile-time error for them rather than a silent
+/// fall-through.
 ///
 /// Every shape is also an [OutlinedBorder], so it can be used wherever Flutter
 /// accepts a [ShapeBorder], and two shapes of one kind lerp into each other,
@@ -28,6 +32,28 @@ part 'package:liquid_glass_renderer/src/painting/liquid_path_shape.dart';
 /// pair, and nothing else a border radius can say.
 sealed class LiquidShape extends OutlinedBorder {
   const LiquidShape({super.side = BorderSide.none});
+
+  /// A [LiquidRoundedSuperellipse] with four corners of [radius].
+  const factory LiquidShape.roundedSuperellipse({
+    required double radius,
+    BorderSide side,
+  }) = LiquidRoundedSuperellipse;
+
+  /// A [LiquidOval].
+  const factory LiquidShape.oval({BorderSide side}) = LiquidOval;
+
+  /// A [LiquidRoundedRectangle] with four corners of [radius].
+  const factory LiquidShape.roundedRectangle({
+    required double radius,
+    BorderSide side,
+  }) = LiquidRoundedRectangle;
+
+  /// A [LiquidPathShape] of the outline that [pathOf] gives in a box of some
+  /// size.
+  const factory LiquidShape.path(
+    Path Function(Size size) pathOf, {
+    BorderSide side,
+  }) = LiquidPathShape;
 
   OutlinedBorder get _equivalentOutlinedBorder;
 
