@@ -20,6 +20,33 @@ Widget _editing(List<Widget> rows, {bool editing = true}) => _app(
 );
 
 void main() {
+  testWidgets('a row whose title holds a text in a role is found by it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: GlassListSection(
+          children: [
+            GlassListRow(
+              title: Row(
+                children: [
+                  Expanded(
+                    child: GlassDefaultTextStyle(
+                      role: GlassTextRole.headline,
+                      child: Text('Noor'),
+                    ),
+                  ),
+                  Text('9:13'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.glassListRow('Noor'), findsOneWidget);
+  });
+
   testWidgets('deleteGlassRow taps the minus, then the Delete action it '
       'opens, found by the row or by its title', (tester) async {
     final log = <String>[];
