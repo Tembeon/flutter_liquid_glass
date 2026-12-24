@@ -489,11 +489,14 @@ class _RenderValueRow({
 /// all there is, lays out between the insets of each frame.
 class const _AccessoryRow({
   required final _EditInsets insets,
+
+  // The width of the leading slot and the gap after it, or zero without one.
+  required final double leading,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
   _RenderAccessoryRow createRenderObject(BuildContext context) =>
-      _RenderAccessoryRow(Directionality.of(context), insets)
+      _RenderAccessoryRow(Directionality.of(context), insets, leading)
         ..following = followsMotion(context);
 
   @override
@@ -503,6 +506,7 @@ class const _AccessoryRow({
   ) => renderObject
     ..direction = Directionality.of(context)
     ..insets = insets
+    ..leading = leading
     ..following = followsMotion(context);
 }
 
@@ -514,6 +518,7 @@ class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {
 class _RenderAccessoryRow(
   var TextDirection _direction,
   var _EditInsets _insets,
+  var double _leading,
 ) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _AccessoryRowParentData>,
@@ -590,6 +595,13 @@ class _RenderAccessoryRow(
     markNeedsLayout();
   }
 
+  double get leading => _leading;
+  set leading(double value) {
+    if (value == _leading) return;
+    _leading = value;
+    markNeedsLayout();
+  }
+
   RenderBox get _text => firstChild!;
 
   List<RenderBox> get _accessories {
@@ -649,6 +661,11 @@ class _RenderAccessoryRow(
     width - accessories.fold(0.0, (sum, w) => sum + w + _Metrics.gap),
   );
 
+  // The width the text is laid out in where [room] is left for it. A row too
+  // narrow for its leading slot lets the slot reach past that room, as nothing
+  // squeezes it.
+  double _laidWidth(double room) => math.max(room, _leading);
+
   // The accessories' widths in [width], laid out again with the text's
   // floor where they leave the text less than half the row.
   List<double> _fit(
@@ -676,7 +693,7 @@ class _RenderAccessoryRow(
           math.min(child.getMaxIntrinsicWidth(double.infinity), room),
     );
     final accessories = _accessories;
-    var height = of(_text, _textWidth(width, widths));
+    var height = of(_text, _laidWidth(_textWidth(width, widths)));
     for (var i = 0; i < accessories.length; i++) {
       height = math.max(height, of(accessories[i], widths[i]));
     }
@@ -710,11 +727,12 @@ class _RenderAccessoryRow(
     );
     final sizes = [for (final child in _accessories) laid[child]!];
     final textWidth = _textWidth(width, widths);
+    final laidWidth = _laidWidth(textWidth);
     final text = layout(
       _text,
       BoxConstraints(
-        minWidth: textWidth,
-        maxWidth: textWidth,
+        minWidth: laidWidth,
+        maxWidth: laidWidth,
         maxHeight: maxHeight,
       ),
     );

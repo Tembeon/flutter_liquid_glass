@@ -759,6 +759,9 @@ class _GlassListRowState() extends State<GlassListRow> {
           editStart: editStart,
           editEnd: editEnd,
         ),
+        leading: leading == null
+            ? 0
+            : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
         children: [
           text,
           for (final accessory in shown)
