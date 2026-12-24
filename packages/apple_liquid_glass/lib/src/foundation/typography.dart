@@ -641,7 +641,8 @@ final class const GlassTextScale._(
   Widget apply(Widget child) => _Scaled(
     scaler: scaler,
     unbolds: _unbolds,
-    child: _inRow ? _RowLine(behavior: lineBehavior, child: child) : child,
+    lines: _inRow ? (lineBehavior,) : null,
+    child: child,
   );
 
   @override
@@ -707,23 +708,13 @@ extension GlassTextScaleInternal on GlassTextScale {
       : null;
 }
 
-class const _RowLine({
-  required final TextHeightBehavior? behavior,
-  required final Widget child,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => DefaultTextHeightBehavior(
-    textHeightBehavior:
-        behavior ??
-        DefaultTextHeightBehavior.maybeOf(context) ??
-        const TextHeightBehavior(),
-    child: child,
-  );
-}
-
 class const _Scaled({
   required final TextScaler scaler,
   required final bool unbolds,
+
+  // How the lines of a row take their line height, null as around it; null for
+  // text in no row.
+  required final (TextHeightBehavior?,)? lines,
   required final Widget child,
 }) extends StatelessWidget {
   @override
@@ -731,7 +722,16 @@ class const _Scaled({
     data: MediaQuery.of(
       context,
     ).copyWith(textScaler: scaler, boldText: unbolds ? false : null),
-    child: child,
+    child: switch (lines) {
+      (final behavior,) => DefaultTextHeightBehavior(
+        textHeightBehavior:
+            behavior ??
+            DefaultTextHeightBehavior.maybeOf(context) ??
+            const TextHeightBehavior(),
+        child: child,
+      ),
+      null => child,
+    },
   );
 }
 
