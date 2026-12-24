@@ -293,4 +293,21 @@ void main() {
     expect(states.value, isEmpty);
     addTearDown(states.dispose);
   });
+
+  testWidgets('a region that heard nothing goes while an interaction its owner '
+      'keeps still waits', (tester) async {
+    final kept = [TapInteraction(count: 2), PinchInteraction()];
+    Widget app({required bool shows}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: shows
+          ? InputRegion(interactions: kept, child: const SizedBox.expand())
+          : const SizedBox(),
+    );
+    await tester.pumpWidget(app(shows: true));
+    await tester.tap(find.byType(InputRegion));
+    await tester.pumpWidget(app(shows: false));
+    await tester.pumpWidget(app(shows: true));
+    await tester.pumpWidget(app(shows: false));
+    expect(tester.takeException(), isNull);
+  });
 }

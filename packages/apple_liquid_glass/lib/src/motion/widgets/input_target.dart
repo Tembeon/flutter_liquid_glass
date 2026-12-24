@@ -323,7 +323,9 @@ abstract class InputTarget(
   // Ends what is under way: the touches, and a zoom of the wheel.
   void _drop(PointerCancelReason reason) {
     line.drop(this, reason);
-    if (!_takes.contains(InputKind.pinch) || session.isIdle) return;
+    if (!_takes.contains(InputKind.pinch) || session.isIdle || !line.heard) {
+      return;
+    }
     final (clock, heard) = (this.clock, session);
     final time = clock.now;
     tellAppThrough(

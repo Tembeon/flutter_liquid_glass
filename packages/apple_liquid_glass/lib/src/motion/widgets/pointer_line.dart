@@ -169,6 +169,11 @@ abstract class PointerLine<P extends InputTarget>() {
   /// Whether [context] is still in the tree.
   bool get mounted => base.mounted;
 
+  /// Whether the line has read its clock, as it does for all it hears: one that
+  /// has not has nothing of its own to end, whatever its interactions, which an
+  /// owner may keep from one region to the next, still wait for.
+  bool get heard => _heldClock != null;
+
   /// The clock that stamps the events and the targets' inputs: the clock of
   /// the motions around the box (`MotionClockScope`), kept while the line
   /// follows a touch or a target's session is not idle, so a touch's stamps
