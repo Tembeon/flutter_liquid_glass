@@ -194,6 +194,10 @@ final class AlphaNode extends OpenNode {
   }
 
   @override
+  void enterAround(SceneOut out, Rect footprint) =>
+      out.at += (layer as OpacityLayer).offset;
+
+  @override
   bool updateWorld(FormWorld outside) {
     final layer = this.layer as OpacityLayer;
     final alpha = layer.alpha ?? 255;
@@ -261,6 +265,12 @@ final class FilterNode extends OpenNode {
   }
 
   @override
+  void enterAround(SceneOut out, Rect footprint) {
+    final layer = this.layer as ImageFilterLayer;
+    if (layer.imageFilter != null) out.at += layer.offset;
+  }
+
+  @override
   bool updateWorld(FormWorld outside) {
     final layer = this.layer as ImageFilterLayer;
     final filter = layer.imageFilter;
@@ -309,6 +319,9 @@ final class ColorNode extends OpenNode {
     if (filter == null) return;
     out.push((builder) => builder.pushColorFilter(filter));
   }
+
+  @override
+  void enterAround(SceneOut out, Rect footprint) {}
 
   @override
   bool updateWorld(FormWorld outside) {
@@ -370,6 +383,9 @@ final class MaskNode extends OpenNode {
     if (shader == null || rect == null || blend == null) return;
     out.push((builder) => builder.pushShaderMask(shader, rect, blend));
   }
+
+  @override
+  void enterAround(SceneOut out, Rect footprint) {}
 
   @override
   bool updateWorld(FormWorld outside) {
@@ -451,6 +467,9 @@ final class SeedMaskNode extends OpenNode {
       );
     }
   }
+
+  @override
+  void enterAround(SceneOut out, Rect footprint) {}
 
   @override
   bool updateWorld(FormWorld outside) {
@@ -645,14 +664,9 @@ final class EffectsNode extends OpenNode with _Matrix {
 
   @override
   void enter(SceneOut out, Rect footprint) {
+    enterAround(out, footprint);
     final effects = layerEffectsOf(layer)!;
-    out.transform(effects.transform);
     final builder = out.builder;
-    if (effects.clip case final rounded?) {
-      out.push(
-        (builder) => builder.pushClipRRect(rounded, clipBehavior: _roundedClip),
-      );
-    }
     if (effects.alpha case final alpha? when alpha != 255) {
       out.pushAt((at) => builder.pushOpacity(alpha, offset: at));
     }
@@ -666,6 +680,17 @@ final class EffectsNode extends OpenNode with _Matrix {
           ),
           offset: at,
         ),
+      );
+    }
+  }
+
+  @override
+  void enterAround(SceneOut out, Rect footprint) {
+    final effects = layerEffectsOf(layer)!;
+    out.transform(effects.transform);
+    if (effects.clip case final rounded?) {
+      out.push(
+        (builder) => builder.pushClipRRect(rounded, clipBehavior: _roundedClip),
       );
     }
   }

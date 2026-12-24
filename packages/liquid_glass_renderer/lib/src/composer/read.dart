@@ -221,7 +221,13 @@ final class _Replay {
           if (_addRetainedLayer(open)) continue;
           out.mark();
           // What clips the ground cuts nothing a copy over it shows.
-          if (open is! ClipNode || open.order >= start) open.enter(out, rect);
+          if (open is! ClipNode || open.order >= start) {
+            if (open.end > stop) {
+              open.enterAround(out, rect);
+            } else {
+              open.enter(out, rect);
+            }
+          }
           final through = children(open);
           out.leave();
           if (!through) return false;

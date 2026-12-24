@@ -52,6 +52,16 @@ abstract class OpenNode extends FormNode {
   /// [footprint].
   void enter(SceneOut out, Rect footprint) {}
 
+  /// Adds to [out] what the layer applies to what it holds, around a read of
+  /// [footprint] whose own glass it holds.
+  ///
+  /// Only where the layer puts what it holds, and what it clips: an opacity, a
+  /// filter or a mask draws all it holds once, the glass with it. Drawn in the
+  /// copy too, it showed twice in the glass: the frost on a card that faded in
+  /// showed the page through the card, 54 levels off its backdrop
+  /// (glass_in_a_pass_test).
+  void enterAround(SceneOut out, Rect footprint) => enter(out, footprint);
+
   /// The passes [enter] costs a copy: one for each layer it pushes that is
   /// drawn apart, and what a blur takes beside. A [flat] copy
   /// ([SceneOut.flat]) leaves some of them out.

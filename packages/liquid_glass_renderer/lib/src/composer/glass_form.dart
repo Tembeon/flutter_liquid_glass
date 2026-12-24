@@ -569,9 +569,10 @@ final class GlassForm implements PlanScenery {
     for (final node in _withPasses) {
       if (node.order >= order) continue;
       if (ground != null && node.end <= ground.order) continue;
-      if (node.end > order ||
-          node.holdsComposed ||
-          meets(node.bounds, footprint)) {
+      // Around the glass itself only a clip draws ([OpenNode.enterAround]).
+      if (node.end > order
+          ? node is ClipNode
+          : node.holdsComposed || meets(node.bounds, footprint)) {
         total += node.passes(flat: flat);
       }
     }
