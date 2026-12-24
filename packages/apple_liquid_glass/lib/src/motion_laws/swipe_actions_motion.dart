@@ -671,7 +671,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }) {
     advance(t);
     _letGo(t);
-    _performing = false;
+    // A row a full swipe swept off that closes after all, put back by its app
+    // or let go of, does so under the action the swipe stretched.
+    if (value != 0) _performing = false;
     if (velocity != 0) _offset.setVelocity(t, velocity);
     _offset.retarget(t, value, spring: _spring, delay: delay);
     if (value == 0) {

@@ -303,6 +303,26 @@ void main() {
       });
     }
 
+    test('a row swept off that goes home keeps its first action stretched '
+        'to the strip, and opens anew with none', () {
+      final motion = row(402);
+      commits(motion, 402, share: 1.01, short: 100);
+      expect(
+        motion.release(clock.now, 0, canPerform: true).release,
+        SwipeRelease.performs,
+      );
+      final strip = motion.stripWidth(side: GlassSwipeSide.trailing);
+      final from = clock.now + 0.5;
+      motion.moveTo(from, 0);
+      for (var t = from; t < from + 3; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.fullSwipeStretches, motion.offset.abs() > strip);
+      }
+      motion.moveTo(from + 3, -strip - 50);
+      motion.advance(from + 6);
+      expect(motion.fullSwipeStretches, isFalse);
+    });
+
     test('a list no wider than the row needs no width', () {
       final motion = row(402);
       final pull = 0.7 * motion.commitDistance(side: GlassSwipeSide.leading);

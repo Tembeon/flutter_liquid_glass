@@ -356,6 +356,36 @@ void main() {
     expect(find.text('Flag'), findsOneWidget);
   });
 
+  testWidgets('a row put back as its full swipe deletes it closes with the '
+      'title where the swipe stood it, at the edge toward the row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _Notes(trailing: (remove) => [_action('Delete', remove)]),
+    );
+    double inset() {
+      final title = find.text('Delete');
+      final button = find
+          .ancestor(of: title, matching: find.byType(ClipRRect))
+          .first;
+      return tester.getTopLeft(title).dx - tester.getTopLeft(button).dx;
+    }
+
+    await _swipe(tester, 390);
+    await tester.pumpMotionFrames(4);
+    final stood = inset();
+    expect(stood, moreOrLessEquals(16));
+    tester.state<_NotesState>(find.byType(_Notes)).change(_NotesState.all);
+    for (var moved = _moved(tester); moved < -120;) {
+      // No further in, as the button scales out.
+      expect(inset(), lessThan(stood + 0.01), reason: 'at $moved');
+      await tester.pump(glassPumpStep);
+      moved = _moved(tester);
+    }
+    await tester.settleMotion();
+    expect(_moved(tester), closeTo(0, 0.5));
+  });
+
   testWidgets('a row deleted as its list stops editing, which takes its '
       'Delete away, does not go off over an empty strip', (tester) async {
     var notes = ['a', 'b', 'c'];
