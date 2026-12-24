@@ -883,6 +883,7 @@ final class GlassIslandMotion({
     _content.show(
       t,
       from: from,
+      box: Offset.zero & size,
       animation: animation,
       fades: fades,
       blur: blur,
@@ -1172,7 +1173,12 @@ final class GlassIslandMotion({
   }) {
     if (!_left) return false;
     _left = false;
-    _content.comeBack(t, animation?.center, delay: delay);
+    _content.comeBack(
+      t,
+      animation?.center,
+      box: Offset.zero & size,
+      delay: delay,
+    );
     final active = _leaving.isActive;
     final momentum = _leaving.momentumAt(t);
     final rect = _leaving.rectAt(t).shift(offset);
@@ -1297,6 +1303,13 @@ final class GlassIslandMotion({
 /// another island's.
 @internal
 extension GlassIslandMotionInternal on GlassIslandMotion {
+  /// Moves what the island draws leaving by [offset] in its box, which a
+  /// container that shrinks or grows around the island takes the other way.
+  void carryLeave(Offset offset) {
+    _leaving.carry(offset);
+    _content.carry(offset);
+  }
+
   /// Carries a body still sliding or growing into its box at [t] with a box
   /// that layout resized [from] one size [to] another as it animates by
   /// itself: the body heads for the box as it is now, and is as far from it as
@@ -1450,6 +1463,7 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     _content.show(
       t,
       from: appearance.ofContent(size).grownFrom(box, box),
+      box: box,
       animation: animation,
       blur: appearance.blur,
       delay: delay,
@@ -1674,6 +1688,9 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
   double _blur = 0;
   bool _leaving = false;
 
+  // How far beside its box it leaves ([carry]).
+  Offset _away = Offset.zero;
+
   /// Whether the content leaves and still draws.
   bool get leaves => _leaving && !_presence.settledAt(now);
 
@@ -1687,6 +1704,7 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
   void show(
     double t, {
     required Rect from,
+    required Rect box,
     required MotionAnimation animation,
     bool fades = true,
     double blur = 0,
@@ -1694,12 +1712,14 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     GlassIslandMomentum? start,
   }) {
     if (start == null && (_leaving || !_presence.settledAt(t))) {
+      if (_away != Offset.zero) return comeBack(t, animation, box: box);
       _leaving = false;
       _presence.animate(t, 1, animation: animation);
       changed();
       return;
     }
     _from = from;
+    _away = Offset.zero;
     _fades = fades;
     _blur = blur;
     _leaving = false;
@@ -1724,6 +1744,7 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     double delay = 0,
   }) {
     _leaving = false;
+    _away = Offset.zero;
     // What is part of the way in stands part of the way from where it started.
     final way = presence >= 1 ? 0.0 : math.max<double>(0, presence);
     final rest = 1 - way;
@@ -1774,6 +1795,7 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     double delay = 0,
   }) {
     _from = to;
+    _away = Offset.zero;
     _fades = fades;
     _blur = blur;
     _leaving = true;
@@ -1784,8 +1806,25 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
   /// Turns content that leaves back at [t] on [animation], from where it
   /// stands, its speed kept, after [delay] seconds; with no [animation] it
   /// stands in place at once.
-  void comeBack(double t, MotionAnimation? animation, {double delay = 0}) {
+  void comeBack(
+    double t,
+    MotionAnimation? animation, {
+    required Rect box,
+    double delay = 0,
+  }) {
     if (!_leaving) return;
+    if (_away != Offset.zero) {
+      final drawn = frameIn(box, shape: LiquidShape.capsule);
+      return goOn(
+        t,
+        from: GlassBody.of(drawn, box.size).drawnRect,
+        box: box,
+        blur: drawn.contentBlur,
+        presence: drawn.opacity,
+        animation: animation,
+        delay: delay,
+      );
+    }
     _leaving = false;
     if (animation == null) {
       _from = null;
@@ -1793,6 +1832,13 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     } else {
       _presence.animate(t, 1, animation: animation, delay: delay);
     }
+    changed();
+  }
+
+  /// Moves content that leaves by [offset], its box where it is.
+  void carry(Offset offset) {
+    if (!leaves || offset == Offset.zero) return;
+    _away += offset;
     changed();
   }
 
@@ -1811,8 +1857,8 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     final p = _presence.valueAt(now);
     final q = p.clamp(0.0, 1.0);
     return contentFrame(
-      box,
-      from.shift(box.topLeft),
+      box.shift(_away),
+      from.shift(box.topLeft + _away),
       q,
       shape: shape,
       blur: _blur,

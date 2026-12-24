@@ -1606,10 +1606,15 @@ class _GlassContainerState()
     if (_slot != null && host != null) {
       _stoodOnScreen = host.getTransformTo(null);
     }
-    _Place placeOf(_GlassIslandState island) => switch (host) {
-      final host? when _islands.contains(island) => _placeIn(host, island),
-      _ => (box: null, laidOut: frame.places[island]?.laidOut),
-    };
+    // One still leaving on its own glass stands there for no other, but goes
+    // on from there if it comes back.
+    _Place placeOf(_GlassIslandState island) {
+      final (:box, :laidOut) = host == null
+          ? (box: null, laidOut: frame.places[island]?.laidOut)
+          : _placeIn(host, island);
+      return (box: _islands.contains(island) ? box : null, laidOut: laidOut);
+    }
+
     final places = {
       for (final island in _islands.followedBy(_liveLeaving))
         island: placeOf(island),
@@ -1804,6 +1809,9 @@ class _GlassContainerState()
       slot.motion.carry(shift);
     }
     _leavingMembers.carry(shift);
+    for (final island in _liveLeaving) {
+      if (island._motion.leaves) island._motion.carryLeave(shift);
+    }
   }
 
   // Everything the last frame left in the container's coordinates, but for the
@@ -3586,6 +3594,7 @@ class _GlassContainerState()
         continue;
       }
       _leaveContent(
+        host,
         departure,
         rect,
         to: appearance.grownFrom(rect, local(rest)),
@@ -3645,6 +3654,7 @@ class _GlassContainerState()
       for (final departure in own) {
         final rect = _memberBox(departure, host, local);
         _leaveContent(
+          host,
           departure,
           rect,
           to: _carried(rect, bounds, end),
@@ -3665,14 +3675,15 @@ class _GlassContainerState()
     _RenderIslandHost host,
     Rect Function(Rect global) local,
   ) =>
+      _frame.last.boxOf(departure.inBox == null ? null : departure.island) ??
       departure.live?._rectIn(host) ??
-      (departure.inBox == null ? null : _frame.last.boxOf(departure.island)) ??
       local(departure.presented.rect);
 
   // The content of a member of a union that left from [rect] shrinks into
   // [to], both in the container's coordinates: live where its presence
   // owner keeps it built, from an image of it otherwise.
   void _leaveContent(
+    _RenderIslandHost host,
     _Departure departure,
     Rect rect, {
     required Rect to,
@@ -3695,6 +3706,9 @@ class _GlassContainerState()
           blur: blur,
           delay: delay,
         );
+      if (live._rectIn(host) case final box?) {
+        live._motion.carryLeave(rect.topLeft - box.topLeft);
+      }
       return;
     }
     final content = departure.content(rect.size);
@@ -5003,7 +5017,7 @@ class _GlassIslandState() extends State<GlassIsland> {
         _ => null,
       },
       part: _part,
-      inBox: box == null || live ? null : _bodyFrom(box.size),
+      inBox: box == null ? null : _bodyFrom(box.size),
       live: live ? this : null,
     );
   }

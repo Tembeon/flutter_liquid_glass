@@ -940,6 +940,62 @@ void main() {
     },
   );
 
+  for (final union in [null, 'u']) {
+    testWidgets(
+      'an island ${union == null ? '' : 'of a union '}its layout keeps '
+      'built leaves from where it was drawn as the layout shrinks around it, '
+      'and comes back from where it is',
+      (tester) async {
+        final ids = ValueNotifier(['a', 'b', 'c']);
+        addTearDown(ids.dispose);
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: Center(
+              child: GlassContainer(
+                spacing: 16,
+                child: ValueListenableBuilder(
+                  valueListenable: ids,
+                  builder: (context, ids, _) => MotionLayout(
+                    layoutBuilder: (_, children) =>
+                        Row(mainAxisSize: MainAxisSize.min, children: children),
+                    children: [
+                      for (final id in ids)
+                        Padding(
+                          key: ValueKey(id),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: GlassIsland(
+                            id: id,
+                            union: union,
+                            child: SizedBox(
+                              width: 60,
+                              height: 48,
+                              child: Center(child: Text(id)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final probe = await _atRest(tester);
+        for (final (next, frames) in [
+          (['a', 'c'], 8),
+          (['c'], 60),
+          (['a', 'b', 'c'], 60),
+          (['b', 'c'], 8),
+          (['a', 'b', 'c'], 60),
+        ]) {
+          withGlassContainerAnimation(() => ids.value = next);
+          await _frames(tester, probe, frames);
+          expect(probe.take(), isEmpty, reason: '$next');
+        }
+      },
+    );
+  }
+
   testWidgets('islands of a list join a union in the change that takes another '
       'out of the list', (tester) async {
     final row = ValueNotifier((ids: ['a', 'b', 'c'], union: null as String?));
