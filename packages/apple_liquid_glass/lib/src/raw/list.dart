@@ -145,7 +145,7 @@ class _RawGlassListState() extends State<RawGlassList> {
   Object? _landing;
   List<Object>? _order;
   double _fingerStart = 0;
-  double _rowStart = 0;
+  double _rowCenter = 0;
   double _slotTop = 0;
   double _dropDistance = 0;
   bool _listening = false;
@@ -256,10 +256,14 @@ class _RawGlassListState() extends State<RawGlassList> {
       _landing = null;
       _order = List.of(widget.ids);
       _fingerStart = y;
-      _rowStart = drawn.top;
+      _rowCenter = drawn.center.dy;
       _slotTop = laid.top;
     });
-    _motion.holdItem(t, id, laid.shift(Offset(0, drawn.top - laid.top)));
+    _motion.holdItem(
+      t,
+      id,
+      laid.shift(Offset(0, drawn.center.dy - laid.center.dy)),
+    );
     _finger = y;
     final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
     if (scrollable != null && scrollable.axisDirection == AxisDirection.down) {
@@ -308,7 +312,7 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (id == null || laid == null) return;
     _scrollAt(y, laid.height);
     final scrolled = (_scrolls?.pixels ?? 0) - _scrolledFrom;
-    final top = _rowStart + y - _fingerStart + scrolled;
+    final top = _rowCenter + y - _fingerStart + scrolled - laid.height / 2;
     _motion.holdItem(
       t,
       id,

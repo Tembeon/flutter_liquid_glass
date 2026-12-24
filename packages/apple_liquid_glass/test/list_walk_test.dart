@@ -253,6 +253,10 @@ class _Walk(final WidgetTester tester, final math.Random random) {
     final laid = _tops();
     final scrolled = (list.scroll.offset - offset).abs();
     offset = list.scroll.offset;
+    // A row held on a scroll passes others, which give way.
+    if (list.dragged && scrolled > 0) {
+      list.going.add((list.time, 80 * list.scale));
+    }
     list.going.removeWhere((change) => list.time - change.$1 > 0.8);
     final way = list.going.fold<double>(0, (sum, change) => sum + change.$2);
     if (!list.jumped) {

@@ -635,8 +635,11 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 3;
     await tester.pumpMotionFrames(3);
     expect(tester.getCenter(_row('Four')).dy, held);
+    await finger.moveBy(const Offset(0, 5));
+    await tester.pump(glassPumpStep);
+    expect(tester.getCenter(_row('Four')).dy, moreOrLessEquals(held + 5));
     await finger.cancel();
-    var last = held;
+    var last = held + 5;
     var most = 0.0;
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
