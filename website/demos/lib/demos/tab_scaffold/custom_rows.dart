@@ -67,7 +67,7 @@ class const PhotoRow({
   Widget build(BuildContext context) => Container(
     height: 44 + 52 * open,
     padding: const EdgeInsets.all(12),
-    alignment: Alignment.bottomLeft,
+    alignment: AlignmentDirectional.bottomStart,
     decoration: ShapeDecoration(
       image: DecorationImage(image: photo.image, fit: BoxFit.cover),
       shape: RoundedSuperellipseBorder(

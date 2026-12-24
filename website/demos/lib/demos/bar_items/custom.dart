@@ -17,7 +17,7 @@ class _PlayerPageState() extends State<PlayerPage> {
     key: const ValueKey('song'),
     menuRepresentation: const GlassMenuItem(title: 'Aurora, by Lys'),
     child: Padding(
-      padding: const EdgeInsets.only(left: 7, right: 16),
+      padding: const EdgeInsetsDirectional.only(start: 7, end: 16),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,

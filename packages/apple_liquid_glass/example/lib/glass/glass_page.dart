@@ -219,7 +219,7 @@ class _KindsState() extends State<_Kinds> {
         children: [
           for (final (index, tint) in _tints.indexed)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsetsDirectional.only(end: 12),
               child: _Swatch(
                 color: tint,
                 selected: index == _tint,

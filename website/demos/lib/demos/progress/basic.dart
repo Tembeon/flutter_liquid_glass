@@ -39,7 +39,7 @@ class _OfflineMapState() extends State<OfflineMap> {
     role: GlassRole.panel,
     shape: const LiquidRoundedSuperellipse(radius: 26),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 16, 16),
       child: Row(
         spacing: 20,
         children: [

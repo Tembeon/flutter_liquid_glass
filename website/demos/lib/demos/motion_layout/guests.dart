@@ -61,7 +61,7 @@ class const _Badge(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 48,
-    padding: const EdgeInsets.only(left: 6, right: 16),
+    padding: const EdgeInsetsDirectional.only(start: 6, end: 16),
     decoration: ShapeDecoration(
       shape: const StadiumBorder(),
       color: GlassDynamicColor.resolve(

@@ -78,7 +78,7 @@ class _GreenhouseCardState() extends State<GreenhouseCard> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 14, 14),
+                  padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 14, 14),
                   child: stacked
                       ? Column(
                           mainAxisSize: MainAxisSize.min,

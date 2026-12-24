@@ -74,7 +74,7 @@ class const PhotoCard(
         ),
         if (favorite)
           const Align(
-            alignment: Alignment.bottomLeft,
+            alignment: AlignmentDirectional.bottomStart,
             child: Padding(
               padding: EdgeInsets.all(10),
               child: Icon(

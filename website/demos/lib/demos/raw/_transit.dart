@@ -345,7 +345,8 @@ class _Lever(final GlassSwitchDetails details) extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final free = on > 0.5
+    // The word stands where the thumb leaves room, read from either side.
+    final free = rect.left > size.width - rect.right
         ? Rect.fromLTRB(0, 0, rect.left, size.height)
         : Rect.fromLTRB(rect.right, 0, size.width, size.height);
     word

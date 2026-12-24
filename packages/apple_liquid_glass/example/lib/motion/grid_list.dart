@@ -119,14 +119,21 @@ class _GridListSectionState() extends State<GridListSection> {
             child: _Tile(
               frame: _frameOf(ValueKey(title), shape),
               child: grid
-                  ? FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        children: [
-                          Icon(icon, size: 30, color: const Color(0xFFFFFFFF)),
-                          const SizedBox(height: 6),
-                          PhotoText(title),
-                        ],
+                  ? MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.6,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          children: [
+                            Icon(
+                              icon,
+                              size: 30,
+                              color: const Color(0xFFFFFFFF),
+                            ),
+                            const SizedBox(height: 6),
+                            PhotoText(title),
+                          ],
+                        ),
                       ),
                     )
                   : Row(

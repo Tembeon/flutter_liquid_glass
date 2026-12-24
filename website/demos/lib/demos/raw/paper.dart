@@ -26,61 +26,64 @@ class _PlannerState() extends State<Planner> {
   Widget build(BuildContext context) => DottedPaper(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: PaperCalendar(
-              value: _day,
-              today: _today,
-              onChanged: (day) => setState(() => _day = day),
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (final task in _tasks)
-            TapedRow(
-              action: 'later',
-              onAction: () => setState(
-                () => _tasks
-                  ..remove(task)
-                  ..add(task),
-              ),
-              child: PaperTask(
-                title: task,
-                done: _done.contains(task),
-                onPressed: () => setState(
-                  () => _done.remove(task) || _done.add(task),
-                ),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: PaperCalendar(
+                value: _day,
+                today: _today,
+                onChanged: (day) => setState(() => _day = day),
               ),
             ),
-          const Spacer(),
-          Row(
-            children: [
-              const Handwriting('water', color: Ink.pencil),
-              const Spacer(),
-              TallyStepper(
-                value: _water,
-                semanticLabel: 'Glasses of water',
-                onChanged: (water) => setState(() => _water = water),
-              ),
-            ],
-          ),
-          const Spacer(flex: 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Handwriting('energy', color: Ink.pencil),
-              const SizedBox(width: 12),
-              Expanded(
-                child: PencilSlider(
-                  value: _energy,
-                  semanticLabel: 'Energy',
-                  onChanged: (energy) => setState(() => _energy = energy),
+            const SizedBox(height: 10),
+            for (final task in _tasks)
+              TapedRow(
+                action: 'later',
+                onAction: () => setState(
+                  () => _tasks
+                    ..remove(task)
+                    ..add(task),
+                ),
+                child: PaperTask(
+                  title: task,
+                  done: _done.contains(task),
+                  onPressed: () => setState(
+                    () => _done.remove(task) || _done.add(task),
+                  ),
                 ),
               ),
-            ],
-          ),
-        ],
+            const Spacer(),
+            Row(
+              children: [
+                const Handwriting('water', color: Ink.pencil),
+                const Spacer(),
+                TallyStepper(
+                  value: _water,
+                  semanticLabel: 'Glasses of water',
+                  onChanged: (water) => setState(() => _water = water),
+                ),
+              ],
+            ),
+            const Spacer(flex: 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Handwriting('energy', color: Ink.pencil),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: PencilSlider(
+                    value: _energy,
+                    semanticLabel: 'Energy',
+                    onChanged: (energy) => setState(() => _energy = energy),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );

@@ -625,7 +625,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
   }
 
   Widget _wideHeader(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+    padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 0),
     child: Row(
       children: [
         Expanded(
@@ -755,7 +755,10 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 6),
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 4,
+                        bottom: 6,
+                      ),
                       child: _Secondary(reading, size: 13, height: null),
                     ),
                     control,

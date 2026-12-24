@@ -27,7 +27,7 @@ class _ComposerState() extends State<Composer> {
       children: [
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 13, 8, 13),
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 13, 8, 13),
             child: GlassTextField(
               controller: _message,
               placeholder: 'Message',

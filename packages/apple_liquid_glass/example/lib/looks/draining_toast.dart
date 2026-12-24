@@ -50,7 +50,7 @@ class _DrainingToastState()
     child: CustomPaint(
       painter: _LevelPainter(_left),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 6, 8, 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(22, 6, 8, 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

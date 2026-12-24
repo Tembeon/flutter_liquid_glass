@@ -84,7 +84,7 @@ class const HikePhoto(final Photo photo, final String title, {super.key})
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(28, 76, 28, 28),
-    alignment: Alignment.topLeft,
+    alignment: AlignmentDirectional.topStart,
     decoration: BoxDecoration(
       image: DecorationImage(image: photo.image, fit: BoxFit.cover),
     ),
