@@ -131,6 +131,9 @@ void settleAt(double offset) {}
 late Presence presence;
 
 # lib/src/motion/animation/rubber_band.dart
+late RubberBand band;
+late DragInteractionDetails input;
+late MotionValue<double> value;
 late double t;
 late double travel;
 late double grab;
