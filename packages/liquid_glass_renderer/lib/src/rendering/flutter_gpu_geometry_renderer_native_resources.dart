@@ -193,11 +193,10 @@ typedef _TileFieldUniformOffsets = ({
 /// that copy. At most four textures survive, or two a body where an atlas
 /// holds more than two; command buffers in flight retain theirs.
 ///
-/// A slot is copied into again from the frame after its last use: a pass
-/// of the frame being built may still bind it, and the GPU's queue orders
-/// a later copy behind the passes submitted before it.
+/// A slot is copied into again as a page is drawn into again,
+/// [FlutterGpuGeometryRenderer.reuseAfterFrames] after its last use: a pass of
+/// the frame being built may still bind it.
 final class _FieldTextures {
-  static const int _reuseAfterFrames = 1;
   static const int _maxTextures = 4;
   static const int _bucket = 16;
 
@@ -233,7 +232,7 @@ final class _FieldTextures {
     for (final entry in _textures) {
       if (entry.texture.width >= field.columns &&
           entry.texture.height >= field.rows &&
-          frame - entry.frame >= _reuseAfterFrames) {
+          frame - entry.frame >= FlutterGpuGeometryRenderer.reuseAfterFrames) {
         slot = entry;
         break;
       }

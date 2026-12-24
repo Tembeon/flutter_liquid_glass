@@ -313,6 +313,7 @@ class FlutterGpuGeometryRenderer {
   }
 
   /// Frames to wait after a page's last atlas is released before drawing
+  /// into it again, and after a field's texture was last bound before copying
   /// into it again.
   ///
   /// A page released in frame E was last read by frame E - 1. The engine's
