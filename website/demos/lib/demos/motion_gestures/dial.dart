@@ -155,15 +155,16 @@ class _Ticks(final double radius, final Color ink) extends CustomPainter {
     canvas.translate(size.width / 2, size.height / 2);
     for (var i = 0; i < 60; i++) {
       final long = i % 5 == 0;
-      canvas.drawLine(
-        Offset(0, -radius),
-        Offset(0, long ? 18 - radius : 11 - radius),
-        Paint()
-          ..strokeWidth = long ? 2.5 : 1.5
-          ..strokeCap = StrokeCap.round
-          ..color = ink.withValues(alpha: long ? 0.8 : 0.35),
-      );
-      canvas.rotate(2 * math.pi / 60);
+      canvas
+        ..drawLine(
+          Offset(0, -radius),
+          Offset(0, long ? 18 - radius : 11 - radius),
+          Paint()
+            ..strokeWidth = long ? 2.5 : 1.5
+            ..strokeCap = StrokeCap.round
+            ..color = ink.withValues(alpha: long ? 0.8 : 0.35),
+        )
+        ..rotate(2 * math.pi / 60);
     }
   }
 
