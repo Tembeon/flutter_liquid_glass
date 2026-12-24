@@ -118,13 +118,15 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   resolved.
 - **Scrolling.** The bars of a `GlassPageScaffold` follow its scroll view by
   themselves. A `GlassContentScroll` around it sets how it does, and a scroll
-  view inside a `PageView` or outside a page scaffold needs one. A `ListView` with a `padding` of its own no longer keeps clear of the bars or
-  the keyboard. Give it `MediaQuery.paddingOf(context)` plus yours, with the
-  `context` of a `Builder` right around the list.
+  view inside a `PageView` or outside a page scaffold needs one. A `ListView`
+  with a `padding` of its own no longer keeps clear of the bars or the keyboard.
+  Give it `MediaQuery.paddingOf(context)` plus yours, with the `context` of a
+  `Builder` right around the list.
 - **Beside a sidebar.** In a wide window the sidebar lies over the page. Bars and
   `GlassListSection` keep clear of it, a card or a control straight in a
-  `ListView` doesn't. Put it in a `SafeArea(top: false, bottom: false, ...)`,
-  and look at each tab once in a window 1180 wide.
+  `ListView` or a `GlassSafeAreaBar` doesn't. Put it in a
+  `SafeArea(top: false, bottom: false, ...)`, and look at each tab once in a
+  window 1180 wide.
 - **A value under a finger.** A slider reports every frame of a drag. Keep the
   value in a `ValueNotifier` and put a `ValueListenableBuilder` around the
   slider and one around what shows the value. A `setState` in the page builds
@@ -153,10 +155,7 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   one, set `traits: GlassTraitsOverrideData(brightness: ...)` on the app, or
   wrap a part of the app in a `GlassTraitsOverride`.
 - **Window width.** Don't branch on it. `GlassTabScaffold` moves between a tab
-  bar and a sidebar and keeps the pages' state. The page runs on under the
-  sidebar: bars and `GlassListSection`s keep clear of it, anything else in the
-  scroll view or a `GlassSafeAreaBar` needs a `SafeArea(top: false, bottom:
-  false)`.
+  bar and a sidebar and keeps the pages' state.
 - **A tab bar that turns into the page's own controls**, as in Messages: islands
   in a `GlassContainer(slot: GlassTabBar.maybeSlotOf(context))` on a page with
   `hidesTabBar: true`. Without the slot the bar only fades. `gallery/chat` and
