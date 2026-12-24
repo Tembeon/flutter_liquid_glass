@@ -8,12 +8,6 @@ names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody
 
 Drive a screen the way a finger does, wait until its springs rest, and check what a user would see.
 
-export const rowsOf = (owner, entries) =>
-  Object.entries(entries).map(([name, text]) => {
-    const id = `apple_liquid_glass_test/${owner}#${name}`;
-    return { name, id, href: linkTo(id), html: docHtml(text) };
-  });
-
 `apple_liquid_glass_test` helps you write widget tests for an app on `apple_liquid_glass`. It taps,
 drags and swipes the widgets as a finger does, waits until their springs have come to rest, and finds
 the parts they draw themselves.

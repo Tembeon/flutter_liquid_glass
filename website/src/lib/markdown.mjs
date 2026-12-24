@@ -120,7 +120,8 @@ export function pageMarkdown(entry, to = siteLinks) {
     if (index % 2 === 1) return part;
     return part
       .replace(/^import .*;?$\n?/gm, '')
-      .replace(/^export const [\s\S]*?^[}\])]*;$\n?/gm, '')
+      // A statement of the page's own code, up to what stands at the margin after it.
+      .replace(/^export const [\s\S]*?;$(?=\n(?:export |\n\S))\n?/gm, '')
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
       .replace(/<ApiIndex[^>]*\/>/g, () => symbolsOfPage(slug).map(named).join('\n'))
       .replace(componentTag, (_, name, tag) => components[name]?.(attributesOf(tag)) ?? '')

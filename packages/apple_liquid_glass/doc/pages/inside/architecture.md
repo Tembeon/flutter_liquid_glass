@@ -6,15 +6,6 @@ title: Libraries and layers
 
 What is in each package, which way the imports run, and the tests that keep it so.
 
-export const highlights = [['a', apple], ['r', renderer]]
-  .flatMap(([pkg, table]) =>
-    Object.entries(table).map(([name, uses]) => {
-      const lit = uses.map((used) => `.map:has(#${key(pkg, name)}:is(:hover, :focus)) #${key(pkg, used)}`);
-      return lit.length ? `${lit.join(',')} { border-color: var(--edge); background: var(--edge-wash); }` : '';
-    }),
-  )
-  .join('\n');
-
 `liquid_glass_renderer` draws the glass, `apple_liquid_glass` builds the controls on it, and
 `apple_liquid_glass_test` tests apps built on both. Read this page when you want to know which import
 to take, or before you change the packages.
