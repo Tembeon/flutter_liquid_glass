@@ -507,6 +507,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
 - `prominentColor`: `Color?`. The capsule of a prominent item; the theme's primary color, then 0x0088FF, by default.
 - `prominentForegroundColor`: `Color?`. The glyph and label of a prominent item; by default the color that reads on `prominentColor`, as a prominent glass button's label (`GlassThemeData.primaryContrastingColor`, not measured on a bar), and white on the gray capsule of an item without an action.
 - `textStyle`: `TextStyle?`. The labels, over 17 points, medium (semibold when prominent).
+- `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too, for every bar that wears this style; a bar's own `itemBuilder` wins over it.
 
 To color disabled items apart, pass `styleFrom` a `disabledForegroundColor`. The capsule of a disabled
 prominent item is gray, whatever `prominentColor` is.
@@ -517,10 +518,11 @@ A `GlassBarItemBuilder` on the bar draws the inside of every button. The bar kee
 morph, the menu, the touch and what a screen reader hears. It calls the builder with a
 `GlassBarItemDetails`:
 
-- `item`: `GlassBarButton`. The button.
+- `item`: `GlassBarButton`. The button; for the back button (`isBackButton`) one the bar makes of it: a `GlassBackChevron` and, where the bar has room for one, the title it shows.
 - `states`: `Set<WidgetState>`. The button's states: pressed, hovered and focused as the bar hears them, disabled without an action or a menu, and selected.
 - `foregroundColor`: `Color`. The color the bar draws the button's glyph and label in.
 - `child`: `Widget`. The content the bar draws by default: the glyph or label, with the selection and the badge.
+- `isBackButton`: `bool`. Whether this is a navigation bar's back button.
 
 `child` is what the bar would have drawn, with its badge and its selected capsule. Wrap it to add to
 the stock look, as the [captions of a toolbar](widgets/toolbar#make-it-yours) do, or draw `item.icon`

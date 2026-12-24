@@ -144,7 +144,7 @@ GlassBarLook glassBarLookAt(
     ),
     _ => glass ?? const Glass.regular(),
   },
-  itemBuilder: itemBuilder,
+  itemBuilder: itemBuilder ?? itemStyle?.builder,
 );
 
 /// The space between the box of a bar of [kind] at [context] and its outer

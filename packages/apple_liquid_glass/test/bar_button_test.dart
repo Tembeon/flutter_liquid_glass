@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
@@ -336,5 +338,135 @@ void main() {
     await tester.settleMotion();
     expect(find.byKey(const Key('built')), findsNothing);
     expect(find.byKey(const Key('add')), findsOneWidget);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets("a navigation bar's item builder draws its back button, whose "
+        'capsule takes the width of what it builds, ${direction.name}', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      GlassBarItemDetails? heard;
+      final navigator = GlobalKey<NavigatorState>();
+      Widget page(String title, {required bool built, double width = 90}) =>
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: Text(title),
+              previousPageTitle: 'Trips',
+              itemBuilder: !built
+                  ? null
+                  : (context, details) {
+                      heard = details;
+                      return details.isBackButton
+                          ? SizedBox(
+                              key: const Key('arrow'),
+                              width: width,
+                              height: 20,
+                            )
+                          : details.child;
+                    },
+            ),
+            child: const SizedBox.expand(),
+          );
+      await tester.pumpWidget(
+        WidgetsApp(
+          navigatorKey: navigator,
+          color: const Color(0xFF000000),
+          builder: (context, child) => Directionality(
+            textDirection: direction,
+            child: GlassTestScope(child: child!),
+          ),
+          onGenerateRoute: (_) =>
+              GlassPageRoute<void>(builder: (_) => page('One', built: false)),
+        ),
+      );
+      Future<Rect> capsule({required double width}) async {
+        unawaited(
+          navigator.currentState!.push(
+            GlassPageRoute<void>(
+              builder: (_) => page('Two', built: true, width: width),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        return tester.getRect(find.byKey(const Key('arrow')));
+      }
+
+      final wide = await capsule(width: 90);
+      expect(wide.width, 90);
+      final rtl = direction == TextDirection.rtl;
+      final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(rtl ? window.width - wide.right : wide.left, 16);
+      expect(heard!.isBackButton, isTrue);
+      expect(heard!.item.icon, isA<GlassBackChevron>());
+      expect((heard!.item.label! as Text).data, 'Trips');
+      expect(heard!.states, isEmpty);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Trips')),
+        isSemantics(label: 'Trips', isButton: true),
+      );
+      final finger = await tester.startGesture(wide.center);
+      await tester.pump(glassPumpStep);
+      expect(heard!.states, {WidgetState.pressed});
+      await finger.up();
+      await tester.settleMotion();
+      expect(find.text('Two'), findsNothing);
+      expect(navigator.currentState!.canPop(), isFalse);
+
+      final small = await capsule(width: 20);
+      expect(small.width, 20);
+      expect(
+        rtl ? window.width - small.center.dx : small.center.dx,
+        moreOrLessEquals(38, epsilon: 0.01),
+      );
+      await tester.tap(find.backButton());
+      await tester.settleMotion();
+      expect(navigator.currentState!.canPop(), isFalse);
+      semantics.dispose();
+    });
+  }
+
+  testWidgets("a bar's items are drawn by its own builder, then its style's, "
+      "then the theme's", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Widget box(String name) =>
+        SizedBox.square(key: ValueKey(name), dimension: 24);
+    GlassToolbarStyle style(String name) => GlassToolbarStyle(
+      itemStyle: GlassBarItemStyle(builder: (_, _) => box(name)),
+    );
+    final theme = GlassThemeData(styles: [style('theme')]);
+    Future<void> pump({GlassToolbarStyle? own, GlassBarItemBuilder? builder}) =>
+        tester.pumpWidget(
+          _app(
+            GlassTheme(
+              data: theme,
+              child: GlassPageScaffold(
+                toolbar: GlassToolbar(
+                  style: own,
+                  itemBuilder: builder,
+                  items: [
+                    GlassBarItem(
+                      icon: const SizedBox(width: 22, height: 22),
+                      semanticLabel: 'Share',
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+    final own = style('style');
+    for (final (name, style, builder) in [
+      ('theme', null, null),
+      ('style', own, null),
+      ('call', own, (BuildContext _, GlassBarItemDetails _) => box('call')),
+    ]) {
+      await pump(own: style, builder: builder);
+      await tester.settleMotion();
+      expect(find.byKey(ValueKey(name)), findsOneWidget);
+    }
   });
 }

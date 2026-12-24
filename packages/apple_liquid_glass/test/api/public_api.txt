@@ -822,9 +822,11 @@ final class GlassBarItemDetails
     required Set<WidgetState> states,
     required Color foregroundColor,
     required Widget child,
+    bool isBackButton = ...,
   })
   final Widget child
   final Color foregroundColor
+  final bool isBackButton
   final GlassBarButton item
   final Set<WidgetState> states
 enum GlassBarItemPriority
@@ -838,12 +840,15 @@ final class GlassBarItemStyle with Diagnosticable
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    Widget Function(BuildContext, GlassBarItemDetails)? builder,
   })
+  final Widget Function(BuildContext, GlassBarItemDetails)? builder
   GlassBarItemStyle copyWith({
     WidgetStateProperty<Color?>? foregroundColor,
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    Widget Function(BuildContext, GlassBarItemDetails)? builder,
   })
   final WidgetStateProperty<Color?>? foregroundColor
   static GlassBarItemStyle? lerp(

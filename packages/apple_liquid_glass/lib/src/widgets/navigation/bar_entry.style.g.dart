@@ -19,6 +19,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
       prominentForegroundColor:
           self.prominentForegroundColor ?? other.prominentForegroundColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
+      builder: self.builder ?? other.builder,
     );
   }
 
@@ -28,6 +29,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    GlassBarItemBuilder? builder,
   }) {
     final self = _self;
     return GlassBarItemStyle(
@@ -36,6 +38,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
       prominentForegroundColor:
           prominentForegroundColor ?? self.prominentForegroundColor,
       textStyle: textStyle ?? self.textStyle,
+      builder: builder ?? self.builder,
     );
   }
 
@@ -47,7 +50,8 @@ mixin _$GlassBarItemStyle on Diagnosticable {
         other.foregroundColor == self.foregroundColor &&
         other.prominentColor == self.prominentColor &&
         other.prominentForegroundColor == self.prominentForegroundColor &&
-        other.textStyle == self.textStyle;
+        other.textStyle == self.textStyle &&
+        other.builder == self.builder;
   }
 
   @override
@@ -58,6 +62,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
       self.prominentColor,
       self.prominentForegroundColor,
       self.textStyle,
+      self.builder,
     );
   }
 
@@ -93,6 +98,9 @@ mixin _$GlassBarItemStyle on Diagnosticable {
         defaultValue: null,
       ),
     );
+    properties.add(
+      ObjectFlagProperty<GlassBarItemBuilder>.has('builder', self.builder),
+    );
   }
 }
 
@@ -121,5 +129,6 @@ GlassBarItemStyle? _$lerpGlassBarItemStyle(
       t,
     ),
     textStyle: GlassStyle.lerpTextStyle(a.textStyle, b.textStyle, t),
+    builder: t < 0.5 ? a.builder : b.builder,
   );
 }

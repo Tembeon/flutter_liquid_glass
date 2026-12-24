@@ -182,13 +182,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         );
   }
 
-  final Map<(String, TextStyle?, bool), double> _backTitleWidths = {};
+  final Map<(String?, TextStyle?, bool, {bool built}), double> _backWidths = {};
 
-  // A back title is as wide as its page's bar draws it.
-  static (String, TextStyle?, bool) _backTitleIn(
+  // A back button is as wide as its page's bar draws it: by its title, and by
+  // what the app builds of it.
+  static (String?, TextStyle?, bool, {bool built}) _backIn(
     GlassBarLook? look,
-    String title,
-  ) => (title, look?.itemStyle?.textStyle, look?.traits.boldText ?? false);
+    String? title,
+  ) => (
+    title,
+    look?.itemStyle?.textStyle,
+    look?.traits.boldText ?? false,
+    built: look?.itemBuilder != null,
+  );
 
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
@@ -708,8 +714,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _restyled = false;
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {
-      if (buttons[_backId]?.back?.shown case final shown?) {
-        _backTitleWidths[_backTitleIn(look, shown)] = backWidth;
+      final shown = buttons[_backId]?.back?.shown;
+      if (shown != null || look?.itemBuilder != null) {
+        _backWidths[_backIn(look, shown)] = backWidth;
       }
     }
     final stood = host._shown?._layouts[kind];
@@ -1268,13 +1275,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         else
           GlassBarCapsuleSpec(spaceBefore: gaps[capsule.first.$1] ?? 0, [
             for (final (id, button) in capsule)
-              GlassBarButtonSpec(
-                id,
-                button.kind == GlassBarButtonKind.back
-                    ? _backLabelWidth(page, widths[id] ?? 0, button.back!)
-                    : widths[id] ?? 0,
-                button.kind,
-              ),
+              if (button.back case final back?)
+                _backSpec(page, id, back)
+              else
+                GlassBarButtonSpec(id, widths[id] ?? 0, button.kind),
           ]),
     ];
     if (runs.isEmpty) return (layout: const [], overflow: null);
@@ -1424,17 +1428,26 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     );
   }
 
-  double _backLabelWidth(GlassPageBarLink page, double built, _Back back) {
+  // The back button of [page]: its chevron and its title, or what the app
+  // builds in their place, which fills its capsule as a field does.
+  GlassBarButtonSpec _backSpec(GlassPageBarLink page, Object id, _Back back) {
+    final look = _lookOf(page);
     final shown = back.shown;
-    if (shown == null) return 0;
-    final width = _backTitleWidths[_backTitleIn(_lookOf(page), shown)] ?? built;
-    return math.max(
-      0,
-      width -
-          metrics.backChevronInset -
-          metrics.backChevronWidth -
-          metrics.backChevronGap -
-          metrics.backTrailingPadding,
+    final width = _backWidths[_backIn(look, shown)] ?? widths[id] ?? 0;
+    if (look?.itemBuilder != null) {
+      return GlassBarButtonSpec(id, width, GlassBarButtonKind.field);
+    }
+    final title = shown == null
+        ? 0.0
+        : width -
+              metrics.backChevronInset -
+              metrics.backChevronWidth -
+              metrics.backChevronGap -
+              metrics.backTrailingPadding;
+    return GlassBarButtonSpec(
+      id,
+      math.max(0, title),
+      GlassBarButtonKind.back,
     );
   }
 

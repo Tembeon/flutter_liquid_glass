@@ -522,7 +522,20 @@ clock and the battery beside it stay as your app set them: change those with Flu
 `SystemUiOverlayStyle`.
 
 `itemBuilder` draws the inside of each button. It keeps the capsule, the touch, the keys and the
-morph. [Bar items](widgets/bar-items#draw-them-yourself) shows how.
+morph. [Bar items](widgets/bar-items#draw-them-yourself) shows how. The back button goes through it as
+well, with `GlassBarItemDetails.isBackButton` set, and its capsule takes the width of what you build:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Trip'),
+  itemBuilder: (context, details) => details.isBackButton
+      ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+      : details.child,
+)
+```
+
+To draw the items of every bar your way, give the builder to the `GlassBarItemStyle` in the theme's bar
+styles. A bar's own `itemBuilder` wins over it.
 
 For a bar with nothing in common with this one, pass any `PreferredSizeWidget` to the scaffold's
 `navigationBar`.
@@ -621,7 +634,7 @@ golden of two bars in between.
 - `backButtonDisplayMode`: `GlassBackButtonDisplayMode`, by default `GlassBackButtonDisplayMode.title`. How the back button names the page below.
 - `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or null for none.
 - `style`: `GlassNavigationBarStyle?`. The look, over the theme's.
-- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null draws the bar's own.
+- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
 
 - GlassBackChevron: The chevron of a back button as a bar item's icon, in the icon theme's color and pointing to the leading edge, for an item that goes back where the bar gives no back button, such as the first page of a column's navigator:
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.

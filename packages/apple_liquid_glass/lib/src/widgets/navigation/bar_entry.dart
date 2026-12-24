@@ -63,6 +63,13 @@ final class const GlassBarItemStyle({
   ///
   /// Measured (bars passport, "Metrics").
   final TextStyle? textStyle,
+
+  /// Builds each button's content in place of the glyph or label the bar draws,
+  /// the back button's too, for every bar that wears this style; a bar's own
+  /// `itemBuilder` wins over it.
+  ///
+  /// The other fields still color and size the content the builder is given.
+  final GlassBarItemBuilder? builder,
 }) with Diagnosticable, _$GlassBarItemStyle {
   /// Creates a style.
   this;
@@ -263,7 +270,9 @@ typedef GlassBarItemBuilder = Widget Function(
 ///  * [GlassBarItemStyle], the look of the content the bar draws itself.
 @immutable
 final class const GlassBarItemDetails({
-  /// The button.
+  /// The button; for the back button ([isBackButton]) one the bar makes of it:
+  /// a `GlassBackChevron` and, where the bar has room for one, the title it
+  /// shows.
   required final GlassBarButton item,
 
   /// The button's states: pressed, hovered and focused as the bar hears
@@ -276,6 +285,9 @@ final class const GlassBarItemDetails({
   /// The content the bar draws by default: the glyph or label, with the
   /// selection and the badge.
   required final Widget child,
+
+  /// Whether this is a navigation bar's back button.
+  final bool isBackButton = false,
 }) {
   /// Creates the details of [item].
   this;

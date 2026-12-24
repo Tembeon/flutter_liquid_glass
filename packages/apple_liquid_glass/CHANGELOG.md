@@ -63,7 +63,9 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
-
+- `GlassNavigationBar.itemBuilder` builds the back button too: a builder that
+  reads `details.item` meets one the bar made, and gives back `details.child`
+  where `details.isBackButton` to keep it.
 ### New
 
 - **The app:** `GlassApp`, a `WidgetsApp` with the scope, the toaster and glass
@@ -224,6 +226,7 @@ Windows and Linux, with fake glass on the web.
   they wear, `ContentTransition.pose` among them. A page (`GlassPageStyle`) moves
   the one below along, and a swipe still takes it back.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
+- `GlassBarItemStyle.builder` draws the buttons of every bar from the theme.
 - `GlassListRowAnimation.pose` brings a list's rows in and out by poses of your
   own, one after another with a `stagger`, and those it starts with too.
 - `GlassColorScheme.dimming`: what lies over the page behind sheets, alerts and

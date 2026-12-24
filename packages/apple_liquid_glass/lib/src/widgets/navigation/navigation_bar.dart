@@ -299,9 +299,21 @@ class const GlassNavigationBar({
 
   /// Builds each button's content in place of the glyph or label the bar
   /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null draws the bar's own.
+  /// readers hear. Null leaves it to the style's
+  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
   ///
-  /// Neither the back button nor a custom item goes through it.
+  /// The back button goes through it too
+  /// ([GlassBarItemDetails.isBackButton]), and stays the same button to the bar
+  /// from page to page; a custom item does not.
+  ///
+  /// ```dart
+  /// GlassNavigationBar(
+  ///   title: const Text('Trip'),
+  ///   itemBuilder: (context, details) => details.isBackButton
+  ///       ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+  ///       : details.child,
+  /// )
+  /// ```
   final GlassBarItemBuilder? itemBuilder,
   super.key,
 }) extends StatefulWidget implements GlassScaffoldBar {

@@ -1155,7 +1155,7 @@ class const _BarItem({
           title,
         _ => null,
       };
-      return Row(
+      final drawn = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(width: metrics.backChevronInset),
@@ -1185,6 +1185,27 @@ class const _BarItem({
             SizedBox(width: metrics.backChevronInset),
         ],
       );
+      final builder = bar.look?.itemBuilder;
+      if (builder == null) return drawn;
+      final item = GlassBarButton(
+        icon: const GlassBackChevron(),
+        label: shown == null ? null : Text(shown),
+        semanticLabel: back.labelIn(context),
+        onPressed: back.onPressed,
+      );
+      return _built(
+        id,
+        builder,
+        (states) => GlassBarItemDetails(
+          item: item,
+          isBackButton: true,
+          states: states,
+          foregroundColor: color,
+          child: drawn,
+        ),
+        enabled: enabled,
+        selected: false,
+      );
     }
     final glyph = _GlyphMetrics(
       metrics: bar.metrics,
@@ -1210,19 +1231,35 @@ class const _BarItem({
           );
     final builder = bar.look?.itemBuilder;
     if (builder == null || item is! GlassBarButton) return drawn;
-    return zones.withStates(
+    return _built(
       id,
-      (context, zone) => builder(
-        context,
-        GlassBarItemDetails(
-          item: item,
-          states: _itemStates(zone, enabled: enabled, selected: selected),
-          foregroundColor: color,
-          child: drawn,
-        ),
+      builder,
+      (states) => GlassBarItemDetails(
+        item: item,
+        states: states,
+        foregroundColor: color,
+        child: drawn,
       ),
+      enabled: enabled,
+      selected: selected,
     );
   }
+
+  // What the app builds in the place of the button [id], again as its states
+  // change.
+  Widget _built(
+    Object id,
+    GlassBarItemBuilder builder,
+    GlassBarItemDetails Function(Set<WidgetState> states) details, {
+    required bool enabled,
+    required bool selected,
+  }) => zones.withStates(
+    id,
+    (context, zone) => builder(
+      context,
+      details(_itemStates(zone, enabled: enabled, selected: selected)),
+    ),
+  );
 
   Widget _selectedAndBadged(
     BuildContext context,

@@ -464,7 +464,7 @@ you look for one.
 
 - `items`: `List<GlassBarEntry>`. The capsules' items, leading to trailing.
 - `style`: `GlassToolbarStyle?`. The look of this toolbar, over the theme's `GlassToolbarStyle`.
-- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null draws the bar's own.
+- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
 - `closeSemanticLabel`: `String?`. What accessibility reads for the search's close button; the localized "Close" when null.
 
 - GlassToolbar: An iOS 27 toolbar: glass capsules floating over the bottom of the screen.

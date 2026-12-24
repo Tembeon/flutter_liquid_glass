@@ -119,9 +119,10 @@ class const GlassToolbar({
 
   /// Builds each button's content in place of the glyph or label the bar
   /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null draws the bar's own.
+  /// readers hear. Null leaves it to the style's
+  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
   ///
-  /// Neither the back button nor a custom item goes through it.
+  /// A custom item does not go through it.
   final GlassBarItemBuilder? itemBuilder,
 
   /// What accessibility reads for the search's close button; the localized
