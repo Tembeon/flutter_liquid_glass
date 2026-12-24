@@ -325,6 +325,53 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets(
+    'on a desktop a mouse that rests on a submenu row opens its card, '
+    'and one that passes over it does not',
+    (tester) async {
+      await tester.pumpWidget(_app(_menu(<String>[])));
+      await tester.tap(find.byKey(const Key('source')));
+      await tester.settleMotion();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('Sort By')));
+      await tester.pumpMotionFrames(6);
+      await mouse.moveTo(tester.getCenter(find.text('Copy')));
+      await tester.settleMotion();
+      expect(find.text('Name'), findsNothing, reason: 'it only passed');
+
+      await mouse.moveTo(tester.getCenter(find.text('Sort By')));
+      await tester.settleMotion();
+      expect(find.text('Name'), findsOneWidget, reason: 'it rests there');
+
+      final card = tester.getRect(find.text('Name'));
+      await mouse.moveTo(card.center);
+      await tester.pump();
+      await mouse.moveTo(Offset(card.center.dx, card.top - 120));
+      await tester.settleMotion();
+      expect(find.text('Name'), findsNothing, reason: 'it left the card');
+    },
+    variant: TargetPlatformVariant.desktop(),
+  );
+
+  testWidgets('on a desktop a menu that opens with a submenu row under a mouse '
+      'that lies still opens on its root list', (tester) async {
+    await tester.pumpWidget(_app(_menu(<String>[])));
+    await _openByKeys(tester);
+    final rest = tester.getCenter(find.text('Sort By'));
+    await pressKey(tester, LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: rest);
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Name'), findsNothing);
+  }, variant: TargetPlatformVariant.desktop());
+
   testWidgets('a moving highlight rebuilds no menu layer', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];

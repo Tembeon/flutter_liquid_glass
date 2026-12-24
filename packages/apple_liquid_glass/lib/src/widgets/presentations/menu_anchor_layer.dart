@@ -110,6 +110,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _zones.removeListener(_keys.focusMoved);
     _zones.removeListener(_focusChanged);
     _cancelRefresh?.call();
+    _hover.dispose();
     _items.dispose();
     _zones.dispose();
     _scroll.dispose();
