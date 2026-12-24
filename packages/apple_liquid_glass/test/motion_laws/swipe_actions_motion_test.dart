@@ -260,6 +260,23 @@ void main() {
       );
     });
 
+    for (final side in GlassSwipeSide.values) {
+      test('a row that settles as its finger is taken away has no commit, and '
+          'its first action stays stretched to the strip (${side.name})', () {
+        final motion = row(402);
+        commits(motion, 402, share: 1.01, short: 100, side: side);
+        expect(motion.isCommitted, isTrue);
+        final from = clock.now;
+        motion.moveTo(from, 0);
+        expect(motion.isCommitted, isFalse);
+        expect(motion.fullSwipeStretches, isTrue);
+        for (var t = from; motion.offset.valueAt(t).abs() > 1; t += 1 / 60) {
+          motion.advance(t);
+          expect(motion.isCommitted, isFalse);
+        }
+      });
+    }
+
     test('a list no wider than the row needs no width', () {
       final motion = row(402);
       final pull = 0.7 * motion.commitDistance(side: GlassSwipeSide.leading);

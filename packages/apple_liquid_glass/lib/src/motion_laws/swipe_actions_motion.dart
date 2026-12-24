@@ -380,17 +380,17 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// Whether the swipe has committed and the row stands past the commit, so
   /// that a release now performs a first action.
-  bool get isCommitted => _committed;
+  bool get isCommitted => _held && _committed;
 
   /// Whether a full swipe stretches the first action of the side the row is
-  /// moved toward: past the commit, or since a release that performs it, while
-  /// the row stands past that side's strip.
+  /// moved toward: from the commit on, also once no finger holds the row,
+  /// while the row stands past that side's strip.
   ///
   /// UIKit then stands a destructive first action's content at its edge toward
   /// the row.
   bool get fullSwipeStretches {
     final value = offset.valueAt(now);
-    return (isCommitted || _performing) &&
+    return (_committed || _performing) &&
         value.abs() > stripWidth(side: _sideAt(value));
   }
 

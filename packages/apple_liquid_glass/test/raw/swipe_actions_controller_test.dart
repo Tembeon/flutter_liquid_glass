@@ -827,6 +827,51 @@ void main() {
     });
   });
 
+  testWidgets('a full swipe taken away closes its row as code does: its '
+      'action scales out on the way', (tester) async {
+    const fill = Color(0xFFFF0000);
+    final controller = _controller();
+    var ran = false;
+    await tester.pumpWidget(
+      swipeHost(
+        RawGlassSwipeActions(
+          controller: controller,
+          trailing: [GlassSwipeAction(title: 'A', onPressed: () => ran = true)],
+          actionBuilder: (context, details) => const SizedBox(
+            width: swipeActionWidth,
+            child: ColoredBox(color: fill),
+          ),
+          child: const SizedBox(height: 44, child: Text('row')),
+        ),
+      ),
+    );
+    final row = tester.renderObject<RenderBox>(
+      find.byType(RawGlassSwipeActions),
+    );
+    final finger = await tester.startGesture(const Offset(380, 22));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump(glassPumpStep);
+    }
+    double height() => paintedFills(row, fill).single.whole.height;
+    final whole = height();
+    expect(controller.openSide, GlassSwipeSide.trailing);
+    await finger.cancel();
+    expect(controller.openSide, isNull);
+    final heights = [whole];
+    while (leftOf(tester, 'row') < -40) {
+      await tester.pump(glassPumpStep);
+      heights.add(height());
+    }
+    expect(heights.last, lessThan(whole / 2));
+    for (final (i, now) in heights.indexed.skip(1)) {
+      expect(now, lessThanOrEqualTo(heights[i - 1]));
+    }
+    await tester.settleMotion();
+    expect(leftOf(tester, 'row'), 0);
+    expect(ran, isFalse);
+  });
+
   testWidgets('a row whose drag is taken away opens from its controller as '
       'one never dragged: its actions scale in', (tester) async {
     const fill = Color(0xFFFF0000);
