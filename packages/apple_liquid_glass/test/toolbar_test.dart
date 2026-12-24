@@ -1222,6 +1222,64 @@ void main() {
       );
     });
 
+    testWidgets('focused, it has the page as high as it is with whatever '
+        'navigation bar comes, goes or changes meanwhile', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      const field = GlassSearchField(key: Key('stacked'));
+      Future<void> show({
+        bool bar = true,
+        bool stacked = false,
+        String id = 'one',
+      }) => tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: bar
+                ? GlassNavigationBar(
+                    key: ValueKey(id),
+                    largeTitle: const Text('Mail'),
+                    searchField: stacked ? field : null,
+                  )
+                : null,
+            toolbar: GlassToolbar(
+              items: [GlassBarSearchItem(controller: controller)],
+            ),
+            child: ListView(
+              children: const [SizedBox(key: Key('content'), height: 50)],
+            ),
+          ),
+        ),
+      );
+      double content() =>
+          tester.getTopLeft(find.byKey(const Key('content'))).dy;
+      double title() => tester.getTopLeft(find.text('Mail').last).dy;
+      await show();
+      await tester.pump();
+      final rest = content();
+      final stands = title();
+      await show(bar: false);
+      await tester.pump();
+      final bare = content();
+      await show();
+      controller.openView();
+      await tester.settleMotion();
+      final risen = content();
+      expect(risen, lessThan(rest - 90));
+      await show(stacked: true);
+      await show();
+      expect(content(), risen, reason: 'a field came and went');
+      await show(id: 'two');
+      expect(content(), risen, reason: 'another bar');
+      await show(bar: false);
+      expect(content(), bare, reason: 'no bar to lift the page by');
+      await show();
+      expect(content(), risen, reason: 'a bar came');
+      controller.closeView();
+      await tester.settleMotion();
+      expect((content(), title()), (rest, stands));
+    });
+
     testWidgets('without a keyboard the search starts after 0.3 s anyway', (
       tester,
     ) async {

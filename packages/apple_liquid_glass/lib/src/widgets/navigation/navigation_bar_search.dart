@@ -25,8 +25,8 @@ class const StackedSearch({
   required final ValueListenable<double> offset,
   // How far the field rises to sit under the status bar.
   required final double travel,
-  // The page's lift, which this search writes.
-  required final ValueNotifier<double>? lift,
+  // How far this search lifts the page, which it writes.
+  required final ValueNotifier<double> lift,
   // The navigation bar's fade, which this search drives.
   required final MotionValue<double> fade,
   super.key,
@@ -66,14 +66,25 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
   }
 
   @override
+  void activate() {
+    super.activate();
+    _lifted();
+  }
+
+  @override
+  void deactivate() {
+    widget.lift.value = 0;
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _shown.removeListener(_lifted);
-    widget.lift?.value = 0;
     widget.fade.snap(_now, 1);
     super.dispose();
   }
 
-  void _lifted() => widget.lift?.value = -widget.travel * _shown.value;
+  void _lifted() => widget.lift.value = -widget.travel * _shown.value;
 
   @override
   void begin(double t, {required double keyboard}) => _motion.present(t);

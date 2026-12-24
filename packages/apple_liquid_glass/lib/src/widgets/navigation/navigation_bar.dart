@@ -597,6 +597,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   ValueNotifier<double>? _pageLift;
   final _rowRise = ValueNotifier<double>(0);
 
+  // How far the search stacked under the row lifts the page: the lift is that
+  // of the search that lifts it farther, as one may go while the other is open.
+  late final _fieldLift = ValueNotifier<double>(0)..addListener(_rise);
+
   // The height of the row in the bar's window ([GlassNavigationBar.heightOf]).
   double _rowHeight = navigationRowHeight;
 
@@ -638,8 +642,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     if (!identical(searching, _searching)) {
       _searching?.removeListener(_searched);
       _searching = searching?..addListener(_searched);
+      // A bar that comes during the search is out of the way at once.
+      if ((searching?.value ?? 0) > 0) _searched();
     }
-    if (_risen) _rise();
+    _rise();
     final active = GlassContentScroll.maybeFollowedOf(context);
     if (identical(active, _active)) return;
     _active?.removeListener(_follow);
@@ -672,7 +678,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final f = _searching?.value ?? 0;
     final travel = _rowHeight + _largeHeight;
     _rowRise.value = -travel * f;
-    _pageLift?.value = -travel * f;
+    _pageLift?.value = math.min(-travel * f, _fieldLift.value);
   }
 
   void _searched() {
@@ -698,6 +704,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   void deactivate() {
     _bar.withdraw(fade: _itemsShown);
     _place?.row.leaves(this);
+    // Before a bar that comes in its place lifts the page for itself.
+    _pageLift?.value = 0;
+    _pageLift = null;
     super.deactivate();
   }
 
@@ -709,6 +718,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       link.host.risenBy(link, null);
     }
     _rowRise.dispose();
+    _fieldLift.dispose();
     _bar.dispose();
     _active?.removeListener(_follow);
     _metrics?.removeRenderListener(_scrolled);
@@ -1180,7 +1190,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                         supplied: widget.searchField == null,
                         offset: _offset,
                         travel: _rowHeight + _largeHeight,
-                        lift: lift,
+                        lift: _fieldLift,
                         fade: _fade,
                       ),
                   ],
