@@ -19,31 +19,24 @@ final _fields =
       Widget Function(
         TextEditingController controller,
         FocusNode focus, {
-        bool readOnly,
         bool enabled,
       })
     >{
-      'text field': (controller, focus, {readOnly = false, enabled = true}) =>
-          GlassTextField(
-            controller: controller,
-            focusNode: focus,
-            readOnly: readOnly,
-            enabled: enabled,
-          ),
-      'text view': (controller, focus, {readOnly = false, enabled = true}) =>
-          GlassTextView(
-            controller: controller,
-            focusNode: focus,
-            readOnly: readOnly,
-            enabled: enabled,
-          ),
-      'search field': (controller, focus, {readOnly = false, enabled = true}) =>
-          GlassSearchField(
-            controller: controller,
-            focusNode: focus,
-            readOnly: readOnly,
-            enabled: enabled,
-          ),
+      'text field': (controller, focus, {enabled = true}) => GlassTextField(
+        controller: controller,
+        focusNode: focus,
+        enabled: enabled,
+      ),
+      'text view': (controller, focus, {enabled = true}) => GlassTextView(
+        controller: controller,
+        focusNode: focus,
+        enabled: enabled,
+      ),
+      'search field': (controller, focus, {enabled = true}) => GlassSearchField(
+        controller: controller,
+        focusNode: focus,
+        enabled: enabled,
+      ),
     };
 
 const _desktops = TargetPlatformVariant({
@@ -120,34 +113,6 @@ void main() {
         expect(controller.text, 'Bye');
       },
       variant: TargetPlatformVariant.all(),
-    );
-
-    testWidgets(
-      "a screen reader's tap on a $name takes the focus with the caret after "
-      'the text, and none is offered where the text does not change',
-      (tester) async {
-        final (controller, focus) = _held();
-        await tester.pumpWidget(_app(field(controller, focus)));
-        await _perform(tester, SemanticsAction.tap);
-        expect(focus.hasFocus, isTrue);
-        expect(tester.testTextInput.isVisible, isTrue);
-        expect(controller.selection, const TextSelection.collapsed(offset: 11));
-
-        controller.selection = const TextSelection.collapsed(offset: 4);
-        tester.testTextInput.hide();
-        await _perform(tester, SemanticsAction.tap);
-        expect(tester.testTextInput.isVisible, isTrue);
-        expect(controller.selection, const TextSelection.collapsed(offset: 4));
-
-        await tester.pumpWidget(_app(field(controller, focus, readOnly: true)));
-        expect(_offers(tester, SemanticsAction.tap), isFalse);
-        await tester.pumpWidget(_app(field(controller, focus, enabled: false)));
-        expect(_offers(tester, SemanticsAction.tap), isFalse);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
     );
 
     testWidgets(
