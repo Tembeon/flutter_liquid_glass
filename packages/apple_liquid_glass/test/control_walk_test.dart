@@ -24,8 +24,9 @@ abstract class _Control(final String name) {
   bool follows = true;
   final List<String> faults = [];
 
-  /// The control goes and one like it takes its place: one that goes says no
-  /// end of what it was in, as Flutter's slider.
+  /// The control goes and one like it takes its place: what the one that goes
+  /// still says is not the new one's (`ends_walk_test.dart` holds that it ends
+  /// what it began).
   void replaced() => key++;
 
   /// Has the app take a change of its own.
