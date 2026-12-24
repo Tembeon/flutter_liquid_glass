@@ -123,7 +123,21 @@ class const GlassListSelection<T extends Object>({
       )
       ..add(IntProperty('ids', ids.length))
       ..add(FlagProperty('multiple', value: multiple, ifFalse: 'single'))
-      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'));
+      ..add(ObjectFlagProperty<String Function(T id)?>.has('labelOf', labelOf))
+      ..add(
+        ObjectFlagProperty<ValueChanged<Set<T>>?>.has(
+          'onPrimaryAction',
+          onPrimaryAction,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
   }
 }
 

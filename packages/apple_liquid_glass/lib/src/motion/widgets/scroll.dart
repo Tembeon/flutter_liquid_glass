@@ -345,8 +345,6 @@ Offset _boxScrolled(RenderAbstractViewport viewport) {
   final origin = shows(0, 0);
   // From the far end of the box in a view that starts there.
   final (across, down) = (shows(1, 0) < origin, shows(0, 1) < origin);
-  return Offset(
-    across ? view.size.width - box.size.width - at.dx : -at.dx,
-    down ? view.size.height - box.size.height - at.dy : -at.dy,
-  );
+  final left = (view.size - box.size as Offset) - at;
+  return Offset(across ? left.dx : -at.dx, down ? left.dy : -at.dy);
 }

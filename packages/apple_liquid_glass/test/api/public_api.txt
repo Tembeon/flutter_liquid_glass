@@ -6806,6 +6806,22 @@ class GlassZoomSource extends StatefulWidget
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
+final class KeyShortcut implements ShortcutActivator
+  const KeyShortcut(
+    LogicalKeyboardKey key, {
+    bool command = ...,
+    bool shift = ...,
+    bool alt = ...,
+    bool includeRepeats = ...,
+  })
+  SingleActivator get activator
+  final bool alt
+  final bool command
+  final bool includeRepeats
+  final LogicalKeyboardKey key
+  String get label
+  final bool shift
+  overrides: accepts, debugDescribeKeys, toString, triggers
 enum KeyframeMode
   linear,
   discrete,
@@ -8523,22 +8539,7 @@ enum InteractionVerdict
   none,
   claimed,
   recognized,
-final class KeyShortcut implements ShortcutActivator
-  const KeyShortcut(
-    LogicalKeyboardKey key, {
-    bool command = ...,
-    bool shift = ...,
-    bool alt = ...,
-    bool includeRepeats = ...,
-  })
-  SingleActivator get activator
-  final bool alt
-  final bool command
-  final bool includeRepeats
-  final LogicalKeyboardKey key
-  String get label
-  final bool shift
-  overrides: accepts, debugDescribeKeys, toString, triggers
+class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract final class KeyboardUse
   KeyboardUse()
   static Listenable get changes
@@ -10231,7 +10232,7 @@ class InputZones (see package:apple_liquid_glass/motion.dart)
 class InputZonesController (see package:apple_liquid_glass/motion.dart)
 class Interaction (see package:apple_liquid_glass/motion.dart)
 class InteractionEvent (see package:apple_liquid_glass/motion.dart)
-class KeyShortcut (see package:apple_liquid_glass/motion.dart)
+class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyboardUse (see package:apple_liquid_glass/motion.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14043,6 +14044,7 @@ class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassWheelFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
