@@ -229,9 +229,22 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   void _beginGesture(_Gesture gesture) {
     _setGesture(gesture);
+    _restFocus();
     navigator?.didStartUserGesture();
     _projection.update(AnimationStatus.forward);
     didBeginInteraction();
+  }
+
+  // While a gesture runs no route may hold the focus, and each lets go of it as
+  // it builds, to the one that had it before: a covered one that builds later,
+  // or not at all, would be left with the keys, a field of it with what is
+  // typed. The navigator holds them until the gesture is over.
+  void _restFocus() {
+    final (navigator, content) = (this.navigator, subtreeContext);
+    if (navigator == null || content == null) return;
+    if (!FocusScope.of(content, createDependency: false).hasFocus) return;
+    navigator.focusNode.requestFocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
   }
 
   void _letGo(_Gesture gesture) {

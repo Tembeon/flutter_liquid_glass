@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -180,6 +181,52 @@ class _RenderStanding(final ValueSetter<Offset> _stands) extends RenderBox {
 }
 
 void main() {
+  testWidgets('no covered page has the keys while a swipe is held, and the one '
+      'swiped has them again', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final nodes = [for (var i = 0; i < 5; i++) FocusNode()];
+    for (final node in nodes) {
+      addTearDown(node.dispose);
+    }
+    Widget page(int i) => Center(
+      child: GlassTextField(autofocus: true, focusNode: nodes[i]),
+    );
+    await tester.pumpWidget(GlassApp(navigatorKey: navigator, home: page(0)));
+    for (final (i, isSheet) in [
+      (1, false),
+      (2, true),
+      (3, false),
+      (4, false),
+    ]) {
+      unawaited(
+        isSheet
+            ? showGlassSheet<void>(
+                context: navigator.currentState!.overlay!.context,
+                builder: (_) => page(i),
+              )
+            : navigator.currentState!.push(
+                GlassPageRoute<void>(builder: (_) => page(i)),
+              ),
+      );
+      await tester.settleMotion();
+      expect(nodes[i].hasPrimaryFocus, isTrue);
+    }
+    final finger = await tester.startGesture(const Offset(3, 300));
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(8, 0));
+      await tester.pump(glassPumpStep);
+      if (!navigator.currentState!.userGestureInProgress) continue;
+      expect([for (final node in nodes) node.hasFocus], everyElement(isFalse));
+    }
+    expect(navigator.currentState!.userGestureInProgress, isTrue);
+    await finger.cancel();
+    await tester.settleMotion();
+    expect(nodes.last.hasPrimaryFocus, isTrue);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('a page built under another takes the keyboard to its first '
       'control as that one is popped', (tester) async {
     final navigator = GlobalKey<NavigatorState>();
