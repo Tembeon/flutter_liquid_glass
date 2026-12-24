@@ -298,6 +298,10 @@ class FlutterGpuGeometryRenderer {
   @visibleForTesting
   static Future<void> debugLearnPassOrder() => _PassOrder.learn();
 
+  /// How often [lacksPasses] asked the engine whether an image was drawn.
+  @visibleForTesting
+  static int get debugDrawnAtOnceAsks => _PassOrder._asks;
+
   /// Forgets the size the pages grew to and drops the spares, as a new
   /// process starts. Where an atlas lies in its page moves a pixel's last
   /// bit, so a test that compares pixels starts from here, whatever ran

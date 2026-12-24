@@ -8,8 +8,24 @@ abstract final class _PassOrder {
   // it is not known.
   static bool? _waits;
 
+  // Whether an image was drawn as it was taken. The engine says no without
+  // waiting, and before a yes it waits, on the thread that runs Dart, for
+  // every pass the GPU has queued: 4.7 s in `flutter_tester` with twenty
+  // blurred images queued. So a yes is remembered: once the platform view that
+  // had the engine raster on Dart's thread is gone, an image taken with its
+  // geometry is drawn a second time, which costs less than a wait in each such
+  // frame while the view is there.
+  static bool _drawsAtOnce = false;
+
+  static int _asks = 0;
+
   static bool lacksPasses(ui.Image image) {
-    if (_waits == false || !_drawnAtOnce(image)) return false;
+    if (_waits == false) return false;
+    if (!_drawsAtOnce) {
+      _asks++;
+      if (!_drawnAtOnce(image)) return false;
+      _drawsAtOnce = true;
+    }
     // Not known where the shaders loaded while the engine had a raster thread
     // of its own: this image counts as lacking them.
     if (_waits == null) unawaited(learn());
@@ -66,9 +82,8 @@ abstract final class _PassOrder {
     }
   }
 
-  // Whether [image], taken a moment ago with `toImageSync`, is drawn already.
-  // Nothing waits for the raster thread here: the image has no texture until
-  // it is drawn.
+  // Whether [image], taken a moment ago with `toImageSync`, is drawn already:
+  // it has no texture until then. Nothing waits for the raster thread here.
   static bool _drawnAtOnce(ui.Image image) {
     try {
       gpu.Texture.fromImage(gpu.gpuContext, image);

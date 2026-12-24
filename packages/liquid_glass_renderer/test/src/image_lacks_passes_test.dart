@@ -154,4 +154,30 @@ void main() {
       expect(largestDifference(shown, again), lessThanOrEqualTo(4));
     }, skip: skipProperGlassTests);
   }
+
+  // The engine waits for all the GPU has queued before it says yes.
+  testWidgets('the engine is asked once where it draws an image at once', (
+    tester,
+  ) async {
+    binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
+    debugGlassPolicy = const PlanPolicy();
+    final before = FlutterGpuGeometryRenderer.debugDrawnAtOnceAsks;
+    var drawn = 0;
+    for (var i = 0; i < 3; i++) {
+      // Its geometry is drawn anew each time.
+      await tester.pumpWidget(_scene(_fading));
+      drawn += reports.last.imagesDrawn;
+      expect(
+        binding.hasScheduledFrame,
+        FlutterGpuGeometryRenderer.debugPassesWait,
+      );
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+    }
+    expect(drawn, greaterThan(1));
+    expect(
+      FlutterGpuGeometryRenderer.debugDrawnAtOnceAsks - before,
+      lessThanOrEqualTo(1),
+    );
+  }, skip: skipProperGlassTests);
 }
