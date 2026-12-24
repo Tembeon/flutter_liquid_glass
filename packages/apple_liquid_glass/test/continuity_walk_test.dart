@@ -46,7 +46,7 @@ const _walked = {
   'controls': [0],
   'islands': [8, 13],
   'a column of islands': [0, 3, 8, 11],
-  'a layout of islands': [6, 8, 10, 11],
+  'a layout of islands': [6, 8, 10, 11, 16, 107, 113, 123, 71001],
   'a split view': [13],
   'a chat': [10],
   'a form': [0],
@@ -66,8 +66,10 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     // (`RawGlassPopover`).
     ..cuts = (jump) =>
         jump.frame < reducedUntil && jump.widget.startsWith('"body"') ||
+        islands.explains(jump) ||
         // Cut to its room it is another text, in the middle under its title.
         jump.widget.startsWith('"A subtitle"') && jump.value == 'left';
+  late final TurnedIslands islands;
   int reducedUntil = 0;
   int uncut = -1;
   (String?, bool)? front;
@@ -81,6 +83,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   Offset at = Offset.zero;
 
   Future<void> start() async {
+    islands = TurnedIslands(stage, scene);
     now();
     GlassTestWindows.iPhone.apply(tester);
     addTearDown(stage.dispose);
@@ -218,6 +221,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           uncut = probe.frame + 4;
         }
         action!();
+        islands.turned(probe.frame + 1);
     }
   }
 
