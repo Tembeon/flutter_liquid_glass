@@ -15,6 +15,7 @@ import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
+import 'package:liquid_glass_renderer/src/rendering/reads_apart.dart';
 import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 
 /// The frame's composer: the planner ([GlassPlanner]) that plans one view's
@@ -24,6 +25,10 @@ import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.d
 /// site for its facts, compiles the frame's [GlassPlan] and draws it: copies
 /// of what lies under glass ([debugLiquidGlassReadsCopies]), held images of
 /// them, reads of the backdrop, and one read shared by glass beside glass.
+///
+/// On the web, which can do none of it but read the backdrop once a glass
+/// ([debugReadsApart]), it plans only for a frame's report, and leaves the
+/// layers unwalked otherwise, as [DirectReads] does.
 @internal
 final class GlassComposer implements GlassPlanner {
   /// Creates a view's composer.
@@ -38,7 +43,22 @@ final class GlassComposer implements GlassPlanner {
   final _clock = FrameClock();
   final _emit = GlassEmit();
 
+  final _direct = DirectReads();
+
   GlassPlan? _last;
+
+  /// The plan of the last frame it planned, if any.
+  @visibleForTesting
+  GlassPlan? get debugPlan => _last;
+
+  // Whether a plan would decide nothing: every glass reads its backdrop and
+  // no engine layer shares one, and nothing asked to see a plan.
+  bool get _decidesNothing =>
+      debugReadsApart &&
+      !readsCopies &&
+      _last == null &&
+      !glassFrameReportsWanted &&
+      debugOnPlan == null;
 
   @override
   bool get readsCopies =>
@@ -52,6 +72,10 @@ final class GlassComposer implements GlassPlanner {
     required Iterable<FrameSite> sites,
     bool inImage = false,
   }) {
+    if (_decidesNothing) {
+      _direct.plan(root, painted: painted, sites: sites, inImage: inImage);
+      return;
+    }
     final view = root.owner;
     if (view is! RenderView) return;
     final dpr = view.configuration.devicePixelRatio;

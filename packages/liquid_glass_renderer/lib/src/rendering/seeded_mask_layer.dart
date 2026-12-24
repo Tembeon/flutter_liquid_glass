@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/reads_apart.dart';
 
 /// One fade of a [LiquidGlassSeededMaskLayer]: its shader, placed at the top
 /// left of its rect, erases what the layer holds inside the rect as far as
@@ -30,7 +31,8 @@ typedef LiquidGlassMaskFade = ({Rect rect, Shader shader});
 /// inside draws from copies, and draws its masks while copies of what lies
 /// under them serve them all, as copies read past the mask's pass. A copy of
 /// what lies under glass over the layer replays its masks, never its seed.
-/// Without a composer, the layer seeds.
+/// Without a composer, the layer seeds. On the web, where no frame is planned,
+/// it seeds while something inside reads its backdrop.
 ///
 /// The seed's pass takes the place of the masks' passes, and adds a read of
 /// the backdrop under [seedClip] (Measured on a Pixel 6a, under a floating
@@ -89,13 +91,24 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
     markNeedsAddToScene();
   }
 
-  bool get _seeds => _seeded && _fades.isNotEmpty;
+  // Whether something inside reads its backdrop, where no plan tells
+  // ([debugReadsApart]).
+  bool _holdsReads = true;
+
+  bool get _seeds => _seeded && _holdsReads && _fades.isNotEmpty;
 
   ui.Picture? _erase;
   List<HeldClip> _held = const [];
 
   @override
   void updateSubtreeNeedsAddToScene() {
+    if (debugReadsApart && _fades.isNotEmpty) {
+      final holds = readsBackdropUnder(this);
+      if (holds != _holdsReads) {
+        _holdsReads = holds;
+        markNeedsAddToScene();
+      }
+    }
     final held = _seeds ? heldClipsAround(this, parent) : const <HeldClip>[];
     if (!listEquals(held, _held)) {
       _held = held;

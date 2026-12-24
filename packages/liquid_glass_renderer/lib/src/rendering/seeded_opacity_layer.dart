@@ -2,10 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
-import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
+import 'package:liquid_glass_renderer/src/rendering/reads_apart.dart';
 
 /// Whether an opacity over glass starts on a copy of what lies under it
 /// ([SeededOpacityLayer]): on Skia, which the web draws with. On Impeller an
@@ -78,10 +77,7 @@ final class SeededOpacityLayer extends ContainerLayer {
     bool walk(ContainerLayer layer) {
       for (var at = layer.firstChild; at != null; at = at.nextSibling) {
         if (at is PlatformViewLayer) return false;
-        reads =
-            reads ||
-            at is BackdropFilterLayer && at is! OpacitySeedLayer ||
-            at is LiquidGlassBackdropFilterLayer && at.drawsInOwnPass;
+        reads = reads || readsBackdropAt(at);
         if (at is ContainerLayer && !walk(at)) return false;
       }
       return true;
