@@ -139,12 +139,21 @@ sealed class CopyPlace {
     null => layout.levels?.blurs ?? false,
   };
 
+  // The strip of [levels] beside a [copy] that [content] covers from its top
+  // left, both in the texture's pixels.
+  //
+  // The levels average the pixels it covers whole, as a frost reads them
+  // ([_readable]): those the screen ends in, weighed as whole ones, showed
+  // the page sharp through a scroll edge along the screen's side
+  // (frost_at_screen_edge_test).
   LevelStrip _stripOf(
     CopyLevels levels,
     Size copy, {
+    required Size content,
     StripSide side = StripSide.below,
   }) {
     final grid = _onScreen(zero - layout.rode) + levelAt;
+    final whole = _wholeOf(Offset.zero & content);
     return LevelStrip(
       levels,
       devicePixelRatio: devicePixelRatio,
@@ -152,8 +161,8 @@ sealed class CopyPlace {
       copy: copy,
       grid: grid,
       band: switch (layout.band) {
-        final band? => _inCopy(band, grid),
-        null => null,
+        final band? => _inCopy(band, grid).intersect(whole),
+        null => whole,
       },
       side: side,
     );
@@ -225,7 +234,11 @@ sealed class CopyPlace {
   // them in part. A frost read there again and again for what lies past the
   // edge lost as much of itself, and showed the page under it sharp: the
   // reads end at the last pixels covered whole.
-  static Rect _readable(Rect copy) {
+  static Rect _readable(Rect copy) => _wholeOf(copy).deflate(0.5);
+
+  // [copy] to the last pixels it covers whole, or as it is where it covers
+  // none.
+  static Rect _wholeOf(Rect copy) {
     double end(double start, double end) {
       final whole = (end + _wholeSlack).floorToDouble();
       return whole - start >= 1 ? whole : end;
@@ -236,7 +249,7 @@ sealed class CopyPlace {
       copy.top,
       end(copy.left, copy.right),
       end(copy.top, copy.bottom),
-    ).deflate(0.5);
+    );
   }
 
   // How far short of a whole pixel an edge may lie that only rounds off it.
@@ -706,10 +719,11 @@ final class CornerPlace extends CopyPlace {
   late final LevelStrip? levels = () {
     final levels = layout.levels;
     if (levels == null || lead != Offset.zero) return null;
-    final copy = copyRect.size / targetShare.toDouble();
+    final content = copyRect.size / targetShare.toDouble();
     final strip = _stripOf(
       levels,
-      Size(copy.width.ceilToDouble(), copy.height.ceilToDouble()),
+      Size(content.width.ceilToDouble(), content.height.ceilToDouble()),
+      content: content,
       side: layout.levelSide,
     );
     final start = levelAt.translate(strip.left, strip.top);
@@ -924,7 +938,11 @@ final class ImagePlace extends CopyPlace {
 
   @override
   LevelStrip? get levels => switch (layout.levels) {
-    final levels? when !layout.imageBlursInPlace => _stripOf(levels, size),
+    final levels? when !layout.imageBlursInPlace => _stripOf(
+      levels,
+      size,
+      content: replayed.size / fragmentsPerTexel.toDouble(),
+    ),
     _ => null,
   };
 

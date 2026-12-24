@@ -697,9 +697,10 @@ final class LevelStrip {
   /// The part of the copy, in its pixels from its top left, the levels
   /// average: a scroll edge's band, as iOS 27's blur and fill read nothing
   /// past the band, where the copy holds more of the screen (glass over the
-  /// band that shares it reads past the band, from the copy itself); null
-  /// for all the copy holds. Its whole pixels: a pixel the band's edge
-  /// splits holds what lies past it too.
+  /// band that shares it reads past the band, from the copy itself), and
+  /// nothing past the screen; null for all the copy holds. Its whole pixels:
+  /// one the band's edge splits holds what lies past it too, and one the
+  /// screen ends in is drawn in part.
   final Rect? band;
 
   /// Whether the coarser levels and the fill levels weigh each pixel by how
