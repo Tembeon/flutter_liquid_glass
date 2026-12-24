@@ -710,4 +710,93 @@ void main() {
       isEmpty,
     );
   });
+
+  testWidgets("a bar's capsule that goes back into the one it came out of "
+      'shrinks from the swell it still has', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final done = ValueNotifier(false);
+    addTearDown(done.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: done,
+          builder: (_, done, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Notes'),
+              trailing: [
+                if (done)
+                  GlassBarItem.prominent(
+                    key: const ValueKey('Done'),
+                    label: const Text('Done'),
+                    onPressed: () {},
+                  )
+                else
+                  GlassBarItem(
+                    key: const ValueKey('Add'),
+                    icon: const SizedBox.square(dimension: 20),
+                    semanticLabel: 'Add',
+                    onPressed: () {},
+                  ),
+                GlassBarItem(
+                  key: const ValueKey('More'),
+                  icon: const SizedBox.square(dimension: 20),
+                  semanticLabel: 'More',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final frames in [4, 8, 10, 14]) {
+      done.value = true;
+      await _frames(tester, probe, frames);
+      done.value = false;
+      await _frames(tester, probe, 90);
+      expect(probe.take(), isEmpty, reason: '$frames');
+    }
+  });
+
+  testWidgets('an island a union is left to keeps the swell of its body', (
+    tester,
+  ) async {
+    final row = ValueNotifier<Map<String, String?>>({'a': 'one', 'b': null});
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: row,
+              builder: (_, row, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final MapEntry(key: id, value: union) in row.entries)
+                    Padding(
+                      key: ValueKey(id),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: GlassIsland(
+                        id: id,
+                        union: union,
+                        child: const SizedBox(width: 60, height: 48),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    row.value = {'a': 'one'};
+    await _frames(tester, probe, 14);
+    row.value = {'a': null};
+    await _frames(tester, probe, 60);
+    expect(probe.take(), isEmpty);
+  });
 }

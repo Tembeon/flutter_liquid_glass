@@ -2457,8 +2457,9 @@ class _GlassContainerState()
 
   // The islands of a [union] that stood at [stood] and that the change left
   // with none each go on with the part of its body beside them, which draws
-  // into their own on the frame's change: the body parts between them. NEAR,
-  // ours: iOS's own way out of a union that is no more is not measured.
+  // into their own on the frame's change: the body parts between them, or
+  // goes on whole as the one island it is left to. NEAR, ours: iOS's own way
+  // out of a union that is no more is not measured.
   void _dissolve(_UnionSlot union, Rect stood, _RenderIslandHost host) {
     final parts = {
       for (final member in union.shown.keys)
@@ -2490,14 +2491,20 @@ class _GlassContainerState()
           bottom = math.min(bottom, (other.top + part.bottom) / 2);
         }
       }
-      member._motion
-        ..size = rest.size
-        ..growFrom(
-          _clock.now,
-          Rect.fromLTRB(left, top, right, bottom).shift(-rest.topLeft),
-          animation,
-          delay: change.wait,
-        );
+      final now = _clock.now;
+      final from = Rect.fromLTRB(
+        left,
+        top,
+        right,
+        bottom,
+      ).shift(-rest.topLeft);
+      final motion = member._motion..size = rest.size;
+      if (parts.length == 1) {
+        final glass = union.motion.handOverAt(now, union.shape);
+        motion.growOn(now, from, animation, glass: glass, delay: change.wait);
+      } else {
+        motion.growFrom(now, from, animation, delay: change.wait);
+      }
     }
   }
 
@@ -2737,7 +2744,8 @@ class _GlassContainerState()
   // [island] stood on its own in the last frame and joined a union whose
   // body now spans [union]: its own glass shrinks into the union, in its
   // leave slot, while its content stays with it; or the body of the union it
-  // was in, which stood at [from].
+  // was in, which stood at [from]. Either goes from where it was drawn,
+  // swollen for a neighbour of an earlier change as it may still be.
   void _mergeInto(
     _GlassIslandState island,
     Rect union,
@@ -2750,13 +2758,20 @@ class _GlassContainerState()
     final Rect was;
     final GlassIslandMomentum? momentum;
     if (from case (final union, final stood)?) {
-      was = stood;
+      final bounds = union.motion.boundsAt(now) ?? stood;
+      was = GlassBody.of(
+        union.motion.frameAt(now, union.shape),
+        stood.size,
+      ).drawnRect.shift(stood.center - bounds.center);
       momentum = union.motion.handOverAt(now, union.shape).momentum;
     } else {
       final host = _host;
       final box = host == null ? null : island._rectIn(host);
       if (box == null) return;
-      was = island._motion.placed?.shift(box.topLeft) ?? box;
+      was = GlassBody.of(
+        island._motion.frame,
+        box.size,
+      ).drawnRect.shift(box.topLeft);
       momentum = island._motion.momentumAt(now);
     }
     _slotOf(island)
