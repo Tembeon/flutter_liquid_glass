@@ -204,9 +204,12 @@ class _PresentationPortalState()
     // focus until the build that ends its leave; a scope node asked before
     // that drops the request, and the clock's publish phase may come first.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (identical(_session.motion, motion) && !_session.isDismissing) {
-        _scope.requestFocus();
-      }
+      if (!identical(_session.motion, motion) || _session.isDismissing) return;
+      // A page presented over the portal's in this frame asked for the focus
+      // before: it gets it back.
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      if (!_scope.hasFocus) _restore = FocusManager.instance.primaryFocus;
+      _scope.requestFocus();
     });
   }
 
@@ -226,8 +229,9 @@ class _PresentationPortalState()
     if (!_session.leave(resolved)) _didLeave();
   }
 
-  // An opener that is gone hands the focus to the scope around the portal,
-  // which gives it to what had it before.
+  // An opener that is gone hands the focus to the page on top, which gives it
+  // to what had it before: that may be another than the portal's own, which
+  // it covers, and a covered page must not get the keys.
   void _restoreFocus() {
     if (!_scope.hasFocus) return;
     final restore = _restore;
@@ -235,9 +239,10 @@ class _PresentationPortalState()
         (restore.context?.mounted ?? false) &&
         restore.canRequestFocus) {
       restore.requestFocus();
-    } else {
-      _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+      return;
     }
+    _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+    if (_route?.navigator case final navigator?) focusTop(navigator);
   }
 
   @override

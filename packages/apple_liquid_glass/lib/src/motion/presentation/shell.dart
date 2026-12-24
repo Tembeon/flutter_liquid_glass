@@ -494,3 +494,26 @@ class _PresentedContentState() extends State<PresentedContent> {
     );
   }
 }
+
+/// Gives the focus to the route on top of [navigator], and in it to what had
+/// it there.
+///
+/// While a user gesture runs, the navigator makes every route's scope
+/// unfocusable and skips the focus a route takes when it becomes current;
+/// the scope turns focusable again only when the route rebuilds. This does
+/// now what the route would have done without the gesture.
+void focusTop(NavigatorState navigator) {
+  Route<Object?>? top;
+  navigator.popUntil((route) {
+    top = route;
+    return true;
+  });
+  if (top case ModalRoute(
+    :final subtreeContext?,
+    requestFocus: true,
+  )) {
+    final scope = FocusScope.of(subtreeContext, createDependency: false);
+    scope.canRequestFocus = true;
+    navigator.focusNode.enclosingScope?.setFirstFocus(scope);
+  }
+}

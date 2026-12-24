@@ -169,7 +169,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     if (_projection.status != AnimationStatus.reverse) {
       _projection.update(AnimationStatus.completed);
     }
-    if (navigator case final navigator?) _focusTop(navigator);
+    if (navigator case final navigator?) focusTop(navigator);
   }
 
   // The route goes while a gesture still moves it, so nothing of it is left
@@ -182,28 +182,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (navigator == null || !navigator.mounted) return;
       navigator.didStopUserGesture();
-      _focusTop(navigator);
+      focusTop(navigator);
     });
-  }
-
-  // While a user gesture runs, the navigator makes every route's scope
-  // unfocusable and skips the focus a route takes when it becomes current;
-  // the scope turns focusable again only when the route rebuilds. This
-  // does now what the route would have done without the gesture.
-  static void _focusTop(NavigatorState navigator) {
-    Route<Object?>? top;
-    navigator.popUntil((route) {
-      top = route;
-      return true;
-    });
-    if (top case ModalRoute(
-      :final subtreeContext?,
-      requestFocus: true,
-    )) {
-      final scope = FocusScope.of(subtreeContext, createDependency: false);
-      scope.canRequestFocus = true;
-      navigator.focusNode.enclosingScope?.setFirstFocus(scope);
-    }
   }
 
   void _didOpen() {
