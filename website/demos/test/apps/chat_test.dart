@@ -35,10 +35,11 @@ void main() {
     await tester.pumpWidget(const GlassTestApp(home: ChatPage()));
     await tester.settleMotion();
     await tester.enterGlassText(find.byType(GlassTextField), 'On our way');
-    final scroll = tester
-        .widget<CustomScrollView>(find.byType(CustomScrollView))
-        .controller!;
-    scroll.jumpTo(300);
+    final scroll =
+        tester
+              .widget<CustomScrollView>(find.byType(CustomScrollView))
+              .controller!
+          ..jumpTo(300);
     await tester.settleMotion();
     final above = find.text('Did the hut have room for five?');
     final before = tester.getTopLeft(above);

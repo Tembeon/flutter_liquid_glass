@@ -347,6 +347,80 @@ void main() {
     expect(list(null, const LayoutPlanner.flip()), isA<SliverMotionList>());
   });
 
+  testWidgets('a row held over others takes the touches where it is drawn '
+      'when it is raised', (tester) async {
+    final motion = LayoutMotion();
+    final heard = <Object>[];
+    Widget list(Object? raised, {Set<Object> lowered = const {}}) =>
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: CustomScrollView(
+            slivers: [
+              SliverMotionList(
+                ids: const ['a', 'b', 'c'],
+                motion: motion,
+                raised: raised,
+                lowered: lowered,
+                itemBuilder: (context, id) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => heard.add(id),
+                  child: const SizedBox(height: 20),
+                ),
+              ),
+            ],
+          ),
+        );
+    await tester.pumpWidget(list('a'));
+    motion.holdItem(motion.now, 'a', const Rect.fromLTWH(0, 30, 800, 20));
+    await tester.pump(frame);
+    await tester.tapAt(const Offset(10, 35));
+    await tester.tapAt(const Offset(10, 45));
+    await tester.tapAt(const Offset(10, 55));
+    expect(heard, ['a', 'a', 'c']);
+    heard.clear();
+    await tester.pumpWidget(list('a', lowered: const {'c'}));
+    await tester.tapAt(const Offset(10, 45));
+    expect(heard, ['a']);
+    heard.clear();
+    await tester.pumpWidget(list(null, lowered: const {'a'}));
+    await tester.tapAt(const Offset(10, 45));
+    expect(heard, ['c']);
+  });
+
+  testWidgets('a row that slides is hit where it is drawn when the policy '
+      'says so', (tester) async {
+    var ids = ['a', 'b', 'c'];
+    late StateSetter setState;
+    final heard = <Object>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            return CustomScrollView(
+              slivers: [
+                SliverMotionList(
+                  ids: ids,
+                  hitPolicy: MotionHitPolicy.drawn,
+                  itemBuilder: (context, id) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => heard.add(id),
+                    child: const SizedBox(height: 20),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    withSpring(_spring, () => setState(() => ids = ['c', 'a', 'b']));
+    await tester.pump(frame);
+    await tester.tapAt(const Offset(10, 50));
+    expect(heard, ['c'], reason: 'c is still drawn last');
+  });
+
   testWidgets('a SliverMotionList, its host and each row describe what they '
       'lay out', (tester) async {
     expect(

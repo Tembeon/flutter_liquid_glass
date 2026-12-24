@@ -441,6 +441,39 @@ class _RenderSliverRows({required super.childManager})
     return start - scrolled < view + ahead && end > scrolled;
   }
 
+  // The rows as they are drawn from the top down: a touch goes to the one it
+  // shows on.
+  @override
+  bool hitTestChildren(
+    SliverHitTestResult result, {
+    required double mainAxisPosition,
+    required double crossAxisPosition,
+  }) {
+    final host = parent! as _RenderSliverHost;
+    int depthOf(RenderBox row) {
+      final probe = (row as _RenderSemanticIndex).child;
+      if (probe is! _RenderProbe) return 1;
+      if (probe.id == host.raised) return 0;
+      return host.lowered.contains(probe.id) ? 2 : 1;
+    }
+
+    final boxes = BoxHitTestResult.wrap(result);
+    for (var depth = 0; depth < 3; depth++) {
+      for (var row = lastChild; row != null; row = childBefore(row)) {
+        if (depthOf(row) != depth) continue;
+        if (hitTestBoxChild(
+          boxes,
+          row,
+          mainAxisPosition: mainAxisPosition,
+          crossAxisPosition: crossAxisPosition,
+        )) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /// The row in view that the next layout keeps where it is, whatever happens
   /// to the rows before it, and where it was laid out; null to keep none.
   ({_RenderProbe row, double offset, int index})? held;
@@ -575,6 +608,12 @@ class _RenderSemanticIndex(var int? _index) extends RenderProxyBox {
     _index = value;
     markNeedsSemanticsUpdate();
   }
+
+  // A row is hit where it is drawn as it slides, which its probe knows, and not
+  // within the place the list gave it.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
 
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
