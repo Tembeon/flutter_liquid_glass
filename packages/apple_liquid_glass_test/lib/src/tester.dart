@@ -8,7 +8,8 @@ import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
 import 'package:apple_liquid_glass_test/src/frame_work.dart';
-import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, clampDouble, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1424,7 +1425,7 @@ extension GlassTester on WidgetTester {
   ///
   /// The loupe rises where the test runs as iOS or Android, as Flutter's
   /// magnifier does: under a `TargetPlatformVariant` of them, or flutter_test's
-  /// default Android. The field needs an `Overlay` above it, such as the
+  /// default Android; elsewhere it fails. The field needs an `Overlay` above it, such as the
   /// `Navigator` of a `WidgetsApp` with a home page, to show the loupe in.
   Future<TestGesture> raiseGlassLoupe(Finder field) async {
     final editable = _editableIn(field);
@@ -1447,6 +1448,18 @@ extension GlassTester on WidgetTester {
       held += glassPumpStep;
     }
     await settleMotion();
+    if (find.byType(GlassTextLoupe).evaluate().isEmpty) {
+      await gesture.up();
+      await settleMotion();
+      throw FlutterError(switch (defaultTargetPlatform) {
+        TargetPlatform.iOS || TargetPlatform.android =>
+          'No loupe rose over ${_nameOf(_fieldAround(editable))}: the field '
+              'needs an Overlay above it, such as an app of a home page has.',
+        final platform =>
+          'No loupe rises on ${platform.name}: run the test as iOS or '
+              'Android, with a TargetPlatformVariant.',
+      });
+    }
     return gesture;
   }
 
@@ -1732,6 +1745,7 @@ extension GlassTester on WidgetTester {
     if (position.pixels >= position.minScrollExtent) {
       final at = position.pixels - position.minScrollExtent;
       final fits = !position.physics.shouldAcceptUserOffset(position);
+      final inSheet = GlassSheet.maybeOf(element(scrollable)) != null;
       await gesture.up();
       await settleMotion();
       throw FlutterError(
@@ -1743,6 +1757,9 @@ extension GlassTester on WidgetTester {
             ? 'No refresh started: the content fits its window, and its '
                   'physics take no drag there, on a device either. Give it '
                   'an AlwaysScrollableScrollPhysics around its physics.'
+            : inSheet
+            ? 'No refresh started: the sheet around the content takes a pull '
+                  'at its top and moves with it, on a device too.'
             : 'No refresh started: the content does not follow a pull past '
                   'its top. Its physics clamp, as every scroll view does by '
                   'default on Android, the platform of a test: give it '
