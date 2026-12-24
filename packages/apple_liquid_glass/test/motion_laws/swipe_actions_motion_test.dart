@@ -1,7 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
-    show SwipeActionsMotionInternal;
+    show SwipeActionsMotionInternal, SwipeButton;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -436,5 +438,90 @@ void main() {
       }
       expect(last, closeTo(-370, 0.5));
     });
+  });
+
+  test('whatever takes a row on its way takes its buttons as they stand', () {
+    for (var seed = 0; seed < 400; seed++) {
+      final random = math.Random(seed);
+      final motion = SwipeActionsMotion(clock: ManualMotionClock(frameRate: 60))
+        ..trailingCount = 2
+        ..leadingCount = 1
+        ..trailingFullSwipe = random.nextBool()
+        ..leadingFullSwipe = random.nextBool()
+        ..trailingDestructive = random.nextBool()
+        ..leadingDestructive = random.nextBool()
+        ..layOut(0, width: 370, trailing: const [80, 60], leading: const [70]);
+      var t = 0.0;
+      var at = 0.0;
+      final log = <String>[];
+      ({double offset, List<SwipeButton> buttons, double appear, double fade})
+      look() => (
+        offset: motion.offset.valueAt(t),
+        buttons: motion.strip.buttons,
+        appear: motion.appear.valueAt(t),
+        fade: motion.fade.valueAt(t),
+      );
+      void holds(String name, void Function() take) {
+        motion.advance(t);
+        final before = look();
+        take();
+        final after = look();
+        log.add('$name at ${t.toStringAsFixed(3)}: $before -> $after');
+        final reason = 'seed $seed\n${log.join('\n')}';
+        expect(after.offset, closeTo(before.offset, 1e-6), reason: reason);
+        expect(after.buttons.length, before.buttons.length, reason: reason);
+        for (final (i, button) in before.buttons.indexed) {
+          final now = after.buttons[i];
+          // One that shows nothing may start anew, and shows nothing still.
+          if (button.width * before.appear * before.fade < 1e-3) {
+            expect(
+              now.width * after.appear * after.fade,
+              lessThan(1e-3),
+              reason: reason,
+            );
+            continue;
+          }
+          expect(now.width, closeTo(button.width, 0.01), reason: reason);
+          expect(now.center, closeTo(button.center, 0.01), reason: reason);
+          expect(after.appear, closeTo(before.appear, 1e-6), reason: reason);
+          expect(after.fade, closeTo(before.fade, 1e-6), reason: reason);
+        }
+      }
+
+      for (var step = 0; step < 12; step++) {
+        if (motion.held) {
+          if (random.nextInt(3) > 0) {
+            for (var i = random.nextInt(6); i >= 0; i--) {
+              at += (random.nextDouble() - 0.5) * 120;
+              motion.drag(t, at);
+              t += 1 / 60;
+            }
+          } else {
+            holds(
+              'release',
+              () => motion.release(
+                t,
+                (random.nextDouble() - 0.5) * 2000,
+                canPerform: random.nextBool(),
+              ),
+            );
+          }
+        } else {
+          switch (random.nextInt(5)) {
+            case 0:
+              final side = GlassSwipeSide.values[random.nextInt(2)];
+              holds('open', () => motion.open(t, side: side));
+            case 1:
+              holds('close', () => motion.moveTo(t, 0));
+            default:
+              at = 0;
+              holds('grab', () => motion.grab(t));
+              holds('drag by nothing', () => motion.drag(t, 0));
+          }
+        }
+        t += random.nextInt(20) / 60;
+        motion.advance(t);
+      }
+    }
   });
 }
