@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -175,6 +176,74 @@ void main() {
       await tester.settleMotion();
     });
   }
+
+  testWidgets('the keys of a context menu open none while a mouse carries, and '
+      'the drop is one', (tester) async {
+    final selection = GlassListSelectionController<String>();
+    addTearDown(selection.dispose);
+    var items = ['a', 'b', 'c', 'd'];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => GlassListContextMenu<String>(
+            menuBuilder: (context, ids) => [
+              GlassMenuItem(title: 'Copy', onPressed: () {}),
+            ],
+            child: GlassListSelection<String>(
+              controller: selection,
+              ids: items,
+              child: CustomScrollView(
+                slivers: [
+                  GlassSliverListSection(
+                    ids: items,
+                    itemCount: items.length,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text(items[i])),
+                    drag: GlassListDrag<String>(
+                      onDrop: (drop) =>
+                          setState(() => items = drop.into(items)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('b'), kind: PointerDeviceKind.mouse);
+    await tester.settleMotion();
+    Future<void> press(LogicalKeyboardKey key, {bool shift = false}) async {
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(key);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.settleMotion();
+    }
+
+    await press(LogicalKeyboardKey.contextMenu);
+    expect(find.text('Copy'), findsOneWidget, reason: 'the key is bound');
+    await press(LogicalKeyboardKey.escape);
+    expect(find.text('Copy'), findsNothing);
+
+    final to = tester.getCenter(find.text('d'));
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.text('b')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(0, 10));
+    await tester.pump(glassPumpStep);
+    await mouse.moveTo(to);
+    await tester.pumpMotionFrames(20);
+    await press(LogicalKeyboardKey.contextMenu);
+    await press(LogicalKeyboardKey.f10, shift: true);
+    expect(find.text('Copy'), findsNothing);
+    await mouse.up();
+    await tester.settleMotion();
+    expect(items, ['a', 'c', 'd', 'b']);
+
+    await press(LogicalKeyboardKey.contextMenu);
+    expect(find.text('Copy'), findsOneWidget, reason: 'and is again');
+  });
 
   testWidgets('a menu around nothing that can be lifted keeps its finger, '
       'which slides onto a row', (tester) async {

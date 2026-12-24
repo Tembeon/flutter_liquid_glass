@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_scroller.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/edge_scroll.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -630,7 +631,7 @@ final class DragSession._({
     _overlay.insert(_entry);
     if (pointer case final pointer?) {
       GestureBinding.instance.pointerRouter.addRoute(pointer, _event);
-      FocusManager.instance.addEarlyKeyEventHandler(_escape);
+      FocusManager.instance.addEarlyKeyEventHandler(_heldKey);
       _speed.addPosition(t, _finger);
     }
     for (final site in places.sites) {
@@ -728,8 +729,15 @@ final class DragSession._({
   }
 
   // Ahead of what has the focus: Escape ends the drag and closes no sheet
-  // around it.
-  KeyEventResult _escape(KeyEvent event) {
+  // around it, and the keys of a context menu open none, whose barrier would
+  // keep the drop from every place below it.
+  KeyEventResult _heldKey(KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (ContextMenuIntent.defaultShortcuts.keys.any(
+      (keys) => keys.accepts(event, keyboard),
+    )) {
+      return KeyEventResult.handled;
+    }
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
@@ -923,7 +931,7 @@ final class DragSession._({
   void _stopHearing() {
     if (pointer case final pointer?) {
       GestureBinding.instance.pointerRouter.removeRoute(pointer, _event);
-      FocusManager.instance.removeEarlyKeyEventHandler(_escape);
+      FocusManager.instance.removeEarlyKeyEventHandler(_heldKey);
     }
     if (_around case final around? when around.mounted) around.leave(this);
     _around = null;
