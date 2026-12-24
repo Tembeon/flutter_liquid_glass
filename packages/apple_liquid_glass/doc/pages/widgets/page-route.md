@@ -424,8 +424,7 @@ Give every page a `key`. A page with the key it had before updates in place, wit
 with.
 
 With go_router, return a `GlassPage` from `pageBuilder`.
-[In an app you already have](guide/existing-app#with-go_router) has a whole app around it, with tabs
-and a sheet:
+[With a router](guide/router) has a whole app around it, with tabs, a zoom, a sheet and an alert:
 
 ```dart
 GoRoute(

@@ -48,7 +48,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | For | Use | Page |
 | --- | --- | --- |
 | an app with tabs, a sidebar on a tablet | `GlassTabScaffold` of `GlassTab`s | `widgets/tab-scaffold` |
-| tabs whose pages a router keeps | `GlassFloatingTabBar` | `guide/existing-app#with-go_router` |
+| tabs whose pages a router keeps | `GlassTabScaffold`, or `GlassFloatingTabBar` for the bar alone | `guide/router` |
 | a page, `Scaffold` with an `AppBar` | `GlassPageScaffold`, `GlassNavigationBar`, `GlassToolbar` | `widgets/page-scaffold` |
 | buttons in a bar | `GlassBarButton`, `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |
 | a push, a page that zooms out of a card | `GlassTabStack.of(context).push(GlassPage(...))`, `GlassPageRoute` | `widgets/page-route` |

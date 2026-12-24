@@ -533,6 +533,9 @@ class const SettingsPage({super.key}) extends StatelessWidget {
   [A sheet can have an address too](widgets/sheet#open-it-by-route).
 - **The old page.** Settings stays as it was. Its `ListView` ends above the bar by itself.
 
+[With a router](guide/router) goes on from here: tabs that become a sidebar, a zoom, an alert with an
+address, and what comes back after a restart.
+
 ## When it is all glass
 
 Once no page needs Material or Cupertino, `WidgetsApp` can take the place of the old app. It asks for

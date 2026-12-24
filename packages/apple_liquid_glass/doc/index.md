@@ -10,6 +10,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [guide/first-app](pages/guide/first-app.md): Your first app. Build a small app for a greenhouse in six steps, from one page to tabs, switches, a sheet and a theme of its own.
 - [guide/platforms](pages/guide/platforms.md): Platforms. What each platform draws, what it needs, which system settings reach the glass there, and what happens where something is missing.
 - [guide/existing-app](pages/guide/existing-app.md): In an app you already have. Put a GlassScope into a MaterialApp, a CupertinoApp or a router, then move to glass one page or one control at a time.
+- [guide/router](pages/guide/router.md): With a router. Tabs with a stack each, a photo that zooms, a sheet and an alert with addresses of their own, on go_router. What stays open while the router moves, and what comes back after a restart.
 - [guide/from-cupertino](pages/guide/from-cupertino.md): Coming from Cupertino. The widgets of Flutter's Cupertino library, the glass widget that takes the place of each, and what changes when you swap them.
 - [guide/agents](pages/guide/agents.md): Working with AI agents. The skills the packages ship for Claude Code, Codex, Cursor and others, a command that prints these docs in a terminal, and this site as plain text for any model.
 

@@ -26,6 +26,7 @@ export const topics = [
           { slug: 'guide/first-app', title: 'Your first app' },
           { slug: 'guide/platforms', title: 'Platforms' },
           { slug: 'guide/existing-app', title: 'In an app you already have' },
+          { slug: 'guide/router', title: 'With a router' },
           { slug: 'guide/from-cupertino', title: 'Coming from Cupertino' },
           { slug: 'guide/agents', title: 'Working with AI agents' },
         ],

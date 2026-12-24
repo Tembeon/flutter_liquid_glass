@@ -9,6 +9,7 @@ export const searchWords = {
   'guide/first-app': ['get started', 'getting started', 'tutorial', 'hello world', 'primary constructor', 'class const'],
   'guide/platforms': ['android', 'ios version', 'web', 'windows', 'linux', 'macos', 'vulkan', 'skia'],
   'guide/existing-app': ['material', 'MaterialApp', 'migrate', 'go_router', 'router'],
+  'guide/router': ['go_router', 'auto_route', 'StatefulShellRoute', 'deep link', 'Navigator 2', 'state restoration', 'Hero'],
   'guide/from-cupertino': ['CupertinoApp', 'cupertino_ui', 'Checkbox', 'Radio'],
   'guide/theme': ['ThemeData', 'dark mode', 'dark theme', 'light mode', 'accent color', 'primary color'],
   'guide/traits': ['dark mode', 'dark theme', 'brightness', 'reduce transparency', 'increase contrast'],

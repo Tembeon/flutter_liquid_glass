@@ -133,6 +133,9 @@ GlassTab(
 Give pages a key, as in a `Navigator`. A page without one is matched by its place in the list.
 `GlassTabStack.push` is an error on such a tab: add the page to your list instead.
 
+go_router keeps a navigator for each tab itself. [With a router](guide/router) puts those into the
+tabs of this scaffold.
+
 ## Show a list beside its pages
 
 *Recording: A wide window with a list of hikes at the left and a photo of the selected one at the right. A tap on another hike changes the photo.*
