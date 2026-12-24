@@ -347,6 +347,9 @@ class _SliverMotionListState()
   // builds nothing again.
   final Expando<(_RowMade, Widget)> _made = Expando();
 
+  // How wide the list was as its rows were last placed.
+  double? _across;
+
   void _resolve(_RenderSliverHost host) {
     final rects = <Object, Rect>{};
     for (final probe in host.probes) {
@@ -357,15 +360,19 @@ class _SliverMotionListState()
     }
     final motion = this.motion;
     final leaving = <Object>{};
+    // The list has another width: its rows stand across it at once, whatever
+    // animates, and move along it alone.
+    final across = host.constraints.crossAxisExtent;
+    final resized = _across != null && across != _across;
+    _across = across;
     for (final probe in host.probes) {
-      if (!probe.ghost) continue;
-      leaving.add(probe.id);
-      if (!probe.hasSize) continue;
-      // The list may have another width than the one the row left it at.
-      final left = motion.hostLaidOut(probe.id);
-      final across = (probe as _RenderProbe).acrossOf(left);
-      if (across == left) continue;
-      motion.refitLeaving(motion.clock.now, probe.id, across!);
+      if (probe.ghost) leaving.add(probe.id);
+      if (!resized && !probe.ghost || !probe.hasSize) continue;
+      if ((probe as _RenderProbe).keptAlive) continue;
+      final was = motion.hostLaidOut(probe.id);
+      final now = probe.acrossOf(was);
+      if (now == null || now == was) continue;
+      motion.refit(motion.clock.now, probe.id, now);
       probe.markNeedsCompositedLayerUpdate();
     }
     for (final id in motion.ids.toList()) {

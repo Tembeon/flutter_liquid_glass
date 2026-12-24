@@ -577,13 +577,14 @@ extension LayoutMotionHosting on LayoutMotion {
     }
   }
 
-  /// An item that left would stand at [rect] now, at [t]: for a host that takes
-  /// another size while the item goes. Its whole course goes along, and one
-  /// that comes back sets out from there.
-  void refitLeaving(double t, Object id, Rect rect) {
+  /// [id] stands at [rect] in the last layout from [t] on: for a host that took
+  /// another size, which moves nothing by itself. Its whole course goes along,
+  /// and the next [LayoutMotion.layout] moves it from there, also as it leaves
+  /// or comes back.
+  void refit(double t, Object id, Rect rect) {
     final slot = _slots[id];
     final from = slot?.model;
-    if (slot == null || from == null || !slot.leaving || rect == from) return;
+    if (slot == null || from == null || rect == from) return;
     advance(t);
     slot.frame.shift(from, rect);
     slot.model = rect;

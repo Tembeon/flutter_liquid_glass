@@ -1100,6 +1100,13 @@ void main() {
     }
     await tester.pumpAndSettle();
     inPlace('at rest');
+
+    set(() => width = 300);
+    await tester.pump();
+    withSpring(_spring, () => set(() => ids = ['stays']));
+    set(() => width = 120);
+    await tester.pump();
+    inPlace('gone in the frame of the change');
   });
 }
 

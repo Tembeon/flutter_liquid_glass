@@ -814,6 +814,18 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(row('b'), const Rect.fromLTWH(10, 20, 380, 20));
+
+    // In the frame of the change itself.
+    withSpring(_spring, () => set(() => ids = ['a', 'c']));
+    set(() => width = 200);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      for (final id in ['a', 'b', 'c']) {
+        expect(row(id).left, 10, reason: 'frame $i, $id');
+        expect(row(id).width, 180, reason: 'frame $i, $id');
+      }
+    }
+    await tester.pumpAndSettle();
   });
 }
 
