@@ -152,8 +152,12 @@ void main() {
         await finger.moveBy(const Offset(0, 10));
         await tester.pump(glassPumpStep);
       }
-      // Still, so that nothing throws it further.
-      await tester.pump(const Duration(milliseconds: 300));
+      // Slow at its end, so that nothing throws it further: a finger that only
+      // stops keeps the speed of its last moves.
+      for (var i = 0; i < 2; i++) {
+        await finger.moveBy(const Offset(0, 0.2));
+        await tester.pump(glassPumpStep);
+      }
       await finger.up();
       await tester.settleMotion();
       expect(controller.detent, at);
