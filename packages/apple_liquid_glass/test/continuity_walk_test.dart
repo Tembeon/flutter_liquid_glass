@@ -6,7 +6,8 @@
 // hunting: --dart-define=CONTINUITY_SEEDS=40, from another seed with
 // CONTINUITY_FROM, in one scene with CONTINUITY_SCENE. Not every jump such a
 // walk names is one to fix: a jump small beside what moves, or two changes in
-// the frames of one another, takes a look at what was drawn.
+// the frames of one another, takes a look at what was drawn:
+// CONTINUITY_TRACE=240-250 prints that of those frames.
 
 import 'dart:io';
 import 'dart:math' as math;
@@ -24,6 +25,12 @@ const _from = int.fromEnvironment('CONTINUITY_FROM');
 const _only = String.fromEnvironment('CONTINUITY_SCENE');
 const _steps = int.fromEnvironment('CONTINUITY_STEPS', defaultValue: 40);
 const _out = String.fromEnvironment('CONTINUITY_OUT');
+final _trace = [
+  for (final frame in const String.fromEnvironment(
+    'CONTINUITY_TRACE',
+  ).split('-'))
+    ?int.tryParse(frame),
+];
 
 /// The seeds of each scene that jumped before the jumps they found were fixed,
 /// and one of the scene that never did.
@@ -102,6 +109,10 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     }
     probe.sample(step: step, cut: cut, driven: driven);
     cut = false;
+    if (_trace case [final from, final to]
+        when probe.frame >= from && probe.frame <= to) {
+      debugPrint('---- ${probe.frame}\n${probe.drawn.join('\n')}');
+    }
   }
 
   Future<void> frames(int count) async {
