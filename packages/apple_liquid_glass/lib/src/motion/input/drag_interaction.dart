@@ -54,9 +54,12 @@ final class const DragInteractionDetails({
 ///
 /// Travel counts from past the slop. The drag holds the touch once it
 /// starts, unless a scroll view around the region scrolls along its
-/// [axis]. With [followsTextDirection], a right-to-left touch is heard
-/// mirrored, so the travel follows the reading direction. Feed the travel
-/// to a `RubberBand` and a release to a `Projection`.
+/// [axis]. A scroll view inside the region that scrolls along the [axis]
+/// takes the touches that land on it first, and `ScrollHandoffController.drag`
+/// hands them back at the content's start. With [followsTextDirection], a
+/// right-to-left touch is heard mirrored, so the travel follows the reading
+/// direction. Feed the travel to a `RubberBand` and a release to a
+/// `Projection`.
 ///
 /// A drag that scales the box its region lies in, as a sheet does under the
 /// finger, measures in [global] coordinates.
@@ -133,6 +136,8 @@ base class DragInteraction({
   bool _started = false;
   bool _accepted = false;
   Set<Axis> _scrollAxes = const {};
+  // Whether a scroll view under the finger scrolls along the axis.
+  bool _yields = false;
 
   @override
   Set<InputKind> get takes => trackpadPans
@@ -155,7 +160,7 @@ base class DragInteraction({
 
   double get _slop {
     if (_startSlop case final started?) return started;
-    return _accepted || !contendsWithControls
+    return _accepted || !(contendsWithControls || _yields)
         ? slop
         : math.max(slop, _arenaSlop);
   }
@@ -187,6 +192,11 @@ base class DragInteraction({
         _startSlop = null;
         _arenaSlop = input.arenaSlop;
         _scrollAxes = input.scrollAxes;
+        // A touch that a gesture before this one held is the region's already.
+        _yields =
+            input.time == input.contactTime &&
+            axis != null &&
+            input.innerScrollAxes.contains(axis);
         _mirror = followsTextDirection
             ? input.readingMirror
             : ReadingMirror.none;

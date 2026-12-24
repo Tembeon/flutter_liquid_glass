@@ -120,7 +120,7 @@ flights.
 
 A card with a list in it, a player with its lyrics, a page that a pull past its top opens a drawer over: one
 finger scrolls the content, and at the content's start it goes on to move what lies around. A scroll view takes
-every drag along its axis, so a `DragInteraction` around it hears nothing.
+every drag along its axis that lands on it, so a `DragInteraction` around it hears nothing.
 
 `ScrollHandoffController.drag` hands those drags on. Give it the drag that already moves the card by its header,
 and the controller to the list:

@@ -195,6 +195,112 @@ void main() {
     }
   });
 
+  testWidgets('a list in the region of the drag it hands on to scrolls under a '
+      'finger, and pulls only from its start', (tester) async {
+    final told = <(String, Offset)>[];
+    final drag = DragInteraction(
+      axis: Axis.vertical,
+      onStart: (drag) => told.add(('start', drag.translation)),
+      onUpdate: (drag) => told.add(('by', drag.translation)),
+      onEnd: (drag) => told.add(('end', drag.velocity)),
+    );
+    final scroll = ScrollHandoffController.drag(drag);
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputRegion(
+          interactions: [drag],
+          child: Column(
+            children: [
+              const SizedBox(
+                height: 100,
+                width: double.infinity,
+                child: ColoredBox(color: Color(0xFF000000)),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  controller: scroll,
+                  physics: const ClampingScrollPhysics(),
+                  itemExtent: 50,
+                  itemCount: 40,
+                  itemBuilder: (context, i) => const SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // Steps of a real finger: the drag's 10 points come before the list's 18.
+    var finger = await _move(tester, List.filled(30, const Offset(0, -6)));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(told, isEmpty);
+    expect(scroll.offset, greaterThan(100));
+
+    final before = scroll.offset;
+    finger = await _move(tester, List.filled(12, const Offset(0, 6)));
+    expect(told, isEmpty);
+    expect(scroll.offset, lessThan(before));
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    // From the start the list hands on.
+    scroll.jumpTo(0);
+    finger = await _move(tester, List.filled(12, const Offset(0, 6)));
+    expect(told.first.$1, 'start');
+    expect(scroll.offset, 0);
+    await finger.up();
+    expect(told.last.$1, 'end');
+    expect(told.where((call) => call.$1 == 'start'), hasLength(1));
+    told.clear();
+
+    // Beside the list the drag starts as it always does.
+    final header = await tester.startGesture(const Offset(400, 50));
+    finger = await _move(
+      tester,
+      List.filled(2, const Offset(0, 6)),
+      finger: header,
+    );
+    expect(told.single, ('start', const Offset(0, 2)));
+    await finger.up();
+  });
+
+  testWidgets('a drag after a hold on a list follows the finger from its first '
+      'point', (tester) async {
+    final told = <Offset>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputRegion(
+          interactions: [
+            LongPressInteraction(armAfter: 0.2).sequenced(
+              DragInteraction(
+                axis: Axis.vertical,
+                slop: 0,
+                onStart: (drag) => told.add(drag.translation),
+              ),
+            ),
+          ],
+          child: ListView.builder(
+            itemExtent: 50,
+            itemCount: 40,
+            itemBuilder: (context, i) => const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(const Offset(400, 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    await finger.moveBy(const Offset(0, 4));
+    await tester.pump(_frame);
+    expect(told, [const Offset(0, 4)]);
+    await finger.up();
+  });
+
   testWidgets('content that fits hands its drags on too', (tester) async {
     final told = <(String, Offset)>[];
     await _list(tester, told, rows: 2);

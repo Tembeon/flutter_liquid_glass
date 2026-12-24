@@ -98,6 +98,7 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | A press with the `content` role in a scroll view | The same wait, but the scroll view can still take the finger later and the press is cancelled. |
 | A drag across the scroll direction | The drag, once the finger has gone 10 points along its axis. |
 | A drag along the scroll direction | The scroll view. The drag starts at 10 points and is cancelled at 18, where Flutter's scroll view takes the finger. |
+| A drag along the axis of a scroll view inside its region | The scroll view, where the finger lands on it. Beside it the drag starts at 10 points. A [`ScrollHandoffController`](/motion/scroll/#let-a-list-pull-what-holds-it) hands the finger back at the content's start. |
 | A button inside a region with a drag | The button, from contact. |
 | The same, and the drag has `contendsWithControls` | The button lights up and a short tap still works. Past Flutter's touch slop, 18 points for a finger by default, the drag takes over. |
 | A press and a hold in one region | Whichever recognizes first. If one input completes both, the first in the list. |
