@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,6 +167,27 @@ void main() {
       await tester.settleMotion();
       shows(i);
     }
+  });
+
+  testWidgets('a screen reader finds the rows past its edge and under its '
+      'header hidden, and shows one it asks for', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    SemanticsNode node(String title) =>
+        find.semantics.byLabel(title).evaluate().single;
+    bool hidden(String title) => node(title).flagsCollection.isHidden;
+    expect(hidden('Folder 0'), isFalse);
+    expect(hidden('Folder 25'), isTrue);
+    final far = node('Folder 25');
+    far.owner!.performAction(far.id, SemanticsAction.showOnScreen);
+    await tester.settleMotion();
+    expect(hidden('Folder 25'), isFalse);
+    expect(hidden('Folder 0'), isTrue);
+    expect(
+      cardOf(tester).contains(rectOf(tester, 'Folder 25').center),
+      isTrue,
+    );
+    semantics.dispose();
   });
 
   testWidgets('a free-form row of a card keeps its state as another card '
