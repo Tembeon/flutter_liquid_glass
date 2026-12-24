@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/gestures.dart';
@@ -38,6 +40,24 @@ class _Recorder({super.role}) extends Interaction {
   }
 
   static String _at(Offset p) => '${p.dx.round()},${p.dy.round()}';
+}
+
+class _OtherView(WidgetTester tester) extends TestFlutterView {
+  this
+    : super(
+        view: tester.view,
+        platformDispatcher: tester.platformDispatcher,
+        display: tester.view.display,
+      );
+
+  @override
+  int get viewId => 100;
+
+  @override
+  void render(ui.Scene scene, {Size? size}) {}
+
+  @override
+  void updateSemantics(ui.SemanticsUpdate update) {}
 }
 
 void main() {
@@ -259,5 +279,40 @@ void main() {
     expect(routes(), before);
     await gesture.up();
     expect(recorder.heard, ['down 4 10,10', 'cancel 4']);
+  });
+
+  testWidgets('it takes the touches of its own view alone', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      ViewCollection(
+        views: [
+          View(
+            view: tester.view,
+            child: Builder(
+              builder: (c) {
+                context = c;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+          View(view: _OtherView(tester), child: const SizedBox.expand()),
+        ],
+      ),
+      wrapWithView: false,
+    );
+    final recorder = _Recorder();
+    final capture = InputCapture(context: context, interactions: [recorder]);
+    addTearDown(capture.dispose);
+    capture.arm();
+    final other = TestPointer(3);
+    tester.binding
+      ..handlePointerEvent(
+        other.down(const Offset(10, 10)).copyWith(viewId: 100),
+      )
+      ..handlePointerEvent(other.up().copyWith(viewId: 100));
+    expect(recorder.heard, isEmpty);
+    final own = await tester.startGesture(const Offset(20, 20), pointer: 4);
+    await own.up();
+    expect(recorder.heard, ['down 4 20,20', 'up 4 20,20']);
   });
 }

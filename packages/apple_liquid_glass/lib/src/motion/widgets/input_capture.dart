@@ -10,7 +10,7 @@ export 'package:apple_liquid_glass/motion/input.dart'
     show Interaction, InteractionEvent;
 
 /// Takes the touches that land where no input host of a control lies yet,
-/// anywhere on the screen, while it is [armed].
+/// anywhere in the view of its context, while it is [armed].
 ///
 /// Flutter: a global route on the `PointerRouter`. A menu takes a touch
 /// made between the tap that opens it and its opening this way.
@@ -94,9 +94,10 @@ final class InputCapture({
 
   void _heard(PointerEvent event) {
     if (!_context.mounted) return;
+    final view = View.of(_context);
     switch (event) {
       case PointerDownEvent() || PointerPanZoomStartEvent():
-        if (!_armed || _line.touched) return;
+        if (!_armed || _line.touched || event.viewId != view.viewId) return;
       case PointerMoveEvent() ||
           PointerPanZoomUpdateEvent() ||
           PointerUpEvent() ||
@@ -106,7 +107,6 @@ final class InputCapture({
       default:
         return;
     }
-    final view = View.of(_context);
     _line.captured(event, view.physicalSize / view.devicePixelRatio);
     if (!_armed && !_line.touched) _unroute();
   }
