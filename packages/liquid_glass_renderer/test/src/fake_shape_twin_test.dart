@@ -91,6 +91,8 @@ _shapes(
 
 void main() {
   for (final type in RawShapeType.values) {
+    // Fake glass draws a path from its field, as glass does.
+    if (type == RawShapeType.path) continue;
     test('fake glass has the outline and the normals of real glass: a '
         '${type.name}', () async {
       final random = Random(type.index);

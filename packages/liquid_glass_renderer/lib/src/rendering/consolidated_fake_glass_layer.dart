@@ -339,7 +339,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         ..save()
         ..translate(offset.dx, offset.dy)
         ..transform(drawn.toLayer.storage);
-      if (drawn.body?.field case final field?) {
+      if (drawn.field case final field?) {
         paintFakeGlassFieldBody(
           canvas,
           shaders: _fieldShaders,

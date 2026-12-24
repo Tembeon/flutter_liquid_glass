@@ -52,6 +52,7 @@ final class _Pages {
   final List<_Draw> _draws = [];
   int _drawFrom = 0;
   _FieldDraw? _field;
+  gpu.Texture? _paths;
 
   _Page? _open;
   final List<_Page> _spares = [];
@@ -82,15 +83,20 @@ final class _Pages {
       FlutterGpuGeometryRenderer._scratch.write(bytes, _reads);
 
   /// Places the atlas of [tiling] in the open page and writes its quads.
-  (_Page, AtlasPlace) add(Tiling tiling, _FieldTextures fieldTextures) {
+  (_Page, AtlasPlace) add(
+    Tiling tiling, {
+    required _FieldTextures fieldTextures,
+    required _PathTexture pathTexture,
+  }) {
     final (page, layout, top) = _place(tiling);
     final quads = _quads..top = top;
     final looks = tiling.looks;
     final field = tiling.field;
+    final hasPaths = field == null && tiling.shapes.hasPaths;
     if (field != null) {
       final texture = _fieldTexture(fieldTextures, field.field, page);
       _packFieldUniforms(field, texture);
-      _drawWith(_FieldDraw(_scratch(_fieldUniformData), texture));
+      _drawWith(field: _FieldDraw(_scratch(_fieldUniformData), texture));
     }
 
     const block = AtlasLayout.blockSize;
@@ -116,23 +122,19 @@ final class _Pages {
       );
     }
     final (tableX, tableY) = AtlasLayout.tableOrigin;
-    void deepEntries(List<DeepTiles> deeps) {
-      for (final deep in deeps) {
-        final (deepX, deepY) = AtlasLayout.deepEntryOf(deep.look);
-        quads.fill(
-          tableX + deep.column,
-          tableY + deep.row,
-          deep.columns,
-          deep.rows,
-          deepX.toDouble(),
-          (top + deepY).toDouble(),
-          0,
-          1,
-        );
-      }
+    for (final deep in tiling.deeps) {
+      final (deepX, deepY) = AtlasLayout.deepEntryOf(deep.look);
+      quads.fill(
+        tableX + deep.column,
+        tableY + deep.row,
+        deep.columns,
+        deep.rows,
+        deepX.toDouble(),
+        (top + deepY).toDouble(),
+        0,
+        1,
+      );
     }
-
-    deepEntries(tiling.deeps);
     final runs = tiling.runs;
     for (var i = 0; i < runs.length; i++) {
       final run = runs[i];
@@ -149,41 +151,50 @@ final class _Pages {
       );
     }
 
-    deepEntries(tiling.settled);
-
-    // The strip of run [i], or [part] of it, evaluated by the shapes run
-    // [shapesOf] names.
     void strip(
       int i, {
       required double reach,
       int base = 0,
       int count = 0,
-      int? shapesOf,
-      (int x, int y, int width, int height)? part,
     }) {
       final run = runs[i];
       final x = layout.strips[i * 2];
       final y = layout.strips[i * 2 + 1];
       final texel = run.texel;
       const apron = AtlasLayout.apron;
-      final (partX, partY, width, height) =
-          part ??
-          (0, 0, AtlasLayout.stripWidthOf(run), AtlasLayout.stripHeightOf(run));
       quads.strip(
-        x + partX,
-        y + partY,
-        width,
-        height,
+        x,
+        y,
+        AtlasLayout.stripWidthOf(run),
+        AtlasLayout.stripHeightOf(run),
         bufferX: (run.column * Tiling.size - (x + apron) * texel).toDouble(),
         bufferY: (run.row * Tiling.size - (top + y + apron) * texel).toDouble(),
         texel: texel,
         reach: reach,
         base: base,
         count: count,
-        members: field == null
-            ? runs[shapesOf ?? i].members
-            : TileMembers.whole,
+        members: field == null ? run.members : TileMembers.whole,
       );
+    }
+
+    // The strips of the shape sets, those that reach a path or the others.
+    void setStrips({_PathTexture? paths}) {
+      for (var set = 0; set < tiling.shapeSets.length; set++) {
+        final members = tiling.shapeSets[set];
+        final count = members.length;
+        final reach = tiling.reach.outward + tiling.shapes.smoothingOf(members);
+        var base = -1;
+        for (var i = 0; i < runs.length; i++) {
+          final run = runs[i];
+          if (run.shapes != set) continue;
+          if (hasPaths && tiling.reachesPath(run) != (paths != null)) continue;
+          if (base < 0) {
+            base = _takeRows(count);
+            _packShapes(tiling, members, base, paths: paths);
+          }
+          strip(i, reach: reach, base: base, count: count);
+        }
+      }
     }
 
     if (field != null) {
@@ -199,60 +210,19 @@ final class _Pages {
       for (var i = 0; i < runs.length; i++) {
         strip(i, reach: 0, base: base, count: count);
       }
-      _drawWith(null);
+      _drawWith();
     } else {
-      for (var set = 0; set < tiling.shapeSets.length; set++) {
-        final members = tiling.shapeSets[set];
-        final count = members.length;
-        final reach = tiling.reach.outward + tiling.shapes.smoothingOf(members);
-        var base = -1;
-        for (var i = 0; i < runs.length; i++) {
-          if (runs[i].shapes != set) continue;
-          if (base < 0) {
-            base = _takeRows(count);
-            _packShapes(tiling, members, base);
-          }
-          strip(i, reach: reach, base: base, count: count);
-        }
-        for (final shared in tiling.sharedTiles) {
-          final from = shared.shapesRun;
-          if (from < 0 || runs[from].shapes != set) continue;
-          for (final part in shared.cellsOf(-1)) {
-            strip(
-              shared.run,
-              reach: reach,
-              base: base,
-              count: count,
-              shapesOf: from,
-              part: part,
-            );
-          }
-        }
-      }
-      for (final (place, body) in tiling.bodies.indexed) {
-        final texture = _fieldTexture(
-          fieldTextures,
-          body.field.field,
-          page,
-          bodies: tiling.bodies.length,
+      setStrips();
+      if (hasPaths) {
+        pathTexture.hold(
+          tiling.shapes.fields.nonNulls,
+          FlutterGpuGeometryRenderer._completedFrames,
+          (record) => _copyAhead(page, record),
         );
-        _packFieldUniforms(body.field, texture);
-        _drawWith(_FieldDraw(_scratch(_fieldUniformData), texture));
-        var base = 0;
-        if (looks != null) {
-          base = _takeRows(1);
-          _packShapes(tiling, [body.shape], base);
-        }
-        for (var i = body.firstRun; i < body.endRun; i++) {
-          strip(i, reach: 0, base: base, count: 1);
-        }
-        for (final shared in tiling.sharedTiles) {
-          for (final part in shared.cellsOf(place)) {
-            strip(shared.run, reach: 0, base: base, count: 1, part: part);
-          }
-        }
+        _drawWith(paths: pathTexture.texture);
+        setStrips(paths: pathTexture);
+        _drawWith();
       }
-      _drawWith(null);
     }
     return (
       page,
@@ -461,8 +431,12 @@ final class _Pages {
         )..setPrimitiveType(gpu.PrimitiveType.triangle);
         gpu.RenderPipeline? bound;
         for (final draw in _draws) {
-          final field = draw.field;
-          final pipeline = field == null ? pipelines.shapes : pipelines.field;
+          final _Draw(:field, :paths) = draw;
+          final pipeline = field != null
+              ? pipelines.field
+              : paths != null
+              ? pipelines.paths
+              : pipelines.shapes;
           if (!identical(pipeline, bound)) {
             // A binding outlives its draw, and a field's would bind over
             // the shapes of the draws after it.
@@ -476,9 +450,12 @@ final class _Pages {
               ..bindUniform(pipelines.fieldUniforms, field.uniforms)
               ..bindTexture(pipelines.fieldTexture, field.texture);
           }
-          final slot = field == null
-              ? pipelines.shapesUniforms
-              : pipelines.fieldShapes;
+          if (paths != null) pass.bindTexture(pipelines.pathsTexture, paths);
+          final slot = field != null
+              ? pipelines.fieldShapes
+              : paths != null
+              ? pipelines.pathsUniforms
+              : pipelines.shapesUniforms;
           if (slot != null) pass.bindUniform(slot, draw.shapes!);
           pass
             ..bindVertexBuffer(
@@ -512,12 +489,13 @@ final class _Pages {
     }
   }
 
-  // The quads written next are drawn with [field], or with the shapes'
-  // pipeline.
-  void _drawWith(_FieldDraw? field) {
-    if (identical(field, _field)) return;
+  // The quads written next are drawn with [field], with the shapes among which
+  // [paths] holds the fields of the paths, or with the shapes' pipeline.
+  void _drawWith({_FieldDraw? field, gpu.Texture? paths}) {
+    if (identical(field, _field) && identical(paths, _paths)) return;
     _endDraw();
     _field = field;
+    _paths = paths;
   }
 
   // Ends the draw of the quads written since the last, which read the
@@ -533,6 +511,7 @@ final class _Pages {
             ? _scratch(_uniformData)
             : null,
         field: field,
+        paths: _paths,
       ));
       _drawFrom = _quads.count;
     }
@@ -563,9 +542,15 @@ final class _Pages {
 
   // Writes [members] of the shapes of [tiling], at most
   // geometryMaxShapesPerDraw, into the block's rows from [base], with their
-  // looks if any. The strips name the rows they read, so the other rows hold
-  // whatever they held.
-  void _packShapes(Tiling tiling, List<int> members, int base) {
+  // looks if any, and where [paths] holds the fields of the paths among them.
+  // The strips name the rows they read, so the other rows hold whatever they
+  // held.
+  void _packShapes(
+    Tiling tiling,
+    List<int> members,
+    int base, {
+    _PathTexture? paths,
+  }) {
     assert(
       members.length <= geometryMaxShapesPerDraw,
       'The tiling cuts every set of shapes to one draw.',
@@ -600,6 +585,15 @@ final class _Pages {
         floats[lowerAt + row * squircleFloats + i] =
             shapes.superellipsesLower[from];
       }
+      final field = paths == null ? null : shapes.fields[member];
+      if (field != null) {
+        final (x, y) = paths!.placeOf(field);
+        final lanes = rseAt + row * squircleFloats;
+        floats[lanes + PathLane.textureX.index] = x.toDouble();
+        floats[lanes + PathLane.textureY.index] = y.toDouble();
+        floats[lanes + PathLane.texelWidth.index] = 1 / paths.texture.width;
+        floats[lanes + PathLane.texelHeight.index] = 1 / paths.texture.height;
+      }
       final room = shapes.boxRoomOf(member, near + shapes.blendAt(member));
       final box = boundsAt + row * 4;
       floats[box] = shapes.boxes[member * 4] - room;
@@ -618,30 +612,43 @@ final class _Pages {
   gpu.Texture _fieldTexture(
     _FieldTextures textures,
     LiquidGlassField field,
-    _Page page, {
-    int bodies = 1,
-  }) {
+    _Page page,
+  ) {
     final frame = FlutterGpuGeometryRenderer._completedFrames;
     final held = textures.held(field, frame);
     if (held != null) return held;
+    late gpu.Texture texture;
+    _copyAhead(
+      page,
+      (commands, stage) =>
+          texture = textures.upload(field, frame, commands, stage),
+    );
+    return texture;
+  }
+
+  // Has [record] record copies the GPU runs ahead of [page]'s pass, their
+  // bytes staged by what it is given for that.
+  void _copyAhead(
+    _Page page,
+    void Function(
+      gpu.CommandBuffer commands,
+      gpu.BufferView Function(ByteData bytes) stage,
+    )
+    record,
+  ) {
     if (_GpuBackend.current.uploadsShareCommandBuffer) {
-      return textures.upload(
-        field,
-        frame,
+      record(
         page.commands ??= gpu.gpuContext.createCommandBuffer(),
         _scratch,
-        bodies: bodies,
       );
+      return;
     }
     final upload = gpu.gpuContext.createCommandBuffer();
     final reads = _PassReads();
     try {
-      return textures.upload(
-        field,
-        frame,
+      record(
         upload,
         (bytes) => FlutterGpuGeometryRenderer._scratch.write(bytes, reads),
-        bodies: bodies,
       );
     } finally {
       upload.submit(completionCallback: reads.submitted());

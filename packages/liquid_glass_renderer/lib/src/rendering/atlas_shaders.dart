@@ -44,11 +44,13 @@ enum AtlasTarget {
   final String suffix;
 }
 
-/// What an atlas pass draws: shapes (tile_shapes_fragment.glsl) or a
-/// fused body (tile_field_fragment.glsl).
+/// What an atlas pass draws: shapes (tile_shapes_fragment.glsl), shapes with
+/// paths among them (tile_paths_fragment.glsl) or a fused body
+/// (tile_field_fragment.glsl).
 @internal
 enum AtlasBody {
   shapes('Shapes'),
+  paths('Paths'),
   field('Field');
 
   const AtlasBody(this.suffix);

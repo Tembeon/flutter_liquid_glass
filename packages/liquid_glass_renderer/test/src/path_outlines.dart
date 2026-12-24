@@ -33,3 +33,16 @@ Path ringPath(Size size) => Path()
 
 /// The oval that fills the box.
 Path ovalPath(Size size) => Path()..addOval(Offset.zero & size);
+
+/// A box with two of its corners cut, across from each other.
+Path cutPath(Size size) {
+  final cut = size.shortestSide * 0.3;
+  return Path()..addPolygon([
+    Offset(cut, 0),
+    Offset(size.width, 0),
+    Offset(size.width, size.height - cut),
+    Offset(size.width - cut, size.height),
+    Offset(0, size.height),
+    Offset(0, cut),
+  ], true);
+}

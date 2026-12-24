@@ -413,29 +413,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     final bounds = collectFrameGeometry(candidate);
     commitFrameGeometry(candidate);
     _frameState = _frame.state(encodesGeometry: encodesGeometry);
-    assert(() {
-      _debugCheckPaths();
-      return true;
-    }(), 'Name the limits of path shapes in debug builds.');
     return bounds;
-  }
-
-  bool _debugNamedLonePath = false;
-
-  void _debugCheckPaths() {
-    if (_debugNamedLonePath) return;
-    for (final drawn in _frame.drawn) {
-      if (drawn.body == null || !drawn.committed.source.isContainer) continue;
-      if (drawn.committed.cache.shapes.length < 2) continue;
-      _debugNamedLonePath = true;
-      debugPrint(
-        'liquid_glass_renderer: a LiquidPathShape lies in a '
-        'LiquidGlassBlendGroup, where it fuses with nothing: it draws beside '
-        "the group's other shapes. Take it out of the group, or draw the "
-        'fused outline as one path.',
-      );
-      return;
-    }
   }
 
   /// Paints this layer's effect for the just-committed [frameState].

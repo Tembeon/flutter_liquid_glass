@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
     show MeasuredPathShape;
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/debug.dart';
 
 import 'path_outlines.dart';
 import 'shared.dart';
@@ -511,48 +512,264 @@ void main() {
     }, skip: skipProperGlassTests);
   }
 
-  testWidgets('a path shape keeps to itself in a blend group, and debug builds '
-      'say so', (tester) async {
-    useView(tester, _view);
-    final said = <String>[];
-    final print = debugPrint;
-    debugPrint = (message, {wrapWidth}) => said.add(message ?? '');
-    addTearDown(() => debugPrint = print);
-    const left = Rect.fromLTWH(20, 40, 100, 100);
-    const right = Rect.fromLTWH(126, 40, 100, 100);
-    Future<RgbaImage> draw({required bool grouped}) {
-      final shapes = Stack(
-        children: [
-          _at(left, const LiquidOval()),
-          _at(right, const LiquidPathShape(ovalPath)),
-        ],
+  group('in a blend group', () {
+    const left = Rect.fromLTWH(20, 50, 110, 110);
+    const glow = LiquidGlassGlow(
+      center: Offset(90, 55),
+      sigma: 30,
+      gain: 0.8,
+      wash: 0.1,
+    );
+    const shadows = LiquidGlassSettings.custom(
+      colorModel: LiquidGlassColorModel.direct(),
+      shadows: [
+        LiquidGlassShadow(
+          color: Color(0xA0000000),
+          offset: Offset(0, 8),
+          blurRadius: 8,
+        ),
+      ],
+    );
+
+    Widget member(
+      LiquidShape shape, {
+      Color? tint,
+      double visibility = 1,
+      LiquidGlassGlow? glow,
+      Matrix4? transform,
+      Widget child = const SizedBox.expand(),
+    }) {
+      final frame = ValueNotifier(
+        LiquidGlassShapeFrame(
+          shape: shape,
+          tint: tint,
+          visibility: visibility,
+          glow: glow,
+        ),
       );
+      addTearDown(frame.dispose);
+      final glass = LiquidGlass.live(frame: frame, child: child);
+      return transform == null
+          ? glass
+          : Transform(
+              transform: transform,
+              alignment: Alignment.center,
+              child: glass,
+            );
+    }
+
+    Future<RgbaImage> draw(
+      WidgetTester tester,
+      List<(Rect, Widget)> members, {
+      bool fake = false,
+      LiquidGlassSettings settings = _settings,
+    }) async {
+      await tester.pumpWidget(const SizedBox());
       return pumpViewImage(
         tester,
         _page(
           LiquidGlassLayer(
-            settings: _settings,
-            child: grouped
-                ? LiquidGlassBlendGroup(blend: 40, child: shapes)
-                : shapes,
+            settings: settings,
+            child: LiquidGlassBlendGroup(
+              blend: 40,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (final (rect, member) in members)
+                    Positioned.fromRect(rect: rect, child: member),
+                ],
+              ),
+            ),
           ),
-          fake: false,
+          fake: fake,
         ),
       );
     }
 
-    final apart = await draw(grouped: false);
-    expect(said, isEmpty);
-    final grouped = await draw(grouped: true);
-    debugPrint = print;
-    // A neck between the two would change all of the gap.
-    for (var y = 0; y < grouped.height; y++) {
-      for (var x = 0; x < grouped.width; x++) {
-        expect(_apart(grouped, apart, x, y), lessThan(6), reason: '$x, $y');
+    // The sum of what the pixels of [a] and [b] lie apart, and how many lie
+    // far apart.
+    (int, int) apartness(RgbaImage a, RgbaImage b) {
+      var sum = 0;
+      var far = 0;
+      for (var y = 0; y < a.height; y++) {
+        for (var x = 0; x < a.width; x++) {
+          final apart = _apart(a, b, x, y);
+          sum += apart;
+          if (apart > 24) far++;
+        }
       }
+      return (sum, far);
     }
-    expect(said.single, contains('LiquidPathShape'));
-    expect(said.single, contains('LiquidGlassBlendGroup'));
+
+    // What a pair of ovals draws, in every way a group's outline is used, with
+    // each shape an oval, or a path of the same outline: no farther apart than
+    // the two are alone, where the edge of a path cuts its shadow and its fake
+    // glass a little otherwise.
+    for (final fake in [false, true]) {
+      testWidgets('two paths, and a path and another shape, draw as the '
+          'shapes they outline, in ${fake ? 'fake' : 'full'} glass', (
+        tester,
+      ) async {
+        useView(tester, _view);
+        addTearDown(() => debugGlassGlowsInShader = true);
+        const oval = LiquidOval();
+        const path = LiquidPathShape(ovalPath);
+        const red = ColoredBox(
+          color: Color(0x80FF0000),
+          child: SizedBox.expand(),
+        );
+        final ways =
+            <
+              String,
+              (LiquidGlassSettings, Widget Function(LiquidShape, bool first))
+            >{
+              'plain': (_settings, (shape, _) => member(shape)),
+              'tinted apart': (
+                _settings,
+                (shape, first) => member(
+                  shape,
+                  tint: first
+                      ? const Color(0xFFFF2010)
+                      : const Color(0xFF1030FF),
+                ),
+              ),
+              'half shown': (
+                _settings,
+                (shape, first) => member(shape, visibility: first ? 0.5 : 1),
+              ),
+              'glowing': (
+                _settings,
+                (shape, first) => member(shape, glow: first ? glow : null),
+              ),
+              'casting shadows': (shadows, (shape, _) => member(shape)),
+              'clipping a child': (
+                _settings,
+                (shape, _) => member(shape, child: red),
+              ),
+              'turned and stretched': (
+                _settings,
+                (shape, _) => member(
+                  shape,
+                  transform: Matrix4.rotationZ(0.5)
+                    ..scaleByDouble(1, 0.7, 1, 1),
+                ),
+              ),
+            };
+        for (final MapEntry(key: name, value: (settings, make))
+            in ways.entries) {
+          Future<RgbaImage> show(List<(Rect, Widget)> members) =>
+              draw(tester, members, fake: fake, settings: settings);
+          final right = left.shift(Offset(left.width + 8, 0));
+          var (aloneSum, aloneFar) = (0, 0);
+          for (final (rect, first) in [(left, true), (right, false)]) {
+            final (sum, far) = apartness(
+              await show([(rect, make(oval, first))]),
+              await show([(rect, make(path, first))]),
+            );
+            aloneSum += sum;
+            aloneFar += far;
+          }
+          for (final gap in [26.0, 8.0, -12.0]) {
+            final right = left.shift(Offset(left.width + gap, 0));
+            Future<RgbaImage> pair(LiquidShape a, LiquidShape b) =>
+                show([(left, make(a, true)), (right, make(b, false))]);
+            // The first glows. Beside other glass a path's glow is painted,
+            // which lights the rim a little otherwise than the shader does.
+            final shaded = await pair(oval, oval);
+            debugGlassGlowsInShader = false;
+            final painted = await pair(oval, oval);
+            debugGlassGlowsInShader = true;
+            for (final (kind, a, b, ovals) in [
+              ('two paths', path, path, painted),
+              ('a path and an oval', path, oval, painted),
+              ('an oval and a path', oval, path, shaded),
+            ]) {
+              final (sum, far) = apartness(ovals, await pair(a, b));
+              final reason = '$kind, $name, $gap apart';
+              expect(sum, lessThan(aloneSum + 8000), reason: reason);
+              expect(far, lessThan(aloneFar + 80), reason: reason);
+            }
+          }
+        }
+      });
+    }
+
+    testWidgets('no frame jumps as paths come together, melt and part, or one '
+        'turns into another shape meanwhile', (tester) async {
+      useView(tester, _view);
+      int changed(RgbaImage a, RgbaImage b) => [
+        for (var y = 0; y < a.height; y++)
+          for (var x = 0; x < a.width; x++)
+            if (_apart(a, b, x, y) > 24) 1,
+      ].length;
+      const box = LiquidRoundedSuperellipse(radius: 24);
+      const cut = LiquidPathShape(cutPath);
+      LiquidShape turning(double t) =>
+          ShapeBorder.lerp(cut, box, t)! as LiquidShape;
+      Future<RgbaImage> at(double gap, LiquidShape shape) => draw(tester, [
+        (left, member(shape)),
+        (
+          left.shift(Offset(left.width + gap, 6)),
+          member(const LiquidPathShape(starPath)),
+        ),
+      ]);
+
+      // The step past which a path begins or ends is no larger than the next.
+      for (final gap in [12.0, -6.0]) {
+        for (final (end, near, far) in [
+          (0.0, 0.0005, 0.02),
+          (1.0, 0.9995, 0.98),
+        ]) {
+          final atEnd = await at(gap, turning(end));
+          final beside = await at(gap, turning(near));
+          final on = await at(gap, turning(far));
+          expect(
+            changed(atEnd, beside),
+            lessThanOrEqualTo(changed(beside, on)),
+            reason: 'at $end, $gap apart',
+          );
+        }
+      }
+
+      // A path moves the outline as evenly as the shapes always fused do.
+      Future<int> most(LiquidShape a, LiquidShape b) async {
+        var most = 0;
+        RgbaImage? last;
+        for (var gap = 44.0; gap >= -12; gap -= 4) {
+          final now = await draw(tester, [
+            (left, member(a)),
+            (left.shift(Offset(left.width + gap, 0)), member(b)),
+          ]);
+          if (last != null) most = math.max(most, changed(last, now));
+          last = now;
+        }
+        return most;
+      }
+
+      final boxes = await most(box, box);
+      expect(await most(cut, box), lessThan(boxes * 1.25));
+    });
+
+    testWidgets('a group past the 16 shapes of a draw stays whole', (
+      tester,
+    ) async {
+      useView(tester, _view);
+      Future<RgbaImage> trail(int count) => draw(tester, [
+        for (var i = 0; i < count; i++)
+          (
+            Rect.fromLTWH(10.0 + i % 9 * 32, 40.0 + i ~/ 9 * 60, 36, 36),
+            member(LiquidPathShape(i.isEven ? cutPath : ovalPath)),
+          ),
+      ]);
+      final sixteen = await trail(16);
+      final more = await trail(18);
+      // What the last two do not reach is as it was.
+      for (var y = 0; y < 56; y++) {
+        for (var x = 0; x < sixteen.width; x++) {
+          expect(_apart(sixteen, more, x, y), lessThan(8), reason: '$x, $y');
+        }
+      }
+    });
   }, skip: skipProperGlassTests);
 
   testWidgets('each body wears its own tint', (tester) async {

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
@@ -34,6 +35,7 @@ Size _matteHalfExtents(
             radius * sqrt(x * x + y * y);
       case RawShapeType.squircle:
       case RawShapeType.squirclePair:
+      case RawShapeType.path:
         return x.abs() * halfSize.width + y.abs() * halfSize.height;
     }
   }
@@ -57,6 +59,7 @@ final class ShapeSet {
     required this.turns,
     required this.restingHalves,
     required this.appearances,
+    required this.fields,
   });
 
   ShapeSet._unmodifiable({
@@ -67,6 +70,7 @@ final class ShapeSet {
     required List<double> turns,
     required List<double> restingHalves,
     required List<WornAppearance> appearances,
+    required List<LiquidGlassField?> fields,
   }) : this._(
          shapes: List.unmodifiable(shapes),
          superellipses: List.unmodifiable(superellipses),
@@ -75,12 +79,13 @@ final class ShapeSet {
          turns: List.unmodifiable(turns),
          restingHalves: List.unmodifiable(restingHalves),
          appearances: List.unmodifiable(appearances),
+         fields: List.unmodifiable(fields),
        );
 
-  /// The [drawn] shapes of a frame, in their order, those of a path past the
-  /// others; the first shape of each geometry carries a negative blend marker,
-  /// which starts a group. A path is a group of its own, and its row its box:
-  /// [PathBody.of] gives its outline.
+  /// The [drawn] shapes of a frame, in their order; the first shape of each
+  /// geometry carries a negative blend marker, which starts a group. With
+  /// [pathsAsBoxes] a path counts as its box, for a layer whose own field is
+  /// the outline of all its glass.
   ///
   /// With [turnsToCenter] the shapes of a group whose largest is more than
   /// [GlassShift.leanAbove] across turn their optical normals by
@@ -89,6 +94,7 @@ final class ShapeSet {
     List<FrameShape> drawn, {
     required double devicePixelRatio,
     bool turnsToCenter = false,
+    bool pathsAsBoxes = false,
   }) {
     final dpr = devicePixelRatio;
     final shapes = <double>[];
@@ -98,6 +104,7 @@ final class ShapeSet {
     final turns = <double>[];
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
+    final fields = <LiquidGlassField?>[];
 
     var groupStart = 0;
     var largestArea = 0.0;
@@ -114,19 +121,11 @@ final class ShapeSet {
       largestShortSide = 0;
     }
 
-    final ordered = drawn.any((shape) => shape.body != null)
-        ? [
-            ...drawn.where((shape) => shape.body == null),
-            ...drawn.where((shape) => shape.body != null),
-          ]
-        : drawn;
-    for (final (index, frameShape) in ordered.indexed) {
-      final alone = frameShape.body != null;
+    for (final (index, frameShape) in drawn.indexed) {
       final firstInGroup =
-          alone ||
           index == 0 ||
           !identical(
-            ordered[index - 1].committed.cache,
+            drawn[index - 1].committed.cache,
             frameShape.committed.cache,
           );
       if (firstInGroup) endGroup();
@@ -169,7 +168,12 @@ final class ShapeSet {
       );
 
       final outline = shape.shape;
-      if (outline.isPair) {
+      final field = pathsAsBoxes ? null : frameShape.field;
+      fields.add(field);
+      if (field != null) {
+        superellipses.addAll(pathRow(field, localSize, unitsPerPixel: dpr));
+        superellipsesLower.addAll(List<double>.filled(squircleFloats, 0));
+      } else if (outline.isPair) {
         final halves = roundedSuperellipsePairParameters(
           localSize,
           outline.cornerRadius,
@@ -190,19 +194,27 @@ final class ShapeSet {
       }
       final center = centerInMatte * dpr;
       final cornerRadius = outline.cornerRadius * dpr;
-      final type = outline.rawType;
+      final type = pathsAsBoxes && outline is LiquidPathShape
+          ? RawShapeType.roundedRectangle
+          : outline.rawType;
+      // A path may draw past its box, or short of it.
+      final body = field == null
+          ? Offset.zero & localSize
+          : frameShape.body!.bounds;
       final halfExtents = _matteHalfExtents(
         type,
-        localSize * dpr / 2,
+        body.size * dpr / 2,
         cornerRadius,
         axisX,
         axisY,
       );
+      final fromCenter = (body.center - localSize.center(Offset.zero)) * dpr;
+      final middle = center + axisX * fromCenter.dx + axisY * fromCenter.dy;
       boxes.addAll([
-        center.dx - halfExtents.width,
-        center.dy - halfExtents.height,
-        center.dx + halfExtents.width,
-        center.dy + halfExtents.height,
+        middle.dx - halfExtents.width,
+        middle.dy - halfExtents.height,
+        middle.dx + halfExtents.width,
+        middle.dy + halfExtents.height,
       ]);
       shapes.addAll(
         row(
@@ -213,13 +225,19 @@ final class ShapeSet {
           inverse: (inverse00, inverse01, inverse10, inverse11),
           center: center,
           distanceScale: distanceScale,
-          blend: alone ? 0 : geometry.blend * dpr,
+          blend: geometry.blend * dpr,
           startsGroup: firstInGroup,
         ),
       );
       appearances.add(shape.appearance);
       final resting = frameShape.restingSize;
-      restingHalves.add(resting.shortestSide * dpr / 2 * restingScale);
+      // A path is as thick as its body, whose box says nothing of it.
+      final thickness = field == null
+          ? 1.0
+          : 2 * halfThicknessOf(field) / localSize.shortestSide;
+      restingHalves.add(
+        resting.shortestSide * dpr / 2 * restingScale * thickness,
+      );
       final area = resting.width * resting.height * restingScale * restingScale;
       if (area > largestArea) {
         largestArea = area;
@@ -235,6 +253,7 @@ final class ShapeSet {
       turns: turns,
       restingHalves: restingHalves,
       appearances: appearances,
+      fields: fields,
     );
   }
 
@@ -248,6 +267,7 @@ final class ShapeSet {
     final turns = <double>[];
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
+    final fields = <LiquidGlassField?>[];
     for (final (set, by) in sets) {
       final from = shapes.length;
       shapes.addAll(set.shapes);
@@ -266,6 +286,7 @@ final class ShapeSet {
       turns.addAll(set.turns);
       restingHalves.addAll(set.restingHalves);
       appearances.addAll(set.appearances);
+      fields.addAll(set.fields);
     }
     return ShapeSet._unmodifiable(
       shapes: shapes,
@@ -275,6 +296,7 @@ final class ShapeSet {
       turns: turns,
       restingHalves: restingHalves,
       appearances: appearances,
+      fields: fields,
     );
   }
 
@@ -286,24 +308,27 @@ final class ShapeSet {
     List<double>? superellipses,
     List<double>? superellipsesLower,
     List<WornAppearance>? appearances,
+    List<LiquidGlassField?>? fields,
   }) {
     final count = shapes.length ~/ rowFloats;
+    final squircles = List<double>.unmodifiable(
+      superellipses ?? List<double>.filled(count * squircleFloats, 0),
+    );
     return ShapeSet._(
       shapes: List.unmodifiable(shapes),
-      superellipses: List.unmodifiable(
-        superellipses ?? List<double>.filled(count * squircleFloats, 0),
-      ),
+      superellipses: squircles,
       superellipsesLower: List.unmodifiable(
         superellipsesLower ?? List<double>.filled(count * squircleFloats, 0),
       ),
       boxes: List.unmodifiable(boxes),
       turns: List.filled(count, 0),
       restingHalves: List.unmodifiable([
-        for (var i = 0; i < count; i++) _drawnHalf(shapes, i),
+        for (var i = 0; i < count; i++) _drawnHalf(shapes, squircles, i),
       ]),
       appearances: List.unmodifiable(
         appearances ?? List.filled(count, WornAppearance.unlit),
       ),
+      fields: List.unmodifiable(fields ?? List.filled(count, null)),
     );
   }
 
@@ -316,6 +341,7 @@ final class ShapeSet {
     turns: [],
     restingHalves: [],
     appearances: [],
+    fields: [],
   );
 
   /// How far iOS 27 turns the optical normal of large regular glass from its
@@ -359,6 +385,32 @@ final class ShapeSet {
     });
   }
 
+  /// A path's row in [superellipses]: how the axes of its box of [size],
+  /// [unitsPerPixel] of their units a logical pixel, cross the grid of
+  /// [field]. Where the field lies in a texture its page fills in.
+  static List<double> pathRow(
+    LiquidGlassField field,
+    Size size, {
+    required double unitsPerPixel,
+  }) => laneRow(PathLane.values, {
+    PathLane.nodesPerUnit: 1 / (field.step * unitsPerPixel),
+    PathLane.centerColumn: (size.width / 2 - field.origin.dx) / field.step,
+    PathLane.centerRow: (size.height / 2 - field.origin.dy) / field.step,
+    PathLane.unitsPerPixel: unitsPerPixel,
+    PathLane.columns: field.columns.toDouble(),
+    PathLane.rows: field.rows.toDouble(),
+    PathLane.textureX: 0,
+    PathLane.textureY: 0,
+    PathLane.halfThickness: halfThicknessOf(field) * unitsPerPixel,
+    PathLane.texelWidth: 0,
+    PathLane.texelHeight: 0,
+    PathLane.spare: 0,
+  });
+
+  /// Half the thickness of the body [field] measures, the same at every node of
+  /// a path's field.
+  static double halfThicknessOf(LiquidGlassField field) => field.samples[3];
+
   /// The floats of a shape's row in [superellipses] and
   /// [superellipsesLower].
   static final int squircleFloats = SquircleLane.values.length;
@@ -367,7 +419,7 @@ final class ShapeSet {
   final List<double> shapes;
 
   /// A row of [SquircleLane]s a shape: its superellipse, or a pair's top
-  /// half.
+  /// half; of [PathLane]s for a path.
   final List<double> superellipses;
 
   /// A row of [SquircleLane]s a shape: a pair's bottom half, zeros for every
@@ -383,6 +435,10 @@ final class ShapeSet {
   double squircleAt(int shape, SquircleLane lane, {bool lower = false}) =>
       (lower ? superellipsesLower : superellipses)[shape * squircleFloats +
           lane.index];
+
+  /// [lane] of the path [shape].
+  double pathAt(int shape, PathLane lane) =>
+      superellipses[shape * squircleFloats + lane.index];
 
   /// The radius of the bottom corners of the pair [shape], which its lower
   /// row holds in place of the top octant's semi-axis (`pairBottomRadius` in
@@ -407,6 +463,13 @@ final class ShapeSet {
 
   /// Each shape's appearance.
   final List<WornAppearance> appearances;
+
+  /// The outline of each path among the shapes, in its own coordinates; null
+  /// for every other shape.
+  final List<LiquidGlassField?> fields;
+
+  /// Whether any shape is a path.
+  bool get hasPaths => fields.any((field) => field != null);
 
   /// How many shapes the set has.
   int get count => appearances.length;
@@ -471,10 +534,19 @@ final class ShapeSet {
 
   /// Half the short side of shape [index] as drawn, in device pixels of the
   /// matte, as the shader that works one shape out reads it.
-  double drawnHalfOf(int index) => _drawnHalf(shapes, index);
+  double drawnHalfOf(int index) => _drawnHalf(shapes, superellipses, index);
 
-  static double _drawnHalf(List<double> shapes, int index) {
+  static double _drawnHalf(
+    List<double> shapes,
+    List<double> superellipses,
+    int index,
+  ) {
     double at(ShapeLane lane) => shapes[index * rowFloats + lane.index];
+    if (at(ShapeLane.type) == RawShapeType.path.shaderIndex) {
+      return superellipses[index * squircleFloats +
+              PathLane.halfThickness.index] *
+          at(ShapeLane.distanceScale);
+    }
     return min(at(ShapeLane.width), at(ShapeLane.height)) /
         2 *
         at(ShapeLane.distanceScale);
@@ -535,6 +607,7 @@ final class ShapeSet {
           turns: turns.sublist(0, most),
           restingHalves: restingHalves.sublist(0, most),
           appearances: appearances.sublist(0, most),
+          fields: fields.sublist(0, most),
         );
 }
 
@@ -545,128 +618,4 @@ double leastSingularValue(double xx, double xy, double yx, double yy) {
   final trace = xx * xx + xy * xy + yx * yx + yy * yy;
   final spread = sqrt(max(0, trace * trace - 4 * determinant * determinant));
   return sqrt(max(0, (trace - spread) / 2));
-}
-
-/// The outline of a path shape where it lies in its layer.
-@internal
-@immutable
-final class PathBody {
-  const PathBody._(this.field, this._toLayer);
-
-  factory PathBody._of(FrameShape drawn, {required double turn}) {
-    final (:axisX, :axisY, determinant: _) = drawn.basis;
-    final origin = MatrixUtils.transformPoint(drawn.toLayer, Offset.zero);
-    final body = drawn.body!;
-    return PathBody._(
-      _turned(
-        body.field!,
-        (axisX.dx, axisY.dx, axisX.dy, axisY.dy),
-        size: body.size,
-        turn: turn,
-      ),
-      (axisX.dx, axisY.dx, axisX.dy, axisY.dy, origin.dx, origin.dy),
-    );
-  }
-
-  /// The bodies of the paths among [drawn], in the order of their rows, the
-  /// last ones of [shapes], encoded from the same shapes.
-  static List<PathBody> of(
-    List<FrameShape> drawn,
-    ShapeSet shapes,
-  ) {
-    final paths = [
-      for (final shape in drawn)
-        if (shape.body != null) shape,
-    ];
-    final first = shapes.count - paths.length;
-    return [
-      for (final (i, shape) in paths.indexed)
-        PathBody._of(shape, turn: shapes.turns[first + i]),
-    ];
-  }
-
-  /// The outline in the shape's own coordinates, the gradients of its nodes
-  /// turned to the layer's axes: the geometry pass takes them as they are.
-  final LiquidGlassField field;
-
-  final (double, double, double, double, double, double) _toLayer;
-
-  /// Where the shape's own coordinates lie in a buffer of [devicePixelRatio]
-  /// pixels a logical one that begins at [origin], as `BufferField` takes it.
-  (double, double, double, double, double, double) toBuffer(
-    double devicePixelRatio,
-    Offset origin,
-  ) {
-    final (xx, xy, yx, yy, tx, ty) = _toLayer;
-    final dpr = devicePixelRatio;
-    return (
-      xx * dpr,
-      xy * dpr,
-      yx * dpr,
-      yy * dpr,
-      tx * dpr - origin.dx,
-      ty * dpr - origin.dy,
-    );
-  }
-
-  static final Expando<
-    ((double, double, double, double), double, LiquidGlassField)
-  >
-  _lastTurned = Expando();
-
-  // [field] with its gradients as [basis] shows them, and leant to the center
-  // of its box of [size] by [turn], as the geometry pass turns those of the
-  // other shapes (sdf.glsl).
-  static LiquidGlassField _turned(
-    LiquidGlassField field,
-    (double, double, double, double) basis, {
-    required Size size,
-    required double turn,
-  }) {
-    final (xx, xy, yx, yy) = basis;
-    if (turn == 0 && xy == 0 && yx == 0 && xx == yy && xx > 0) return field;
-    if (_lastTurned[field] case (final last, final by, final turned)?
-        when last == basis && by == turn) {
-      return turned;
-    }
-    final determinant = xx * yy - xy * yx;
-    final scale = leastSingularValue(xx, xy, yx, yy) / determinant;
-    final LiquidGlassField(:samples, :columns, :rows, :origin, :step) = field;
-    final to = Float32List.fromList(samples);
-    for (var row = 0, at = 0; row < rows; row++) {
-      for (var column = 0; column < columns; column++, at += 4) {
-        // By the inverse transposed, at the basis's least stretch.
-        double x(double gx, double gy) => (yy * gx - yx * gy) * scale;
-        double y(double gx, double gy) => (xx * gy - xy * gx) * scale;
-        final gx = x(samples[at + 1], samples[at + 2]);
-        final gy = y(samples[at + 1], samples[at + 2]);
-        if (turn == 0) {
-          to[at + 1] = gx;
-          to[at + 2] = gy;
-          continue;
-        }
-        final fromX = (origin.dx + column * step) / size.width - 0.5 + 1e-6;
-        final fromY = (origin.dy + row * step) / size.height - 0.5 + 1e-6;
-        final off = sqrt(fromX * fromX + fromY * fromY);
-        if (off <= 0) continue;
-        final leanX = gx + x(fromX / off * turn, fromY / off * turn);
-        final leanY = gy + y(fromX / off * turn, fromY / off * turn);
-        final lean = sqrt(leanX * leanX + leanY * leanY);
-        if (lean <= 0) continue;
-        final length = sqrt(gx * gx + gy * gy) / lean;
-        to[at + 1] = leanX * length;
-        to[at + 2] = leanY * length;
-      }
-    }
-    final turned = LiquidGlassField(
-      samples: to,
-      columns: columns,
-      rows: rows,
-      origin: origin,
-      step: step,
-      edge: field.edge,
-    );
-    _lastTurned[field] = (basis, turn, turned);
-    return turned;
-  }
 }

@@ -107,8 +107,7 @@ extension DrawnShape on LiquidShape {
       isPair ? RawShapeType.squirclePair : RawShapeType.squircle,
     LiquidOval() => RawShapeType.ellipse,
     LiquidRoundedRectangle() => RawShapeType.roundedRectangle,
-    // Its box: a path's outline comes from its field ([PathShapeBody]).
-    LiquidPathShape() => RawShapeType.roundedRectangle,
+    LiquidPathShape() => RawShapeType.path,
   };
 }
 

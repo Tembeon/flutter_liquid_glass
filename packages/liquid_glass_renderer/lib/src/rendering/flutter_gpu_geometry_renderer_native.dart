@@ -176,6 +176,7 @@ class FlutterGpuGeometryRenderer {
 
   final GeometryBundle _bundle;
   final _FieldTextures _fieldTextures = _FieldTextures();
+  final _PathTexture _pathTexture = _PathTexture();
 
   // The page holding the latest atlas, which it keeps from being drawn over.
   _Page? _page;
@@ -403,6 +404,14 @@ class FlutterGpuGeometryRenderer {
   @visibleForTesting
   static int debugAllocatedTextureCount = 0;
 
+  /// Fields copied into textures, a layer's own and those of paths.
+  @visibleForTesting
+  static int debugFieldCopies = 0;
+
+  /// Textures allocated for fields.
+  @visibleForTesting
+  static int debugFieldTextures = 0;
+
   /// Textures dropped. Once a texture has lived a few young GCs its wrapper
   /// is promoted, and dropping it pins its storage until an old-generation
   /// GC.
@@ -416,6 +425,7 @@ class FlutterGpuGeometryRenderer {
     _disposed = true;
     releaseAtlas();
     _fieldTextures.release();
+    _pathTexture.release();
     assert(() {
       _debugActiveRendererCount--;
       return true;
@@ -455,7 +465,11 @@ extension FlutterGpuGeometryRendererAtlas on FlutterGpuGeometryRenderer {
       'reach of 1.',
     );
     final pages = _bundle._pages[AtlasLooks.of(tiling.looks).index];
-    final (page, place) = pages.add(tiling, _fieldTextures);
+    final (page, place) = pages.add(
+      tiling,
+      fieldTextures: _fieldTextures,
+      pathTexture: _pathTexture,
+    );
     page.leases++;
     releaseAtlas();
     _page = page;
@@ -493,10 +507,12 @@ final class _FieldDraw {
 
 /// A run of a page's quads: where the run starts and how many it has, the
 /// block its shapes are read from where the pipeline reads shapes, and what
-/// the field pipeline binds where the run is a field's.
+/// the field pipeline binds where the run is a field's, or the texture of the
+/// fields its paths are read from where it reaches any.
 typedef _Draw = ({
   int first,
   int count,
   gpu.BufferView? shapes,
   _FieldDraw? field,
+  gpu.Texture? paths,
 });

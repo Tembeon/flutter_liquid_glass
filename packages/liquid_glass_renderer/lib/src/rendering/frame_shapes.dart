@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_body.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -55,6 +56,13 @@ final class FrameShape {
     final LiquidPathShape path => path.bodyIn(shape.renderObject.paintSize),
     _ => null,
   };
+
+  /// The outline of a [LiquidPathShape] measured, far enough around it for the
+  /// blend of its group, or null for any other shape and for a path that
+  /// encloses nothing.
+  late final LiquidGlassField? field = body?.fieldFusing(
+    committed.source.isContainer ? committed.cache.blend : 0,
+  );
 
   /// How the shape's body maps into the layer as laid out: [basis] without
   /// the scale its live frame draws it at, where its geometry is a container
@@ -258,7 +266,7 @@ final class FrameShapes {
         final basis = _basis(shape, committed.toLayer);
         if (basis == null) continue;
         final drawn = FrameShape._(committed, shape, basis);
-        if (drawn.body case final body? when body.field == null) continue;
+        if (drawn.body != null && drawn.field == null) continue;
         _drawn.add(drawn);
         final side = steadySide(drawn.restingShortSide);
         if (side <= 0) continue;

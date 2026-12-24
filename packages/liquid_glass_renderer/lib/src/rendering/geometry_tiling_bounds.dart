@@ -12,6 +12,9 @@ part of 'geometry_tiling.dart';
 /// (shape_bounds_test). A rounded rectangle's distance is convex and grows
 /// with |x| and with |y|, so it is least over a box at the box's point
 /// nearest the axes and greatest over a parallelogram at a corner.
+///
+/// A path lies as its field has it ([_PathBounds]), in the box about its
+/// center that holds its outline.
 final class _ShapeBounds {
   _ShapeBounds._({
     required this.type,
@@ -35,6 +38,7 @@ final class _ShapeBounds {
     required this.apron,
     required this.cell,
     required double slack,
+    this.path,
   }) : _half = cell / 2 + apron,
        _extentX = (a.abs() + b.abs()) * (cell / 2 + apron),
        _extentY = (c.abs() + d.abs()) * (cell / 2 + apron),
@@ -61,8 +65,20 @@ final class _ShapeBounds {
   }) {
     double lane(ShapeLane lane) => shapes.at(i, lane);
     final type = lane(ShapeLane.type);
-    final halfWidth = lane(ShapeLane.width) / 2;
-    final halfHeight = lane(ShapeLane.height) / 2;
+    var halfWidth = lane(ShapeLane.width) / 2;
+    var halfHeight = lane(ShapeLane.height) / 2;
+    _PathBounds? path;
+    if (shapes.fields[i] case final field?) {
+      path = _PathBounds.of(
+        shapes,
+        i,
+        cell: cell,
+        apron: apron,
+        slack: slack,
+        coarseTexel: 2 * apron,
+      );
+      (halfWidth, halfHeight) = path.halfBoxAround(shapes, i, field);
+    }
     final shorter = min(halfWidth, halfHeight);
     var radius = lane(ShapeLane.radius);
     var least = radius;
@@ -107,6 +123,7 @@ final class _ShapeBounds {
       apron: apron,
       cell: cell,
       slack: slack,
+      path: path,
     );
   }
 
@@ -157,6 +174,9 @@ final class _ShapeBounds {
 
   // A pair's halves, null for any other shape.
   final _PairHalves? halves;
+
+  /// A path's own bounds, null for any other shape.
+  final _PathBounds? path;
 
   // The inverse basis: local = (a x + b y, c x + d y) from the center.
   final double a;
@@ -229,6 +249,10 @@ final class _ShapeBounds {
 
   /// Readies the bounds for a buffer of [columns] x [rows] tiles.
   void prepare(int columns, int rows) {
+    if (path case final path?) {
+      path.prepare(columns, rows);
+      return;
+    }
     if (_ellipse || b != 0 || c != 0) return;
     Float64List table(int count, double inverse, double center, double extent) {
       final table = Float64List(count * 2);
@@ -250,6 +274,7 @@ final class _ShapeBounds {
   /// around the tile's preimage.
   @pragma('vm:unsafe:no-bounds-checks')
   double lowerOverTile(int column, int row) {
+    if (path case final path?) return path.lowerOverTile(column, row);
     // The shapes are convex and mirror-symmetric in both local axes, so
     // their distance grows with |x| and with |y|: the box's point nearest
     // the axes is its nearest point.
@@ -298,6 +323,7 @@ final class _ShapeBounds {
   /// a convex distance takes at a corner.
   @pragma('vm:unsafe:no-bounds-checks')
   double upperOverTile(int column, int row) {
+    if (path case final path?) return path.upperOverTile(column, row);
     if (innerRadius == double.infinity) return double.infinity;
     if (_separable) {
       return _roundedBox(
@@ -374,6 +400,7 @@ final class _ShapeBounds {
   /// and each corner's diagonal, where the nearest edge changes) or a
   /// corner's center of curvature can lie there.
   bool foldsOverTile(int column, int row) {
+    if (path case final path?) return path.foldsOverTile(column, row);
     final x = _localX(column, row).abs();
     final y = _localY(column, row);
     final nearX = _positive(x - _foldExtentX);

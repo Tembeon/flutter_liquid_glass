@@ -316,12 +316,91 @@ float aloneHalfMinor(int index) {
 }
 #endif
 
+#ifdef SHAPE_PATHS
+// The field of a path at a point of its grid, node (i, j) at (i, j), from the
+// texture that holds the fields of the draw's paths.
+//
+// RGBA32F is not filterable on every GPU, so the four nodes around the point
+// are read nearest and mixed here.
+vec4 pathFieldAt(vec2 grid, vec4 nodes, vec2 texel) {
+    vec2 cell = min(floor(grid), nodes.xy - 2.0);
+    vec2 f = grid - cell;
+    vec2 at = nodes.zw + cell;
+    vec4 a = textureLod(uPathFields, (at + vec2(0.5, 0.5)) * texel, 0.0);
+    vec4 b = textureLod(uPathFields, (at + vec2(1.5, 0.5)) * texel, 0.0);
+    vec4 c = textureLod(uPathFields, (at + vec2(0.5, 1.5)) * texel, 0.0);
+    vec4 d = textureLod(uPathFields, (at + vec2(1.5, 1.5)) * texel, 0.0);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// The path of shape row [index]. Past its grid the distance goes on from the
+// point of the edge nearest the grid's own nearest point, so it and its
+// gradient stay continuous there (PathShapeBody.marginFor says how near).
+SceneSample getPathSample(
+    int index,
+    vec2 p,
+    vec4 primitive,
+    vec4 inverseBasis,
+    vec4 placement
+) {
+    int row = index * PATH_ROW_VEC4S;
+    vec4 toGrid = uRseData[row + PATH_GRID];
+    vec4 nodes = uRseData[row + PATH_NODES];
+    vec2 delta = p - placement.xy;
+    vec2 localPoint = vec2(
+        inverseBasis.x * delta.x + inverseBasis.y * delta.y,
+        inverseBasis.z * delta.x + inverseBasis.w * delta.y
+    );
+    vec2 grid = localPoint * toGrid.x + toGrid.yz;
+    vec2 inGrid = clamp(grid, vec2(0.0), nodes.xy - 1.0);
+    vec4 field = pathFieldAt(inGrid, nodes, uRseData[row + PATH_BODY].yz);
+    float localDistance = field.r * toGrid.w;
+    vec2 gradient = field.gb;
+    vec2 past = (grid - inGrid) / toGrid.x;
+    if (dot(past, past) > 0.0) {
+        vec2 fromEdge = past +
+            gradient * (localDistance / max(length(gradient), 1e-4));
+        localDistance = length(fromEdge);
+        gradient = fromEdge / max(localDistance, 1e-4);
+    }
+    SceneSample resultSample;
+    resultSample.distance = localDistance * placement.z;
+    resultSample.halfMinor = uShapeLens[index].x;
+    // By the inverse basis transposed, as getShapeGradients.
+    resultSample.normal = vec2(
+        inverseBasis.x * gradient.x + inverseBasis.z * gradient.y,
+        inverseBasis.y * gradient.x + inverseBasis.w * gradient.y
+    ) * placement.z;
+    resultSample.opticalNormal = resultSample.normal;
+    if (uShapeLens[index].y > 0.0) {
+        vec2 leant = resultSample.normal + leanToCenter(
+            localPoint,
+            primitive.yz,
+            inverseBasis,
+            placement.z,
+            uShapeLens[index].y
+        );
+        resultSample.opticalNormal =
+            leant * (length(resultSample.normal) / max(length(leant), 1e-4));
+    }
+#if SCENE_LOOKS
+    resultSample.look = lookAt(index);
+#endif
+    return resultSample;
+}
+#endif
+
 // A single shape is never blended, so it skips the exact-corner gradient.
 SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
     int baseIndex = index * SHAPE_ROW_VEC4S;
     vec4 primitive = uShapeData[baseIndex + SHAPE_PRIMITIVE];
     vec4 inverseBasis = uShapeData[baseIndex + SHAPE_INVERSE_BASIS];
     vec4 placement = uShapeData[baseIndex + SHAPE_PLACEMENT];
+#ifdef SHAPE_PATHS
+    if (primitive.x == SHAPE_PATH) {
+        return getPathSample(index, p, primitive, inverseBasis, placement);
+    }
+#endif
     SceneSample resultSample;
     resultSample.distance = getShapeDistance(
         index,

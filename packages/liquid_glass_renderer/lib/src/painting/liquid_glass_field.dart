@@ -230,12 +230,18 @@ final class LiquidGlassField {
       'LiquidGlassField($columns x $rows nodes, origin: $origin, step: $step)';
 }
 
-/// [LiquidGlassField.fromPath] of [path], or null where it encloses nothing.
+/// The nodes a measured field has around the bounds of its path, at least.
+@internal
+const int measuredFieldMargin = 3;
+
+/// [LiquidGlassField.fromPath] of [path], or null where it encloses nothing,
+/// with [margin] nodes around it.
 @internal
 LiquidGlassField? measuredField(
   Path path, {
   required double step,
   double? thickness,
+  int margin = measuredFieldMargin,
 }) {
   final bounds = path.getBounds();
   if (!bounds.isFinite || bounds.isEmpty) return null;
@@ -311,7 +317,6 @@ LiquidGlassField? measuredField(
   }
   if (outline.isEmpty) return null;
   final edge = LiquidGlassField._straightened(outline);
-  const margin = 3;
   final origin = Offset(
     (bounds.left / step).floorToDouble() * step - margin * step,
     (bounds.top / step).floorToDouble() * step - margin * step,

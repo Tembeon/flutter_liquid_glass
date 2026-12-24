@@ -94,6 +94,71 @@ void main() {
     expect(FlutterGpuGeometryRenderer.debugTotalRenderCount, atlases);
   }, skip: skipProperGlassTests);
 
+  testWidgets('two paths dragged together measure and copy nothing, and a '
+      'growing one its own outline alone', (tester) async {
+    useView(tester, const Size(800, 800), pixelRatio: 2);
+    var asked = 0;
+    final cut = LiquidPathShape((size) {
+      asked++;
+      return cutPath(size);
+    });
+    Widget pair(double gap, {double grown = 0}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: Color(0xFFF0E0D0))),
+          LiquidGlassLayer(
+            child: LiquidGlassBlendGroup(
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 20,
+                    top: 40,
+                    child: LiquidGlass(
+                      shape: cut,
+                      child: SizedBox(width: 100 + grown, height: 100),
+                    ),
+                  ),
+                  Positioned(
+                    left: 120 + grown + gap,
+                    top: 40,
+                    child: const LiquidGlass(
+                      shape: LiquidPathShape(starPath),
+                      child: SizedBox.square(dimension: 100),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(pair(40));
+    await tester.pump();
+    final atlases = FlutterGpuGeometryRenderer.debugTotalRenderCount;
+    var copies = FlutterGpuGeometryRenderer.debugFieldCopies;
+    asked = 0;
+    for (var frame = 1; frame <= 8; frame++) {
+      await tester.pumpWidget(pair(40 - frame * 6));
+    }
+    expect(FlutterGpuGeometryRenderer.debugTotalRenderCount, atlases + 8);
+    expect(asked, 0);
+    expect(FlutterGpuGeometryRenderer.debugFieldCopies, copies);
+
+    // The first frame of growth takes a texture with a box to spare for it.
+    await tester.pumpWidget(pair(-8, grown: 0.5));
+    copies = FlutterGpuGeometryRenderer.debugFieldCopies;
+    final textures = FlutterGpuGeometryRenderer.debugFieldTextures;
+    asked = 0;
+    for (var frame = 1; frame <= 8; frame++) {
+      await tester.pumpWidget(pair(-8, grown: 0.5 + frame / 2));
+    }
+    expect(asked, 8);
+    expect(FlutterGpuGeometryRenderer.debugFieldCopies, copies + 8);
+    expect(FlutterGpuGeometryRenderer.debugFieldTextures, textures);
+  }, skip: skipProperGlassTests);
+
   testWidgets('a morph measures an outline a frame, and nothing at its ends', (
     tester,
   ) async {

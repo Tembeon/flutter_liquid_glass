@@ -16,12 +16,11 @@ import 'shared.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('constant tiles and shape lists hold for every kind of shape, size, '
-      'corner and placement', () {
+  void holdsTiles({required bool paths, required int scenes}) {
     var constants = 0;
     var cut = 0;
     var crowds = 0;
-    for (var scene = 0; scene < 160; scene++) {
+    for (var scene = 0; scene < scenes; scene++) {
       final random = Random(9000 + scene);
       final width = 40 + random.nextInt(400);
       final height = 40 + random.nextInt(300);
@@ -36,6 +35,7 @@ void main() {
         width: width.toDouble(),
         height: height.toDouble(),
         largest: [60.0, 240.0, 600.0][random.nextInt(3)],
+        paths: paths,
       );
       final reach = GlassReach(
         inward: [2.0, 12.0, 40.0, 80.0][random.nextInt(4)],
@@ -143,10 +143,21 @@ void main() {
         }
       }
     }
-    expect(constants, greaterThan(10000));
-    expect(cut, greaterThan(1000));
-    expect(crowds, greaterThan(30));
-  });
+    expect(constants, greaterThan(10000 * scenes / 160));
+    expect(cut, greaterThan(1000 * scenes / 160));
+    expect(crowds, greaterThan(30 * scenes / 160));
+  }
+
+  test(
+    'constant tiles and shape lists hold for every kind of shape, size, '
+    'corner and placement',
+    () => holdsTiles(paths: false, scenes: 160),
+  );
+
+  test(
+    'constant tiles and shape lists hold with paths among the shapes',
+    () => holdsTiles(paths: true, scenes: 80),
+  );
 
   group('a coarse tile reads', () {
     const coarse = 4;
@@ -375,6 +386,69 @@ void main() {
       }
     }
     expect(fused, greaterThan(50000));
+  }, skip: expectFlutterGpuFallback);
+
+  test('paths fuse with one another and with every other shape as the scene '
+      'has them', () async {
+    final renderer = await createGeometryRenderer();
+    var fused = 0;
+    for (var scene = 0; scene < 24; scene++) {
+      const width = 260;
+      const height = 200;
+      final shapes = randomOracleScene(
+        Random(300 + scene),
+        count: 2 + scene % 7,
+        width: width.toDouble(),
+        height: height.toDouble(),
+        largest: 120,
+        paths: true,
+      );
+      const reach = GlassReach(inward: 12, outward: 5);
+      final atlas = await AtlasTexels.read(
+        renderer
+            .renderAtlas(
+              Tiling.shapes(
+                encodeOracle(shapes),
+                width: width,
+                height: height,
+                reach: reach,
+              ),
+            )
+            .image,
+      );
+      for (var y = 0; y < height; y++) {
+        // Every other pixel, the ones between in the next row.
+        for (var x = y % 2; x < width; x += 2) {
+          final exact = sceneAt(shapes, x + 0.5, y + 0.5);
+          if (exact.distance > reach.outward ||
+              exact.distance < -reach.inward) {
+            continue;
+          }
+          final reason = 'scene $scene at $x, $y: $shapes';
+          final (distance, nx, ny, _) = atlas.pixel(x, y);
+          expect(distance, closeTo(-exact.distance, 0.05), reason: reason);
+          // Where two outlines are as near, 32 bits may take either.
+          final jumps =
+              const [(-0.05, 0.0), (0.05, 0.0), (0.0, -0.05), (0.0, 0.05)]
+                  .map(
+                    (by) => sceneAt(shapes, x + 0.5 + by.$1, y + 0.5 + by.$2),
+                  )
+                  .any(
+                    (near) =>
+                        (near.ox - exact.ox).abs() +
+                            (near.oy - exact.oy).abs() >
+                        0.02,
+                  );
+          if (jumps) continue;
+          fused++;
+          final length = sqrt(exact.ox * exact.ox + exact.oy * exact.oy);
+          final shown = length > 1e-4 ? sqrt(min(length, 1)) / length : 0;
+          expect(nx, closeTo(exact.ox * shown, 0.03), reason: reason);
+          expect(ny, closeTo(exact.oy * shown, 0.03), reason: reason);
+        }
+      }
+    }
+    expect(fused, greaterThan(25000));
   }, skip: expectFlutterGpuFallback);
 
   for (final (name, shapes, width, height) in [

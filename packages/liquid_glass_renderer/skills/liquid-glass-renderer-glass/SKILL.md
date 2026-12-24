@@ -89,8 +89,9 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
   `LiquidPathShape`. No shape takes a radius per corner.
 - Any other closed outline is a `LiquidPathShape(pathOf)`, `pathOf` a top-level
   or static function from a `Size` to a `Path`: glass, shadow, clip and hit test
-  follow it. It fuses with nothing. A closure made in `build` measures the
-  outline again on each build. `renderer/path-shapes` has the whole pattern.
+  follow it. It fuses in a blend group as the others do. A closure made in
+  `build` measures the outline again on each build. `renderer/path-shapes` has
+  the whole pattern.
 - One body in place of a layer's shapes is a field: `LiquidGlassLayer(field:
   LiquidGlassField.fromPath(path))` over one `LiquidGlass`, on a layer of its
   own. Compute it when the path changes and keep it in a `State`. In `build` it

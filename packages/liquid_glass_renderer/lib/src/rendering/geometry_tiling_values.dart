@@ -289,17 +289,6 @@ final class BufferField {
   /// `(xx, xy, yx, yy, dx, dy)` with `grid.x = xx * x + xy * y + dx`.
   final (double, double, double, double, double, double) bufferToGrid;
 
-  /// The distance the geometry pass writes at buffer pixel ([x], [y]), in
-  /// buffer pixels, negative inside.
-  double distanceAt(double x, double y) {
-    final (xx, xy, yx, yy, dx, dy) = bufferToGrid;
-    final (distance, _, _, _) = field.atNode(
-      xx * x + xy * y + dx,
-      yx * x + yy * y + dy,
-    );
-    return distance * distanceScale;
-  }
-
   /// Buffer pixels per logical pixel of the field's distances: the
   /// placement's least stretch, as a shape's distance scale.
   final double distanceScale;

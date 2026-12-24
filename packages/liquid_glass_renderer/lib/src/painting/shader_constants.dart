@@ -30,7 +30,11 @@ enum RawShapeType {
   /// A squircle whose two bottom corners have a different radius from its two
   /// top ones, drawn as two halves that meet on the split line (sdf.glsl's
   /// resolvePairHalf).
-  squirclePair(4);
+  squirclePair(4),
+
+  /// The outline of a path, read from its field: its row beside [ShapeLane]'s
+  /// holds [PathLane]s.
+  path(5);
 
   const RawShapeType(this.shaderIndex);
 
@@ -133,6 +137,37 @@ enum SquircleLane {
   rightAxis,
   topRadius,
   rightRadius,
+}
+
+/// The floats of a path's row where any other shape has its [SquircleLane]s,
+/// in three vec4s: how its own axes cross its field's grid, the grid's nodes
+/// and where they lie in the texture of the draw's fields, and the size of the
+/// field's values and of that texture's texels.
+@internal
+enum PathLane {
+  /// The nodes one unit of the shape's own axes passes, and the node its
+  /// center lies at.
+  nodesPerUnit,
+  centerColumn,
+  centerRow,
+
+  /// The shape's units, device pixels before its transform, per logical pixel
+  /// of the field's distances.
+  unitsPerPixel,
+  columns,
+  rows,
+
+  /// The texel of node (0, 0), known once a page places the field.
+  textureX,
+  textureY,
+
+  /// Half the thickness of the body, in the shape's units.
+  halfThickness,
+
+  /// One texel of the texture as a share of it.
+  texelWidth,
+  texelHeight,
+  spare,
 }
 
 /// The glint's profile, which the final shader and fake glass draw and the
@@ -1196,6 +1231,7 @@ ${[for (final type in RawShapeType.values) '#define ${type._macro} ${_float(type
 
 ${_rows('SHAPE', ShapeLane.values, ['PRIMITIVE', 'INVERSE_BASIS', 'PLACEMENT'])}
 ${_rows('SQUIRCLE', SquircleLane.values, ['DEGREES_AND_SPANS', 'CIRCLE_CENTERS', 'AXES_AND_RADII'])}
+${_rows('PATH', PathLane.values, ['GRID', 'NODES', 'BODY'])}
 const float kOpticalCornerRadiusScale = ${_float(opticalCornerRadiusScale)};
 const float kRimLineBias = ${_float(1 / rimLightAmount - 2)};
 const float kSmoothUnionDepth = ${_float(smoothUnionDepth)};

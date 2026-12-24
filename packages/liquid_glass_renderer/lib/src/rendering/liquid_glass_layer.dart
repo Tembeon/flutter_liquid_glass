@@ -1182,6 +1182,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       drawn,
       devicePixelRatio: dpr,
       turnsToCenter: need.leans,
+      pathsAsBoxes: field != null,
     );
     if (shapes.count == 0) {
       throw StateError('No invertible liquid-glass shapes to render.');
@@ -1226,7 +1227,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       padding: aaPadding,
       devicePixelRatio: dpr,
       field: field,
-      bodies: field == null ? PathBody.of(drawn, shapes) : const [],
       reach: need.reach,
       looks: looks,
     );

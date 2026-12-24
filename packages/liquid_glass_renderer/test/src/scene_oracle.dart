@@ -1,14 +1,19 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show PathShapeBody;
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
+import 'path_outlines.dart';
+
 /// A shape as a test places it: a box of [width] x [height] in its own
 /// units with corners of [radius] ([bottomRadius] at the bottom of a pair),
 /// mapped into buffer pixels by [basis] `(xx, xy, yx, yy)` around
-/// ([centerX], [centerY]).
+/// ([centerX], [centerY]). A path is the outline [field] measured in the box.
 final class OracleShape {
   OracleShape({
     required this.type,
@@ -21,7 +26,45 @@ final class OracleShape {
     this.basis = (1, 0, 0, 1),
     this.blend = 0,
     this.startsGroup = true,
-  });
+    this.field,
+  }) : assert(
+         (type == RawShapeType.path) == (field != null),
+         'A path is drawn from its field, and nothing else is.',
+       );
+
+  /// A path whose outline in the box [pathOf] gives.
+  OracleShape.path(
+    Path Function(Size size) pathOf, {
+    required double width,
+    required double height,
+    required double centerX,
+    required double centerY,
+    (double, double, double, double) basis = (1, 0, 0, 1),
+    double blend = 0,
+    bool startsGroup = true,
+  }) : this(
+         type: RawShapeType.path,
+         width: width,
+         height: height,
+         centerX: centerX,
+         centerY: centerY,
+         basis: basis,
+         blend: blend,
+         startsGroup: startsGroup,
+         field: _fieldOf(pathOf, Size(width, height)),
+       );
+
+  static final Map<(Object, Size), LiquidGlassField> _fields = {};
+
+  static LiquidGlassField _fieldOf(
+    Path Function(Size size) pathOf,
+    Size size,
+  ) => _fields[(pathOf, size)] ??= measuredField(
+    pathOf(size),
+    step: PathShapeBody.stepIn(size) * 2,
+  )!;
+
+  final LiquidGlassField? field;
 
   final RawShapeType type;
   final double width;
@@ -60,6 +103,8 @@ final class OracleShape {
 
   late final List<double> _upper = type == RawShapeType.squirclePair
       ? _pair.top.floats
+      : type == RawShapeType.path
+      ? ShapeSet.pathRow(field!, Size(width, height), unitsPerPixel: 1)
       : roundedSuperellipseParameters(Size(width, height), radius).floats;
 
   late final List<double> _lower = type == RawShapeType.squirclePair
@@ -93,6 +138,17 @@ final class OracleShape {
       }(),
       _ => x.abs() * hw + y.abs() * hh,
     };
+    if (field case final field?) {
+      final bounds = field.edge.getBounds();
+      final corners = [
+        for (final x in [bounds.left - hw, bounds.right - hw])
+          for (final y in [bounds.top - hh, bounds.bottom - hh])
+            (centerX + a * x + b * y, centerY + c * x + d * y),
+      ];
+      final xs = corners.map((corner) => corner.$1);
+      final ys = corners.map((corner) => corner.$2);
+      return [xs.reduce(min), ys.reduce(min), xs.reduce(max), ys.reduce(max)];
+    }
     final ex = extent(a, b);
     final ey = extent(c, d);
     return [centerX - ex, centerY - ey, centerX + ex, centerY + ey];
@@ -110,6 +166,7 @@ final class OracleShape {
     basis: basis,
     blend: blend,
     startsGroup: startsGroup,
+    field: field,
   );
 
   @override
@@ -124,6 +181,7 @@ ShapeSet encodeOracle(List<OracleShape> shapes) => ShapeSet.rows(
   boxes: [for (final shape in shapes) ...shape.box],
   superellipses: [for (final shape in shapes) ...shape._upper],
   superellipsesLower: [for (final shape in shapes) ...shape._lower],
+  fields: [for (final shape in shapes) shape.field],
 );
 
 /// What the geometry of a scene is at a point: sdf.glsl's SceneSample.
@@ -192,6 +250,7 @@ OracleSample _union(OracleSample a, OracleSample b, double k) {
 
 /// One shape's sample: getShapeSampleFromArray.
 OracleSample shapeAt(OracleShape shape, double x, double y) {
+  if (shape.field != null) return _pathAt(shape, x, y);
   final (xx, xy, yx, yy) = shape.inverse;
   final dx = x - shape.centerX;
   final dy = y - shape.centerY;
@@ -253,6 +312,34 @@ OracleSample shapeAt(OracleShape shape, double x, double y) {
   final (nx, ny) = toScene(ex, ey);
   final (sx, sy) = toScene(ox, oy);
   return (distance: distance, nx: nx, ny: ny, ox: sx, oy: sy);
+}
+
+/// getPathSample.
+OracleSample _pathAt(OracleShape shape, double x, double y) {
+  final (xx, xy, yx, yy) = shape.inverse;
+  final field = shape.field!;
+  final LiquidGlassField(:origin, :step, :columns, :rows) = field;
+  final dx = x - shape.centerX;
+  final dy = y - shape.centerY;
+  final column = (xx * dx + xy * dy + shape.width / 2 - origin.dx) / step;
+  final row = (yx * dx + yy * dy + shape.height / 2 - origin.dy) / step;
+  final inColumn = column.clamp(0.0, columns - 1.0);
+  final inRow = row.clamp(0.0, rows - 1.0);
+  var (distance, gx, gy, _) = field.atNode(inColumn, inRow);
+  final pastX = (column - inColumn) * step;
+  final pastY = (row - inRow) * step;
+  if (pastX != 0 || pastY != 0) {
+    final length = sqrt(gx * gx + gy * gy);
+    final fromX = pastX + gx / length * distance;
+    final fromY = pastY + gy / length * distance;
+    distance = sqrt(fromX * fromX + fromY * fromY);
+    gx = fromX / distance;
+    gy = fromY / distance;
+  }
+  final scale = shape.distanceScale;
+  final nx = (xx * gx + yx * gy) * scale;
+  final ny = (xy * gx + yy * gy) * scale;
+  return (distance: distance * scale, nx: nx, ny: ny, ox: nx, oy: ny);
 }
 
 (double, double, double, double) _gradients(
@@ -403,13 +490,15 @@ double _superellipse(double x, double y, double degree) {
 /// A scene of [count] shapes over a [width] x [height] buffer, over every
 /// kind of shape, size, corner and placement the renderer encodes: blend
 /// groups, shapes smaller than a texel and larger than the buffer, sharp
-/// and capsule corners, scales, turns, mirrors and skews.
+/// and capsule corners, scales, turns, mirrors and skews. With [paths], every
+/// other shape or so is a path instead.
 List<OracleShape> randomOracleScene(
   Random random, {
   required int count,
   required double width,
   required double height,
   double largest = 240,
+  bool paths = false,
 }) {
   double between(double a, double b) => a + (b - a) * random.nextDouble();
   final shapes = <OracleShape>[];
@@ -462,9 +551,27 @@ List<OracleShape> randomOracleScene(
     final apart = random.nextInt(5) == 0 ? 0.0 : largest;
     final whole = random.nextInt(4) == 0;
     double place(double at) => whole ? (at * 2).roundToDouble() / 2 : at;
+    if (paths && random.nextBool()) {
+      // Of a few sizes, so that few outlines are measured.
+      double sized(double side) =>
+          (side.clamp(8, largest) / 24).ceilToDouble() * 24;
+      shapes.add(
+        OracleShape.path(
+          _outlines[random.nextInt(_outlines.length)],
+          width: sized(w),
+          height: sized(h),
+          centerX: place(groupX + between(-0.5, 0.5) * apart),
+          centerY: place(groupY + between(-0.5, 0.5) * apart),
+          basis: basis,
+          blend: blend,
+          startsGroup: startsGroup,
+        ),
+      );
+      continue;
+    }
     shapes.add(
       OracleShape(
-        type: RawShapeType.values[random.nextInt(RawShapeType.values.length)],
+        type: _boxes[random.nextInt(_boxes.length)],
         width: w,
         height: h,
         radius: corner(),
@@ -479,3 +586,12 @@ List<OracleShape> randomOracleScene(
   }
   return shapes;
 }
+
+const _boxes = [
+  RawShapeType.squircle,
+  RawShapeType.ellipse,
+  RawShapeType.roundedRectangle,
+  RawShapeType.squirclePair,
+];
+
+const _outlines = [starPath, ovalPath, ringPath, cutPath];

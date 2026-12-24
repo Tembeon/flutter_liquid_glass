@@ -50,11 +50,12 @@ part of 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 /// glass, or several that change at once, change size by a scale
 /// (`LiquidGlassShapeFrame.scaleX`), which measures nothing.
 ///
+/// In a `LiquidGlassBlendGroup` it fuses with every other shape, a path or
+/// not, as they fuse with each other. A blend above 20 measures more ground
+/// around the outline, once.
+///
 /// ## Limits
 ///
-/// * In a `LiquidGlassBlendGroup` it fuses with nothing, and debug builds say
-///   so. Where it overlaps other glass of its layer the two are one body with
-///   a hard join.
 /// * What the path has outside its box, such as a tail that hangs below a
 ///   message, is glass like the rest, but the child is hit inside its box
 ///   alone, as every box of Flutter's.
@@ -200,18 +201,57 @@ final class PathShapeBody {
   late final Rect bounds = path.getBounds();
 
   /// The outline measured, or null where it encloses nothing.
-  late final LiquidGlassField? field = _measure();
+  LiquidGlassField? get field => fieldFusing(0);
 
-  /// Whether [field] was asked for, so measured.
+  LiquidGlassField? _field;
+  int _margin = 0;
+
+  /// The outline measured far enough around it for glass that fuses at a blend
+  /// of [blend] logical pixels, or null where it encloses nothing.
+  ///
+  /// It is measured once, and again only for a wider blend than any before;
+  /// its nodes then lie where they did.
+  LiquidGlassField? fieldFusing(double blend) {
+    if (_margin > 0 && _field == null) return null;
+    final step = math.max(stepIn(size), bounds.longestSide / _longestRow);
+    final margin = _marginFor(blend, step);
+    if (margin <= _margin) return _field;
+    // A blend that grows from frame to frame measures every few nodes.
+    final wide = _margin == 0 ? margin : math.max(margin, _margin + 4);
+    _margin = wide;
+    return _field = size.isEmpty
+        ? null
+        : measuredField(path, step: step, margin: wide);
+  }
+
+  /// Whether the outline was asked for as a field, so measured.
   @visibleForTesting
-  bool debugMeasured = false;
+  bool get debugMeasured => _margin > 0;
 
-  LiquidGlassField? _measure() {
-    debugMeasured = true;
-    return size.isEmpty ? null : measuredField(path, step: stepIn(size));
+  // How many nodes lie around the outline for a fusion at [blend].
+  //
+  // Past the grid the geometry pass goes on from the nearest point of the
+  // edge it knows (sdf.glsl, getPathSample), which is up to a third of a
+  // pixel long 10 pixels out, 2 at 20 and 4 at 40, and counts by the share
+  // the shape has in the union there. NEAR, measured on a bubble, a star, an
+  // oval and a cut box of 100 by 100 that fuse with their like: the outline of
+  // the two lies within 0.1 pixels of where a grid without end has it at a
+  // blend of 20, with the three nodes a lone path has, and within 0.3 at 40
+  // and at 80 with these. The nodes added are at most as many as the largest
+  // body has, which a long thin one reaches; its far sides are straight.
+  int _marginFor(double blend, double step) {
+    final wanted = ((blend / 2 - 4) / step).ceil();
+    if (wanted <= measuredFieldMargin) return measuredFieldMargin;
+    final sides = (bounds.width + bounds.height) / step + 14;
+    final most = (math.sqrt(sides * sides + 4 * _nodes) - sides) / 4;
+    return math.min(wanted, measuredFieldMargin + most.floor());
   }
 
   static const double _nodes = 10000;
+
+  // The most nodes an outline spans along an axis, which with its margin fit
+  // the smallest texture every device takes.
+  static const double _longestRow = 1900;
 
   /// How far apart the nodes of a body lie in a box of [size]: two logical
   /// pixels follow corners of a few pixels' radius. A big body takes a longer

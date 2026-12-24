@@ -13,7 +13,8 @@ const double _defaultBlend = 20;
 ///
 /// Every `LiquidGlass` below it blends with the others, down to the next
 /// `LiquidGlassLayer` or [LiquidGlassBlendGroup] and not into the child of
-/// another glass: a shape joins the nearest group above it.
+/// another glass: a shape joins the nearest group above it. Shapes of every
+/// kind blend, a `LiquidPathShape` with its like and with the others.
 ///
 /// This widget will expect a parent `LiquidGlassLayer` to render the liquid
 /// glass effect on. Inside the child of another `LiquidGlass` it renders on
