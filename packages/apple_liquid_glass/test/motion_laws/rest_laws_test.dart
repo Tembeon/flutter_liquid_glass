@@ -195,7 +195,7 @@ void main() {
       letGo: motion.pointerCancel,
       rest: () {
         final wide = motion.showsProgress
-            ? PageControlTuning.progressIndicatorWidth
+            ? PageControlTuning.progressWidthFor(motion.indicatorSize)
             : motion.indicatorSize;
         final center = motion.center(motion.page);
         return {
