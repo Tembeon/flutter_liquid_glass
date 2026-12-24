@@ -81,9 +81,7 @@ final class PaintedInkWalk {
       _steps.add(_placeOf(at, above));
       if (!_began) {
         if (_ownPaint(above, _ownPaintOf) == OwnPaint.any) return null;
-        final siblings = _childrenOf(above);
-        final before = siblings.indexOf(at);
-        _collectLast(above, siblings.take(before), Matrix4.identity());
+        _collectLast(above, Matrix4.identity(), before: at);
         if (_unsure) return null;
       }
       if (above.isRepaintBoundary) {
@@ -110,11 +108,33 @@ final class PaintedInkWalk {
     return placed;
   }
 
-  static List<RenderObject> _childrenOf(RenderObject object) {
+  // The children of [parent] from the last back, or from the one painted
+  // before [before] on.
+  //
+  // Flutter's own boxes visit their children as their links have them, and a
+  // walk along the links meets only those near the glass, not the thousand
+  // rows of a long column. What another type visits only visiting it tells.
+  Iterable<RenderObject> _childrenBack(
+    RenderObject parent,
+    RenderObject? before,
+  ) sync* {
+    if (parent is ContainerRenderObjectMixin &&
+        _ownPaint(parent, _ownPaintOf) == OwnPaint.none) {
+      var child = before == null ? parent.lastChild : _linkedBefore(before);
+      while (child != null) {
+        yield child;
+        child = _linkedBefore(child);
+      }
+      return;
+    }
     final children = <RenderObject>[];
-    object.visitChildren(children.add);
-    return children;
+    parent.visitChildren(children.add);
+    if (before != null) children.length = children.indexOf(before);
+    yield* children.reversed;
   }
+
+  static RenderObject? _linkedBefore(RenderObject child) =>
+      (child.parentData! as ContainerParentDataMixin).previousSibling;
 
   static Matrix4 _placeOf(RenderObject child, RenderObject parent) {
     final place = Matrix4.identity();
@@ -123,14 +143,14 @@ final class PaintedInkWalk {
     return place;
   }
 
-  // Reads the [children] of [parent] from the last back, to the one the
-  // picture began after.
+  // Reads the children of [parent] painted before [before], or all of them,
+  // from the last back to the one the picture began after.
   void _collectLast(
     RenderObject parent,
-    Iterable<RenderObject> children,
-    Matrix4 place,
-  ) {
-    for (final child in children.toList().reversed) {
+    Matrix4 place, {
+    RenderObject? before,
+  }) {
+    for (final child in _childrenBack(parent, before)) {
       if (!parent.paintsChild(child)) continue;
       final inner = place.clone();
       parent.applyPaintTransform(child, inner);
@@ -160,7 +180,7 @@ final class PaintedInkWalk {
       }
       _add(place, _boundsOf(object));
     }
-    _collectLast(object, _childrenOf(object), place);
+    _collectLast(object, place);
     _began |= layered;
   }
 
