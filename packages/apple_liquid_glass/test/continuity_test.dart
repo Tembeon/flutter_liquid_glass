@@ -1711,6 +1711,32 @@ void main() {
     }
   });
 
+  testWidgets('a sheet at a capsule goes on to its large detent as a keyboard '
+      'comes up', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final home = GlobalKey();
+    await tester.pumpWidget(GlassTestApp(home: SizedBox.expand(key: home)));
+    unawaited(
+      showGlassSheet<void>(
+        context: home.currentContext!,
+        detents: const [
+          GlassSheetDetent.height(72),
+          GlassSheetDetent.height(330),
+          GlassSheetDetent.large,
+        ],
+        builder: (_) =>
+            const Align(alignment: Alignment.topLeft, child: Text('body')),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (var i = 1; i <= 16; i++) {
+      tester.setGlassKeyboardInset(300 * Curves.easeInOut.transform(i / 16));
+      await _frames(tester, probe, 1);
+    }
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the sidebar button comes in with its glass as the primary '
       'column hides', (tester) async {
     GlassTestWindows.iPadPro11.apply(tester);

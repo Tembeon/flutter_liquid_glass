@@ -106,7 +106,10 @@ extension _SheetGeometry on SheetMotion {
     return inset * (reference / width - 1) * (1 - dock);
   }
 
-  double _capsuleAt(double t) {
+  double _capsuleAt(double t) =>
+      (_lawCapsuleAt(t) + _capsuleHeld.valueAt(t)).clamp(0.0, 1.0);
+
+  double _lawCapsuleAt(double t) {
     if (!_capsules.contains(true)) return 0;
     final h = _height.valueAt(t);
     double of(int i) => _capsules[i] ? 1 : 0;
@@ -130,7 +133,7 @@ extension _SheetGeometry on SheetMotion {
   // the way), never half of the height the sheet passes through.
   double _capsuleRadiusAt(double t) {
     final h = _height.valueAt(t);
-    var radius = 0.0;
+    var radius = _heldCapsuleRadius;
     for (var i = 0; i < _heights.length; i++) {
       if (!_capsules[i]) continue;
       radius = _heights[i] / 2;

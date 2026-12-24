@@ -14,7 +14,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:flutter/foundation.dart' show ValueGetter, listEquals;
 import 'package:flutter/painting.dart' show AxisDirection, EdgeInsets;
 import 'package:meta/meta.dart';
 
@@ -317,6 +317,12 @@ final class SheetMotion extends Motion
   late final MotionValue<double> _dimHeld = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
+  // How far the sheet still is from what its height makes it of a capsule,
+  // where a keyboard raises the detent it stands at past one's height.
+  late final MotionValue<double> _capsuleHeld = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
+  double _heldCapsuleRadius = 0;
   late final MotionValue<double> _fill = own(
     MotionValue<double>(
       _restingFill,
@@ -873,6 +879,10 @@ final class SheetMotion extends Motion
       return;
     }
     final (shade, headed) = ((entry, dimming), _index);
+    final capsule = _heights.isEmpty
+        ? null
+        : (share: _capsuleAt(t), radius: _capsuleRadiusAt(t));
+    final capsules = _capsules;
     _layout = layout;
     _fullScreen = layout.fullScreen;
     _attached = layout.edgeAttached;
@@ -934,6 +944,10 @@ final class SheetMotion extends Motion
     );
     // Another detent, which the keyboard asked for.
     if (_index != headed) _holdShade(t, shade);
+    if (capsule != null && !listEquals(capsules, _capsules)) {
+      _heldCapsuleRadius = capsule.radius;
+      _lag(t, _capsuleHeld, capsule.share - _lawCapsuleAt(t));
+    }
   }
 
   /// Replaces the detent [heights], the container [width] and the [fullHeight]
