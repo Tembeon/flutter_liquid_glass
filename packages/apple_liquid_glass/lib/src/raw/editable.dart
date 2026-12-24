@@ -356,8 +356,12 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     _caretFade.changed();
     final run = _handleRun;
     _hideReplaced();
-    if (_handleRun != run) setState(() {});
+    if (_handleRun != run || _hidesRange) setState(() {});
   }
+
+  // Only a field with the focus shows what is selected, as UIKit's.
+  bool get _hidesRange =>
+      !focusNode.hasFocus && !controller.selection.isCollapsed;
 
   // Text put in place of what is selected, by the app or by an edit, takes the
   // edit menu and the handles with it, as UIKit's fields do: Flutter's handle
@@ -748,7 +752,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       cursorRadius: cursorRadius ?? const Radius.circular(_caretRadius),
       // The word the keyboard is about to correct is marked as a selection is.
       autocorrectionTextRectColor: selected,
-      selectionColor: selected,
+      selectionColor: _hidesRange ? null : selected,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       keyboardAppearance:

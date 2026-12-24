@@ -83,4 +83,21 @@ void main() {
     await tester.pump();
     expect(_boxes(tester), isEmpty);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a selection shows while its field has the focus', (
+    tester,
+  ) async {
+    await pump(tester);
+    text.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+    await tester.pump();
+    expect(_boxes(tester), hasLength(1));
+    focus.unfocus();
+    await tester.pump();
+    await tester.pump();
+    expect(_boxes(tester), isEmpty);
+    text.selection = const TextSelection(baseOffset: 0, extentOffset: 10);
+    await tester.pump();
+    expect(_boxes(tester), isEmpty);
+    expect(text.selection.end, 10);
+  }, variant: TargetPlatformVariant.all());
 }
