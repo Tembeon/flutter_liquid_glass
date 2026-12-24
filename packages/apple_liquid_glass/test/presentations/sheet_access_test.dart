@@ -334,4 +334,48 @@ void main() {
       expect(navigator.userGestureInProgress, isFalse);
     });
   }
+
+  testWidgets(
+    'a predictive back takes the sheet from the finger that drags it, '
+    'which moves it no more until it drags anew',
+    (tester) async {
+      final sheet = await open(tester);
+      final rest = top(tester);
+      final finger = await tester.startGesture(Offset(200, rest + 20));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(0, 15));
+        await tester.pump(glassPumpStep);
+      }
+      await backGesture(tester, 'startBackGesture');
+      await backGesture(tester, 'updateBackGestureProgress', progress: 0.1);
+      await tester.pump(glassPumpStep);
+      for (var i = 1; i <= 6; i++) {
+        final before = top(tester);
+        if (i.isOdd) {
+          await finger.moveBy(const Offset(0, 5));
+        } else {
+          await backGesture(
+            tester,
+            'updateBackGestureProgress',
+            progress: 0.1 + i / 200,
+          );
+        }
+        await tester.pump(glassPumpStep);
+        // The two each had it 110 points from the other.
+        expect(top(tester), closeTo(before, 12), reason: 'step $i');
+      }
+      final held = top(tester);
+      await finger.up();
+      await tester.pump(glassPumpStep);
+      expect(top(tester), closeTo(held, 1));
+      expect(sheet.navigator.currentState!.userGestureInProgress, isTrue);
+      await backGesture(tester, 'cancelBackGesture');
+      await tester.settleMotion();
+      expect(top(tester), closeTo(rest, 0.01));
+      await tester.drag(find.text('Body'), const Offset(0, 40));
+      await tester.settleMotion();
+      expect(top(tester), closeTo(rest, 0.01));
+      expect(sheet.navigator.currentState!.userGestureInProgress, isFalse);
+    },
+  );
 }

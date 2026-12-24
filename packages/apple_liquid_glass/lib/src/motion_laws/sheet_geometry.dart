@@ -36,7 +36,7 @@ extension _SheetGeometry on SheetMotion {
     final docked = dockedRadius;
     final d = _dockAt(t);
     final double radius;
-    if (_dragFrom != null) {
+    if (_drag != null) {
       radius = docked - (docked - floating) * (1 - d) * (1 - d);
     } else if (_toDocked) {
       if (_height.restsAt(t)) {
@@ -66,7 +66,7 @@ extension _SheetGeometry on SheetMotion {
     final docked = dockedIndex;
     if (docked == null) return 0;
     final top = _heights[docked];
-    if (_dragFrom != null) {
+    if (_drag != null) {
       final ref = _floatingBelowDocked;
       if (top <= ref) return 1;
       // During a drag the docking runs to the large detent less the top
@@ -102,7 +102,7 @@ extension _SheetGeometry on SheetMotion {
   // height, whose rest frame the change runs from or to.
   double _shiftFor(double h, double dock, double inset) {
     if (!_roomFor(inset)) return 0;
-    final reference = dock > 0 && _dragFrom == null ? _floating : h;
+    final reference = dock > 0 && _drag == null ? _floating : h;
     return inset * (reference / width - 1) * (1 - dock);
   }
 
@@ -160,7 +160,7 @@ extension _SheetGeometry on SheetMotion {
   double _shiftAt(double t) {
     final h = _height.valueAt(t);
     final d = _dockAt(t);
-    if (_dragFrom == null && !_toDocked && d <= 0) {
+    if (_drag == null && !_toDocked && d <= 0) {
       final target = _heights[_index];
       final span = target - _heightStart;
       if (span.abs() > 1e-6) {
