@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/home.dart';
+import 'package:apple_liquid_glass_example/moments/moments_section.dart';
 import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
 import 'package:apple_liquid_glass_example/scenes/lens_page.dart';
 import 'package:apple_liquid_glass_example/scenes/pads_page.dart';
@@ -20,6 +21,7 @@ final class GallerySubject(final int start) extends MonkeySubject {
     ('Lens', LensPage.new),
     ('Pads', PadsPage.new),
     ('Greenhouse', GreenhousePage.new),
+    for (final (_, _, title, _, page) in MomentsSection.pages) (title, page),
     ('glass tab', null),
     ('motion tab', null),
     ('catalog', null),

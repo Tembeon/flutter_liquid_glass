@@ -35,8 +35,10 @@ web (`flutter run -d chrome`) it draws fake glass.
   server (`lib/brands/brands.dart`).
 - **Glass**: the material, one property at a time, each with one control to
   try it.
-- **Motion**: what the motion libraries give an app: layouts that animate,
-  presentations, a control of its own, and a replay of a touch, with a
+- **Motion**: what the motion libraries give an app: four whole moments, each
+  in one file of `lib/moments/` (a player pulled out of a capsule, a status
+  island, reactions to a message, a button dragged into a list), layouts that
+  animate, presentations, a control of its own, and a replay of a touch, with a
   Reduce Motion switch.
 - **Search**: the tab bar's search tab, which searches the gallery.
 
