@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -164,5 +166,54 @@ void main() {
         expect(same(hidden.rest, shown.rest), isTrue, reason: 'seed $seed');
       }
     });
+  }
+
+  for (final frames in const [2, 3, 4, 5]) {
+    testWidgets(
+      "a bar's glass stilled $frames frames after a push is read by a "
+      'screen reader as it stands from then on',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        final still = ValueNotifier(false);
+        addTearDown(still.dispose);
+        Widget page(String name) => GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: Text(name),
+            trailing: [GlassBarItem(label: Text('Do $name'), onPressed: () {})],
+          ),
+          child: const SizedBox.expand(),
+        );
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: ValueListenableBuilder(
+              valueListenable: still,
+              builder: (_, still, child) =>
+                  TickerMode(enabled: !still, child: child!),
+              child: Navigator(
+                key: navigator,
+                onGenerateRoute: (_) =>
+                    GlassPageRoute<void>(builder: (_) => page('home')),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        unawaited(
+          navigator.currentState!.push(
+            GlassPageRoute<void>(builder: (_) => page('next')),
+          ),
+        );
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        still.value = true;
+        // Flutter asserts that what is read was built for it.
+        await tester.pump(glassPumpStep);
+        still.value = false;
+        await tester.settleMotion();
+        expect(find.semantics.byLabel('Do next'), findsOne);
+      },
+    );
   }
 }

@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -9,12 +8,14 @@ import 'package:flutter/rendering.dart';
 /// read by a screen reader only while the body shows, and found by a screen
 /// reader where the frame draws it.
 @internal
-mixin RenderGlassBodyContent on RenderProxyBox, RenderMotionFollowMixin {
+mixin RenderGlassBodyContent on RenderProxyBox {
   /// The frame the body is drawn by now.
   GlassFrame get bodyFrame;
 
-  // The body as the screen reader last read it. A change of the box's size
-  // reaches the screen reader through layout.
+  // The body as the screen reader last read it: whether it shows holds until
+  // the box is marked, as a body that TickerMode stills changes its frame and
+  // hears nothing of it. A change of the box's size reaches the screen reader
+  // through layout.
   bool? _readShown;
   Size? _readSize;
   Matrix4? _readMoved;
@@ -39,8 +40,13 @@ mixin RenderGlassBodyContent on RenderProxyBox, RenderMotionFollowMixin {
         )) {
       return;
     }
-    _readShown = null;
     markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void markNeedsSemanticsUpdate() {
+    _readShown = null;
+    super.markNeedsSemanticsUpdate();
   }
 
   // The size as last laid out, for what asks where the content lies while
@@ -65,14 +71,8 @@ mixin RenderGlassBodyContent on RenderProxyBox, RenderMotionFollowMixin {
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
     final frame = bodyFrame;
-    // In a page that is still, which hears no frame, it tells of none that
-    // shows or hides the content either: it stays as it was read.
-    final shown = switch (_readShown) {
-      final read? when !following => read,
-      _ => frame.opacity > 0,
-    };
+    final shown = _readShown ??= frame.opacity > 0;
     final size = hasSize ? this.size : null;
-    _readShown = shown;
     _readSize = size;
     _readMoved = size == null ? null : GlassBody.of(frame, size).childToBox;
     if (shown) super.visitChildrenForSemantics(visitor);
