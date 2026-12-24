@@ -401,6 +401,60 @@ void main() {
     expect(MotionTransaction.layoutValue(key), 0);
   });
 
+  testWidgets('a transaction that only sends values leaves the frame the '
+      'layout an earlier one changed', (tester) async {
+    final bar = MotionValue<double>(0);
+    Widget page(double left) => MotionLayout(
+      layoutBuilder: (context, children) => Stack(children: children),
+      children: [
+        Positioned(
+          key: const ValueKey('box'),
+          left: left,
+          child: const SizedBox(width: 10, height: 10),
+        ),
+      ],
+    );
+    var left = 0.0;
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return page(left);
+          },
+        ),
+      ),
+    );
+    void move() => rebuild(() => left += 100);
+    const slow = TimingCurve.linear(duration: 3);
+
+    withSpring(Spring.snappy, move);
+    withAnimation(slow, () => bar.target = 1);
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
+    withoutAnimation(() => bar.target = 0);
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getTopLeft(find.byType(SizedBox)).dx, 100);
+
+    // One that comes first gives way, and one that carries a value for
+    // layout is about layout whatever else it sends.
+    withAnimation(slow, () => bar.target = 1);
+    expect(MotionTransaction.layoutAnimation, slow);
+    withSpring(Spring.snappy, move);
+    expect(MotionTransaction.layoutAnimation, Spring.snappy);
+    final key = MotionTransactionKey<int>(0);
+    withSpring(Spring.bouncy, () {
+      bar.target = 0;
+      withTransaction(key, 1, () {});
+    });
+    expect(MotionTransaction.layoutAnimation, Spring.bouncy);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets("a delayed transaction starts the frame's layout its delay "
       'after the time it ran at, which a host on another clock does not '
       'wait for', (tester) async {

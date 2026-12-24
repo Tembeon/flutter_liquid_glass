@@ -49,6 +49,10 @@ final class const _LayoutTransaction({
   required final MotionAnimation? animation,
   required final Map<MotionTransactionKey<Object?>, Object?> values,
   required final double start,
+
+  /// Whether nothing says that the transaction was about layout: it sent
+  /// motion values and gave layout no value.
+  required final bool sentValuesOnly,
 }) {}
 
 /// What the `withAnimation`, `withSpring`, `withoutAnimation` and
@@ -61,7 +65,9 @@ final class const _LayoutTransaction({
 ///
 /// The latest outermost transaction that gives layout an animation or a
 /// value gives it all three, replacing what an earlier one in the frame
-/// gave.
+/// gave. One that sent motion values and gave layout no value replaces only
+/// another such one: a progress bar that sets out in the frame a list changed
+/// in does not slide the list on its own curve.
 ///
 /// See also:
 ///
@@ -77,6 +83,7 @@ abstract final class MotionTransaction() {
   static int _depth = 0;
   static MotionAnimation? _pendingAnimation;
   static double _pendingDelay = 0;
+  static bool _sentValues = false;
   static final _pendingValues =
       <MotionTransactionKey<Object?>, (int, Object?)>{};
 
@@ -86,6 +93,7 @@ abstract final class MotionTransaction() {
   /// The animation of the frame's layout changes: that of the latest
   /// outermost `withAnimation`, `withSpring` or `withoutAnimation`
   /// ([Spring.immediate]) that closed after the previous frame drew, or null.
+  /// One that only sent motion values does not replace one that did not.
   ///
   /// SwiftUI and UIKit both slide layout on a curve as on a spring. A
   /// tracking transaction never sets it, so a finger moving one value does
@@ -135,6 +143,7 @@ abstract final class MotionTransaction() {
     if (_depth == 0) {
       _pendingAnimation = null;
       _pendingDelay = 0;
+      _sentValues = false;
       _pendingValues.clear();
     }
     _depth++;
@@ -198,6 +207,8 @@ abstract final class MotionTransaction() {
     if (notify == null || (animation == null && _pendingValues.isEmpty)) {
       return;
     }
+    final sentValuesOnly = _sentValues && _pendingValues.isEmpty;
+    if (sentValuesOnly && _layout?.sentValuesOnly == false) return;
     _layout = _LayoutTransaction(
       animation: animation,
       values: {
@@ -205,6 +216,7 @@ abstract final class MotionTransaction() {
           key: value.$2,
       },
       start: MotionClock.instance.now + _pendingDelay,
+      sentValuesOnly: sentValuesOnly,
     );
     notify();
   }
@@ -299,6 +311,11 @@ final class TransactionCompletion(
 @internal
 OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 
+/// Says that the body of the open transaction, if one is, sets a motion
+/// value's target.
+@internal
+void noteMotionValueSent() => MotionTransaction._sentValues = true;
+
 /// Animates every motion value whose target [changes] sets, using [animation]
 /// (a [Spring], a [TimingCurve] or an app's [MotionSimulation]).
 ///
@@ -309,7 +326,8 @@ OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 /// Motion each value resolves [animation] via [MotionAnimation.resolve]
 /// against its motion's [MotionTraits.reduceMotion].
 ///
-/// Layout follows [animation] ([MotionTransaction.layoutAnimation]). A
+/// Layout follows [animation] ([MotionTransaction.layoutAnimation]), unless
+/// [changes] only sets targets and another change of the frame does not. A
 /// finger drives changes through [withSpring]'s `tracking`.
 ///
 /// [completion] runs once every value [changes] sends somewhere has come to

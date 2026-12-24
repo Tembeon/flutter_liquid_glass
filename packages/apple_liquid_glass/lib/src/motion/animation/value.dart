@@ -172,6 +172,7 @@ final class MotionValue<T>._(
   ///
   /// Writing the target it already has changes nothing, not even the animation.
   set target(T next) {
+    noteMotionValueSent();
     final components = _components(next);
     if (_same(components, _pendingTarget ?? _target)) return;
     final t = clock.now;
