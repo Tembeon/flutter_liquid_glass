@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
+import 'fixtures/drags.dart';
 
 /// A card that counts its builds and the states made for it.
 class const _Card(final String name, {super.key}) extends StatefulWidget {
@@ -104,24 +104,11 @@ class _BoardState() extends State<_Board> {
   }
 }
 
-Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      debugShowCheckedModeBanner: false,
-      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-        settings: settings,
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (context, _, _) => builder(context),
-      ),
-      home: Directionality(textDirection: direction, child: child),
-    );
-
 /// Where [name] is drawn on the screen.
 Rect _drawn(WidgetTester tester, String name) =>
     tester.getRect(find.text(name));
 
-Future<TestGesture> _lift(
+Future<TestGesture> liftThing(
   WidgetTester tester,
   Finder finder, {
   PointerDeviceKind kind = PointerDeviceKind.touch,
@@ -131,12 +118,12 @@ Future<TestGesture> _lift(
     kind: kind,
   );
   for (var i = 0; i < 34; i++) {
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
   }
   return gesture;
 }
 
-Future<void> _carry(
+Future<void> carryThing(
   WidgetTester tester,
   TestGesture gesture,
   Offset to, {
@@ -145,7 +132,7 @@ Future<void> _carry(
   final from = await _at(gesture);
   for (var i = 1; i <= steps; i++) {
     await gesture.moveTo(Offset.lerp(from, to, i / steps)!);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
   }
   _last[gesture] = to;
 }
@@ -157,8 +144,6 @@ Future<Offset> _at(TestGesture gesture) async =>
       TestWidgetsFlutterBinding.instance.platformDispatcher.views.first,
     ).held!.finger;
 
-DragPlaces _places(WidgetTester tester) => DragPlaces.of(tester.view);
-
 void main() {
   setUp(_Card.reset);
 
@@ -167,7 +152,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         const _Board({
           'To do': ['a', 'b', 'c'],
           'Done': ['x', 'y'],
@@ -175,12 +160,12 @@ void main() {
       ),
     );
     final board = tester.state<_BoardState>(find.byType(_Board));
-    final gesture = await _lift(tester, find.text('b'));
-    expect(_places(tester).held, isNotNull);
+    final gesture = await liftThing(tester, find.text('b'));
+    expect(dragPlaces(tester).held, isNotNull);
     expect(_drawn(tester, 'b').center.dy, moreOrLessEquals(90, epsilon: 1));
 
     // Over the other column, between its two cards.
-    await _carry(tester, gesture, const Offset(600, 92));
+    await carryThing(tester, gesture, const Offset(600, 92));
     expect(_drawn(tester, 'c').center.dy, lessThan(100));
     await tester.pump(const Duration(milliseconds: 700));
     expect(_drawn(tester, 'c').center.dy, moreOrLessEquals(90, epsilon: 1));
@@ -189,7 +174,7 @@ void main() {
     expect(board.drops, isEmpty);
 
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(board.drops, hasLength(1));
     expect(board.columns, {
       'To do': ['a', 'c'],
@@ -197,7 +182,7 @@ void main() {
     });
     expect(find.text('b'), findsOneWidget);
     expect(_drawn(tester, 'b').center, const Offset(600, 90));
-    expect(_places(tester).running, isEmpty);
+    expect(dragPlaces(tester).running, isEmpty);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
@@ -213,7 +198,7 @@ void main() {
     Widget Function(Widget board)? around,
   }) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         _Board(
           columns,
           takes: takes,
@@ -227,7 +212,7 @@ void main() {
   }
 
   void expectRest(WidgetTester tester) {
-    expect(_places(tester).running, isEmpty);
+    expect(dragPlaces(tester).running, isEmpty);
     expect(tester.binding.hasScheduledFrame, isFalse);
     expect(tester.takeException(), isNull);
   }
@@ -237,12 +222,12 @@ void main() {
     await board(tester);
     final state = tester.state(find.widgetWithText(_Card, 'b'));
     final builds = Map.of(_Card.builds);
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(200, 400));
-    await _carry(tester, gesture, const Offset(200, 95));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(200, 400));
+    await carryThing(tester, gesture, const Offset(200, 95));
     expect(_Card.builds, builds);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(_Card.builds, builds);
     expect(tester.state(find.widgetWithText(_Card, 'b')), same(state));
     expectRest(tester);
@@ -258,19 +243,19 @@ void main() {
         child: SizedBox(width: 600, height: 300, child: board),
       ),
     );
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(300, 420));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(300, 420));
     // A flick on down.
     for (var i = 1; i <= 4; i++) {
       await gesture.moveTo(Offset(300, 420 + i * 16));
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
     }
     final let = _drawn(tester, 'b').center;
     await gesture.up();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
+    await tester.pump(dragFrame);
     expect(_drawn(tester, 'b').center.dy, greaterThan(let.dy));
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(_drawn(tester, 'b').center, const Offset(150, 90));
     expect(state.drops, isEmpty);
     expectRest(tester);
@@ -279,18 +264,18 @@ void main() {
   testWidgets('a cancel of the system and Escape take it home', (tester) async {
     final state = await board(tester);
     for (final way in ['cancel', 'escape']) {
-      final gesture = await _lift(tester, find.text('a'));
-      await _carry(tester, gesture, const Offset(600, 92));
+      final gesture = await liftThing(tester, find.text('a'));
+      await carryThing(tester, gesture, const Offset(600, 92));
       if (way == 'cancel') {
         await gesture.cancel();
       } else {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       }
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(state.drops, isEmpty, reason: way);
       expect(_drawn(tester, 'a').center, const Offset(200, 30), reason: way);
       if (way == 'escape') await gesture.up();
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
       expectRest(tester);
       _last[gesture] = null;
     }
@@ -306,14 +291,14 @@ void main() {
       },
     );
     final finger = await tester.startGesture(const Offset(200, 300));
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     await finger.moveBy(const Offset(0, -60));
     await finger.moveBy(const Offset(0, -60));
-    await tester.pump(_frame);
-    expect(_places(tester).held, isNull);
+    await tester.pump(dragFrame);
+    expect(dragPlaces(tester).held, isNull);
     expect(_drawn(tester, 'row 5').center.dy, lessThan(330));
     await finger.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
 
     final mouse = await tester.startGesture(
       const Offset(200, 300),
@@ -329,12 +314,12 @@ void main() {
         .name;
     final before = _drawn(tester, row).center;
     await mouse.moveBy(const Offset(0, 6));
-    await tester.pump(_frame);
-    expect(_places(tester).held, isNotNull);
+    await tester.pump(dragFrame);
+    expect(dragPlaces(tester).held, isNotNull);
     // It has come as far as the mouse.
     expect(_drawn(tester, row).center, before + const Offset(0, 6));
     await mouse.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expectRest(tester);
   });
 
@@ -344,15 +329,15 @@ void main() {
       tester,
     ) async {
       final state = await board(tester);
-      final gesture = await _lift(tester, find.text('b'));
-      await _carry(tester, gesture, const Offset(600, 92));
+      final gesture = await liftThing(tester, find.text('b'));
+      await carryThing(tester, gesture, const Offset(600, 92));
       state.change(() => state.gone.add('To do'));
-      await tester.pump(_frame);
-      await tester.pump(_frame);
-      expect(_places(tester).held, isNotNull);
-      await _carry(tester, gesture, const Offset(600, 400));
+      await tester.pump(dragFrame);
+      await tester.pump(dragFrame);
+      expect(dragPlaces(tester).held, isNotNull);
+      await carryThing(tester, gesture, const Offset(600, 400));
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(state.columns['Done'], ['x', 'y', 'b']);
       expect(find.text('b'), findsOneWidget);
       expectRest(tester);
@@ -363,13 +348,13 @@ void main() {
     tester,
   ) async {
     final state = await board(tester);
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(600, 92));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(600, 92));
     state.change(() => state.gone.add('Done'));
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     // The other column is as wide as the screen now, and under the finger.
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns['To do'], ['a', 'b', 'c']);
     expect(_drawn(tester, 'b').center, const Offset(400, 90));
     expectRest(tester);
@@ -379,12 +364,12 @@ void main() {
     tester,
   ) async {
     final state = await board(tester);
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(600, 92));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(600, 92));
     state.change(() => state.columns['To do'] = ['a', 'c']);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.drops, isEmpty);
     expect(find.text('b'), findsNothing);
     expectRest(tester);
@@ -394,10 +379,10 @@ void main() {
     tester,
   ) async {
     final state = await board(tester, takes: false);
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(600, 92));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(600, 92));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.drops, hasLength(1));
     expect(find.text('b'), findsOneWidget);
     expect(_drawn(tester, 'b').center, const Offset(200, 90));
@@ -409,20 +394,20 @@ void main() {
     tester,
   ) async {
     final state = await board(tester, operations: const {.copy});
-    var gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(600, 92));
+    var gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(600, 92));
     expect(find.text('b'), findsWidgets);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns, {
       'To do': ['a', 'b', 'c'],
       'Done': ['x', 'b', 'y'],
     });
     expect(state.drops.single.$2.operation, MotionDragOperation.copy);
-    gesture = await _lift(tester, find.text('b').first);
-    await _carry(tester, gesture, const Offset(600, 30));
+    gesture = await liftThing(tester, find.text('b').first);
+    await carryThing(tester, gesture, const Offset(600, 30));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.drops, hasLength(1));
     expectRest(tester);
   });
@@ -434,14 +419,14 @@ void main() {
       tester,
       carries: (item) => item == 'x' ? [item] : ['c', 'a'],
     );
-    final gesture = await _lift(tester, find.text('a'));
-    expect(_places(tester).held!.items, ['a', 'c']);
-    await _carry(tester, gesture, const Offset(600, 92));
+    final gesture = await liftThing(tester, find.text('a'));
+    expect(dragPlaces(tester).held!.items, ['a', 'c']);
+    await carryThing(tester, gesture, const Offset(600, 92));
     await tester.pump(const Duration(milliseconds: 700));
     // One gap while they are held.
     expect(_drawn(tester, 'y').center.dy, moreOrLessEquals(150, epsilon: 1));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns, {
       'To do': ['b'],
       'Done': ['x', 'a', 'c', 'y'],
@@ -458,15 +443,15 @@ void main() {
         'long': [for (var i = 0; i < 40; i++) 'row $i'],
       },
     );
-    final gesture = await _lift(tester, find.text('a'));
-    await _carry(tester, gesture, const Offset(600, 590));
+    final gesture = await liftThing(tester, find.text('a'));
+    await carryThing(tester, gesture, const Offset(600, 590));
     await tester.pump(const Duration(seconds: 2));
     for (var i = 0; i < 200; i++) {
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
     }
     expect(find.text('row 0'), findsNothing);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns['one'], isEmpty);
     expect(state.columns['long']!.indexOf('a'), greaterThan(12));
     expectRest(tester);
@@ -476,7 +461,7 @@ void main() {
       'there', (tester) async {
     final drops = <String>[];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Builder(
           builder: (context) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -501,14 +486,14 @@ void main() {
         ),
       ),
     );
-    final gesture = await _lift(tester, find.text('photo'));
-    await _carry(tester, gesture, const Offset(400, 92));
+    final gesture = await liftThing(tester, find.text('photo'));
+    await carryThing(tester, gesture, const Offset(400, 92));
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(find.text('album'), findsOneWidget);
-    expect(_places(tester).held, isNotNull);
+    expect(dragPlaces(tester).held, isNotNull);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(drops, ['photo']);
     expectRest(tester);
   });
@@ -518,7 +503,7 @@ void main() {
     final into = <String>[];
     final at = <int>[];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         CustomScrollView(
           slivers: [
             SliverMotionDragList<String>(
@@ -535,16 +520,16 @@ void main() {
         ),
       ),
     );
-    var gesture = await _lift(tester, find.text('c'));
-    await _carry(tester, gesture, const Offset(400, 30));
+    var gesture = await liftThing(tester, find.text('c'));
+    await carryThing(tester, gesture, const Offset(400, 30));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(into, ['c']);
     expect(at, isEmpty);
-    gesture = await _lift(tester, find.text('c'));
-    await _carry(tester, gesture, const Offset(400, 5));
+    gesture = await liftThing(tester, find.text('c'));
+    await carryThing(tester, gesture, const Offset(400, 5));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(into, ['c']);
     expect(at, [0]);
     expectRest(tester);
@@ -555,7 +540,7 @@ void main() {
     final into = <String>[];
     final at = <int>[];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Align(
           alignment: Alignment.topLeft,
           child: MotionDragLayout<String>(
@@ -581,10 +566,10 @@ void main() {
     for (final (dx, index) in [(190.0, null), (150.0, null), (108.0, 1)]) {
       at.clear();
       into.clear();
-      final gesture = await _lift(tester, find.text('c'));
-      await _carry(tester, gesture, Offset(dx, 50));
+      final gesture = await liftThing(tester, find.text('c'));
+      await carryThing(tester, gesture, Offset(dx, 50));
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(into, [if (dx == 150) 'c'], reason: '$dx');
       expect(at, [?index], reason: '$dx');
     }
@@ -597,7 +582,7 @@ void main() {
     ) async {
       var items = [for (var i = 0; i < 6; i++) '$i'];
       await tester.pumpWidget(
-        _app(
+        dragApp(
           direction: direction,
           StatefulBuilder(
             builder: (context, setState) => Align(
@@ -620,10 +605,10 @@ void main() {
         ),
       );
       final to = _drawn(tester, '4').center;
-      final gesture = await _lift(tester, find.text('0'));
-      await _carry(tester, gesture, to);
+      final gesture = await liftThing(tester, find.text('0'));
+      await carryThing(tester, gesture, to);
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(items, ['1', '2', '3', '4', '0', '5']);
       expect(_drawn(tester, '0').center, to);
       expectRest(tester);
@@ -640,14 +625,14 @@ void main() {
         'long': [for (var i = 0; i < 300; i++) 'row $i'],
       },
     );
-    final gesture = await _lift(tester, find.text('a'));
-    await _carry(tester, gesture, const Offset(500, 30));
+    final gesture = await liftThing(tester, find.text('a'));
+    await carryThing(tester, gesture, const Offset(500, 30));
     final builds = Map.of(_Card.builds);
-    await _carry(tester, gesture, const Offset(600, 520), steps: 60);
+    await carryThing(tester, gesture, const Offset(600, 520), steps: 60);
     await tester.pump(const Duration(milliseconds: 500));
     expect(_Card.builds, builds);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns['long']!.indexOf('a'), greaterThan(6));
     expectRest(tester);
   });
@@ -657,12 +642,12 @@ void main() {
     final state = await board(tester);
     Future<void> press(LogicalKeyboardKey key) async {
       await tester.sendKeyEvent(key);
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
     }
 
     await press(LogicalKeyboardKey.tab);
     await press(LogicalKeyboardKey.space);
-    expect(_places(tester).held?.items, ['a']);
+    expect(dragPlaces(tester).held?.items, ['a']);
     await press(LogicalKeyboardKey.arrowDown);
     expect(_drawn(tester, 'b').center.dy, 30);
     expect(_drawn(tester, 'a').center.dy, moreOrLessEquals(90, epsilon: 1));
@@ -683,7 +668,7 @@ void main() {
     expectRest(tester);
     // The focus came along.
     await press(LogicalKeyboardKey.space);
-    expect(_places(tester).held?.items, ['a']);
+    expect(dragPlaces(tester).held?.items, ['a']);
     await press(LogicalKeyboardKey.escape);
   });
 
@@ -692,7 +677,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     final state = await board(tester);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     Set<String?> offered(String card) => {
       for (final id
           in tester
@@ -717,14 +702,14 @@ void main() {
     }
 
     perform('b', 'Move to Done');
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns, {
       'To do': ['a', 'c'],
       'Done': ['x', 'y', 'b'],
     });
     expect(offered('b'), {'Move up', 'Move to To do'});
     perform('b', 'Move up');
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns['Done'], ['x', 'b', 'y']);
     expectRest(tester);
     semantics.dispose();
@@ -735,10 +720,10 @@ void main() {
       tester,
       around: (board) => MotionTraitsOverride(reduceMotion: true, child: board),
     );
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(600, 92));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(600, 92));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns['Done'], ['x', 'b', 'y']);
     expect(_drawn(tester, 'b').center, const Offset(600, 90));
     expectRest(tester);
@@ -751,12 +736,12 @@ void main() {
       tester,
       around: (board) => MotionHapticScope(player: recorder, child: board),
     );
-    final gesture = await _lift(tester, find.text('b'));
+    final gesture = await liftThing(tester, find.text('b'));
     // The place it lay in is no new one.
     expect(recorder.played, [MotionHaptic.mediumImpact]);
-    await _carry(tester, gesture, const Offset(600, 100));
+    await carryThing(tester, gesture, const Offset(600, 100));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     final played = recorder.played;
     expect(played.first, MotionHaptic.mediumImpact);
     expect(played.where((haptic) => haptic == .mediumImpact), hasLength(1));
@@ -765,9 +750,9 @@ void main() {
     final before = played.length;
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(recorder.played, hasLength(before));
   });
 
@@ -779,17 +764,17 @@ void main() {
       before.center + const Offset(90, 20),
     );
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
       expect(_drawn(tester, 'b').center, before.center, reason: '$i');
       // Nor do the others close up behind it.
       expect(_drawn(tester, 'c').center.dy, 150, reason: '$i');
     }
-    expect(_places(tester).held, isNotNull);
+    expect(dragPlaces(tester).held, isNotNull);
     await gesture.moveBy(const Offset(30, 7));
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     expect(_drawn(tester, 'b').center, before.center + const Offset(30, 7));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expectRest(tester);
   });
 
@@ -802,17 +787,17 @@ void main() {
         'one': ['x'],
       },
     );
-    final gesture = await _lift(tester, find.text('row 2'));
-    await _carry(tester, gesture, const Offset(600, 300));
+    final gesture = await liftThing(tester, find.text('row 2'));
+    await carryThing(tester, gesture, const Offset(600, 300));
     tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position
         .jumpTo(2400);
-    await tester.pumpAndSettle(_frame);
-    expect(_places(tester).held, isNotNull);
+    await tester.pumpAndSettle(dragFrame);
+    expect(dragPlaces(tester).held, isNotNull);
     expect(find.text('row 3'), findsNothing);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns['one'], ['x', 'row 2']);
     expect(state.columns['long'], hasLength(59));
     expectRest(tester);
@@ -822,8 +807,8 @@ void main() {
     tester,
   ) async {
     await board(tester);
-    var gesture = await _lift(tester, find.text('c'));
-    await _carry(tester, gesture, const Offset(330, 520));
+    var gesture = await liftThing(tester, find.text('c'));
+    await carryThing(tester, gesture, const Offset(330, 520));
     await gesture.up();
     // Down on its place while it is still on its way there.
     final from = _drawn(tester, 'c').center;
@@ -832,11 +817,11 @@ void main() {
       kind: PointerDeviceKind.mouse,
     );
     await gesture.moveBy(const Offset(0, 5));
-    await tester.pump(_frame);
-    expect(_places(tester).held, isNotNull);
+    await tester.pump(dragFrame);
+    expect(dragPlaces(tester).held, isNotNull);
     expect((_drawn(tester, 'c').center - from).distance, lessThan(40));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(_drawn(tester, 'c').center, const Offset(200, 150));
     expectRest(tester);
   });
@@ -845,7 +830,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Align(
           alignment: Alignment.topLeft,
           child: SizedBox(
@@ -859,11 +844,11 @@ void main() {
         ),
       ),
     );
-    final gesture = await _lift(tester, find.text('a'));
-    await _carry(tester, gesture, const Offset(400, 300));
+    final gesture = await liftThing(tester, find.text('a'));
+    await carryThing(tester, gesture, const Offset(400, 300));
     expect(tester.getCenter(find.text('preview')), const Offset(400, 300));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(find.text('preview'), findsNothing);
     expectRest(tester);
   });
@@ -882,7 +867,7 @@ void main() {
           child: _Card(name),
         );
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -894,22 +879,22 @@ void main() {
         ),
       ),
     );
-    final gesture = await _lift(tester, find.text('a'));
-    await tester.pump(_frame);
+    final gesture = await liftThing(tester, find.text('a'));
+    await tester.pump(dragFrame);
     expect(phases, {
       'takes': MotionDropPhase.offered,
       'refuses': MotionDropPhase.idle,
       'numbers': MotionDropPhase.idle,
     });
-    await _carry(tester, gesture, const Offset(400, 90));
+    await carryThing(tester, gesture, const Offset(400, 90));
     expect(phases['takes'], MotionDropPhase.over);
-    await _carry(tester, gesture, const Offset(400, 150));
+    await carryThing(tester, gesture, const Offset(400, 150));
     expect(phases.values.toSet(), {
       MotionDropPhase.offered,
       MotionDropPhase.idle,
     });
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(phases.values.toSet(), {MotionDropPhase.idle});
     expectRest(tester);
   });
@@ -917,8 +902,8 @@ void main() {
   testWidgets('a barrier over a place keeps a drop from it', (tester) async {
     final state = await board(tester);
     final context = tester.element(find.byType(_Board));
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(600, 92));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(600, 92));
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         opaque: false,
@@ -929,10 +914,10 @@ void main() {
         barrierColor: const Color(0x55000000),
       ),
     );
-    await tester.pumpAndSettle(_frame);
-    expect(_places(tester).held, isNotNull);
+    await tester.pumpAndSettle(dragFrame);
+    expect(dragPlaces(tester).held, isNotNull);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.drops, isEmpty);
     expect(state.columns['To do'], ['a', 'b', 'c']);
     expectRest(tester);
@@ -955,14 +940,14 @@ void main() {
         child: SizedBox(width: 1800, height: 600, child: board),
       ),
     );
-    final gesture = await _lift(tester, find.text('0 a'));
-    await _carry(tester, gesture, const Offset(790, 200));
+    final gesture = await liftThing(tester, find.text('0 a'));
+    await carryThing(tester, gesture, const Offset(790, 200));
     for (var i = 0; i < 160; i++) {
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
     }
     expect(scroll.offset, scroll.position.maxScrollExtent);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns['c5'], ['5 a', '5 b', '0 a']);
     expectRest(tester);
   });
@@ -971,10 +956,10 @@ void main() {
     tester,
   ) async {
     await board(tester);
-    final gesture = await _lift(tester, find.text('b'));
-    await _carry(tester, gesture, const Offset(200, 300));
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(200, 300));
     for (var i = 0; i < 60; i++) {
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
     }
     final built = <Element>[];
     final painted = <RenderObject>[];
@@ -986,21 +971,21 @@ void main() {
     });
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(Offset(200, 300 + i.toDouble()));
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
     }
     debugOnRebuildDirtyWidget = null;
     debugOnProfilePaint = null;
     expect(built, isEmpty);
     expect(painted, isEmpty);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
   });
 
   testWidgets('each view has drags of its own', (tester) async {
     final other = _OtherView(tester.view);
     addTearDown(other.dispose);
     final heard = <String>[];
-    Widget page(String name) => _app(
+    Widget page(String name) => dragApp(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1023,12 +1008,12 @@ void main() {
     );
     expect(DragPlaces.of(tester.view).sites, hasLength(1));
     expect(DragPlaces.of(other).sites, hasLength(1));
-    final gesture = await _lift(tester, find.text('one'));
+    final gesture = await liftThing(tester, find.text('one'));
     expect(DragPlaces.of(tester.view).held, isNotNull);
     expect(DragPlaces.of(other).held, isNull);
-    await _carry(tester, gesture, const Offset(400, 90));
+    await carryThing(tester, gesture, const Offset(400, 90));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(heard, ['one took one']);
     expectRest(tester);
   });
@@ -1039,7 +1024,7 @@ void main() {
     final other = FocusNode();
     addTearDown(other.dispose);
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Column(
           children: [
             const Expanded(
@@ -1053,14 +1038,14 @@ void main() {
         ),
       ),
     );
-    _places(tester).homes.first.takeFocus();
-    await tester.pump(_frame);
+    dragPlaces(tester).homes.first.takeFocus();
+    await tester.pump(dragFrame);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(_frame);
-    expect(_places(tester).held, isNotNull);
+    await tester.pump(dragFrame);
+    expect(dragPlaces(tester).held, isNotNull);
     other.requestFocus();
     await tester.pumpAndSettle();
-    expect(_places(tester).running, isEmpty);
+    expect(dragPlaces(tester).running, isEmpty);
     expect(other.hasFocus, isTrue);
   });
 
@@ -1069,7 +1054,7 @@ void main() {
   ) async {
     var closed = 0;
     await tester.pumpWidget(
-      _app(
+      dragApp(
         CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.escape): () => closed++,
@@ -1083,10 +1068,10 @@ void main() {
         ),
       ),
     );
-    await tester.pump(_frame);
-    final gesture = await _lift(tester, find.text('a'));
+    await tester.pump(dragFrame);
+    final gesture = await liftThing(tester, find.text('a'));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    expect(_places(tester).held, isNull);
+    expect(dragPlaces(tester).held, isNull);
     expect(closed, 0);
     await gesture.up();
     await tester.pumpAndSettle();
@@ -1105,7 +1090,7 @@ void main() {
       Widget row(BuildContext context, _Task task) =>
           SizedBox(height: 60, child: Text(task.name));
       await tester.pumpWidget(
-        _app(
+        dragApp(
           StatefulBuilder(
             builder: (context, setState) {
               change = setState;
@@ -1152,13 +1137,13 @@ void main() {
           ),
         ),
       );
-      final gesture = await _lift(tester, find.text('old'));
+      final gesture = await liftThing(tester, find.text('old'));
       change(() => one = const [_Task(1, 'new'), _Task(2, 'other')]);
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
       expect(find.text('new'), findsOneWidget);
-      await _carry(tester, gesture, const Offset(600, 100));
+      await carryThing(tester, gesture, const Offset(600, 100));
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect([for (final task in two) task.name], contains('new'));
       expect(find.text('old'), findsNothing);
       expectRest(tester);
@@ -1168,7 +1153,7 @@ void main() {
   testWidgets('what is selected in two lists gathers in the hand, and stays '
       'there as the lists are built', (tester) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         _Board(const {
           'one': ['a', 'b'],
           'two': ['c', 'd'],
@@ -1177,8 +1162,8 @@ void main() {
       ),
     );
     final state = tester.state<_BoardState>(find.byType(_Board));
-    final gesture = await _lift(tester, find.text('a'));
-    expect(_places(tester).held!.carried, hasLength(2));
+    final gesture = await liftThing(tester, find.text('a'));
+    expect(dragPlaces(tester).held!.carried, hasLength(2));
     await tester.pump(const Duration(seconds: 1));
     expect(
       _drawn(tester, 'd').top,
@@ -1186,10 +1171,10 @@ void main() {
       reason: 'the second list closes up too',
     );
     state.change(() {});
-    await tester.pump(_frame);
-    await _carry(tester, gesture, const Offset(700, 100));
+    await tester.pump(dragFrame);
+    await carryThing(tester, gesture, const Offset(700, 100));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns, {
       'one': ['b'],
       'two': ['d'],
@@ -1202,7 +1187,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         _Board(const {
           'one': ['a', 'b'],
           'two': ['c', 'd'],
@@ -1210,10 +1195,10 @@ void main() {
       ),
     );
     final before = [_drawn(tester, 'a'), _drawn(tester, 'c')];
-    final gesture = await _lift(tester, find.text('a'));
-    await _carry(tester, gesture, const Offset(300, 500));
+    final gesture = await liftThing(tester, find.text('a'));
+    await carryThing(tester, gesture, const Offset(300, 500));
     await gesture.cancel();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect([_drawn(tester, 'a'), _drawn(tester, 'c')], before);
     expectRest(tester);
   });
@@ -1221,7 +1206,7 @@ void main() {
   testWidgets('a mouse drops with the button that lifted, whatever other is '
       'down', (tester) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         const _Board({
           'one': ['a', 'b'],
           'two': ['c'],
@@ -1235,7 +1220,7 @@ void main() {
     );
     await mouse.down(tester.getCenter(find.text('a')));
     await mouse.moveBy(const Offset(30, 0));
-    await _carry(tester, mouse, const Offset(600, 20));
+    await carryThing(tester, mouse, const Offset(600, 20));
     await tester.sendEventToBinding(
       const PointerMoveEvent(
         pointer: 77,
@@ -1244,10 +1229,10 @@ void main() {
         buttons: kSecondaryButton,
       ),
     );
-    expect(_places(tester).held, isNull);
+    expect(dragPlaces(tester).held, isNull);
     expect(state.columns['two'], ['a', 'c']);
     await mouse.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expectRest(tester);
   });
 
@@ -1255,13 +1240,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         const _Board({
           'one': ['a', 'b'],
         }),
       ),
     );
-    final gesture = await _lift(tester, find.text('a'));
+    final gesture = await liftThing(tester, find.text('a'));
     unawaited(
       Navigator.of(tester.element(find.byType(_Board))).push(
         PageRouteBuilder<void>(
@@ -1270,14 +1255,14 @@ void main() {
         ),
       ),
     );
-    await tester.pump(_frame);
-    await _carry(tester, gesture, const Offset(500, 500));
+    await tester.pump(dragFrame);
+    await carryThing(tester, gesture, const Offset(500, 500));
     await gesture.up();
-    final motion = _places(tester).running.single.lead.motion;
-    await tester.pump(_frame);
+    final motion = dragPlaces(tester).running.single.lead.motion;
+    await tester.pump(dragFrame);
     expect(motion.frame.target.center.dx, moreOrLessEquals(500, epsilon: 120));
-    while (_places(tester).running.isNotEmpty) {
-      await tester.pump(_frame);
+    while (dragPlaces(tester).running.isNotEmpty) {
+      await tester.pump(dragFrame);
     }
     expect(motion.presence.value, lessThan(0.01));
   });
@@ -1286,7 +1271,7 @@ void main() {
       'the row next to where it was', (tester) async {
     var items = ['a', 'b', 'c'];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         StatefulBuilder(
           builder: (context, setState) => Column(
             children: [
@@ -1311,14 +1296,14 @@ void main() {
         ),
       ),
     );
-    _places(tester).homes.firstWhere((home) => home.item == 'b').takeFocus();
-    await tester.pump(_frame);
+    dragPlaces(tester).homes.firstWhere((home) => home.item == 'b').takeFocus();
+    await tester.pump(dragFrame);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(items, ['a', 'c']);
     final focused = FocusManager.instance.primaryFocus!.context!;
     expect(focused.findAncestorStateOfType<DragHomeState>()?.item, 'c');
@@ -1352,12 +1337,14 @@ void main() {
         return [?now];
       }
 
-      _places(tester).homes.firstWhere((home) => home.item == 'a').takeFocus();
-      await tester.pump(_frame);
+      dragPlaces(tester).homes
+          .firstWhere((home) => home.item == 'a')
+          .takeFocus();
+      await tester.pump(dragFrame);
       Future<List<String>> press(LogicalKeyboardKey key) async {
         await tester.sendKeyEvent(key);
-        await tester.pump(_frame);
-        await tester.pump(_frame);
+        await tester.pump(dragFrame);
+        await tester.pump(dragFrame);
         return said();
       }
 
@@ -1368,14 +1355,14 @@ void main() {
       final across = await press(LogicalKeyboardKey.arrowRight);
       expect(across.last, startsWith('Done, position '));
       expect(await press(LogicalKeyboardKey.escape), ['Put back']);
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       said();
       await press(LogicalKeyboardKey.space);
       await press(LogicalKeyboardKey.arrowDown);
       expect(await press(LogicalKeyboardKey.space), [
         'Moved to To do, position 2 of 3',
       ]);
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       semantics.dispose();
     });
   }
@@ -1387,7 +1374,7 @@ void main() {
         const FakeAccessibilityFeatures();
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await board(tester);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     Iterable<String?> live() => find
         .byWidgetPredicate(
           (w) => w is Semantics && (w.properties.liveRegion ?? false),
@@ -1406,11 +1393,11 @@ void main() {
           CustomSemanticsAction(label: label),
         ),
       );
-      await tester.pump(_frame);
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
+      await tester.pump(dragFrame);
       expect(live(), [told]);
       await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(live(), isEmpty);
     }
     semantics.dispose();
@@ -1444,7 +1431,7 @@ void main() {
           ),
     );
     await board(tester);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     void perform(String card, String label) {
       final node = tester.getSemantics(find.text(card));
       node.owner!.performAction(
@@ -1457,11 +1444,11 @@ void main() {
     }
 
     perform('b', 'Move to Done');
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(focused, [tester.getSemantics(find.text('b')).id]);
     expect(said, ['Moved to Done, position 3 of 3']);
     perform('b', 'Move up');
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(said.last, 'Moved, position 2 of 3');
     semantics.dispose();
   });
@@ -1472,7 +1459,7 @@ void main() {
     var above = 0.0;
     final phases = <MotionDropPhase>[];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         StatefulBuilder(
           builder: (context, setState) {
             change = setState;
@@ -1494,16 +1481,16 @@ void main() {
         ),
       ),
     );
-    final gesture = await _lift(tester, find.text('a'));
-    await _carry(tester, gesture, const Offset(400, 300));
-    await tester.pumpAndSettle(_frame);
+    final gesture = await liftThing(tester, find.text('a'));
+    await carryThing(tester, gesture, const Offset(400, 300));
+    await tester.pumpAndSettle(dragFrame);
     expect(phases.last, MotionDropPhase.offered);
     await gesture.moveTo(const Offset(400, 301));
     change(() => above = 220);
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(phases.last, MotionDropPhase.over);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
   });
 
   testWidgets('a thing at rest is no layer and no semantics node more than '
@@ -1511,9 +1498,9 @@ void main() {
     final semantics = tester.ensureSemantics();
     Future<(int layers, int nodes, int shortcuts)> count(Widget list) async {
       await tester.pumpWidget(
-        _app(CustomScrollView(slivers: [list])),
+        dragApp(CustomScrollView(slivers: [list])),
       );
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
       var layers = 0;
       void layer(Layer? at) {
         if (at == null) return;
@@ -1561,7 +1548,7 @@ void main() {
   testWidgets('a thing the app itself puts into the list it is held over shows '
       'there', (tester) async {
     await tester.pumpWidget(
-      _app(
+      dragApp(
         const _Board({
           'one': ['a', 'b'],
           'two': ['x', 'y'],
@@ -1569,17 +1556,17 @@ void main() {
       ),
     );
     final board = tester.state<_BoardState>(find.byType(_Board));
-    final gesture = await _lift(tester, find.text('a'));
-    await _carry(tester, gesture, const Offset(600, 60));
+    final gesture = await liftThing(tester, find.text('a'));
+    await carryThing(tester, gesture, const Offset(600, 60));
     board.change(() {
       board.columns['one'] = ['b'];
       board.columns['two'] = ['x', 'a', 'y'];
     });
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(find.text('a').hitTestable(), findsOneWidget);
     expect(_drawn(tester, 'a').top - _drawn(tester, 'x').top, 60);
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(find.text('a').hitTestable(), findsOneWidget);
     expect(board.drops, isEmpty);
     expectRest(tester);
@@ -1593,7 +1580,7 @@ void main() {
       var one = ['a', 'b'];
       two = ['x', 'y'];
       await tester.pumpWidget(
-        _app(
+        dragApp(
           StatefulBuilder(
             builder: (context, setState) => Row(
               children: [
@@ -1627,10 +1614,10 @@ void main() {
           ),
         ),
       );
-      final gesture = await _lift(tester, find.text('a'));
-      await _carry(tester, gesture, const Offset(600, 60));
+      final gesture = await liftThing(tester, find.text('a'));
+      await carryThing(tester, gesture, const Offset(600, 60));
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(two.indexOf('a'), 31);
       expect(find.text('a').hitTestable(), findsNothing);
       expect(_drawn(tester, 'new 0').top, lessThan(60));
@@ -1685,7 +1672,7 @@ void main() {
               views: [
                 View(
                   view: tester.view,
-                  child: _app(
+                  child: dragApp(
                     Row(
                       children: [
                         Expanded(child: list(one, (_) {})),
@@ -1705,15 +1692,15 @@ void main() {
                 ),
                 View(
                   view: other,
-                  child: _app(at == 'away' ? second : const SizedBox()),
+                  child: dragApp(at == 'away' ? second : const SizedBox()),
                 ),
               ],
             );
           },
         ),
       );
-      final gesture = await _lift(tester, find.text('a'));
-      await _carry(tester, gesture, const Offset(600, 60));
+      final gesture = await liftThing(tester, find.text('a'));
+      await carryThing(tester, gesture, const Offset(600, 60));
       await tester.pump(const Duration(seconds: 1));
       expect(_drawn(tester, 'y').top - _drawn(tester, 'x').top, 120);
       return gesture;
@@ -1723,10 +1710,10 @@ void main() {
       testWidgets('from under the finger closes up, $to', (tester) async {
         final gesture = await holdOver(tester);
         change(() => at = to);
-        await tester.pumpAndSettle(_frame);
+        await tester.pumpAndSettle(dragFrame);
         expect(_drawn(tester, 'y').top - _drawn(tester, 'x').top, 60);
         await gesture.up();
-        await tester.pumpAndSettle(_frame);
+        await tester.pumpAndSettle(dragFrame);
         expect(one, ['a', 'b']);
         expect(find.text('a'), findsOneWidget);
         expectRest(tester);
@@ -1738,10 +1725,10 @@ void main() {
     ) async {
       final gesture = await holdOver(tester);
       await gesture.up();
-      await tester.pump(_frame);
-      await tester.pump(_frame);
-      expect(_places(tester).landing.single.lead.way, CarriedWay.place);
-      await tester.pumpAndSettle(_frame);
+      await tester.pump(dragFrame);
+      await tester.pump(dragFrame);
+      expect(dragPlaces(tester).landing.single.lead.way, CarriedWay.place);
+      await tester.pumpAndSettle(dragFrame);
       expect(two, ['x', 'a', 'y']);
       expect(_drawn(tester, 'a').top - _drawn(tester, 'x').top, 60);
       expectRest(tester);
@@ -1752,7 +1739,7 @@ void main() {
       final gesture = await holdOver(tester);
       takes = false;
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(find.text('a'), findsOneWidget);
       expect(_drawn(tester, 'y').top - _drawn(tester, 'x').top, 60);
       expectRest(tester);
@@ -1765,7 +1752,7 @@ void main() {
     addTearDown(controller.dispose);
     final things = [for (var i = 0; i < 3000; i++) _Counted(i)];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         CustomScrollView(
           controller: controller,
           slivers: [
@@ -1781,23 +1768,23 @@ void main() {
     );
     Future<int> asked() async {
       controller.jumpTo(0);
-      await tester.pump(_frame);
-      final gesture = await _lift(tester, find.text('2'));
-      await _carry(tester, gesture, const Offset(400, 300));
+      await tester.pump(dragFrame);
+      final gesture = await liftThing(tester, find.text('2'));
+      await carryThing(tester, gesture, const Offset(400, 300));
       await tester.pump(const Duration(seconds: 1));
       _Counted.asked = 0;
       // Not far enough for another gap, which builds.
       await gesture.moveBy(const Offset(0, 1));
       final count = _Counted.asked;
       await gesture.cancel();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       return count;
     }
 
     final fresh = await asked();
     for (var at = 0.0; at < 3000 * 60 - 600; at += 600) {
       controller.jumpTo(at);
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
     }
     expect(await asked(), lessThan(8 * fresh));
   });
@@ -1807,7 +1794,7 @@ void main() {
     final all = [for (var i = 0; i < 3000; i++) 'row $i'];
     final selected = all.take(1000).toList();
     await tester.pumpWidget(
-      _app(
+      dragApp(
         _Board({
           'long': all,
           'one': const ['x', 'y'],
@@ -1815,11 +1802,11 @@ void main() {
       ),
     );
     final built = {..._Card.states};
-    final gesture = await _lift(tester, find.text('row 0'));
-    await _carry(tester, gesture, const Offset(200, 400));
-    await _carry(tester, gesture, const Offset(600, 60));
+    final gesture = await liftThing(tester, find.text('row 0'));
+    await carryThing(tester, gesture, const Offset(200, 400));
+    await carryThing(tester, gesture, const Offset(600, 60));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     final board = tester.state<_BoardState>(find.byType(_Board));
     expect(board.columns['one'], [...selected, 'x', 'y']);
     expect(board.columns['long'], hasLength(2000));

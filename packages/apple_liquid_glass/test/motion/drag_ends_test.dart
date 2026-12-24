@@ -12,61 +12,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
-
-Widget _app(Widget child) => WidgetsApp(
-  color: const Color(0xFF000000),
-  debugShowCheckedModeBanner: false,
-  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-    settings: settings,
-    transitionDuration: Duration.zero,
-    pageBuilder: (context, _, _) => builder(context),
-  ),
-  home: child,
-);
-
-/// A thing 60 high.
-Widget _tile(String name, {double width = 100}) => SizedBox(
-  width: width,
-  height: 60,
-  child: Center(child: Text(name)),
-);
+import 'fixtures/drags.dart';
 
 /// The things and the places of a page, from its top down.
-Widget _page(List<Widget> children) => _app(
+Widget _page(List<Widget> children) => dragApp(
   Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
 );
-
-DragPlaces _places(WidgetTester tester) => DragPlaces.of(tester.view);
-
-Offset _center(WidgetTester tester, String name) =>
-    tester.getCenter(find.text(name));
-
-Future<TestGesture> _lift(WidgetTester tester, String name) async {
-  final finger = await tester.startGesture(_center(tester, name));
-  for (var i = 0; i < 34; i++) {
-    await tester.pump(_frame);
-  }
-  return finger;
-}
-
-Future<void> _carry(
-  WidgetTester tester,
-  TestGesture finger,
-  Offset from,
-  Offset to,
-) async {
-  for (var i = 1; i <= 10; i++) {
-    await finger.moveTo(Offset.lerp(from, to, i / 10)!);
-    await tester.pump(_frame);
-  }
-}
-
-void _expectRest(WidgetTester tester) {
-  expect(_places(tester).running, isEmpty);
-  expect(tester.binding.hasScheduledFrame, isFalse);
-  expect(tester.takeException(), isNull);
-}
 
 void main() {
   testWidgets('a second finger lifts nothing while the first carries', (
@@ -75,31 +26,31 @@ void main() {
     final dropped = <String>[];
     await tester.pumpWidget(
       _page([
-        MotionDragSource<String>(item: 'a', child: _tile('a')),
-        MotionDragSource<String>(item: 'b', child: _tile('b')),
+        MotionDragSource<String>(item: 'a', child: dragTile('a')),
+        MotionDragSource<String>(item: 'b', child: dragTile('b')),
         MotionDropTarget<String>(
           onDrop: (drop) => dropped.addAll(drop.items),
-          child: _tile('target'),
+          child: dragTile('target'),
         ),
       ]),
     );
-    final first = await _lift(tester, 'a');
-    final second = await _lift(tester, 'b');
-    expect(_places(tester).held!.items, ['a']);
+    final first = await liftThing(tester, 'a');
+    final second = await liftThing(tester, 'b');
+    expect(dragPlaces(tester).held!.items, ['a']);
     await second.moveBy(const Offset(200, 200));
-    await tester.pump(_frame);
-    expect(_center(tester, 'b'), const Offset(50, 90));
+    await tester.pump(dragFrame);
+    expect(dragCenter(tester, 'b'), const Offset(50, 90));
     await second.up();
-    await _carry(
+    await carryThing(
       tester,
       first,
       const Offset(50, 30),
-      _center(tester, 'target'),
+      dragCenter(tester, 'target'),
     );
     await first.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(dropped, ['a']);
-    _expectRest(tester);
+    expectDragRest(tester);
   });
 
   testWidgets('a thing whose drags may do nothing stays where it is', (
@@ -110,17 +61,17 @@ void main() {
         MotionDragSource<String>(
           item: 'a',
           operations: const {},
-          child: _tile('a'),
+          child: dragTile('a'),
         ),
       ]),
     );
-    final finger = await _lift(tester, 'a');
+    final finger = await liftThing(tester, 'a');
     await finger.moveBy(const Offset(200, 200));
-    await tester.pump(_frame);
-    expect(_center(tester, 'a'), const Offset(50, 30));
+    await tester.pump(dragFrame);
+    expect(dragCenter(tester, 'a'), const Offset(50, 30));
     await finger.up();
-    await tester.pumpAndSettle(_frame);
-    _expectRest(tester);
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
   });
 
   for (final (platform, key) in [
@@ -136,23 +87,23 @@ void main() {
           MotionDragSource<String>(
             item: 'both',
             operations: const {.move, .copy},
-            child: _tile('both'),
+            child: dragTile('both'),
           ),
-          MotionDragSource<String>(item: 'moves', child: _tile('moves')),
+          MotionDragSource<String>(item: 'moves', child: dragTile('moves')),
           MotionDropTarget<String>(
             onDrop: (drop) => done.add((drop.items.single, drop.operation)),
-            child: _tile('target'),
+            child: dragTile('target'),
           ),
         ]),
       );
       Future<void> send(String item, {required bool held}) async {
-        final from = _center(tester, item);
+        final from = dragCenter(tester, item);
         if (held) await tester.sendKeyDownEvent(key);
-        final finger = await _lift(tester, item);
+        final finger = await liftThing(tester, item);
         if (held) await tester.sendKeyUpEvent(key);
-        await _carry(tester, finger, from, _center(tester, 'target'));
+        await carryThing(tester, finger, from, dragCenter(tester, 'target'));
         await finger.up();
-        await tester.pumpAndSettle(_frame);
+        await tester.pumpAndSettle(dragFrame);
       }
 
       await send('both', held: false);
@@ -172,47 +123,47 @@ void main() {
   ) async {
     final all = [for (var i = 0; i < 5; i++) 'row $i'];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         CustomScrollView(
           slivers: [
             SliverMotionDragList<String>(
               items: all,
               carries: (_) => all,
-              itemBuilder: (context, item) => _tile(item),
+              itemBuilder: (context, item) => dragTile(item),
               onDrop: (_) {},
             ),
           ],
         ),
       ),
     );
-    final finger = await _lift(tester, 'row 0');
+    final finger = await liftThing(tester, 'row 0');
     await tester.pump(const Duration(seconds: 1));
-    final carried = _places(tester).held!.carried;
+    final carried = dragPlaces(tester).held!.carried;
     expect(
       [for (final item in carried) item.motion.presence.value.round()],
       [1, 1, 1, 0, 0],
     );
-    final top = _center(tester, 'row 0');
+    final top = dragCenter(tester, 'row 0');
     expect(
-      [for (final name in all) (_center(tester, name) - top).dy.round()],
+      [for (final name in all) (dragCenter(tester, name) - top).dy.round()],
       [0, 7, 14, 14, 14],
     );
     await finger.cancel();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     for (final (i, name) in all.indexed) {
-      expect(_center(tester, name).dy, 30 + 60.0 * i);
+      expect(dragCenter(tester, name).dy, 30 + 60.0 * i);
     }
-    _expectRest(tester);
+    expectDragRest(tester);
   });
 
   testWidgets('an app that goes under a drag takes it along, and the next one '
       'can be dragged in', (tester) async {
     final phases = <MotionDropPhase>[];
     final target = GlobalKey();
-    Widget app({required bool shows}) => _app(
+    Widget app({required bool shows}) => dragApp(
       Column(
         children: [
-          MotionDragSource<String>(item: 'a', child: _tile('a')),
+          MotionDragSource<String>(item: 'a', child: dragTile('a')),
           MotionDropTarget<String>(
             key: target,
             onDrop: (_) {},
@@ -220,29 +171,29 @@ void main() {
               phases.add(phase);
               return child;
             },
-            child: _tile('target'),
+            child: dragTile('target'),
           ),
         ],
       ),
     );
     await tester.pumpWidget(KeyedSubtree(child: app(shows: true)));
-    final finger = await _lift(tester, 'a');
+    final finger = await liftThing(tester, 'a');
     expect(phases.last, MotionDropPhase.offered);
     // Another app of its own around the same place.
     await tester.pumpWidget(Center(child: app(shows: true)));
-    await tester.pump(_frame);
-    expect(_places(tester).running, isEmpty);
+    await tester.pump(dragFrame);
+    expect(dragPlaces(tester).running, isEmpty);
     expect(phases.last, MotionDropPhase.idle);
     await finger.moveBy(const Offset(0, 40));
     await finger.up();
-    await tester.pumpAndSettle(_frame);
-    _expectRest(tester);
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
 
-    final next = await _lift(tester, 'a');
-    expect(_places(tester).held, isNotNull);
+    final next = await liftThing(tester, 'a');
+    expect(dragPlaces(tester).held, isNotNull);
     await next.cancel();
-    await tester.pumpAndSettle(_frame);
-    _expectRest(tester);
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
   });
 
   for (final list in [false, true]) {
@@ -254,14 +205,14 @@ void main() {
         var shows = true;
         var items = const ['x'];
         await tester.pumpWidget(
-          _app(
+          dragApp(
             StatefulBuilder(
               builder: (context, setState) {
                 change = setState;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    MotionDragSource<String>(item: 'a', child: _tile('a')),
+                    MotionDragSource<String>(item: 'a', child: dragTile('a')),
                     const SizedBox(height: 200),
                     if (shows && list)
                       Expanded(
@@ -269,7 +220,7 @@ void main() {
                           slivers: [
                             SliverMotionDragList<String>(
                               items: items,
-                              itemBuilder: (context, item) => _tile(item),
+                              itemBuilder: (context, item) => dragTile(item),
                               onDrop: (drop) =>
                                   setState(() => items = drop.into(items)),
                             ),
@@ -279,7 +230,7 @@ void main() {
                     else if (shows)
                       MotionDropTarget<String>(
                         onDrop: (_) {},
-                        child: _tile('target', width: 400),
+                        child: dragTile('target', width: 400),
                       ),
                   ],
                 );
@@ -287,8 +238,8 @@ void main() {
             ),
           ),
         );
-        final finger = await _lift(tester, 'a');
-        await _carry(
+        final finger = await liftThing(tester, 'a');
+        await carryThing(
           tester,
           finger,
           const Offset(50, 30),
@@ -296,22 +247,22 @@ void main() {
         );
         await finger.up();
         for (var i = 0; i < 4; i++) {
-          await tester.pump(_frame);
+          await tester.pump(dragFrame);
         }
-        final motion = _places(tester).running.single.lead.motion;
+        final motion = dragPlaces(tester).running.single.lead.motion;
         final before = motion.frame.valueAt(motion.now).center;
         change(() => shows = false);
-        await tester.pump(_frame);
-        await tester.pump(_frame);
+        await tester.pump(dragFrame);
+        await tester.pump(dragFrame);
         expect((motion.frame.target.center - before).distance, lessThan(60));
         var last = 1.0;
-        while (_places(tester).running.isNotEmpty) {
+        while (dragPlaces(tester).running.isNotEmpty) {
           last = motion.presence.value;
-          await tester.pump(_frame);
+          await tester.pump(dragFrame);
         }
         expect(last, lessThan(0.05), reason: 'it goes from sight, not at once');
-        await tester.pumpAndSettle(_frame);
-        _expectRest(tester);
+        await tester.pumpAndSettle(dragFrame);
+        expectDragRest(tester);
       },
     );
   }
@@ -322,27 +273,27 @@ void main() {
     final dropped = <String>[];
     await tester.pumpWidget(
       _page([
-        MotionDragSource<String>(item: 'a', child: _tile('a')),
+        MotionDragSource<String>(item: 'a', child: dragTile('a')),
         MotionDropTarget<String>(
           accepts: (_) => open,
           onDrop: (drop) => dropped.addAll(drop.items),
-          child: _tile('target'),
+          child: dragTile('target'),
         ),
       ]),
     );
-    final finger = await _lift(tester, 'a');
-    await _carry(
+    final finger = await liftThing(tester, 'a');
+    await carryThing(
       tester,
       finger,
       const Offset(50, 30),
-      _center(tester, 'target'),
+      dragCenter(tester, 'target'),
     );
     open = false;
     await finger.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(dropped, isEmpty);
-    expect(_center(tester, 'a'), const Offset(50, 30));
-    _expectRest(tester);
+    expect(dragCenter(tester, 'a'), const Offset(50, 30));
+    expectDragRest(tester);
   });
 
   testWidgets('a source given another thing under the finger drops neither', (
@@ -352,17 +303,17 @@ void main() {
     var item = 'old';
     final dropped = <String>[];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         StatefulBuilder(
           builder: (context, setState) {
             change = setState;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MotionDragSource<String>(item: item, child: _tile(item)),
+                MotionDragSource<String>(item: item, child: dragTile(item)),
                 MotionDropTarget<String>(
                   onDrop: (drop) => dropped.addAll(drop.items),
-                  child: _tile('target'),
+                  child: dragTile('target'),
                 ),
               ],
             );
@@ -370,33 +321,33 @@ void main() {
         ),
       ),
     );
-    final finger = await _lift(tester, 'old');
-    await _carry(
+    final finger = await liftThing(tester, 'old');
+    await carryThing(
       tester,
       finger,
       const Offset(50, 30),
-      _center(tester, 'target'),
+      dragCenter(tester, 'target'),
     );
     change(() => item = 'new');
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     await finger.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(dropped, isEmpty);
-    expect(_center(tester, 'new'), const Offset(50, 30));
-    _expectRest(tester);
+    expect(dragCenter(tester, 'new'), const Offset(50, 30));
+    expectDragRest(tester);
   });
 
   testWidgets('a small target takes what is let go near it, as far as it says '
       'on each side', (tester) async {
     final dropped = <String>[];
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Stack(
           children: [
             Positioned(
               left: 0,
               top: 0,
-              child: MotionDragSource<String>(item: 'a', child: _tile('a')),
+              child: MotionDragSource<String>(item: 'a', child: dragTile('a')),
             ),
             Positioned(
               left: 300,
@@ -424,13 +375,13 @@ void main() {
       (Offset(400, 345), true),
     ]) {
       dropped.clear();
-      final finger = await _lift(tester, 'a');
-      await _carry(tester, finger, const Offset(50, 30), at);
+      final finger = await liftThing(tester, 'a');
+      await carryThing(tester, finger, const Offset(50, 30), at);
       await finger.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
       expect(dropped, [if (takes) 'a'], reason: '$at');
     }
-    _expectRest(tester);
+    expectDragRest(tester);
   });
 
   testWidgets(
@@ -438,7 +389,7 @@ void main() {
     'one on the left',
     (tester) async {
       await tester.pumpWidget(
-        _app(
+        dragApp(
           Directionality(
             textDirection: TextDirection.rtl,
             child: Column(
@@ -449,28 +400,28 @@ void main() {
                       MotionDropTarget<String>(
                         label: name,
                         onDrop: (_) {},
-                        child: _tile(name),
+                        child: dragTile(name),
                       ),
                   ],
                 ),
-                MotionDragSource<String>(item: 'a', child: _tile('a')),
+                MotionDragSource<String>(item: 'a', child: dragTile('a')),
               ],
             ),
           ),
         ),
       );
-      _places(tester).homes.single.takeFocus();
-      await tester.pump(_frame);
+      dragPlaces(tester).homes.single.takeFocus();
+      await tester.pump(dragFrame);
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
       for (final name in ['first', 'second', 'first']) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pumpAndSettle(_frame);
-        expect(_places(tester).held!.site!.label, name);
+        await tester.pumpAndSettle(dragFrame);
+        expect(dragPlaces(tester).held!.site!.label, name);
       }
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle(_frame);
-      _expectRest(tester);
+      await tester.pumpAndSettle(dragFrame);
+      expectDragRest(tester);
     },
   );
 
@@ -479,10 +430,10 @@ void main() {
     Widget place(String name, double left, double top) => Positioned(
       left: left,
       top: top,
-      child: MotionDropTarget<String>(onDrop: (_) {}, child: _tile(name)),
+      child: MotionDropTarget<String>(onDrop: (_) {}, child: dragTile(name)),
     );
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Stack(
           children: [
             place('low', 300, 500),
@@ -492,20 +443,20 @@ void main() {
             Positioned(
               left: 300,
               top: 250,
-              child: MotionDragSource<String>(item: 'a', child: _tile('a')),
+              child: MotionDragSource<String>(item: 'a', child: dragTile('a')),
             ),
           ],
         ),
       ),
     );
-    _places(tester).homes.single.takeFocus();
-    await tester.pump(_frame);
+    dragPlaces(tester).homes.single.takeFocus();
+    await tester.pump(dragFrame);
     Future<String?> press(LogicalKeyboardKey key, {bool shift = false}) async {
       if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(key);
       if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.pumpAndSettle(_frame);
-      final over = _places(tester).held!.site;
+      await tester.pumpAndSettle(dragFrame);
+      final over = dragPlaces(tester).held!.site;
       for (final name in ['low', 'right', 'left', 'high']) {
         if (over != null &&
             over.bounds ==
@@ -527,7 +478,7 @@ void main() {
     }
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     // In reading order.
     for (final name in ['high', 'left', 'right', 'low', 'high']) {
       expect(await press(LogicalKeyboardKey.tab), name);
@@ -536,7 +487,7 @@ void main() {
       expect(await press(LogicalKeyboardKey.tab, shift: true), name);
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
 
     for (final (key, name) in [
       (LogicalKeyboardKey.arrowUp, 'high'),
@@ -545,19 +496,19 @@ void main() {
       (LogicalKeyboardKey.arrowRight, 'right'),
     ]) {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
       expect(await press(key), name);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(dragFrame);
     }
 
     // With nowhere chosen yet, Shift+Tab begins at the end.
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     expect(await press(LogicalKeyboardKey.tab, shift: true), 'low');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle(_frame);
-    _expectRest(tester);
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
   });
 
   testWidgets('Tab goes round the places from the right where the text runs '
@@ -568,11 +519,11 @@ void main() {
       child: MotionDropTarget<String>(
         label: name,
         onDrop: (_) {},
-        child: _tile(name),
+        child: dragTile(name),
       ),
     );
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Directionality(
           textDirection: TextDirection.rtl,
           child: Stack(
@@ -583,25 +534,28 @@ void main() {
               Positioned(
                 left: 300,
                 top: 200,
-                child: MotionDragSource<String>(item: 'a', child: _tile('a')),
+                child: MotionDragSource<String>(
+                  item: 'a',
+                  child: dragTile('a'),
+                ),
               ),
             ],
           ),
         ),
       ),
     );
-    _places(tester).homes.single.takeFocus();
-    await tester.pump(_frame);
+    dragPlaces(tester).homes.single.takeFocus();
+    await tester.pump(dragFrame);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     for (final name in ['right', 'left', 'low', 'right']) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle(_frame);
-      expect(_places(tester).held!.site!.label, name);
+      await tester.pumpAndSettle(dragFrame);
+      expect(dragPlaces(tester).held!.site!.label, name);
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle(_frame);
-    _expectRest(tester);
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
   });
 
   testWidgets('a screen reader hears a place by its name alone, and nothing '
@@ -612,28 +566,28 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(
       _page([
-        MotionDragSource<String>(item: 'a', child: _tile('a')),
-        MotionDropTarget<String>(onDrop: (_) {}, child: _tile('nameless')),
+        MotionDragSource<String>(item: 'a', child: dragTile('a')),
+        MotionDropTarget<String>(onDrop: (_) {}, child: dragTile('nameless')),
         MotionDropTarget<String>(
           label: 'Done',
           onDrop: (_) {},
-          child: _tile('named'),
+          child: dragTile('named'),
         ),
       ]),
     );
     Future<List<String>> press(LogicalKeyboardKey key) async {
       await tester.sendKeyEvent(key);
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
       return [for (final said in tester.takeAnnouncements()) said.message];
     }
 
-    _places(tester).homes.single.takeFocus();
-    await tester.pump(_frame);
+    dragPlaces(tester).homes.single.takeFocus();
+    await tester.pump(dragFrame);
     expect(await press(LogicalKeyboardKey.space), ['Picked up']);
     expect(await press(LogicalKeyboardKey.tab), isEmpty);
     expect(await press(LogicalKeyboardKey.tab), ['Done']);
     expect(await press(LogicalKeyboardKey.enter), ['Moved to Done']);
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     semantics.dispose();
   });
 
@@ -644,7 +598,7 @@ void main() {
     late StateSetter change;
     var (target, list, grid) = ('T', 'L', 'G');
     await tester.pumpWidget(
-      _app(
+      dragApp(
         StatefulBuilder(
           builder: (context, setState) {
             change = setState;
@@ -657,7 +611,7 @@ void main() {
                 MotionDropTarget<String>(
                   label: target,
                   onDrop: (_) {},
-                  child: _tile('target'),
+                  child: dragTile('target'),
                 ),
                 Expanded(
                   child: CustomScrollView(
@@ -665,7 +619,7 @@ void main() {
                       SliverMotionDragList<String>(
                         items: const ['x'],
                         label: list,
-                        itemBuilder: (context, item) => _tile(item),
+                        itemBuilder: (context, item) => dragTile(item),
                         onDrop: (_) {},
                       ),
                     ],
@@ -674,7 +628,7 @@ void main() {
                 MotionDragLayout<String>(
                   items: const ['y'],
                   label: grid,
-                  itemBuilder: (context, item) => _tile(item),
+                  itemBuilder: (context, item) => dragTile(item),
                   layoutBuilder: (context, children) =>
                       Wrap(children: children),
                   onDrop: (_) {},
@@ -685,7 +639,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     Set<String?> offered() => {
       for (final id
           in tester
@@ -705,8 +659,8 @@ void main() {
       () => grid = 'G2',
     ]) {
       change(renames);
-      await tester.pump(_frame);
-      await tester.pump(_frame);
+      await tester.pump(dragFrame);
+      await tester.pump(dragFrame);
       expect(offered(), now());
     }
     semantics.dispose();
@@ -718,7 +672,7 @@ void main() {
     const margin = EdgeInsets.fromLTRB(1, 2, 4, 8);
     final thing = GlobalKey();
     await tester.pumpWidget(
-      _app(
+      dragApp(
         Center(
           child: Builder(
             builder: (context) => DragHome(
@@ -772,14 +726,14 @@ void main() {
       'on that page', (tester) async {
     // The keys that picked it up are gone with the page below.
     await tester.pumpWidget(
-      _page([MotionDragSource<String>(item: 'a', child: _tile('a'))]),
+      _page([MotionDragSource<String>(item: 'a', child: dragTile('a'))]),
     );
     final context = tester.element(find.text('a'));
-    _places(tester).homes.single.takeFocus();
-    await tester.pump(_frame);
+    dragPlaces(tester).homes.single.takeFocus();
+    await tester.pump(dragFrame);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(_frame);
-    expect(_places(tester).held, isNotNull);
+    await tester.pump(dragFrame);
+    expect(dragPlaces(tester).held, isNotNull);
     unawaited(
       Navigator.of(context).push(
         PageRouteBuilder<void>(
@@ -789,8 +743,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle(_frame);
-    _expectRest(tester);
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
   });
 }
 
