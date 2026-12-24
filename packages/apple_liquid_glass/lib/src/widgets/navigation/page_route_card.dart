@@ -8,20 +8,28 @@ class const _Card({
   required final ValueListenable<double> presence,
   required final ValueListenable<PageFadeOpacity?> fade,
   required final bool top,
+
+  /// The route whose page this card comes around and goes from, as the
+  /// framework asks for it, where that page has a place of its own without it.
+  final Route<Object?>? around,
   super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
-  _RenderCard createRenderObject(BuildContext context) => _RenderCard(
-    presence: presence,
-    fade: fade,
-    radius: displayCornersOf(context),
-    pixels: GlassTraits.of(context).viewPixelRatio,
-    rtl: context.isRightToLeft,
-    top: top,
-  )..following = followsMotion(context);
+  _RenderCard createRenderObject(BuildContext context) =>
+      _RenderCard(
+          presence: presence,
+          fade: fade,
+          radius: displayCornersOf(context),
+          pixels: GlassTraits.of(context).viewPixelRatio,
+          rtl: context.isRightToLeft,
+          top: top,
+        )
+        ..around = around
+        ..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCard renderObject) {
+    renderObject.around = around;
     renderObject.presence = presence;
     renderObject.fade = fade;
     renderObject.radius = displayCornersOf(context);
@@ -42,6 +50,20 @@ class _RenderCard({
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
     _hear();
+  }
+
+  /// The route whose page moves out of this card as the card goes.
+  Route<Object?>? around;
+
+  // The page keeps its semantics as it moves, and they their parent in this
+  // card until its new place is read, which it is not under another page: the
+  // next layout in it then sent the framework's geometry pass into the card
+  // that had gone, which asserts. A page that shows is read in its new place at
+  // once, and keeps its nodes, one of which a screen reader may stand on.
+  @override
+  void detach() {
+    super.detach();
+    if (around case final route? when !route.isCurrent) child?.clearSemantics();
   }
 
   final _clip = LayerHandle<ClipRSuperellipseLayer>();

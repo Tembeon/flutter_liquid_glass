@@ -271,14 +271,16 @@ class GlassPageRoute<T>({
   DelegatedTransitionBuilder? get delegatedTransition => _zooms
       ? null
       : (context, animation, secondaryAnimation, allowSnapshotting, child) =>
-            ModalRoute.of(context) is GlassPageRoute
-            ? null
-            : _Card(
+            switch (ModalRoute.of(context)) {
+              GlassPageRoute() => null,
+              final route => _Card(
                 presence: _progress,
                 fade: _fade,
                 top: false,
+                around: route,
                 child: child,
-              );
+              ),
+            };
 
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
