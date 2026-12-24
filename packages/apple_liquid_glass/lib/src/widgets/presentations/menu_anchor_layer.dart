@@ -111,6 +111,14 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _text = text;
   }
 
+  // A host that builds again may have taken rows, or the row of an open card,
+  // from the motion in this build, before the motion tells it.
+  @override
+  void didUpdateWidget(_MenuLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _restructure();
+  }
+
   @override
   void dispose() {
     frames.removeListener(_tick);
@@ -150,16 +158,22 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   }
 
   void _tick() {
-    final structure = _structure();
-    if (structure != _built) {
-      if (structure.top != _built.top) {
-        _keys.cardChanged(structure.top);
-        _hover.cardChanged();
-      }
-      _scroll.lock(locked: structure.layouts.length > 1);
-      setState(() => _built = structure);
-    }
+    if (_restructure()) setState(() {});
     _highlight.refresh();
+  }
+
+  /// Takes what the motion shows now for the next build; answers whether it
+  /// is not what the last one showed.
+  bool _restructure() {
+    final structure = _structure();
+    if (structure == _built) return false;
+    if (structure.top != _built.top) {
+      _keys.cardChanged(structure.top);
+      _hover.cardChanged();
+    }
+    _scroll.lock(locked: structure.layouts.length > 1);
+    _built = structure;
+    return true;
   }
 
   @override

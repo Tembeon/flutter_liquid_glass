@@ -350,25 +350,24 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (motion == null || !(motion.isPresented || motion.isArming)) return;
     final animated = animate && motion.isPresented;
     _command((motion, t) => motion.updateLayout(t, animate: animated));
-    _tellEmpty(motion);
+    _tellRole(motion);
   }
 
-  // Whether the menu shows no row at all, as when a deferred group brings
-  // none: Flutter holds a node of the menu role to its rows.
-  bool _empty = false;
+  // Whether the last build gave the menu its role: Flutter holds a node of it
+  // to its rows and the rows to it, so a menu with no row at all has none, as
+  // when a deferred group brings none, nor has one that closes, whose rows
+  // are gone before its presentation leaves the semantics tree.
+  bool _listed = false;
 
-  // The role goes as the last row does and comes back in the frame after the
-  // first, which draws it.
-  void _tellEmpty(MenuMotion motion) {
-    if (motion.layout.elements.isEmpty == _empty) return;
-    if (!_empty) {
-      setState(() => _empty = true);
-      return;
-    }
-    motion.clock.schedule(motion.clock.now, (_) {
-      if (!mounted || motion.layout.elements.isEmpty) return;
-      setState(() => _empty = false);
-    });
+  bool get _lists {
+    final motion = _motion;
+    return motion != null && motion.isOpen && motion.layout.elements.isNotEmpty;
+  }
+
+  // The role comes and goes in the frame the rows do. A closing menu needs no
+  // build for it: its presentation says nothing by then.
+  void _tellRole(MenuMotion motion) {
+    if (motion.isOpen && _lists != _listed) setState(() {});
   }
 
   /// The motion, laid out for the source where it is now and advanced to
@@ -411,7 +410,6 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _adopt(motion);
       setState(() {});
     }
-    _tellEmpty(motion);
     return motion;
   }
 
@@ -540,6 +538,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (!mounted) return;
     _portal.present();
     _shown(true);
+    _tellRole(_motion!);
   }
 
   void _openFromCode() {
@@ -787,7 +786,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       semanticsLabel:
           _semanticLabel ?? GlassLocalizations.of(context).menuLabel,
       barrierLabel: GlassLocalizations.of(context).menuDismissLabel,
-      semanticsRole: _empty ? null : ui.SemanticsRole.menu,
+      semanticsRole: (_listed = _lists) ? ui.SemanticsRole.menu : null,
       focusNode: _menuFocus,
       onDismissed: (_) {
         _roomLeft = false;
