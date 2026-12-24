@@ -145,7 +145,7 @@ final class FrameTime({
           from != null &&
           _base + seconds < _told - maxFrameLead) {
         final waited = (systemStamp - from).inMicroseconds / 1e6;
-        _base = _dozeTime + waited / _dilation() - seconds;
+        _base = _goingOn(_dozeTime + waited / _dilation()) - seconds;
       }
       _dozeStamp = null;
       _dozeSystemStamp = null;
@@ -171,10 +171,12 @@ final class FrameTime({
       // so it takes that frame's time; the clock's next frame counts on from
       // it.
       final t = frameStamp == null
-          ? _dozeTime +
-                (_dozeWatch?.elapsed ?? _engineNow() - dozed).inMicroseconds /
-                    1e6 /
-                    _dilation()
+          ? _goingOn(
+              _dozeTime +
+                  (_dozeWatch?.elapsed ?? _engineNow() - dozed).inMicroseconds /
+                      1e6 /
+                      _dilation(),
+            )
           : _dozeTime + (frameStamp - dozedFrame).inMicroseconds / 1e6;
       if (t > _time) return _tell(t);
     }
@@ -208,6 +210,10 @@ final class FrameTime({
     // What an input wakes, it wakes at its own time.
     _hold(_time, input: _heard && _time == _heldTime);
   }
+
+  // [t], or the latest time told in this wait where it lies well before that: a
+  // timeDilation that grew meanwhile counts the whole wait anew.
+  double _goingOn(double t) => t < _told - maxFrameLead ? _told : t;
 
   double _tell(double t) {
     if (t > _told) _told = t;

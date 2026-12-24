@@ -301,6 +301,34 @@ void main() {
     expect(frames.stamp(engine.now), closeTo(slept + 3, 1e-4));
   });
 
+  test('time does not run back as timeDilation changes while it sleeps', () {
+    final engine = _Engine();
+    final frames = engine.frames();
+    for (var i = 0; i < 3; i++) {
+      final stamp = _us(i * frame);
+      engine.now = stamp;
+      frames.advance(stamp, stamp);
+    }
+    // A finger held still for five seconds lets go, and what its release sets
+    // off slows time down.
+    final slept = _us(2 * frame);
+    frames.sleep();
+    final lift = slept + const Duration(seconds: 5);
+    engine.now = lift;
+    final released = frames.stamp(lift);
+    engine.dilation = 5;
+    expect(frames.read(), greaterThanOrEqualTo(released));
+    // The scheduler's frame stamps leave out the wait before the change.
+    engine.now = lift + _us(frame);
+    frames.advance(slept, engine.now);
+    expect(frames.time, greaterThanOrEqualTo(released));
+    expect(frames.time, lessThan(released + 0.05));
+    final next = frames.time;
+    engine.now += _us(frame);
+    frames.advance(slept + _us(frame / 5), engine.now);
+    expect(frames.time, closeTo(next + 1 / 300, 1e-4));
+  });
+
   test('touches before the first frame keep their spacing, slowed by '
       'dilation, and the clock never runs backwards after the wake', () {
     final engine = _Engine();
