@@ -94,7 +94,7 @@ class _ListsState() extends State<_Lists> {
 void main() {
   DragSession? held(WidgetTester tester) => DragPlaces.of(tester.view).held;
 
-  Future<_ListsState> open(WidgetTester tester, Widget lists) async {
+  Future<void> show(WidgetTester tester, Widget lists) async {
     tester.view
       ..physicalSize = const Size(402, 800)
       ..devicePixelRatio = 1;
@@ -103,6 +103,10 @@ void main() {
       RepaintBoundary(child: GlassTestApp(home: lists)),
     );
     await tester.settleMotion();
+  }
+
+  Future<_ListsState> open(WidgetTester tester, Widget lists) async {
+    await show(tester, lists);
     return tester.state(find.byType(_Lists));
   }
 
@@ -213,6 +217,56 @@ void main() {
     expect(state.builds, isEmpty);
     await finger.up();
     await tester.settleMotion();
+  });
+
+  testWidgets('what shows stays in its place as a group is lifted that goes on '
+      'above the view', (tester) async {
+    final items = [for (var i = 0; i < 400; i++) i];
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await show(
+      tester,
+      CustomScrollView(
+        controller: controller,
+        slivers: [
+          GlassSliverListSection(
+            ids: items,
+            itemCount: items.length,
+            itemBuilder: (context, i) => GlassListRow(title: Text('Row $i')),
+            drag: GlassListDrag<int>(
+              carries: (item) => [for (var i = 0; i < 20; i++) i, item],
+              onDrop: (_) {},
+            ),
+          ),
+        ],
+      ),
+    );
+    controller.jumpTo(5000);
+    await tester.settleMotion();
+    final first = items.firstWhere(
+      (i) =>
+          find.text('Row $i').evaluate().isNotEmpty &&
+          tester.getTopLeft(find.text('Row $i')).dy > 200,
+    );
+    List<double> tops() => [
+      for (final i in [first - 1, first + 1, first + 4])
+        tester.getTopLeft(find.text('Row $i')).dy,
+    ];
+    final before = tops();
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.text('Row $first')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(0, 6));
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(tops(), before, reason: 'frame $frame');
+    }
+    expect(held(tester)?.items, hasLength(21));
+    await mouse.cancel();
+    await tester.settleMotion();
+    expect(tops(), before);
+    expect(controller.offset, 5000);
   });
 
   testWidgets('a group of thousands is lifted and dropped with the rows in '

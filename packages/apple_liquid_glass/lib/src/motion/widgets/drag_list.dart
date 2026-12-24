@@ -393,28 +393,38 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       if (!visit.session.has(item)) item,
   ];
 
-  /// The items in the order they show, the gap among them, without those a drag
-  /// has elsewhere and draws nothing for: rows that take no room are all built,
-  /// and thousands may be selected.
+  /// The items in the order they show, the gap among them.
+  ///
+  /// Those out of view that go along, for which the hand draws nothing, stay
+  /// where they are until the drop: gone from above the view they would move
+  /// all that shows, and as rows of no room thousands would be built at once.
   List<T> get _order {
     final visit = _visit;
-    if (visit == null && places.running.isEmpty) return items;
-    return [
-      for (final item in _ordered)
-        if (!_isUnseen(item)) item,
-    ];
-  }
-
-  bool _isUnseen(T item) {
-    final visit = _visit;
-    if (visit != null && visit.session.has(item)) {
-      return !visit.session.draws(item) &&
-          (!visit.dropped || _placeOf(item) == null);
+    if (visit == null) return items;
+    final session = visit.session;
+    if (visit.dropped) {
+      return [
+        for (final item in _ordered)
+          if (!session.has(item) ||
+              session.draws(item) ||
+              _placeOf(item) != null)
+            item,
+      ];
     }
-    return _isOut(item) && !places.running.any((drag) => drag.draws(item));
+    final held = session.items.where(session.draws).cast<T>();
+    final order = <T>[];
+    var gap = visit.gap;
+    for (final item in items) {
+      final goes = session.has(item);
+      if (goes && session.draws(item)) continue;
+      if (!goes && gap-- == 0) order.addAll(held);
+      order.add(item);
+    }
+    if (gap >= 0) order.addAll(held);
+    return order;
   }
 
-  /// All the items in the order they show or would, the gap among them.
+  /// The items in the order a drop here gives them.
   List<T> get _ordered {
     final visit = _visit;
     if (visit == null) return items;
@@ -432,7 +442,9 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   bool _isOut(T item) {
     final visit = _visit;
     if (visit != null && visit.session.has(item)) {
-      return !visit.dropped && item != visit.session.lead.value;
+      return !visit.dropped &&
+          visit.session.draws(item) &&
+          item != visit.session.lead.value;
     }
     if (onDrop == null) return false;
     for (final session in places.running) {
@@ -440,8 +452,8 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       if (!session.isFrom(this, item)) continue;
       // Dropped where it came from.
       if (!session.isHeld && identical(session.site, this)) continue;
-      if (session.carried.any((c) => c.value == item && c.done)) continue;
-      return true;
+      // One the hand draws nothing for stays until the app has moved it.
+      if (session.carried.any((c) => c.value == item && !c.done)) return true;
     }
     return false;
   }
