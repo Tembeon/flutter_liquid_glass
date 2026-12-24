@@ -141,7 +141,9 @@ class const SliverMotionDragList<T extends Object>({
 @immutable
 final class const MotionDragRows({
   /// Every row in the order it shows, the gap of what is held over the list
-  /// among them: the ids of a [SliverMotionList].
+  /// among them: the ids of a [SliverMotionList]. What a drag carries without a
+  /// picture of it, as most of a long selection, stays in its place until it is
+  /// dropped.
   required final List<Object> ids,
 
   /// The motion the rows are to be laid out by.
