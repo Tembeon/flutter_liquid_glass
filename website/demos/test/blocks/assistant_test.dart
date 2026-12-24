@@ -62,6 +62,13 @@ void main() {
     expect(find.bySemanticsLabel('Stop'), findsNothing);
   });
 
+  testWidgets('Stop before the first word is read out', (tester) async {
+    await ask(tester);
+    await tester.tap(find.bySemanticsLabel('Stop'));
+    await tester.settleMotion();
+    expect(find.bySemanticsLabel('Stopped'), findsOneWidget);
+  });
+
   testWidgets('Stop takes the keyboard', (tester) async {
     await ask(tester);
     for (var i = 0; i < 3 && answer.hasListener; i++) {
