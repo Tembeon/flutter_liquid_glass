@@ -220,6 +220,20 @@ Ban _withinMotion(Ban ban) => Ban(
 /// lib, the motion libraries included.
 const _libBans = [
   Ban(
+    'reveal-under-bars',
+    r'\bgetOffsetToReveal\(|\.showOnScreen\(\)',
+    reason:
+        'What is scrolled into view is scrolled clear of the bars, by '
+        'revealOffsetOf or showClearOfBars.',
+    allowedIn: {
+      'lib/src/motion/widgets/scroll.dart',
+      'lib/src/motion/widgets/edge_scroll.dart',
+      // Both bring a place to the top edge, not a part of it into view.
+      'lib/src/raw/section_index.dart',
+      'lib/src/widgets/controls/list_selection.dart',
+    },
+  ),
+  Ban(
     'velocity-tracker',
     r'\bVelocityTracker\b',
     reason: 'A release velocity comes from InputRegion.',

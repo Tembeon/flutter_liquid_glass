@@ -190,6 +190,9 @@ it to a point on the screen and you have the point in the content, which a scrol
 the flight there, and take the offset away again when you paint. `Matched` does this for its own
 flights.
 
+To scroll a part of the content into view yourself, such as the row the arrow keys reach, jump to
+`revealOffsetOf`: the nearest offset at which it shows clear of the bars over the list.
+
 ## Let a list pull what holds it
 
 A card with a list in it, a player with its lyrics, a page that a pull past its top opens a drawer over: one
