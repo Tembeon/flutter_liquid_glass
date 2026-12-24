@@ -435,4 +435,59 @@ void main() {
     await tester.settleMotion();
     expect(menuLayerMotion(tester), isNull);
   });
+
+  testWidgets(
+    'a bar item whose row in the "More" menu moves from under a finger '
+    'is pressed no more',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final states = [for (var i = 0; i < 12; i++) WidgetStatesController()];
+      final order = ValueNotifier([for (var i = 0; i < 12; i++) i]);
+      addTearDown(() {
+        order.dispose();
+        for (final controller in states) {
+          controller.dispose();
+        }
+      });
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: order,
+            builder: (context, order, _) => GlassPageScaffold(
+              toolbar: GlassToolbar(
+                items: [
+                  for (final i in order)
+                    GlassBarItem(
+                      key: ValueKey(i),
+                      icon: const SizedBox.square(dimension: 22),
+                      semanticLabel: 'Item $i',
+                      statesController: states[i],
+                      onPressed: () {},
+                    ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await tester.tap(find.bySemanticsLabel('More'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.settleMotion();
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Item 10')),
+      );
+      await tester.pumpMotionFrames(10);
+      expect(states[10].value, contains(WidgetState.pressed));
+      order.value = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 9, 10];
+      await tester.pumpMotionFrames(10);
+      expect(states[10].value, isNot(contains(WidgetState.pressed)));
+      expect(states[9].value, contains(WidgetState.pressed));
+      await finger.cancel();
+      await tester.pumpMotionFrames(10);
+      expect(states[9].value, isNot(contains(WidgetState.pressed)));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }
