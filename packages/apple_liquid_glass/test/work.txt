@@ -12,7 +12,7 @@ GlassPageView page turn drag 5 8 9 25 0 8
 GlassPageView page turn settle 18 8 9 25 0 33
 GlassPicker fling drag 1 14 49 53 0 6
 GlassPicker fling settle 27 14 49 53 0 99
-GlassScope theme change 43 0 0 15 0 1
+GlassScope theme change 47 0 0 15 0 1
 GlassScope theme moving 55 0 25 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
 GlassSliverListSection reorder drag 83 20 38 79 0 15
