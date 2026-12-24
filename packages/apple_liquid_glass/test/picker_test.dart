@@ -196,7 +196,7 @@ void main() {
         GlassPicker(
           columns: [
             GlassPickerColumn.builder(
-              count: 12,
+              itemCount: 12,
               value: 4,
               onChanged: (_) {},
               rowLabel: (row) => 'Swatch $row',

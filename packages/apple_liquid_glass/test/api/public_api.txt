@@ -3245,7 +3245,7 @@ class GlassPicker extends StatelessWidget
   overrides: build
 final class GlassPickerColumn
   const GlassPickerColumn.builder({
-    required int count,
+    required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
     required String Function(int) rowLabel,
     required int value,
@@ -3271,8 +3271,8 @@ final class GlassPickerColumn
     double? width,
   })
   final bool autofocus
-  int get count
   final FocusNode? focusNode
+  int get itemCount
   final bool looping
   final void Function(int)? onChanged
   final FixedExtentScrollController? scrollController

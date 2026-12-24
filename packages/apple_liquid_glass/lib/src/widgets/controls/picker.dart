@@ -95,15 +95,15 @@ final class GlassPickerColumn {
     this.autofocus = false,
     this.scrollController,
     this.width,
-  }) : _count = null,
+  }) : _itemCount = null,
        _itemBuilder = null,
        _rowLabel = null;
 
-  /// A wheel of `count` rows that `itemBuilder` builds, each at its own size
-  /// in the middle of its row, not magnified in the band; `rowLabel` names a
-  /// row for screen readers.
+  /// A wheel of `itemCount` rows that `itemBuilder` builds, each at its own
+  /// size in the middle of its row, not magnified in the band; `rowLabel` names
+  /// a row for screen readers.
   const GlassPickerColumn.builder({
-    required int this._count,
+    required int this._itemCount,
     required IndexedWidgetBuilder this._itemBuilder,
     required String Function(int row) this._rowLabel,
     required this.value,
@@ -120,7 +120,7 @@ final class GlassPickerColumn {
   /// The rows' titles, or null for a wheel of built rows.
   final List<String>? titles;
 
-  final int? _count;
+  final int? _itemCount;
   final IndexedWidgetBuilder? _itemBuilder;
   final String Function(int row)? _rowLabel;
 
@@ -161,7 +161,7 @@ final class GlassPickerColumn {
   final double? width;
 
   /// How many rows the wheel has.
-  int get count => titles?.length ?? _count!;
+  int get itemCount => titles?.length ?? _itemCount!;
 }
 
 /// An iOS picker: wheels of rows side by side, turned by a finger, behind a
@@ -230,11 +230,11 @@ class const GlassPicker({
   Widget build(BuildContext context) {
     assert(() {
       for (final (i, column) in columns.indexed) {
-        final GlassPickerColumn(:count, :value) = column;
-        if (value >= 0 && value < count) continue;
+        final GlassPickerColumn(:itemCount, :value) = column;
+        if (value >= 0 && value < itemCount) continue;
         throw FlutterError.fromParts([
           ErrorSummary(
-            count == 0
+            itemCount == 0
                 ? 'Column $i of a GlassPicker has no rows.'
                 : 'Column $i of a GlassPicker has the value $value, which is '
                       'none of its rows.',
@@ -242,10 +242,10 @@ class const GlassPicker({
           ErrorDescription(
             'A value is the place of the selected row among the rows of its '
             'column, from 0'
-            '${count == 0 ? '.' : ' to ${count - 1} here.'}',
+            '${itemCount == 0 ? '.' : ' to ${itemCount - 1} here.'}',
           ),
           ErrorHint(
-            count == 0
+            itemCount == 0
                 ? 'Show the picker once its rows are there, or give the column '
                       'a row that says there are none.'
                 : 'Where the rows of a column follow another column, move its '
@@ -327,7 +327,7 @@ class const GlassPicker({
   ) {
     final titles = column.titles;
     return RawGlassWheel(
-      count: column.count,
+      count: column.itemCount,
       value: column.value,
       onChanged: column.onChanged,
       looping: column.looping,

@@ -2281,3 +2281,24 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'cornerRadius'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'builder'
+      inClass: 'GlassPickerColumn'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'count'
+        newName: 'itemCount'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'count'
+      inClass: 'GlassPickerColumn'
+    changes:
+      - kind: 'rename'
+        newName: 'itemCount'

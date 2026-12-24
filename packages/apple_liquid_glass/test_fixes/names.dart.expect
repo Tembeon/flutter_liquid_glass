@@ -62,3 +62,14 @@ List<Object> squarer(GlassToastMetrics toast, GlassTooltipMetrics tooltip) => [
   toast.copyWith(cornerRadius: toast.cornerRadius / 2),
   tooltip.copyWith(cornerRadius: tooltip.cornerRadius / 2),
 ];
+
+GlassPickerColumn hours(ValueChanged<int> onChanged) =>
+    GlassPickerColumn.builder(
+      itemCount: 24,
+      value: 7,
+      itemBuilder: (context, hour) => Text('$hour'),
+      rowLabel: (hour) => '$hour',
+      onChanged: onChanged,
+    );
+
+int rowsOf(GlassPickerColumn column) => column.itemCount;
