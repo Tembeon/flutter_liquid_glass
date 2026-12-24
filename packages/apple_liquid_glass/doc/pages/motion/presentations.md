@@ -261,8 +261,154 @@ The `level` says how far up. `PresentationLevel.window`, the default, is above e
 It needs a `Navigator` of its own inside.
 
 To present a whole page this way, extend `PresentationPageRoute` and describe its `presentation`. It counts
-as a page for the navigator and its observers. `PresentationRouteMixin` brings the same dismissal and focus
+as a page for the navigator and its observers. [A page of your own](#a-page-that-comes-its-own-way) is one.
+`PresentationRouteMixin` brings the same dismissal and focus
 to a `ModalRoute` of your own.
+
+### A page that comes its own way
+
+A zoomed page has iOS's springs and the corners of a rounded box. A brand with another shape and another spring
+writes the page's motion, which is `PresentedProgress` with `Sourced` for the control it comes from and
+`PulledOpen` for the finger that opens it:
+
+*Recording: Three plates of colored glass with two cut corners stand at the foot of a dark page. A finger pulls the middle one up, its glass grows into a page under the finger, and lets go. The days on the page scroll, then a finger pulls the page back down into its plate.*
+
+`website/demos/lib/demos/blocks/poured_page.dart`
+
+```dart
+/// A page that is poured out of a plate, and pulled back into it.
+final class PourMotion(final Size screen, {super.clock})
+    extends PresentedProgress
+    with Sourced, PulledOpen {
+  this : super(openAnimation: _spring);
+
+  Rect? _plate;
+  double _travel = 0;
+
+  /// How far a finger goes from the plate to the whole page.
+  double get reach => screen.height * 0.5;
+
+  @override
+  void sourceMoved(double t, SourceGeometry? geometry) {
+    if (geometry == null) return;
+    advance(t);
+    _plate = geometry.rect;
+    changed();
+  }
+
+  bool get _fades => traits.reduceMotion && !isHeld;
+
+  Rect get body => _fades
+      ? Offset.zero & screen
+      : Rect.lerp(_plate, Offset.zero & screen, progress)!;
+
+  double get corner => lerpDouble(14, 0, _fades ? 1 : opacity)!;
+
+  /// How the page is drawn, laid out for the whole screen, to be as wide as the
+  /// [body] and stand at its top.
+  MotionPose get pose =>
+      MotionPose(offset: body.topLeft, scale: body.width / screen.width);
+
+  /// How far the page covers the glass, all of it while that is still small.
+  double get page =>
+      _fades ? opacity : const Ramp(start: 0.15, end: 0.5).at(opacity);
+
+  bool get showsGlass => !_fades && page < 1;
+
+  double get label => _fades ? 0 : 1 - Ramp.fraction(opacity, 0, 0.25);
+
+  // The finger that opens it.
+  @override
+  bool isPulled = false;
+
+  @override
+  bool pullStarted(double t, AxisDirection direction) {
+    hold(t, 0);
+    return isPulled = true;
+  }
+
+  @override
+  void pullMoved(double t, double travel) =>
+      hold(t, ((_travel = travel) / reach).clamp(0, 1));
+
+  @override
+  bool pullOpens(double velocity) =>
+      Projection.fast.landing(_travel, velocity) > 90;
+
+  @override
+  void pullEnded(double t) {
+    isPulled = false;
+    release(t, shown: true);
+  }
+
+  @override
+  bool leave(double t) {
+    isPulled = false;
+    return super.leave(t);
+  }
+}
+```
+
+The route says what the page is. `GlassPresentationBoundary`, from `package:apple_liquid_glass/surfaces.dart`,
+starts the content afresh: its text and its glass take nothing from what lay around the control:
+
+`website/demos/lib/demos/blocks/poured_page.dart`
+
+```dart
+class PourRoute({
+  required final MotionSource source,
+  required final Habit habit,
+}) extends PresentationPageRoute<void> {
+  @override
+  late final presentation = Presentation<void, PourMotion>(
+    source: source,
+    motion: (environment) =>
+        PourMotion(environment.bounds, clock: environment.clock),
+    dim: (motion) => 0.6 * motion.opacity,
+    semanticsLabel: habit.title,
+    builder: (context, motion) => GlassPresentationBoundary(
+      level: GlassInterfaceLevel.base,
+      child: PouredPage(motion: motion, habit: habit),
+    ),
+  );
+}
+```
+
+The control needs no gesture of its own. A [`GlassZoomSource`](widgets/page-route#open-it-by-a-finger) opens
+any route that grows out of its `source`, by a tap, a key, a screen reader and a pull, and a motion with
+`PulledOpen` follows that pull:
+
+`website/demos/lib/demos/blocks/poured_page.dart`
+
+```dart
+class const HabitPlate(final Habit habit, {super.key}) extends StatefulWidget {
+  @override
+  State<HabitPlate> createState() => _HabitPlateState();
+}
+
+class _HabitPlateState() extends State<HabitPlate> {
+  final _source = MotionSource();
+
+  @override
+  Widget build(BuildContext context) => GlassZoomSource(
+    source: _source,
+    pullToOpen: AxisDirection.up,
+    onOpen: () => PourRoute(source: _source, habit: widget.habit),
+    child: GlassSurface.interactive(
+      shape: const LiquidPathShape(_plate),
+      glass: Glass.regular(tint: widget.habit.color),
+      child: SizedBox(
+        height: 76,
+        width: double.infinity,
+        child: Center(child: PlateLabel(widget.habit)),
+      ),
+    ),
+  );
+}
+```
+
+[A page poured from its button](gallery/poured-page) has the rest: the glass that hands over to the page, and
+the list that pulls it back.
 
 ## Close it
 

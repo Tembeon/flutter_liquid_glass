@@ -855,7 +855,7 @@ timeline as well as over text.
 - ListReorder: UIKit's reorder drag of a table row: where the held row stands as it moves, how the rows that give way move, and how a dropped row lands.
 - ListReorderPlacement: Where `ListReorder.place` stands a held row: its index among the rows and where its place starts.
 - ListRowHighlightMotion: The highlight of a tappable list row (UIKit `UITableViewCell` in a table).
-- ListRowPlanner: Plans a list change as UIKit's table animates it: every row moves on one critically damped spring of response 0.3 (stiffness 438.65, damping 41.89), whatever spring the change came with, and a row that leaves or arrives wears `rowAnimation`'s pose.
+- ListRowPlanner: Plans a list change as UIKit's table animates it: every row moves on one critically damped spring of response 0.3 (stiffness 438.65, damping 41.89), whatever spring the change came with, and a row that leaves or arrives wears `rowAnimation`'s pose. Poses of the app's own may bring a spring of their own (`GlassListRowAnimation.animation`).
 - OutlineDisclosureMotion: The turn of an outline row's disclosure chevron: 0 pointing forward, 1 pointing down, a quarter turn on the critically damped 0.25 s spring a UIKit collection view list moves on, not the 0.3 s table spring of the rows (`ListEditMotion`).
 - PageControlEvent: What a `PageControlMotion` tells its host.
 - PageControlMotion: The motion of an iOS 27 page control's indicators.

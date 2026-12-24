@@ -456,7 +456,19 @@ come in too. An offset across goes with the reading direction, and under Reduce 
 place.
 
 Rows move on their own critically damped spring with a response of 0.3 seconds, whichever spring you
-hand to `withSpring`. That is measured on iOS, where a table has one speed. Rows of an
+hand to `withSpring`. That is measured on iOS, where a table has one speed. To have your own, give the
+poses an `animation`: the rows, the card and the sections below all move on it. The change still needs
+its `withSpring`, or it jumps:
+
+```dart
+const GlassListRowAnimation.pose(
+  insert: MotionPose(offset: Offset(-90, 0), rotation: -0.1, opacity: 0),
+  remove: MotionPose(offset: Offset(0, 60), rotation: 0.2, opacity: 0),
+  animation: Spring(duration: 0.5, bounce: 0.3),
+)
+```
+
+Rows of an
 [outline](#open-and-close-rows) open and close a little quicker, at 0.25.
 
 Leave `ids` out where rows never change. With them each row is a layer of its own, which the glass
@@ -817,7 +829,8 @@ Its `GlassListRowBuilder` gets a `GlassListRowDetails`:
 `highlight` changes every frame of a fade and does not run the builder, so listen to it, as the
 departures do. `infoBuilder` adds a second target inside the row, for an info button of your own.
 
-`RawGlassList` is the list below the sections: rows by id that come, go and move, without a card. It
+`RawGlassList` is the list below the sections: rows by id that come, go and move, without a card. Its
+`planner` says how, and takes any [`LayoutPlanner`](motion/layout#choose-how-children-come-and-go). It
 is a sliver too, and [the editing page](widgets/list-editing) builds one.
 
 ## Accessibility

@@ -657,6 +657,56 @@ For a body that isn't tinted glass at all, write [a renderer of your own](glass/
 it around the control that opens the menu, or around the app. Sheets, alerts and popovers are panels too, so
 around an app it draws them all.
 
+### Give it your corners
+
+`GlassMenuMetrics.cornerRadius` is the radius of an open menu and of its submenus' cards: 32 points, or 0 for a brand without a
+round corner. The glass leaves the button in the button's shape and turns into these corners on the way. The
+plate under the finger has round ends of its own. This menu is square, and so is its plate:
+
+```dart
+class Plate extends StatelessWidget {
+  const Plate(this.details, {super.key});
+
+  final GlassMenuHighlightDetails details;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: PlatePainter(details.rrect, details.style.highlightColor!),
+    child: const SizedBox.expand(),
+  );
+}
+
+class PlatePainter extends CustomPainter {
+  PlatePainter(this.place, this.color) : super(repaint: place);
+
+  final ValueListenable<RRect?> place;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (place.value case final row?) {
+      canvas.drawRect(row.outerRect, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PlatePainter old) =>
+      old.place != place || old.color != color;
+}
+
+Widget buildPlate(BuildContext _, GlassMenuHighlightDetails details) =>
+    Plate(details);
+
+const square = GlassMenuStyle(
+  metrics: GlassMenuMetrics(cornerRadius: 0),
+  highlightColor: brand,
+  highlightBuilder: buildPlate,
+);
+```
+
+A highlight fills the whole card, under the rows. Draw at `rrect` and nothing where it is null, or your color
+covers the menu.
+
 ### Draw the rows yourself
 
 `rowBuilder` draws each row and cell, `headerBuilder` each section title and `highlightBuilder` the
@@ -712,7 +762,7 @@ Widget build(BuildContext context) => GlassMenuAnchor(
 of 42. Titles and icons stand at fixed places across the row, so a narrower menu has to move
 `titleEnd` and `chevronCenter` too.
 
-- `titleEnd`: `double`. The end of a row's title, before the trailing chevron.
+- `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
 - `topInset`: `double`. The space above the first row.
 - `bottomInset`: `double`. The space below the last row.
 - `rowHeight`: `double`. The height of a row.
@@ -727,8 +777,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `selectionOnlyTitleStart`: `double`. The start of a row's title in a menu with a selection column and no glyphs, checked or not.
 - `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
 - `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
+- `titleEnd`: `double`. The end of a row's title, before the trailing chevron.
 - `width`: `double`. The width of the menu.
-- `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
 - `headerHeight`: `double`. The height of a section header.
 - `headerLabelTop`: `double`. The top of a section header's 13 pt label.
 - `headerStart`: `double`. The start of a section header's label.
@@ -741,8 +791,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `paletteCellWidth`: `double`. The width of each of five palette cells; the row keeps five cells' width, so fewer cells widen and more narrow.
 - `paletteMaxCellWidth`: `double`. The widest palette cell (three cells, SwiftUI's palette picker).
 - `paletteCellHeight`: `double`. The height of a palette cell.
-- `maxHeight`: `double`. The tallest a menu gets; taller content scrolls inside it.
-- `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.
+- `paletteImageSize`: `double`. The size of a palette cell's glyph.
+- `cornerRadius`: `double`. The radius of the corners of an open menu and of its submenus' cards, 0 for square ones; a menu lower than twice the radius ends round.
 - `palettePlatterRadius`: `double`. The corner radius of the palette platter; not measured.
 - `cellInset`: `double`. The inset of small and medium cells from the menu's sides.
 - `smallCellHeight`: `double`. The height of a small cell.
@@ -752,7 +802,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `mediumLabelTop`: `double`. The top of a medium cell's 12 pt label.
 - `cardHeaderHeight`: `double`. The height of a submenu card's header.
 - `widgetInset`: `double`. The inset of a free-form row from the menu's sides; this package's own (no native element).
-- `paletteImageSize`: `double`. The size of a palette cell's glyph.
+- `maxHeight`: `double`. The tallest a menu gets; taller content scrolls inside it.
+- `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.
 
 ### Another motion
 
@@ -892,7 +943,7 @@ out of. The bars set them for you.
 - GlassMenuIconVisibility: Whether a row shows its glyph: UIKit's `preferredImageVisibility`.
 - GlassMenuItem: A row that runs an action: `UIAction` or a SwiftUI `Button`.
 - GlassMenuItemState: The selection mark of a `GlassMenuItem`: UIKit's `UIMenuElementState`.
-- GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu.
+- GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu, and its corners.
 - GlassMenuMotionStyle: The springs and the hold a glass menu moves on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
 - GlassMenuRow: A glass menu's row or cell, the default look and a part a `GlassMenuStyle.rowBuilder` may keep: the selection mark, the glyph, the title and the subtitle of a row, and a submenu's chevron; or a palette, small or medium cell's glyph and title.
 - GlassMenuRowBuilder: Builds a row or a cell of a glass menu from `details`; it runs when the menu builds its rows, not as the menu moves or its highlight slides.

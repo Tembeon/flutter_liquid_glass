@@ -300,7 +300,7 @@ stands at the call wins over its style, and the style over the theme's:
 | The selection | - | `thumbColor`, `highlightColor`, `bandColor`, and the builder beside each |
 | A handle | `showDragHandle` of a sheet | `dragHandleColor`, `dragHandleBuilder`, `grabberColor`, `GlassScrollIndicatorStyle` |
 | The dim behind a presentation | - | `dimmingColor`; [`GlassColorScheme.dimming`](guide/colors#dim-the-page-in-your-color) for all of them |
-| The motion | `GlassPageRoute.style`, `rowAnimation` of a list, `transition` of a full-screen page | `motion` of [pages, alerts, popovers, toasts](widgets/page-route#come-in-your-own-way), [sheets](widgets/sheet#make-it-yours) and [menus](widgets/menu) |
+| The motion | `GlassPageRoute.style`, `rowAnimation` of a list, `transition` of a full-screen page | `motion` of [pages, alerts, popovers, toasts](widgets/page-route#come-in-your-own-way), [sheets](widgets/sheet#make-it-yours), [menus](widgets/menu) and [swiped rows](widgets/swipe-actions#change-how-they-come-in) |
 | The focus ring and the hover wash | - | `focusColor`, `hoverColor` |
 | The haptic | - | A [`MotionHapticScope`](motion/haptics) around the part of the app |
 | What a screen reader says | `semanticLabel`, and the words you pass | [`GlassLocalizations`](guide/localization) for the package's own words |

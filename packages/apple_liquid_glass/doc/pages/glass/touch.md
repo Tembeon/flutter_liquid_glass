@@ -207,7 +207,8 @@ A control may look smaller than a finger. What it takes and what it shows are tw
   outside the body. Buttons and segments hold on like this, measured on an iPhone, so a thumb that
   rolls off still presses.
 
-Pass one to `InputRegion.reach`, as the talk button does. The region then takes touches outside its
+All three come from `package:apple_liquid_glass/foundation.dart`. Pass one to `InputRegion.reach`, as the talk
+button does. The region then takes touches outside its
 own box, as far as the widgets around it leave room: a `Row` no taller than the button cuts them off.
 
 ## Accessibility

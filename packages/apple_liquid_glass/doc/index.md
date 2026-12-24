@@ -212,6 +212,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/board](pages/gallery/board.md): Board. A board of columns whose cards are carried from one into the other, and into a glass bin that swells under them.
 - [gallery/photo-viewer](pages/gallery/photo-viewer.md): Photo viewer. A grid whose photos open to the whole screen. Swipe to the next one, pinch or tap twice to zoom, and throw it down to send it back into the grid.
 - [gallery/pull-up-player](pages/gallery/pull-up-player.md): A player to pull up. A mini player that a finger pulls open over the whole app, or a tap. The cover goes along to its place, the lyrics follow the song, and a flick down puts it away.
+- [gallery/poured-page](pages/gallery/poured-page.md): A page poured from its button. An app with no round corner and no iOS page. A cut plate of glass grows into its page under a finger, on the app's own spring, and is pulled back into its place.
 - [gallery/assistant](pages/gallery/assistant.md): Assistant. A question and an answer that is written as you watch. The words fade in at an even pace, the page follows them, and Send turns into Stop.
 - [gallery/scrub-chart](pages/gallery/scrub-chart.md): A chart to slide over. Bars that tell their value to a finger. The value rides over the picked bar in a glass bubble, and the bars spring to another week.
 - [gallery/slide-to-pay](pages/gallery/slide-to-pay.md): Slide to pay. A hand of cards that fans out at a tap, and a payment that waits for a finger to slide a knob to the end of its track.

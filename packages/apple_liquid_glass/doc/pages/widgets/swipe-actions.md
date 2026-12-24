@@ -1,7 +1,7 @@
 ---
 title: Swipe actions
 words: Dismissible, Slidable, swipe to delete, swipeActions
-names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsStyle, RawGlassSwipeActions, SwipeGroup
+names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsMotionStyle, GlassSwipeActionsStyle, RawGlassSwipeActions, SwipeGroup
 ---
 
 # Swipe actions
@@ -456,7 +456,8 @@ class const AlbumCard(
 - `textStyle`: `TextStyle?`. The title's style, before the text size setting scales it: the footnote role by default.
 - `focusColor`: `Color?`. The ring around an action focused from the keyboard; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over an action adds to it; null for a pressed glass's wash, and a transparent color shows none.
-- `builder`: `GlassSwipeActionBuilder?`. Builds each action in place of `GlassSwipeActionButton`; the row then draws its actions with no other field but `swipedColor` and `revealColor`.
+- `builder`: `GlassSwipeActionBuilder?`. Builds each action in place of `GlassSwipeActionButton`; the row then draws its actions with no other field but `swipedColor` and `revealColor`, and by `motion`.
+- `motion`: `GlassSwipeActionsMotionStyle?`. The springs the row and its actions move on in place of the measured ones.
 
 `revealColor` is the page behind the open row. A list section sets it to the color of its own page,
 so set it yourself only where the page has another one.
@@ -469,13 +470,54 @@ A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 - `index`: `int`. Which of `actions` this is: 0 is the first, outermost at the row's edge.
 - `side`: `GlassSwipeSide`. The side the action stands on.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The action's states as they change: pressed, hovered and focused.
+- `shown`: `ValueListenable<double>`. How much of the action shows, in every frame: 0 gone, 1 all of it, and past 1 on the overshoot of a bouncy spring.
 - `fullSwiped`: `ValueListenable<bool>`. Whether a full swipe stretches the action past the others: the first of its side, once the swipe passes the commit and while the release performs it, as long as the row stands past the side's strip.
 - `compact`: `ValueListenable<bool>`. Whether the row is too narrow for the actions of this side at their own widths, so each stands as narrow as it goes: its least intrinsic width.
 
 Your widget fills the room of the action, and its natural width decides how wide the side opens. The
-row handles the tap, so don't put a button inside. `fullSwiped`, `compact` and `statesListenable` change without
-a rebuild: listen to them. To keep the stock button for some actions, return a
+row handles the tap, so don't put a button inside. `shown`, `fullSwiped`, `compact` and `statesListenable`
+change without a rebuild: listen to them. To keep the stock button for some actions, return a
 `GlassSwipeActionButton` with the same details.
+
+### Change how they come in
+
+Under a finger the actions open one after another, each as the row uncovers its place. When a flick or your
+code opens the row, all of them scale in at once, as on iOS. `motion` has the springs for that, and a
+`stagger` lets each set out a little after the one before:
+
+```dart
+const GlassSwipeActionsStyle(
+  motion: GlassSwipeActionsMotionStyle(
+    spring: Spring(duration: 0.4, bounce: 0.2),
+    actionSpring: Spring.bouncy,
+    stagger: Duration(milliseconds: 50),
+  ),
+)
+```
+
+`spring` moves the row, `actionSpring` the actions. The way the row follows a finger and where a full swipe
+takes over stay as they are, and under Reduce Motion so do the springs.
+
+For more than a scale, a builder follows `details.shown`: 0 while the action is away, 1 once all of it is there,
+and past 1 on the swing of a bouncy spring. These actions are round and roll in:
+
+```dart
+Widget rolling(BuildContext context, GlassSwipeActionDetails details) =>
+    MotionTransition(
+      rotation: MotionSelection(() => 3 * (details.shown.value - 1)),
+      child: Center(
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: details.action.backgroundColor,
+            shape: BoxShape.circle,
+          ),
+          child: details.action.icon,
+        ),
+      ),
+    );
+```
 
 `RawGlassSwipeActions` is the swipe without a look. Its `swipedColor` and `revealColor` paint nothing
 until you set them, so it can stand over a photo, as the albums do.
@@ -541,6 +583,9 @@ testWidgets('a letter is deleted', (tester) async {
 - `leadingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first leading action.
 - `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home, or null for nothing.
 - `revealColor`: `Color?`. What shows behind the open strip, or null for what lies under the row.
+- `spring`: `Spring?`. The spring the row opens, closes and settles on in place of the measured one, unless Reduce Motion is on; null for that.
+- `actionSpring`: `Spring?`. The spring the actions scale in on as the row opens, and out as it closes, in place of the measured one, unless Reduce Motion is on; null for that.
+- `stagger`: `Duration`, by default `Duration.zero`. The time between two actions that scale in as the row opens, the outermost first, unless Reduce Motion is on; none by default, as on iOS.
 - `controller`: `GlassSwipeActionsController?`. Opens and closes the row from code and hears which side is open, or null.
 - `statesController`: `WidgetStatesController?`. Where the row publishes its states, or null.
 
@@ -550,6 +595,7 @@ testWidgets('a letter is deleted', (tester) async {
 - GlassSwipeActionDetails: What a `GlassSwipeActionBuilder` builds an action from.
 - GlassSwipeActions: A row that a finger swipes sideways to show its actions: `trailing` toward its trailing edge, `leading` toward its leading edge.
 - GlassSwipeActionsController: Opens and closes a swiped row from code, and tells which of its sides is open.
+- GlassSwipeActionsMotionStyle: The springs a swiped row and its actions move on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
 - GlassSwipeActionsStyle: The look of a `GlassSwipeActions` row, like Flutter's `ButtonStyle`.
 - RawGlassSwipeActions: A row that a finger swipes sideways to show its actions, with the behavior of iOS 27's swipe actions and no look of its own beyond the colors it is given: `actionBuilder` draws each action.
 - SwipeGroup: The swiped rows of one list section, of which one is open at a time: a `RawGlassSwipeActions` in `child` that starts to open closes the one open before it.

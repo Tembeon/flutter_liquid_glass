@@ -321,7 +321,8 @@ It lies under the roles, which all have a size and a weight, so it changes neith
 ## Text a screen reader hears
 
 A component that takes a widget for its label reads the text out of it, so `Text('Save')` needs no
-second label. `glassLabelTextOf` is that function, for a component of your own:
+second label. `glassLabelTextOf`, from
+`package:apple_liquid_glass/foundation.dart`, is that function, for a component of your own:
 
 ```dart
 class Chip extends StatelessWidget {
