@@ -623,7 +623,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                         handleColor ??
                             GlassColors.selectionHandleFor(cursorColor),
                       )
-                    : null),
+                    : HandlelessControls.instance),
       showSelectionHandles: _handles,
       onSelectionChanged: (selection, cause) {
         if (cause == SelectionChangedCause.forcePress && _caretDrag == null) {

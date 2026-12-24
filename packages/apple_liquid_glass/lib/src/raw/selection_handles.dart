@@ -72,6 +72,33 @@ class LollipopControls(
   }
 }
 
+/// The selection controls of a platform whose text shows no handles.
+///
+/// An input without controls tells a screen reader of no cut, copy or paste.
+@internal
+class HandlelessControls._()
+    extends TextSelectionControls
+    with TextSelectionHandleControls {
+  /// The controls, one for every field: another would rebuild the field's
+  /// selection overlay.
+  static final TextSelectionControls instance = HandlelessControls._();
+
+  @override
+  Size getHandleSize(double textLineHeight) => Size.zero;
+
+  @override
+  Widget buildHandle(
+    BuildContext context,
+    TextSelectionHandleType type,
+    double textLineHeight, [
+    VoidCallback? onTap,
+  ]) => const SizedBox.shrink();
+
+  @override
+  Offset getHandleAnchor(TextSelectionHandleType type, double textLineHeight) =>
+      Offset.zero;
+}
+
 class const _Lollipop({
   required final Color color,
   required final double line,

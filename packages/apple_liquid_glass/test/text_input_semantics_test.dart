@@ -1,0 +1,114 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(Widget child) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, page) => GlassTestScope(child: page!),
+  home: Center(child: SizedBox(width: 300, height: 100, child: child)),
+);
+
+final _fields =
+    <
+      String,
+      Widget Function(
+        TextEditingController controller,
+        FocusNode focus, {
+        bool readOnly,
+        bool enabled,
+      })
+    >{
+      'text field': (controller, focus, {readOnly = false, enabled = true}) =>
+          GlassTextField(
+            controller: controller,
+            focusNode: focus,
+            readOnly: readOnly,
+            enabled: enabled,
+          ),
+      'text view': (controller, focus, {readOnly = false, enabled = true}) =>
+          GlassTextView(
+            controller: controller,
+            focusNode: focus,
+            readOnly: readOnly,
+            enabled: enabled,
+          ),
+      'search field': (controller, focus, {readOnly = false, enabled = true}) =>
+          GlassSearchField(
+            controller: controller,
+            focusNode: focus,
+            readOnly: readOnly,
+            enabled: enabled,
+          ),
+    };
+
+Future<void> _perform(WidgetTester tester, SemanticsAction action) async {
+  final node = tester.getSemantics(find.byType(EditableText));
+  node.owner!.performAction(node.id, action);
+  await tester.pump();
+  await tester.pump();
+}
+
+(TextEditingController, FocusNode) _held() {
+  final controller = TextEditingController(text: 'Hello world');
+  final focus = FocusNode();
+  addTearDown(controller.dispose);
+  addTearDown(focus.dispose);
+  return (controller, focus);
+}
+
+void main() {
+  for (final MapEntry(key: name, value: field) in _fields.entries) {
+    testWidgets(
+      'a screen reader cuts, copies and pastes in a focused $name',
+      (tester) async {
+        String? clipboard = 'Bye';
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async => switch (call.method) {
+            'Clipboard.hasStrings' => {'value': clipboard != null},
+            'Clipboard.getData' => {'text': clipboard},
+            'Clipboard.setData' => () {
+              clipboard =
+                  (call.arguments as Map<Object?, Object?>)['text'] as String?;
+            }(),
+            _ => null,
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        final (controller, focus) = _held();
+        await tester.pumpWidget(_app(field(controller, focus)));
+        focus.requestFocus();
+        await tester.pump();
+        const hello = TextSelection(baseOffset: 0, extentOffset: 5);
+        controller.selection = hello;
+        await tester.pump();
+        await _perform(tester, SemanticsAction.paste);
+        expect(controller.text, 'Bye world');
+        controller.selection = hello.copyWith(extentOffset: 3);
+        await tester.pump();
+        clipboard = null;
+        await _perform(tester, SemanticsAction.copy);
+        expect(clipboard, 'Bye');
+        controller.selection = const TextSelection(
+          baseOffset: 3,
+          extentOffset: 9,
+        );
+        await tester.pump();
+        await _perform(tester, SemanticsAction.cut);
+        expect(clipboard, ' world');
+        expect(controller.text, 'Bye');
+      },
+      variant: TargetPlatformVariant.all(),
+    );
+  }
+}
