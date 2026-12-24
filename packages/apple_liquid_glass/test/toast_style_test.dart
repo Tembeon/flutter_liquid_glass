@@ -9,11 +9,17 @@ import 'presentations/support.dart' show motionOnTestClock, toastWindow;
 const _page = Key('page');
 const _wide = Key('wide');
 
-Widget _app([GlassToastStyle? style]) => WidgetsApp(
+Widget _app([
+  GlassToastStyle? style,
+  TextDirection direction = TextDirection.ltr,
+]) => WidgetsApp(
   color: const Color(0xFF000000),
-  builder: (context, _) => GlassTestScope(
-    theme: GlassThemeData(styles: [?style]),
-    child: const GlassToaster(child: SizedBox.expand(key: _page)),
+  builder: (context, _) => Directionality(
+    textDirection: direction,
+    child: GlassTestScope(
+      theme: GlassThemeData(styles: [?style]),
+      child: const GlassToaster(child: SizedBox.expand(key: _page)),
+    ),
   ),
 );
 
@@ -25,6 +31,52 @@ void _show(WidgetTester tester, Widget title, {GlassToastStyle? style}) =>
     );
 
 void main() {
+  testWidgets('a toast puts an action that leaves its text less than half the '
+      'room under it, within the window, right to left too', (tester) async {
+    motionOnTestClock(tester);
+    const GlassTestWindow(
+      'a narrow phone',
+      size: Size(320, 568),
+    ).apply(tester);
+    const long = 'Benachrichtigungseinstellungen verwalten';
+    for (final direction in TextDirection.values) {
+      Future<(Rect, Rect)> shown(String action) async {
+        await tester.pumpWidget(
+          KeyedSubtree(key: UniqueKey(), child: _app(null, direction)),
+        );
+        showGlassToast(
+          context: tester.element(find.byKey(_page)),
+          duration: null,
+          builder: (context, toast) => GlassToast(
+            title: const Text('Nachricht archiviert und verschoben'),
+            action: GlassButton.plain(
+              onPressed: () {},
+              child: Text(action),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        expect(tester.takeException(), isNull);
+        return (
+          tester.getRect(find.textContaining('Nachricht')),
+          tester.getRect(find.byType(GlassButton)),
+        );
+      }
+
+      final (text, button) = await shown('OK');
+      expect(button.center.dy, moreOrLessEquals(text.center.dy, epsilon: 0.5));
+      expect(
+        button.center.dx > text.center.dx,
+        direction == TextDirection.ltr,
+      );
+      final (over, under) = await shown(long);
+      expect(under.top, greaterThanOrEqualTo(over.bottom - 0.01));
+      expect(over.width, greaterThan(200));
+      expect(under.left, greaterThanOrEqualTo(0));
+      expect(under.right, lessThanOrEqualTo(320));
+    }
+  });
+
   testWidgets("a toast's icon grows with the text size as its title does", (
     tester,
   ) async {

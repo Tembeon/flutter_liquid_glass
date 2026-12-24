@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -8,7 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/toast.style.g.dart';
@@ -687,7 +688,8 @@ class const GlassToastStyle({
 ///
 /// The body is a capsule while the toast holds one line and rounds its
 /// corners by its metrics' radius ([GlassToastMetrics.radius]) as its text
-/// wraps. The title is subheadline semibold and the subtitle footnote in
+/// wraps. An action that would leave the text less than half the room stands
+/// under it. The title is subheadline semibold and the subtitle footnote in
 /// the secondary label; the icon takes the label color, and an icon of its
 /// own color, such as a red mark for a failure, keeps it. Give [action] a
 /// [GlassToastAction], or a `GlassButton.plain` of its own look: a glass
@@ -742,6 +744,27 @@ class const GlassToast({
     final subtitle = this.subtitle;
     final action = this.action;
     final edge = action == null ? metrics.verticalInset : metrics.actionInset;
+    final text = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GlassDefaultTextStyle(
+          role: GlassTextRole.subheadline,
+          style: TextStyle(
+            color: look.foregroundColor,
+          ).merge(look.titleTextStyle),
+          child: title,
+        ),
+        if (subtitle != null)
+          GlassDefaultTextStyle(
+            role: GlassTextRole.footnote,
+            style: TextStyle(
+              color: look.subtitleColor,
+            ).merge(look.subtitleTextStyle),
+            child: subtitle,
+          ),
+      ],
+    );
     return GlassSurface(
       shape: LiquidRoundedSuperellipse(radius: metrics.radius),
       glass: Glass.regular(tint: look.backgroundColor),
@@ -770,32 +793,17 @@ class const GlassToast({
               children: [
                 if (icon != null) ...[icon, SizedBox(width: metrics.iconGap)],
                 Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GlassDefaultTextStyle(
-                        role: GlassTextRole.subheadline,
-                        style: TextStyle(
-                          color: look.foregroundColor,
-                        ).merge(look.titleTextStyle),
-                        child: title,
-                      ),
-                      if (subtitle != null)
-                        GlassDefaultTextStyle(
-                          role: GlassTextRole.footnote,
-                          style: TextStyle(
-                            color: look.subtitleColor,
-                          ).merge(look.subtitleTextStyle),
-                          child: subtitle,
+                  child: action == null
+                      ? text
+                      : _TextAndAction(
+                          gap: metrics.actionGap,
+                          textDirection: Directionality.of(context),
+                          children: [
+                            text,
+                            GlassToastAction(child: action),
+                          ],
                         ),
-                    ],
-                  ),
                 ),
-                if (action != null) ...[
-                  SizedBox(width: metrics.actionGap),
-                  GlassToastAction(child: action),
-                ],
               ],
             ),
           ),
@@ -803,6 +811,147 @@ class const GlassToast({
       ),
     );
   }
+}
+
+/// A toast's text and its action: beside each other, [gap] apart and centred
+/// on each other, while the text has its own width there or half the room;
+/// else the action under the text, at its end, in the width there is.
+class const _TextAndAction({
+  required final double gap,
+  required final TextDirection textDirection,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
+  this : assert(children.length == 2, 'A text and an action.');
+
+  @override
+  _RenderTextAndAction createRenderObject(BuildContext context) =>
+      _RenderTextAndAction(gap, textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderTextAndAction renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..textDirection = textDirection;
+  }
+}
+
+class _TextAndActionParentData() extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTextAndAction(var double _gap, var TextDirection _textDirection)
+    extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _TextAndActionParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _TextAndActionParentData> {
+  double get gap => _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  TextDirection get textDirection => _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _text => firstChild!;
+  RenderBox get _action => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _TextAndActionParentData) {
+      child.parentData = _TextAndActionParentData();
+    }
+  }
+
+  bool _beside(double maxWidth) {
+    final room =
+        maxWidth - _gap - _action.getMaxIntrinsicWidth(double.infinity);
+    return room >= maxWidth / 2 ||
+        room >= _text.getMaxIntrinsicWidth(double.infinity);
+  }
+
+  Size _layOut(BoxConstraints constraints, ChildLayouter layoutChild) {
+    final room = constraints.loosen();
+    final action = layoutChild(_action, room);
+    if (!_beside(constraints.maxWidth)) {
+      final text = layoutChild(_text, room);
+      return Size(
+        math.max(text.width, action.width),
+        text.height + action.height,
+      );
+    }
+    final text = layoutChild(
+      _text,
+      room.copyWith(
+        maxWidth: math.max(0, constraints.maxWidth - _gap - action.width),
+      ),
+    );
+    return Size(
+      text.width + _gap + action.width,
+      math.max(text.height, action.height),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _text.getMinIntrinsicWidth(height),
+    _action.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _text.getMaxIntrinsicWidth(height) +
+      _gap +
+      _action.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    _layOut(constraints, ChildLayoutHelper.dryLayoutChild),
+  );
+
+  @override
+  void performLayout() {
+    size = constraints.constrain(
+      _layOut(constraints, ChildLayoutHelper.layoutChild),
+    );
+    final text = _text.size;
+    final action = _action.size;
+    final beside = _beside(constraints.maxWidth);
+    final rtl = _textDirection == TextDirection.rtl;
+    void place(RenderBox child, double start, double top) =>
+        (child.parentData! as _TextAndActionParentData).offset = Offset(
+          rtl ? size.width - start - child.size.width : start,
+          top,
+        );
+    place(_text, 0, beside ? (size.height - text.height) / 2 : 0);
+    place(
+      _action,
+      size.width - action.width,
+      beside ? (size.height - action.height) / 2 : text.height,
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }
 
 /// The action of the toast it stands in, such as an undo.
