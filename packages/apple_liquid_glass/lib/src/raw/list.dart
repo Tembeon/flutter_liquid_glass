@@ -65,7 +65,8 @@ final class const GlassListDrag<T extends Object>({
   final bool Function(List<T> items)? accepts,
 
   /// Everything that is carried when a row is picked up, such as all that is
-  /// selected if it is among them; the row alone when null.
+  /// selected if it is among them; the row alone when null. Those of this list
+  /// are dropped in the order it has them.
   final List<T> Function(T item)? carries,
 
   /// What a drag from here may do; the first is what it does by itself.

@@ -435,6 +435,38 @@ void main() {
     expectRest(tester);
   });
 
+  testWidgets('those of the list keep its order whichever was picked up, and '
+      'dropped where they lay they are no drop', (tester) async {
+    // As a set of what was clicked has them.
+    var chosen = ['4', '2'];
+    final state = await board(
+      tester,
+      columns: const {
+        'one': ['0', '1', '2', '3', '4', '5'],
+        'two': ['x', 'y'],
+      },
+      carries: (_) => chosen,
+    );
+    var gesture = await _lift(tester, find.text('3'));
+    expect(_places(tester).held!.items, ['2', '3', '4']);
+    expect(_places(tester).held!.lead.value, '3');
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.drops, isEmpty);
+
+    // Things of another list stay where the app put them among the others.
+    chosen = ['4', 'y', '2', 'x', '3'];
+    gesture = await _lift(tester, find.text('3'));
+    await _carry(tester, gesture, const Offset(200, 31));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns, {
+      'one': ['2', 'y', '3', 'x', '4', '0', '1', '5'],
+      'two': <String>[],
+    });
+    expectRest(tester);
+  });
+
   testWidgets('held at the end of a long column it scrolls it', (tester) async {
     final state = await board(
       tester,

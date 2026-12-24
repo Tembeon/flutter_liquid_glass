@@ -60,7 +60,7 @@ class const MotionDragSource<T extends Object>({
   ///
   /// It is asked at the lift. Those that can be picked up themselves, here or
   /// in another list, gather under this one, and a count says how many there
-  /// are.
+  /// are. They are dropped in the order given here.
   final ValueGetter<List<T>>? carries,
 
   /// What a drag may do; the first is what it does by itself.

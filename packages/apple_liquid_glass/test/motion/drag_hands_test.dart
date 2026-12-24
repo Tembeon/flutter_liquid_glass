@@ -910,7 +910,7 @@ void main() {
     final finger = await liftThing(tester, 'b');
     await tester.pump(const Duration(seconds: 1));
     final held = dragPlaces(tester).held!;
-    expect(held.items, ['b', 'a', 'c']);
+    expect(held.items, names);
     expect(
       [for (final item in held.carried) item.size.width],
       [140, 100, 180],

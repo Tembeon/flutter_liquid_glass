@@ -47,6 +47,8 @@ Windows and Linux, with fake glass on the web.
   on a selectable row. Strings of yours that extend `DefaultGlassLocalizations`
   have the English word until they override it; ones that extend
   `GlassLocalizations` itself have to give it.
+- `MotionDrop.items` has the things of a list in the list's order, whichever of
+  them was picked up: the one in the hand no longer comes first.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes

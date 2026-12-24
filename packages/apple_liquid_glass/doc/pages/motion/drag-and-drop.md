@@ -327,7 +327,9 @@ SliverMotionDragList<Message>(
 ```
 
 They gather under the one the finger holds, three at most are drawn, and a badge says how many there are.
-One gap shows where they go. They land in it one after another, in the order you returned them.
+One gap shows where they go. They land in it one after another, in the order the list has them, whichever of
+them the finger picked up and however you keep what is selected. Those of another list go where you put them among
+the others.
 
 ## Controls inside a thing
 
@@ -513,7 +515,7 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped on the list; null for one that gives and takes nothing.
 - `label`: `String?`. The list's name, such as "Today": a screen reader offers "Move to Today" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether the list takes these things; it takes every `T` when null.
-- `carries`: `List<T> Function(T item)?`. Everything that is carried when a row is picked up, such as all that is selected if it is among them; the row alone when null.
+- `carries`: `List<T> Function(T item)?`. Everything that is carried when a row is picked up, such as all that is selected if it is among them; the row alone when null. Those of this list are dropped in the order it has them.
 - `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag from here may do; the first is what it does by itself.
 - `canLift`: `bool Function(T item)?`. Whether a row can be picked up; all can when null.
 

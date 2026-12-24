@@ -360,6 +360,86 @@ void main() {
     expect(controller.offset, 5000);
   });
 
+  testWidgets('a group that includes rows above the view lands where the gap '
+      'is, in the order of the list, and what shows stays', (tester) async {
+    var items = [for (var i = 0; i < 100; i++) i];
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await show(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => CustomScrollView(
+          controller: controller,
+          slivers: [
+            GlassSliverListSection(
+              ids: items,
+              itemCount: items.length,
+              itemBuilder: (context, i) =>
+                  GlassListRow(title: Text('Row ${items[i]}')),
+              drag: GlassListDrag<int>(
+                // One far above the view, two the list keeps ready there, and
+                // two that show, as a set of what was clicked has them.
+                carries: (_) => [43, 41, 34, 33, 3],
+                onDrop: (drop) => setState(() => items = drop.into(items)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Row 40'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.settleMotion();
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Row 40')),
+      alignment: 0.3,
+    );
+    await tester.settleMotion();
+    expect(
+      tester.getTopLeft(find.text('Row 34', skipOffstage: false)).dy,
+      lessThan(0),
+    );
+    double top(int i) => tester.getTopLeft(find.text('Row $i')).dy;
+    final before = {for (var i = 36; i < 41; i++) i: top(i)};
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Row 41')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(0, 6));
+    void expectStill(String when) {
+      for (final MapEntry(:key, :value) in before.entries) {
+        expect(top(key), moreOrLessEquals(value, epsilon: 0.01), reason: when);
+      }
+    }
+
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(glassPumpStep);
+      expectStill('lifted, frame $frame');
+    }
+    expect(held(tester)!.items, [3, 33, 34, 41, 43]);
+    // Past the row 44, which stands where the row 42 stood and went up.
+    await gesture.moveTo(tester.getCenter(find.text('Row 44')));
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(glassPumpStep);
+      expectStill('held, frame $frame');
+    }
+    await gesture.up();
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(glassPumpStep);
+      expectStill('dropped, frame $frame');
+    }
+    await tester.settleMotion();
+    final at = items.indexOf(3);
+    expect(at, inInclusiveRange(38, 40));
+    expect(items.sublist(at, at + 5), [3, 33, 34, 41, 43]);
+    for (final i in [3, 33, 34, 41, 43]) {
+      expect(top(i), inInclusiveRange(before[40]!, 800), reason: 'row $i');
+    }
+  });
+
   testWidgets('a group of thousands is lifted and dropped with the rows in '
       'view alone built', (tester) async {
     var items = [for (var i = 0; i < 3000; i++) i];

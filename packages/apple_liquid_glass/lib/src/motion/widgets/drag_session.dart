@@ -399,8 +399,8 @@ final class DragSession._({
   required final OverlayState _overlay,
   required final BuildContext _from,
 
-  /// Everything carried, the thing picked up first, each as its source has it
-  /// now.
+  /// Everything carried, in the order it is dropped in, each as its source has
+  /// it now.
   required final List<Object> items,
 
   /// The things that are drawn, the one picked up first.
@@ -433,7 +433,11 @@ final class DragSession._({
     if (places.held != null) return null;
     final source = home.source;
     final operations = source.operations;
-    final items = {home.item, ...source.carries(home.item)}.toList();
+    final given = source.carries(home.item).toSet();
+    final items = [
+      if (!given.contains(home.item)) home.item,
+      ...given,
+    ];
     final overlay = Overlay.maybeOf(home.context, rootOverlay: true);
     if (operations.isEmpty || overlay == null) {
       assert(
@@ -445,7 +449,8 @@ final class DragSession._({
     }
     final clock = home.clock;
     final carried = <CarriedItem>[];
-    for (final item in items) {
+    // The hand has the one it picked up on top, wherever that goes.
+    for (final item in {home.item, ...items}) {
       final from = item == home.item
           ? home
           : source.homeOf(item) ?? places.homeOf(item);

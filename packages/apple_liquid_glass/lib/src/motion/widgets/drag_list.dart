@@ -85,6 +85,9 @@ class const SliverMotionDragList<T extends Object>({
 
   /// Everything that is carried when an item is picked up, such as all that is
   /// selected if it is among them; the item alone when null.
+  ///
+  /// Those of this list are dropped in the order it has them, whichever was
+  /// picked up.
   final List<T> Function(T item)? carries,
 
   /// What a drag from here may do, as [MotionDragSource.operations] says.
@@ -224,6 +227,9 @@ class const MotionDragLayout<T extends Object>({
 
   /// Everything that is carried when an item is picked up, such as all that is
   /// selected if it is among them; the item alone when null.
+  ///
+  /// Those of this layout are dropped in the order it has them, whichever was
+  /// picked up.
   final List<T> Function(T item)? carries,
 
   /// What a drag from here may do, as [MotionDragSource.operations] says.
@@ -287,6 +293,11 @@ final class _Visit(final DragSession session, var int gap) {
   // hand.
   int? left;
   Offset at = Offset.zero;
+
+  // Whether the gap is still where the thing lay. It stays there until the hand
+  // has gone some way: as the others of a group leave the rows before it, those
+  // after them come up under a still hand.
+  bool lies = false;
 }
 
 /// What a list and a layout of things keep the same way: the order they show
@@ -555,9 +566,29 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
 
   @override
   List<Object> carries(Object item) => switch (givenCarries) {
-    final carries? => askApp(() => carries(item as T), otherwise: [item]),
+    final carries? => _inOrder(
+      {
+        ...askApp(() => carries(item as T), otherwise: [item as T]),
+        item,
+      },
+    ),
     null => [item],
   };
+
+  // [carried] with those the list has in its own order, whichever was picked up
+  // and however the app keeps what is selected. Things of other places stay
+  // where they are among them.
+  List<T> _inOrder(Set<T> carried) {
+    final own = [for (final item in carried) ?_placeOf(item)]..sort();
+    final next = own.iterator;
+    return [
+      for (final item in carried)
+        if (_placeOf(item) != null && next.moveNext())
+          items[next.current]
+        else
+          item,
+    ];
+  }
 
   @override
   Widget? preview(BuildContext context, Object item) =>
@@ -634,8 +665,15 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   void hover(DragSession session, Offset at) {
     final visit = _visit;
     if (visit == null || !identical(visit.session, session)) {
-      return _setGap(session, _lifted(session) ?? _nearest(session, at) ?? 0);
+      final lifted = _lifted(session);
+      _setGap(session, lifted ?? _nearest(session, at) ?? 0);
+      _visit
+        ?..lies = lifted != null
+        ..at = at;
+      return;
     }
+    if (visit.lies && (at - visit.at).distance < _firm) return;
+    visit.lies = false;
     // Rows that take a drop themselves are gone over with the finger, which has
     // to come to one before the row gives way.
     final byFinger = places.sites.any(
