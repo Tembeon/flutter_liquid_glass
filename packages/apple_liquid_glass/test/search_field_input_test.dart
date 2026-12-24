@@ -196,9 +196,11 @@ void main() {
     await drag(finger);
     focus.requestFocus();
     await tester.pump();
+    // A desktop selects the whole text as the field gets the focus.
+    final selected = controller.selection;
     await drag(finger);
     expect(tester.takeException(), isNull);
-    expect(controller.selection.isCollapsed, isTrue);
+    expect(controller.selection, selected);
     await finger.up();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.settleMotion();
