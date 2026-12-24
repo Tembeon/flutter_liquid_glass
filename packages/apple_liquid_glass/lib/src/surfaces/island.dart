@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
         GlassBodyPart,
         GlassContainerMotion,
         GlassHandOver,
+        GlassIslandMomentumInternal,
         GlassIslandMotionInternal,
         GlassMemberLeavesMotion,
         GlassUnionMotion;
@@ -811,6 +812,16 @@ final class const _Given({
   required final List<_Departure> contents,
 }) {}
 
+/// What an island coming in may grow out of, on screen: the sources and the
+/// island or union each of them is, those of them that have gone, and what
+/// comes in with it.
+typedef _Partners = ({
+  List<Rect> sources,
+  List<Rect> joining,
+  List<Rect> gone,
+  Map<Rect, Object> owners,
+});
+
 /// What an island did to the partner of a [_Match].
 enum _Meeting() {
   /// It grew out of the partner.
@@ -1196,11 +1207,7 @@ class _GlassContainerState()
         departure.handedOver(
           animation: departure.animation,
           union: null,
-          momentum: GlassIslandMomentum(
-            presence: momentum.presence,
-            presenceVelocity: momentum.presenceVelocity,
-            velocity: momentum.velocity.transformed(toScreen),
-          ),
+          momentum: momentum.moving(momentum.velocity.transformed(toScreen)),
           presented: SourceGeometry(
             rect: MatrixUtils.transformRect(toScreen, slot.motion.rectAt(now)),
           ),
@@ -1624,11 +1631,7 @@ class _GlassContainerState()
     return content.handedOver(
       animation: animation,
       union: null,
-      momentum: GlassIslandMomentum(
-        presence: onward.presence,
-        presenceVelocity: onward.presenceVelocity,
-        velocity: body.velocity,
-      ),
+      momentum: onward.moving(body.velocity),
       presented: SourceGeometry(rect: body.rect),
       content: whole
           ? null
@@ -1949,28 +1952,12 @@ class _GlassContainerState()
     return bounds;
   }
 
-  // What an island coming in now may grow out of: the other islands and the
-  // unions where they stood before the change, and the islands that left in
-  // it with no island holding their identity, which are also [gone]; and the
-  // islands that came in with it, where they are now, which it reaches a
-  // partner through. [owners] names the island or union of each source.
-  ({
-    List<Rect> sources,
-    List<Rect> joining,
-    List<Rect> gone,
-    Map<Rect, Object> owners,
-  })
-  _partnersOf(_GlassIslandState island) => _partnersBeside({island});
-
-  // What the islands of [own], coming in as one body (a union born with
-  // [union] its slot), may grow out of, as [_partnersOf] has it for one.
-  ({
-    List<Rect> sources,
-    List<Rect> joining,
-    List<Rect> gone,
-    Map<Rect, Object> owners,
-  })
-  _partnersBeside(Set<_GlassIslandState> own, {_UnionSlot? union}) {
+  // What the islands of [own], one or those of a [union] born with them, may
+  // grow out of as they come in now: the other islands and the unions where
+  // they stood before the change, and the islands that left in it with no
+  // island holding their identity, which are also [gone]; and the islands that
+  // came in with them, where they are now, through which they reach a partner.
+  _Partners _partnersBeside(Set<_GlassIslandState> own, {_UnionSlot? union}) {
     _anchor();
     final sources = <Rect>[];
     final owners = <Rect, Object>{};
@@ -2500,19 +2487,14 @@ class _GlassContainerState()
     }
     final first = members.keys.first;
     final global = MatrixUtils.transformRect(toGlobal, bounds);
-    final partners = _partnersBeside(members.keys.toSet(), union: slot);
     final plan = _planInsert(
       global,
       first,
       change: change,
-      partners: partners,
+      own: members.keys.toSet(),
+      union: slot,
       traits: _motions.traits,
     );
-    if (plan case GlassIslandMatches(:final partner?) when change.byContainer) {
-      if (partners.owners[partner] case final owner?) {
-        _matched(_Match(owner, partner, global.center, .came));
-      }
-    }
     slot.motion.appear(
       now,
       bounds,
@@ -2535,20 +2517,16 @@ class _GlassContainerState()
         ? origin.center - bounds.center
         : Offset.zero;
     final hold = plan is GlassIslandMatches ? plan.delay : 0.0;
-    final grown = Size(
-      appearance.materializeScale(bounds.width, 0),
-      appearance.materializeScale(bounds.height, 0),
-    );
     for (final MapEntry(key: member, value: rest) in members.entries) {
       member._motion
         ..size = rest.size
         ..showContent(
           now,
           from: materializes
-              ? _scaledAbout(
+              ? _materialized(
                   rest,
-                  bounds.center,
-                  grown,
+                  bounds,
+                  appearance,
                 ).shift(comes - rest.topLeft)
               : appearance.grownFrom(rest, rest).shift(-rest.topLeft),
           animation: animation.center,
@@ -2570,22 +2548,19 @@ class _GlassContainerState()
 
   // What [island], or a union born whole with [island] first, does as it
   // comes in at [rest], in global coordinates, in [change]: the law's plan
-  // for it beside [partners], as the change has it.
+  // for it beside what it may grow out of, as the change has it. The partner
+  // it grows out of hears of it. [own] are the islands that come in as one.
   GlassIslandPlan _planInsert(
     Rect rest,
     _GlassIslandState island, {
     required _FrameChange change,
-    required ({
-      List<Rect> sources,
-      List<Rect> joining,
-      List<Rect> gone,
-      Map<Rect, Object> owners,
-    })
-    partners,
+    required Set<_GlassIslandState> own,
     required MotionTraits traits,
+    _UnionSlot? union,
   }) {
     final host = _host;
-    return change.planOf(
+    final partners = _partnersBeside(own, union: union);
+    final plan = change.planOf(
       GlassIslandLaw.insertion(
         rest,
         transition: island.widget.transition,
@@ -2602,16 +2577,41 @@ class _GlassContainerState()
       ),
       inserted: true,
     );
+    _meet(plan, partners.owners, rest.center, .came, change);
+    return plan;
   }
 
-  // [rect] scaled about [center] by [scale] on each axis.
-  static Rect _scaledAbout(Rect rect, Offset center, Size scale) =>
-      Rect.fromLTRB(
-        center.dx + (rect.left - center.dx) * scale.width,
-        center.dy + (rect.top - center.dy) * scale.height,
-        center.dx + (rect.right - center.dx) * scale.width,
-        center.dy + (rect.bottom - center.dy) * scale.height,
-      );
+  // Under the container's own animation the one of [owners] an island at
+  // [center] grows out of, or shrinks into, by [plan] reacts to it.
+  void _meet(
+    GlassIslandPlan plan,
+    Map<Rect, Object> owners,
+    Offset center,
+    _Meeting meeting,
+    _FrameChange change,
+  ) {
+    if (plan case GlassIslandMatches(:final partner?) when change.byContainer) {
+      if (owners[partner] case final owner?) {
+        _matched(_Match(owner, partner, center, meeting));
+      }
+    }
+  }
+
+  // Where [rect] of a [body] stands while the body materializes by
+  // [appearance], as it starts to come in or has gone.
+  static Rect _materialized(
+    Rect rect,
+    Rect body,
+    GlassIslandAppearance appearance,
+  ) => _carried(
+    rect,
+    body,
+    Rect.fromCenter(
+      center: body.center,
+      width: body.width * appearance.materializeScale(body.width, 0),
+      height: body.height * appearance.materializeScale(body.height, 0),
+    ),
+  );
 
   // [rect] inside [from] moved to where it stands inside [to] as [from]
   // turns into [to].
@@ -2835,14 +2835,7 @@ class _GlassContainerState()
         appearance.fadesMatches,
       ),
       GlassIslandMaterializes() => (
-        _scaledAbout(
-          rest,
-          rest.center,
-          Size(
-            appearance.materializeScale(rest.width, 0),
-            appearance.materializeScale(rest.height, 0),
-          ),
-        ),
+        _materialized(rest, rest, appearance),
         0.0,
         true,
       ),
@@ -3139,19 +3132,13 @@ class _GlassContainerState()
   void _rematch(_GlassIslandState island, _FrameChange change) {
     final rest = island._restRect();
     if (rest == null) return;
-    final partners = _partnersOf(island);
-    final plan = _planInsert(
+    _planInsert(
       rest,
       island,
       change: change,
-      partners: partners,
+      own: {island},
       traits: island._motion.traits,
     );
-    if (plan case GlassIslandMatches(:final partner?)) {
-      if (partners.owners[partner] case final owner?) {
-        _matched(_Match(owner, partner, rest.center, .came));
-      }
-    }
   }
 
   // In the frame's resolve phase: each island present before and after the
@@ -3372,11 +3359,7 @@ class _GlassContainerState()
     final toGlobal = host.getTransformTo(null);
     return (
       MatrixUtils.transformRect(toGlobal, rect),
-      GlassIslandMomentum(
-        presence: momentum.presence,
-        presenceVelocity: momentum.presenceVelocity,
-        velocity: momentum.velocity.transformed(toGlobal),
-      ),
+      momentum.moving(momentum.velocity.transformed(toGlobal)),
     );
   }
 
@@ -3567,15 +3550,6 @@ class _GlassContainerState()
       ),
       inserted: false,
     );
-    void react(GlassIslandPlan plan, Rect presented) {
-      if (plan case GlassIslandMatches(:final partner?)
-          when change.byContainer) {
-        if (survivors[partner] case final owner?) {
-          _matched(_Match(owner, partner, presented.center, .left));
-        }
-      }
-    }
-
     GlassIslandPlan inside(GlassIslandPlan plan) => switch (plan) {
       GlassIslandMatches(:final partnerEnd) => GlassIslandMatches(
         local(partnerEnd),
@@ -3583,13 +3557,7 @@ class _GlassContainerState()
       _ => plan,
     };
     GlassIslandMomentum? inHost(GlassIslandMomentum? momentum) =>
-        momentum == null
-        ? null
-        : GlassIslandMomentum(
-            presence: momentum.presence,
-            presenceVelocity: momentum.presenceVelocity,
-            velocity: momentum.velocity.transformed(inverse),
-          );
+        momentum?.moving(momentum.velocity.transformed(inverse));
     for (final departure in contents) {
       final from = local(departure.presented.rect);
       final content = departure.content(from.size);
@@ -3628,7 +3596,7 @@ class _GlassContainerState()
         live?._motion.vanish();
         continue;
       }
-      react(plan, shown);
+      _meet(plan, survivors, shown.center, .left, change);
       final island = departure.island;
       final rest = switch (_frame.last.boxOf(island)) {
         final box? when departure.holds => departure.part.bodyIn(box),
@@ -3660,13 +3628,7 @@ class _GlassContainerState()
           animation: animation,
           appearance: appearance,
           tint: departure.tint,
-          momentum: momentum == null
-              ? null
-              : GlassIslandMomentum(
-                  presence: momentum.presence,
-                  presenceVelocity: momentum.presenceVelocity,
-                  velocity: part.boxVelocity(momentum.velocity),
-                ),
+          momentum: momentum?.moving(part.boxVelocity(momentum.velocity)),
           delay: change.wait,
         );
         continue;
@@ -3752,17 +3714,10 @@ class _GlassContainerState()
         }
         continue;
       }
-      react(plan, body);
+      _meet(plan, survivors, body.center, .left, change);
       final end = switch (localPlan) {
         GlassIslandMatches(:final partnerEnd) => partnerEnd,
-        _ => _scaledAbout(
-          bounds,
-          bounds.center,
-          Size(
-            appearance.materializeScale(bounds.width, 0),
-            appearance.materializeScale(bounds.height, 0),
-          ),
-        ),
+        _ => _materialized(bounds, bounds, appearance),
       };
       for (final departure in own) {
         final rect = _memberBox(departure, host, local);
@@ -4077,32 +4032,49 @@ class _RenderMemberLeaves(
   @override
   void paint(PaintingContext context, Offset offset) {
     for (final (image, rect, frame) in _drawn.value) {
-      final opacity = frame.drawnOpacity;
-      if (opacity <= 0) continue;
+      if (frame.drawnOpacity <= 0) continue;
       // Asked for only here: a canvas asked for records a picture.
-      final canvas = context.canvas;
-      final box = rect.shift(offset);
-      final blur = GlassFrame.visibleBlur(frame.contentBlur);
-      final layer = Paint()..color = Color.fromRGBO(0, 0, 0, opacity);
-      if (blur > 0) layer.imageFilter = GlassContentLayers.blurOf(blur);
-      canvas
-        ..save()
-        ..translate(box.left, box.top);
-      if (GlassBody.of(frame, box.size).childToBox case final toBox?) {
-        canvas.transform(toBox.storage);
-      }
-      canvas.saveLayer(null, layer);
-      paintImage(
-        canvas: canvas,
-        rect: Offset.zero & box.size,
-        image: image,
-        fit: BoxFit.fill,
+      _paintImageIn(
+        context.canvas,
+        rect.shift(offset),
+        image,
+        frame,
+        opacity: frame.drawnOpacity,
+        layered: true,
       );
-      canvas
-        ..restore()
-        ..restore();
     }
   }
+}
+
+// Paints [image], drawn over [box], where [frame] has it: moved and blurred by
+// it, at [opacity]; in a layer of its own while it needs one, or [layered] as
+// what fades from its first frame to its last.
+void _paintImageIn(
+  Canvas canvas,
+  Rect box,
+  ui.Image image,
+  GlassFrame frame, {
+  required double opacity,
+  bool layered = false,
+}) {
+  final toBox = GlassBody.of(frame, box.size).childToBox;
+  final blur = GlassFrame.visibleBlur(frame.contentBlur);
+  void paint(Rect rect) =>
+      paintImage(canvas: canvas, rect: rect, image: image, fit: BoxFit.fill);
+  final inLayer = layered || blur > 0 || opacity < 1;
+  if (toBox == null && !inLayer) return paint(box);
+  canvas
+    ..save()
+    ..translate(box.left, box.top);
+  if (toBox != null) canvas.transform(toBox.storage);
+  if (inLayer) {
+    final layer = Paint()..color = Color.fromRGBO(0, 0, 0, opacity);
+    if (blur > 0) layer.imageFilter = GlassContentLayers.blurOf(blur);
+    canvas.saveLayer(null, layer);
+  }
+  paint(Offset.zero & box.size);
+  if (inLayer) canvas.restore();
+  canvas.restore();
 }
 
 /// Paints a leaving island's content where it drew, placed in that rect by
@@ -4122,12 +4094,7 @@ class const _LeavingContentImage(
   void updateRenderObject(
     BuildContext context,
     _RenderLeavingContent renderObject,
-  ) {
-    renderObject
-      ..content = content
-      ..frame = frame
-      ..body = body;
-  }
+  ) => renderObject.draw(content, frame, body);
 }
 
 class _RenderLeavingContent(
@@ -4145,26 +4112,15 @@ class _RenderLeavingContent(
     if (_body case final body?) (body, markNeedsPaint),
   ]);
 
-  ValueListenable<_LeavingContent?> get content => _content;
-  set content(ValueListenable<_LeavingContent?> value) {
-    if (identical(value, _content)) return;
-    _content = value;
-    _hear();
-    markNeedsPaint();
-  }
-
-  ValueListenable<GlassFrame> get frame => _frame;
-  set frame(ValueListenable<GlassFrame> value) {
-    if (identical(value, _frame)) return;
-    _frame = value;
-    _hear();
-    markNeedsPaint();
-  }
-
-  ValueListenable<GlassFrame>? get body => _body;
-  set body(ValueListenable<GlassFrame>? value) {
-    if (identical(value, _body)) return;
-    _body = value;
+  void draw(
+    ValueListenable<_LeavingContent?> content,
+    ValueListenable<GlassFrame> frame,
+    ValueListenable<GlassFrame>? body,
+  ) {
+    if ((content, frame, body) == (_content, _frame, _body)) return;
+    _content = content;
+    _frame = frame;
+    _body = body;
     _hear();
     markNeedsPaint();
   }
@@ -4191,37 +4147,13 @@ class _RenderLeavingContent(
       ),
       null => Alignment.center.inscribe(content.size, offset & size),
     };
-    final frame = _frame.value;
-    final toBox = GlassBody.of(frame, box.size).childToBox;
-    final blur = GlassFrame.visibleBlur(frame.contentBlur);
-    final canvas = context.canvas;
-    if (toBox == null && blur <= 0 && opacity >= 1) {
-      paintImage(
-        canvas: canvas,
-        rect: box,
-        image: content.image,
-        fit: BoxFit.fill,
-      );
-      return;
-    }
-    canvas
-      ..save()
-      ..translate(box.left, box.top);
-    if (toBox != null) canvas.transform(toBox.storage);
-    final layered = blur > 0 || opacity < 1;
-    if (layered) {
-      final layer = Paint()..color = Color.fromRGBO(0, 0, 0, opacity);
-      if (blur > 0) layer.imageFilter = GlassContentLayers.blurOf(blur);
-      canvas.saveLayer(null, layer);
-    }
-    paintImage(
-      canvas: canvas,
-      rect: Offset.zero & box.size,
-      image: content.image,
-      fit: BoxFit.fill,
+    _paintImageIn(
+      context.canvas,
+      box,
+      content.image,
+      _frame.value,
+      opacity: opacity,
     );
-    if (layered) canvas.restore();
-    canvas.restore();
   }
 }
 
@@ -4900,14 +4832,13 @@ class _GlassIslandState() extends State<GlassIsland> {
       return _goOnFrom(given, rest, animation);
     }
     final traits = _motion.traits;
-    final partners = container._partnersOf(this);
     final change = container._change();
     final appearance = change.variant.appearance.under(traits);
     final plan = container._planInsert(
       body,
       this,
       change: change,
-      partners: partners,
+      own: {this},
       traits: traits,
     );
     final now = _clock.now;
@@ -4927,13 +4858,7 @@ class _GlassIslandState() extends State<GlassIsland> {
           delay: change.wait,
         );
         return null;
-      case GlassIslandMatches(:final partnerEnd, :final delay, :final partner):
-        if (partners.owners[partner] case final owner?
-            when change.byContainer) {
-          container._matched(
-            _Match(owner, partner!, body.center, .came),
-          );
-        }
+      case GlassIslandMatches(:final partnerEnd, :final delay):
         if (back case (final rect, final momentum)?) {
           _motion.fadeInFrom(
             now,

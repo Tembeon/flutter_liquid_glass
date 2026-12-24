@@ -1299,6 +1299,18 @@ final class GlassIslandMotion({
   }
 }
 
+/// The momentum of a body as another reads it.
+@internal
+extension GlassIslandMomentumInternal on GlassIslandMomentum {
+  /// This momentum of a body whose rect moves at [velocity], in coordinates of
+  /// the reader's.
+  GlassIslandMomentum moving(RectVelocity velocity) => GlassIslandMomentum(
+    presence: presence,
+    presenceVelocity: presenceVelocity,
+    velocity: velocity,
+  );
+}
+
 /// Package-internal members of [GlassIslandMotion]: its glass going on as
 /// another island's.
 @internal
