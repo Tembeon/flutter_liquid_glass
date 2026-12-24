@@ -422,6 +422,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // The far end of the zoom from the source: where the sheet rests, or
   // where it stood as it began to zoom back.
   Rect _zoomSheet = Rect.zero;
+  // The height the sheet is laid out at while a zoom draws it: its detent's,
+  // on the way there from the one before with the zoom's frame.
+  late final MotionValue<double> _laid = own(
+    MotionValue<double>(0, converter: MotionConverter.length),
+  );
   // Where the finger holds the sheet, from its top left as it rests, and
   // how far below its smallest detent the finger has dragged its top.
   Offset? _grip;
@@ -452,6 +457,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _ZoomPhase.none => false,
     _ZoomPhase.opening =>
       !_zoom.restsAt(now) ||
+          !_laid.restsAt(now) ||
           !_zoomDim.restsAt(now) ||
           (_liquid &&
               (!_drop.restsAt(now) ||
@@ -468,7 +474,13 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     final source = _sourceRect;
     final at = _zoom.valueAt(t);
     final rect = at.shift(_carried(at));
-    final reach = ZoomFrame.reach(rect, source.size, _zoomSheet.size);
+    final height = _height.valueAt(t);
+    final laid = height > 0 ? _laid.valueAt(t) / height : 1.0;
+    final reach = ZoomFrame.reach(
+      rect,
+      source.size,
+      Size(_zoomSheet.width, _zoomSheet.height * laid),
+    );
     return SheetZoom(
       rect: rect,
       reach: reach.clamp(0.0, 1.0),
@@ -647,6 +659,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _drift.snap(t, 0);
     if (_zooming == _ZoomPhase.none) {
       _glass = _glassSource?.call();
+      _laid.snap(t, _height.valueAt(t));
       _zoom.snap(t, _liquid ? _dropOf(_glassRect) : _sourceRect);
       _zoomDim.snap(t, 0);
       _look.snap(t, 1);
@@ -702,6 +715,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     final sheet = _sheetRect;
     if (_zooming != _ZoomPhase.scrubbing) {
       _zoom.snap(t, sheet);
+      _laid.snap(t, _height.valueAt(t));
       _zoomDim.snap(t, entry);
       _look.snap(t, 0);
       _glass = _glassSource?.call();
@@ -753,6 +767,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     if (!_zoomDraws) {
       _zoomSheet = _sheetRect;
       _zoom.snap(t, _zoomSheet);
+      _laid.snap(t, _height.valueAt(t));
       _look.snap(t, 0);
       _glass = _glassSource?.call();
       if (_liquid) {
@@ -1451,7 +1466,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   }) {
     if (_zooming == _ZoomPhase.scrubbing) _endScrub(t);
     // While the zoom opens it draws the sheet, which stands at its new
-    // detent at once, and the zoom heads there from where it is.
+    // detent at once; the zoom heads there from where it is, and the height
+    // it lays the sheet out at with it.
     final opening = _zooming == _ZoomPhase.opening && _zoomDraws;
     final h = _height.valueAt(t);
     final d = _dockFor(h);
@@ -1479,6 +1495,13 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _height.snap(t, _heights[index]);
     } else {
       _height.retarget(t, _heights[index], spring: spring);
+    }
+    if (_zoomDraws) {
+      _laid.animate(
+        t,
+        _heights[index],
+        animation: _zoomAnimation.height,
+      );
     }
     if (opening) _zoomTo(t, _zoomLanding);
     if (changed) _events.add(SheetDetentChanged(index, byUser: byUser));
@@ -1951,6 +1974,10 @@ extension SheetMotionLiquid on SheetMotion {
   /// the sheet, in the container's coordinates; null while the sheet
   /// slides, rests, or zooms out of a flat source ([SheetMotion.zoom]).
   LiquidZoom? get liquid => _liquidZoom;
+
+  /// The height the sheet is laid out at in this frame: [SheetMotion.height],
+  /// or, while a zoom draws the sheet, the one on its way there.
+  double get laidHeight => _zoomDraws ? _laid.valueAt(now) : height;
 }
 
 /// The glass of the source a sheet zooms out of

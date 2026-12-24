@@ -64,7 +64,7 @@ class _SheetViewState()
     final layout = m.lastLayout;
     if (layout == null) return null;
     return (
-      m.height,
+      m.laidHeight,
       m.visibleRect(layout.size.height),
       m.zoom,
       m.liquid?.rounding,
@@ -191,7 +191,7 @@ class _SheetViewState()
   ) {
     final zoom = motion.zoom;
     final width = motion.lastLayout?.size.width ?? 0;
-    final height = motion.height;
+    final height = motion.laidHeight;
     if (zoom == null || width <= 0 || height <= 0) return null;
     final rect = zoom.rect;
     final scale = math.max(rect.width / width, rect.height / height);
@@ -431,7 +431,7 @@ class _SheetViewState()
     final drawn = motion.visibleRect(layout.size.height);
     if (drawn.height <= 0) return 0;
     final over = drawn.bottom - (layout.size.height - _liveKeyboard);
-    return over.clamp(0.0, drawn.height) * motion.height / drawn.height;
+    return over.clamp(0.0, drawn.height) * motion.laidHeight / drawn.height;
   }
 
   @override
@@ -664,7 +664,7 @@ class _SheetViewState()
     final motion = _motion;
     if (motion == null) return;
     final size = motion.lastLayout!.size;
-    final h = motion.height;
+    final h = motion.laidHeight;
     final drawn = motion.visibleRect(size.height);
     var bottom = Radius.circular(motion.bottomRadius);
     var top = Radius.circular(motion.topRadiusFor(_topRadius));

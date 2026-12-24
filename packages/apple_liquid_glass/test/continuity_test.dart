@@ -650,4 +650,64 @@ void main() {
       }
     });
   }
+
+  testWidgets('the footer of a sheet still zooming out of its source rides up '
+      'with a keyboard that raises the sheet', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final keyboard = GlassTestKeyboard();
+    final source = MotionSource();
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        keyboardReader: keyboard,
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return Center(
+              child: GlassZoomSource(
+                source: source,
+                child: const SizedBox.square(dimension: 60),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: page,
+        source: source,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (_) =>
+            const Align(alignment: Alignment.bottomLeft, child: Text('Send')),
+      ),
+    );
+    final probe = ContinuityProbe(tester);
+    await _frames(tester, probe, 24);
+    final heights = [
+      for (var i = 1; i <= 16; i++) 300 * Curves.easeInOut.transform(i / 16),
+    ];
+    keyboard
+      ..move([
+        for (final height in heights)
+          GlassKeyboardReading(height: height, moving: true),
+        const GlassKeyboardReading(height: 300),
+      ])
+      ..announce(
+        const GlassKeyboard(
+          phase: GlassKeyboardPhase.showing,
+          restHeight: 300,
+          duration: glassKeyboardDuration,
+        ),
+      );
+    for (final height in heights) {
+      tester.setGlassKeyboardInset(height);
+      await _frames(tester, probe, 1);
+    }
+    await _frames(tester, probe, 40);
+    expect(
+      probe.take().where((jump) => jump.item.contains('Send')),
+      isEmpty,
+    );
+  });
 }
