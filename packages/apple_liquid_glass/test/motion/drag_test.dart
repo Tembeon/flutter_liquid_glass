@@ -1453,6 +1453,34 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('where the system takes no announcement an action that moves a '
+      'thing in its list says so from a live region, and takes it back', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await board(tester);
+    await tester.pump(_frame);
+    final node = tester.getSemantics(find.text('b'));
+    node.owner!.performAction(
+      node.id,
+      SemanticsAction.customAction,
+      CustomSemanticsAction.getIdentifier(
+        const CustomSemanticsAction(label: 'Move up'),
+      ),
+    );
+    await tester.pump(_frame);
+    final said = find.semantics.byLabel('Moved, position 1 of 3');
+    expect(said, findsOne);
+    expect(said.evaluate().single.flagsCollection.isLiveRegion, isTrue);
+    expect(tester.takeAnnouncements(), isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle(_frame);
+    expect(said, findsNothing);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('a place that comes under the finger in the frame of its last '
       'move is found', (tester) async {
     late StateSetter change;
