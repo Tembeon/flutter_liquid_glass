@@ -69,18 +69,16 @@ class _CabinsPageState() extends State<CabinsPage> {
       child: GlassSafeAreaBar(
         edge: AxisDirection.up,
         bar: _chips(),
-        child: GlassContentScroll(
-          child: CustomScrollView(
-            slivers: [
-              SliverSafeArea(
-                sliver: GlassSliverListSection(
-                  ids: [for (final cabin in found) cabin.name],
-                  itemCount: found.length,
-                  itemBuilder: (context, i) => CabinRow(found[i]),
-                ),
+        child: CustomScrollView(
+          slivers: [
+            SliverSafeArea(
+              sliver: GlassSliverListSection(
+                ids: [for (final cabin in found) cabin.name],
+                itemCount: found.length,
+                itemBuilder: (context, i) => CabinRow(found[i]),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

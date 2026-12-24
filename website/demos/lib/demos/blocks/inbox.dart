@@ -76,29 +76,27 @@ class _InboxPageState() extends State<InboxPage> {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Messages')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            sliver: SliverMainAxisGroup(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: PinnedChats(
-                    _pinned,
-                    onReorder: (chats) => setState(() => _pinned = chats),
-                  ),
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: PinnedChats(
+                  _pinned,
+                  onReorder: (chats) => setState(() => _pinned = chats),
                 ),
-                GlassSliverListSection(
-                  layout: GlassListLayout.plain,
-                  ids: _chats,
-                  itemCount: _chats.length,
-                  itemBuilder: (context, i) => _row(_chats[i]),
-                ),
-              ],
-            ),
+              ),
+              GlassSliverListSection(
+                layout: GlassListLayout.plain,
+                ids: _chats,
+                itemCount: _chats.length,
+                itemBuilder: (context, i) => _row(_chats[i]),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 

@@ -44,27 +44,25 @@ class _PayPageState() extends State<PayPage> {
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         child: SlideToConfirm(label: 'Slide to pay', onConfirmed: _paid),
       ),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            CardHand(
-              selected: _card,
-              onSelected: (card) => setState(() => _card = card),
-            ),
-            GlassListSection(
-              children: [
-                const GlassListRow(
-                  title: Text('Corner Bakery'),
-                  detail: Text('42.50'),
-                ),
-                GlassListRow(
-                  title: const Text('From'),
-                  detail: Text(wallet[_card].name),
-                ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          CardHand(
+            selected: _card,
+            onSelected: (card) => setState(() => _card = card),
+          ),
+          GlassListSection(
+            children: [
+              const GlassListRow(
+                title: Text('Corner Bakery'),
+                detail: Text('42.50'),
+              ),
+              GlassListRow(
+                title: const Text('From'),
+                detail: Text(wallet[_card].name),
+              ),
+            ],
+          ),
+        ],
       ),
     ),
   );
