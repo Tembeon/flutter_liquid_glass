@@ -79,6 +79,44 @@ void main() {
     expect(box.motion.opacity, 0);
   });
 
+  testWidgets("a text view's indicator shows from its first scroll on, and "
+      'wherever the view moves to', (tester) async {
+    final notes = TextEditingController(text: 'Line\n' * 30);
+    addTearDown(notes.dispose);
+    final key = GlobalKey();
+    for (final inset in [0.0, 1.0, 2.0, 3.0]) {
+      await tester.pumpWidget(
+        _app(
+          inset == 0
+              ? GlassTextView(key: key, controller: notes)
+              : Padding(
+                  key: ValueKey(inset),
+                  padding: EdgeInsets.all(inset),
+                  child: GlassTextView(key: key, controller: notes),
+                ),
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(GlassTextView)),
+      );
+      for (var i = 0; i < 40; i++) {
+        await finger.moveBy(Offset(0, i < 20 ? -4 : 4));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(
+        tester
+            .renderObject<RenderGlassScrollIndicator>(_indicator)
+            .motion
+            .opacity,
+        1,
+        reason: '$inset',
+      );
+      await finger.up();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
+
   testWidgets("a text view's indicator is white at 0.5 in dark mode", (
     tester,
   ) async {

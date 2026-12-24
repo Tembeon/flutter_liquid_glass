@@ -470,8 +470,23 @@ class RenderGlassScrollIndicator({
   }
 
   void _scrolled() {
-    if (!identical(_positionOf(_controller), _position)) _hear();
+    if (!identical(_positionOf(_controller), _position)) {
+      _hear();
+      // The scroll that tells of the position began before it was heard.
+      if (_scrolling) {
+        _scrolling = false;
+        _scrollingChanged();
+      }
+    }
     markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    // The scroll view may have replaced its position, and disposed the one
+    // heard here, since the indicator was built.
+    if (!identical(_positionOf(_controller), _position)) _hear();
+    super.attach(owner);
   }
 
   bool get _overflows {
