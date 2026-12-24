@@ -179,9 +179,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// Call it after the dismissal the gesture made, if it made one, and once the
   /// motion heads back if it did not: what is below shows until the
   /// presentation is back, its presence turned to [PresenceStatus.shown] or its
-  /// motion at rest there. Where it is
-  /// dismissed, at rest already, out of sight ([isInSight]) or gone, the
-  /// gesture is over at once, and so it is as soon as one of these comes.
+  /// motion at rest there. Where it is dismissed, at rest already, out of sight
+  /// ([isInSight]) or gone, the gesture is over at once, and so it is as soon
+  /// as one of these comes.
   ///
   /// The focus ends where it would without the gesture: in the content,
   /// at what had it, when the gesture gave up, in the route the dismissal
