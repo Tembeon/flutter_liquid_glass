@@ -85,6 +85,30 @@ void main() {
     expect(_shown(tester, 'Mail'), 0);
   });
 
+  testWidgets("a bar put in another's place fades in on from it", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await show(tester, _page('Mail', key: const Key('one'), search: search));
+    await tester.settleMotion();
+    search.openView();
+    await tester.settleMotion();
+    search.closeView();
+    // The fade in starts late.
+    while (_shown(tester, 'Mail') < 0.1) {
+      await tester.pump(glassPumpStep);
+    }
+    var was = _shown(tester, 'Mail');
+    await show(tester, _page('Mail', key: const Key('two'), search: search));
+    for (var i = 0; i < 60; i++) {
+      final now = _shown(tester, 'Mail');
+      expect(now - was, inInclusiveRange(-0.05, 0.3));
+      was = now;
+      await tester.pump(glassPumpStep);
+    }
+    expect(was, 1);
+  });
+
   testWidgets('its items fade in from where a search let go of on its way had '
       'them', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

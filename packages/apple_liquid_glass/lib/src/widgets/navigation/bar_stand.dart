@@ -59,9 +59,10 @@ final class _BarStand(final GlassBarHost _host) {
   )..addListener(_moved);
   ({double opacity, double rise}) _from = (opacity: 1, rise: 0);
 
-  // The change that brings the bars to their page in this frame, until it is
-  // laid out: the page may tell how it has its bar only as it builds.
-  BarTransition? _change;
+  // The change that brings the bars to their page in this frame, or none that
+  // puts them there at once, until it is laid out: the page may tell how it has
+  // its bar only as it builds.
+  ({BarTransition? on})? _change;
 
   // How far aside of where its page has it the bar still is.
   late final _late = MotionValue<double>(
@@ -116,7 +117,7 @@ final class _BarStand(final GlassBarHost _host) {
 
   /// The bars went to another page, on the change [on], or at once with none.
   void went({BarTransition? on}) {
-    _change = on;
+    _change = (on: on);
     if (on == null) _way.snap(_host._now, 1);
     follow();
   }
@@ -126,7 +127,8 @@ final class _BarStand(final GlassBarHost _host) {
   void follow() {
     _follows = true;
     final aside = _host._shown?._aside;
-    if (!identical(aside, _aside)) {
+    final another = !identical(aside, _aside);
+    if (another) {
       _hear(aside);
       _aside = aside;
     }
@@ -135,7 +137,14 @@ final class _BarStand(final GlassBarHost _host) {
       _presence?.removeListener(_moved);
       _presence = presence?..addListener(_moved);
     }
-    if (_change case final change?) _turn(change);
+    switch (_change) {
+      case (on: final change?):
+        _turn(change);
+      // The page put another bar in the place of its own.
+      case null when another && aside != null:
+        _turn(BarTransition.standard);
+      case _:
+    }
     _slideOn();
     _follows = false;
     _resolve();
