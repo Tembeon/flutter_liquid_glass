@@ -158,6 +158,9 @@ offscreen pass the size of the lens.
 edge lies what shows at a given depth. `LiquidGlassContentBend.shownDepthThrough` does the same for a
 list of bends. Use them to place something by the bent content, such as a hit test.
 
+To shade the rim of a lens yourself, build a triangle mesh on `LiquidGlassOutlineRings`: points on
+rings at fixed depths inside a box with circular corners, with no blur and no offscreen pass.
+
 ## Reference
 
 ### LiquidGlassLens

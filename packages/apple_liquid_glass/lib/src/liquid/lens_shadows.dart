@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -8,6 +7,7 @@ import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/painting.dart';
 
 export 'package:apple_liquid_glass/surfaces.dart'
     show GlassLensKind, GlassSurfaceDetails;
@@ -323,10 +323,10 @@ class RenderGlassLensShadows({
           for (var d = 3.0; d < deepest; d++) d,
           deepest,
         ],
-        shade: (ring, depth) {
+        shade: (ring, depth, shares) {
           final inside = math.max<double>(depth, 0);
           final bent = bend == null ? 0.0 : bend.shownDepth(inside) - inside;
-          final _Ring(:x, :y, :normalX, :normalY, :shares) = ring;
+          final LiquidGlassOutlineRings(:x, :y, :normalX, :normalY) = ring;
           for (var c = 0; c < shares.length; c++) {
             shares[c] = GlassLensShadowLaw.innerAt(
               _depthIn(
@@ -365,9 +365,9 @@ class RenderGlassLensShadows({
           for (var d = -_ringOutside; d < _ringInside && d < half; d++) d,
           math.min(_ringInside, half),
         ],
-        shade: (ring, depth) => ring.shares.fillRange(
+        shade: (ring, depth, shares) => shares.fillRange(
           0,
-          ring.shares.length,
+          shares.length,
           GlassLensShadowLaw.ringAt(depth),
         ),
       );
@@ -377,17 +377,6 @@ class RenderGlassLensShadows({
       body.topLeft + const Offset(0, GlassLensShadowLaw.ringDrop),
     );
   }
-}
-
-/// One ring of a [_Shade] as its mesh is made: where its columns lie in the
-/// box's own coordinates, the outward normal of the outline nearest to each,
-/// and the share of the shade's opacity each shows.
-final class _Ring(int columns) {
-  final Float64List x = Float64List(columns);
-  final Float64List y = Float64List(columns);
-  final Float64List normalX = Float64List(columns);
-  final Float64List normalY = Float64List(columns);
-  final Float64List shares = Float64List(columns);
 }
 
 /// A black shade over rings at fixed depths from the outline of a rounded
@@ -400,7 +389,7 @@ final class _Shade._(
 ) {
   /// The shade of a box of [size] with circular corners of [radius], whose
   /// share of [opacity] at each point of a ring [shade] writes into the
-  /// ring's shares, given the ring's depth inside the outline (negative
+  /// shares, given the ring and its depth inside the outline (negative
   /// outside). It is sampled on rings at [depths], which rise and stay
   /// within half the box's short side.
   factory _Shade(
@@ -408,106 +397,28 @@ final class _Shade._(
     double radius, {
     required double opacity,
     required List<double> depths,
-    required void Function(_Ring ring, double depth) shade,
+    required void Function(
+      LiquidGlassOutlineRings ring,
+      double depth,
+      Float64List shares,
+    )
+    shade,
   }) {
-    final w = size.width;
-    final h = size.height;
-    const edgeStep = 8.0;
-    const corner = _perCorner + 1;
-    final centers = [
-      Offset(radius, radius),
-      Offset(w - radius, radius),
-      Offset(w - radius, h - radius),
-      Offset(radius, h - radius),
-    ];
-    // The straight edge after each corner, clockwise from the top left's, and
-    // how many pieces it is cut into.
-    final edges = [
-      for (var k = 0; k < 4; k++)
-        (
-          from: centers[k] + _normals[k * corner + _perCorner] * radius,
-          to: centers[(k + 1) % 4] + _normals[k * corner + _perCorner] * radius,
-        ),
-    ];
-    final pieces = [
-      for (final (:from, :to) in edges)
-        ((to - from).distance / edgeStep).ceil(),
-    ];
-    final columns = pieces.fold(
-      4 * corner,
-      (sum, pieces) => sum + math.max(pieces - 1, 0),
-    );
-    // The outline's columns, clockwise from the left end of the top left
-    // corner: where each crosses the outline, its outward normal, and the
-    // way a ring deeper than the corners' centers is drawn back along it.
-    final edgeX = Float64List(columns);
-    final edgeY = Float64List(columns);
-    final miterX = Float64List(columns);
-    final miterY = Float64List(columns);
-    final ring = _Ring(columns);
-    final _Ring(:x, :y, :normalX, :normalY, :shares) = ring;
-    var column = 0;
-    for (var k = 0; k < 4; k++) {
-      final diagonal = _diagonals[k];
-      for (var i = 0; i < corner; i++) {
-        final normal = _normals[k * corner + i];
-        edgeX[column] = centers[k].dx + normal.dx * radius;
-        edgeY[column] = centers[k].dy + normal.dy * radius;
-        normalX[column] = normal.dx;
-        normalY[column] = normal.dy;
-        miterX[column] = diagonal.dx;
-        miterY[column] = diagonal.dy;
-        column++;
-      }
-      final normal = _normals[k * corner + _perCorner];
-      final (:from, :to) = edges[k];
-      for (var i = 1; i < pieces[k]; i++) {
-        final t = i / pieces[k];
-        final edge = Offset.lerp(from, to, t)!;
-        final miter = Offset.lerp(diagonal, _diagonals[k + 1], t)!;
-        edgeX[column] = edge.dx;
-        edgeY[column] = edge.dy;
-        normalX[column] = normal.dx;
-        normalY[column] = normal.dy;
-        miterX[column] = miter.dx;
-        miterY[column] = miter.dy;
-        column++;
-      }
-    }
-
+    final outline = LiquidGlassOutlineRings(size, radius);
+    final columns = outline.columns;
+    final shares = Float64List(columns);
     final rings = depths.length;
     final positions = Float32List(columns * rings * 2);
     final colors = Int32List(columns * rings);
     var vertex = 0;
     for (final depth in depths) {
-      // Deeper than the corners' centers a ring is the box drawn in by the
-      // depth, whose corners lie on the diagonals.
-      final along = math.min(depth, radius);
-      final past = math.max<double>(depth - radius, 0);
-      for (var c = 0; c < columns; c++) {
-        x[c] = edgeX[c] - normalX[c] * along - miterX[c] * past;
-        y[c] = edgeY[c] - normalY[c] * along - miterY[c] * past;
-      }
-      shade(ring, depth);
+      outline.moveTo(depth);
+      shade(outline, depth, shares);
       for (var c = 0; c < columns; c++, vertex++) {
-        positions[vertex * 2] = x[c];
-        positions[vertex * 2 + 1] = y[c];
+        positions[vertex * 2] = outline.x[c];
+        positions[vertex * 2 + 1] = outline.y[c];
         final alpha = clampDouble(shares[c] * opacity, 0, 1);
         colors[vertex] = (alpha * 255).round() << 24;
-      }
-    }
-    final indices = Uint16List(columns * (rings - 1) * 6);
-    var next = 0;
-    for (var ring = 0; ring < rings - 1; ring++) {
-      for (var c = 0; c < columns; c++) {
-        final a = ring * columns + c;
-        final b = ring * columns + (c + 1) % columns;
-        indices[next++] = a;
-        indices[next++] = b;
-        indices[next++] = b + columns;
-        indices[next++] = a;
-        indices[next++] = b + columns;
-        indices[next++] = a + columns;
       }
     }
     return _Shade._(
@@ -518,29 +429,10 @@ final class _Shade._(
         ui.VertexMode.triangles,
         positions,
         colors: colors,
-        indices: indices,
+        indices: outline.indices(rings),
       ),
     );
   }
-
-  static const _perCorner = 12;
-
-  // The outward normals of the columns around each corner, both its ends
-  // among them.
-  static final List<Offset> _normals = [
-    for (var k = 0; k < 4; k++)
-      for (var i = 0; i <= _perCorner; i++)
-        Offset.fromDirection(
-          math.pi + k * math.pi / 2 + i * math.pi / 2 / _perCorner,
-        ),
-  ];
-
-  // The outward diagonal of corner k, as long as it is deep per unit of
-  // depth along each edge, and the first corner's again after the last's.
-  static final List<Offset> _diagonals = [
-    for (var k = 0; k <= 4; k++)
-      Offset.fromDirection(math.pi * 5 / 4 + k * math.pi / 2) * math.sqrt2,
-  ];
 
   /// Whether this is the shade of a box of [size] with corners of [radius]
   /// at [opacity].

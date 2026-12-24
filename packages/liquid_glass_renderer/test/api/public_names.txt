@@ -37,6 +37,7 @@ LiquidGlassLayer
 LiquidGlassLayerFrame
 LiquidGlassLens
 LiquidGlassMaskFade
+LiquidGlassOutlineRings
 LiquidGlassPassKind
 LiquidGlassPassWork
 LiquidGlassPathSilhouette

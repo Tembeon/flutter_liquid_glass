@@ -1,7 +1,7 @@
 ---
 title: Refraction and lenses
 words: lens, dispersion, chromatic aberration
-names: LiquidGlassBentContent, LiquidGlassContentBend, LiquidGlassLens, liquidGlassLensOf
+names: LiquidGlassBentContent, LiquidGlassContentBend, LiquidGlassLens, LiquidGlassOutlineRings, liquidGlassLensOf
 ---
 
 # Refraction and lenses
@@ -199,6 +199,9 @@ offscreen pass the size of the lens.
 edge lies what shows at a given depth. `LiquidGlassContentBend.shownDepthThrough` does the same for a
 list of bends. Use them to place something by the bent content, such as a hit test.
 
+To shade the rim of a lens yourself, build a triangle mesh on `LiquidGlassOutlineRings`: points on
+rings at fixed depths inside a box with circular corners, with no blur and no offscreen pass.
+
 ## Reference
 
 ### LiquidGlassLens
@@ -235,4 +238,5 @@ list of bends. Use them to place something by the bent content, such as a hit te
 - LiquidGlassBentContent: Paints content over a glass shape the way the shape shows it at its rim: every point shows what lies deeper under the rim by the shape's bends, its colors parted the way the glass parts what lies under it, and from where both end everything shows in place.
 - LiquidGlassContentBend: One way a glass shape moves what is drawn over it away from its rim: by `amount` at the rim, falling along a quarter circle to nothing `depth` deep, as a lifted iOS lens does with what it selects.
 - LiquidGlassLens: What a lens does to what lies under it beyond the rest of its glass's settings: a lifted thumb or selection, or a loupe.
+- LiquidGlassOutlineRings: The outline of a box with circular corners as columns that run from it toward the box's middle, so that a triangle mesh (`Vertices.raw`) shades or bends what lies near the outline on rings at fixed depths: twelve columns to a corner and one every 8 logical pixels of a straight edge.
 - liquidGlassLensOf: The lens glass of `settings` draws where its shorter side is `shortSide` logical pixels: custom glass's own, and a lifted lens's (`LiquidGlassSettings.ios27Lens`) at that size and lift, which parts colors at its rim, and the loupe's (`LiquidGlassSettings.ios27Loupe`) as far open; other glass has none.

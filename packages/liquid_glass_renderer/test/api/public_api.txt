@@ -425,6 +425,16 @@ final class LiquidGlassLens
   final double pullDepth
   final double shrink
   overrides: ==, hashCode, toString
+final class LiquidGlassOutlineRings
+  factory LiquidGlassOutlineRings(Size size, double radius)
+  final int columns
+  Uint16List indices(int rings)
+  void moveTo(double depth)
+  final Float64List normalX
+  final Float64List normalY
+  final double radius
+  final Float64List x
+  final Float64List y
 enum LiquidGlassPassKind
   copy,
   levels,
@@ -668,6 +678,7 @@ class LiquidGlassIos27LoupeSettings (see package:liquid_glass_renderer/liquid_gl
 class LiquidGlassIos27Settings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLayerFrame (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLens (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidGlassOutlineRings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 enum LiquidGlassPassKind (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassPassWork (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassPathSilhouette (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

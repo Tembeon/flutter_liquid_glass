@@ -224,7 +224,7 @@ export const topics = [
         title: 'What glass looks like',
         pages: [
           { slug: 'renderer/color', title: 'Tint and color', api: ['renderer:painting/liquid_glass_color_model.dart'] },
-          { slug: 'renderer/refraction', title: 'Refraction and lenses', api: ['renderer:painting/liquid_glass_lens.dart', 'renderer:painting/liquid_glass_content_bend.dart', 'renderer:rendering/bent_content.dart', 'renderer:widgets/liquid_glass_lens_of.dart'] },
+          { slug: 'renderer/refraction', title: 'Refraction and lenses', api: ['renderer:painting/liquid_glass_lens.dart', 'renderer:painting/liquid_glass_content_bend.dart', 'renderer:painting/liquid_glass_outline_rings.dart', 'renderer:rendering/bent_content.dart', 'renderer:widgets/liquid_glass_lens_of.dart'] },
           { slug: 'renderer/light', title: 'Glow and shadow', api: ['renderer:painting/liquid_glass_glow.dart', 'renderer:painting/liquid_glass_shadow.dart'] },
           { slug: 'renderer/theme', title: 'Following the system', api: ['renderer:widgets/liquid_glass_theme.dart', 'renderer:painting/liquid_glass_theme_data.dart'] },
           { slug: 'renderer/fake-glass', title: 'Fake glass' },

@@ -305,7 +305,7 @@ final class LiquidGlassBentContent {
       reach,
       if (reach < half) half,
     ];
-    final outline = _Rings(rect.size, radius);
+    final outline = LiquidGlassOutlineRings(rect.size, radius);
     final columns = outline.columns;
     final positions = Float32List(columns * depths.length * 2);
     final sources = Float32List(columns * depths.length * 2);
@@ -319,14 +319,17 @@ final class LiquidGlassBentContent {
         ),
         half,
       );
+      final first = ring * columns * 2;
+      outline.moveTo(depth);
       for (var c = 0; c < columns; c++) {
-        final at = (ring * columns + c) * 2;
-        final point = rect.topLeft + outline.pointAt(c, depth);
-        positions[at] = point.dx;
-        positions[at + 1] = point.dy;
-        final source = texture + outline.pointAt(c, shown);
-        sources[at] = source.dx * devicePixelRatio;
-        sources[at + 1] = source.dy * devicePixelRatio;
+        positions[first + c * 2] = rect.left + outline.x[c];
+        positions[first + c * 2 + 1] = rect.top + outline.y[c];
+      }
+      outline.moveTo(shown);
+      for (var c = 0; c < columns; c++) {
+        sources[first + c * 2] = (texture.dx + outline.x[c]) * devicePixelRatio;
+        sources[first + c * 2 + 1] =
+            (texture.dy + outline.y[c]) * devicePixelRatio;
       }
     }
     final vertices = _vertices = ui.Vertices.raw(
@@ -368,86 +371,4 @@ final class OffscreenContext extends PaintingContext {
 
   /// Ends the picture being recorded.
   void finish() => stopRecordingIfNeeded();
-}
-
-// The outline of a box with circular corners as columns that run from it
-// toward its middle, so a mesh samples the box on rings at fixed depths:
-// twelve columns to a corner and one every 8 logical pixels of a straight
-// edge.
-final class _Rings {
-  _Rings(Size size, this.radius) {
-    final w = size.width;
-    final h = size.height;
-    const perCorner = 12;
-    const edgeStep = 8.0;
-    final centers = [
-      Offset(radius, radius),
-      Offset(w - radius, radius),
-      Offset(w - radius, h - radius),
-      Offset(radius, h - radius),
-    ];
-    // The outward diagonal of corner k, as long as it is deep per unit of
-    // depth along each edge.
-    Offset diagonalOf(int k) {
-      final angle = math.pi * 5 / 4 + k * math.pi / 2;
-      return Offset(math.cos(angle), math.sin(angle)) * math.sqrt2;
-    }
-
-    // Clockwise from the left end of the top left corner.
-    for (var k = 0; k < 4; k++) {
-      final center = centers[k];
-      final start = math.pi + k * math.pi / 2;
-      final diagonal = diagonalOf(k);
-      for (var i = 0; i <= perCorner; i++) {
-        final angle = start + i * math.pi / 2 / perCorner;
-        final normal = Offset(math.cos(angle), math.sin(angle));
-        _edge.add(center + normal * radius);
-        _normals.add(normal);
-        _miters.add(diagonal);
-      }
-      final from = _edge.last;
-      final normal = _normals.last;
-      final to = centers[(k + 1) % 4] + normal * radius;
-      final pieces = ((to - from).distance / edgeStep).ceil();
-      for (var i = 1; i < pieces; i++) {
-        final t = i / pieces;
-        _edge.add(Offset.lerp(from, to, t)!);
-        _normals.add(normal);
-        _miters.add(Offset.lerp(diagonal, diagonalOf(k + 1), t)!);
-      }
-    }
-  }
-
-  final double radius;
-  final _edge = <Offset>[];
-  final _normals = <Offset>[];
-  final _miters = <Offset>[];
-
-  int get columns => _edge.length;
-
-  // Deeper than the corners' centers a ring is the box drawn in by the
-  // depth, whose corners lie on the diagonals.
-  Offset pointAt(int column, double depth) => depth <= radius
-      ? _edge[column] - _normals[column] * depth
-      : _edge[column] -
-            _normals[column] * radius -
-            _miters[column] * (depth - radius);
-
-  Uint16List indices(int rings) {
-    final indices = Uint16List(columns * (rings - 1) * 6);
-    var next = 0;
-    for (var ring = 0; ring < rings - 1; ring++) {
-      for (var c = 0; c < columns; c++) {
-        final a = ring * columns + c;
-        final b = ring * columns + (c + 1) % columns;
-        indices[next++] = a;
-        indices[next++] = b;
-        indices[next++] = b + columns;
-        indices[next++] = a;
-        indices[next++] = b + columns;
-        indices[next++] = a + columns;
-      }
-    }
-    return indices;
-  }
 }
