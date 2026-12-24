@@ -84,3 +84,5 @@ Widget clear(VoidCallback onPressed) => GlassClearButton.searchField(
   backgroundColor: const Color(0xFF8E8E93),
   foregroundColor: const Color(0xFFFFFFFF),
 );
+
+const pill = LiquidShape.capsule;

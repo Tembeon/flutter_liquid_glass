@@ -294,10 +294,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     if (given != null) return given;
     final described = _described;
     final rect = (described == null ? null : _glassIn(box)) ?? box;
-    final shape = described?.shape ?? LiquidRoundedSuperellipse.capsule;
+    final shape = described?.shape ?? LiquidShape.capsule;
     return MenuSource(
       rect,
-      radius: shape == LiquidRoundedSuperellipse.capsule
+      radius: shape == LiquidShape.capsule
           ? null
           : glassCornerRadii(shape, rect.size).top,
     );

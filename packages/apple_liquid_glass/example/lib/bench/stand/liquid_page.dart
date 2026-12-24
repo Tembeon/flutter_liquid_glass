@@ -367,7 +367,7 @@ final class _Drop({
   required final Alignment home,
   required Size Function(double width) size,
   required final Widget child,
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
 }) extends Motion with PointerFollower {
   this : _sizeFor = size;
 

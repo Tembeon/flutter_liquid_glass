@@ -218,9 +218,9 @@ void main() {
   test('the fence of a glow holds its outline', () {
     for (final (shape, size) in const [
       (LiquidRoundedSuperellipse(radius: 20), Size(200, 100)),
-      (LiquidRoundedSuperellipse.capsule, Size(300, 62)),
-      (LiquidRoundedSuperellipse.capsule, Size(62, 62)),
-      (LiquidRoundedSuperellipse.capsule, Size(83, 62)),
+      (LiquidShape.capsule, Size(300, 62)),
+      (LiquidShape.capsule, Size(62, 62)),
+      (LiquidShape.capsule, Size(83, 62)),
       (LiquidRoundedSuperellipse.vertical(top: 30, bottom: 10), Size(120, 90)),
       (LiquidRoundedRectangle(radius: 16), Size(100, 44)),
       (LiquidOval(), Size(110, 62)),

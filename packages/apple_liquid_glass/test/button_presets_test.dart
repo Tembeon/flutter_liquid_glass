@@ -574,7 +574,7 @@ void main() {
     );
     expect(
       tester.widget<RawGlassButton>(find.byType(RawGlassButton)).shape,
-      LiquidRoundedSuperellipse.capsule,
+      LiquidShape.capsule,
     );
   });
 

@@ -169,7 +169,7 @@ class const RawGlassButton({
   final bool autorepeat = false,
 
   /// The outline of the button's body.
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
 
   /// Where the button publishes its states, or null for its own.
   ///
@@ -219,7 +219,7 @@ class const RawGlassButton({
         DiagnosticsProperty<LiquidShape>(
           'shape',
           shape,
-          defaultValue: LiquidRoundedSuperellipse.capsule,
+          defaultValue: LiquidShape.capsule,
         ),
       )
       ..add(

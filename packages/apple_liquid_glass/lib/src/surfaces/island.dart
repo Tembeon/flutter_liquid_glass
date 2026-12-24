@@ -669,7 +669,7 @@ final class _UnionSlot(final _GlassContainerState _container, var Glass glass) {
   _Placement? builtAs;
 
   // The shape of its first member, which the body keeps while it leaves.
-  LiquidShape shape = LiquidRoundedSuperellipse.capsule;
+  LiquidShape shape = LiquidShape.capsule;
 
   // Whether its last members left the container in one change and its body
   // leaves: the container keeps it until the body has gone, and a member
@@ -4111,7 +4111,7 @@ class const GlassIsland._({
   final Object? union,
 
   /// The outline of the glass.
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
 
   /// The glass it is made of.
   final Glass glass = const Glass.regular(),
@@ -4166,7 +4166,7 @@ class const GlassIsland._({
     Object? id,
     MotionNamespace? namespace,
     Object? union,
-    LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+    LiquidShape shape = LiquidShape.capsule,
     Glass glass = const Glass.regular(),
     GlassIslandTransition transition = GlassIslandTransition.matched,
     bool interactive = false,

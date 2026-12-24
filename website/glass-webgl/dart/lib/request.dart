@@ -58,7 +58,7 @@ LiquidShape _outlineOf(Json json) {
         bottom: bottom ?? radius,
       ),
     },
-    'capsule' || null => LiquidRoundedSuperellipse.capsule,
+    'capsule' || null => LiquidShape.capsule,
     final other => throw ArgumentError.value(other, 'shape'),
   };
 }

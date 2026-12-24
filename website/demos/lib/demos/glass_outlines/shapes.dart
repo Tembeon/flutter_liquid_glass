@@ -20,7 +20,7 @@ class const Shapes({super.key}) extends StatelessWidget {
     runSpacing: 18,
     children: [
       // #docregion look
-      _sample('Capsule', LiquidRoundedSuperellipse.capsule),
+      _sample('Capsule', LiquidShape.capsule),
       _sample('Radius 24', const LiquidRoundedSuperellipse(radius: 24)),
       _sample(
         '36 over 12',

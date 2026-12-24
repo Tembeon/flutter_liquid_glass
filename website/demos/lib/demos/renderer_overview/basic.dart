@@ -28,7 +28,7 @@ class const Postcards({super.key}) extends StatelessWidget {
               spacing: 12,
               children: [
                 LiquidGlass(
-                  shape: LiquidRoundedSuperellipse.capsule,
+                  shape: LiquidShape.capsule,
                   child: SizedBox(
                     width: 220,
                     height: 72,

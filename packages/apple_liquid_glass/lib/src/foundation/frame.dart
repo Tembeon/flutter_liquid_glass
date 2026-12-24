@@ -20,7 +20,7 @@ import 'package:flutter/widgets.dart';
 @immutable
 final class const GlassFrame({
   /// The outline of the body.
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
 
   /// Where the body is drawn in the box the surface was laid out in, or null to
   /// fill that box.

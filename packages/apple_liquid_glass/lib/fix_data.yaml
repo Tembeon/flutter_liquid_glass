@@ -2396,3 +2396,16 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'cross'
         newName: 'foregroundColor'
+
+  - title: 'Use LiquidShape.capsule'
+    date: 2026-12-24
+    element:
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      field: 'capsule'
+      inClass: 'LiquidRoundedSuperellipse'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          field: 'capsule'
+          inClass: 'LiquidShape'

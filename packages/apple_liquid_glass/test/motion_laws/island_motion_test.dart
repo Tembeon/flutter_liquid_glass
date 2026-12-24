@@ -501,7 +501,7 @@ void main() {
       'with one dip and comes to rest as it was (islands passport, partner '
       'pulse; iOS 27.2 simulator, an 80 x 50 partner: 1.245 at 0.17 s, 0.946 '
       'at 0.40 s, 1.012 at 0.73 s)', () {
-    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule);
     const box = Size(80, 50);
     motion.react(0, box: box, anchor: const Offset(0, 0.5));
     var tallest = 0.0;
@@ -532,7 +532,7 @@ void main() {
       'tenth of a point, not when the swell has an opacity step left', () {
     for (final extent in [44.0, 80.0, 200.0]) {
       final motion = GlassIslandMotion(
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
       );
       final box = Size(extent, 44);
       motion.react(0, box: box, anchor: const Offset(0, 0.5));
@@ -564,7 +564,7 @@ void main() {
       'keeping its velocity: about 0.78 of it at 0.22 s, a 1 % dip, at rest '
       'by 0.85 s (islands passport, partner kick; iOS 27.2 simulator: an '
       'offset of (200, 300) pushes it 46 points at 0.23 s)', () {
-    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule);
     const box = Size(80, 50);
     final kick = GlassIslandLaw.kickOf(
       Offset.zero & box,
@@ -638,7 +638,7 @@ void main() {
   test('a body slides on a curve, and a slide in the middle of one stacks on '
       'it, as UIKit stacks geometry: no jump, no lost speed', () {
     const curve = RectAnimation.all(TimingCurve.easeInOut(duration: 0.5));
-    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule);
     double drawnLeft(double box) => box + (motion.placed?.left ?? 0);
     motion.slide(
       0,
@@ -669,7 +669,7 @@ void main() {
       0,
       from: const Rect.fromLTWH(0, 0, 100, 40),
       plan: const GlassIslandMaterializes(),
-      shape: LiquidRoundedSuperellipse.capsule,
+      shape: LiquidShape.capsule,
       animation: const RectAnimation.all(Spring.smooth),
       appearance: GlassIslandAppearance.standard,
     );
@@ -694,7 +694,7 @@ void main() {
         0,
         from: const Rect.fromLTWH(0, 0, 100, 40),
         plan: const GlassIslandMatches(Rect.fromLTWH(120, 16, 20, 8)),
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
         animation: const RectAnimation.all(Spring.smooth),
         appearance: appearance,
       );
@@ -711,7 +711,7 @@ void main() {
       'materializing in, it carries it by presence squared', () {
     const blue = Color(0xFF0A84FF);
     const red = Color(0xFFFF453A);
-    const shape = LiquidRoundedSuperellipse.capsule;
+    const shape = LiquidShape.capsule;
     const bounds = Rect.fromLTWH(0, 0, 120, 40);
     const animation = RectAnimation.all(Spring.smooth);
     final motion = GlassUnionMotion();

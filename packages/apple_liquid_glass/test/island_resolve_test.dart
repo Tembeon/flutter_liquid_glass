@@ -13,7 +13,7 @@ final class const _Island(
   final String id,
   final Rect rect, {
   final Object? union,
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
   final Glass glass = const Glass.regular(),
   final Widget child = const SizedBox.expand(),
 }) {}
@@ -292,7 +292,7 @@ void main() {
       _Island('far', Rect.fromLTWH(270, 0, 80, 50), union: #u),
     ]);
     expect(three, hasLength(1));
-    expect(three.single.$1.shape, LiquidRoundedSuperellipse.capsule);
+    expect(three.single.$1.shape, LiquidShape.capsule);
     expect(three.single.$1.rect, const Rect.fromLTWH(0, 0, 350, 50));
 
     final rectFirst = await show(const [
@@ -666,11 +666,11 @@ void main() {
     await tester.pumpWidget(const _Scene(islands: [alone, q]));
     await tester.pump();
     await tester.pump();
-    expect(_unions(tester).single.$1.shape, LiquidRoundedSuperellipse.capsule);
+    expect(_unions(tester).single.$1.shape, LiquidShape.capsule);
     _scene(tester).change(const [joined, q]);
     await tester.pumpAndSettle();
     final body = _unions(tester).single.$1;
-    expect(body.shape, LiquidRoundedSuperellipse.capsule);
+    expect(body.shape, LiquidShape.capsule);
     expect(body.rect, const Rect.fromLTWH(0, 0, 170, 50));
   });
 

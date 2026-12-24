@@ -581,7 +581,7 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
         outer.right - inner.right,
         outer.bottom - inner.bottom,
       ),
-      radius: shape == LiquidRoundedSuperellipse.capsule
+      radius: shape == LiquidShape.capsule
           ? null
           : glassCornerRadii(shape, inner.size).top,
       tint: description.tint,

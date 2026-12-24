@@ -258,7 +258,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpWidget(app(LiquidRoundedSuperellipse.capsule));
+    await tester.pumpWidget(app(LiquidShape.capsule));
     await tester.pumpAndSettle();
     LiquidShape drawn() => tester
         .widget<LiquidGlass>(find.byType(LiquidGlass).first)

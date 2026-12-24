@@ -91,8 +91,7 @@ class _TurnsState() extends State<_Turns> {
                   child: GlassIsland(
                     id: _idOf(id),
                     union: widget.united.contains(id) ? #union : null,
-                    shape:
-                        widget.shapes[id] ?? LiquidRoundedSuperellipse.capsule,
+                    shape: widget.shapes[id] ?? LiquidShape.capsule,
                     glass: widget.glass[id] ?? const Glass.regular(),
                     transition:
                         widget.transitions[id] ?? GlassIslandTransition.matched,

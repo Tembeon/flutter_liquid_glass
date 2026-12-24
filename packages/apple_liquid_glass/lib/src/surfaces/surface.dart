@@ -68,7 +68,7 @@ class GlassSurface extends StatefulWidget {
   /// [outline] where one is given.
   const GlassSurface({
     required this.child,
-    LiquidShape this._shape = LiquidRoundedSuperellipse.capsule,
+    LiquidShape this._shape = LiquidShape.capsule,
     this.outline,
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
@@ -99,7 +99,7 @@ class GlassSurface extends StatefulWidget {
   /// glows and holds still.
   const GlassSurface.interactive({
     required this.child,
-    LiquidShape this._shape = LiquidRoundedSuperellipse.capsule,
+    LiquidShape this._shape = LiquidShape.capsule,
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),

@@ -84,3 +84,5 @@ Widget clear(VoidCallback onPressed) => GlassClearButton.searchField(
   fill: const Color(0xFF8E8E93),
   cross: const Color(0xFFFFFFFF),
 );
+
+const pill = LiquidRoundedSuperellipse.capsule;

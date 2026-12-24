@@ -705,7 +705,7 @@ class GlassButton extends StatelessWidget {
     );
     final button = RawGlassButton(
       onPressed: onPressed,
-      shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
+      shape: look.shape ?? LiquidShape.capsule,
       statesController: statesController,
       isSelected: isSelected,
       focusNode: focusNode,
@@ -794,7 +794,7 @@ class GlassButton extends StatelessWidget {
     final colors = StateColors(context, states);
     return GlassHighlightPaint(
       states: details.statesListenable,
-      shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
+      shape: look.shape ?? LiquidShape.capsule,
       focusColor: look.focusColor,
       hoverColor: hover ?? _transparent,
       tint: colors(look.foregroundColor),

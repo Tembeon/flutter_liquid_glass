@@ -83,7 +83,7 @@ Future<List<int> Function(int x, int y)> _pixels(
   List<Rect> marks, {
   double lift = 1,
   Color color = _red,
-  LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  LiquidShape shape = LiquidShape.capsule,
 }) async {
   await tester.runAsync(precacheLiquidGlass);
   tester.view.physicalSize = const Size(200, 140);

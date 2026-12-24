@@ -340,7 +340,7 @@ class _OutlinesState() extends State<_Outlines> {
             height: _outline == _Outline.capsule ? 84 : 150,
             child: GlassSurface(
               shape: switch (_outline) {
-                _Outline.capsule => LiquidRoundedSuperellipse.capsule,
+                _Outline.capsule => LiquidShape.capsule,
                 _Outline.squircle => const LiquidRoundedSuperellipse(
                   radius: 44,
                 ),

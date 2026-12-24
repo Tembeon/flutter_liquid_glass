@@ -41,7 +41,7 @@ class _CountedState() extends State<_Counted> {
 
 void main() {
   test('a capsule is a stadium in any box', () {
-    final outline = LiquidRoundedSuperellipse.capsule.getOuterPath(
+    final outline = LiquidShape.capsule.getOuterPath(
       const Rect.fromLTWH(0, 0, 100, 44),
     );
     expect(outline.contains(const Offset(2, 22)), isTrue);

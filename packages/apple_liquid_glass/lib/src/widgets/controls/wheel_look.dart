@@ -26,7 +26,7 @@ Widget glassPickerHighlight(
   GlassHighlightLook highlights, {
   required ValueListenable<Set<WidgetState>> states,
   required Widget child,
-  LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  LiquidShape shape = LiquidShape.capsule,
 }) => GlassHighlightPaint(
   focusColor: highlights.focusColor,
   hoverColor: highlights.hoverColor,

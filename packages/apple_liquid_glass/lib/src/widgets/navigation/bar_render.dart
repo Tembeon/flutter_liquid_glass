@@ -498,7 +498,7 @@ class _RenderBarItems(
       context.paintChild(item.box, Offset.zero);
       item.highlight?.paint(
         context.canvas,
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
         body: item.body,
       );
     }, Offset.zero);

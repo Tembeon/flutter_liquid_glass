@@ -58,7 +58,7 @@ class _LensPageState() extends State<LensPage> {
 
   LiquidShape _shapeOf(double size) => switch (_outline) {
     _Outline.circle => const LiquidOval(),
-    _Outline.capsule => LiquidRoundedSuperellipse.capsule,
+    _Outline.capsule => LiquidShape.capsule,
     _Outline.squircle => LiquidRoundedSuperellipse(radius: size * 0.28),
   };
 

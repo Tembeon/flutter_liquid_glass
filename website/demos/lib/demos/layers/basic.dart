@@ -52,7 +52,7 @@ class const Viewer({super.key}) extends StatelessWidget {
 class const _Title() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LiquidGlass(
-    shape: LiquidRoundedSuperellipse.capsule,
+    shape: LiquidShape.capsule,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       child: Text(

@@ -222,7 +222,7 @@ class _RenderWheelFrame(
   void paint(PaintingContext context, Offset offset) {
     final width = size.width - 2 * _bandInset;
     if (_bandHeight > 0 && width > 0) {
-      LiquidRoundedSuperellipse.capsule.paintInterior(
+      LiquidShape.capsule.paintInterior(
         context.canvas,
         Rect.fromLTWH(
           offset.dx + _bandInset,

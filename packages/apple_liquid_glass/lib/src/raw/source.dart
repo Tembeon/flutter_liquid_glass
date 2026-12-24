@@ -23,7 +23,7 @@ export 'package:liquid_glass_renderer/painting.dart'
 @immutable
 final class const GlassSourceDescription({
   /// The outline of the control's body.
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
 
   /// The color of the control's glass at rest, or null for untinted glass.
   final Color? tint,

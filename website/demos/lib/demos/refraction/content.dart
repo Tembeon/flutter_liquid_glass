@@ -37,7 +37,7 @@ class _RangesState() extends State<Ranges> {
           children: [
             const LiquidGlassLayer(
               child: LiquidGlass(
-                shape: LiquidRoundedSuperellipse.capsule,
+                shape: LiquidShape.capsule,
                 child: SizedBox(width: 680, height: 84),
               ),
             ),
@@ -48,7 +48,7 @@ class _RangesState() extends State<Ranges> {
               child: const LiquidGlassLayer(
                 settings: _glass,
                 child: LiquidGlass(
-                  shape: LiquidRoundedSuperellipse.capsule,
+                  shape: LiquidShape.capsule,
                   child: SizedBox.expand(),
                 ),
               ),

@@ -638,7 +638,6 @@ final class LiquidRoundedSuperellipse extends LiquidShape
   })
   BorderRadius get borderRadius
   final double bottomRadius
-  static const LiquidRoundedSuperellipse capsule
   final double topRadius
   overrides: ==, copyWith, hashCode, lerpFrom, lerpTo, scale, toString
 sealed class LiquidShape extends OutlinedBorder
@@ -653,6 +652,7 @@ sealed class LiquidShape extends OutlinedBorder
     required double radius,
     BorderSide side,
   })
+  static const LiquidRoundedSuperellipse capsule
   overrides: ==, getInnerPath, getOuterPath, hashCode, paint, paintInterior, preferPaintInterior
 @visibleForTesting void debugOverrideLiquidGlassSupport(
   LiquidGlassSupport? support,

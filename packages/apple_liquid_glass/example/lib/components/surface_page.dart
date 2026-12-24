@@ -56,7 +56,7 @@ enum _Level(@override final String title, @override final String note)
 }
 
 enum _Outline(final String title, final LiquidShape shape) {
-  capsule('Capsule', LiquidRoundedSuperellipse.capsule),
+  capsule('Capsule', LiquidShape.capsule),
   squircle('Squircle', LiquidRoundedSuperellipse(radius: 34)),
   rounded('Rounded', LiquidRoundedRectangle(radius: 22)),
   oval('Oval', LiquidOval()),

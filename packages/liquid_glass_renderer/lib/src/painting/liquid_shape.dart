@@ -15,7 +15,7 @@ part 'package:liquid_glass_renderer/src/painting/liquid_path_shape.dart';
 /// [LiquidOval] or [LiquidRoundedRectangle], and [LiquidPathShape] for any
 /// other outline. Where a parameter takes a [LiquidShape], a dot shorthand
 /// makes one: `shape: const .roundedSuperellipse(radius: 24)`, `.oval()`,
-/// `.roundedRectangle(radius: 8)` or `.path(bubble)`.
+/// `.roundedRectangle(radius: 8)`, `.path(bubble)` or `.capsule`.
 ///
 /// `switch`es over a [LiquidShape] are exhaustive, and adding a shape in a
 /// future release is a compile-time error for them rather than a silent
@@ -54,6 +54,10 @@ sealed class LiquidShape extends OutlinedBorder {
     Path Function(Size size) pathOf, {
     BorderSide side,
   }) = LiquidPathShape;
+
+  /// A capsule. A corner radius past half the box's shorter side draws as
+  /// half of it, so these corners are as round as any box allows.
+  static const capsule = LiquidRoundedSuperellipse(radius: 10000);
 
   OutlinedBorder get _equivalentOutlinedBorder;
 
@@ -143,10 +147,6 @@ final class LiquidRoundedSuperellipse extends LiquidShape {
   ) : topRadius = lerpDouble(a.topRadius, b.topRadius, t)!,
       bottomRadius = lerpDouble(a.bottomRadius, b.bottomRadius, t)!,
       super(side: BorderSide.lerp(a.side, b.side, t));
-
-  /// A capsule. A corner radius past half the box's shorter side draws as
-  /// half of it, so these corners are as round as any box allows.
-  static const capsule = LiquidRoundedSuperellipse(radius: 10000);
 
   /// The radius of the two top corners.
   final double topRadius;

@@ -1405,7 +1405,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
 
-  LiquidShape _shape = LiquidRoundedSuperellipse.capsule;
+  LiquidShape _shape = LiquidShape.capsule;
   Color? _tint;
   GlassIslandAppearance? _materializing;
   // How the content on a body shrinking into a neighbour shrinks with its
@@ -1791,7 +1791,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
         box,
         motion.frameIn(
           Offset.zero & box.size,
-          shape: LiquidRoundedSuperellipse.capsule,
+          shape: LiquidShape.capsule,
         ),
       ),
   ];
@@ -2763,7 +2763,7 @@ final class _BodyShape() extends Motion {
   static LiquidShape _round(LiquidShape shape) =>
       shape is LiquidRoundedRectangle
       ? const LiquidRoundedRectangle(radius: 10000)
-      : LiquidRoundedSuperellipse.capsule;
+      : LiquidShape.capsule;
 
   // The outline of a round [body], in the kind of [other], by the corners it
   // draws.

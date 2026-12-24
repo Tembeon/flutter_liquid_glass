@@ -248,3 +248,16 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'ios27SliderThumb'
+
+  - title: 'Use LiquidShape.capsule'
+    date: 2026-12-24
+    element:
+      uris: ['liquid_glass_renderer.dart', 'painting.dart']
+      field: 'capsule'
+      inClass: 'LiquidRoundedSuperellipse'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid_glass_renderer.dart', 'painting.dart']
+          field: 'capsule'
+          inClass: 'LiquidShape'
