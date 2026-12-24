@@ -114,7 +114,8 @@ class _ReactionsState() extends State<Reactions> {
   // #enddocregion bar
 }
 
-final class CloseOnLift(final void Function(double t) close) extends PointerFollower {
+final class CloseOnLift(final void Function(double t) close)
+    extends PointerFollower {
   @override
   void down(PointerDownInput input) {}
 
