@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
@@ -731,21 +732,33 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     // clip. With a blur pass, Impeller re-rasterizes the blurred input into
     // the filter's coverage, which every clip around the filter narrows: the
     // retained clips between this layer and its shapes, and the clips above
-    // this layer up to its pass. The texture is transparent outside it.
-    if (!_blurs) return clip;
+    // this layer up to its pass. The texture is transparent outside it, and
+    // both end at the screen, where a copy ends too.
     var captured = clip.shift(translation);
-    final ancestorClips = [
-      retainedClipBounds,
-      localPaintClipAbove(this),
-    ];
-    for (final ancestorClip in ancestorClips) {
-      if (ancestorClip != null) captured = captured.intersect(ancestorClip);
+    for (final edge in [
+      _screenHere,
+      if (_blurs) ...[retainedClipBounds, localPaintClipAbove(this)],
+    ]) {
+      if (edge != null) captured = captured.intersect(edge);
     }
     // Glass they leave nothing of shows only in an image of a layer below
     // them, as a page longer than the screen is saved, and they cut nothing
     // there.
     if (captured.isEmpty) return clip;
     return captured.shift(-translation);
+  }
+
+  // The screen in the coordinates [compositorTranslation] moves the glass in,
+  // or null where the glass is turned against it.
+  Rect? get _screenHere {
+    final view = owner?.rootNode;
+    if (view is! RenderView) return null;
+    final toScreen = transformToScreen();
+    if (!isRectilinearTransform(toScreen)) return null;
+    final toGlass = invertPlane(toScreen);
+    return toGlass == null
+        ? null
+        : MatrixUtils.transformRect(toGlass, Offset.zero & view.size);
   }
 
   bool _remap() {
@@ -1029,6 +1042,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
             devicePixelRatio,
             retainedClipBounds,
             localPaintClipAbove(this),
+            _screenHere,
           );
     if (inputs != null && inputs == _mappingInputs) return;
     _mappingMoved = false;
