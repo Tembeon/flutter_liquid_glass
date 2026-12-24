@@ -208,12 +208,17 @@ class _GlassArrangementState() extends State<GlassArrangement> {
         top: top,
         right: right,
         bottom: bottom,
-        child: _ArrangementScope(
-          state: state,
-          child: _barsOf(
-            state,
-            child,
-            alone: states.splitAxis == null,
+        // A hidden child has no focus, and no key of its bar or its menus
+        // answers.
+        child: ExcludeFocus(
+          excluding: !state.shown,
+          child: _ArrangementScope(
+            state: state,
+            child: _barsOf(
+              state,
+              child,
+              alone: states.splitAxis == null,
+            ),
           ),
         ),
       );

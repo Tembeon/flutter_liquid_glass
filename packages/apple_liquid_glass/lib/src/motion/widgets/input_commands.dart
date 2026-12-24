@@ -77,7 +77,10 @@ class const InputCommands({
 /// The commands read keys on the enclosing scope's node, after a handler the
 /// node already had, before the scope's ancestors. A key whose action here
 /// is disabled, or that no shortcut here binds, goes on to them. Of several in
-/// one scope, the one laid last answers first.
+/// one scope the one nearest to the focus answers first, as the bar of the
+/// column of a split view that has it, and of those as near the one laid last.
+/// One in a part that takes no focus ([ExcludeFocus]), as what is hidden does
+/// not, answers nothing.
 ///
 /// While a text field holds the focus it keeps what it types and edits with:
 /// a key alone, with Shift or with Option, a key that its editing binds, such
@@ -163,6 +166,17 @@ class _ScopeCommandsState() extends State<ScopeCommands> {
     _hook = scope == null ? null : (_ScopeHook.of(scope)..add(this));
   }
 
+  // Whether the focus may be where these are: nothing up to [scope] keeps it
+  // out.
+  bool _mayFocus(FocusScopeNode scope) {
+    final node = Focus.maybeOf(context, scopeOk: true, createDependency: false);
+    for (final around in [?node, ...?node?.ancestors]) {
+      if (!around.descendantsAreFocusable) return false;
+      if (identical(around, scope)) break;
+    }
+    return true;
+  }
+
   KeyEventResult _key(KeyEvent event) {
     for (final MapEntry(key: activator, value: intent)
         in widget.shortcuts.entries) {
@@ -228,12 +242,35 @@ class _ScopeHook._(final FocusScopeNode scope) {
     if (inText && _isText(focus!, text.context, event)) {
       return KeyEventResult.ignored;
     }
-    for (final commands in _commands.reversed) {
+    for (final commands in _nearest(focus)) {
       if (inText && !commands.widget.answersInText) continue;
+      if (!commands._mayFocus(scope)) continue;
       final answer = commands._key(event);
       if (answer != KeyEventResult.ignored) return answer;
     }
     return KeyEventResult.ignored;
+  }
+
+  // The commands from the nearest to the [focus] out: the deeper what holds
+  // both, the nearer; of those as near the last laid first.
+  List<_ScopeCommandsState> _nearest(BuildContext? focus) {
+    final commands = _commands.reversed.toList();
+    if (focus is! Element || commands.length < 2) return commands;
+    final around = {focus};
+    focus.visitAncestorElements(around.add);
+    int depthOf(_ScopeCommandsState commands) {
+      var depth = -1;
+      commands.context.visitAncestorElements((element) {
+        if (!around.contains(element)) return true;
+        depth = element.depth;
+        return false;
+      });
+      return depth;
+    }
+
+    final depths = {for (final one in commands) one: depthOf(one)};
+    mergeSort(commands, compare: (a, b) => depths[b]! - depths[a]!);
+    return commands;
   }
 
   // Whether the text field at [field], the focus at [focus] in it, types or

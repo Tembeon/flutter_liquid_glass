@@ -95,6 +95,82 @@ void main() {
     }, variant: _linux);
   }
 
+  group('of two columns whose bars have a button of the same keys', () {
+    Widget column(String name, List<String> log) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(name),
+        trailing: [
+          GlassBarItem(
+            icon: const SizedBox.square(dimension: 22),
+            semanticLabel: 'New',
+            shortcut: const KeyShortcut(LogicalKeyboardKey.f2),
+            onPressed: () => log.add(name),
+          ),
+        ],
+      ),
+      child: Center(
+        child: GlassButton(onPressed: () {}, child: Text('In $name')),
+      ),
+    );
+
+    for (final split in [true, false]) {
+      testWidgets('the one with the focus answers, '
+          '${split ? 'a split view' : 'an arrangement'}', (tester) async {
+        tester.view
+          ..physicalSize = const Size(1180, 820)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final log = <String>[];
+        final (one, two) = (column('One', log), column('Two', log));
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: split
+                ? GlassSplitView(primary: one, secondary: two)
+                : GlassArrangement(primary: one, secondary: two),
+          ),
+        );
+        await tester.settleMotion();
+        for (final name in ['One', 'Two', 'One']) {
+          await tester.tap(find.text('In $name'));
+          Focus.of(tester.element(find.text('In $name'))).requestFocus();
+          await tester.settleMotion();
+          await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+          expect(log, [name]);
+          log.clear();
+        }
+      });
+    }
+
+    testWidgets('one an arrangement hides answers nothing and takes no focus', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(402, 820)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final log = <String>[];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassArrangement(
+            primary: const Text('Alone'),
+            secondary: column('Hidden', log),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+      expect(log, isEmpty);
+      final hidden = tester.element(find.text('In Hidden'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      expect(Focus.of(hidden).hasFocus, isFalse);
+
+      tester.view.physicalSize = const Size(1180, 820);
+      await tester.settleMotion();
+      await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+      expect(log, ['Hidden']);
+    });
+  });
+
   testWidgets('a button with a tooltip alone is named by it', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_page([]));
