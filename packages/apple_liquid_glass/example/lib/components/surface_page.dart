@@ -109,8 +109,14 @@ class _SurfacePageState() extends State<SurfacePage> {
           child: const SizedBox(
             width: 150,
             height: 96,
-            child: Center(
-              child: PhotoText('Glass', size: 20, weight: FontWeight.w600),
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: PhotoText('Glass', size: 20, weight: FontWeight.w600),
+                ),
+              ),
             ),
           ),
         ),

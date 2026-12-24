@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/button_page.dart';
 import 'package:apple_liquid_glass_example/components/page_control_page.dart';
+import 'package:apple_liquid_glass_example/components/surface_page.dart';
+import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -91,6 +93,36 @@ void main() {
       tester.getRect(find.byType(GlassSheetBackground)).top,
       greaterThanOrEqualTo(
         MediaQuery.paddingOf(stage).top + bench.stageHeight - 0.5,
+      ),
+    );
+  }, variant: _ios);
+
+  testWidgets('the labels on glass of one size are drawn whole at the largest '
+      'text size', (tester) async {
+    await _open(tester, const SurfacePage(), textScale: _largest);
+    _onOneLineIn(
+      tester,
+      'Glass',
+      tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Glass'),
+              matching: find.byType(GlassSurface),
+            )
+            .first,
+      ),
+    );
+    await _open(tester, const MotionPage(), textScale: _largest);
+    _onOneLineIn(
+      tester,
+      'Tap me',
+      tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Tap me'),
+              matching: find.byType(GlassSurface),
+            )
+            .first,
       ),
     );
   }, variant: _ios);

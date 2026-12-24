@@ -63,11 +63,17 @@ class _TwoLinesState() extends State<TwoLines> {
                         height: 120,
                         child: GlassSurface(
                           shape: LiquidRoundedSuperellipse(radius: 28),
-                          child: Center(
-                            child: PhotoText(
-                              'Tap me',
-                              size: 22,
-                              weight: FontWeight.w600,
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: PhotoText(
+                                  'Tap me',
+                                  size: 22,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
                         ),
