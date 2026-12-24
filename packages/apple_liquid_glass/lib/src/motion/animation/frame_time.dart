@@ -90,21 +90,21 @@ final class FrameTime({
   // Whether the latest frame lies before what was told of input that had
   // overtaken it: it is drawn at that, and time counts from where it lies.
   bool _overtaken = false;
-  // The timeDilation time runs at, from [_rateTime] at [_rateFrom] of the
-  // engine clock on: the latest frame, or what was told last where it changed
-  // since. [_rerated] until a frame comes after such a change.
-  late double _rate = _dilation();
-  Duration? _rateFrom;
-  double _rateTime = 0;
-  bool _rerated = false;
-  Duration? _toldAt;
-  double _toldTime = 0;
   Duration? _dozeStamp;
   Duration? _dozeSystemStamp;
   double _dozeTime = 0;
   Stopwatch? _dozeWatch;
-  // The latest time told to a change or an input since the clock dozed.
+  // The latest time told to a change or an input since the clock dozed, or the
+  // latest frame's where that is later, and when that was by the engine clock.
   double _told = 0;
+  Duration _toldAt = Duration.zero;
+  // Whether that was a change in a frame the clock sat out: what it starts goes
+  // on with the next frame, however long that one takes to come.
+  bool _toldInFrame = false;
+  // The timeDilation the time told last counts by, and whether it changed in
+  // this wait.
+  late double _slowness = _dilation();
+  bool _slowed = false;
   // Under a fake frame clock: what the time was when the clock last woke or
   // heard an input, and the time the test let pass since.
   double _heldTime = 0;
@@ -129,16 +129,15 @@ final class FrameTime({
   Duration? origin;
 
   /// A frame stamped [frameStamp] by the scheduler and [systemStamp] by the
-  /// engine; a second call with the same frame stamp changes nothing.
+  /// engine; a second call with the same stamps changes nothing.
   void advance(Duration frameStamp, Duration systemStamp) {
     final start = origin ??= frameStamp;
-    // A timeDilation set begins a new epoch, whose first frame is stamped as
-    // the last one before it.
-    _rerate();
-    final rerated = _rerated && systemStamp != _tickStamp;
-    if (frameStamp == _advanced && !rerated) return;
+    // The first frame after a hot reload or a timeDilation set has the
+    // scheduler's stamp of the last one before it, and its own of the engine.
+    final newEpoch = frameStamp == _advanced;
+    if (newEpoch && systemStamp == _tickStamp && _dozeStamp == null) return;
+    _followDilation();
     _advanced = frameStamp;
-    _rerated = false;
     final seconds = (frameStamp - start).inMicroseconds / 1e6;
     final delay = (_engineNow() - systemStamp).inMicroseconds / 1e6;
     _stampsAgree = delay > -maxFrameLead && delay < maxFrameDelay;
@@ -147,7 +146,7 @@ final class FrameTime({
       _wakeFrom = null;
       final lag = (systemStamp - from).inMicroseconds / 1e6;
       if (_stampsAgree && lag > -maxFrameDelay && lag < 1) {
-        final woken = _wakeTime + lag / _rate;
+        final woken = _wakeTime + lag / _slowness;
         if (lag > 0) {
           if (_base + seconds < woken) _base = woken - seconds;
         } else if (_wakeKnown) {
@@ -167,32 +166,39 @@ final class FrameTime({
       final micros =
           (_dozeTime * 1e6).round() + (frameStamp - dozed).inMicroseconds;
       _base = micros / 1e6 - seconds;
-      // A hot reload and a timeDilation set begin a new epoch, whose frame
-      // stamps leave out the wait before it: a change told a time in that wait
-      // goes on from there, by the engine's stamps.
-      final from = _dozeSystemStamp;
-      if (_stampsAgree &&
-          from != null &&
-          (rerated || _base + seconds < _told - maxFrameLead)) {
-        final waited = (systemStamp - from).inMicroseconds / 1e6;
-        _base = _goingOn(_dozeTime + waited / _rate) - seconds;
+      final told = _toldAt != _dozeSystemStamp;
+      if (_slowed || told) {
+        final by = _byTold(systemStamp);
+        if (_slowed || by > _base + seconds + FrameGrid.reach) {
+          _base = by - seconds;
+        }
       }
       _dozeStamp = null;
       _dozeSystemStamp = null;
       _dozeWatch = null;
-    } else if (_rateFrom case final from? when rerated && _stampsAgree) {
-      final since = (systemStamp - from).inMicroseconds / 1e6;
-      _base = _rateTime + since / _rate - seconds;
+    } else if (newEpoch) {
+      final by = _byTold(systemStamp);
+      if (by > _base + seconds) _base = by - seconds;
     }
     if (_base + seconds >= _time) _overtaken = false;
     if (!_overtaken && _base + seconds < _time) _base = _time - seconds;
     _tickTime = _base + seconds;
     final snapped = _grid.snap(_tickTime);
     _time = math.max(_time, snapped >= _time ? snapped : _tickTime);
-    _rateFrom = _toldAt = systemStamp;
-    _rateTime = _toldTime = _tickTime;
     _ticking = true;
     _stampFrom = null;
+    if (_time >= _told) _tell(_time, systemStamp);
+  }
+
+  // The time of a frame stamped [systemStamp] by the engine, by what was told
+  // last. A hot reload and a timeDilation set begin a new epoch, whose frame
+  // stamps leave out the time before it: a change or an input told a time then
+  // goes on from there.
+  double _byTold(Duration systemStamp) {
+    if (!_stampsAgree) return _slowed ? _told : _time;
+    if (_toldInFrame) return _told;
+    final since = (systemStamp - _toldAt).inMicroseconds / 1e6 / _slowness;
+    return since < -maxFrameLead ? _told : _told + since;
   }
 
   /// The time a change made now gets outside the clock's own frames: in a
@@ -200,26 +206,26 @@ final class FrameTime({
   /// when [frameStamp] is null.
   double read({Duration? frameStamp}) {
     if (_asleep) return _standsIn(frameStamp) ? _time : _passed;
-    _rerate();
+    _followDilation();
     final dozed = _dozeSystemStamp;
     final dozedFrame = _dozeStamp;
     if (dozed != null && dozedFrame != null) {
       // In a frame the clock sits out, a change made now shows in that frame,
       // so it takes that frame's time; the clock's next frame counts on from
-      // it. The frame of a hot reload is stamped as the last one before the
-      // wait: a change in it goes on from what was told in the wait.
-      if (frameStamp == null) {
-        final now = _engineNow();
-        final waited = _dozeWatch?.elapsed ?? now - dozed;
-        final t = _goingOn(_dozeTime + waited.inMicroseconds / 1e6 / _rate);
-        if (t > _time) return _tell(t, at: now);
-        return _time;
-      }
-      final t = frameStamp > dozedFrame
+      // it. The frame of a hot reload is stamped as the last one the app drew
+      // before it: a change in it goes on from what was told in the wait, where
+      // the frame is too old to be one that a build held up.
+      final now = _engineNow();
+      final t = frameStamp == null
+          ? _dozeTime +
+                (_dozeWatch?.elapsed ?? now - dozed).inMicroseconds /
+                    1e6 /
+                    _slowness
+          : frameStamp > dozedFrame
           ? _dozeTime + (frameStamp - dozedFrame).inMicroseconds / 1e6
           : _told;
-      if (_rerated && t < _told) return _told;
-      if (t > _time) return _tell(t);
+      if (t < _told - maxFrameDelay) return _told;
+      if (t >= _time) return _tell(t, now, inFrame: frameStamp != null);
     }
     return _time;
   }
@@ -252,36 +258,37 @@ final class FrameTime({
     _hold(_time, input: _heard && _time == _heldTime);
   }
 
-  // [t], or the latest time told in this wait where it lies well before that: a
-  // timeDilation that grew meanwhile counts the whole wait anew.
-  double _goingOn(double t) => t < _told - maxFrameLead ? _told : t;
-
-  double _tell(double t, {Duration? at}) {
-    if (t > _told) _told = t;
-    if (at != null && t >= _toldTime) {
-      _toldAt = at;
-      _toldTime = t;
+  // A timeDilation set since the last time was told slows what comes after that
+  // one: all that was told stands.
+  void _followDilation() {
+    final slowness = _dilation();
+    if (slowness == _slowness) return;
+    _slowness = slowness;
+    if (!_ticking) {
+      if (_stampFrom != null) {
+        _stampFrom = _stampLast;
+        _stampTime = _time;
+      }
+      return;
     }
-    return t;
+    _tickTime = _told;
+    if (_stampsAgree) _tickStamp = _toldAt;
+    if (_dozeStamp == null) return;
+    _slowed = true;
+    _dozeTime = _told;
+    if (_stampsAgree) _dozeSystemStamp = _toldAt;
+    if (_dozeWatch != null) _dozeWatch = _startWatch();
   }
 
-  // Takes up a timeDilation that changed: time runs on at it from what was told
-  // last, as nothing says when it was set.
-  void _rerate() {
-    final rate = _dilation();
-    if (rate == _rate) return;
-    _rate = rate;
-    _rerated = true;
-    _rateFrom = _toldAt;
-    _rateTime = _toldTime;
-    if (_dozeSystemStamp != null && _dozeWatch == null) {
-      _dozeSystemStamp = _toldAt;
-      _dozeTime = math.max(_dozeTime, _toldTime);
+  Stopwatch _startWatch() => (_stopwatch() ?? Stopwatch())..start();
+
+  double _tell(double t, Duration at, {bool inFrame = false}) {
+    if (t >= _told) {
+      _told = t;
+      _toldAt = at;
+      _toldInFrame = inFrame;
     }
-    if (_stampFrom != null) {
-      _stampFrom = _stampLast;
-      _stampTime = _time;
-    }
+    return t;
   }
 
   bool _trusts(Duration timeStamp, Duration now) {
@@ -297,7 +304,7 @@ final class FrameTime({
   /// The time of an input event whose time stamp is [timeStamp].
   double stamp(Duration timeStamp) {
     final now = _engineNow();
-    _rerate();
+    _followDilation();
     if (_ticking) {
       final tick = _tickStamp;
       if (!_stampsAgree || tick == null) {
@@ -306,9 +313,9 @@ final class FrameTime({
         return t;
       }
       final at = _occurred(timeStamp, now);
-      if ((at - tick).inMicroseconds / 1e6 < -maxEventAge) return _time;
-      final since = (at - (_rateFrom ?? tick)).inMicroseconds / 1e6;
-      return _tell(_rateTime + since / _rate, at: at);
+      final since = (at - tick).inMicroseconds / 1e6;
+      if (since < -maxEventAge) return _time;
+      return _tell(_tickTime + since / _slowness, at);
     }
     _wakeFrom = _occurred(timeStamp, now);
     _wakeKnown = _trusts(timeStamp, now);
@@ -319,7 +326,7 @@ final class FrameTime({
       _stampTime = _time;
     } else {
       final elapsed = (timeStamp - from).inMicroseconds / 1e6;
-      final t = _stampTime + elapsed / _rate;
+      final t = _stampTime + elapsed / _slowness;
       final passed = _passed;
       if (t > _time) _time = t;
       if (passed > _time) _time = passed;
@@ -334,11 +341,19 @@ final class FrameTime({
 
   /// The clock dozes on a timer after its latest frame.
   void dozed() {
+    _wait(_advanced);
+    _dozeWatch = _stampsAgree ? null : _startWatch();
+  }
+
+  // The clock draws no frame from the one stamped [frameStamp] on.
+  void _wait(Duration? frameStamp) {
     _told = _time;
-    _dozeStamp = _advanced;
+    _toldAt = _tickStamp ?? Duration.zero;
+    _toldInFrame = false;
+    _slowed = false;
+    _dozeStamp = frameStamp;
     _dozeSystemStamp = _tickStamp;
     _dozeTime = _time;
-    _dozeWatch = _stampsAgree ? null : ((_stopwatch() ?? Stopwatch())..start());
   }
 
   /// The clock asks for no more frames. Under a fake frame clock the wait
@@ -358,12 +373,7 @@ final class FrameTime({
     _advanced = null;
     // Sleep counts as a doze without a timer: a finger held still while
     // nothing moves keeps its time.
-    if (_dozeStamp == null) {
-      _told = _time;
-      _dozeStamp = frame;
-      _dozeSystemStamp = _tickStamp;
-      _dozeTime = _time;
-    }
+    if (_dozeStamp == null) _wait(frame);
   }
 
   /// The clock stops: the wait until its next frame does not count.
@@ -374,7 +384,6 @@ final class FrameTime({
     _dozeWatch = null;
     _base = _time;
     _overtaken = false;
-    _rateFrom = _toldAt = null;
     _ticking = false;
     origin = null;
   }

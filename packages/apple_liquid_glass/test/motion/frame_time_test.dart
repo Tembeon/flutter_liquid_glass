@@ -329,6 +329,96 @@ void main() {
     expect(frames.time, closeTo(next + 1 / 300, 1e-4));
   });
 
+  group('across a new epoch, as a hot reload begins,', () {
+    // Frames of 60 Hz up to the one stamped [last].
+    final last = _us(3 * frame);
+    (_Engine, FrameTime) drawn() {
+      final engine = _Engine();
+      final frames = engine.frames();
+      for (var i = 0; i < 4; i++) {
+        final stamp = _us(i * frame);
+        engine.now = stamp;
+        frames.advance(stamp, stamp);
+      }
+      return (engine, frames);
+    }
+
+    for (final (wait, name) in [
+      ((FrameTime frames) => frames.dozed(), 'dozes'),
+      ((FrameTime frames) => frames.sleep(), 'sleeps'),
+    ]) {
+      test('a clock that $name goes on from the time it told', () {
+        final (engine, frames) = drawn();
+        wait(frames);
+        engine.now = last + const Duration(milliseconds: 300);
+        final told = frames.read();
+        engine.dilation = 5;
+        frames.wake();
+        engine.now += _us(frame);
+        // The epoch's first frame has the stamp of the last one before it.
+        frames.advance(last, engine.now);
+        expect(frames.time, closeTo(told + frame / 5e6, 1e-3));
+      });
+
+      test('a finger keeps its speed while a clock $name', () {
+        final (engine, frames) = drawn();
+        wait(frames);
+        engine.now = last + const Duration(milliseconds: 300);
+        final finger = [frames.stamp(engine.now)];
+        engine.dilation = 5;
+        for (var i = 0; i < 5; i++) {
+          engine.now += const Duration(milliseconds: 10);
+          finger.add(frames.stamp(engine.now));
+        }
+        for (var i = 1; i < finger.length; i++) {
+          expect(finger[i] - finger[i - 1], closeTo(0.002, 1e-6));
+        }
+      });
+
+      test('a frame of the app drawn while a clock $name takes no time back '
+          'from what was told since', () {
+        final (engine, frames) = drawn();
+        wait(frames);
+        engine.now = last + const Duration(seconds: 5);
+        final told = frames.stamp(engine.now);
+        // Stamped as the frame the app drew a tenth of a second into the wait.
+        final reload = last + const Duration(milliseconds: 100);
+        expect(frames.read(frameStamp: reload), greaterThanOrEqualTo(told));
+      });
+
+      test("a change in a hot reload's frame while a clock $name starts with "
+          'the next', () {
+        final (engine, frames) = drawn();
+        wait(frames);
+        engine.now = last + const Duration(minutes: 1);
+        final changed = frames.read(frameStamp: last);
+        frames
+          ..wake(frameStamp: last)
+          ..origin = last;
+        engine.now += const Duration(milliseconds: 300);
+        frames.advance(last, engine.now);
+        expect(frames.time, closeTo(changed, 1e-3));
+      });
+    }
+
+    test('a clock that runs goes on from the finger it heard', () {
+      final (engine, frames) = drawn();
+      // A reload of half a second under a finger, whose moves come after its
+      // frame.
+      frames.advance(last, last);
+      engine.now = last + const Duration(milliseconds: 500);
+      var finger = frames.stamp(engine.now);
+      for (var i = 0; i < 5; i++) {
+        engine.now += _us(frame);
+        frames.advance(last + _us(i * frame), engine.now);
+        final next = frames.stamp(engine.now);
+        expect(next - finger, closeTo(frame / 1e6, 1e-4));
+        expect(frames.time, closeTo(next, 1e-3));
+        finger = next;
+      }
+    });
+  });
+
   test('touches before the first frame keep their spacing, slowed by '
       'dilation, and the clock never runs backwards after the wake', () {
     final engine = _Engine();
