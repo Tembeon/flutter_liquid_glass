@@ -423,6 +423,59 @@ void main() {
       });
     }
 
+    // Where the capsule stood before the change under test.
+    for (final (how, before) in [
+      ('came in place', <GlassBarCapsuleLayout>[]),
+      ('came from another place', [
+        _capsule('c', trailing, 300, 48, 24, ['old'], anonymous: false),
+      ]),
+    ]) {
+      test('an item that takes the place of another grows out of the middle of '
+          'a capsule that keeps its box, also in one that $how', () {
+        final motion = BarItemMotion();
+        GlassBarCapsuleLayout one(String item) =>
+            _capsule('c', trailing, 100, 48, 24, [item], anonymous: false);
+        motion.setLayout(0, before);
+        motion.setLayout(1, [one('play')]);
+        motion.advance(5);
+        expect(motion.isSettled, isTrue);
+        motion.setLayout(5, [one('pause')]);
+        motion.advance(5.001);
+        final frame = motion.itemFrame('pause')!;
+        expect(frame.presence, 0);
+        expect(
+          frame.scale,
+          moreOrLessEquals(BarTransition.standard.appearScale),
+        );
+        expect(frame.center.dx, 100);
+      });
+    }
+
+    test('an item gone from a capsule that still fades in stays gone as the '
+        'capsule has come', () {
+      final motion = BarItemMotion()
+        ..traits = const MotionTraits(reduceMotion: true);
+      GlassBarCapsuleLayout one(double cx, String item) =>
+          _capsule('c', trailing, cx, 48, 24, [item], anonymous: false);
+      motion.setLayout(0, [one(112, 'item')]);
+      motion.setLayout(1, [
+        one(350, 'item'),
+      ], transition: BarTransition.crossFade);
+      // Late in the cross-fade, so that the item's own way out ends after it.
+      motion.advance(1.35);
+      motion.setLayout(1.35, [
+        one(350, 'other'),
+      ], transition: BarTransition.standard);
+      var last = 1.0;
+      for (var t = 1.35; t < 2.5; t += 1 / 60) {
+        motion.advance(t);
+        final presence = motion.itemFrame('item')?.presence ?? 0;
+        expect(presence, lessThanOrEqualTo(last), reason: '$t');
+        last = presence;
+      }
+      expect(last, 0);
+    });
+
     test('a group with an id keeps it, the others pair by place', () {
       final motion = BarItemMotion(spec: BarTransition.navigation);
       final x = _capsule('x', trailing, 355, 62, 84, ['x'], anonymous: false);

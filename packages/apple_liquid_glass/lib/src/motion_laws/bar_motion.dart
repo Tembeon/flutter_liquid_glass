@@ -113,8 +113,17 @@ final class BarItemMotion({
 
   @override
   void didAdvance(double t) {
+    // A capsule with an item that fades out with its coming stays apart until
+    // that item has gone, which shows on its own course else.
+    final held = {
+      for (final id in _crosses.keys)
+        if (_items.contains(id) && _items.isLeaving(id)) _capsuleOf[id],
+    };
     for (final c in _all) {
-      if (c.apart && !_capsules.isLeaving(c) && _capsules.presenceRests(c)) {
+      if (c.apart &&
+          !held.contains(c) &&
+          !_capsules.isLeaving(c) &&
+          _capsules.presenceRests(c)) {
         c.apart = false;
         c.carries = false;
       }
@@ -506,6 +515,15 @@ final class BarItemMotion({
         capsule.id: capsule.rect,
         for (final item in capsule.items) item.id: item.rect,
       },
+    };
+    // Where no capsule moves none is planned, and the items change in those
+    // that stand.
+    _births = const {};
+    _deaths = const {};
+    _bornInPlace = const {};
+    _oldCenters = {
+      for (final c in resolved)
+        if (_capsules.contains(c)) c: _capsules.item(c).rect.center,
     };
     _capsules.layout(t, {
       for (var k = 0; k < layout.length; k++) resolved[k]: layout[k].rect,
