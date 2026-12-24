@@ -643,7 +643,7 @@ final class GlassBarButton extends GlassBarItem
     String? semanticLabel,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder = ...,
-    bool selected = ...,
+    bool isSelected = ...,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
@@ -661,7 +661,7 @@ final class GlassBarButton extends GlassBarItem
     String? semanticLabel,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder = ...,
-    bool selected = ...,
+    bool isSelected = ...,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
@@ -673,12 +673,12 @@ final class GlassBarButton extends GlassBarItem
   final Widget? badge
   final FocusNode? focusNode
   final Widget? icon
+  final bool isSelected
   final Widget? label
   final List<GlassMenuEntry>? menuChildren
   final GlassMenuOrder menuOrder
   final void Function()? onPressed
   final bool prominent
-  final bool selected
   final String? semanticLabel
   final WidgetStatesController? statesController
   final Color? tint
@@ -727,7 +727,7 @@ sealed class GlassBarItem extends GlassBarEntry
     String? semanticLabel,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
-    bool selected,
+    bool isSelected,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
@@ -745,7 +745,7 @@ sealed class GlassBarItem extends GlassBarEntry
     String? semanticLabel,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
-    bool selected,
+    bool isSelected,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,

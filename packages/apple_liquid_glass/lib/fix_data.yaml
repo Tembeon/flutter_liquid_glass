@@ -1983,3 +1983,57 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'menuOrder'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassBarButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'prominent'
+      inClass: 'GlassBarButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassBarButton'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassBarItem'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'prominent'
+      inClass: 'GlassBarItem'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'

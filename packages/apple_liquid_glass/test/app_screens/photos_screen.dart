@@ -18,7 +18,7 @@ class _PhotosScreenState() extends State<PhotosScreen> {
       trailing: [
         GlassBarButton(
           label: Text(selecting ? 'Done' : 'Select'),
-          selected: selecting,
+          isSelected: selecting,
           onPressed: () => setState(() {
             selecting = !selecting;
             picked.clear();

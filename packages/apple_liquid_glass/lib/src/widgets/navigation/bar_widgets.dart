@@ -393,7 +393,7 @@ class _BandState() extends State<_Band> {
     final menu = action.menu != null;
     input.onPressed = action.onPressed;
     final hold = menu && action.onPressed != null;
-    final selected = item is GlassBarButton && item.selected;
+    final selected = item is GlassBarButton && item.isSelected;
     input.follow(
       item is GlassBarButton ? item.statesController : null,
       _zones,
@@ -418,7 +418,7 @@ class _BandState() extends State<_Band> {
           _ => null,
         },
         selected: switch (item) {
-          GlassBarButton(selected: true) => true,
+          GlassBarButton(isSelected: true) => true,
           _ => null,
         },
         button: true,
@@ -1103,7 +1103,7 @@ class const _BarItem({
         : look?.foregroundColor?.resolve({
             if (!enabled) WidgetState.disabled,
           });
-    final selected = item is GlassBarButton && item.selected;
+    final selected = item is GlassBarButton && item.isSelected;
     final own = item is GlassBarButton ? item.tint : null;
     final tint = GlassTheme.tintOf(context, color: own);
     final color = selected && enabled

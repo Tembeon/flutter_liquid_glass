@@ -32,7 +32,7 @@ class _TasksPageState() extends State<TasksPage> {
           key: const ValueKey('filter'),
           icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
           semanticLabel: 'Due today',
-          selected: _dueOnly,
+          isSelected: _dueOnly,
           onPressed: () => setState(() => _dueOnly = !_dueOnly),
         ),
         GlassBarButton(

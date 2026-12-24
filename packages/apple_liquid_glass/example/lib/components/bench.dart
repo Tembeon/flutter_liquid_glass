@@ -517,7 +517,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
         GlassBarButton(
           icon: const Icon(CupertinoIcons.viewfinder),
           semanticLabel: 'X-ray',
-          selected: _xray,
+          isSelected: _xray,
           onPressed: _toggleXray,
         ),
     ],

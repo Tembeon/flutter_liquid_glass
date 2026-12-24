@@ -136,7 +136,7 @@ void main() {
               GlassBarItem(
                 icon: const SizedBox.square(key: Key('heart'), dimension: 27),
                 semanticLabel: 'Like',
-                selected: true,
+                isSelected: true,
                 onPressed: () {},
               ),
               const GlassBarSpacer(),
@@ -193,7 +193,7 @@ void main() {
                 icon: const SizedBox.square(key: Key('heart'), dimension: 22),
                 semanticLabel: 'Like',
                 tint: red,
-                selected: true,
+                isSelected: true,
                 onPressed: () {},
               ),
             ],

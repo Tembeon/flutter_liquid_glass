@@ -176,7 +176,7 @@ sealed class const GlassBarItem._({
     String? semanticLabel,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
-    bool selected,
+    bool isSelected,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
@@ -197,7 +197,7 @@ sealed class const GlassBarItem._({
     String? semanticLabel,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
-    bool selected,
+    bool isSelected,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
@@ -299,7 +299,7 @@ final class GlassBarButton extends GlassBarItem {
     this.semanticLabel,
     this.menuChildren,
     this.menuOrder = GlassMenuOrder.automatic,
-    this.selected = false,
+    this.isSelected = false,
     this.badge,
     this.tint,
     this.zoomSource,
@@ -323,7 +323,7 @@ final class GlassBarButton extends GlassBarItem {
     this.semanticLabel,
     this.menuChildren,
     this.menuOrder = GlassMenuOrder.automatic,
-    this.selected = false,
+    this.isSelected = false,
     this.badge,
     this.tint,
     this.zoomSource,
@@ -373,7 +373,7 @@ final class GlassBarButton extends GlassBarItem {
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Title menu glyph,
   /// selected item, badge, bare item").
-  final bool selected;
+  final bool isSelected;
 
   /// A badge on the button, usually a `GlassBadge` (UIKit
   /// `UIBarButtonItem.badge`): centered 2.83 points past the glyph's trailing
@@ -387,7 +387,7 @@ final class GlassBarButton extends GlassBarItem {
   final Widget? badge;
 
   /// The color of the button's glyph or label, and of its capsule while
-  /// [selected], as UIKit's `tintColor` on an item and SwiftUI's `tint` on a
+  /// [isSelected], as UIKit's `tintColor` on an item and SwiftUI's `tint` on a
   /// toolbar button; null for the bar's.
   ///
   /// A [prominent] button's capsule takes it, and its glyph the color that
@@ -411,7 +411,7 @@ final class GlassBarButton extends GlassBarItem {
 
   /// The button's states as it shows, for the app to follow: pressed while a
   /// finger holds it, hovered, focused while focus shows, disabled without an
-  /// action or a menu, and selected while [selected]; in a navigation bar's
+  /// action or a menu, and selected while [isSelected]; in a navigation bar's
   /// overflow menu, pressed while its row is highlighted.
   ///
   /// The bar writes it only when they change, leaves the states of the app's

@@ -405,7 +405,7 @@ class _JournalState() extends State<_Journal> {
             GlassBarItem(
               icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
               semanticLabel: 'Filter',
-              selected: widget.bars.filtering,
+              isSelected: widget.bars.filtering,
               badge: widget.bars.filtering ? const GlassBadge.count(2) : null,
               onPressed: () {},
             ),

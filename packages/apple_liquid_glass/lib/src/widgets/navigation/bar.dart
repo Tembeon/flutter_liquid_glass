@@ -1307,7 +1307,7 @@ final class GlassBarHost {
               (p.menuChildren == null || identical(p.onPressed, q.onPressed)) &&
               (p.onPressed == null) == (q.onPressed == null) &&
               p.menuOrder == q.menuOrder &&
-              p.selected == q.selected &&
+              p.isSelected == q.isSelected &&
               identical(p.badge, q.badge) &&
               p.tint == q.tint &&
               identical(p.zoomSource, q.zoomSource) &&

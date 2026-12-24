@@ -52,7 +52,7 @@ void main() {
           icon: const SizedBox(key: Key('add'), width: 22, height: 22),
           semanticLabel: 'Add',
           tint: const Color(0xFFFF2D55),
-          selected: true,
+          isSelected: true,
           badge: const GlassBadge.count(3),
           menuChildren: [GlassMenuItem(title: 'New entry', onPressed: () {})],
         ),
@@ -76,7 +76,7 @@ void main() {
         GlassBarItem(
           icon: const SizedBox(width: 22, height: 22),
           semanticLabel: 'Filter',
-          selected: true,
+          isSelected: true,
           badge: const GlassBadge.count(3),
           onPressed: () {},
         ),
@@ -108,7 +108,7 @@ void main() {
       GlassBarItem(
         icon: const SizedBox(key: Key('share'), width: 22, height: 22),
         semanticLabel: 'Share',
-        selected: selected,
+        isSelected: selected,
         statesController: states,
         onPressed: enabled ? () {} : null,
       ),
@@ -263,7 +263,7 @@ void main() {
               GlassBarItem(
                 icon: const SizedBox(width: 22, height: 22),
                 semanticLabel: 'Sort',
-                selected: true,
+                isSelected: true,
                 menuChildren: [
                   GlassMenuItem(title: 'By date', onPressed: () {}),
                 ],

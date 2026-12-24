@@ -67,7 +67,7 @@ class const _Page(final ValueListenable<_Look> look) extends StatelessWidget {
               icon: const SizedBox.square(key: Key('item'), dimension: 22),
               semanticLabel: 'Item',
               badge: look.badge,
-              selected: look.selected,
+              isSelected: look.selected,
               tint: look.tint,
               onPressed: look.onPressed,
             ),

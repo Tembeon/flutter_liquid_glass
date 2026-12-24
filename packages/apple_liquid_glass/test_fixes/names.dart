@@ -17,3 +17,12 @@ List<Widget> menus(List<GlassMenuEntry> entries, Widget child) => [
 ];
 
 GlassMenuOrder orderOf(GlassMenuAnchor anchor) => anchor.order;
+
+List<GlassBarItem> barItems({required bool on}) => [
+  GlassBarButton(label: const Text('Filter'), selected: on),
+  GlassBarButton.prominent(label: const Text('Filter'), selected: on),
+  GlassBarItem(label: const Text('Filter'), selected: on),
+  GlassBarItem.prominent(label: const Text('Filter'), selected: on),
+];
+
+bool isOn(GlassBarButton button) => button.selected;

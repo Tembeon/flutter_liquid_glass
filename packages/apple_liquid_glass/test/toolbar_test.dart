@@ -686,7 +686,7 @@ void main() {
               GlassBarItem(
                 icon: const SizedBox.square(dimension: 22),
                 semanticLabel: 'Filter',
-                selected: true,
+                isSelected: true,
                 badge: const GlassBadge.count(3),
                 onPressed: () {},
               ),
@@ -1960,7 +1960,7 @@ void main() {
                 GlassBarItem(
                   icon: const SizedBox.square(dimension: 22),
                   badge: const Text('3'),
-                  selected: true,
+                  isSelected: true,
                   statesController: states,
                   onPressed: () {},
                 ),
