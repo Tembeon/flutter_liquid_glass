@@ -284,6 +284,27 @@ void main() {
     expect(_barEnd(tester), lessThan(200));
   });
 
+  testWidgets('a page without a bar at its top leaves alone a list that ends '
+      'over the one at its bottom', (tester) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          toolbar: const GlassToolbar(
+            items: [GlassBarButton(label: Text('Done'))],
+          ),
+          child: Builder(
+            builder: (context) => Padding(
+              padding: MediaQuery.paddingOf(context),
+              child: KeyedSubtree(key: _content, child: _rows()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(_followed(), isNull);
+  });
+
   testWidgets('a bar of the app over the content leaves the page following it, '
       'and one band is drawn at each edge', (tester) async {
     for (final (name, barred) in [

@@ -74,6 +74,33 @@ void main() {
     expect(focus.hasFocus, isFalse);
   });
 
+  testWidgets('interactive without tracking lets the keyboard go on a drag of '
+      'a list, and not of one that says what a drag does', (tester) async {
+    Widget list(ScrollViewKeyboardDismissBehavior? own) => GlassTestApp(
+      home: GlassContentScroll(
+        keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
+        child: ListView(
+          keyboardDismissBehavior: own,
+          children: [
+            GlassTextField(focusNode: focus, placeholder: 'Type'),
+            for (var i = 0; i < 40; i++)
+              SizedBox(height: 44, child: Text('Row $i')),
+          ],
+        ),
+      ),
+    );
+    for (final (own, stays) in [
+      (null, false),
+      (ScrollViewKeyboardDismissBehavior.manual, true),
+    ]) {
+      await focused(tester, list(own));
+      await tester.drag(find.text('Row 5'), const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, stays, reason: '$own');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('a change of the behavior reaches the scroll views', (
     tester,
   ) async {
