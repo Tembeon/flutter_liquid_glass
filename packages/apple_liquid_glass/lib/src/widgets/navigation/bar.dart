@@ -934,8 +934,7 @@ final class GlassBarHost {
         ..searching = searching
         ..controller = item.controller;
     } else {
-      link._search?.searching?.value = 0;
-      link._search = null;
+      _dropSearch(link);
     }
     final same =
         previous != null && items != null && _sameEntries(previous, items);
@@ -1010,9 +1009,16 @@ final class GlassBarHost {
       link._toolbarDeclarer = null;
       link._toolbar = null;
       link._toolbarLook = null;
-      link._search = null;
+      _dropSearch(link);
       _declared(_bars[GlassBarKind.toolbar]!, link, first: false, same: false);
     }
+  }
+
+  // The page's toolbar has no search any more: the navigation bar it raised
+  // out of its way stands back at once.
+  void _dropSearch(GlassPageBarLink link) {
+    link._search?.searching?.value = 0;
+    link._search = null;
   }
 
   void _declared(

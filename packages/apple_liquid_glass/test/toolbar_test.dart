@@ -1563,6 +1563,55 @@ void main() {
       expect(tester.getRect(find.text('New')), rest);
     });
 
+    testWidgets('a toolbar that goes with its search open lets the navigation '
+        'bar and the page back down', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final leaves in ['no toolbar', 'a toolbar without the search']) {
+        final controller = GlassSearchController();
+        final searches = ValueNotifier(true);
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: UniqueKey(),
+            child: routed(
+              ValueListenableBuilder(
+                valueListenable: searches,
+                builder: (context, searches, _) => GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    trailing: [
+                      GlassBarItem(label: const Text('All'), onPressed: () {}),
+                    ],
+                  ),
+                  toolbar: searches
+                      ? GlassToolbar(
+                          items: [GlassBarItem.search(controller: controller)],
+                        )
+                      : leaves == 'no toolbar'
+                      ? null
+                      : const GlassToolbar(items: []),
+                  child: const Center(child: Text('Page')),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final item = tester.getRect(find.text('All'));
+        final page = tester.getRect(find.text('Page'));
+
+        controller.openView();
+        await tester.settleMotion();
+        expect(tester.getRect(find.text('Page')).top, lessThan(page.top));
+        searches.value = false;
+        await tester.settleMotion();
+        expect(tester.getRect(find.text('All')), item, reason: leaves);
+        expect(tester.getRect(find.text('Page')), page, reason: leaves);
+        expect(find.semantics.byLabel('All'), findsOne, reason: leaves);
+        await tester.pumpWidget(const SizedBox());
+        searches.dispose();
+        controller.dispose();
+      }
+    });
+
     testWidgets('a push between pages carries the field in the one bar '
         'like any item, and a pop brings it back on its glass', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
