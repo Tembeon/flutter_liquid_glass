@@ -688,7 +688,7 @@ overlap add up. Select its two values, `fraction` and `opacity`, to draw them:
 ```dart
 const barWidth = 300.0;
 final motion = ProgressMotion(progress: 0)..travel = barWidth;
-final fraction = motion.select((m) => m.fraction.valueAt(m.now));
+final fraction = motion.select((m) => m.fraction);
 
 void play(double seconds) => motion.run(motion.clock.now, 0, 1, seconds);
 ```

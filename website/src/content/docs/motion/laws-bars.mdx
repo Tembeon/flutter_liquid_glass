@@ -62,8 +62,8 @@ starts, half its width on iOS, and read `shown` and `slide`.
 
 `TabSidebarMotion` runs the two axes of a rect apart, which is how an iPad turns its bar into a sidebar.
 `across` starts at once on a spring of 0.2 seconds, `down` follows 0.105 seconds later on 0.4. On the way back the
-height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both are `MotionValue`s
-from 0 for the bar to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
+height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both run from 0 for the bar
+to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the

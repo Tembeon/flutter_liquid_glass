@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 (double, double) _at(ProgressMotion motion, double t) {
   motion.advance(t);
-  return (motion.fraction.valueAt(t), motion.opacity.valueAt(t));
+  return (motion.fraction, motion.opacity);
 }
 
 void main() {

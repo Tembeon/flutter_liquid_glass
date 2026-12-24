@@ -87,7 +87,7 @@ export 'src/raw/search_field.dart'
         GlassSearchFieldDetails,
         GlassSearchFieldHost,
         GlassTextScale,
-        MotionValue,
+        MotionSelection,
         PointerFollower,
         RawGlassSearchField;
 export 'src/raw/section_index.dart'

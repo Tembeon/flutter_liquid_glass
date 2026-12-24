@@ -801,8 +801,8 @@ void main() {
       },
       letGo: (t) {},
       rest: () => {
-        'fraction': (motion.fraction.valueAt(motion.now), said),
-        'opacity': (motion.opacity.valueAt(motion.now), _flag(said > 0)),
+        'fraction': (motion.fraction, said),
+        'opacity': (motion.opacity, _flag(said > 0)),
       },
     );
   });
@@ -903,9 +903,9 @@ void main() {
       },
       letGo: (t) {},
       rest: () => {
-        'across': (motion.across.valueAt(motion.now), _flag(out)),
-        'down': (motion.down.valueAt(motion.now), _flag(out)),
-        'side': (motion.side.valueAt(motion.now), side),
+        'across': (motion.across, _flag(out)),
+        'down': (motion.down, _flag(out)),
+        'side': (motion.side, side),
       },
     );
   });
@@ -921,8 +921,8 @@ void main() {
       },
       letGo: (t) {},
       rest: () => {
-        'shown': (motion.shown.valueAt(motion.now), _flag(shown)),
-        'slide': (motion.slide.valueAt(motion.now), shown ? 0 : 31),
+        'shown': (motion.shown, _flag(shown)),
+        'slide': (motion.slide, shown ? 0 : 31),
         'gone': (_flag(motion.isGone), _flag(!shown)),
       },
     );
@@ -1031,9 +1031,9 @@ void main() {
       },
       letGo: release,
       rest: () => {
-        'offset': (motion.offset.valueAt(motion.now), motion.offset.target),
+        'offset': (motion.offset, motion.offsetValue.target),
         'held': (_flag(motion.held), _flag(held)),
-        'swiped': (_flag(motion.swiped), _flag(motion.offset.target != 0)),
+        'swiped': (_flag(motion.swiped), _flag(motion.offsetValue.target != 0)),
         for (final (i, button) in motion.strip.buttons.indexed)
           'button $i': (button.width, button.width),
       },

@@ -571,7 +571,7 @@ enum _Place() {
 
 class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   late final _motion = SwipeActionsMotion(clock: MotionClockScope.of(context));
-  late final _offset = _motion.select((m) => m.offset.valueAt(m.now));
+  late final _offset = _motion.select((m) => m.offset);
   late final _strip = _motion.select(
     (m) => m.strip,
     equals: (a, b) => a.side == b.side && listEquals(a.buttons, b.buttons),
@@ -582,15 +582,15 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     ..addRenderListener(_tellSwiped);
   late final _presence = _motion.select(
     (m) => (
-      scale: m.appear.valueAt(m.now),
-      opacity: m.fade.valueAt(m.now),
-      ground: m.swiped ? double.infinity : m.offset.valueAt(m.now).abs(),
+      scale: m.appear,
+      opacity: m.fade,
+      ground: m.swiped ? double.infinity : m.offset.abs(),
     ),
   );
   late final _fullSwiped = [
     for (final leading in [false, true])
       _motion.select(
-        (m) => m.fullSwipeStretches && (m.offset.valueAt(m.now) > 0) == leading,
+        (m) => m.fullSwipeStretches && (m.offset > 0) == leading,
       ),
   ];
   final _unstretched = ValueNotifier(false);
@@ -839,7 +839,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       (_motion.isCommitted ? MotionHaptic.lightImpact : MotionHaptic.selection)
           .play(context);
     }
-    final value = _motion.offset.valueAt(details.time);
+    final value = _motion.offsetValue.valueAt(details.time);
     if (value != 0) {
       _report(value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing);
     }
@@ -848,7 +848,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   void _end(DragInteractionDetails details) {
     if (_place != _Place.dragged) return;
     final actions = _actionsOf(
-      leading: _motion.offset.valueAt(details.time) > 0,
+      leading: _motion.offsetValue.valueAt(details.time) > 0,
     );
     final release = _letGo(
       details.time,
@@ -863,7 +863,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     final release = _motion
         .release(t, velocity, canPerform: canPerform)
         .release;
-    if (_motion.offset.target == 0) {
+    if (_motion.offsetValue.target == 0) {
       _place = _Place.home;
       _closed();
     } else {

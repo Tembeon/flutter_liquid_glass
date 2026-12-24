@@ -96,6 +96,8 @@ class _CircleTabBarState() extends State<_CircleTabBar> {
     shown: widget.circle != null,
     clock: MotionClockScope.of(context),
   );
+  late final _shown = _motion.select((motion) => motion.shown);
+  late final _slide = _motion.select((motion) => motion.slide);
   late final _gone = _motion.select((motion) => motion.isGone);
   // The circle shown, or the one going.
   late Widget? _circle = widget.circle;
@@ -173,8 +175,8 @@ class _CircleTabBarState() extends State<_CircleTabBar> {
               child: IgnorePointer(
                 ignoring: widget.circle == null,
                 child: MotionTransition(
-                  opacity: _motion.shown,
-                  translateX: _motion.slide,
+                  opacity: _shown,
+                  translateX: _slide,
                   child: circle,
                 ),
               ),

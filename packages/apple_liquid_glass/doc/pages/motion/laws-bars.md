@@ -310,8 +310,8 @@ class _ToolPanelState() extends State<ToolPanel> {
   var _open = false;
 
   late final _glass = widget.motion.select((motion) {
-    final across = motion.across.valueAt(motion.now);
-    final down = motion.down.valueAt(motion.now);
+    final across = motion.across;
+    final down = motion.down;
     return GlassFrame(
       shape: const LiquidRoundedSuperellipse(radius: 24),
       rect: Rect.fromLTWH(
@@ -326,13 +326,13 @@ class _ToolPanelState() extends State<ToolPanel> {
     for (var i = 0; i < _tools.length; i++)
       widget.motion.select(
         (motion) => Offset(
-          lerpDouble(i * 48.0 + 10, 12, motion.across.valueAt(motion.now))!,
-          lerpDouble(0, i * 48.0 + 6, motion.down.valueAt(motion.now))!,
+          lerpDouble(i * 48.0 + 10, 12, motion.across)!,
+          lerpDouble(0, i * 48.0 + 6, motion.down)!,
         ),
       ),
   ];
   late final _names = widget.motion.select(
-    (motion) => motion.down.valueAt(motion.now).clamp(0.0, 1.0),
+    (motion) => motion.down.clamp(0.0, 1.0),
   );
 
   void _toggle() {
@@ -395,10 +395,10 @@ class _SidebarDemoState() extends State<SidebarDemo> {
       seconds: 1,
       lines: [
         Line('Across', GlassColors.systemBlue, () {
-          return _motion.across.valueAt(_motion.now);
+          return _motion.across;
         }),
         Line('Down', GlassColors.systemOrange, () {
-          return _motion.down.valueAt(_motion.now);
+          return _motion.down;
         }),
       ],
     ),
@@ -413,8 +413,8 @@ class _SidebarDemoState() extends State<SidebarDemo> {
 
 `TabSidebarMotion` runs the two axes of a rect apart, which is how an iPad turns its bar into a sidebar.
 `across` starts at once on a spring of 0.2 seconds, `down` follows 0.105 seconds later on 0.4. On the way back the
-height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both are `MotionValue`s
-from 0 for the bar to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
+height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both run from 0 for the bar
+to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the

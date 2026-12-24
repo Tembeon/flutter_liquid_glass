@@ -26,11 +26,11 @@ final class SplitViewMotion({super.clock, bool shown = true}) extends Motion {
   late final MotionValue<double> _share;
 
   /// How far the primary column shows, from 0 to 1.
-  MotionValue<double> get reveal => _reveal;
+  double get reveal => _reveal.valueAt(now);
 
   /// How far the columns have moved from their last widths to the ones
   /// given from code, from 0 to 1.
-  MotionValue<double> get share => _share;
+  double get share => _share.valueAt(now);
 
   /// Slides the primary column in or out at time [t]: from the sidebar
   /// button or from code.

@@ -41,8 +41,8 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
     barFade: widget.fade,
     clock: _clock,
   );
-  MotionValue<double> get _shown => _motion.shown;
-  MotionValue<double> get _glass => _motion.glass;
+  late final _shown = _motion.select((motion) => motion.shown);
+  late final _glass = _motion.select((motion) => motion.glass);
 
   double get _now => _clock.now;
 

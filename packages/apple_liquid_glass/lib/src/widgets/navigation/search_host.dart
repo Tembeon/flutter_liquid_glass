@@ -112,7 +112,7 @@ class const SearchHost({
   final FocusNode? fieldGroup,
 
   /// How present the field's glass is when the bar draws a fill under it.
-  final MotionValue<double>? fieldGlass,
+  final MotionSelection<double>? fieldGlass,
 
   /// What a touch on the field lifts, for a bar that draws the field on a
   /// capsule of its own ([GlassSearchFieldHost.press]).

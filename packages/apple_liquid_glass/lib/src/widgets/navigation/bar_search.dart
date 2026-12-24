@@ -34,7 +34,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
   );
 
   // The field draws no glass of its own: its capsule is the bar's.
-  final _glass = MotionValue<double>(0);
+  final _glass = MotionSelection<double>(() => 0);
 
   ValueListenable<double>? _keyboard;
   VoidCallback? _end;

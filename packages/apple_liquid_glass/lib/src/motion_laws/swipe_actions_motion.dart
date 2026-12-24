@@ -218,11 +218,13 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   static const double _stretch = 1.1;
 
   /// How far the row is moved.
-  late final offset = own(MotionValue<double>(0));
+  double get offset => _offset.valueAt(now);
+  late final _offset = own(MotionValue<double>(0));
 
   /// How far the buttons are scaled in: 1 whole, 0 gone, past either on the
   /// spring's overshoot.
-  late final appear = own(MotionValue<double>(0));
+  double get appear => _appear.valueAt(now);
+  late final _appear = own(MotionValue<double>(0));
 
   late final _fade = own(MotionValue<double>(0));
 
@@ -398,7 +400,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// UIKit then stands a destructive first action's content at its edge toward
   /// the row.
   bool get fullSwipeStretches {
-    final value = offset.valueAt(now);
+    final value = _offset.valueAt(now);
     return (_committed || _performing) &&
         value.abs() > stripWidth(side: _sideAt(value));
   }
@@ -406,8 +408,8 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// A finger takes the row where it is shown at time [t].
   void grab(double t) {
     advance(t);
-    final value = offset.valueAt(t);
-    offset.snap(t, value);
+    final value = _offset.valueAt(t);
+    _offset.snap(t, value);
     _grab = _bandInvert(value);
     _step = 0;
     _committed = false;
@@ -434,8 +436,8 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   // Whether any button shows at time [t].
   bool _shows(double t) =>
-      offset.valueAt(t) != 0 &&
-      appear.valueAt(t) > 0 &&
+      _offset.valueAt(t) != 0 &&
+      _appear.valueAt(t) > 0 &&
       strip.buttons.any((button) => button.width > 0);
 
   // From time [t] the finger's pull grows the buttons, each from the width
@@ -443,7 +445,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   void _hold(double t) {
     if (_held) return;
     final shows = _shows(t);
-    final value = offset.valueAt(t);
+    final value = _offset.valueAt(t);
     _held = true;
     for (final side in GlassSwipeSide.values) {
       _countGrowth(side);
@@ -457,10 +459,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       }
     }
     if (shows) {
-      appear.retarget(t, 1, spring: _spring);
+      _appear.retarget(t, 1, spring: _spring);
       _fade.retarget(t, 1, spring: _spring);
     } else {
-      appear.snap(t, 1);
+      _appear.snap(t, 1);
       _fade.snap(t, 1);
       _cover.snap(t, 0);
     }
@@ -470,7 +472,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   // it stands at.
   void _letGo(double t) {
     if (!_held) return;
-    final value = offset.valueAt(t);
+    final value = _offset.valueAt(t);
     final side = _sideAt(value);
     for (final (i, growth) in _growthOf(side).indexed) {
       growth.shift(0, _pulled(i, side: side, pull: value.abs()));
@@ -546,14 +548,14 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     // toward it.
     final value = _countOf(side) == 0 ? 0.0 : _bandApply(position);
     if (steps) {
-      offset
+      _offset
         ..snap(t, _bandApply(raw))
         ..retarget(t, value, spring: _stepSpring);
-    } else if (offset.restsAt(t)) {
-      offset.snap(t, value);
+    } else if (_offset.restsAt(t)) {
+      _offset.snap(t, value);
     } else {
       // The finger moves what is left of the step along.
-      offset.shift(offset.target, value);
+      _offset.shift(_offset.target, value);
     }
   }
 
@@ -571,7 +573,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     advance(t);
     // Where the finger has the row, which a commit's step may still be on its
     // way to.
-    final position = offset.target;
+    final position = _offset.target;
     final leading = position > 0;
     final strip = stripWidth(side: _sideAt(position));
     final opens = velocity.abs() > releaseSpeed
@@ -597,7 +599,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         moveTo(
           t,
           target,
-          velocity: _openingVelocity(velocity, offset.valueAt(t), target),
+          velocity: _openingVelocity(velocity, _offset.valueAt(t), target),
         );
       case SwipeRelease.closes:
         moveTo(t, 0, velocity: velocity);
@@ -642,11 +644,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       }
     }
     if (scalesIn) {
-      appear.snap(t, 0);
+      _appear.snap(t, 0);
       _fade.snap(t, 0);
     }
     _cover.retarget(t, 0, spring: _coverSpring);
-    appear.retarget(t, 1, spring: _appearSpring);
+    _appear.retarget(t, 1, spring: _appearSpring);
     _fade.retarget(t, 1, spring: _spring);
   }
 
@@ -664,10 +666,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     advance(t);
     _letGo(t);
     _performing = false;
-    if (velocity != 0) offset.setVelocity(t, velocity);
-    offset.retarget(t, value, spring: _spring, delay: delay);
+    if (velocity != 0) _offset.setVelocity(t, velocity);
+    _offset.retarget(t, value, spring: _spring, delay: delay);
     if (value == 0) {
-      appear.retarget(t, 0, spring: _appearSpring, delay: delay);
+      _appear.retarget(t, 0, spring: _appearSpring, delay: delay);
       _fade.retarget(t, 0, spring: _spring, delay: delay);
     }
   }
@@ -752,12 +754,16 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 /// Package-internal members of [SwipeActionsMotion].
 @internal
 extension SwipeActionsMotionInternal on SwipeActionsMotion {
+  /// What [SwipeActionsMotion.offset] is read from.
+  MotionValue<double> get offsetValue => _offset;
+
   /// How opaque the buttons are drawn: 1 whole, 0 gone.
-  MotionValue<double> get fade => _fade;
+  double get fade => _fade.valueAt(now);
 
   /// Whether the row stands off its place under a finger, or on its way to a
   /// stop off it: a row on its way home is swiped no more.
-  bool get swiped => offset.valueAt(now) != 0 && (_held || offset.target != 0);
+  bool get swiped =>
+      _offset.valueAt(now) != 0 && (_held || _offset.target != 0);
 
   /// The row stands [width] wide from time [t], and its buttons are whole at
   /// the widths in [trailing] and [leading]. A row open on its buttons settles
@@ -772,7 +778,7 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     trailingButtons = trailing;
     leadingButtons = leading;
     GlassSwipeSide.values.forEach(_countGrowth);
-    final target = offset.target;
+    final target = _offset.target;
     if (_held || target == 0) return;
     advance(t);
     final side = _sideAt(target);
@@ -785,9 +791,9 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     final to = (swept ? width : stripWidth(side: side)) * target.sign;
     if (to == target) return;
     if (swept) {
-      offset.shift(target, to);
+      _offset.shift(target, to);
     } else {
-      offset.retarget(t, to, spring: SwipeActionsMotion._spring);
+      _offset.retarget(t, to, spring: SwipeActionsMotion._spring);
       _lag
         ..shift(to.abs(), target.abs())
         ..retarget(t, 0, spring: SwipeActionsMotion._spring);
@@ -798,11 +804,11 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   /// that way until it is gone, and the first button of that side covers it.
   void leave(double t) {
     advance(t);
-    final value = offset.valueAt(t);
+    final value = _offset.valueAt(t);
     _show(t, _sideAt(value));
     _leaves = true;
     _cover.retarget(t, 1, spring: SwipeActionsMotion._coverSpring);
-    offset.retarget(
+    _offset.retarget(
       t,
       rowWidth * value.sign,
       spring: ListRowPlannerInternal.tableSpring,
@@ -812,7 +818,7 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   /// The buttons of the side the row is moved toward, as they stand now: none
   /// while the row is in its place.
   SwipeStrip get strip {
-    final value = offset.valueAt(now);
+    final value = _offset.valueAt(now);
     final side = _sideAt(value);
     // A row that goes on past its own width uncovers no more.
     final pull = math.min(value.abs(), rowWidth);

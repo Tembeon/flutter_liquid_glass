@@ -257,11 +257,11 @@ void main() {
     final motion = OutlineDisclosureMotion(expanded: false);
     motion.expand(0, expanded: true);
     motion.advance(0.1);
-    expect(motion.turn.valueAt(0.1), inExclusiveRange(0.3, 0.9));
+    expect(motion.turn, inExclusiveRange(0.3, 0.9));
     motion.advance(1);
-    expect(motion.turn.valueAt(1), moreOrLessEquals(1, epsilon: 0.001));
+    expect(motion.turn, moreOrLessEquals(1, epsilon: 0.001));
     motion.expand(1, expanded: false);
     motion.advance(2);
-    expect(motion.turn.valueAt(2), moreOrLessEquals(0, epsilon: 0.001));
+    expect(motion.turn, moreOrLessEquals(0, epsilon: 0.001));
   });
 }

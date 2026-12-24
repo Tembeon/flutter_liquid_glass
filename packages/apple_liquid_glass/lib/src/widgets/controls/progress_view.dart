@@ -261,8 +261,8 @@ class GlassProgressView extends StatefulWidget {
 class _GlassProgressViewState() extends State<GlassProgressView> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _motion = _start();
-  late final _shownFraction = _motion.select((m) => m.fraction.valueAt(m.now));
-  late final _shownOpacity = _motion.select((m) => m.opacity.valueAt(m.now));
+  late final _shownFraction = _motion.select((m) => m.fraction);
+  late final _shownOpacity = _motion.select((m) => m.opacity);
 
   // A wall time and the motion time it was read at, when the view was made or
   // the app last came back: a timer's now is that wall time moved on by the

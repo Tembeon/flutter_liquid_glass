@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/api_listing.dart';
 
+final _motionValueMember = RegExp(
+  r'^ +(?:late )?(?:final )?MotionValue<.*> (?:get )?\w+$',
+);
+
 void main() {
   // The events are `abstract final`, so that one more breaks no switch of an
   // app's; what an exhaustive switch would say of our own hosts is said here.
@@ -41,6 +45,21 @@ void main() {
         reason: '$host has a case for each $event',
       );
     }
+  });
+
+  test('a motion law shows how far it is and lets nobody move it but by its '
+      'commands: no member of one is a MotionValue', () {
+    final writable = [
+      for (final declaration in readApiListing(
+        File('test/api/public_api.txt').readAsStringSync(),
+      ))
+        if (declaration.library.endsWith('/motion_laws.dart') &&
+            declaration.hasMembers)
+          for (final member in declaration.members)
+            if (_motionValueMember.hasMatch(member.first))
+              '${declaration.name}: ${member.first.trim()}',
+    ];
+    expect(writable, isEmpty);
   });
 
   group('public libraries', () {

@@ -14,7 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
-export 'package:apple_liquid_glass/motion/animation.dart' show MotionValue;
+export 'package:apple_liquid_glass/motion/animation.dart' show MotionSelection;
 export 'package:apple_liquid_glass/motion/input.dart' show PointerFollower;
 
 /// Builds a search field from [details]; it runs when the field builds,
@@ -448,7 +448,7 @@ class const GlassSearchFieldHost({
   /// How present the fields' glass is, 0 to 1, or null when it is not the
   /// host's to dim: a field that finds a value here draws over the host's
   /// plain fill instead of a glass of its own.
-  final MotionValue<double>? glass,
+  final MotionSelection<double>? glass,
 
   /// Notifies when a search ends outside the fields, such as at the tap on
   /// the host's close button, or null.
@@ -528,10 +528,10 @@ class _RawGlassSearchFieldState()
   }
 
   Listenable? _ends;
-  MotionValue<double>? _fadedGlass;
+  MotionSelection<double>? _fadedGlass;
   late MotionSelection<GlassFrame> _faded;
 
-  MotionSelection<GlassFrame> _fadedBy(MotionValue<double> glass) {
+  MotionSelection<GlassFrame> _fadedBy(MotionSelection<double> glass) {
     if (identical(glass, _fadedGlass)) return _faded;
     _fadedGlass = glass;
     return _faded = MotionSelection(clock: _lift.clock, () {

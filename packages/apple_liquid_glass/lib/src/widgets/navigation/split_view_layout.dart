@@ -57,7 +57,7 @@ class _RenderSplit(
     markNeedsPaint();
   }
 
-  double get _reveal => _state._motion.reveal.value.clamp(0.0, 1.0);
+  double get _reveal => _state._motion.reveal.clamp(0.0, 1.0);
 
   @override
   void setupParentData(RenderBox child) {
@@ -69,15 +69,15 @@ class _RenderSplit(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _state._motion.reveal.addRenderListener(markNeedsLayout);
-    _state._motion.share.addRenderListener(markNeedsLayout);
+    _state._reveal.addRenderListener(markNeedsLayout);
+    _state._share.addRenderListener(markNeedsLayout);
     _state._drag.addListener(markNeedsLayout);
   }
 
   @override
   void detach() {
-    _state._motion.reveal.removeRenderListener(markNeedsLayout);
-    _state._motion.share.removeRenderListener(markNeedsLayout);
+    _state._reveal.removeRenderListener(markNeedsLayout);
+    _state._share.removeRenderListener(markNeedsLayout);
     _state._drag.removeListener(markNeedsLayout);
     super.detach();
   }

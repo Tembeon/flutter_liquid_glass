@@ -796,6 +796,8 @@ class const _SplitColumn({
 class _GlassSplitViewState() extends State<GlassSplitView> {
   GlassSplitViewController? _own;
   late final SplitViewMotion _motion;
+  late final _reveal = _motion.select((motion) => motion.reveal);
+  late final _share = _motion.select((motion) => motion.share);
   final _drag = ValueNotifier<double?>(null);
   ColumnFold? _fold;
   // The width a column the divider folded away leaves at, the one in hand.
@@ -1014,7 +1016,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final held = _drag.value ?? _folded;
     if (held != null) return _fit(width, held);
     final rule = _width ?? _preferred(width);
-    return _fit(width, lerpDouble(_from, rule, _motion.share.value)!);
+    return _fit(width, lerpDouble(_from, rule, _motion.share)!);
   }
 
   double _laidOut(double width) {

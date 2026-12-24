@@ -29,7 +29,7 @@ void main() {
       t += 0.1;
       motion.drag(t, -(strip + excess));
       expect(
-        -motion.offset.valueAt(t) - strip,
+        -motion.offsetValue.valueAt(t) - strip,
         closeTo(pull, 0.65),
         reason: 'excess $excess',
       );
@@ -102,13 +102,13 @@ void main() {
       back.release(0.05, 30, canPerform: true).release,
       SwipeRelease.opens,
     );
-    expect(back.offset.velocityAt(0.05), 0);
+    expect(back.offsetValue.velocityAt(0.05), 0);
     final fast = row()
       ..grab(0)
       ..drag(0.05, -40);
     fast.release(0.05, -100000, canPerform: true);
     // 30 points left to the 70 point strip.
-    expect(fast.offset.velocityAt(0.05), closeTo(-200 * 30, 1e-6));
+    expect(fast.offsetValue.velocityAt(0.05), closeTo(-200 * 30, 1e-6));
   });
 
   group('a release goes as UIKit 27.2 swipe handler decides it '
@@ -262,7 +262,7 @@ void main() {
       final motion = row(402);
       final commit = motion.commitDistance(side: GlassSwipeSide.trailing);
       final pull = 0.7 * commit;
-      double shown() => -motion.offset.valueAt(motion.now);
+      double shown() => -motion.offset;
       commits(motion, 402, share: 0.7, short: 40);
       expect(shown(), pull);
       final whole = commit + SwipeActionsMotion.commitStep;
@@ -292,7 +292,11 @@ void main() {
         motion.moveTo(from, 0);
         expect(motion.isCommitted, isFalse);
         expect(motion.fullSwipeStretches, isTrue);
-        for (var t = from; motion.offset.valueAt(t).abs() > 1; t += 1 / 60) {
+        for (
+          var t = from;
+          motion.offsetValue.valueAt(t).abs() > 1;
+          t += 1 / 60
+        ) {
           motion.advance(t);
           expect(motion.isCommitted, isFalse);
         }
@@ -362,7 +366,7 @@ void main() {
         motion.release(clock.now, 0, canPerform: true).release,
         SwipeRelease.performs,
       );
-      expect(motion.offset.target, -motion.rowWidth);
+      expect(motion.offsetValue.target, -motion.rowWidth);
     });
   });
 
@@ -387,7 +391,7 @@ void main() {
 
     double at(SwipeActionsMotion motion, double t) {
       motion.advance(t);
-      return motion.offset.valueAt(t);
+      return motion.offsetValue.valueAt(t);
     }
 
     test('stands about two frames on its own ground, then slides', () {
@@ -399,7 +403,7 @@ void main() {
         expect(at(motion, t), shown);
         expect(motion.swiped, isFalse);
         expect(motion.strip.buttons.single.width, width);
-        expect(motion.appear.valueAt(t), 1);
+        expect(motion.appear, 1);
       }
       expect(at(motion, 0.05), greaterThan(shown + 0.5));
       expect(at(motion, 2), closeTo(0, 0.5));
@@ -425,7 +429,7 @@ void main() {
       at(motion, 0.016);
       motion.open(0.016);
       expect(at(motion, 2), closeTo(-80, 0.5));
-      expect(motion.appear.valueAt(2), 1);
+      expect(motion.appear, 1);
     });
 
     test('goes on off its place as it leaves its list while it stands', () {
@@ -434,7 +438,7 @@ void main() {
       motion.leave(0.016);
       for (var t = 0.032; t < 1; t += 0.016) {
         expect(at(motion, t), lessThanOrEqualTo(last));
-        last = motion.offset.valueAt(t);
+        last = motion.offsetValue.valueAt(t);
       }
       expect(last, closeTo(-370, 0.5));
     });
@@ -456,10 +460,10 @@ void main() {
       final log = <String>[];
       ({double offset, List<SwipeButton> buttons, double appear, double fade})
       look() => (
-        offset: motion.offset.valueAt(t),
+        offset: motion.offsetValue.valueAt(t),
         buttons: motion.strip.buttons,
-        appear: motion.appear.valueAt(t),
-        fade: motion.fade.valueAt(t),
+        appear: motion.appear,
+        fade: motion.fade,
       );
       void holds(String name, void Function() take) {
         motion.advance(t);

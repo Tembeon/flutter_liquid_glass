@@ -125,9 +125,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
     acrossRest: () => _restOver(_acrossSpan),
     downRest: () => _restOver(_downSpan),
   );
-  MotionValue<double> get _across => _motion.across;
-  MotionValue<double> get _down => _motion.down;
-  MotionValue<double> get _side => _motion.side;
+  MotionValue<double> get _across => _motion.acrossValue;
+  MotionValue<double> get _down => _motion.downValue;
+  MotionValue<double> get _side => _motion.sideValue;
   late MotionSelection<GlassFrame> _frame;
   late final _buttonOpacity = MotionSelection(
     () => 1 - _shareOf(_across),

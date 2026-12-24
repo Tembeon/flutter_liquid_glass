@@ -327,7 +327,8 @@ final class ListEditMotion({super.clock}) extends Motion {
   this;
 
   /// How far the row has gone into editing.
-  late final progress = own(MotionValue<double>(0));
+  double get progress => _progress.valueAt(now);
+  late final _progress = own(MotionValue<double>(0));
 
   /// The row goes into editing, or out of it, at time [t]: on the spring
   /// when [animated], at once otherwise.
@@ -335,15 +336,14 @@ final class ListEditMotion({super.clock}) extends Motion {
     advance(t);
     final target = editing ? 1.0 : 0.0;
     if (animated) {
-      progress.retarget(t, target, spring: ListRowPlannerInternal.tableSpring);
+      _progress.retarget(t, target, spring: ListRowPlannerInternal.tableSpring);
     } else {
-      progress.snap(t, target);
+      _progress.snap(t, target);
     }
   }
 
   /// Whether the row rests out of editing.
-  bool get restsOut =>
-      progress.target == 0 && progress.valueAt(now) <= MotionRest.opacity;
+  bool get restsOut => _progress.target == 0 && progress <= MotionRest.opacity;
 }
 
 /// The turn of an outline row's disclosure chevron: 0 pointing forward, 1
@@ -363,13 +363,14 @@ final class OutlineDisclosureMotion({required var bool _expanded, super.clock})
   this;
 
   /// How far the chevron has turned toward pointing down.
-  late final turn = own(MotionValue<double>(_expanded ? 1 : 0));
+  double get turn => _turn.valueAt(now);
+  late final _turn = own(MotionValue<double>(_expanded ? 1 : 0));
 
   /// The row expands or collapses at time [t].
   void expand(double t, {required bool expanded}) {
     advance(t);
     if (expanded == _expanded) return;
-    final turn = this.turn;
+    final turn = _turn;
     _expanded = expanded;
     turn.retarget(
       t,

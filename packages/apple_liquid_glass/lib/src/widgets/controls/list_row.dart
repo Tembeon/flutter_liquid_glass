@@ -263,7 +263,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       clock: MotionClockScope.of(context),
     );
     _editProgress = motion.select(
-      (m) => m.progress.valueAt(m.now).clamp(0.0, 1.0),
+      (m) => m.progress.clamp(0.0, 1.0),
     );
     _editGone = motion.select((m) => m.restsOut)..addListener(_editEnded);
     return motion;
@@ -281,7 +281,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     motion.expand(motion.clock.now, expanded: widget.expanded);
     return _outlineTurnValue ??= motion.select(
-      (m) => m.turn.valueAt(m.now),
+      (m) => m.turn,
     );
   }
 
@@ -819,9 +819,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               child: MotionTransition(
                 offset: _edit.select(
                   (m) => Offset(
-                    (rtl ? 1 : -1) *
-                        slide *
-                        (1 - m.progress.valueAt(m.now).clamp(0.0, 1.0)),
+                    (rtl ? 1 : -1) * slide * (1 - m.progress.clamp(0.0, 1.0)),
                     0,
                   ),
                 ),
