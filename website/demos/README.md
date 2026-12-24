@@ -140,7 +140,7 @@ and with no settings of the machine, so both give the same picture: over four
 demos the least alike frame had a PSNR of 46 dB. The app is built into
 `build/mac/`, shows no window and takes no focus.
 
-All 500 demos in both themes are 964 recordings and 575 MB. On an M3 Pro with
+500 demos in both themes were 964 recordings and 575 MB. On an M3 Pro with
 11 cores and 18 GB they took 36 minutes, with other work on it. One demo after
 an edit takes about a minute, nearly all of it the build of the app. The
 encoder is what costs, so the time goes with the cores: on a GitHub runner with
