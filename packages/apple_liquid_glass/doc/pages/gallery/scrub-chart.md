@@ -142,7 +142,10 @@ class _DayChartState() extends State<DayChart> {
   );
 
   late final List<Interaction> _interactions = [
-    FollowInteraction(_Finger(_pickAt), role: InteractionRole.control),
+    FollowInteraction.callbacks(
+      onMoved: (t, position) => _pickAt(position),
+      role: InteractionRole.control,
+    ),
     CommandInteraction(
       onAdjust: (input) => _pick(switch (input.command) {
         ValueCommand.increase || ValueCommand.increaseLarge => _day + 1,
@@ -282,22 +285,6 @@ class _DayChartState() extends State<DayChart> {
   }
 }
 
-/// Tells where the finger is, from the moment it lands.
-final class _Finger(final ValueChanged<Offset> onMoved)
-    extends PointerFollower {
-  @override
-  void down(PointerDownInput input) => onMoved(input.position);
-
-  @override
-  void move(PointerMoveInput input) => onMoved(input.position);
-
-  @override
-  void up(PointerUpInput input) {}
-
-  @override
-  void cancel(PointerCancelInput input) {}
-}
-
 double _middle(double day, int days, double width, TextDirection direction) {
   final x = width * (day + 0.5) / days;
   return direction == TextDirection.rtl ? width - x : x;
@@ -404,7 +391,10 @@ zooming, take a chart package and lay the bubble of this page over it.
 
 ```dart
 late final List<Interaction> _interactions = [
-  FollowInteraction(_Finger(_pickAt), role: InteractionRole.control),
+  FollowInteraction.callbacks(
+    onMoved: (t, position) => _pickAt(position),
+    role: InteractionRole.control,
+  ),
   CommandInteraction(
     onAdjust: (input) => _pick(switch (input.command) {
       ValueCommand.increase || ValueCommand.increaseLarge => _day + 1,
@@ -435,28 +425,7 @@ bool _pick(int day) {
 ```
 
 A `DragInteraction` starts once the finger has moved ten points. This chart picks from the moment it lands,
-so it [follows the finger](motion/follow) with a `PointerFollower`:
-
-`website/demos/lib/demos/blocks/scrub_chart.dart`
-
-```dart
-/// Tells where the finger is, from the moment it lands.
-final class _Finger(final ValueChanged<Offset> onMoved)
-    extends PointerFollower {
-  @override
-  void down(PointerDownInput input) => onMoved(input.position);
-
-  @override
-  void move(PointerMoveInput input) => onMoved(input.position);
-
-  @override
-  void up(PointerUpInput input) {}
-
-  @override
-  void cancel(PointerCancelInput input) {}
-}
-```
-
+so it [follows the finger](motion/follow#hear-where-the-finger-is) with `FollowInteraction.callbacks`.
 With the role of a control the chart waits for a scroll view to begin a scroll, so a page with a chart
 still scrolls.
 
@@ -655,7 +624,7 @@ nothing is told by color alone: the bubble and the letter below name the pick.
 
 ## Take it further
 
-- Let go and return to today: call `_pick` in the `up` and the `cancel` of `_Finger`.
+- Let go and return to today: call `_pick` in `onLeft`, beside `onMoved`.
 - Draw a line in place of bars: the bubble needs only the middle of a day.
 
 The parts of this page: [presses, drags and holds](motion/gestures), [MotionValue](motion/values),

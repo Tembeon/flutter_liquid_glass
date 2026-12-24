@@ -617,8 +617,9 @@ screen, and a write with no spring ends the one that ran.
 - Show a place in a sheet of its own: a `showGlassSheet` called with a `context` from inside this one
   stacks on it.
 - Wrap the layers button in a `GlassMenuAnchor` that offers the kinds of map.
-- Let a pinch zoom: take `onScaleUpdate` in place of `onPanUpdate`, which reports one finger's drag as
-  `focalPointDelta` too, and give the scale to `MotionTransition.scale` in a second `MotionValue`.
+- Let a pinch zoom: a [`PinchInteraction`](motion/gestures#pinch-and-turn) that always
+  `movesWithOneFinger` takes the drag as well. Give its scale to `MotionTransition.scale` in a second
+  `MotionValue`.
 
 The widgets of this page: [sheet](widgets/sheet), [search field](widgets/search-field),
 [list](widgets/list), [button](widgets/button), [MotionValue](motion/values) and

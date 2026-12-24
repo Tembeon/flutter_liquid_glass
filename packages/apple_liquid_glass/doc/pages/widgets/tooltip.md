@@ -171,7 +171,7 @@ looks and waits the same.
 - `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel, or null for the default.
 
 - `cornerRadius`: `double`. The radius of the panel's corners, 10 by default.
-- `padding`: `EdgeInsets`. The space around the panel's text, 10 across and 6 down by default.
+- `padding`: `EdgeInsetsGeometry`. The space around the panel's text, 10 across and 6 down by default.
 - `shortcutGap`: `double`. The space between the message and the shortcut, 12 by default.
 - `maxWidth`: `double`. The widest the panel grows, 320 by default.
 - `gap`: `double`. The space between the child and the panel, 6 by default.

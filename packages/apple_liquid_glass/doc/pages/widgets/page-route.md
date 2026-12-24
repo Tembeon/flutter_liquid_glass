@@ -361,6 +361,8 @@ A zoomed page has more ways out than a sliding one:
 - **Pinch in** with two fingers. The page goes when you let go under half its size, or 200 points
   lower.
 
+None of them has to wait for the page to arrive: a finger takes it on its way in, where it is.
+
 A page that scrolls keeps its scrolling. A swipe down that begins with the list at its top shrinks the
 page instead, as long as that list is the page's primary scroll view. A list with a `controller` of
 its own keeps every swipe along its axis, and so does one on a desktop platform until you set its

@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -393,6 +393,7 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - PagingPhysics: UIKit `UIScrollView.isPagingEnabled` and `UIPageViewController` page target selection and settling spring.
 - RenderMotionFollowMixin: A render object that hears its motion through `motionFollow` while it is attached and `following`: the follow attaches after the render object and detaches before it.
 - ScrollDeceleration: UIKit `UIScrollView` exponential deceleration and unified edge-bounce physics (`UIScrollView.DecelerationRate`).
+- ScrollGlide: A throw that comes to rest on the stop it is sent to: it leaves at the speed the value has and slows down as a scroll view does, at the rate that ends it there.
 - ScrollHandoff: What a drag of a scroll view asks of the container around it, which it moves in place of the content: a sheet that comes down once its list is at the top, a player that a flick of its lyrics puts away.
 - ScrollHandoffController: The controller of a scroll view whose drags move what lies around it: one finger pulls the container, and on the way back scrolls the content.
 - ScrollStep: Result of a single `ScrollDeceleration.step`.

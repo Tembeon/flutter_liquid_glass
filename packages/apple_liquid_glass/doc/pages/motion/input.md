@@ -1,6 +1,6 @@
 ---
 title: Input regions
-names: ActivateInput, ActivationEvent, AdjustInput, ContextMenuInput, DismissInput, InputCapture, InputKind, InputPort, InputRegion, InputSource, Interaction, InteractionEvent, InteractionInput, InteractionRole, InteractionSession, InteractionUpdate, InteractionVerdict, LongPressArmEvent, LongPressInput, LongPressStartEvent, PointerAcceptedInput, PointerCancelInput, PointerCancelReason, PointerDownInput, PointerHoverInput, PointerMoveInput, PointerScrollInput, PointerUpInput, PressReach, ReadingMirror, ScrubChangeEvent, SessionOutput, TouchInput, ValueCommand
+names: ActivateInput, ActivationEvent, AdjustInput, ContextMenuInput, DismissInput, InputCapture, InputKind, InputPort, InputRegion, InputSource, Interaction, InteractionEvent, InteractionInput, InteractionRole, InteractionSession, InteractionUpdate, InteractionVerdict, LongPressArmEvent, LongPressInput, LongPressStartEvent, PointerAcceptedInput, PointerCancelInput, PointerCancelReason, PointerDownInput, PointerHoverInput, PointerMoveInput, PointerScaleInput, PointerScrollInput, PointerUpInput, PressReach, ReadingMirror, ScrubChangeEvent, SessionOutput, TouchInput, ValueCommand
 ---
 
 # Input regions
@@ -360,6 +360,7 @@ where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to fol
 - `pointer`: Touches, the mouse and the stylus: `PointerDownInput` and the inputs of its touch.
 - `trackpadPan`: Two-finger pans of a trackpad, as the inputs of a touch whose down is one (`PointerDownInput.isTrackpadPan`): a drag follows them, a press does not.
 - `wheel`: The scroll wheel, as `PointerScrollInput`s.
+- `pinch`: Every finger on the region at once, as the inputs of several touches: any other interaction hears one touch at a time. With it come the pinch and the turn of a trackpad (`PointerMoveInput.scale`) and the wheel that zooms (`PointerScaleInput`).
 - `activation`: Space, Enter and the accessibility tap, as `ActivateInput`s.
 - `adjustment`: The value keys of `AdjustValueIntent.defaultShortcuts` and the accessibility increase and decrease, as `AdjustInput`s.
 - `contextMenu`: A request for the context menu that comes without a pointer (the keys of `ContextMenuIntent.defaultShortcuts`), as a `ContextMenuInput`.
@@ -375,6 +376,7 @@ your switch, since kinds may be added.
 - DismissInput: The region was asked to dismiss what it shows without a touch: by an assistive action.
 - LongPressInput: The region was long pressed without a touch: by an assistive action.
 - PointerHoverInput: The mouse moved over the region, or left it.
+- PointerScaleInput: The scroll wheel turned over the region while Control was held, Command on Apple platforms too, or a trackpad pinched where the platform reports it as such a wheel's, as the web does.
 - PointerScrollInput: A scroll wheel scrolled over the region, or a trackpad where the platform reports its scrolls as a wheel's, as the web does.
 - TouchInput: An input of one touch, from its `PointerDownInput` to its `PointerUpInput` or `PointerCancelInput`: the touch of `pointer`.
 
@@ -469,6 +471,7 @@ the events. `InteractionSession.nextDue` is the next time worth calling `advance
 - PointerDownInput: A pointer touched the region, or two fingers on a trackpad began to pan over it (`isTrackpadPan`).
 - PointerHoverInput: The mouse moved over the region, or left it.
 - PointerMoveInput: A tracked pointer moved.
+- PointerScaleInput: The scroll wheel turned over the region while Control was held, Command on Apple platforms too, or a trackpad pinched where the platform reports it as such a wheel's, as the web does.
 - PointerScrollInput: A scroll wheel scrolled over the region, or a trackpad where the platform reports its scrolls as a wheel's, as the web does.
 - PointerUpInput: A tracked pointer lifted.
 - PressReach: Where a press counts: the area a region takes a finger in, and how far beyond its body the finger may stray and still count as inside.

@@ -1,5 +1,6 @@
 ---
 title: Velocity, projection and follow
+words: snap, FrictionSimulation, FixedExtentScrollPhysics, targetContentOffset, momentum
 names: FollowInteraction, PanVelocityTracker, PointerFollower, Projection, ProjectionDirection, ProjectionExit, RubberBand
 ---
 
@@ -70,6 +71,74 @@ stops in ascending order for this. An empty list throws.
 - `minSpeed`: `double`, by default `0`. The slowest release, in units a second, that projects at all.
 
 `Projection.copyWith` changes one of them on a ready projection.
+
+## Glide to a stop
+
+*Recording: A ruler of thin lines under a blue mark, and 25 min above it. A flick to the left sends the lines past, they slow down, and one comes to rest under the mark. A flick back does the same the other way.*
+
+```dart
+late final List<Interaction> _interactions = [
+  DragInteraction(
+    axis: Axis.horizontal,
+    followsTextDirection: true,
+    onStart: (_) => _from = _band.invert(_tape.value),
+    onUpdate: (drag) =>
+        _tape.target = _band.apply(_from - drag.translation.dx),
+    onEnd: (drag) => _glide(-drag.velocity.dx),
+    onCancel: (_) => _glide(0),
+  ),
+  CommandInteraction(
+    onAdjust: (input) => _turnTo(switch (input.command) {
+      ValueCommand.increase => _minuteAt(_tape.target) + 1,
+      ValueCommand.decrease => _minuteAt(_tape.target) - 1,
+      ValueCommand.increaseLarge => _minuteAt(_tape.target) + 5,
+      ValueCommand.decreaseLarge => _minuteAt(_tape.target) - 5,
+      ValueCommand.toMinimum => 0,
+      ValueCommand.toMaximum => _last,
+    }),
+  ),
+];
+
+void _glide(double speed) {
+  final stop = _minuteAt(Projection.normal.landing(_tape.value, speed));
+  _tape.velocity = speed;
+  withAnimation(
+    ScrollDeceleration.normal.glide(),
+    () => _tape.target = stop * _apart,
+  );
+}
+```
+
+A spring reaches its stop in the time it was given, however hard the throw was. A ruler, a dial or a row of
+cards that somebody spins should run out like a scroll view, and still rest on a mark. Pick the stop
+nearest the landing, hand the value its speed and send it there with `ScrollDeceleration.glide`.
+
+The glide is the throw itself, a little longer or shorter, so it ends on the stop: a flick at 1000 points a
+second takes about 2.3 s, as in a list. A throw too slow for its stop is drawn there as a page is, in 0.4 s
+from rest. One that hits the end of the row passes the last stop a little and comes back. It can be caught at
+any point, and goes on from there at its speed.
+
+A dial that counts stops and not points says how far apart they are for the finger, since that decides how
+slow is at rest:
+
+```dart
+void _spin(double stopsPerSecond) {
+  _x.velocity = stopsPerSecond;
+  withAnimation(
+    ScrollDeceleration.normal.glide(pointsPerUnit: 14),
+    () => _x.target = Projection.normal
+        .landing(_x.value, stopsPerSecond)
+        .roundToDouble(),
+  );
+}
+```
+
+`ScrollDeceleration.fast` runs out sooner; project with `Projection.fast` then. For pages that turn one at a
+time take `PagingPhysics`: see [Moving with a scroll](motion/scroll).
+
+- `deceleration`: `ScrollDeceleration`, by default `ScrollDeceleration.normal`. The deceleration of a throw left to itself.
+- `pointsPerUnit`: `double`, by default `1`. How many logical pixels one unit of the value covers, by which the glide knows how slow is at rest.
+- `reduced`: `MotionAnimation?`. The alternative animation to use under Reduce Motion, or null to keep this animation.
 
 ## Close it or bring it back
 
@@ -216,6 +285,27 @@ class _DrawerState extends State<Drawer> {
 the left, and the drag then reports a pull to the left as a positive distance and speed. So `_place` means the
 same in both directions, and only the drawing turns it around: an offset is left and right, whatever the
 language.
+
+## Hear where the finger is
+
+A `DragInteraction` says nothing for the first ten points, since the finger may still scroll. A chart that
+reads out what lies under the finger, or a grid that picks a color, answers from the moment it lands.
+`FollowInteraction.callbacks` does:
+
+```dart
+late final List<Interaction> _reads = [
+  FollowInteraction.callbacks(
+    onMoved: (t, position) => _x.target = position.dx,
+    onLeft: (t) => withSpring(Spring.smooth, () => _x.target = 0),
+    role: InteractionRole.control,
+  ),
+];
+```
+
+`onMoved` hears the place the finger touched and each one it moves to, `onLeft` that it lifted or was taken
+away. With the role of a control it waits, as a press does, for a scroll view to begin a scroll, so a page
+of charts still scrolls. The [scrub chart](gallery/scrub-chart) and the [color
+picker](gallery/color-picker) are built on it.
 
 ## Follow a finger without taking it
 

@@ -485,7 +485,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `pose`: `ValueListenable<MotionPose>?`. A whole look, worn on top of the single values; its pivot is `alignment` and its `offsetFraction` is of this widget's size.
 - `width`: `ValueListenable<double>?`. The width this widget takes in its parent's layout.
 - `height`: `ValueListenable<double>?`. The height this widget takes in its parent's layout.
-- `borderRadius`: `BorderRadius?`. The corners of the clip, which applies when this is set or when `width` or `height` size the widget.
+- `borderRadius`: `BorderRadiusGeometry?`. The corners of the clip, which applies when this is set or when `width` or `height` size the widget.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while its values move: by default where it is drawn, as `RenderTransform` hits its child. Under `MotionHitPolicy.model` a `MotionValue` counts at its target; any other listenable, a selection of one included, counts where it is drawn.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while its values move: by default once they rest.
 - `child`: `Widget?`. The widget below this widget in the tree.

@@ -1,7 +1,7 @@
 ---
 title: Presses, drags and holds
-words: GestureDetector, drag, LongPressDraggable, long press to drag
-names: CommandInteraction, DragInteraction, DragInteractionDetails, DwellInteraction, LongPressInteraction, PressInteraction, SecondaryClickInteraction, TapInteraction, TravelLimit
+words: GestureDetector, ScaleGestureRecognizer, onScaleUpdate, pinch to zoom, rotate gesture, drag, LongPressDraggable, long press to drag
+names: CommandInteraction, DragInteraction, DragInteractionDetails, DwellInteraction, LongPressInteraction, PinchInteraction, PinchInteractionDetails, PressInteraction, SecondaryClickInteraction, TapInteraction, TravelLimit
 ---
 
 # Presses, drags and holds
@@ -37,6 +37,7 @@ not when the frame ran.
 | A button that lights up under the finger | `PressInteraction` |
 | One or more taps, with nothing shown before the release | `TapInteraction` |
 | Something that follows the finger | `DragInteraction` |
+| Something two fingers zoom and turn | `PinchInteraction` |
 | A press held still | `LongPressInteraction` |
 | A pointer that rests, without taking the touch | `DwellInteraction` |
 | A right click | `SecondaryClickInteraction` |
@@ -173,6 +174,110 @@ finger, or when the region is turned off. Send the value home there too, or it s
 left it. It also runs as the page goes away under the finger, so leave the `context` alone in there: a haptic
 or a theme read from it throws then.
 
+## Pinch and turn
+
+*Recording: A photo print. Two fingers part and turn on it, and it grows and turns between them. They let go, and it springs back to its size.*
+
+```dart
+late final List<Interaction> _interactions = [
+  PinchInteraction(
+    onStart: (_) => _from = (scale: _scale.value, turn: _turn.value),
+    onUpdate: _hold,
+    onEnd: (_) => _home(),
+    onCancel: (_) => _home(),
+  ),
+  CommandInteraction(
+    onAdjust: (input) => withSpring(
+      Spring.smooth,
+      () => _scale.target = switch (input.command) {
+        ValueCommand.increase ||
+        ValueCommand.increaseLarge ||
+        ValueCommand.toMaximum => 1.6,
+        _ => 1,
+      },
+    ),
+  ),
+];
+
+void _hold(PinchInteractionDetails pinch) {
+  final scale = _from.scale * pinch.scale;
+  final turn = _from.turn + pinch.rotation;
+  final middle = context.size!.center(Offset.zero);
+  _offset.target =
+      pinch.carry(
+        middle + _offset.value,
+        scaledBy: scale / _scale.value,
+        turnedBy: turn - _turn.value,
+      ) -
+      middle;
+  _scale.target = scale;
+  _turn.target = turn;
+}
+
+void _home() => withSpring(Spring.bouncy, () {
+  _offset.target = Offset.zero;
+  _scale.target = 1;
+  _turn.target = 0;
+});
+```
+
+A `PinchInteraction` starts once two fingers have moved 10 points against each other: apart, together or
+around. `PinchInteractionDetails.scale` counts from 1 there and `PinchInteractionDetails.rotation` from 0, so
+nothing jumps.
+
+Growing is half of it. What lies between the fingers has to stay between them, and that moves the photo too.
+`PinchInteractionDetails.carry` works it out: give it a point as it is drawn, how much you let the photo
+grow and turn in this call, and it says where the point goes. Give it what you draw and not what the fingers
+asked for, and a photo that resists past its largest size stays under them as well.
+
+A finger that joins or leaves changes neither number, and a finger left alone still carries the photo. The
+pinch ends as the last one lifts, with the speed of all three: `velocity`, `scaleVelocity` and
+`rotationVelocity`.
+
+For a photo that one finger moves while it is larger than the screen, answer that in `movesWithOneFinger`:
+
+```dart
+PinchInteraction(
+  movesWithOneFinger: () => _scale.target > 1,
+  onUpdate: (pinch) => _scale.target = pinch.scale,
+)
+```
+
+A second finger then takes over from the first without a break. While the photo has its own size, one finger
+belongs to the pages or the list around it. The [photo viewer](gallery/photo-viewer) is built this way. To
+keep a `DragInteraction` beside a pinch, list the pinch first: fingers that part pinch, and fingers that move
+side by side drag.
+
+A pinch or a turn on a trackpad arrives here too, and so does a wheel with Control held, or Command on a
+Mac. The wheel has no beginning and no end, so its steps make one pinch until it rests for 0.2 s.
+`trackpadPinches` turns both off. If the region itself moves with the fingers, set `global`.
+
+Not everybody can put two fingers on a screen, and a key can't. Put a
+[`CommandInteraction`](#keys-and-screen-readers-alone) with `onAdjust` beside the pinch, as the print above
+does: the arrow keys and a screen reader's increase and decrease zoom then.
+
+- `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
+- `slop`: `double`, by default `InteractionSession.panHysteresis`. How far the fingers move against each other before the pinch starts, in logical pixels: apart, together or around.
+- `movesWithOneFinger`: `ValueGetter<bool>?`. Asked once a finger alone has travelled `slop`, or two have side by side: whether they move what is held, as a drag does. Never, when null.
+- `contendsWithControls`: `bool`, by default `false`. Whether the pinch takes touches from the controls inside its region (`Interaction.contendsWithControls`).
+- `global`: `bool`, by default `false`. Whether the pinch measures in global coordinates instead of its region's: for a region that moves, grows or turns with the fingers, whose coordinates are others when the second finger lands.
+- `trackpadPinches`: `bool`, by default `true`. Whether a trackpad's pinch and turn, and a wheel that zooms, pinch too.
+- `onStart`: `ValueChanged<PinchInteractionDetails>?`. Called when the pinch starts, with a scale of 1.
+- `onUpdate`: `ValueChanged<PinchInteractionDetails>?`. Called on every move of a finger of a started pinch.
+- `onEnd`: `ValueChanged<PinchInteractionDetails>?`. Called as the last finger of a started pinch lifts.
+- `onCancel`: `void Function(double t)?`. Called when a started pinch ends without a release, with the time.
+
+- `time`: `double`. The input's motion time.
+- `focalPoint`: `Offset`. The middle of the fingers, in the coordinates the pinch measures in: the region's, or global ones (`PinchInteraction.global`).
+- `focalDelta`: `Offset`. How far the fingers moved together since the last call.
+- `scale`: `double`. How many times as far apart the fingers stand as when the pinch started. It stays as it is when a finger joins or leaves, and with one finger alone.
+- `rotation`: `double`. How far the fingers have turned since the pinch started, in radians, clockwise when positive; past a whole turn too.
+- `velocity`: `Offset`. The velocity of the fingers together at the release, in logical pixels per second; zero before it.
+- `scaleVelocity`: `double`. How fast `scale` changed at the release, per second; zero before it, and when one finger went on alone for a while.
+- `rotationVelocity`: `double`. How fast `rotation` changed at the release, in radians per second; zero where `scaleVelocity` is.
+- `heldStill`: `bool`. Whether the fingers stayed still before the release, as `DragInteractionDetails.heldStill`; false before it.
+- `kind`: `PointerDeviceKind`. What pinches: fingers on the screen, on a trackpad, or a wheel, which scales in steps ([`PointerDeviceKind.mouse`](https://api.flutter.dev/flutter/dart-ui/PointerDeviceKind.html#mouse)).
+
 ## Hold
 
 *Recording: A glass padlock over dunes with four chips below it. A long hold lights onArmed, onStart and, when the finger leaves, onCommit, and the padlock opens. A tap lights onFail. A second hold closes it.*
@@ -297,6 +402,8 @@ holds nothing else lets every touch through to what lies below.
 - DragInteractionDetails: Details of a drag at one input.
 - DwellInteraction: A pointer resting over the region for `duration`: how a submenu opens under a finger that slid onto its row, or under the mouse.
 - LongPressInteraction: A press held still long enough.
+- PinchInteraction: Two or more fingers that move apart, together or around each other, and carry what they hold.
+- PinchInteractionDetails: Details of a pinch at one input.
 - PressInteraction: A press that highlights while the finger is inside and activates on a release inside.
 - SecondaryClickInteraction: A press of the secondary button: a right click, or a two-finger click on a trackpad.
 - TapInteraction: Taps in a row.

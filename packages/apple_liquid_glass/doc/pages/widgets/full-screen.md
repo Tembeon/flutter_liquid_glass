@@ -84,7 +84,7 @@ the nearest navigator instead, which leaves the bars and tabs around that one in
 
 Give it the `MotionSource` of a `GlassZoomSource` and the page zooms out of that widget. It also gets a way
 back by hand: a drag down, a swipe from the leading edge or a pinch shrinks the page under the finger, and
-letting go sends it into the source.
+letting go sends it into the source. A finger can take the page while it still zooms in.
 
 *Recording: A tap on a photo in a grid zooms it to the whole screen. A drag down shrinks the photo under the finger and lets it go back to its place in the grid.*
 

@@ -1,7 +1,7 @@
 ---
 title: Lenses and magnifiers
 words: magnifier, loupe, zoom lens, RawMagnifier
-names: FlatMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
+names: FlatMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
 ---
 
 # Lenses and magnifiers
@@ -11,23 +11,7 @@ Glass that lifts off what it covers and bends it. The lens under a selection, th
 *Recording: A finger drags a round reading glass over a page of letters. The letters under it are larger, and they bend and split into colors at its rim.*
 
 ```dart
-static const _zoom = 1.7;
 final _center = MotionValue(const Offset(230, 150));
-
-late final _frame = MotionSelection(
-  () => GlassFrame(
-    shape: const LiquidOval(),
-    rect: Rect.fromCircle(center: _center.value, radius: 92),
-    lift: 1,
-  ),
-);
-
-late final _lens = MotionSelection(() {
-  final center = _center.value;
-  return Matrix4.translationValues(center.dx, center.dy, 0)
-    ..scaleByDouble(_zoom, _zoom, 1, 1)
-    ..translateByDouble(-center.dx, -center.dy, 0, 1);
-});
 
 @override
 Widget build(BuildContext context) => GestureDetector(
@@ -38,18 +22,14 @@ Widget build(BuildContext context) => GestureDetector(
     () => _center.target += drag.delta,
     tracking: true,
   ),
-  child: Stack(
-    fit: StackFit.expand,
-    children: [
-      GlassMagnifier(frame: _frame, lens: _lens),
-      GlassSurface.live(
-        role: GlassRole.lens,
-        lens: const GlassLens.loupe(),
-        glass: const Glass.clear(),
-        frame: _frame,
-        child: const SizedBox.expand(),
-      ),
-    ],
+  child: GlassLoupe(
+    at: _center,
+    open: const AlwaysStoppedAnimation(1),
+    zoom: 1.7,
+    size: const Size.square(184),
+    lift: 0,
+    shape: const LiquidOval(),
+    child: const SizedBox.expand(),
   ),
 );
 ```
@@ -183,84 +163,66 @@ empty, and the item is painted as it is.
 To move a lens yourself, [Controls and lenses](motion/laws-controls) has the motion on its own, as
 `LensMotion` and `SmallLensMotion`.
 
-## Magnify the page
+## Magnify your content
 
-A lens bends what it covers and keeps its size. `GlassMagnifier` is the part that enlarges: it shows
-what was painted before it through a matrix, cut to the body of a frame. Lay it under the lens and
-give both the same frame.
+*Recording: A thin blue tide curve. A finger lands on it, a glass capsule springs up above the finger and shows the curve there enlarged. It slides along with the finger and shrinks back as the finger leaves.*
+
+```dart
+final _at = MotionValue(Offset.zero);
+final _open = MotionValue<double>(0);
+
+late final List<Interaction> _interactions = [
+  FollowInteraction.callbacks(
+    onMoved: (t, position) {
+      _at.target = position;
+      withSpring(Spring.snappy, () => _open.target = 1);
+    },
+    onLeft: (t) => withSpring(Spring.snappy, () => _open.target = 0),
+    role: InteractionRole.control,
+  ),
+];
+
+@override
+Widget build(BuildContext context) => InputRegion(
+  interactions: _interactions,
+  child: GlassLoupe(
+    at: _at,
+    open: _open,
+    child: CustomPaint(
+      size: const Size(320, 180),
+      painter: _Tide(GlassTheme.tintOf(context)),
+    ),
+  ),
+);
+```
+
+`GlassLoupe` lays a loupe over a chart, a map or a photo. `at` is the spot, in the content's own coordinates,
+and `open` goes from 0 to 1 as it grows out of the spot. Both are listenables, so nothing is built while a
+finger moves, and at 0 there is no loupe at all.
+
+It stands above the finger, stays inside the window, and shows the right spot in a page that scrolls.
+`zoom`, `size` and `shape` are yours to choose. With a `lift` of 0 it lies on the spot, as the reading glass
+at the top of this page does.
+
+The loupe is drawn over its child and past the child's edges. A clip around it cuts it off, and what is
+painted later covers it, so leave it room or put it further up in the page.
+
+## Draw the magnified picture yourself
+
+`GlassLoupe` is two parts. `GlassMagnifier` is the one that enlarges: it shows what was painted before it
+through a matrix, cut to the body of a frame. For a rim or a shape of motion of your own, lay it down and
+draw over it, both from the same frame. The [brass loupe](widgets/edit-menu#change-the-loupe) of a text
+field does.
 
 Two things decide whether it lands where you expect:
 
 - **Order.** It sees only what is painted before it. Put it after the page and before the glass.
 - **Coordinates.** The matrix works in the coordinates of the whole view, and the frame in those of
-  the box. The reading glass fills its view, so the two are the same. Anywhere else, count the matrix from
-  where the box begins, and hand that point over as `origin`.
-
-The matrix is built around the center of the glass, so the point in the middle stays put and
-everything else moves away from it. A loupe shows a spot beside itself, clear of the fingertip: put it where
-the glass is, and take away the spot. This one stands over a chart in a page that scrolls. `_size` is the size
-of the chart from a `LayoutBuilder`, `_at` the picked spot in it and `_open` runs from 0 to 1 as a finger lands:
-
-```dart
-late final _frame = MotionSelection(
-  () => GlassFrame(
-    rect: Rect.fromCenter(
-      center: _at.value - const Offset(0, 78),
-      width: 112,
-      height: 72,
-    ),
-    lift: 1,
-    opacity: _open.value.clamp(0, 1),
-  ),
-);
-
-late final _lens = MotionSelection(() {
-  if (_open.value == 0) return Matrix4.identity();
-  final spot = _origin + _at.value;
-  final glass = spot - const Offset(0, 78);
-  return Matrix4.translationValues(glass.dx, glass.dy, 0)
-    ..scaleByDouble(1.8, 1.8, 1, 1)
-    ..translateByDouble(-spot.dx, -spot.dy, 0, 1);
-});
-
-/// Where the chart lay in the view as the finger landed on it.
-var _origin = Offset.zero;
-
-void _raise() {
-  final box = context.findRenderObject()! as RenderBox;
-  setState(() => _origin = box.localToGlobal(Offset.zero));
-  withSpring(Spring.snappy, () => _open.target = 1);
-}
-
-Widget _chart() => SizedBox.fromSize(
-  size: _size,
-  child: Stack(
-    fit: StackFit.expand,
-    clipBehavior: Clip.none,
-    children: [
-      chart,
-      GlassMagnifier(frame: _frame, lens: _lens, origin: _origin),
-      GlassSurface.live(
-        role: GlassRole.lens,
-        lens: const GlassLens.loupe(),
-        glass: const Glass.clear(),
-        frame: _frame,
-        child: const SizedBox.expand(),
-      ),
-    ],
-  ),
-);
-```
-
-Both are asked for a value before the first layout, when there is no render box to ask. So the frame takes
-its size from the `LayoutBuilder`, and the place of the box is read as the finger lands. The lens reads `_open`
-too, so it is worked out anew at each touch, wherever the page has scrolled to since the last.
+  the box. Where the box begins elsewhere than the view, count the matrix from there, and hand that point
+  over as `origin`.
 
 Give the frame a `rect`, which also says how far around the glass the magnifier has to read. Without
 one it reads nothing outside its own box, too little for a loupe that shows a spot beside itself.
-
-Under the `FlatGlassRenderer`, and so in most tests, a magnifier in a list or under another
-`RepaintBoundary` shows the wrong spot. Fake and liquid glass show the right one.
 
 Text fields have theirs built in: `GlassTextLoupe`, on the same two pieces. See
 [Text fields](widgets/text-field).
@@ -306,6 +268,16 @@ and a weak inner shadow falls in from above:
 
 ## Reference
 
+### GlassLoupe
+
+- `at`: `ValueListenable<Offset>`. The spot it enlarges, in `child`'s coordinates.
+- `open`: `ValueListenable<double>`. How far it is open: 0 gone, 1 open.
+- `child`: `Widget`. The content the spot is in.
+- `zoom`: `double`, by default `1.8`. How many times larger it shows the spot.
+- `size`: `Size`, by default `TextLoupeMotion.size`. The size of the open loupe.
+- `lift`: `double`, by default `TextLoupeMotion.lift`. How far above the spot the middle of the open loupe stands; 0 lays it over the spot, as a reading glass.
+- `shape`: `LiquidShape?`. The loupe's shape: a capsule when null.
+
 ### GlassMagnifier
 
 - `frame`: `MotionSelection<GlassFrame>`. The frames of the body.
@@ -321,10 +293,11 @@ and a weak inner shadow falls in from above:
 - `reach`: `double`. How far past the body as drawn, in logical pixels, `filter` reads what lies under it now: the distance from the body to where `lens` takes its pixels from, both in the view, and the 2 pixels around each of them it samples.
 - `clipper`: `CustomClipper<Path>`. Clips to the body of `frame`, following it.
 
-- FlatMagnifier: The flat renderer's magnifier: a backdrop filter of its own, which places the magnification in the view's coordinates while no layer of an offset, such as a moved `RepaintBoundary`, lies between the view and it.
+- FlatMagnifier: The flat renderer's magnifier: a backdrop filter of its own, whose magnification counts from the view's corner wherever it stands, in a row of a list too.
 - GlassLensContentLaw: How a lifted lens shows what it selects, as iOS 27 does.
 - GlassLensShadowLaw: The shadows iOS 27 gives a lifted lens: a ring shadow and a weak inner shadow, and no drop shadow.
 - GlassLensShadows: Draws the shadows of the lifted lens `details` describes over its glass (`GlassLensShadowLaw`), in the brightness of the `GlassTraits` where it builds. It paints nothing at rest.
+- GlassLoupe: A loupe over content of an app's own: a chart, a map, a photo, a line of small print. It shows the spot `at` in `child` enlarged, under the loupe's glass and clear of the finger.
 - GlassMagnifier: What lies under `frame`'s body magnified as `lens` maps it, drawn by the renderer above (`GlassRenderer.buildMagnifier`).
 - GlassMagnifierDetails: What a renderer needs to draw a magnifier: what lies under the body of `frame` at the place `lens` maps there, clipped to the body and faded with its `GlassFrame.drawnOpacity`.
 - LiquidLensContent: Bends what a control selects over the lifted lens `details` describes (`GlassLensContentLaw`) wherever liquid glass draws, and builds `child` as it is.
