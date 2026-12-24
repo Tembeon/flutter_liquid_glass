@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -382,5 +383,100 @@ void main() {
       await tester.pumpAndSettle();
     },
     variant: _ios,
+  );
+
+  testWidgets(
+    'what is typed or moved right after a press keeps its caret, and no edit '
+    'menu comes over it',
+    (tester) async {
+      final controller = await _field(tester);
+      final text = tester.getRect(find.byType(EditableText));
+      Future<void> press() async {
+        await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+        final finger = await _touch(tester, caretRect(tester).center);
+        await tester.pump(const Duration(milliseconds: 200));
+        await finger.up();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      Future<void> settle(TextSelection caret) async {
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+          expect(controller.selection.baseOffset, caret.baseOffset);
+          expect(_text(tester).selectionOverlay?.toolbarIsVisible, isFalse);
+        }
+        expect(_text(tester).renderEditable.floatingCursorOn, isFalse);
+        expect(_text(tester).widget.backgroundCursorColor.a, 1);
+      }
+
+      await press();
+      tester.testTextInput.enterText('Hello wide world!');
+      await settle(const TextSelection.collapsed(offset: 17));
+
+      await press();
+      final from = controller.selection.baseOffset;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await settle(TextSelection.collapsed(offset: from + 1));
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
+    'a still press on the caret closes the edit menu that is up, however short '
+    'it is, and the next opens it',
+    (tester) async {
+      await _field(tester);
+      final text = tester.getRect(find.byType(EditableText));
+      await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+      for (final (held, up) in [
+        (100, true),
+        (100, false),
+        (30, true),
+        (100, false),
+        (30, true),
+        (30, false),
+      ]) {
+        final finger = await _touch(tester, caretRect(tester).center);
+        await tester.pump(Duration(milliseconds: held));
+        await finger.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(_text(tester).selectionOverlay?.toolbarIsVisible, up);
+      }
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
+    "a hold on a Mac's field moves the caret under a floating cursor, which "
+    'goes as the finger lifts, the touch is taken or the field is disabled',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      Widget app({bool enabled = true}) =>
+          _app(GlassTextField(controller: controller, enabled: enabled));
+      for (final end in <Future<void> Function(TestGesture)>[
+        (finger) => finger.up(),
+        (finger) => finger.cancel(),
+        (finger) async {
+          await tester.pumpWidget(app(enabled: false));
+          await tester.pump(const Duration(milliseconds: 500));
+          await finger.cancel();
+        },
+      ]) {
+        await tester.pumpWidget(app());
+        final text = tester.getRect(find.byType(EditableText));
+        await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+        final finger = await _touch(tester, text.centerLeft);
+        await tester.pump(const Duration(milliseconds: 600));
+        final render = _text(tester).renderEditable;
+        expect(render.floatingCursorOn, isTrue);
+        await end(finger);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(render.floatingCursorOn, isFalse);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 }

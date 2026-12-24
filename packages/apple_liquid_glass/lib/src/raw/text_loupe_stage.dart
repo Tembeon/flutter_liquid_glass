@@ -17,6 +17,9 @@ final class TextLoupeStage(
   /// Whether the field's own press moves the loupe raised now, and says itself
   /// when the finger dropped it.
   required final ValueGetter<bool> pressed,
+
+  /// Has the field build, as the overlay under a raised loupe moved.
+  required final VoidCallback onMoved,
 }) {
   /// The loupe of the field whose state is given.
   this;
@@ -35,8 +38,8 @@ final class TextLoupeStage(
     ),
   );
   late final MotionSelection<Matrix4> _lens = _motion.select((m) {
-    final shown = m.zoomCenterShownAt(m.now) + _origin.value;
-    final focus = m.zoomCenter + _origin.value;
+    final shown = m.zoomCenterShownAt(m.now) + _origin;
+    final focus = m.zoomCenter + _origin;
     final zoom = m.zoomAt(m.now);
     return Matrix4.translationValues(
       shown.dx - zoom * focus.dx,
@@ -47,7 +50,7 @@ final class TextLoupeStage(
   // Whether the loupe shows, heard from the first one on.
   MotionSelection<bool>? _shown;
   final _portal = OverlayPortalController();
-  final _origin = ValueNotifier(Offset.zero);
+  Offset _origin = Offset.zero;
   _RaisedLoupe? _raised;
 
   /// Whether a gesture holds a loupe up.
@@ -78,7 +81,7 @@ final class TextLoupeStage(
       drag: pressed() ? null : CaretDrag(start: place.point),
     );
     _shown ??= _hearShown();
-    _origin.value = place.origin;
+    _origin = place.origin;
     _motion.open(
       _motion.clock.now,
       caret: place.caret,
@@ -104,7 +107,10 @@ final class TextLoupeStage(
     final raised = _raised;
     final place = raised == null ? null : _placeOf(raised.info.value);
     if (raised == null || place == null) return;
-    _origin.value = place.origin;
+    if (place.origin != _origin) {
+      _origin = place.origin;
+      onMoved();
+    }
     if (raised.drag case final drag?) {
       drag.align(place.point);
       if (drag.dropped) {
@@ -154,32 +160,26 @@ final class TextLoupeStage(
     );
   }
 
-  Widget _overlay(BuildContext context) => switch (look) {
-    null => const SizedBox.shrink(),
-    final look => ValueListenableBuilder(
-      valueListenable: _origin,
-      builder: (context, origin, _) {
-        final loupe = look(
-          context,
-          GlassTextLoupeDetailsInternal.create(
-            frame: _frame,
-            lens: _lens,
-            origin: origin,
-          ),
-        );
-        return IgnorePointer(
-          child: ExcludeSemantics(
-            // A layer of its own keeps the app's ground under the overlay as
-            // it was painted, but one off the view's corner would move a
-            // backdrop's magnification ([_placeOf]).
-            child: origin == Offset.zero
-                ? RepaintBoundary(child: loupe)
-                : loupe,
-          ),
-        );
-      },
-    ),
-  };
+  Widget _overlay(BuildContext context) {
+    final look = this.look;
+    if (look == null) return const SizedBox.shrink();
+    final loupe = look(
+      context,
+      GlassTextLoupeDetailsInternal.create(
+        frame: _frame,
+        lens: _lens,
+        origin: _origin,
+      ),
+    );
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        // A layer of its own keeps the app's ground under the overlay as it
+        // was painted, but one off the view's corner would move a backdrop's
+        // magnification ([_placeOf]).
+        child: _origin == Offset.zero ? RepaintBoundary(child: loupe) : loupe,
+      ),
+    );
+  }
 
   /// The text [child] with its loupe over it.
   Widget over(Widget child, {required Key key}) => MotionScope(
@@ -197,7 +197,6 @@ final class TextLoupeStage(
   void dispose() {
     _raised?.info.removeListener(_move);
     _shown?.removeListener(_shownChanged);
-    _origin.dispose();
   }
 }
 

@@ -758,7 +758,7 @@ const _glassBans = [
         'PresentationPortalController.overlay answers it. A text loupe is '
         'no presentation: it stands on the root overlay, where Flutter '
         'places its magnifier.',
-    allowedIn: {'lib/src/raw/editable.dart'},
+    allowedIn: {'lib/src/raw/text_loupe_stage.dart'},
   ),
   Ban(
     'a part settled by hand',

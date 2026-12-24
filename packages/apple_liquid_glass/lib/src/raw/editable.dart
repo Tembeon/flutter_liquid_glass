@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
@@ -12,6 +11,7 @@ import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe_stage.dart';
+import 'package:apple_liquid_glass/src/raw/text_menu.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -80,12 +80,15 @@ mixin GlassEditable<T extends StatefulWidget>
     this,
     // The field's own press says when the finger dropped its loupe.
     pressed: () => _caret.isHeld,
+    onMoved: () => setState(() {}),
   );
   late final _caretFade = CaretFade(blinks: _caretBlinks);
   bool _blinksHere = false;
   final _text = GlobalKey();
+  final _menu = TextMenu();
   late final CaretHold _caret = CaretHold(
     text: () => _editableKey.currentState,
+    menu: _menu,
     onMoved: () => setState(() {}),
     onDropped: _loupe.lower,
   );
@@ -195,6 +198,7 @@ mixin GlassEditable<T extends StatefulWidget>
 
   void _textChanged() {
     _caretFade.changed();
+    _caret.edited();
     final run = _handleRun;
     _hideReplaced();
     if (_handleRun != run || _hidesRange) setState(() {});
@@ -406,7 +410,7 @@ mixin GlassEditable<T extends StatefulWidget>
   /// The editable text in [style], with its selection gestures while the field
   /// takes input, read by accessibility as [semanticLabel] with [semanticHint];
   /// its edit menu is [contextMenuBuilder]'s, or the platform's own where
-  /// one can show when that is null (`PlatformEditMenu`).
+  /// one can show when that is null ([TextMenu]).
   ///
   /// The cursor is [cursorColor], and its resting ghost while a force press
   /// moves it [backgroundCursorColor], or else the cursor's color. The
@@ -472,7 +476,7 @@ mixin GlassEditable<T extends StatefulWidget>
     _loupe.look = loupeBuilder;
     final pressesCaret =
         editable && !readOnly && defaultTargetPlatform == TargetPlatform.iOS;
-    if (!pressesCaret) _caret.drop();
+    if (!editable || readOnly) _caret.drop();
     if (pressesCaret && !_pressesCaret) {
       // Flutter's long press leaves the gestures of a read-only text that
       // takes input again, under the finger too, and never tells its end.
@@ -487,8 +491,7 @@ mixin GlassEditable<T extends StatefulWidget>
       TargetPlatform.linux ||
       TargetPlatform.windows => false,
     };
-    // The handles and the menu stand in an overlay: a field without one
-    // shows neither.
+    // The handles stand in an overlay: a field without one shows none.
     final overlay = Overlay.maybeOf(context) != null;
     // A desktop's screen reader moves the focus with its cursor, as Flutter's
     // text fields take it.
@@ -563,14 +566,12 @@ mixin GlassEditable<T extends StatefulWidget>
       rendererIgnoresPointer: true,
       // The field's input region says the cursor, over the text too.
       mouseCursor: MouseCursor.defer,
-      contextMenuBuilder: !overlay
-          ? null
-          : contextMenuBuilder ??
-                (PlatformEditMenu.isSupported(context)
-                    ? (context, state) => PlatformEditMenu.editableText(
-                        editableTextState: state,
-                      )
-                    : null),
+      contextMenuBuilder: _menu.builderOf(
+        context,
+        given: contextMenuBuilder,
+        readOnly: readOnly || !editable,
+        obscured: obscureText,
+      ),
       onChanged: onChanged,
       onEditingComplete:
           onEditingComplete ??
@@ -775,6 +776,23 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
       renderEditable.hasFocus = true;
     }
     super.onSingleLongTapStart(details);
+    if (_movesCaret && renderEditable.floatingCursorOn) _owner._caret.lend();
+  }
+
+  // Flutter's long press moves the caret of a Mac's field under a floating
+  // cursor, as on iOS, and lets that go on iOS alone.
+  bool get _movesCaret => defaultTargetPlatform == TargetPlatform.macOS;
+
+  @override
+  void onSingleLongTapEnd(LongPressEndDetails details) {
+    super.onSingleLongTapEnd(details);
+    if (_movesCaret) _owner._caret.release();
+  }
+
+  @override
+  void onSingleLongTapCancel() {
+    super.onSingleLongTapCancel();
+    if (_movesCaret) _owner._caret.release();
   }
 }
 

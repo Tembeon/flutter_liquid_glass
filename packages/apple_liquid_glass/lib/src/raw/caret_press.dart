@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
+import 'package:apple_liquid_glass/src/raw/text_menu.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -16,6 +17,9 @@ final class CaretHold({
   /// The field's text, or null while it is not in the tree.
   required final ValueGetter<EditableTextState?> text,
 
+  /// The field's edit menu, which a press puts away and brings back.
+  required final TextMenu menu,
+
   /// Called where the caret goes from the text or is back, for the field to
   /// build: never while it does.
   required final VoidCallback onMoved,
@@ -28,11 +32,14 @@ final class CaretHold({
 
   _CaretStand _stand = const _CaretStands();
 
+  // Whether the press that ended shows the edit menu once it settles.
+  bool _menuDue = false;
+
   /// Whether a finger moves the caret.
-  bool get isHeld => _stand is _CaretHeld;
+  bool get isHeld => _stand is _CaretHeld || _stand is _CaretLent;
 
   /// Whether the text draws no caret, a floating cursor in its place.
-  bool get isAway => _stand is! _CaretStands;
+  bool get isAway => _stand is _CaretHeld || _stand is _CaretReturns;
 
   /// The render object of [text], laid out, or null.
   RenderEditable? get render {
@@ -81,6 +88,8 @@ final class CaretHold({
       state.requestKeyboard();
       render.hasFocus = true;
     }
+    _menuDue = false;
+    final closes = grab && menu.isUp;
     state.hideToolbar();
     _stand = _CaretHeld(
       CaretDrag(
@@ -89,6 +98,7 @@ final class CaretHold({
         startFromTop: grab ? local.dy - caret.top : 0,
       ),
       local,
+      closes: closes ? state.textEditingValue.selection.extentOffset : null,
     );
     onMoved();
     if (!grab || long) MotionHaptic.selection.play(state.context);
@@ -112,6 +122,10 @@ final class CaretHold({
     );
     state.showMagnifier(start);
   }
+
+  /// Knows that Flutter's long press moves the caret under a floating cursor,
+  /// as on macOS.
+  void lend() => _stand = const _CaretLent();
 
   /// Moves the caret, its floating cursor and the loupe with [finger].
   void move(Offset finger) {
@@ -151,19 +165,54 @@ final class CaretHold({
     return point;
   }
 
-  /// Lets the caret go where the press has it, under [finger] where it lifted;
-  /// false where nothing held it to the end.
-  bool release([Offset? finger]) {
+  /// Lets the caret go where the press has it, under [finger] where it lifted.
+  ///
+  /// A finger that lifted shows the edit menu once the press settles
+  /// ([settle]), but for one that closed it and left the caret where it was, as
+  /// a tap on the caret does.
+  void release([Offset? finger]) {
     if (finger != null) _align(finger);
-    if (!isHeld) return false;
-    _stand = const _CaretReturns();
+    switch (_stand) {
+      case _CaretHeld(:final closes):
+        _stand = const _CaretReturns();
+        _menuDue =
+            finger != null &&
+            closes != text()?.textEditingValue.selection.extentOffset;
+      case _CaretLent():
+        _stand = const _CaretStands();
+      case _CaretStands() || _CaretReturns():
+        return;
+    }
     _letGo();
-    return true;
+  }
+
+  /// Hears that the text or the selection changed: after a press that ended,
+  /// the caret goes to where it is now, not back to where the press had it, and
+  /// the menu of that press does not come.
+  void edited() {
+    if (isHeld) return;
+    if (_stand is _CaretReturns) {
+      final state = text();
+      final render = this.render;
+      // Flutter's own change, as the cursor is home.
+      if (state == null || render == null || !render.floatingCursorOn) return;
+      final to = state.textEditingValue.selection.extent;
+      state.updateFloatingCursor(
+        RawFloatingCursorPoint(
+          state: FloatingCursorDragState.Start,
+          startLocation: (render.getLocalRectForCaret(to).center, to),
+          offset: Offset.zero,
+        ),
+      );
+      _letGo();
+    }
+    _menuDue = false;
   }
 
   /// Ends a press whose field takes no input or lost the focus: it moves
   /// nothing more, and with the caret gone too there is none to come back.
   void drop() {
+    _menuDue = false;
     if (!isHeld) return;
     _stand = const _CaretStands();
     _letGo();
@@ -186,12 +235,15 @@ final class CaretHold({
     render?.markNeedsPaint();
   }
 
-  /// Has the caret back for sure after a release, and shows the edit [menu].
-  void settle({required bool menu}) {
+  /// Has the caret back for sure [CaretPress.menuDelay] after a release, and
+  /// shows the edit menu where that release does.
+  void settle() {
     if (isHeld) return;
     show();
+    if (!_menuDue) return;
+    _menuDue = false;
     final state = text();
-    if (menu && state != null && state.textEditingValue.selection.isValid) {
+    if (state != null && state.textEditingValue.selection.isValid) {
       state.showToolbar();
     }
   }
@@ -204,9 +256,16 @@ sealed class const _CaretStand();
 final class const _CaretStands() extends _CaretStand;
 
 // The press moves it by [drag] from [origin], in the text's coordinates, under
-// a floating cursor that shows in its place.
-final class const _CaretHeld(final CaretDrag drag, final Offset origin)
-    extends _CaretStand;
+// a floating cursor that shows in its place. It closed the edit menu over the
+// caret at [closes], or null.
+final class const _CaretHeld(
+  final CaretDrag drag,
+  final Offset origin, {
+  required final int? closes,
+}) extends _CaretStand;
+
+// Flutter's long press moves it, under a floating cursor beside it.
+final class const _CaretLent() extends _CaretStand;
 
 // Its floating cursor glides back onto it after the press.
 final class const _CaretReturns() extends _CaretStand;
@@ -216,22 +275,24 @@ final class const _CaretReturns() extends _CaretStand;
 /// ([CaretDrag]) under a floating cursor ([CaretHold]), and raises the loupe.
 ///
 /// Its delay is chosen at touch-down: [nearDelay] on a focused field for a
-/// finger within [near] of the caret's center that is not the second tap of a
-/// double tap, [delay] otherwise, or while a gesture around the field may still
-/// take the finger, as the hold that grabs a scroll indicator beside the caret
-/// does. A finger that travels more than 8 points first fails it, and so does a
-/// release. Recognized, it holds the touch: within [near] of the caret's rect
-/// on a focused field it grabs the caret, which keeps the finger's offset from
-/// then on, so a still press by the caret, a slow tap among them, leaves it
-/// where it was; farther, the caret follows the finger itself. Either way the
-/// caret first hops under the touch. A press away from the caret or recognized
-/// after [delay] plays a selection haptic. The real caret hides while the
-/// floating cursor moves, and comes back once the floating cursor has glided
-/// onto it after the release; the edit menu shows [menuDelay] after the
-/// release. The field's `onTap` does not hear a press, and a touch on a ranged
-/// selection is not one.
+/// finger within [near] of the caret's center that is not the second tap of
+/// a double tap, [delay] otherwise, or while a gesture around the field may
+/// still take the finger, as the hold that grabs a scroll indicator beside the
+/// caret does. A finger that travels more than 8 points first fails it, and so
+/// does a release. Recognized, it holds the touch: within [near] of the caret's
+/// rect on a focused field it grabs the caret, which keeps the finger's offset
+/// from then on, so a still press by the caret, a slow tap among them, leaves
+/// it where it was; farther, the caret follows the finger itself. Either way
+/// the caret first hops under the touch. A press away from the caret or
+/// recognized after [delay] plays a selection haptic. The real caret hides
+/// while the floating cursor moves, and comes back once the floating cursor has
+/// glided onto it after the release; the edit menu shows [menuDelay] after the
+/// release, unless the text was edited since or a still press by the caret
+/// closed it. The field's `onTap` does not hear a press, and a touch on a
+/// ranged selection is not one.
 ///
 /// Measured on the iOS 27.2 simulator (text field and text loupe passports).
+/// Not measured: the menu a still press closes, as a tap on the caret does.
 /// NEAR: iOS plays its haptic twice, 7 to 31 ms apart, which the throttle of
 /// [MotionHaptic.selection] keeps to one here; iOS fades the real caret out
 /// over 0.15 seconds, here it hides at once; Flutter's floating cursor
@@ -279,10 +340,8 @@ final class CaretPress(
   PointerDownInput? _down;
   double? _due;
   bool _long = false;
-  // When the caret is back for sure after a release, and whether the edit
-  // menu shows then.
+  // When the caret is back for sure after a release.
   double? _settleDue;
-  bool _menu = false;
   // While a tap's double tap window is open, the time it closes.
   double? _tapWindow;
   bool _recognized = false;
@@ -323,7 +382,6 @@ final class CaretPress(
         if (down != null || !accepts(input)) return InteractionUpdate.none;
         _down = input;
         _recognized = false;
-        _menu = false;
         _long = !_byCaret(input);
         _due = input.contactTime + (_long ? delay : nearDelay);
         return advance(input.time);
@@ -348,14 +406,14 @@ final class CaretPress(
           return _fail();
         }
         _reset();
-        final held = _caret.release(input.globalPosition);
-        _settle(input.time, menu: held);
+        _caret.release(input.globalPosition);
+        _settleDue = input.time + menuDelay;
         return InteractionUpdate.none;
       case PointerCancelInput() when input.pointer == down?.pointer:
         if (!_recognized) return _fail();
         _reset();
         _caret.release();
-        _settle(input.time, menu: false);
+        _settleDue = input.time + menuDelay;
         return const InteractionUpdate(fails: true);
       default:
         return InteractionUpdate.none;
@@ -367,7 +425,7 @@ final class CaretPress(
     if (_tapWindow case final window? when time >= window) _tapWindow = null;
     if (_settleDue case final due? when time >= due) {
       _settleDue = null;
-      _caret.settle(menu: _menu);
+      _caret.settle();
     }
     final due = _due;
     final down = _down;
@@ -385,11 +443,6 @@ final class CaretPress(
     _recognized = true;
     _caret.take(down.globalPosition, long: _long);
     return const InteractionUpdate(verdict: .recognized);
-  }
-
-  void _settle(double time, {required bool menu}) {
-    _settleDue = time + menuDelay;
-    _menu = menu;
   }
 
   InteractionUpdate _fail() {

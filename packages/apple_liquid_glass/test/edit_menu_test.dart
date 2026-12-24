@@ -350,6 +350,37 @@ void main() {
     expect(open.single.rect.top, moreOrLessEquals(before.top + 60, epsilon: 1));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  testWidgets('the edit menu of a field that turns read-only or obscured under '
+      'it offers what the field still can', (tester) async {
+    final menu = _fakeAndroidMenu();
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    Widget app({bool readOnly = false, bool obscured = false}) => GlassTestApp(
+      home: Center(
+        child: GlassTextField(
+          controller: controller,
+          readOnly: readOnly,
+          obscureText: obscured,
+        ),
+      ),
+    );
+    await tester.pumpWidget(app());
+    await _doubleTap(tester);
+    List<String> offered() =>
+        menu.shown.singleWhere((shown) => !shown.closed).labels;
+    expect(offered(), containsAll(['Cut', 'Copy']));
+    await tester.pumpWidget(app(readOnly: true));
+    await tester.settleMotion();
+    expect(offered(), isNot(contains('Cut')));
+    expect(offered(), contains('Copy'));
+    await tester.pumpWidget(app(obscured: true));
+    await tester.settleMotion();
+    expect(offered(), isNot(contains('Copy')));
+    await tester.pumpWidget(app());
+    await tester.settleMotion();
+    expect(offered(), containsAll(['Cut', 'Copy']));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   for (final (name, open) in <(String, Future<void> Function(WidgetTester))>[
     ('a double tap', _doubleTap),
     (
@@ -401,6 +432,37 @@ void main() {
       expect(menu.shown.last.rect.top, moreOrLessEquals(field.top, epsilon: 1));
     }, variant: const TargetPlatformVariant({.android, .iOS}));
   }
+
+  testWidgets('the edit menu goes after a field that is moved and not built, '
+      'once it rests', (tester) async {
+    final menu = _fakeAndroidMenu();
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    final place = ValueNotifier(Offset.zero);
+    addTearDown(place.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: place,
+          builder: (context, offset, child) =>
+              Transform.translate(offset: offset, child: child),
+          child: Center(child: GlassTextField(controller: controller)),
+        ),
+      ),
+    );
+    await _doubleTap(tester);
+    final session = menu.shown.single;
+    final from = session.rect;
+    for (var i = 1; i <= 5; i++) {
+      place.value = Offset(0, -20.0 * i);
+      await tester.pump(glassPumpStep);
+      expect(session.rect, from);
+    }
+    await tester.pumpAndSettle();
+    expect(session.closed, isFalse);
+    expect(session.rect.top, moreOrLessEquals(from.top - 100));
+    expect(menu.shown, hasLength(1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('on Android the toolbar goes when the selection does, and '
       "Flutter's menu goes when the system closes the toolbar", (
