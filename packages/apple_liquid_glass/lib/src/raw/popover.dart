@@ -673,12 +673,21 @@ class _RenderPopover({
     final left = 1 - progress;
     final from = departure.content;
     final to = placement.content;
-    final content = Rect.fromLTRB(
-      _onTheWay(from.left, to.left, departure.topLeft.dx, left),
-      _onTheWay(from.top, to.top, departure.topLeft.dy, left),
-      _onTheWay(from.right, to.right, departure.bottomRight.dx, left),
-      _onTheWay(from.bottom, to.bottom, departure.bottomRight.dy, left),
+    final topLeft = departure.topLeft;
+    final bottomRight = departure.bottomRight;
+    final (x, right) = _onTheWay(
+      (from.left, from.right),
+      (to.left, to.right),
+      (topLeft.dx, bottomRight.dx),
+      left,
     );
+    final (y, bottom) = _onTheWay(
+      (from.top, from.bottom),
+      (to.top, to.bottom),
+      (topLeft.dy, bottomRight.dy),
+      left,
+    );
+    final content = Rect.fromLTRB(x, y, right, bottom);
     if (departure.side == placement.arrowDirection) {
       return (
         content: content,
@@ -701,16 +710,33 @@ class _RenderPopover({
     );
   }
 
-  // An edge that left [from], [away] from where it goes, with the part [left]
-  // of the way to go. That place, now at [to], may move under way, as over a
-  // keyboard that rises: where it turned back, the rest of the way would carry
-  // the edge past where it started, out of the window. Past the way's end the
-  // spring carries it on.
-  static double _onTheWay(double from, double to, double away, double left) {
-    final edge = to + away * left;
-    return left < 0
-        ? edge
-        : clampDouble(edge, math.min(from, to), math.max(from, to));
+  // Where the content starts and ends along one axis, which left [from] with
+  // its edges [away] from where they go, and has the part [left] of the way to
+  // go. That place, now [to], may move and change its size under way, as in a
+  // window that turns or over a keyboard that rises: where it turned back, the
+  // rest of the way would carry the content past where it started, out of the
+  // window. So it stays between the two, no smaller and no larger than both
+  // are. Past the way's end the spring carries it on.
+  static (double, double) _onTheWay(
+    (double, double) from,
+    (double, double) to,
+    (double, double) away,
+    double left,
+  ) {
+    final start = to.$1 + away.$1 * left;
+    final end = to.$2 + away.$2 * left;
+    if (left < 0) return (start, math.max(start, end));
+    final had = from.$2 - from.$1;
+    final has = to.$2 - to.$1;
+    final extent = clampDouble(
+      end - start,
+      math.min(had, has),
+      math.max(had, has),
+    );
+    final first = math.min(from.$1, to.$1);
+    final last = math.max(from.$2, to.$2) - extent;
+    final at = clampDouble(start, first, math.max(first, last));
+    return (at, at + extent);
   }
 
   PopoverPlacement _placementAt(

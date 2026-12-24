@@ -383,6 +383,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('has a shape in every frame, whatever its anchor, its window '
+        'and its content do on its way', (tester) async {
+      for (var seed = 0; seed < 40; seed++) {
+        final random = math.Random(seed);
+        double between(double a, double b) => a + (b - a) * random.nextDouble();
+        final shift = ValueNotifier(Offset.zero);
+        final box = ValueNotifier(const Size(240, 300));
+        await open(
+          tester,
+          shift,
+          content: ValueListenableBuilder(
+            valueListenable: box,
+            builder: (_, box, _) => SizedBox.fromSize(size: box),
+          ),
+        );
+        for (var step = 0; step < 24; step++) {
+          switch (random.nextInt(4)) {
+            case 0:
+              shift.value = Offset(between(-180, 180), between(-420, 420));
+            case 1:
+              box.value = Size(between(40, 380), between(40, 800));
+            case 2:
+              tester.view.physicalSize =
+                  Size(between(320, 1376), between(320, 1376)) *
+                  tester.view.devicePixelRatio;
+          }
+          await tester.pump(glassPumpStep);
+          expect(tester.takeException(), isNull, reason: '$seed, step $step');
+          final Rect(:width, :height) = _shapeOf(tester).content;
+          expect(width, greaterThan(0), reason: '$seed, step $step');
+          expect(height, greaterThan(0), reason: '$seed, step $step');
+        }
+        await tester.pumpWidget(const SizedBox());
+        shift.dispose();
+        box.dispose();
+      }
+    });
+
     testWidgets('follows its anchor without laying its content out again', (
       tester,
     ) async {
