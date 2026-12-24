@@ -130,7 +130,7 @@ final List<Scene> _appScenes = [
                 child: GlassListRow(
                   title: Text(folder),
                   detail: Text('$folder ${s.mail.letters[folder]!.length}'),
-                  selected: folder == s.mail.open,
+                  isSelected: folder == s.mail.open,
                   onPressed: () => s.change(() {
                     s.mail
                       ..open = folder
