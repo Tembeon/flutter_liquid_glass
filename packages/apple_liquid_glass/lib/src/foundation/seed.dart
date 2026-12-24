@@ -30,8 +30,8 @@ const _darkTint = 0.25;
   Color background,
 })
 seedColors(Color seed, {required Color neutral, Color? background}) {
-  final accent = _Lch.of(seed);
-  final ink = _Lch.of(neutral);
+  final accent = _Lch.of(_lightOf(seed));
+  final ink = _Lch.of(_lightOf(neutral));
   _Lch trace(double lightness, double chroma) =>
       _Lch(lightness, math.min(ink.chroma, chroma), ink.hue);
   final page =
@@ -141,6 +141,11 @@ seedColors(Color seed, {required Color neutral, Color? background}) {
     background: page,
   );
 }
+
+// A brand's color is one color: of a system color, such as systemGreen, it is
+// the light one.
+Color _lightOf(Color color) =>
+    GlassDynamicColor.resolveWith(color, const GlassTraits());
 
 // White or black, whichever stands out more from [fill]. UIKit's rule
 // (`GlassColorsInternal.legibleOn`) keeps white on a pastel, which a derived

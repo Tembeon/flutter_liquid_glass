@@ -457,7 +457,8 @@ final class const GlassThemeData({
   /// reads, and else goes darker in light, lighter in dark, only as far as it
   /// has to, in its own hue. The text and the page carry a trace of
   /// [neutralColor], a brand's second color, or of [seedColor] without one; a
-  /// gray gives plain grays.
+  /// gray gives plain grays. Of a [GlassDynamicColor], such as
+  /// [GlassColors.systemGreen], either takes the light one.
   ///
   /// On the page, on a white card and on iOS's dark ones the accent and the
   /// secondary text keep a contrast of 4.5, and of 7 under Increase Contrast;

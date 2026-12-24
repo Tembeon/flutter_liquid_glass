@@ -22,6 +22,19 @@ const _seeds = [
 ];
 
 void main() {
+  test('a system color is a seed, by the color it is in light', () {
+    expect(
+      GlassThemeData.fromSeed(
+        seedColor: GlassColors.systemGreen,
+        neutralColor: GlassColors.systemBrown,
+      ),
+      GlassThemeData.fromSeed(
+        seedColor: GlassColors.systemGreen.color,
+        neutralColor: GlassColors.systemBrown.color,
+      ),
+    );
+  });
+
   for (final seed in _seeds) {
     for (final dark in [false, true]) {
       for (final highContrast in [false, true]) {
