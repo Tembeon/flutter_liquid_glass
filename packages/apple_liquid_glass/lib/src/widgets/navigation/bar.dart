@@ -945,14 +945,8 @@ final class GlassBarHost {
     } else if (shown && !bar.changes.any((c) => identical(c.page, link))) {
       // The page's first declaration with no change waiting for it (a
       // standalone page, or a bar added after its push was applied): it
-      // stands, but where the bar it gave up is still on its way out.
-      bar.enqueue(
-        _Change(
-          link,
-          _now,
-          bar.motion.isSettled ? null : BarTransition.standard,
-        ),
-      );
+      // stands.
+      bar.enqueue(_Change(link, _now, null));
     } else {
       bar.rebuild();
     }

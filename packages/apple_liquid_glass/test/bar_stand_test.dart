@@ -290,4 +290,41 @@ void main() {
       await tester.pump(glassPumpStep);
     }
   });
+
+  testWidgets(
+    "a tab's bar stands at once, though the bar of the tab before the "
+    'last still leaves',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final tabs = GlassTabController(initialTab: 'Mail');
+      addTearDown(tabs.dispose);
+      await show(
+        tester,
+        GlassTabScaffold(
+          controller: tabs,
+          tabs: [
+            for (final name in ['Mail', 'Bare', 'Notes'])
+              GlassTab(
+                id: name,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text(name),
+                builder: (_) => _page(name, bar: name != 'Bare'),
+              ),
+          ],
+        ),
+      );
+      await tester.settleMotion();
+      tabs.selectedTab = 'Notes';
+      await tester.settleMotion();
+      Rect notes() => tester.getRect(find.byKey(const ValueKey('icon Notes')));
+      final rest = notes();
+      tabs.selectedTab = 'Mail';
+      await tester.settleMotion();
+      tabs.selectedTab = 'Bare';
+      await tester.pumpMotionFrames(4);
+      tabs.selectedTab = 'Notes';
+      await tester.pumpMotionFrames(2);
+      expect(notes(), rest);
+    },
+  );
 }
