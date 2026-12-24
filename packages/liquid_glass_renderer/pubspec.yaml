@@ -1,10 +1,14 @@
 name: liquid_glass_renderer
-description: An iOS 27-style liquid glass renderer for Flutter.
+description: >-
+  iOS 27-style liquid glass for Flutter - refraction, frost, tint and shapes
+  that melt into each other, drawn by shaders on Impeller, with fake glass
+  elsewhere.
 version: 1.0.0-dev.3
 
 homepage: https://whynotmake.it
 repository: https://github.com/whynotmake-it/flutter_liquid_glass/tree/main/packages/liquid_glass_renderer
 issue_tracker: https://github.com/whynotmake-it/flutter_liquid_glass/issues
+documentation: https://tembeon.github.io/flutter_liquid_glass/
 screenshots:
   - description: "A liquid glass button and toolbar blending together"
     path: doc/readme/blend-light.jpg
