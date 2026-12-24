@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -36,9 +38,23 @@ bool get skipGoldenTests => skipProperGlassTests || !Platform.isMacOS;
 
 /// Has each test of the process draw the same whichever ran before it: on
 /// fresh atlas pages, and with the copies and the policy of the glass as they
-/// were before any test, which one may turn on or set freely.
+/// were before any test, which one may turn on or set freely. A test that fails
+/// before it puts Flutter's debug variables back fails alone: left on, they
+/// fail every test after it.
 void startTestsFresh() {
   setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  setUp(() {
+    final print = debugPrint;
+    final platform = debugDefaultTargetPlatformOverride;
+    final rebuilt = debugOnRebuildDirtyWidget;
+    final shadows = debugDisableShadows;
+    addTearDown(() {
+      debugPrint = print;
+      debugDefaultTargetPlatformOverride = platform;
+      debugOnRebuildDirtyWidget = rebuilt;
+      debugDisableShadows = shadows;
+    });
+  });
   final copies = debugLiquidGlassReadsCopies;
   final policy = debugGlassPolicy;
   tearDown(() {

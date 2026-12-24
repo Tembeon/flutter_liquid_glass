@@ -10,6 +10,8 @@ import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_rendere
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/widgets.dart';
 
+import 'support/debug_state.dart';
+
 /// Installs the renderer's composer, as this package's glass does, for the
 /// tests that draw the renderer's own widgets too, and loads full glass
 /// once, outside any test's fake clock: a load a layer starts inside one
@@ -29,6 +31,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   final copies = debugLiquidGlassReadsCopies;
   final policy = debugGlassPolicy;
   setUp(MotionClock.debugReset);
+  restoreDebugState();
   tearDown(() {
     debugLiquidGlassReadsCopies = copies;
     debugGlassPolicy = policy;
