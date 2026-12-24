@@ -1348,6 +1348,48 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets('a submenu that leaves the entries while its card is open takes '
+      'the card with it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final sorts = ValueNotifier(true);
+    addTearDown(sorts.dispose);
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: sorts,
+          builder: (context, sorts, child) => GlassMenuAnchor(
+            menuChildren: [
+              const GlassMenuItem(title: 'Copy'),
+              if (sorts)
+                const GlassSubmenu(
+                  title: 'Sort By',
+                  children: [GlassMenuItem(title: 'Name')],
+                ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              key: const Key('button'),
+              onPressed: controller.open,
+              child: const Text('More'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(_source);
+    await tester.settleMotion();
+    await tester.tapAt(tester.getCenter(find.text('Sort By')));
+    await tester.settleMotion();
+    expect(find.text('Name'), findsOneWidget);
+
+    sorts.value = false;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(find.text('Name'), findsNothing);
+    expect(find.text('Sort By'), findsNothing);
+    expect(find.text('Copy'), findsOneWidget);
+  });
+
   testWidgets("the highlight on a card's chosen row fades with the card's "
       'rows as the menu closes', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
