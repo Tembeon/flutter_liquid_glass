@@ -753,6 +753,53 @@ void main() {
     );
   });
 
+  testWidgets('a space in a title that is typed belongs to it, and chooses no '
+      'row', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    final menu = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: menu,
+          menuChildren: [
+            for (final title in ['New Folder', 'New Window', 'Open'])
+              GlassMenuItem(title: title, onPressed: () => log.add(title)),
+          ],
+          builder: (context, controller, child) =>
+              GlassButton(onPressed: controller.open, child: const Text('+')),
+        ),
+      ),
+    );
+    Future<void> type(String text) async {
+      for (final character in text.split('')) {
+        await tester.sendKeyEvent(switch (character) {
+          ' ' => LogicalKeyboardKey.space,
+          'e' => LogicalKeyboardKey.keyE,
+          'n' => LogicalKeyboardKey.keyN,
+          'o' => LogicalKeyboardKey.keyO,
+          _ => LogicalKeyboardKey.keyW,
+        }, character: character);
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+    }
+
+    menu.open();
+    await tester.settleMotion();
+    await type('new w');
+    expect(log, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(log, ['New Window']);
+
+    // No title goes on with one here.
+    menu.open();
+    await tester.settleMotion();
+    await type('o ');
+    await tester.settleMotion();
+    expect(log, ['New Window', 'Open']);
+  });
+
   testWidgets('the control reads as an expandable button named by its label, '
       'and the focus comes back to it when the menu closes', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

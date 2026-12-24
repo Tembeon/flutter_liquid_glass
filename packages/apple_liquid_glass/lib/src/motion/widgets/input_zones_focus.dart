@@ -191,12 +191,12 @@ extension _ZoneTyping<T extends Object> on _ZoneState<T> {
   KeyEventResult _typed(FocusNode node, KeyEvent event) {
     final onType = host.widget.onType;
     if (onType == null) return KeyEventResult.ignored;
-    final character = typedCharacter(context, event);
-    if (character == null) return KeyEventResult.ignored;
-    final clock = target.clock;
-    final time = clock.stamp(event.timeStamp);
-    var handled = false;
-    clock.input(time, () => handled = onType(id, character, time));
-    return handled ? KeyEventResult.handled : KeyEventResult.ignored;
+    return hearTyped(
+      context,
+      event,
+      clock: target.clock,
+      onType: (character, time) => onType(id, character, time),
+      takesSpace: host.widget.takesSpace,
+    );
   }
 }

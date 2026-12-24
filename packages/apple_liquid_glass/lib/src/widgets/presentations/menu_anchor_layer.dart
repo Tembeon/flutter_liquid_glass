@@ -376,6 +376,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       onEdge: _keys.edge,
       onReveal: _keys.reveal,
       onType: _keys.typeSelect,
+      takesSpace: _keys.typesSpace,
       excludeChildSemantics: false,
       semanticsPolicy: MotionSemanticsPolicy.atRest,
       interactions: [_follow, _offRows, _offClick, _hoverInput],
@@ -444,6 +445,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       child: TypeSelectFocus(
         focusNode: _host._menuFocus,
         onType: (character, time) => _keys.typeSelect(-1, character, time),
+        takesSpace: _keys.typesSpace,
         // A row that has the focus is chosen, though the keys that do it are
         // those of another item, or of the page.
         child: InputCommands(

@@ -548,6 +548,11 @@ class const InputZones<T extends Object>({
   /// UIKit's type select).
   final bool Function(T zone, String character, double time)? onType,
 
+  /// Whether a space pressed on a zone at a time in seconds on the motion clock
+  /// goes on with what is typed: [onType] has it then, and the zone is not
+  /// activated. Null for a control in which it never does.
+  final bool Function(double time)? takesSpace,
+
   /// Where touches handed on from another region arrive, or null.
   final InputPort? port,
 
@@ -657,6 +662,9 @@ class const InputZones<T extends Object>({
           'onType',
           onType,
         ),
+      )
+      ..add(
+        ObjectFlagProperty<bool Function(double)>.has('takesSpace', takesSpace),
       )
       ..add(DiagnosticsProperty<InputPort>('port', port, defaultValue: null))
       ..add(

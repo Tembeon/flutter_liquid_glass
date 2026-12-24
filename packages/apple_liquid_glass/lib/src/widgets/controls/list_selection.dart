@@ -172,9 +172,6 @@ class _GlassListSelectionState<T extends Object>()
   T? _clicked;
   double _clickedAt = double.negativeInfinity;
 
-  String _typed = '';
-  double _typedAt = double.negativeInfinity;
-
   // The row to scroll to, and how often it was looked for: a row out of view
   // has no place until the list has scrolled near it.
   T? _sought;
@@ -439,39 +436,29 @@ class _GlassListSelectionState<T extends Object>()
     }
   }
 
-  // As a menu's letters go: the same one again steps on, more narrow the
-  // match from where the keys stand.
+  late final TypeSelection _typing = TypeSelection(
+    count: () => widget.ids.length,
+    nameOf: (index) => widget.labelOf!(widget.ids[index]),
+  );
+
   bool _type(String character, double time) {
-    final labelOf = widget.labelOf;
-    final count = widget.ids.length;
-    if (labelOf == null || count == 0) return false;
-    _typed = (time - _typedAt > 1 ? '' : _typed) + character.toLowerCase();
-    _typedAt = time;
-    final again = _typed.length > 1 && _typed.split('').toSet().length == 1;
-    final prefix = again ? _typed.substring(0, 1) : _typed;
+    if (widget.labelOf == null || widget.ids.isEmpty) return false;
     final from = switch (_lead) {
       null => -1,
       final lead => _indexOf(lead),
     };
-    final start = _typed.length == 1 || again ? from + 1 : math.max(from, 0);
-    for (var step = 0; step < count; step++) {
-      final id = widget.ids[(start + step) % count];
-      if (!labelOf(id).toLowerCase().startsWith(prefix)) continue;
+    if (_typing.type(character, time, from: from) case final to?) {
+      final id = widget.ids[to];
       _only(id);
       _seek(id);
-      break;
     }
     return true;
   }
 
-  // A space that goes on with a name that is typed is a part of it, before it
-  // is the key that picks a row up or that of an item of the menu.
-  bool _typesSpace(double time) {
-    final labelOf = widget.labelOf;
-    if (labelOf == null || _typed.isEmpty || time - _typedAt > 1) return false;
-    final name = '$_typed ';
-    return widget.ids.any((id) => labelOf(id).toLowerCase().startsWith(name));
-  }
+  // Before a space is the key that picks a row up or that of an item of the
+  // menu.
+  bool _typesSpace(double time) =>
+      widget.labelOf != null && _typing.takesSpace(time);
 
   // The rows that are laid out, each with its place in the viewport of the
   // list and that viewport.

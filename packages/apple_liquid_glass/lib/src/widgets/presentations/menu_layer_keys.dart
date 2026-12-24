@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/type_selection.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
@@ -37,44 +37,34 @@ class MenuLayerKeys(
   // row, else a target index; null when no key changed the card.
   int? _pending;
   int? _lastFocused;
-  String _typed = '';
-  double? _typedAt;
+
+  late final TypeSelection _typing = TypeSelection(
+    count: () => _targets.length,
+    nameOf: (index) => switch (_targets[index].entry) {
+      GlassMenuItem(:final title, enabled: true) ||
+      GlassSubmenu(:final title, enabled: true) => title,
+      _ => null,
+    },
+  );
+
+  List<MenuTarget> get _targets =>
+      _layer.motion.cards[_layer.built.top].layout.targets;
 
   /// A letter typed while the menu has the keyboard moves the focus to the next
-  /// enabled row whose title starts with what was typed within the last second,
-  /// as UIKit's type select does (`allowsTypeSelect`): one letter again steps
-  /// on to the next such row, more letters narrow the match from the focused
-  /// row.
+  /// enabled row whose title starts with what is typed ([TypeSelection]).
   ///
   /// Called for a printable key that no `Shortcuts` binds, by the zones and,
   /// while no row has the focus, by the layer with a [zone] of -1.
   bool typeSelect(int zone, String character, double time) {
     if (!_layer.current) return false;
-    final last = _typedAt;
-    final fresh = last == null || time - last > 1;
-    _typed = (fresh ? '' : _typed) + character.toLowerCase();
-    _typedAt = time;
-    final targets = _layer.motion.cards[_layer.built.top].layout.targets;
-    final count = targets.length;
-    if (count == 0) return true;
-    final from = ids.targetOf(zone);
-    final again = _typed.length > 1 && _typed.split('').toSet().length == 1;
-    final prefix = again ? _typed.substring(0, 1) : _typed;
-    final start = _typed.length == 1 || again ? from + 1 : math.max(from, 0);
-    for (var step = 0; step < count; step++) {
-      final index = (start + step) % count;
-      final title = switch (targets[index].entry) {
-        GlassMenuItem(:final title, enabled: true) => title,
-        GlassSubmenu(:final title, enabled: true) => title,
-        _ => null,
-      };
-      if (title != null && title.toLowerCase().startsWith(prefix)) {
-        zones.requestFocus(ids.idOf(index));
-        break;
-      }
-    }
+    final to = _typing.type(character, time, from: ids.targetOf(zone));
+    if (to != null) zones.requestFocus(ids.idOf(to));
     return true;
   }
+
+  /// Whether a space pressed at [time] belongs to the title that is typed, and
+  /// chooses no row.
+  bool typesSpace(double time) => _layer.current && _typing.takesSpace(time);
 
   /// The top card is now [top]: the focus a key asked for moves onto its
   /// row, carried by the zone that has the focus.
@@ -174,7 +164,7 @@ class MenuLayerKeys(
   /// moves onto the first row that takes the focus, up onto the last.
   void enter(TraversalDirection direction) {
     if (!_layer.current) return;
-    final targets = _layer.motion.cards[_layer.built.top].layout.targets;
+    final targets = _targets;
     final rows = [
       for (final (i, target) in targets.indexed)
         if (target.kind != MenuTargetKind.back) i,

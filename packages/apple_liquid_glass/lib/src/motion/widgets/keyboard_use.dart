@@ -125,11 +125,34 @@ final class _KeyboardUse() implements Listenable {
   ], 'while telling whether the keyboard is in use');
 }
 
-/// The printable character [event] types with the focus at [context], or
-/// null for a key that types none, a shortcut ([KeyboardUse.isShortcut]) and a
-/// key a `Shortcuts` above [context] binds, whose intent goes first.
+/// Tells [onType] the printable character [event] types with the focus at
+/// [context], on [clock].
+///
+/// It hears no shortcut ([KeyboardUse.isShortcut]) and no key a `Shortcuts`
+/// above [context] binds, whose intent goes first; but a space that goes on
+/// with what is typed ([takesSpace]) is a character whatever binds it.
 @internal
-String? typedCharacter(BuildContext context, KeyEvent event) {
+KeyEventResult hearTyped(
+  BuildContext context,
+  KeyEvent event, {
+  required MotionClock clock,
+  required bool Function(String character, double time) onType,
+  required bool Function(double time)? takesSpace,
+}) {
+  final time = clock.stamp(event.timeStamp);
+  final spaces =
+      event is KeyDownEvent &&
+      event.logicalKey == LogicalKeyboardKey.space &&
+      !KeyboardUse.isShortcut(HardwareKeyboard.instance) &&
+      (takesSpace?.call(time) ?? false);
+  final character = spaces ? ' ' : _typedCharacter(context, event);
+  if (character == null) return KeyEventResult.ignored;
+  var handled = false;
+  clock.input(time, () => handled = onType(character, time));
+  return handled ? KeyEventResult.handled : KeyEventResult.ignored;
+}
+
+String? _typedCharacter(BuildContext context, KeyEvent event) {
   if (event is! KeyDownEvent && event is! KeyRepeatEvent) return null;
   final character = event.character;
   final keyboard = HardwareKeyboard.instance;

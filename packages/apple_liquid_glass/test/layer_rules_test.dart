@@ -597,6 +597,14 @@ const _glassBans = [
         'every change show what the region wrote.',
   ),
   Ban(
+    'type-select',
+    r'\btoLowerCase\(\)\s*\.startsWith\(',
+    reason:
+        'What is typed to select a row by its name is matched by '
+        'TypeSelection, in a menu and in a list alike.',
+    allowedIn: {'lib/src/foundation/type_selection.dart'},
+  ),
+  Ban(
     'haptic-play',
     r'\.play\(\)',
     reason:

@@ -152,6 +152,9 @@ Windows and Linux, with fake glass on the web.
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
   the whole list.
+- `InputZones.takesSpace` says that a space goes on with what is typed on a
+  zone, as `TypeSelectFocus.takesSpace` does. A space inside a title typed in a
+  menu belongs to it now, and no longer chooses the row the first word led to.
 - `SliverJumpList` is a `SliverList` that a jump across thousands of rows does
   not lay out all of. The lists of the package are too.
 - `KeyShortcut` is a key with its modifiers, Command on Apple's platforms and

@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// The focus of a control that selects by typing, for as long as none of its
@@ -39,18 +38,13 @@ class const TypeSelectFocus({
     includeSemantics: false,
     onKeyEvent: (node, event) {
       if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
-      final clock = MotionClockScope.of(context);
-      final time = clock.stamp(event.timeStamp);
-      final spaces =
-          event is KeyDownEvent &&
-          event.logicalKey == LogicalKeyboardKey.space &&
-          !KeyboardUse.isShortcut(HardwareKeyboard.instance) &&
-          (takesSpace?.call(time) ?? false);
-      final character = spaces ? ' ' : typedCharacter(context, event);
-      if (character == null) return KeyEventResult.ignored;
-      var handled = false;
-      clock.input(time, () => handled = onType(character, time));
-      return handled ? KeyEventResult.handled : KeyEventResult.ignored;
+      return hearTyped(
+        context,
+        event,
+        clock: MotionClockScope.of(context),
+        onType: onType,
+        takesSpace: takesSpace,
+      );
     },
     child: child,
   );
