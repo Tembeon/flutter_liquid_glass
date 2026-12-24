@@ -45,7 +45,7 @@ void main() {
   test('content that stands while its glass grows keeps its middle and its '
       'scale as its box is resized', () {
     final clock = ManualMotionClock();
-    final animation = RectAnimation.all(const Spring());
+    const animation = RectAnimation.all(Spring.smooth);
     final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
       ..size = const Size(90, 48)
       ..growFrom(0, const Rect.fromLTWH(30, 10, 30, 28), animation)
