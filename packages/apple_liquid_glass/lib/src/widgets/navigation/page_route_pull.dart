@@ -80,6 +80,7 @@ final class _ZoomPull(final _GlassZoomSourceState _source) extends Interaction {
         // under the finger, the pull waits for the arena's slop.
         if (!_accepted && travel.distance <= _arenaSlop) break;
         final pulled = _pulled = _source._pull(input.pointer, _direction);
+        if (pulled == null) return _fail();
         pulled.moved(input.time, _along(travel) - ZoomPageTuning.panSlop);
         return const InteractionUpdate(verdict: .recognized);
       case PointerUpInput() when input.pointer == _pointer:

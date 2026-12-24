@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/raw.dart'
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show ZoomGlass;
@@ -725,8 +726,14 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
     _ZoomPull(this),
   ];
 
+  // The route the app opens, or null where it could not make one.
+  Route<Object?>? _asked() => switch (widget.onOpen) {
+    final onOpen? => askApp(onOpen, otherwise: null),
+    null => null,
+  };
+
   void _open([Route<Object?>? made]) {
-    final route = made ?? widget.onOpen?.call();
+    final route = made ?? _asked();
     switch (route) {
       case null:
         return;
@@ -740,8 +747,9 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   // Opens the route under the finger of [pointer], which goes on through its
   // push.
-  _Pulled _pull(int pointer, AxisDirection direction) {
-    final route = widget.onOpen!();
+  _Pulled? _pull(int pointer, AxisDirection direction) {
+    final route = _asked();
+    if (route == null) return null;
     keepTouch(context, pointer);
     return _Pulled(
       route,
@@ -798,9 +806,12 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       statesController: states,
       semantics: const SemanticsProperties(button: true),
       child: GlassHighlightPaint(
-        states: states,
-        shape: LiquidRoundedSuperellipse(
-          radius: widget.borderRadius.topLeft.x,
+        statesListenable: states,
+        shape: LiquidShape.roundedSuperellipse(
+          radius: widget.borderRadius
+              .resolve(Directionality.of(context))
+              .topLeft
+              .x,
         ),
         child: shown,
       ),
