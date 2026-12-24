@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -480,6 +481,42 @@ void main() {
       await tester.settleMotion();
       expect(padding, EdgeInsets.zero);
       expect(insets, EdgeInsets.zero);
+    });
+
+    testWidgets('given another motion on its way to a new size of its '
+        'content goes there', (tester) async {
+      PopoverMotion opened() {
+        final motion = PopoverMotion(clock: MotionClock.instance);
+        return motion..open(motion.clock.now);
+      }
+
+      Future<void> show(PopoverMotion motion, {required double height}) =>
+          tester.pumpWidget(
+            GlassTestApp(
+              home: MotionScope(
+                motion: motion,
+                child: RawGlassPopover(
+                  motion: motion,
+                  anchor: const GlassAnchor.rect(
+                    Rect.fromLTWH(300, 100, 80, 40),
+                  ),
+                  backgroundBuilder: (context, details) =>
+                      GlassPopoverBackground(details: details),
+                  child: SizedBox(width: 200, height: height),
+                ),
+              ),
+            ),
+          );
+
+      final first = opened();
+      await show(first, height: 100);
+      await tester.settleMotion();
+      await show(first, height: 300);
+      await tester.pumpMotionFrames(5);
+      expect(_shapeOf(tester).content.height, inExclusiveRange(110, 290));
+      await show(opened(), height: 300);
+      await tester.settleMotion();
+      expect(_shapeOf(tester).content.size, const Size(200, 300));
     });
 
     testWidgets('throws where its anchor is not laid out', (tester) async {

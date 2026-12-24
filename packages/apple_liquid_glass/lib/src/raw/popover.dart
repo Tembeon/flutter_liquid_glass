@@ -396,7 +396,11 @@ class _RenderPopover({
     _opacity = opacity;
     _turned = turned;
     _turn = turn;
-    _departure = null;
+    if (_departure != null) {
+      // Nothing moves it on from where the turn before had it.
+      _departure = null;
+      _moved();
+    }
     _hear();
     _scaled();
   }
