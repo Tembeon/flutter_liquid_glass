@@ -26,6 +26,6 @@ MotionTransition spring rest 0 0 0 2 1
 Presentation change 91 23 44 6 1
 Presentation moving 8 0 0 6 45
 Presentation rest 0 0 0 4 1
-SliverMotionList insert change 73 26 27 47 1
-SliverMotionList insert moving 0 0 0 47 43
+SliverMotionList insert change 136 30 27 48 1
+SliverMotionList insert moving 0 3 24 48 43
 SliverMotionList insert rest 0 0 0 45 1
