@@ -62,8 +62,11 @@ class const _Rows({
   );
 }
 
+const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
+const _from = int.fromEnvironment('FROM');
+
 void main() {
-  for (var seed = 0; seed < 12; seed++) {
+  for (var seed = _from; seed < _from + _seeds; seed++) {
     testWidgets('rows fit their width in every frame as the text size, the '
         'width, the direction and what they show change, seed $seed', (
       tester,

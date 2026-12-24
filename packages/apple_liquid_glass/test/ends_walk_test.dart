@@ -849,13 +849,13 @@ void main() {
   const first = int.fromEnvironment('ENDS_SEED');
 
   for (final subject in _subjects) {
-    testWidgets('${subject.name} end each change once, in order, whatever the '
-        'app does as it hears of it', (tester) async {
-      pinDeviceTime(tester);
-      for (var seed = first; seed < first + walks; seed++) {
+    for (var seed = first; seed < first + walks; seed++) {
+      testWidgets('${subject.name} end each change once, in order, whatever '
+          'the app does as it hears of it ($seed)', (tester) async {
+        pinDeviceTime(tester);
         final app = await _walk(tester, subject, seed);
-        if (app.faults.isNotEmpty) fail('seed $seed: ${app.faults.first}');
-      }
-    });
+        if (app.faults.isNotEmpty) fail(app.faults.first);
+      });
+    }
   }
 }

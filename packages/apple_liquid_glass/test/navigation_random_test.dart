@@ -254,7 +254,7 @@ void main() {
     });
   }
 
-  for (final run in {for (var run = 0; run < _runs; run++) run, ..._found}) {
+  for (final run in {for (var i = 0; i < _runs; i++) _from + i, ..._found}) {
     testWidgets('random lists of pages $run leave a navigator as one built '
         'with the last', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

@@ -529,6 +529,7 @@ int _pointer = 9000;
 
 /// How many walks each control takes.
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
+const _from = int.fromEnvironment('FROM');
 
 Future<void> _walk(WidgetTester tester, _Control control, int seed) async {
   final random = math.Random(seed);
@@ -726,17 +727,12 @@ void main() {
     'a repeating button': _Button.new,
     'a calendar': _Calendar.new,
   }.entries) {
-    testWidgets('$name keeps to what its app says whatever changes while '
-        'fingers and keys hold it', (tester) async {
-      for (var seed = 0; seed < _seeds; seed++) {
+    for (var seed = _from; seed < _from + _seeds; seed++) {
+      testWidgets('$name keeps to what its app says whatever changes while '
+          'fingers and keys hold it ($seed)', (tester) async {
         MotionClock.debugReset();
-        await tester.pumpWidget(const SizedBox());
-        try {
-          await _walk(tester, make(), seed);
-        } on TestFailure catch (failure) {
-          fail('seed $seed: ${failure.message}');
-        }
-      }
-    });
+        await _walk(tester, make(), seed);
+      });
+    }
   }
 }

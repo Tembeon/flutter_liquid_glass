@@ -244,8 +244,11 @@ class _Run(
   }
 }
 
+const _seeds = int.fromEnvironment('SEEDS', defaultValue: 24);
+const _from = int.fromEnvironment('FROM');
+
 void main() {
-  for (var seed = 0; seed < 24; seed++) {
+  for (var seed = _from; seed < _from + _seeds; seed++) {
     testWidgets('a list at rest shows its rows in order, each once, and a '
         'screen reader reads them there, whatever changed on the way '
         '($seed)', (tester) async {

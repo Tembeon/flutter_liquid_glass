@@ -11,6 +11,7 @@ import 'support/device_time.dart';
 
 /// How many walks each field takes on each platform.
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 8);
+const _from = int.fromEnvironment('FROM');
 
 enum _Kind() {
   field,
@@ -368,17 +369,12 @@ Future<void> _walk(WidgetTester tester, _Kind kind, int seed) async {
 
 void main() {
   for (final kind in _Kind.values) {
-    testWidgets('a ${kind.name} whose text, state and place change under '
-        'fingers and keys keeps going', (tester) async {
-      for (var seed = 0; seed < _seeds; seed++) {
+    for (var seed = _from; seed < _from + _seeds; seed++) {
+      testWidgets('a ${kind.name} whose text, state and place change under '
+          'fingers and keys keeps going ($seed)', (tester) async {
         MotionClock.debugReset();
-        await tester.pumpWidget(const SizedBox());
-        try {
-          await _walk(tester, kind, seed);
-        } on TestFailure catch (failure) {
-          fail('$defaultTargetPlatform, seed $seed: ${failure.message}');
-        }
-      }
-    }, variant: const TargetPlatformVariant({.iOS, .android, .macOS}));
+        await _walk(tester, kind, seed);
+      }, variant: const TargetPlatformVariant({.iOS, .android, .macOS}));
+    }
   }
 }

@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 const int _vsync = 16667;
 const int _touch = 8000;
 
+const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
+const _from = int.fromEnvironment('FROM');
+
 /// A device of 60 Hz under the test's clock, which the engine clock follows:
 /// frames that come late or not at all, a finger heard at each vsync, and the
 /// app's own time, slowed by `timeDilation`, beside the frame clock's.
@@ -87,7 +90,7 @@ void main() {
       });
       MotionClock.debugEngineNow = engineNow;
       MotionClock.debugPointerClockOffset = () => Duration.zero;
-      for (var seed = 0; seed < 12; seed++) {
+      for (var seed = _from; seed < _from + _seeds; seed++) {
         MotionClock.debugReset();
         timeDilation = 1;
         final random = math.Random(seed);
