@@ -476,4 +476,52 @@ void main() {
     expect(source.currentContext, isNull);
     await _fadesInPlace(tester, find.text('Copy'));
   });
+
+  testWidgets('a menu that fades holds nothing of the swipe actions and the '
+      'tooltip that went with its source', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final menu = GlassMenuController();
+    var there = true;
+    late StateSetter set;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            if (!there) return const SizedBox();
+            return Center(
+              child: GlassSwipeActions(
+                trailing: [GlassSwipeAction(title: 'Flag', onPressed: () {})],
+                child: GlassTooltip(
+                  message: 'About',
+                  child: GlassContextMenu(
+                    controller: menu,
+                    menuChildren: [
+                      GlassMenuItem(title: 'Copy', onPressed: () {}),
+                    ],
+                    previewBuilder: (_) => SizedBox(
+                      width: 200,
+                      height: 100,
+                      child: GlassButton(
+                        onPressed: () {},
+                        child: const Text('In it'),
+                      ),
+                    ),
+                    child: const SizedBox(width: 200, height: 50),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    menu.open();
+    await tester.settleMotion();
+    expect(find.text('In it'), findsOneWidget);
+    set(() => there = false);
+    await tester.pumpMotionFrames(1);
+    await _fadesInPlace(tester, find.text('In it'));
+    expect(tester.takeException(), isNull);
+  });
 }
