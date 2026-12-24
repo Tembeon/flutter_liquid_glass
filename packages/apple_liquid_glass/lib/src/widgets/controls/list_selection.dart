@@ -305,8 +305,10 @@ class _GlassListSelectionState<T extends Object>()
 
   // The menu of a row has opened on it.
   void menuOpened(Object id) {
-    if (_apple || id is! T || widget.controller.value.contains(id)) return;
-    _only(id);
+    if (_apple || id is! T) return;
+    // The menu gives the keys back to what had them as it opened.
+    _focus.requestFocus();
+    if (!widget.controller.value.contains(id)) _only(id);
   }
 
   void _act() {

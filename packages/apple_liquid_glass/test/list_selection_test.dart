@@ -514,6 +514,24 @@ void main() {
     variant: _desktops,
   );
 
+  testWidgets('a list has the keys once a menu opened with a secondary click '
+      'has closed, outside of Apple', (tester) async {
+    final selection = _selection();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _Plants(selection: selection, menus: true),
+      ),
+    );
+    await _click(tester, 'Fig', buttons: kSecondaryButton);
+    await tester.settleMotion();
+    expect(find.text('Water 1'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(find.text('Water 1'), findsNothing);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(selection.value, {'Jade'});
+  }, variant: const TargetPlatformVariant({.windows, .linux}));
+
   testWidgets('the context menu key opens the menu of the selection', (
     tester,
   ) async {
