@@ -73,7 +73,9 @@ final class LiquidGlassUnderlayEffects {
 /// `applyTransform` tells where it draws before the scene is built: from
 /// the second frame that shows it. A type that places its children while
 /// the scene is built, as `FollowerLayer` does, and any other layer type,
-/// keep the glass inside the clip above them reading, or all of it.
+/// keep the glass inside the clip above them reading, or all of it. A type
+/// that moves its children and leaves `applyTransform` as it is says that it
+/// does not: glass where they show is drawn without them.
 abstract final class LiquidGlassUnderlay {
   /// Registers how layers of type [T] draw: what [effects] returns for a
   /// layer, around its children. [effects] runs while a frame composites,
