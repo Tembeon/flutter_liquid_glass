@@ -236,6 +236,13 @@ void main() {
     expect(seen.controller.text, isEmpty);
   });
 
+  testWidgets('a field on a page is 44 tall, enabled or not', (tester) async {
+    for (final enabled in [true, false]) {
+      await tester.pumpWidget(_app(GlassSearchField(enabled: enabled)));
+      expect(tester.getSize(find.byType(GlassSearchField)).height, 44);
+    }
+  });
+
   testWidgets("styleFrom's disabled fill replaces a disabled field's glass "
       'and its tint tints the enabled one', (tester) async {
     const tint = Color(0x330000FF);

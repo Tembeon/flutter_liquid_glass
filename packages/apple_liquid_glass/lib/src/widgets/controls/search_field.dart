@@ -116,15 +116,16 @@ final class const GlassSearchFieldStyle({
 /// a hairline rim and a soft shadow on the flat renderer, which also draws
 /// when no `GlassScope` is above.
 ///
-/// The field is 48 points tall and shows the clear button while it holds
-/// text; its lift and input are [RawGlassSearchField]'s. A long press or a
-/// handle drag raises iOS 27's text loupe over the caret, as in a text
-/// field (`TextLoupeMotion`). Disabled, the field drops its glass for a
-/// plain fill on every renderer and keeps its magnifier and placeholder.
+/// The field is 44 points tall on a page and 48 in a toolbar or a tab bar, and
+/// shows the clear button while it holds text; its lift and input are
+/// [RawGlassSearchField]'s. A long press or a handle drag raises iOS 27's text
+/// loupe over the caret, as in a text field (`TextLoupeMotion`). Disabled, the
+/// field drops its glass for a plain fill on every renderer and keeps its
+/// magnifier and placeholder.
 ///
-/// Fidelity. Measured on iOS 27: the capsule of 48 points (search passport,
-/// "Spec - field"). Measured on an iPhone 16 Pro with iOS 27.0.1: the disabled
-/// look (search passport, "Disabled field").
+/// Fidelity. Measured on iOS 27: the capsule of 48 points in a bar and of 44 on
+/// a page (search passport, "Spec - field"). Measured on an iPhone 16 Pro with
+/// iOS 27.0.1: the disabled look (search passport, "Disabled field").
 ///
 /// See also:
 ///

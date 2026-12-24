@@ -241,10 +241,11 @@ class const RawGlassSearchField({
   /// Creates a search field.
   this;
 
-  /// The height of the field when its host sets none, in points.
+  /// The height of the field on a page, where no bar hosts it, in points; a
+  /// toolbar and a tab bar make theirs 48.
   ///
-  /// Measured on the iOS 27 simulator (search passport, "Spec - field").
-  static const double height = SearchTuning.fieldHeight;
+  /// Measured on the iOS 27.2 simulator (search passport, "Spec - field").
+  static const double height = 44;
 
   @override
   State<RawGlassSearchField> createState() => _RawGlassSearchFieldState();
