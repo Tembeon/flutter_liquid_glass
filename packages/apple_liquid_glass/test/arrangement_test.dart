@@ -627,4 +627,40 @@ void main() {
       );
     });
   });
+
+  testWidgets('two pages with titled bars stand side by side in one route, and '
+      'over each other, each title in the middle of its bar', (tester) async {
+    tester.view.physicalSize = const Size(1180, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Widget page(String title) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(title),
+        subtitle: const Text('A subtitle that is wider than it'),
+      ),
+      child: SizedBox.expand(key: Key(title)),
+    );
+    for (final layout in const [
+      GlassArrangementLayout.split(),
+      GlassArrangementLayout.overlay(),
+    ]) {
+      await tester.pumpWidget(
+        GlassApp(
+          home: GlassArrangement(
+            layout: layout,
+            primary: page('Mailboxes'),
+            secondary: page('Inbox'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      for (final title in ['Mailboxes', 'Inbox']) {
+        expect(
+          tester.getCenter(find.text(title)).dx,
+          moreOrLessEquals(tester.getCenter(find.byKey(Key(title))).dx),
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 }

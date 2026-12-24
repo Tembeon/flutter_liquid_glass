@@ -483,6 +483,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     clock: _clock,
   );
 
+  final _lineStart = _TitleLine();
   late final _titleLook = MotionSelection(
     () => PartPresence.inlineTitlePose(
       _title.progressListenable.value,
@@ -974,9 +975,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     inset: inset,
                     capsuleCenter: capsuleCenter,
                     covered: GlassBarInset.of(context),
+                    line: _lineStart,
                   ),
                   child: _CrampedTitleDrops(
                     link: link,
+                    line: _lineStart,
                     opensMenu: widget.titleMenu != null,
                     shown: _title.progressListenable,
                     child: GlassBarTitleNode(

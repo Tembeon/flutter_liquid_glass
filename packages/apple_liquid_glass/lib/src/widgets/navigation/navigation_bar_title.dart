@@ -27,6 +27,9 @@ class _TitleLayout(
   /// leave it on the window's center.
   required final BarSides covered,
 
+  /// Where the title's own line starts, or null to go after its block.
+  final _TitleLine? line,
+
   /// Whether the title stands at the leading side, its top
   /// [_Metrics.inBarTitleTop] below the row's, as a large title in the bar
   /// does, rather than centered.
@@ -58,33 +61,8 @@ class _TitleLayout(
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final place = _placeOf(size, childSize);
-    link.titleStands(place.dx + (leading ? 0 : _lineInset(childSize)));
+    link.titleStands(place.dx + (line?.inset ?? 0));
     return place;
-  }
-
-  // How far in from the side of its block the title's own line starts: a
-  // subtitle wider than it, cut or not, leaves it in the middle. The link may
-  // hold another title, not laid out yet, as two bars of a page change places.
-  double _lineInset(Size block) {
-    final box = link.titleBox;
-    final holder = box?.parent;
-    if (holder is! RenderCustomSingleChildLayoutBox ||
-        !identical(holder.delegate, this)) {
-      return 0;
-    }
-    RenderParagraph? title;
-    void find(RenderObject child) {
-      if (title != null) return;
-      if (child is RenderParagraph) {
-        title = child;
-      } else {
-        child.visitChildren(find);
-      }
-    }
-
-    box?.visitChildren(find);
-    final line = title;
-    return line == null ? 0 : (block.width - line.textSize.width) / 2;
   }
 
   Offset _placeOf(Size size, Size childSize) {
@@ -113,6 +91,7 @@ class _TitleLayout(
   @override
   bool shouldRelayout(_TitleLayout oldDelegate) =>
       leading != oldDelegate.leading ||
+      !identical(line, oldDelegate.line) ||
       !identical(link, oldDelegate.link) ||
       direction != oldDelegate.direction ||
       sides != oldDelegate.sides ||
@@ -135,12 +114,14 @@ class const _CrampedTitleDrops({
   // Whether the title opens a menu, and so takes every hit on it while it
   // shows more than half: not under a large title at rest.
   required final bool opensMenu,
+  // Told where the title's own line starts as it is laid out.
+  required final _TitleLine line,
   required final ValueListenable<double> shown,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderCrampedTitleDrops createRenderObject(BuildContext context) =>
-      _RenderCrampedTitleDrops()
+      _RenderCrampedTitleDrops(line)
         ..link = link
         ..opensMenu = opensMenu
         ..shown = shown;
@@ -151,13 +132,24 @@ class const _CrampedTitleDrops({
     _RenderCrampedTitleDrops renderObject,
   ) {
     renderObject
+      ..line = line
       ..link = link
       ..opensMenu = opensMenu
       ..shown = shown;
   }
 }
 
-class _RenderCrampedTitleDrops() extends RenderProxyBox {
+/// How far in from the side of its block a title's own line starts: a subtitle
+/// wider than it, cut or not, leaves it in the middle.
+///
+/// The title's box writes it as it is laid out, before the layout around it
+/// places it. Two bars may share a page's link, so neither reads the title of
+/// the other there.
+final class _TitleLine() {
+  double inset = 0;
+}
+
+class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
   bool _dropped = false;
   bool opensMenu = false;
   ValueListenable<double>? shown;
@@ -193,9 +185,26 @@ class _RenderCrampedTitleDrops() extends RenderProxyBox {
     super.detach();
   }
 
+  double get _lineInset {
+    RenderParagraph? title;
+    void find(RenderObject child) {
+      if (title != null) return;
+      if (child is RenderParagraph) {
+        title = child;
+      } else {
+        child.visitChildren(find);
+      }
+    }
+
+    visitChildren(find);
+    final line = title;
+    return line == null ? 0 : (size.width - line.textSize.width) / 2;
+  }
+
   @override
   void performLayout() {
     super.performLayout();
+    line.inset = _lineInset;
     final child = this.child;
     final room = constraints.maxWidth;
     // A title narrower than its room fits; one that fills a room of the
