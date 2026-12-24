@@ -327,6 +327,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
       child: SearchHost(
         law: this,
         fieldGroup: _field,
+        closedBy: widget.search.controller,
         fieldHeight: metrics.searchFieldHeight,
         field:
             widget.search.field ??

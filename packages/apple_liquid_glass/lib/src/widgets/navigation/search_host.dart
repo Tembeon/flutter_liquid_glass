@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
@@ -146,6 +148,10 @@ class _SearchHostState() extends State<SearchHost> {
   ValueListenable<bool>? _returned;
   double _inset = 0;
   bool _active = false;
+  final _ownGroup = FocusNode(debugLabel: 'SearchHost field');
+  // The scope that gives a field that was closed under another route its focus
+  // back as that route goes, until it has the focus again.
+  FocusScopeNode? _away;
   final _closeGroup = FocusNode(
     debugLabel: 'SearchHost close',
     canRequestFocus: false,
@@ -183,10 +189,12 @@ class _SearchHostState() extends State<SearchHost> {
     widget.controller?.removeListener(_controlled);
     widget.closedBy?.removeListener(_closed);
     _returned?.removeListener(_release);
+    _away?.removeListener(_back);
     _ends.dispose();
     _keyboard.dispose();
     _held.dispose();
     _closeGroup.dispose();
+    _ownGroup.dispose();
     super.dispose();
   }
 
@@ -226,14 +234,49 @@ class _SearchHostState() extends State<SearchHost> {
     } else if (!open && _active) {
       _finish();
       _ends.end();
+      _forget();
     }
   }
 
   void _closed() {
-    if (!(widget.closedBy?.isOpen ?? true) && _active) {
+    if (widget.closedBy?.isOpen ?? true) return;
+    // Where the field's losing the focus ends the search, its bar takes it.
+    if (_active && !widget.law.blurEnds) {
       _finish();
       _ends.end();
     }
+    _forget();
+  }
+
+  FocusNode get _group => widget.fieldGroup ?? _ownGroup;
+
+  // A search closed while a route over it has the focus: the field does not
+  // have it to let go of, but its scope hands it back as that route goes,
+  // which would start the search again. A scope passes over what cannot take
+  // the focus, so the field cannot until the scope has it.
+  void _forget() {
+    final scope = FocusScope.of(context, createDependency: false);
+    final field = scope.focusedChild;
+    if (_away != null ||
+        scope.hasFocus ||
+        field == null ||
+        !_group.descendants.contains(field)) {
+      return;
+    }
+    // The route may go in this very frame, the focus on its way already.
+    field.unfocus();
+    _group.descendantsAreFocusable = false;
+    _away = scope..addListener(_back);
+  }
+
+  void _back() {
+    if (!(_away?.hasFocus ?? false)) return;
+    _away?.removeListener(_back);
+    _away = null;
+    // The scope tells of its focus as the focus manager goes through what
+    // changed, which a change of a node would add to.
+    final group = _group;
+    scheduleMicrotask(() => group.descendantsAreFocusable = true);
   }
 
   void _begin() {
@@ -280,7 +323,7 @@ class _SearchHostState() extends State<SearchHost> {
         glass: widget.fieldGlass,
         press: widget.fieldPress,
         child: Focus(
-          focusNode: widget.fieldGroup,
+          focusNode: _group,
           canRequestFocus: false,
           skipTraversal: true,
           onFocusChange: _focusChanged,
