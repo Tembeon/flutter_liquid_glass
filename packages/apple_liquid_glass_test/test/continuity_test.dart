@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -226,6 +228,100 @@ void main() {
       'right',
     ]);
   });
+
+  testWidgets('names a blur that goes at once and what it leaves in one frame, '
+      'not one through which nothing showed yet', (tester) async {
+    Widget blurred(double by) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: ImageFiltered(
+        imageFilter: ImageFilter.blur(sigmaX: by, sigmaY: by),
+        child: const Text('label'),
+      ),
+    );
+    Future<List<GlassJump>> way(
+      List<double> blurs, {
+      Duration step = glassPumpStep,
+    }) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final by in blurs) {
+        await tester.pumpWidget(blurred(by), duration: step);
+        probe.sample(step: step);
+      }
+      return probe.takeJumps();
+    }
+
+    for (final course in [
+      [20.0, 20.0, 20.0, 3.0, 3.0, 3.0],
+      [75.0, 75.0, 75.0, 0.0, 0.0, 0.0],
+    ]) {
+      expect((await way(course)).map((jump) => (jump.frame, jump.value)), [
+        (3, 'blur'),
+      ]);
+    }
+    expect(
+      await way([
+        75,
+        75,
+        75,
+        3,
+        2,
+        1,
+      ], step: const Duration(milliseconds: 100)),
+      isEmpty,
+    );
+  });
+
+  testWidgets(
+    "leaves alone the strike of a menu that closes, and names a row's "
+    'jump in one',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final menu = GlassMenuController();
+      final aside = ValueNotifier<double>(0);
+      addTearDown(aside.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          builder: (_, child) => ValueListenableBuilder(
+            valueListenable: aside,
+            builder: (_, aside, _) =>
+                Transform.translate(offset: Offset(aside, 0), child: child),
+          ),
+          home: Align(
+            alignment: const Alignment(-0.5, -0.4),
+            child: GlassMenuAnchor(
+              controller: menu,
+              menuChildren: [
+                for (var i = 0; i < 7; i++)
+                  GlassMenuItem(title: 'Entry $i', onPressed: () {}),
+              ],
+              builder: (_, menu, _) =>
+                  GlassButton(onPressed: menu.open, child: const Text('Menu')),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      for (final jumps in [false, true]) {
+        final probe = GlassContinuityProbe(tester);
+        menu.open();
+        await probe.pump(18);
+        if (!jumps) menu.close();
+        await probe.pump(2);
+        if (jumps) aside.value = 40;
+        await probe.pump(40);
+        expect(
+          {
+            for (final jump in probe.takeJumps())
+              if (jump.widget.startsWith('"Entry')) jump.value,
+          },
+          jumps ? {'left', 'right'} : isEmpty,
+        );
+        menu.close();
+        await tester.settleMotion();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   testWidgets("holds a bar's title that is cut to less room by the side its "
       'words start at', (tester) async {

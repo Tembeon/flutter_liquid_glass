@@ -202,6 +202,7 @@ final class GlassContinuityProbe(
         found,
         reduced: found.frame < _reducedUntil,
         ends: item.ends,
+        fades: item.alpha < (item.was?.alpha ?? 0),
       )) {
         return;
       }
@@ -223,8 +224,16 @@ final class GlassContinuityProbe(
       if (!item.shows && !was.shows) continue;
       // The start of a spring looks like a jump until its next frames are read.
       if (_cutAfter(at)) continue;
-      for (final (i, (name, still)) in _Item.channels.indexed) {
-        final (from, to) = (was.values[i], item.values[i]);
+      for (final (i, (name, sharp)) in _Item.channels.indexed) {
+        // Through a blur that leaves nothing to see, what counts is how much of
+        // it comes to show.
+        final comes =
+            i == _Item._blur &&
+            (item.values[i] - was.values[i]).abs() > sharp &&
+            !(item.shows && was.shows);
+        double valueOf(_Item item) => comes ? item.weight : item.values[i];
+        final still = comes ? 0.3 : sharp;
+        final (from, to) = (valueOf(was), valueOf(item));
         // A path does not say its corners.
         if (name == 'radius' && (from == 0 || to == 0)) continue;
         var step = (to - from).abs();
@@ -253,7 +262,7 @@ final class GlassContinuityProbe(
         var (around, known) = (0.0, false);
         void near(_Item? a, _Item? b, double time) {
           if (a == null || b == null) return;
-          final d = (b.values[i] - a.values[i]).abs() / math.max(time, 1);
+          final d = (valueOf(b) - valueOf(a)).abs() / math.max(time, 1);
           known = true;
           if (d > around) around = d;
         }
@@ -274,12 +283,9 @@ final class GlassContinuityProbe(
         // Of what has just come or goes only half of the course is known.
         final faster = was.was == null || next == null ? 2 * _faster : _faster;
         if (known && speed > still && speed > around * faster) {
-          final course = [
-            was.was?.values[i],
-            from,
-            to,
-            next?.values[i],
-          ].map((value) => value?.toStringAsFixed(2) ?? '-').join(' ');
+          final course = [was.was, was, item, next]
+              .map((at) => at == null ? '-' : valueOf(at).toStringAsFixed(2))
+              .join(' ');
           jump(item, name, '$course at ${item.look}', from, to);
         }
       }

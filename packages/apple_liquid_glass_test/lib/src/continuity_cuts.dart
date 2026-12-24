@@ -2,11 +2,12 @@ part of 'continuity.dart';
 
 // Whether [jump] is one the package makes on purpose, each where its law or its
 // documentation says so, under Reduce Motion where [reduced]; [ends] is the
-// side its words end at.
+// side its words end at, and [fades] whether less of it shows than before.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
   required String ends,
+  required bool fades,
 }) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
@@ -39,6 +40,14 @@ bool _packageCuts(
       // A menu's glass hands one body to another as it opens and closes
       // (`MenuMotion`), which the `menu` tests hold to what was measured.
       of('MenuLiveGlass') ||
+      // A menu that closes is struck at 1450 points a second and more, and its
+      // rows go with it the farther the lower they stand
+      // (`MenuTuning.closeKickImpulse`): the frame it is struck in moves the
+      // last of seven by 42 points, one of a sixteenth of that by 5.
+      of('_MenuElement') &&
+          fades &&
+          const {'left', 'top', 'right', 'bottom'}.contains(what) &&
+          jump.size < 50 ||
       // "How a badge appears, changes and leaves is not reproduced"
       // (`GlassBadge`).
       of('GlassBadge') ||
