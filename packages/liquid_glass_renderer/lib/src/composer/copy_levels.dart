@@ -496,7 +496,10 @@ List<double> _cellsLanes(FillCells? cells) => switch (cells) {
 const double _everyCell = 65536;
 
 // Chrome over a scroll keeps a copy's place, so its levels too; glass in the
-// scroll comes back to its phases of the grid.
+// scroll comes back to its phases of the grid. A copy the screen's edge cuts
+// has another size each frame the glass moves across it, and passes no other
+// frame had: of 482 misses over four scrolls of the app bench, 480 held
+// uniforms never drawn before, so no other key saves them.
 final _cached = <Object, CopyLevelPasses>{};
 
 // A few reads in motion, each through the phases of its period.
