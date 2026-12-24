@@ -215,7 +215,8 @@ void main() {
               onSize: (t, size) => width.snap(t, size.width),
               child: SizedBox(width: measured, height: 10),
             ),
-            if (shown) inside ? Center(child: driven) : driven,
+            if (shown)
+              if (inside) Center(child: driven) else driven,
           ],
         ),
       );
