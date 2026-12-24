@@ -1,10 +1,15 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart' show followsMotion;
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
+    show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/portal_remains.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart'
+    show runAfterLayout;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -81,7 +86,10 @@ final class PresentationPortalController() {
 /// The content's `PopScope`s are not asked. As on a route, new touches reach
 /// what is below as soon as the presentation leaves, while its close plays on.
 /// It ends at once with its place: where a page covers the portal, or its tab
-/// is left, [Presentation.onDismissed] is called with no close played.
+/// is left, [Presentation.onDismissed] is called with no close played. Where
+/// the portal itself goes from the tree, as with a list row whose menu deletes
+/// it, there is no place left to close to: [Presentation.onDismissed] is called
+/// too, and what showed fades out where it stood.
 ///
 /// Unlike a route's, its barrier does not hide what is below from screen
 /// readers: Flutter puts the semantics of an overlay portal's child under
@@ -137,6 +145,16 @@ class _PresentationPortalState()
   ModalRoute<Object?>? _route;
   FocusNode? _restore;
 
+  // The overlay the presentation shows on and what it shows there, which
+  // outlives the portal by a fade.
+  ({OverlayState overlay, RenderObject? box})? _shownOn;
+  final _shown = GlobalKey(debugLabel: 'PresentationPortal.shown');
+  Widget? _content;
+  bool _active = true;
+
+  // Whether the focus was in the presentation as the portal went.
+  bool _hadFocus = false;
+
   @override
   void initState() {
     super.initState();
@@ -171,6 +189,39 @@ class _PresentationPortalState()
   }
 
   @override
+  void activate() {
+    super.activate();
+    _active = true;
+  }
+
+  @override
+  void deactivate() {
+    _active = false;
+    final motion = _session.motion;
+    final content = _content;
+    _hadFocus = _scope.hasFocus;
+    if ((motion, content, _shownOn) case (
+      final motion?,
+      final content?,
+      (:final overlay, box: RenderObject(owner: final view?) && final box),
+    )) {
+      // After the layout: a key may yet put the portal elsewhere in this
+      // frame, and an overlay takes no entry in a build.
+      runAfterLayout(view, () {
+        if (_active || !box.attached) return;
+        final stays = showPortalRemains(
+          overlay: overlay,
+          key: _shown,
+          content: content,
+          clock: motion.clock,
+        );
+        if (stays) motion.stop();
+      });
+    }
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     if (identical(widget.controller._portal, this)) {
       widget.controller._portal = null;
@@ -184,6 +235,18 @@ class _PresentationPortalState()
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => presentation.dismissed(result),
       );
+    }
+    if (_hadFocus) {
+      // After the frame: the nodes in what goes hand the focus to one another
+      // while they do.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final focus = FocusManager.instance;
+        focus.applyFocusChangesIfNeeded();
+        final now = focus.primaryFocus;
+        if (now == null || now == _scope || now.ancestors.contains(_scope)) {
+          _returnFocus();
+        }
+      });
     }
     _session.dispose();
     _canPop.dispose();
@@ -200,6 +263,8 @@ class _PresentationPortalState()
       _session.commit(PresentationEnvironment.of(context));
       _restore = FocusManager.instance.primaryFocus;
       _canPop.value = false;
+      final overlay = widget.controller.overlay;
+      _shownOn = (overlay: overlay, box: overlay.context.findRenderObject());
       _overlay.show();
     }
     final motion = _session.motion;
@@ -248,15 +313,24 @@ class _PresentationPortalState()
   // it covers, and a covered page must not get the keys.
   void _restoreFocus() {
     if (!_scope.hasFocus) return;
-    final restore = _restore;
-    if (restore != null &&
-        (restore.context?.mounted ?? false) &&
-        restore.canRequestFocus) {
-      restore.requestFocus();
-      return;
-    }
+    if (_restores) return _restore!.requestFocus();
     _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
     if (_route?.navigator case final navigator?) focusTop(navigator);
+  }
+
+  // Once the portal, and its scope with it, is gone.
+  void _returnFocus() {
+    if (_restores) return _restore!.requestFocus();
+    if (_route?.navigator case final navigator? when navigator.mounted) {
+      focusTop(navigator);
+    }
+  }
+
+  bool get _restores {
+    final restore = _restore;
+    return restore != null &&
+        (restore.context?.mounted ?? false) &&
+        restore.canRequestFocus;
   }
 
   @override
@@ -319,7 +393,7 @@ class _PresentationPortalState()
           child: OverlayPortal(
             controller: _overlay,
             overlayLocation: presentationOverlayLocationOf(context),
-            overlayChildBuilder: _content,
+            overlayChildBuilder: (context) => _content = _build(context),
             child: Semantics(sortKey: const OrdinalSortKey(1)),
           ),
         ),
@@ -327,7 +401,7 @@ class _PresentationPortalState()
     ),
   );
 
-  Widget _content(BuildContext context) {
+  Widget _build(BuildContext context) {
     if (_session.motion == null) return const SizedBox.shrink();
     final presentation = widget.presentation;
     final content = Stack(
@@ -366,6 +440,7 @@ class _PresentationPortalState()
     // motion would paint all that lies there again, the app's ground included,
     // and all glass would read it anew.
     return RepaintBoundary(
+      key: _shown,
       child: PresentationInert(
         session: _session,
         child: Semantics(

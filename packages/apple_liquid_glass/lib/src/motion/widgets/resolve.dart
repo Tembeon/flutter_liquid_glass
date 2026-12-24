@@ -131,6 +131,15 @@ void _releaseTransactions() {
   if (--_transactionKeepers == 0) onLayoutTransaction = null;
 }
 
+/// Runs [action] in this frame after the layout of [view], before its hosts
+/// resolve and it paints, and lays out what [action] changed: for what learns
+/// in a build or a layout of a change it may only make outside one, and which
+/// cannot wait for the next frame.
+@internal
+void runAfterLayout(PipelineOwner view, VoidCallback action) {
+  _ResolveOwner.of(view)._afterLayout.add(action);
+}
+
 /// How many rounds a frame's resolve phase runs before what is still
 /// scheduled waits for the next frame: layouts that keep scheduling each
 /// other's resolve finish there.
@@ -166,22 +175,26 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
 
   final Set<MotionResolveHost> _hosts = {};
   final Set<MotionResolveHost> _scheduled = {};
+  final List<VoidCallback> _afterLayout = [];
 
   static void _release(PipelineOwner view, MotionResolveHost host) {
     final owner = _owners[view];
     if (owner == null) return;
     owner._hosts.remove(host);
     owner._scheduled.remove(host);
-    if (owner._hosts.isEmpty) owner._leave();
+    if (owner._idle) owner._leave();
   }
 
+  bool get _idle => _hosts.isEmpty && _afterLayout.isEmpty;
+
   // Goes from the view with its last host. A host may be the last to go in a
-  // layout of the resolve phase, while Flutter flushes the view's children one
-  // by one: none may leave then, and this goes after the frame.
+  // layout of the resolve phase.
   void _leave() {
     if (_resolving) {
+      // After the frame: none leaves the view's children while Flutter flushes
+      // them one by one.
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (_hosts.isEmpty && identical(_owners[_view], this)) _leave();
+        if (_idle && identical(_owners[_view], this)) _leave();
       });
       return;
     }
@@ -222,11 +235,21 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     if (_resolving) return;
     _resolving = true;
     try {
+      if (_afterLayout.isNotEmpty) _runAfterLayout();
       _resolveRounds();
+      if (_idle) _leave();
     } finally {
       _resolving = false;
     }
     super.flushCompositingBits();
+  }
+
+  void _runAfterLayout() {
+    final due = List<VoidCallback>.of(_afterLayout);
+    _afterLayout.clear();
+    runResolvePhase(due, 'while changing the tree after its layout');
+    _view.flushLayout();
+    _view.flushCompositingBits();
   }
 
   void _resolveRounds() {

@@ -244,7 +244,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.settleMotion();
       await tester.tap(find.byKey(const Key('more')));
       await tester.settleMotion();
       return tester.getCenter(find.text('Second')).dy -

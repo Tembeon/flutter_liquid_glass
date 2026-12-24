@@ -322,7 +322,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     double? at,
   }) {
     final motion = _motion;
-    if (motion == null) return;
+    // A menu whose place has gone fades out as it stands and answers nothing.
+    if (motion == null || !mounted) return;
     final t = at ?? _now;
     motion.advance(t);
     _deliver(motion);

@@ -63,6 +63,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   MotionTraits? _traits;
   int _retains = 0;
   int _mutes = 0;
+  bool _stopped = false;
   int _debugCommands = 0;
   // The kernel's own time: the Motion's cursor, which its parts read.
   double _now = 0;
@@ -129,7 +130,8 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
     }
   }
 
-  bool get _attached => _retains > 0 || (_mutes == 0 && _stepper.hasListeners);
+  bool get _attached =>
+      !_stopped && (_retains > 0 || (_mutes == 0 && _stepper.hasListeners));
 
   void _wake() {
     if (_attached) clock.startStepping(_stepper);
@@ -242,6 +244,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// run after the one under way, in their order.
   void advance(double t) {
     final root = _root;
+    if (root._stopped) return;
     if (root._advancing) {
       assert(
         t <= root._now,
@@ -456,6 +459,14 @@ extension MotionInternal on Motion {
   /// How many times something outside the root moved it, in debug builds: a
   /// motion whose count stands runs on its own.
   int get debugCommands => _root._debugCommands;
+
+  /// Has the root stand as it is from now on, whoever holds it: for what shows
+  /// it a last time.
+  void stop() {
+    final root = _root;
+    root._stopped = true;
+    root.clock.stopStepping(root._stepper);
+  }
 
   /// Takes the root off the clock, whoever listens to it or to a part of it,
   /// unless it is retained: a `MotionScope` under a muted `TickerMode`.

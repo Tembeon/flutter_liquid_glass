@@ -516,7 +516,7 @@ class _RenderSourceMirror(var _MenuHost<StatefulWidget> host)
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final content = host._sourceContent();
+    final content = host.mounted ? host._sourceContent() : null;
     final overlay = host._overlayBox;
     final motion = host._motion;
     if (content == null ||

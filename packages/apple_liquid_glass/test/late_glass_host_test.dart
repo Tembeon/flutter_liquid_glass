@@ -1,4 +1,4 @@
-// Glass a widget first mounts in the frame's resolve phase, after the view's
+// Glass that comes to its place in the frame's resolve phase, after the view's
 // layout. Run with `flutter test --enable-impeller --enable-flutter-gpu`:
 // without Impeller there is no glass to mount.
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 
 import 'support/glass_reads.dart';
 
@@ -103,4 +104,60 @@ void main() {
       }
     });
   }
+
+  testWidgets('the glass of a menu whose source goes stays the frame its '
+      'source goes in, over what lies there then', (tester) async {
+    debugLiquidGlassReadsCopies = true;
+    await tester.runAsync(precacheGlass);
+    glassHostWindow.apply(tester);
+    final reads = GlassReadsProbe();
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => GlassScope(
+          renderer: const LiquidGlassRenderer(),
+          child: Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (context) => ColoredBox(
+                  color: const Color(0xFF204060),
+                  child: Center(
+                    child: ValueListenableBuilder(
+                      valueListenable: shown,
+                      builder: (context, shown, _) => !shown
+                          ? const Text('Gone')
+                          : GlassMenuAnchor(
+                              menuChildren: [
+                                GlassMenuItem(title: 'Copy', onPressed: () {}),
+                              ],
+                              builder: (context, controller, child) =>
+                                  GlassButton(
+                                    onPressed: controller.open,
+                                    child: const Text('More'),
+                                  ),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('More'));
+    await reads.pumpFrames(tester, 40);
+    reads.expectReadsCopies();
+    shown.value = false;
+    for (var i = 0; i < 4; i++) {
+      await reads.pumpFrames(tester, 1);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Copy'), findsOneWidget);
+      reads.expectReadsCopies();
+    }
+    await reads.pumpFrames(tester, 40);
+    expect(find.text('Copy'), findsNothing);
+  }, skip: skipWithoutCopies);
 }

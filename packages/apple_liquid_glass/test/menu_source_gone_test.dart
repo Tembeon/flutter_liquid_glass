@@ -1,0 +1,350 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// What a page puts around its rows, which the root overlay knows nothing of:
+/// reading it from there throws, as a provider's lookup does.
+class const _PageScope({required super.child}) extends InheritedWidget {
+  static String nameOf(BuildContext context, String name) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_PageScope>();
+    if (scope == null) throw StateError('No _PageScope above $name.');
+    return name;
+  }
+
+  @override
+  bool updateShouldNotify(_PageScope oldWidget) => true;
+}
+
+typedef _Row = Widget Function(
+  List<GlassMenuEntry> entries,
+  Widget child,
+  VoidCallback onClose,
+);
+
+final _names = ValueNotifier<List<String>>(const []);
+
+Widget _page({
+  required _Row row,
+  bool inList = false,
+  List<GlassMenuEntry> Function(String name)? entries,
+  Widget Function(String name)? child,
+  List<String>? log,
+}) => GlassTestApp(
+  home: _PageScope(
+    child: ValueListenableBuilder(
+      valueListenable: _names,
+      builder: (context, names, _) {
+        final rows = [
+          for (final name in names)
+            KeyedSubtree(
+              key: ValueKey(name),
+              child: row(
+                entries?.call(name) ??
+                    [
+                      GlassMenuItem(title: 'Copy', onPressed: () {}),
+                      GlassMenuItem(
+                        title: 'Delete',
+                        onPressed: () => _delete(name),
+                      ),
+                    ],
+                child?.call(name) ??
+                    Builder(
+                      builder: (context) =>
+                          Text(_PageScope.nameOf(context, name)),
+                    ),
+                () => log?.add('closed $name'),
+              ),
+            ),
+        ];
+        return inList
+            ? ListView(
+                children: [
+                  GlassListSection(
+                    children: [
+                      for (final row in rows) GlassListRow(title: row),
+                    ],
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ...rows,
+                  GlassButton(
+                    onPressed: () => log?.add('pressed'),
+                    child: const Text('Below'),
+                  ),
+                ],
+              );
+      },
+    ),
+  ),
+);
+
+void _delete(String name) => _names.value = [
+  for (final other in _names.value)
+    if (other != name) other,
+];
+
+Widget _contextMenu(
+  List<GlassMenuEntry> entries,
+  Widget child,
+  VoidCallback onClose,
+) => GlassContextMenu(
+  menuChildren: entries,
+  onClose: onClose,
+  child: SizedBox(width: 200, height: 50, child: child),
+);
+
+Widget _button(
+  List<GlassMenuEntry> entries,
+  Widget child,
+  VoidCallback onClose,
+) => GlassMenuAnchor(
+  menuChildren: entries,
+  onClose: onClose,
+  builder: (context, controller, _) =>
+      GlassButton(onPressed: controller.open, child: child),
+);
+
+/// How much shows of what [finder] finds: the fades above it multiplied.
+double _shownOf(WidgetTester tester, Finder finder) => tester
+    .widgetList<MotionTransition>(
+      find.ancestor(of: finder, matching: find.byType(MotionTransition)),
+    )
+    .fold(1, (shown, fade) => shown * (fade.opacity?.value ?? 1));
+
+/// Pumps frames until [finder] finds nothing, holding that it stands still and
+/// fades with no leap; answers how many frames it took.
+Future<int> _fadesInPlace(WidgetTester tester, Finder finder) async {
+  final stood = tester.getRect(finder);
+  var shown = 1.0;
+  var frames = 0;
+  while (finder.evaluate().isNotEmpty) {
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(finder), stood, reason: 'frame $frames');
+    final now = _shownOf(tester, finder);
+    expect(now, inInclusiveRange(shown - 0.2, shown), reason: '$frames');
+    shown = now;
+    frames++;
+    expect(frames, lessThan(60));
+    await tester.pumpMotionFrames(1);
+  }
+  expect(shown, lessThan(0.02));
+  return frames;
+}
+
+void main() {
+  setUp(() => _names.value = ['Fern', 'Fig', 'Jade']);
+
+  for (final (name, row, open) in <(String, _Row, String)>[
+    ('a context menu', _contextMenu, 'hold'),
+    ("a button's menu", _button, 'tap'),
+  ]) {
+    Future<void> show(WidgetTester tester) async {
+      await (open == 'hold'
+          ? tester.longPress(find.text('Fig'))
+          : tester.tap(find.text('Fig')));
+      await tester.settleMotion();
+      expect(find.text('Delete'), findsOneWidget);
+    }
+
+    for (final inList in [false, true]) {
+      testWidgets(
+        '$name whose row deletes its source ${inList ? 'in a list' : ''} '
+        'fades out where it stood',
+        (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final log = <String>[];
+          await tester.pumpWidget(_page(row: row, inList: inList, log: log));
+          await show(tester);
+          await tester.tap(find.text('Delete'));
+          for (var i = 0; _names.value.length == 3 && i < 30; i++) {
+            await tester.pumpMotionFrames(1);
+          }
+          expect(_names.value, ['Fern', 'Jade']);
+          await tester.pumpMotionFrames(1);
+          expect(
+            await _fadesInPlace(tester, find.text('Copy')),
+            greaterThan(8),
+          );
+          expect(log, ['closed Fig']);
+          expect(find.text('Fig'), findsNothing);
+        },
+      );
+    }
+
+    testWidgets('$name whose source goes while it is open, or part way through '
+        'its close, stops there and fades', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final closing in [0, 4, 8]) {
+        _names.value = ['Fern', 'Fig', 'Jade'];
+        await tester.pumpWidget(_page(row: row));
+        await show(tester);
+        if (closing > 0) {
+          await tester.tapAt(const Offset(200, 20));
+          await tester.pumpMotionFrames(closing);
+        }
+        _delete('Fig');
+        await tester.pumpMotionFrames(1);
+        await _fadesInPlace(tester, find.text('Copy'));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('$name that fades without its source takes no touch and is '
+        'not read', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpWidget(_page(row: row, log: log));
+      await show(tester);
+      _delete('Fig');
+      await tester.pumpMotionFrames(2);
+      expect(find.text('Copy'), findsOneWidget);
+      expect(find.semantics.byLabel('Copy'), findsNothing);
+      await tester.tap(find.text('Below'));
+      expect(log, contains('pressed'));
+      await tester.settleMotion();
+      expect(find.text('Copy'), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('$name whose source goes gives the focus back', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_page(row: row));
+      final before = FocusManager.instance.primaryFocus;
+      await show(tester);
+      expect(FocusManager.instance.primaryFocus, isNot(before));
+      _delete('Fig');
+      await tester.pumpMotionFrames(2);
+      expect(FocusManager.instance.primaryFocus, before);
+      await tester.settleMotion();
+      expect(FocusManager.instance.primaryFocus, before);
+    });
+
+    testWidgets('a finger down on $name as its source goes chooses nothing', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final log = <String>[];
+      await tester.pumpWidget(
+        _page(
+          row: row,
+          log: log,
+          entries: (name) => [
+            GlassMenuItem(title: 'Copy', onPressed: () => log.add('copied')),
+            GlassMenuItem(title: 'Delete', onPressed: () => log.add('deleted')),
+          ],
+        ),
+      );
+      await show(tester);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Copy')),
+      );
+      await tester.pumpMotionFrames(4);
+      _delete('Fig');
+      await tester.pumpMotionFrames(2);
+      await finger.moveTo(tester.getCenter(find.text('Delete')));
+      await tester.pumpMotionFrames(1);
+      await finger.up();
+      await tester.settleMotion();
+      expect(log, ['closed Fig']);
+      expect(find.text('Copy'), findsNothing);
+    });
+
+    testWidgets('$name goes with the app that goes as it fades', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_page(row: row));
+      await show(tester);
+      _delete('Fig');
+      await tester.pumpMotionFrames(3);
+      expect(find.text('Copy'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      expect(tester.takeException(), isNull);
+      await tester.pumpMotionFrames(40);
+      expect(tester.takeException(), isNull);
+
+      _names.value = ['Fig'];
+      await tester.pumpWidget(_page(row: row));
+      await show(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpMotionFrames(40);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Copy'), findsNothing);
+    });
+
+    testWidgets('an open submenu of $name fades with it', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _page(
+          row: row,
+          entries: (name) => [
+            GlassMenuItem(title: 'Delete', onPressed: () {}),
+            GlassSubmenu(
+              title: 'More',
+              children: [
+                GlassMenuItem(title: 'Remove', onPressed: () => _delete(name)),
+              ],
+            ),
+          ],
+        ),
+      );
+      await show(tester);
+      await tester.tap(find.text('More'));
+      await tester.settleMotion();
+      await tester.tap(find.text('Remove'));
+      for (var i = 0; _names.value.length == 3 && i < 30; i++) {
+        await tester.pumpMotionFrames(1);
+      }
+      await tester.pumpMotionFrames(1);
+      await _fadesInPlace(tester, find.text('Remove'));
+    });
+  }
+
+  testWidgets("a context menu's own preview fades with it", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _page(
+        row: (entries, child, onClose) => GlassContextMenu(
+          menuChildren: entries,
+          previewBuilder: (context) => SizedBox(
+            width: 250,
+            height: 200,
+            child: Text(_PageScope.nameOf(context, 'Preview')),
+          ),
+          child: SizedBox(width: 200, height: 50, child: child),
+        ),
+      ),
+    );
+    await tester.longPress(find.text('Fig'));
+    await tester.settleMotion();
+    _delete('Fig');
+    await tester.pumpMotionFrames(1);
+    await _fadesInPlace(tester, find.text('Preview'));
+  });
+
+  testWidgets('a menu that would have to build again to stay goes with its '
+      'source', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _page(
+        row: _contextMenu,
+        child: (name) => LayoutBuilder(
+          builder: (context, _) => Builder(
+            builder: (context) => Text(_PageScope.nameOf(context, name)),
+          ),
+        ),
+      ),
+    );
+    await tester.longPress(find.text('Fig'));
+    await tester.settleMotion();
+    _delete('Fig');
+    await tester.pumpMotionFrames(1);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Copy'), findsNothing);
+  });
+}
