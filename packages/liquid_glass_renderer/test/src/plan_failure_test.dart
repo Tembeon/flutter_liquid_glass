@@ -25,6 +25,7 @@ final class _Failing implements GlassPlanner {
 
   static bool Function() fails = () => false;
   static int made = 0;
+  static bool throwsAtItsEnd = false;
 
   final _direct = DirectReads();
 
@@ -43,7 +44,9 @@ final class _Failing implements GlassPlanner {
   }
 
   @override
-  void dispose() {}
+  void dispose() {
+    if (throwsAtItsEnd) throw StateError('Nor does it end.');
+  }
 }
 
 // Glass that throws as any planner asks it where it lies.
@@ -84,6 +87,7 @@ void main() {
   });
   tearDown(() {
     _Failing.fails = () => false;
+    _Failing.throwsAtItsEnd = false;
     GlassFrames.debugInstallDirect();
     FullGlass.debugOverride(null);
   });
@@ -135,6 +139,36 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_Failing.made, made + 1);
     expect(glassLayersIn(tester), hasLength(1));
+    await tester.pumpWidget(
+      wrapWithView: false,
+      const ViewCollection(views: []),
+    );
+  }, skip: skipProperGlassTests);
+
+  testWidgets('a planner that also throws as it is let go costs no frame', (
+    tester,
+  ) async {
+    final view = CapturingView(
+      tester,
+      physicalSize: _view,
+      devicePixelRatio: 1,
+    );
+    addTearDown(() => view.last?.dispose());
+    Future<void> show(Color page) => tester.pumpWidget(
+      wrapWithView: false,
+      View(view: view, child: _scene(page)),
+    );
+    await show(const Color(0xFF102030));
+
+    _Failing.fails = () => true;
+    _Failing.throwsAtItsEnd = true;
+    await show(const Color(0xFF405060));
+    expect(tester.takeException(), isStateError);
+    final bytes = await view.bytes(tester);
+    expect(bytes.sublist(0, 4), [0x40, 0x50, 0x60, 0xFF]);
+
+    _Failing.fails = () => false;
+    _Failing.throwsAtItsEnd = false;
     await tester.pumpWidget(
       wrapWithView: false,
       const ViewCollection(views: []),

@@ -477,8 +477,13 @@ final class GlassFrames extends PipelineOwner {
         ),
       );
     }
-    _held?.dispose();
+    final failed = _held;
     _held = null;
+    try {
+      failed?.dispose();
+    } on Object {
+      // What broke its plan can break its end, and the plan's is reported.
+    }
     _painted = true;
     if (_failures >= failuresBorne) {
       if (!_readsDirectly) {
