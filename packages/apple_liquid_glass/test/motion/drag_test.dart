@@ -1522,6 +1522,86 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a thing the app itself puts into the list it is held over shows '
+      'there', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        _Board({
+          'one': ['a', 'b'],
+          'two': ['x', 'y'],
+        }),
+      ),
+    );
+    final board = tester.state<_BoardState>(find.byType(_Board));
+    final gesture = await _lift(tester, find.text('a'));
+    await _carry(tester, gesture, const Offset(600, 60));
+    board.change(() {
+      board.columns['one'] = ['b'];
+      board.columns['two'] = ['x', 'a', 'y'];
+    });
+    await tester.pumpAndSettle(_frame);
+    expect(find.text('a').hitTestable(), findsOneWidget);
+    expect(_drawn(tester, 'a').top - _drawn(tester, 'x').top, 60);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(find.text('a').hitTestable(), findsOneWidget);
+    expect(board.drops, isEmpty);
+    expectRest(tester);
+  });
+
+  testWidgets(
+    'a list that grows by a screen before the gap in the frame of the '
+    'drop has the thing out of view',
+    (tester) async {
+      late List<String> two;
+      var one = ['a', 'b'];
+      two = ['x', 'y'];
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, setState) => Row(
+              children: [
+                for (final (items, onDrop) in [
+                  (one, (MotionDrop<String> drop) {}),
+                  (
+                    two,
+                    (MotionDrop<String> drop) => setState(() {
+                      one = drop.outOf(one);
+                      two = [
+                        for (var i = 0; i < 30; i++) 'new $i',
+                        ...drop.into(two),
+                      ];
+                    }),
+                  ),
+                ])
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverMotionDragList<String>(
+                          items: items,
+                          itemBuilder: (context, item) =>
+                              _Card(item, key: ValueKey(item)),
+                          onDrop: onDrop,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final gesture = await _lift(tester, find.text('a'));
+      await _carry(tester, gesture, const Offset(600, 60));
+      await gesture.up();
+      await tester.pumpAndSettle(_frame);
+      expect(two.indexOf('a'), 31);
+      expect(find.text('a').hitTestable(), findsNothing);
+      expect(_drawn(tester, 'new 0').top, lessThan(60));
+      expectRest(tester);
+    },
+  );
+
   group('a list that its key moves in the tree', () {
     // Where the second list is: beside the first, further down, or in another
     // view.
