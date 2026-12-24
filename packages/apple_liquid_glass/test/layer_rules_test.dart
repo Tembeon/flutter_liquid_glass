@@ -495,6 +495,34 @@ const _glassBans = [
     },
   ),
   Ban(
+    'bar-stand',
+    r'\b_stand\s*\.\s*_\w|\b_stand\.(?:opacity|shift)\.value\s*=[^=]',
+    reason:
+        'Where the navigation bar is drawn has one writer, _BarStand: what '
+        'moves the bar tells it that the pages changed (went, follow) or gives '
+        'it a GlassBarAside. Each of the fades, rises and slides that was '
+        'written beside it jumped where two of them met.',
+    allowedIn: {'lib/src/widgets/navigation/bar_stand.dart'},
+  ),
+  Ban(
+    'bar-title-way',
+    r'\binlineTitle\s*\.\s*_(?:line|says|given|away|shift)\b',
+    reason:
+        "The way of an inline title to its room is GlassInlineTitle's: the "
+        'bar gives it the room and its layout tells where it stands. A change '
+        'kept for it elsewhere moved it long after its frame.',
+    allowedIn: {'lib/src/widgets/navigation/bar_title.dart'},
+  ),
+  Ban(
+    'toolbar-search-lift',
+    r'\bsearching\?\.value\s*=[^=]',
+    reason:
+        "How far a toolbar's search has the navigation bar out of its way is "
+        'written by _PageSearch.lift alone, for the field and for a search '
+        'that no field shows.',
+    allowedIn: {'lib/src/widgets/navigation/bar_search.dart'},
+  ),
+  Ban(
     'pixel-ratio',
     r'[dD]evicePixelRatioOf\b|'
         r'\bView\.(?:maybeOf|of)\([^)]*\)\??\.devicePixelRatio\b',
