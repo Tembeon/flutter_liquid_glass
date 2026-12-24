@@ -744,6 +744,27 @@ void main() {
       expect(seen.length, builds);
     });
 
+    testWidgets('a glass scope shows the theme it was given where one long '
+        'frame takes the whole of its spring', (tester) async {
+      GlassThemeData? seen;
+      final reader = Builder(
+        builder: (context) {
+          seen = GlassTheme.of(context);
+          return const SizedBox();
+        },
+      );
+      const to = GlassThemeData(primaryColor: Color(0xFFFFFFFF));
+      Widget themed(GlassThemeData data) =>
+          GlassScope(theme: data, child: reader);
+      await tester.pumpWidget(
+        themed(const GlassThemeData(primaryColor: Color(0xFF000000))),
+      );
+      await tester.pumpWidget(themed(to));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(seen, to);
+    });
+
     testWidgets('during a spring that changes one style, the readers of what '
         'stays do not rebuild, and a retarget settles', (tester) async {
       var buttons = 0;

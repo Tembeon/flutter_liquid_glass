@@ -622,8 +622,8 @@ List<String> readSemantics(WidgetTester tester) {
 /// differs from [changed] built there at once: what a widget captured once
 /// stays old, as an app's developer sees after a hot reload.
 ///
-/// It changes at rest, then back and forth in the middle of the motion, to
-/// [first] again, and is reloaded there. [reach] brings each fresh screen to
+/// It changes at rest, back in one frame longer than the motion, then back and
+/// forth in the middle of the motion, to [first] again, and is reloaded there. [reach] brings each fresh screen to
 /// the state it is held in, as an open menu. With [mustShow] a change that
 /// shows nothing is told too, as it proves nothing. Needs semantics on.
 Future<List<String>> unlikeNew(
@@ -704,6 +704,13 @@ Future<List<String>> unlikeNew(
   await show(changed);
   await rest();
   compare('changed', await seen(), newChanged);
+  // As after a reload of much code: the motion is over in its first frame.
+  await show(first);
+  await tester.pump(const Duration(seconds: 5));
+  await rest();
+  compare('changed back in one long frame', await seen(), newFirst);
+  await show(changed);
+  await rest();
   for (final child in [first, changed]) {
     await show(child);
     await tester.pumpMotionFrames(4);
