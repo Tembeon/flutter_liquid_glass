@@ -250,6 +250,16 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     }
   }
 
+  // A screen reader's tap, which says no place for the caret.
+  void _activated() {
+    if (!controller.selection.isValid) {
+      controller.selection = TextSelection.collapsed(
+        offset: controller.text.length,
+      );
+    }
+    _requestKeyboard();
+  }
+
   void _onHandleTapped() {
     if (controller.selection.isCollapsed) {
       _editableKey.currentState?.toggleToolbar();
@@ -561,6 +571,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     // The handles and the menu stand in an overlay: a field without one
     // shows neither.
     final overlay = Overlay.maybeOf(context) != null;
+    // A desktop's screen reader moves the focus with its cursor, as Flutter's
+    // text fields take it.
+    final followsReader = editable && !touch;
     final text = EditableText(
       key: _editableKey,
       controller: controller,
@@ -649,7 +662,12 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
           enabled: editable,
           label: semanticLabel,
           hint: semanticHint,
+          onTap: editable && !readOnly ? _activated : null,
           onFocus: editable ? _requestKeyboard : null,
+          onDidGainAccessibilityFocus: followsReader
+              ? focusNode.requestFocus
+              : null,
+          onDidLoseAccessibilityFocus: followsReader ? focusNode.unfocus : null,
           child: editable
               ? _gestures.buildGestureDetector(
                   behavior: HitTestBehavior.translucent,

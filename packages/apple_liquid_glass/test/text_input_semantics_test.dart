@@ -46,6 +46,17 @@ final _fields =
           ),
     };
 
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+  TargetPlatform.linux,
+});
+
+bool _offers(WidgetTester tester, SemanticsAction action) => tester
+    .getSemantics(find.byType(EditableText))
+    .getSemanticsData()
+    .hasAction(action);
+
 Future<void> _perform(WidgetTester tester, SemanticsAction action) async {
   final node = tester.getSemantics(find.byType(EditableText));
   node.owner!.performAction(node.id, action);
@@ -109,6 +120,54 @@ void main() {
         expect(controller.text, 'Bye');
       },
       variant: TargetPlatformVariant.all(),
+    );
+
+    testWidgets(
+      "a screen reader's tap on a $name takes the focus with the caret after "
+      'the text, and none is offered where the text does not change',
+      (tester) async {
+        final (controller, focus) = _held();
+        await tester.pumpWidget(_app(field(controller, focus)));
+        await _perform(tester, SemanticsAction.tap);
+        expect(focus.hasFocus, isTrue);
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(controller.selection, const TextSelection.collapsed(offset: 11));
+
+        controller.selection = const TextSelection.collapsed(offset: 4);
+        tester.testTextInput.hide();
+        await _perform(tester, SemanticsAction.tap);
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(controller.selection, const TextSelection.collapsed(offset: 4));
+
+        await tester.pumpWidget(_app(field(controller, focus, readOnly: true)));
+        expect(_offers(tester, SemanticsAction.tap), isFalse);
+        await tester.pumpWidget(_app(field(controller, focus, enabled: false)));
+        expect(_offers(tester, SemanticsAction.tap), isFalse);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
+
+    testWidgets(
+      "a desktop's screen reader that reaches a $name gives it the focus, and "
+      'takes it back as it leaves',
+      (tester) async {
+        final (controller, focus) = _held();
+        await tester.pumpWidget(_app(field(controller, focus)));
+        await _perform(tester, SemanticsAction.didGainAccessibilityFocus);
+        expect(focus.hasFocus, isTrue);
+        await _perform(tester, SemanticsAction.didLoseAccessibilityFocus);
+        expect(focus.hasFocus, isFalse);
+
+        await tester.pumpWidget(_app(field(controller, focus, enabled: false)));
+        expect(
+          _offers(tester, SemanticsAction.didGainAccessibilityFocus),
+          isFalse,
+        );
+      },
+      variant: _desktops,
     );
   }
 }
