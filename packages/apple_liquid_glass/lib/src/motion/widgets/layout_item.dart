@@ -234,8 +234,8 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   }
 
   /// Hands [rects] to `LayoutMotion.layout` with the frame's layout
-  /// animation and, when that changed the items, tells [onLayout] and the
-  /// probes of [host]; [arrived] as `LayoutMotion.layout` takes it.
+  /// animation and, when that changed the items, tells the probes of
+  /// [host] and [onLayout]; [arrived] as `LayoutMotion.layout` takes it.
   void place(
     LayoutProbeHost host,
     Map<Object, Rect> rects, {
@@ -249,8 +249,10 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
       delay: _muted ? 0 : MotionTransaction.layoutWait(motion.clock),
     );
     if (change == null) return;
-    onLayout?.call(change);
+    // Before the app hears it: an app that throws leaves this frame's children
+    // where they start from.
     host.markProbesChanged();
+    onLayout?.call(change);
   }
 
   /// Whether a change laid out in this frame moves.
