@@ -354,11 +354,19 @@ class _SliverMotionListState()
       rects[probe.id] = probe.layoutRect;
       probe.laidOutIndex = probe._listIndex;
     }
-    final ghosts = {
-      for (final probe in host.probes)
-        if (probe.ghost) probe.id,
-    };
     final motion = this.motion;
+    final ghosts = <Object>{};
+    for (final probe in host.probes) {
+      if (!probe.ghost) continue;
+      ghosts.add(probe.id);
+      if (!probe.hasSize) continue;
+      // The list may have another width than the one the row left it at.
+      final left = motion.hostLaidOut(probe.id);
+      final across = (probe as _RenderProbe).acrossOf(left);
+      if (across == left) continue;
+      motion.refitLeaving(motion.clock.now, probe.id, across!);
+      probe.markNeedsCompositedLayerUpdate();
+    }
     for (final id in motion.ids.toList()) {
       if (!rects.containsKey(id) && !ghosts.contains(id)) motion.forget(id);
     }
@@ -994,8 +1002,22 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
       size = _drawnSize = constraints.smallest;
       return;
     }
-    child.layout(_lastConstraints ?? constraints, parentUsesSize: true);
+    // As long as it was, and as wide as the list is now.
+    final last = _lastConstraints ?? constraints;
+    child.layout(
+      _vertical
+          ? last.copyWith(
+              minWidth: constraints.minWidth,
+              maxWidth: constraints.maxWidth,
+            )
+          : last.copyWith(
+              minHeight: constraints.minHeight,
+              maxHeight: constraints.maxHeight,
+            ),
+      parentUsesSize: true,
+    );
     _drawnSize = child.size;
+    host?.scheduleResolve();
     size = constraints.constrain(
       _vertical ? Size(child.size.width, 0) : Size(0, child.size.height),
     );
@@ -1054,6 +1076,16 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
     }
     final origin = _vertical ? Offset(cross, main) : Offset(main, cross);
     return origin & drawnSize;
+  }
+
+  /// [rect], as far along the list as it is, across it where the list has the
+  /// row now.
+  Rect? acrossOf(Rect? rect) {
+    if (rect == null) return null;
+    final now = layoutRect;
+    return _vertical
+        ? Rect.fromLTWH(now.left, rect.top, now.width, rect.height)
+        : Rect.fromLTWH(rect.left, now.top, rect.width, now.height);
   }
 
   /// From where the row is drawn to where the list puts it, or last put it,

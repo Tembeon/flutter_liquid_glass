@@ -756,6 +756,65 @@ void main() {
     expect(find.text('new'), findsOneWidget);
     expect(find.text('old'), findsNothing);
   });
+
+  // The width a window gives its lists, turned while a row leaves.
+  testWidgets('a row on its way out of a list that takes another width stands '
+      'across it as the others do, and comes back in its column', (
+    tester,
+  ) async {
+    late StateSetter set;
+    var ids = ['a', 'b', 'c'];
+    var width = 300.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      sliver: SliverMotionList(
+                        ids: ids,
+                        itemBuilder: (context, id) =>
+                            SizedBox(key: ValueKey(id as String), height: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    Rect row(String id) => tester.getRect(find.byKey(ValueKey(id)));
+
+    withSpring(_spring, () => set(() => ids = ['a', 'c']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final next in [120.0, 400.0]) {
+      set(() => width = next);
+      await tester.pump();
+      expect(row('a'), Rect.fromLTWH(10, 0, next - 20, 20));
+      expect(row('b').left, 10);
+      expect(row('b').width, next - 20);
+      expect(row('b').top, 20);
+    }
+    withSpring(_spring, () => set(() => ids = ['a', 'b', 'c']));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(row('b').left, 10, reason: 'frame $i');
+      expect(row('b').width, 380, reason: 'frame $i');
+    }
+    await tester.pumpAndSettle();
+    expect(row('b'), const Rect.fromLTWH(10, 20, 380, 20));
+  });
 }
 
 /// Whether [row] of a list is in the scene: its layer, or that of the row

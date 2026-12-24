@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/src/motion/animation/layout.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
@@ -379,13 +381,59 @@ class _RenderHost(var _MotionLayoutState state, var Object? _raised)
       return;
     }
     main.layout(constraints, parentUsesSize: true);
+    final was = hasSize ? size : null;
     size = main.size;
+    // Given another room, not one that follows its children as they go.
+    final given = _given;
+    _given = constraints;
+    final fitted = was != null && given != null && given != constraints
+        ? (
+            Size(
+              constraints.maxWidth == given.maxWidth ? size.width : was.width,
+              constraints.maxHeight == given.maxHeight
+                  ? size.height
+                  : was.height,
+            ),
+            size,
+          )
+        : null;
     for (final ghost in _ghosts) {
+      if (fitted case (final from, final to)) _refit(ghost, from, to);
       ghost.layout(ghost.lastConstraints ?? constraints.loosen());
       final data = ghost.parentData! as _HostParentData;
       data.offset = state.motion.hostLaidOut(ghost.id)?.topLeft ?? Offset.zero;
     }
     scheduleResolve();
+  }
+
+  // The constraints of the last layout.
+  BoxConstraints? _given;
+
+  // The layout went from one size to another as it was given another room: a
+  // child that leaves stands as near to each side as it did, and one that
+  // filled the layout fills it.
+  void _refit(_RenderProbe ghost, Size from, Size to) {
+    final motion = state.motion;
+    final rect = motion.hostLaidOut(ghost.id);
+    if (rect == null || from == to) return;
+    (double, double) along(double at, double length, double from, double to) {
+      final free = from - length;
+      if (free < precisionErrorTolerance) return (at, length + to - from);
+      return (at * (to - length) / free, length);
+    }
+
+    final (left, width) = along(rect.left, rect.width, from.width, to.width);
+    final (top, height) = along(rect.top, rect.height, from.height, to.height);
+    final fitted = Rect.fromLTWH(
+      left,
+      top,
+      math.max(0, width),
+      math.max(0, height),
+    );
+    motion.refitLeaving(motion.clock.now, ghost.id, fitted);
+    if (fitted.size != rect.size) {
+      ghost.lastConstraints = BoxConstraints.tight(fitted.size);
+    }
   }
 
   @override

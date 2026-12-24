@@ -1027,6 +1027,80 @@ void main() {
     expect(debugDrawnClocks(probeOf('a')), [same(clock)]);
     expect(debugDrawnClocks(probeOf('b')), isEmpty);
   });
+
+  testWidgets('a child on its way out of a layout given another width keeps to '
+      'the side it stood at, and comes back there', (tester) async {
+    late StateSetter set;
+    var ids = ['fills', 'start', 'end', 'stays'];
+    var width = 300.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: MotionLayout(
+                  layoutBuilder: (context, children) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                  children: [
+                    for (final id in ids)
+                      SizedBox(
+                        key: ValueKey(id),
+                        height: 20,
+                        width: double.infinity,
+                        child: Align(
+                          alignment: id == 'end'
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: SizedBox(
+                            key: ValueKey('$id body'),
+                            width: id == 'fills' ? double.infinity : 40,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    Rect body(String id) => tester.getRect(find.byKey(ValueKey('$id body')));
+
+    withSpring(_spring, () => set(() => ids = ['stays']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    set(() => width = 120);
+    await tester.pump();
+    void inPlace(String reason) {
+      expect(
+        (body('fills').left, body('fills').right),
+        (0, 120),
+        reason: reason,
+      );
+      expect(body('start').left, 0, reason: reason);
+      expect(body('end').right, 120, reason: reason);
+    }
+
+    inPlace('leaving');
+    withSpring(
+      _spring,
+      () => set(() => ids = ['fills', 'start', 'end', 'stays']),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      inPlace('back, frame $i');
+    }
+    await tester.pumpAndSettle();
+    inPlace('at rest');
+  });
 }
 
 class const _LabeledRows({

@@ -573,6 +573,18 @@ extension LayoutMotionHosting on LayoutMotion {
     }
   }
 
+  /// An item that left would stand at [rect] now, at [t]: for a host that takes
+  /// another size while the item goes. Its whole course goes along, and one
+  /// that comes back sets out from there.
+  void refitLeaving(double t, Object id, Rect rect) {
+    final slot = _slots[id];
+    final from = slot?.model;
+    if (slot == null || from == null || !slot.leaving || rect == from) return;
+    advance(t);
+    slot.frame.shift(from, rect);
+    slot.model = rect;
+  }
+
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.
   Rect? hostLaidOut(Object id) => _slots[id]?.model;
