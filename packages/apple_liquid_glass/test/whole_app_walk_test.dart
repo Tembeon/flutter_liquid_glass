@@ -38,6 +38,7 @@ class _App() extends ChangeNotifier {
   List<String> details = const [];
   GlassSplitViewMode mode = GlassSplitViewMode.stacked;
   bool footer = true;
+  bool editing = false;
 
   /// The list's scroll view, another widget at each count.
   int lists = 0;
@@ -55,26 +56,40 @@ class _App() extends ChangeNotifier {
 
 Widget _notes(_App app, {ScrollController? controller}) => ListenableBuilder(
   listenable: app,
-  builder: (context, _) => CustomScrollView(
-    key: ValueKey(app.lists),
-    controller: controller,
-    slivers: [
-      GlassSliverListSection(
-        header: const Text('Notes'),
-        footer: app.footer ? const Text('All of them') : null,
-        ids: app.notes,
-        itemCount: app.notes.length,
-        itemBuilder: (context, i) => _note(app, app.notes[i], controller),
-      ),
-      const SliverToBoxAdapter(child: GlassTextField(placeholder: 'Write')),
-    ],
+  builder: (context, _) => GlassListEditing(
+    editing: app.editing,
+    child: CustomScrollView(
+      key: ValueKey(app.lists),
+      controller: controller,
+      slivers: [
+        GlassSliverListSection(
+          header: const Text('Notes'),
+          footer: app.footer ? const Text('All of them') : null,
+          ids: app.notes,
+          itemCount: app.notes.length,
+          onReorderItem: (from, to) => app.change(() {
+            final notes = [...app.notes];
+            notes.insert(to, notes.removeAt(from));
+            app.notes = notes;
+          }),
+          itemBuilder: (context, i) => _note(app, app.notes[i], controller),
+        ),
+        const SliverToBoxAdapter(child: GlassTextField(placeholder: 'Write')),
+      ],
+    ),
   ),
 );
 
 // A row that holds a menu, or swipes, by its number; only the list of the page
 // opens its menus from code, not the one a sheet shows of the same notes.
 Widget _note(_App app, int id, ScrollController? controller) {
-  final row = GlassListRow(title: Text('Note $id'), onPressed: () {});
+  final row = GlassListRow(
+    title: Text('Note $id'),
+    accessories: [
+      if (id.isEven) GlassListAccessory.delete(onPressed: () => app.delete(id)),
+    ],
+    onPressed: () {},
+  );
   return KeyedSubtree(
     key: ValueKey(id),
     child: id % 3 == 0
@@ -239,7 +254,7 @@ class _Walk(final WidgetTester tester, final int seed) {
     final page = tester.element(
       find.byType(GlassTabScaffold, skipOffstage: false),
     );
-    switch (random.nextInt(4)) {
+    switch (random.nextInt(5)) {
       case 0:
         unawaited(
           showGlassAlert(
@@ -263,6 +278,13 @@ class _Walk(final WidgetTester tester, final int seed) {
             context: page,
             anchor: GlassAnchor.context(context),
             builder: (_) => const SizedBox(width: 200, height: 90),
+          ),
+        );
+      case 3:
+        unawaited(
+          showGlassFullScreen<void>(
+            context: page,
+            builder: (_) => _notes(app, controller: ScrollController()),
           ),
         );
       default:
@@ -343,7 +365,7 @@ class _Walk(final WidgetTester tester, final int seed) {
       'gesture', 'touch', 'touch', 'touch', 'touch', 'menu', 'menu', //
       'menu, whose row goes', 'pick', 'close', 'insert', 'insert', //
       'delete', 'list', 'footer', 'present', 'present', 'keyboard', //
-      'window', 'mode', 'root',
+      'window', 'mode', 'root', 'edit', 'edit',
     ]);
     final menus = [
       for (final id in app.notes)
@@ -398,6 +420,8 @@ class _Walk(final WidgetTester tester, final int seed) {
         size();
       case 'mode':
         app.change(() => app.mode = one(GlassSplitViewMode.values));
+      case 'edit':
+        app.change(() => app.editing = !app.editing);
       case 'root':
         app.tabs.popToRoot(app.tabs.selectedTab!);
     }
