@@ -182,7 +182,7 @@ final class const GlassMenuMetrics({
   this;
 
   /// The measured iOS 27 menu.
-  static const standard = GlassMenuMetrics();
+  static const ios = GlassMenuMetrics();
 
   /// These metrics for a menu whose row titles are drawn [titleSize] tall,
   /// in a space [availableWidth] wide.

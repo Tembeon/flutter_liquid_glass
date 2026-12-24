@@ -436,7 +436,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
-    final metrics = ValueNotifier(GlassMenuMetrics.standard);
+    final metrics = ValueNotifier(GlassMenuMetrics.ios);
     addTearDown(metrics.dispose);
     await tester.pumpWidget(
       GlassTestApp(

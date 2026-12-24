@@ -2872,6 +2872,7 @@ final class GlassMenuMetrics with Diagnosticable
   final double headerLabelTop
   final double headerStart
   final double imageCenter
+  static const GlassMenuMetrics ios
   final double maxHeight
   final double mediumCellHeight
   final double mediumLabelTop
@@ -2901,7 +2902,6 @@ final class GlassMenuMetrics with Diagnosticable
   final double separatorInset
   final double smallCellHeight
   final int smallPerRow
-  static const GlassMenuMetrics standard
   final double subtitleRowHeight
   final double titleEnd
   final int titleLines

@@ -189,7 +189,7 @@ RenderGlassScrollIndicator indicatorRender(ScrollController controller) => Rende
 
 Set<GlassPopoverArrowDirection> popoverSides() => GlassPopoverArrowDirection.any;
 
-GlassMenuMetrics menuMetrics() => GlassMenuMetrics.standard;
+GlassMenuMetrics menuMetrics() => GlassMenuMetrics.ios;
 
 Widget surface(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
     GlassSurface.live(frame: frame, statesListenable: states, child: const SizedBox());

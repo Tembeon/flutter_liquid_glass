@@ -37,7 +37,7 @@ void main() {
         source: MenuSource(const Rect.fromLTWH(100, 80, 48, 24)),
         bounds: const Size(874, 402),
         itemCount: 12,
-        metrics: GlassMenuMetrics.standard.scaled(
+        metrics: GlassMenuMetrics.ios.scaled(
           titleSize: 40,
           availableWidth: 874,
         ),

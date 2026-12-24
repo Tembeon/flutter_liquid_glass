@@ -2653,3 +2653,14 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'completion'
         newName: 'onComplete'
+
+  - title: "Rename to 'ios'"
+    date: 2026-12-24
+    element:
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      field: 'standard'
+      inClass: 'GlassMenuMetrics'
+      static: true
+    changes:
+      - kind: 'rename'
+        newName: 'ios'

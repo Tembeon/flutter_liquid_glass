@@ -86,3 +86,5 @@ Widget clear(VoidCallback onPressed) => GlassClearButton.searchField(
 );
 
 const pill = LiquidRoundedSuperellipse.capsule;
+
+const menuMetrics = GlassMenuMetrics.standard;

@@ -42,7 +42,7 @@ final class const MenuLayout({
   ///
   /// [width], [rowHeight] and [inset] default to [GlassMenuMetrics.width],
   /// [GlassMenuMetrics.rowHeight] and [GlassMenuMetrics.topInset] of
-  /// [GlassMenuMetrics.standard].
+  /// [GlassMenuMetrics.ios].
   factory MenuLayout.uniform(
     int rows, {
     double? width,
@@ -50,7 +50,7 @@ final class const MenuLayout({
     double? inset,
     bool reversed = false,
   }) {
-    const m = GlassMenuMetrics.standard;
+    const m = GlassMenuMetrics.ios;
     final w = width ?? m.width;
     final row = rowHeight ?? m.rowHeight;
     final pad = inset ?? m.topInset;
@@ -87,7 +87,7 @@ final class const MenuLayout({
   /// right-to-left [textDirection] mirrors the frames.
   factory MenuLayout.build(
     List<MenuSpec> specs, {
-    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.ios,
     bool reversed = false,
     TextDirection textDirection = TextDirection.ltr,
     MenuRowSpec? header,

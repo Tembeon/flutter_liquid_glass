@@ -69,7 +69,7 @@ final class const GlassMenuStyle({
   final Color? paletteSelectionColor,
 
   /// The layout of the menu's inside: its width, its rows, its header, its
-  /// separators and its cells; [GlassMenuMetrics.standard], the measured
+  /// separators and its cells; [GlassMenuMetrics.ios], the measured
   /// iOS 27 menu, by default.
   ///
   /// The menu grows it with the text size as it grows the standard one
@@ -204,7 +204,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
         disabledColor: colors.tertiaryLabel,
         separatorColor: MenuLook.separatorColor,
         paletteSelectionColor: MenuLook.paletteSelectionColor,
-        metrics: GlassMenuMetrics.standard,
+        metrics: GlassMenuMetrics.ios,
       ),
     );
     final text = look.textStyle!;

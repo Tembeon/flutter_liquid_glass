@@ -56,6 +56,8 @@ Windows and Linux, with fake glass on the web.
   `GlassBarButton(:final isSelected)`.
 - What `withSpring` and `withAnimation` call at the end is `onComplete`, as a
   symbol effect's is, and no longer `completion`. `dart fix` renames it.
+- iOS's own sizes are `ios` of every metrics: `GlassMenuMetrics.standard` is
+  `GlassMenuMetrics.ios`. `dart fix` renames it.
 - `GlassPageControlTimer.duration` and `GlassMenuMotionStyle.holdDelay` are a
   `Duration`, not a number of seconds.
 - `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and

@@ -111,7 +111,7 @@ void main() {
   group('layout (device view tree)', () {
     test('the measured metrics match layout.json', () {
       final layout = _layout;
-      const m = GlassMenuMetrics.standard;
+      const m = GlassMenuMetrics.ios;
       expect(m.width, layout['menu_width']);
       expect(m.rowHeight, layout['row_height']);
       expect(m.subtitleRowHeight, layout['row_height_with_subtitle']);
@@ -125,14 +125,14 @@ void main() {
     });
 
     test('titles of the default size keep the measured metrics', () {
-      const m = GlassMenuMetrics.standard;
+      const m = GlassMenuMetrics.ios;
       expect(m.scaled(titleSize: 17, availableWidth: 402), same(m));
       expect(m.scaled(titleSize: 14, availableWidth: 402), same(m));
     });
 
     test('at the third accessibility text size the menu is 370 wide on a '
         'phone, its rows 96.67 tall and a plain title 314 wide', () {
-      final m = GlassMenuMetrics.standard.scaled(
+      final m = GlassMenuMetrics.ios.scaled(
         titleSize: 40,
         availableWidth: 402,
       );
@@ -154,7 +154,7 @@ void main() {
 
     test('a title beside a glyph starts at 64, and at 78 where titles are 23 '
         'tall, linearly between', () {
-      const m = GlassMenuMetrics.standard;
+      const m = GlassMenuMetrics.ios;
       double start(double titleSize) =>
           m.scaled(titleSize: titleSize, availableWidth: 402).titleStart;
       expect(start(17), 64);
@@ -165,7 +165,7 @@ void main() {
     test('the menu keeps 250 below the accessibility sizes and takes the '
         'space less 16 a side at them, and narrows to that space where it is '
         'wider', () {
-      const m = GlassMenuMetrics.standard;
+      const m = GlassMenuMetrics.ios;
       expect(m.scaled(titleSize: 19, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 23, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 28, availableWidth: 402).width, 370);
@@ -183,7 +183,7 @@ void main() {
     test('a narrow menu keeps every element inside it', () {
       for (final titleSize in [17.0, 23.0, 40.0]) {
         for (final room in [160.0, 200.0, 260.0]) {
-          final metrics = GlassMenuMetrics.standard.scaled(
+          final metrics = GlassMenuMetrics.ios.scaled(
             titleSize: titleSize,
             availableWidth: room,
           );
@@ -242,7 +242,7 @@ void main() {
           loadingLabel: 'Loading...',
           showsIcons: titleSize < 24,
         ),
-        metrics: GlassMenuMetrics.standard.scaled(
+        metrics: GlassMenuMetrics.ios.scaled(
           titleSize: titleSize,
           availableWidth: 402,
         ),
@@ -677,7 +677,7 @@ void main() {
           menuSpecs(const [
             GlassMenuItem(title: 'A 5'),
           ], loadingLabel: 'Loading...'),
-          metrics: GlassMenuMetrics.standard.scaled(
+          metrics: GlassMenuMetrics.ios.scaled(
             titleSize: titleSize,
             availableWidth: 402,
           ),

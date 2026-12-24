@@ -124,7 +124,7 @@ final class MenuMotion._({
   final int _itemCount = 0,
   MenuLayout Function({required bool reversed})? layout,
   var EdgeInsets _padding = EdgeInsets.zero,
-  var GlassMenuMetrics _metrics = GlassMenuMetrics.standard,
+  var GlassMenuMetrics _metrics = GlassMenuMetrics.ios,
   final MenuTuning _tuning = MenuTuning.standard,
   var MenuAttachment? _attachment,
   super.clock,
@@ -150,7 +150,7 @@ final class MenuMotion._({
     int itemCount = 0,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = EdgeInsets.zero,
-    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.ios,
     MenuAttachment? attachment,
     MotionClock? clock,
   }) : this._(
@@ -201,7 +201,7 @@ final class MenuMotion._({
     required MenuAttachment attachment,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = EdgeInsets.zero,
-    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.ios,
     MotionClock? clock,
   }) : this._(
          source: source,
@@ -1623,7 +1623,7 @@ extension MenuMotionInternal on MenuMotion {
     int itemCount = 0,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = EdgeInsets.zero,
-    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.ios,
     MenuAttachment? attachment,
     MotionClock? clock,
   }) => MenuMotion._(

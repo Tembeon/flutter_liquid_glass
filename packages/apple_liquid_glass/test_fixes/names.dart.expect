@@ -86,3 +86,5 @@ Widget clear(VoidCallback onPressed) => GlassClearButton.searchField(
 );
 
 const pill = LiquidShape.capsule;
+
+const menuMetrics = GlassMenuMetrics.ios;

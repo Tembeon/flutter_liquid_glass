@@ -80,7 +80,7 @@ void main() {
   ) async {
     await open(tester);
     final card = cardOf(tester);
-    expect(card.height, GlassMenuMetrics.standard.maxHeight);
+    expect(card.height, GlassMenuMetrics.ios.maxHeight);
     final header = rectOf(tester, 'Move to');
     final before = rectOf(tester, 'Folder 9');
 
@@ -143,7 +143,7 @@ void main() {
     tester,
   ) async {
     await open(tester, keys: true);
-    final header = GlassMenuMetrics.standard.cardHeaderHeight;
+    final header = GlassMenuMetrics.ios.cardHeaderHeight;
     void shows(int row) {
       final title = row < 29 ? 'Folder $row' : 'Other';
       final card = cardOf(tester);
