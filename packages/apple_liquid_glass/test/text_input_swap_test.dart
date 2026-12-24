@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -153,4 +154,33 @@ void main() {
     await tester.pump();
     expect(text.text, 'typed');
   });
+
+  testWidgets(
+    'a field that is disabled as the app swaps its focus node lets the '
+    'input of the platform go',
+    (tester) async {
+      final nodes = [FocusNode(), FocusNode()];
+      for (final node in nodes) {
+        addTearDown(node.dispose);
+      }
+      Widget field(FocusNode? node, {required bool enabled}) => _app(
+        GlassTextField(focusNode: node, enabled: enabled),
+      );
+      for (final (before, after) in [
+        (nodes[0], nodes[1]),
+        (nodes[0], null),
+        (null, nodes[0]),
+      ]) {
+        await tester.pumpWidget(field(before, enabled: true));
+        await tester.showKeyboard(find.byType(EditableText));
+        expect(tester.testTextInput.hasAnyClients, isTrue);
+        await tester.pumpWidget(field(after, enabled: false));
+        await tester.pump();
+        expect(tester.testTextInput.hasAnyClients, isFalse);
+        expect(tester.testTextInput.isVisible, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      }
+    },
+    variant: const TargetPlatformVariant({.iOS, .macOS}),
+  );
 }

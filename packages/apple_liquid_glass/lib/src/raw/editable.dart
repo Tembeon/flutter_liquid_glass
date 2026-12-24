@@ -463,12 +463,22 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     // in it is drawn no later than one its end asks for.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final left = last.parent == null || !last.canRequestFocus;
-      if (left && (!mounted || !editable)) return;
+      if (left && (!mounted || !editable)) return _letInputGo();
       final text = left
           ? _editableKey.currentState
           : last.context?.findAncestorStateOfType<EditableTextState>();
       text == null ? last.requestFocus() : text.requestKeyboard();
     });
+  }
+
+  // On macOS and the web a text that takes no input keeps the platform's while
+  // it has the focus, and never hears that a node taken from it lost it: keys
+  // would go on to a field without focus.
+  void _letInputGo() {
+    if (!kIsWeb && defaultTargetPlatform != TargetPlatform.macOS) return;
+    if (_editableKey.currentState case final text?) {
+      TextInput.attach(text, text.textInputConfiguration).close();
+    }
   }
 
   // Flutter shows its magnifier from the text's long press and handle drags
