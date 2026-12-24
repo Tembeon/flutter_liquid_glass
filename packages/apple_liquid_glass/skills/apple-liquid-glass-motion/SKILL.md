@@ -58,6 +58,7 @@ their speed when it changes on the way, and build nothing per frame:
 | children come, go and change places | `MotionLayout`, `SliverMotionList` |
 | a list comes in one row after another | the same, with `LayoutPlanner.flip(appears: true, stagger: 0.05)` |
 | an item looks different by its place in a scroll view | `MotionScrollPosed(poseAt: ...)` |
+| a drag of a list moves the card, player or page around it | `ScrollHandoffController.drag(drag)` as the list's controller |
 | one thing goes from one place to another | `Matched` |
 
 `MotionValueBuilder` and `MotionSize` grow calm by the `reduced` spring you give

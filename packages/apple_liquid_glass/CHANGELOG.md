@@ -98,6 +98,9 @@ Windows and Linux, with fake glass on the web.
 - **Items that change with the scroll:** `MotionScrollPosed` gives a child the
   pose of its place in the scroll view, for a carousel with depth, a parallax
   or rows that fade as they leave.
+- **A list that pulls what holds it:** `ScrollHandoffController.drag` hands the
+  drags of a scroll view to a `DragInteraction`, once the content is at its
+  start or while its container is on its way, as in a sheet.
 - **A movement that answers a change:** `MotionReaction` plays a shake, a
   bounce or keyframes of poses, and a haptic with it, each time its trigger
   changes.
