@@ -41,5 +41,8 @@ ContainerLayer _seededMask(
   List<({Rect rect, Shader shader})> fades,
   Rect bounds,
 ) => (old is LiquidGlassSeededMaskLayer ? old : LiquidGlassSeededMaskLayer())
-  ..fades = fades
+  ..fades = [
+    for (final (:rect, :shader) in fades)
+      LiquidGlassMaskFade(rect: rect, shader: shader),
+  ]
   ..seedClip = bounds;

@@ -336,7 +336,7 @@ class RenderFadedTop extends RenderProxyBox {
     layer
       ..seedClip = offset & size
       ..fades = [
-        (
+        LiquidGlassMaskFade(
           rect: top,
           shader: const LinearGradient(
             begin: Alignment.topCenter,
@@ -428,7 +428,7 @@ Each constructor of these two makes a type of its own, which you meet when you s
 - LiquidGlassFrostTaper: How a `LiquidGlassFrostBand`'s blur narrows as its mask falls: the share of the band's sigma it keeps where the mask is at 0, 1/4, 1/2 and 3/4, linearly between them, and all of it where the mask is whole.
 - LiquidGlassHardFrostBand: The hard `LiquidGlassFrostBand`, a navigation bar's (`LiquidGlassFrostBand.hard`).
 - LiquidGlassImageFilterEffect: A `LiquidGlassFilterEffect` that is any image filter (`LiquidGlassFilterEffect.image`).
-- LiquidGlassMaskFade: One fade of a `LiquidGlassSeededMaskLayer`: its shader, placed at the top left of its rect, erases what the layer holds inside the rect as far as the shader's alpha reaches, as a [`ShaderMaskLayer`](https://api.flutter.dev/flutter/rendering/ShaderMaskLayer-class.html) in [`BlendMode.dstOut`](https://api.flutter.dev/flutter/dart-ui/BlendMode.html#dstOut) does.
+- LiquidGlassMaskFade: One fade of a `LiquidGlassSeededMaskLayer`: its `shader`, placed at the top left of its `rect`, erases what the layer holds inside the rect as far as the shader's alpha reaches, as a [`ShaderMaskLayer`](https://api.flutter.dev/flutter/rendering/ShaderMaskLayer-class.html) in [`BlendMode.dstOut`](https://api.flutter.dev/flutter/dart-ui/BlendMode.html#dstOut) does.
 - LiquidGlassSeededMaskLayer: Fades what it holds by its `fades`, and keeps the fill of what reads the backdrop inside it.
 - LiquidGlassShaderFilterEffect: A fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
 - LiquidGlassSoftFrostBand: The soft `LiquidGlassFrostBand`, which dissolves into what lies under it (`LiquidGlassFrostBand.soft`).

@@ -753,11 +753,15 @@ final class LiquidGlassGroundLayer extends PictureLayer
   LiquidGlassGroundLayer(Rect rect, {required Color color})
   final Color color
   Rect get rect
-typedef LiquidGlassMaskFade = ({Rect rect, Shader shader})
+final class LiquidGlassMaskFade
+  const LiquidGlassMaskFade({required Rect rect, required Shader shader})
+  final Rect rect
+  final Shader shader
+  overrides: ==, hashCode, toString
 class LiquidGlassSeededMaskLayer extends ContainerLayer
   LiquidGlassSeededMaskLayer()
-  List<({Rect rect, Shader shader})> get fades
-  set fades(List<({Rect rect, Shader shader})> value)
+  List<LiquidGlassMaskFade> get fades
+  set fades(List<LiquidGlassMaskFade> value)
   Rect get seedClip
   set seedClip(Rect value)
   @internal set seeded(bool value)

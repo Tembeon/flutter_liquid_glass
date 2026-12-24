@@ -51,7 +51,7 @@ class _RenderMasked extends RenderProxyBox {
     final bounds = offset & size;
     final layer = (_layer.layer ??= LiquidGlassSeededMaskLayer())
       ..fades = [
-        (
+        LiquidGlassMaskFade(
           rect: bounds.topLeft & Size(size.width, 40),
           shader: ui.Gradient.linear(Offset.zero, const Offset(0, 40), const [
             Color(0xFF000000),

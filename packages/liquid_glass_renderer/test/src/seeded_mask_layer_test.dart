@@ -75,7 +75,10 @@ final class _RenderMasked extends RenderProxyBox {
     final layer = (_layer.layer ??= LiquidGlassSeededMaskLayer())
       ..fades = [
         for (final fade in _fades)
-          (rect: fade.rect.shift(offset), shader: fade.shader),
+          LiquidGlassMaskFade(
+            rect: fade.rect.shift(offset),
+            shader: fade.shader,
+          ),
       ]
       ..seedClip = offset & size;
     context.pushLayer(layer, super.paint, offset);
@@ -89,8 +92,8 @@ final class _RenderMasked extends RenderProxyBox {
 }
 
 // Erases all of what the mask holds in [_fade].
-final _erase = <LiquidGlassMaskFade>[
-  (
+final _erase = [
+  LiquidGlassMaskFade(
     rect: _fade,
     shader: ui.Gradient.linear(
       Offset.zero,
@@ -206,6 +209,27 @@ LiquidGlassSeededMaskLayer _mask(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassSeededMaskLayer>().single;
 
 void main() {
+  test('a fade equals one of the same rect and shader, and the layer keeps the '
+      'list it has when it is given an equal one', () {
+    final shader = ui.Gradient.linear(Offset.zero, const Offset(0, 1), const [
+      Color(0xFF000000),
+      Color(0x00000000),
+    ]);
+    LiquidGlassMaskFade fade([double height = 10]) => LiquidGlassMaskFade(
+      rect: Rect.fromLTWH(0, 0, 10, height),
+      shader: shader,
+    );
+    expect(fade(), fade());
+    expect(fade().hashCode, fade().hashCode);
+    expect(fade(), isNot(fade(20)));
+    final layer = LiquidGlassSeededMaskLayer()..fades = [fade()];
+    final held = layer.fades;
+    layer.fades = [fade()];
+    expect(layer.fades, same(held));
+    layer.fades = [fade(20)];
+    expect(layer.fades, [fade(20)]);
+  });
+
   runSeededMaskTests(SubmittedSceneBinding());
 }
 

@@ -195,7 +195,7 @@ class RenderFadedTop extends RenderProxyBox {
     layer
       ..seedClip = offset & size
       ..fades = [
-        (
+        LiquidGlassMaskFade(
           rect: top,
           shader: const LinearGradient(
             begin: Alignment.topCenter,
