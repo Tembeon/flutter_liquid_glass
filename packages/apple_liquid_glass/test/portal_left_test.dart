@@ -95,6 +95,40 @@ void main() {
     expect(taps, 1);
   }
 
+  testWidgets("a bar item's menu that went with its tab gives the item back "
+      'to touch and to screen readers', (tester) async {
+    await pump(
+      tester,
+      GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          trailing: [
+            GlassBarButton(
+              icon: const SizedBox.square(dimension: 22),
+              semanticLabel: 'More',
+              menuChildren: [GlassMenuItem(title: 'Go', onPressed: () {})],
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    final at = tester.getCenter(find.bySemanticsLabel('More'));
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(find.text('Go').hitTestable(), findsOneWidget);
+    shown.value = 1;
+    await tester.settleMotion();
+    shown.value = 0;
+    await tester.settleMotion();
+    expect(
+      tester.semantics.simulatedAccessibilityTraversal().map((n) => n.label),
+      ['More'],
+    );
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(find.text('Go').hitTestable(), findsOneWidget);
+  });
+
   for (final MapEntry(key: name, value: leave) in leaves.entries) {
     testWidgets('an open menu goes with its place at $name', (tester) async {
       await pump(tester, menu());
