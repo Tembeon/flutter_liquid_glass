@@ -214,6 +214,9 @@ class _GlassListSelectionState<T extends Object>()
     if (_anchor case final anchor? when _indexOf(anchor) < 0) {
       _anchor = null;
     }
+    // The rows of a list that loads come after what is selected in it.
+    final chosen = widget.controller.value;
+    if (_lead == null && chosen.any((id) => _indexOf(id) >= 0)) _follow();
   }
 
   @override

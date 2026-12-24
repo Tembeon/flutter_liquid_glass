@@ -491,6 +491,20 @@ void main() {
     expect(right.value, {lists.last.first});
   });
 
+  testWidgets('the keys go on from the selected row of a list that loads '
+      'later', (tester) async {
+    final selection = _selection()..value = {'Fig'};
+    Widget list(List<String> ids) =>
+        GlassTestApp(home: _Plants(selection: selection, ids: ids));
+    // Built twice while it loads.
+    await tester.pumpWidget(list(const []));
+    await tester.pumpWidget(list([]));
+    await tester.pumpWidget(list(_names));
+    await _press(tester, LogicalKeyboardKey.tab);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(selection.value, {'Jade'});
+  });
+
   testWidgets('the keys go on where a row was once it has left', (
     tester,
   ) async {
