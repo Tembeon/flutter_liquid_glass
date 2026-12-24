@@ -546,6 +546,21 @@ const _glassBans = [
         'controller, with the states input keeps.',
   ),
   Ban(
+    "an app's states controller written by hand",
+    r'\b(?:\w*[cC]ontroller|\w*[sS]tates)\.value = (?!TextEditingValue)',
+    reason:
+        "A control's states reach the app's controller through ControlStates: "
+        "after a build, beside the app's own, and off it as the control goes. "
+        'A group writes the ones it holds there; a zone and a bar item that '
+        'show theirs on a controller of their own keep the same rule, which '
+        'test/control_states_controller_test.dart holds them all to.',
+    allowedIn: {
+      'lib/src/raw/control_group.dart',
+      'lib/src/raw/zone_states_mirror.dart',
+      'lib/src/widgets/navigation/bar_inputs.dart',
+    },
+  ),
+  Ban(
     'states read above the region',
     r'\bwidgetStates\.value\b',
     reason:
