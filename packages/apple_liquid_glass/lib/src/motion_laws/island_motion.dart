@@ -789,8 +789,10 @@ final class GlassIslandMotion({
     _partner.boxed(value);
   }
 
-  // Where the identity's flight draws the body, or null at rest.
+  // Where the identity's flight draws the body, or null at rest; and whether
+  // the body turned to leave on that flight, which carries it no further.
   Rect? _flown;
+  bool _flewOff = false;
 
   // Until when a body growing out of a neighbour holds its appearance.
   double _holdUntil = double.negativeInfinity;
@@ -871,6 +873,8 @@ final class GlassIslandMotion({
   void _turnOut() {
     _left = true;
     _growing = false;
+    if (_flown != null) _flewOff = true;
+    _flown = null;
   }
 
   // Content that leaves by itself, from where it was drawn in the box: nothing
@@ -1073,6 +1077,10 @@ final class GlassIslandMotion({
   /// Draws the body at [rect] in the island's box, or over the box when
   /// null: where its identity's flight is.
   void place(Rect? rect) {
+    if (_flewOff) {
+      _flewOff = rect != null;
+      return;
+    }
     if (rect == _flown) return;
     if (rect != null) _growing = false;
     _flown = rect;

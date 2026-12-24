@@ -254,6 +254,82 @@ List<Widget> _unitedIslands(Stage s) => [
       ),
 ];
 
+/// The islands of [scene] on its [stage] that turned in the middle of a change
+/// which iOS does not turn back, as measured, so that something is cut in that
+/// frame:
+///
+///  * one that leaves while it still holds the appearance it came in with
+///    leaves from its full size and presence, all of it there in one frame
+///    (`GlassIslandMotion.holdsAt`);
+///  * one with no neighbour to grow out of or to shrink into, and each under
+///    Reduce Motion, materializes, and starts over as it turns, from all of it
+///    or from nothing (`GlassIslandMotion.momentumAt`).
+class TurnedIslands(final Stage stage, final Scene scene) {
+  /// Follows the islands from those the stage shows now.
+  this {
+    _shown = _shownNow();
+  }
+
+  // How long the scenes' islands may hold, and how long they materialize, in
+  // frames.
+  static const _hold = 6;
+  static const _materialize = 60;
+
+  final Map<String, int> _came = {};
+  final Map<String, (int, bool)> _turned = {};
+  final Set<(int, String)> _held = {};
+  final Set<(int, String)> _refaded = {};
+  final Set<int> _startedOver = {};
+  int _alone = -_materialize;
+  Set<String> _shown = const {};
+
+  Set<String> _shownNow() => {
+    for (final name in const ['a', 'b', 'c', 'd'])
+      if (scene.actions.containsKey('no $name') && !stage.on('no $name')) name,
+  };
+
+  /// The stage changed in the build of [frame].
+  void turned(int frame) {
+    final now = _shownNow();
+    final left = _shown.difference(now);
+    final came = now.difference(_shown);
+    if (left.isEmpty && came.isEmpty) return;
+    if (frame - _alone < _materialize) _startedOver.add(frame);
+    // None that stands before and after the change.
+    if (now.intersection(_shown).isEmpty) _alone = frame;
+    for (final name in left) {
+      if (frame - (_came[name] ?? -_hold) < _hold) _held.add((frame, name));
+    }
+    for (final name in came) {
+      _came[name] = frame;
+    }
+    for (final name in left.union(came)) {
+      final (last, reduced) = _turned[name] ?? (-_materialize, false);
+      if (frame - last < _materialize && (reduced || stage.reduced)) {
+        _refaded.add((frame, name));
+      }
+      _turned[name] = (frame, stage.reduced);
+    }
+    _shown = now;
+  }
+
+  /// Whether [jump] is such an island cut.
+  bool explains(GlassJump jump) =>
+      _startedOver.contains(jump.frame) ||
+      jump.value == 'appears' && _of(_held, jump) ||
+      const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
+          _of(_refaded, jump);
+
+  static bool _of(Set<(int, String)> turned, GlassJump jump) => turned.any(
+    (turned) =>
+        turned.$1 == jump.frame &&
+        (jump.widget.startsWith('"${turned.$2}"') ||
+            jump.widget.contains("[<'${turned.$2}'>]") ||
+            // Its glass as it leaves with nothing to keep it built.
+            jump.widget.contains('GlassSurface < _Bodies')),
+  );
+}
+
 final Map<String, void Function(Stage)> _unitedChanges = {
   for (final name in const ['no a', 'no b', 'no c', 'no d', 'unions', 'wide'])
     name: (s) => withGlassContainerAnimation(() => s.turn(name)),
