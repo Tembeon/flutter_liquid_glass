@@ -32,7 +32,7 @@ from the package's main library:
 
 ```dart
 withAnimation(
-  TimingCurve(duration: seconds, curve: Curves.linear),
+  TimingCurve.linear(duration: seconds),
   () => ring.target = 1,
   completion: (filled) {
     if (filled && held && mounted) onConfirmed();

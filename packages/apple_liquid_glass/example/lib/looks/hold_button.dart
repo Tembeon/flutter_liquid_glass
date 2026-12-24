@@ -50,7 +50,7 @@ class _HoldButtonState() extends State<HoldButton> {
     if (_held == (_ring.target == 1)) return;
     if (_held) {
       withAnimation(
-        TimingCurve(duration: widget.seconds, curve: Curves.linear),
+        TimingCurve.linear(duration: widget.seconds),
         () => _ring.target = 1,
         completion: (filled) {
           if (filled && _held && mounted) widget.onConfirmed();
