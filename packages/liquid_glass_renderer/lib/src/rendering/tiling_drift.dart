@@ -44,13 +44,15 @@ final class TilingDrift {
   /// The tiling of an atlas of [shapes], whose layer-local [bounds] grown by
   /// [padding] and snapped to pixels give its buffer, at [devicePixelRatio]:
   /// the latest one where it still holds them, else a new one, with slack
-  /// around shapes seen to drift. [bounds] then gives its buffer.
+  /// around shapes seen to drift. [bounds] then gives its buffer. [bodies] are
+  /// the outlines of the paths among [shapes]; their layer is tiled each time.
   Tiling advance(
     ShapeSet shapes, {
     required Rect bounds,
     required double padding,
     required double devicePixelRatio,
     required LiquidGlassField? field,
+    required List<PathBody> bodies,
     required GlassReach reach,
     required ShapeLooks? looks,
   }) {
@@ -61,7 +63,11 @@ final class TilingDrift {
     ShapeSet? inLast;
     var slack = 0.0;
     final last = _tiling;
-    if (last != null && field == null && _ratio == dpr) {
+    if (last != null &&
+        last.bodies.isEmpty &&
+        field == null &&
+        bodies.isEmpty &&
+        _ratio == dpr) {
       inLast = ShapeSet.join([(shapes, -_bounds.topLeft * dpr)]);
       final motion = last.motionTo(inLast);
       if (motion == null) {
@@ -106,6 +112,20 @@ final class TilingDrift {
             height: height,
             reach: reach,
             shapes: inBuffer,
+            looks: looks,
+          ),
+          null when bodies.isNotEmpty => Tiling.bodies(
+            inBuffer,
+            [
+              for (final body in bodies)
+                BufferField(
+                  body.field,
+                  layerToBuffer: body.toBuffer(dpr, origin),
+                ),
+            ],
+            width: width,
+            height: height,
+            reach: reach,
             looks: looks,
           ),
           null => Tiling.shapes(

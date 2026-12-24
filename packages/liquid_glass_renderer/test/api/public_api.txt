@@ -617,6 +617,10 @@ class LiquidGlassVisibility extends StatelessWidget
 final class LiquidOval extends LiquidShape
   const LiquidOval({BorderSide side = ...})
   overrides: copyWith, lerpFrom, lerpTo, scale, toString
+final class LiquidPathShape extends LiquidShape
+  const LiquidPathShape(Path Function(Size) pathOf, {BorderSide side = ...})
+  Path Function(Size) get pathOf
+  overrides: ==, copyWith, getInnerPath, getOuterPath, hashCode, lerpFrom, lerpTo, paint, paintInterior, scale, toString
 final class LiquidRoundedRectangle extends LiquidShape
   const LiquidRoundedRectangle({required double radius, BorderSide side = ...})
   BorderRadius get borderRadius
@@ -696,6 +700,7 @@ class LiquidGlassSupport (see package:liquid_glass_renderer/liquid_glass_rendere
 class LiquidGlassThemeData (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassUnavailableSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidOval (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidPathShape (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidRoundedRectangle (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidRoundedSuperellipse (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidShape (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
@@ -732,6 +737,7 @@ final class LiquidGlassBentContent
     required void Function(PaintingContext, Offset) content,
     Path? clip,
     LiquidGlassLens? parting,
+    LiquidPathShape? shape,
   })
 final class LiquidGlassGroundLayer extends PictureLayer
   LiquidGlassGroundLayer(Rect rect, {required Color color})

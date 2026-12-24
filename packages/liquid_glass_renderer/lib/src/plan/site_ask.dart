@@ -514,7 +514,8 @@ final class StateChain {
 
 /// Why a site can never share a filter.
 enum NoJoin {
-  /// Part of a fused field, or its shapes have appearances of their own.
+  /// Part of a fused field, a path among its shapes, or its shapes have
+  /// appearances of their own.
   field,
 
   /// Its backdrop shrinks, pulls or parts around its own center.

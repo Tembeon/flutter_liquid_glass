@@ -189,8 +189,8 @@ typedef _TileFieldUniformOffsets = ({
 /// texture; the field pass reads only that region. The samples are copied
 /// in by a command recorded on the caller's command buffer, from bytes
 /// staged in the caller's scratch, which holds them until the GPU has run
-/// that copy. At most four textures survive; command buffers in flight
-/// retain theirs.
+/// that copy. At most four textures survive, or two a body where an atlas
+/// holds more than two; command buffers in flight retain theirs.
 ///
 /// A slot is copied into again from the frame after its last use: a pass
 /// of the frame being built may still bind it, and the GPU's queue orders
@@ -225,8 +225,9 @@ final class _FieldTextures {
     LiquidGlassField field,
     int frame,
     gpu.CommandBuffer commands,
-    gpu.BufferView Function(ByteData bytes) stage,
-  ) {
+    gpu.BufferView Function(ByteData bytes) stage, {
+    required int bodies,
+  }) {
     _FieldTexture? slot;
     for (final entry in _textures) {
       if (entry.texture.width >= field.columns &&
@@ -248,7 +249,7 @@ final class _FieldTextures {
           enableRenderTargetUsage: false,
         ),
       );
-      if (_textures.length >= _maxTextures) {
+      if (_textures.length >= math.max(_maxTextures, 2 * bodies)) {
         // The one used longest ago: a field held every frame keeps its own.
         _textures.remove(
           _textures.reduce((a, b) => a.frame <= b.frame ? a : b),

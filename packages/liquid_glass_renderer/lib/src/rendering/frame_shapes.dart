@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_body.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
@@ -46,6 +47,15 @@ final class FrameShape {
   /// How the shape's axes map into the layer, invertibly.
   final ShapeBasis basis;
 
+  /// The outline of a [LiquidPathShape] at the size it draws, or null for any
+  /// other shape.
+  late final PathShapeBody? body = _bodyOf(shape);
+
+  static PathShapeBody? _bodyOf(ShapeGeometry shape) => switch (shape.shape) {
+    final LiquidPathShape path => path.bodyIn(shape.renderObject.paintSize),
+    _ => null,
+  };
+
   /// How the shape's body maps into the layer as laid out: [basis] without
   /// the scale its live frame draws it at, where its geometry is a container
   /// ([RenderLiquidGlassGeometry.isContainer]), [basis] elsewhere.
@@ -79,7 +89,14 @@ final class FrameShape {
   /// The shorter side of the shape's bounds in the layer's logical pixels,
   /// at its [restingSize] through its [restingBasis].
   double get restingShortSide {
-    if (identical(restingBasis, basis) &&
+    if (body != null && !committed.source.isContainer) {
+      return MatrixUtils.transformRect(
+        toLayer,
+        Offset.zero & shape.renderObject.paintSize,
+      ).shortestSide;
+    }
+    if (body == null &&
+        identical(restingBasis, basis) &&
         restingSize == shape.renderObject.paintSize) {
       return MatrixUtils.transformRect(
         committed.toLayer,
@@ -168,7 +185,7 @@ List<Rect> fusedParts(Iterable<Rect> shapes, double blend) {
 
 /// The shapes a glass layer's frame committed, and the ones it draws: those
 /// that show ([DrawnAppearance.shows]) through a transform that keeps them a
-/// shape.
+/// shape, a [LiquidPathShape] where its path encloses anything.
 @internal
 final class FrameShapes {
   final List<CommittedGeometry> _geometries = [];
@@ -184,6 +201,9 @@ final class FrameShapes {
 
   /// The committed shapes the layer draws, in paint order.
   late final List<FrameShape> drawn = UnmodifiableListView(_drawn);
+
+  /// Whether it draws a [LiquidPathShape].
+  bool get drawsPaths => _drawn.any((drawn) => drawn.body != null);
 
   /// What the layer's shapes cover, in its coordinates: the [fusedParts] of
   /// each of its geometries, as the group's own bounds are.
@@ -238,6 +258,7 @@ final class FrameShapes {
         final basis = _basis(shape, committed.toLayer);
         if (basis == null) continue;
         final drawn = FrameShape._(committed, shape, basis);
+        if (drawn.body case final body? when body.field == null) continue;
         _drawn.add(drawn);
         final side = steadySide(drawn.restingShortSide);
         if (side <= 0) continue;

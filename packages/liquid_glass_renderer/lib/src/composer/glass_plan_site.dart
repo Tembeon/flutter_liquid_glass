@@ -145,7 +145,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     }
     final appearances = glass.appearances;
     final hasGeometry = glass.shapes.count != 0 && glass.geometry != null;
-    var noJoin = glass.field != null || appearances is! OneAppearance
+    var noJoin = glass.drawsFields || appearances is! OneAppearance
         ? NoJoin.field
         : settings.lens.drawnShrink != 0 ||
               settings.lens.drawnPull != 0 ||

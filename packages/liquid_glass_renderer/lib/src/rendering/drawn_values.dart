@@ -68,11 +68,11 @@ double shiftReachOf(GlassOptics settings, Rect material) {
 /// A [LiquidShape] as the shaders take it.
 extension DrawnShape on LiquidShape {
   /// The corner radius in logical pixels, the top corners' of a
-  /// [LiquidRoundedSuperellipse]; `0` for an oval.
+  /// [LiquidRoundedSuperellipse]; `0` for an oval, and for a path.
   double get cornerRadius => switch (this) {
     LiquidRoundedSuperellipse(:final topRadius) => topRadius,
     LiquidRoundedRectangle(:final radius) => radius,
-    LiquidOval() => 0,
+    LiquidOval() || LiquidPathShape() => 0,
   };
 
   /// The radius of the two bottom corners in logical pixels: [cornerRadius]
@@ -107,6 +107,8 @@ extension DrawnShape on LiquidShape {
       isPair ? RawShapeType.squirclePair : RawShapeType.squircle,
     LiquidOval() => RawShapeType.ellipse,
     LiquidRoundedRectangle() => RawShapeType.roundedRectangle,
+    // Its box: a path's outline comes from its field ([PathShapeBody]).
+    LiquidPathShape() => RawShapeType.roundedRectangle,
   };
 }
 
@@ -351,13 +353,13 @@ extension type const DrawnGlow._(LiquidGlassGlow _glow)
 }
 
 /// A shape a final shader draw lights: its glow, from its own coordinates
-/// into the layer by `toLayer`, its `size` in its own coordinates and its
-/// `visibility`.
+/// into the layer by `toLayer`, the `bounds` it draws in, in its own
+/// coordinates, and its `visibility`.
 @internal
 typedef GlowingShape = ({
   DrawnGlow glow,
   Matrix4 toLayer,
-  Size size,
+  Rect bounds,
   LiquidShape outline,
   double visibility,
 });
@@ -383,15 +385,15 @@ final class DrawnGlows {
   }) {
     final dpr = devicePixelRatio;
     final floats = <double>[];
-    for (final (:glow, :toLayer, :size, :outline, :visibility) in shapes) {
+    for (final (:glow, :toLayer, :bounds, :outline, :visibility) in shapes) {
       final m = toLayer.storage;
       final stretch = math.sqrt((m[0] * m[5] - m[1] * m[4]).abs());
       final sigma = glow.sigma * stretch * dpr;
       final spot = glow.drawsSpot && sigma > 0;
       final center = MatrixUtils.transformPoint(toLayer, glow.center) * dpr;
-      final box = MatrixUtils.transformRect(toLayer, Offset.zero & size);
+      final box = MatrixUtils.transformRect(toLayer, bounds);
       final corners = m[1] == 0 && m[4] == 0
-          ? outline.fenceCornersIn(size)
+          ? outline.fenceCornersIn(bounds.size)
           : Radius.zero;
       floats.addAll(
         laneBlock(GlowLane.values, {

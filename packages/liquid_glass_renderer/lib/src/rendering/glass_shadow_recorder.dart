@@ -335,7 +335,7 @@ sealed class _Body {
   double get visibility => drawn.shape.appearance.visibility;
 
   Rect get _ownShadowBounds =>
-      glassShadowBounds(silhouette.bounds, shadows, visibility);
+      glassShadowBounds(silhouette.filled, shadows, visibility);
 
   Rect get shadowBounds;
 

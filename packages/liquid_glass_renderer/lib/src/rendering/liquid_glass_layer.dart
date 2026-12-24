@@ -299,7 +299,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
           (
             glow: drawn.glow!,
             toLayer: drawn.toLayer,
-            size: drawn.shape.renderObject.paintSize,
+            bounds: drawn.shape.renderObject.drawnBounds,
             outline: drawn.shape.shape,
             visibility: drawn.shape.appearance.visibility,
           ),
@@ -339,10 +339,13 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     return slots;
   }
 
+  // Whether its geometry holds a field: its own, or a path shape's.
+  bool get _drawsFields => field != null || frameShapes.drawsPaths;
+
   // Whether nothing of the glass's own keeps it out of a read other glass
   // shares, as the noJoin of its plan site has it.
   bool get _maySharePlannedRead =>
-      field == null &&
+      !_drawsFields &&
       _appearances is OneAppearance &&
       settings.lens.drawnShrink == 0 &&
       settings.lens.drawnPull == 0 &&
@@ -1141,7 +1144,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     };
     final census = _encodedCensus = ShapeCensus(
       shapes: shapes.count,
-      field: field != null,
+      field: _drawsFields,
       looks: looks != null,
       leans: shapes.leans,
     );
@@ -1164,6 +1167,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       padding: aaPadding,
       devicePixelRatio: dpr,
       field: field,
+      bodies: field == null ? PathBody.of(drawn, shapes) : const [],
       reach: need.reach,
       looks: looks,
     );
@@ -1210,6 +1214,9 @@ extension RenderLiquidGlassLayerDebug on RenderLiquidGlassLayer {
 /// between the glass and the composer's side of it.
 @internal
 extension ComposedGlassLayer on RenderLiquidGlassLayer {
+  /// Whether its geometry holds a field: its own, or a path shape's.
+  bool get drawsFields => _drawsFields;
+
   /// How the glass reads its backdrop.
   BackdropRig get rig => _rig;
 

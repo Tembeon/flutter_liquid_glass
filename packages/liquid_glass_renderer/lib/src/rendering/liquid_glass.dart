@@ -205,7 +205,7 @@ class RenderLiquidGlass extends RenderLiquidGlassGeometry
       renderObject: this,
       shape: shape,
       appearance: appearanceOn(defaults.appearance),
-      shapeBounds: Offset.zero & paintSize,
+      shapeBounds: drawnBounds,
       restingSize: restingSize,
       shadows: castShadowsOn(defaults.shadows),
     );

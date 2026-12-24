@@ -82,9 +82,13 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
   glass, with
   `LiquidGlassTheme.merge(sliderPosition: ..., reduceTransparency: ...)`.
 - The shapes are `LiquidRoundedSuperellipse` (also `.capsule`, and `.vertical`
-  with a top and a bottom radius), `LiquidOval` and `LiquidRoundedRectangle`.
-  No shape takes a radius per corner.
-- Any other closed outline is a field: `LiquidGlassLayer(field:
+  with a top and a bottom radius), `LiquidOval`, `LiquidRoundedRectangle` and
+  `LiquidPathShape`. No shape takes a radius per corner.
+- Any other closed outline is a `LiquidPathShape(pathOf)`, `pathOf` a top-level
+  or static function from a `Size` to a `Path`: glass, shadow, clip and hit test
+  follow it. It fuses with nothing. A closure made in `build` measures the
+  outline again on each build. `renderer/path-shapes` has the whole pattern.
+- One body in place of a layer's shapes is a field: `LiquidGlassLayer(field:
   LiquidGlassField.fromPath(path))` over one `LiquidGlass`, on a layer of its
   own. Compute it when the path changes and keep it in a `State`. In `build` it
   costs milliseconds every time. `renderer/outlines` has the whole pattern.

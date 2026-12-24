@@ -185,7 +185,7 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
       appearance: renderObject.appearanceOn(defaults.appearance),
       shapeBounds: MatrixUtils.transformRect(
         transformToGeometry,
-        Offset.zero & renderObject.paintSize,
+        renderObject.drawnBounds,
       ),
       restingSize: renderObject.restingSize,
       shadows: renderObject.castShadowsOn(defaults.shadows),

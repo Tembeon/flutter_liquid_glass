@@ -197,11 +197,12 @@ Put sibling shapes in one layer. A layer draws all its shapes together and
 pays its per-layer work once. [Performance](#performance) says what glass
 costs.
 
-Shapes are `LiquidRoundedSuperellipse` (squircles and capsules), `LiquidOval`
-and `LiquidRoundedRectangle`. A rounded rectangle has one corner radius. A
+Shapes are `LiquidRoundedSuperellipse` (squircles and capsules), `LiquidOval`,
+`LiquidRoundedRectangle` and, for any other outline, `LiquidPathShape`
+([Custom outlines](#custom-outlines)). A rounded rectangle has one corner radius. A
 superellipse has one radius, or one for its two top corners and another for
 its two bottom corners with `LiquidRoundedSuperellipse.vertical`. Two shapes
-of one kind lerp into each other.
+of one kind lerp into each other, and a path shape into any.
 
 A shape casts the shadows of its glass, and the renderer cuts them out behind
 the translucent glass: iOS 27 regular glass casts the shadow iOS 27 gives
@@ -280,7 +281,38 @@ Shapes of the same layer that sit outside the group don't blend with it.
 
 ## Custom outlines
 
-A layer can shade a body of any outline in place of its shapes' own: give it
+`LiquidPathShape` is a shape whose outline is any path. The glass, its shadow
+and glow, and the clip and hit test of the child follow it:
+
+```dart
+Path bubble(Size size) => Path()
+  ..addRRect(
+    RRect.fromLTRBR(
+      0,
+      0,
+      size.width,
+      size.height - 14,
+      const Radius.circular(22),
+    ),
+  )
+  ..moveTo(52, size.height - 24)
+  ..lineTo(20, size.height)
+  ..lineTo(24, size.height - 24)
+  ..close();
+
+const message = LiquidGlass(
+  shape: LiquidPathShape(bubble),
+  child: SizedBox(width: 220, height: 90),
+);
+```
+
+A layer draws any number of them beside its other shapes, from one read of the
+page. They fuse with nothing in a blend group, and `ShapeBorder.lerp` turns one
+into any other shape. The outline is measured once for each size, about 3 ms in
+a debug build for 300 x 200, so keep the function outside `build`; a morph
+measures each frame.
+
+A layer can also shade one body in place of its shapes' own: give it
 the body's signed distance field. `LiquidGlassField.fromPath` computes one
 from any closed `Path`, in the layer's coordinates:
 

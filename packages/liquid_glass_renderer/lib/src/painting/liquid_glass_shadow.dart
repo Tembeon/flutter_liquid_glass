@@ -207,6 +207,11 @@ sealed class LiquidGlassSilhouette {
 
   void _fill(Canvas canvas, Paint paint, Offset offset, double spread) {
     switch (this) {
+      case LiquidGlassShapeSilhouette(
+        shape: final LiquidPathShape shape,
+        :final bounds,
+      ):
+        shape.paintInterior(canvas, bounds.shift(offset), paint);
       case LiquidGlassShapeSilhouette(:final shape, :final bounds):
         shape.paintInterior(
           canvas,
@@ -230,7 +235,7 @@ sealed class LiquidGlassSilhouette {
   /// offset nor spread are blurred outside it alone ([BlurStyle.outer]).
   /// While the body fades their opacity and blur scale with its
   /// [visibility], and they show through it by the part it has yet to fade
-  /// in. A path casts without spread.
+  /// in. A path casts without spread, a [LiquidPathShape] too.
   void paintShadows(
     Canvas canvas,
     List<LiquidGlassShadow> shadows, {
@@ -351,14 +356,28 @@ extension CastSilhouette on LiquidGlassSilhouette {
     }
   }
 
-  /// The rect a shape's [cut] fills up to each side, so also its bounds.
-  Rect get cutRect => bounds.deflate(_antialiasedEdgeOverlap);
+  /// The rect a shape's [cut] fills up to each side, so also its bounds; a
+  /// path's own, which need not shrink with its box.
+  Rect get cutRect => switch (this) {
+    LiquidGlassShapeSilhouette(shape: LiquidPathShape()) => filled,
+    _ => bounds.deflate(_antialiasedEdgeOverlap),
+  };
+
+  /// What the silhouette fills: [bounds], where a [LiquidPathShape] does not
+  /// draw past its box or short of it.
+  Rect get filled => switch (this) {
+    LiquidGlassShapeSilhouette(:final LiquidPathShape shape, :final bounds) =>
+      shape.bodyIn(bounds.size).bounds.shift(bounds.topLeft),
+    _ => bounds,
+  };
 
   static const _antialiasedEdgeOverlap = .5;
 
   /// The edge the silhouette cuts its shadows at: a shape's at [cutRect], a
-  /// path's its own.
+  /// path's and a [LiquidPathShape]'s its own.
   Path get cut => switch (this) {
+    LiquidGlassShapeSilhouette(:final LiquidPathShape shape, :final bounds) =>
+      shape.getOuterPath(bounds),
     LiquidGlassShapeSilhouette(:final shape) => shape.getOuterPath(cutRect),
     LiquidGlassPathSilhouette(:final path) => path,
   };
@@ -366,6 +385,8 @@ extension CastSilhouette on LiquidGlassSilhouette {
   /// Whether [cut] added to a box under the even-odd rule leaves the box
   /// less the silhouette ([pathOutside]).
   bool get cutsUnderEvenOdd => switch (this) {
+    LiquidGlassShapeSilhouette(:final LiquidPathShape shape, :final bounds) =>
+      shape.bodyIn(bounds.size).path.fillType == PathFillType.evenOdd,
     LiquidGlassShapeSilhouette() => true,
     LiquidGlassPathSilhouette(:final path) =>
       path.fillType == PathFillType.evenOdd,
@@ -382,6 +403,8 @@ extension CastSilhouette on LiquidGlassSilhouette {
       ..color = Color.fromRGBO(0, 0, 0, visibility)
       ..blendMode = BlendMode.dstOut;
     switch (this) {
+      case LiquidGlassShapeSilhouette(shape: LiquidPathShape()):
+        canvas.drawPath(cut, paint);
       case LiquidGlassShapeSilhouette(:final shape):
         shape.paintInterior(canvas, cutRect, paint);
       case LiquidGlassPathSilhouette(:final path):
@@ -476,7 +499,7 @@ void paintLoneGlassShadows(
 }) {
   final shown = _loneShown(shadows, visibility);
   if (shown == null) return;
-  final bounds = glassShadowBounds(silhouette.bounds, shadows, shown);
+  final bounds = glassShadowBounds(silhouette.filled, shadows, shown);
   switch (GlassShadowCut.of(lone: true, shadows: shadows, fading: shown < 1)) {
     case GlassShadowCut.outer:
       silhouette.cast(canvas, shadows, shown, outer: true);

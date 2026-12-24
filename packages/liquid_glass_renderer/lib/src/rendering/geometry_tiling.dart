@@ -4,10 +4,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart'
+    show ReadField;
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_atlas.dart';
+part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_bodies.dart';
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_bounds.dart';
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_grid.dart';
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_groups.dart';
@@ -36,6 +39,9 @@ final class Tiling {
     required this.droppedShapes,
     required this.looks,
     this.slack = 0,
+    this.bodies = const [],
+    this.sharedTiles = const [],
+    this.settled = const [],
     this._tiled,
   });
 
@@ -196,6 +202,31 @@ final class Tiling {
     );
   }
 
+  /// Classifies a buffer of [width] x [height] pixels holding [shapes], the
+  /// last of which are paths whose outlines [bodies] give, fitted to one
+  /// atlas as [Tiling.shapes] is.
+  ///
+  /// A tile one body alone reaches is drawn from its field, one the other
+  /// shapes alone reach as [Tiling.shapes] has it. Where outlines meet in a
+  /// tile the strip is shared out among them ([sharedTiles]): the glass is
+  /// their union, with a hard join. NEAR, at the join: it is drawn in steps
+  /// of [SharedTile.cell] pixels.
+  factory Tiling.bodies(
+    ShapeSet shapes,
+    List<BufferField> bodies, {
+    required int width,
+    required int height,
+    required GlassReach reach,
+    ShapeLooks? looks,
+  }) => _tileBodies(
+    shapes,
+    bodies,
+    width: width,
+    height: height,
+    reach: reach,
+    looks: looks,
+  );
+
   /// This tiling with [shapes] and [looks] in place of its own, where it
   /// still holds for them, else null: [shapes] are the shapes it was made
   /// for, none more than [slack] from where it was then, in a buffer of
@@ -207,7 +238,8 @@ final class Tiling {
     ShapeLooks? looks,
   }) {
     final tiled = _tiled ?? this;
-    if (slack <= 0 || field != null || !this.reach.covers(reach)) return null;
+    if (slack <= 0 || field != null || bodies.isNotEmpty) return null;
+    if (!this.reach.covers(reach)) return null;
     final from = this.looks;
     if ((looks == null) != (from == null)) return null;
     if (looks != null &&
@@ -525,6 +557,17 @@ final class Tiling {
   /// The fused body tiled, if any.
   final BufferField? field;
 
+  /// The bodies of the paths among [shapes], the last of them.
+  final List<TiledBody> bodies;
+
+  /// The tiles more than one outline reaches, whose table entries and strips
+  /// stand in for what the others drew there.
+  final List<SharedTile> sharedTiles;
+
+  /// The tiles more than one outline reaches that lie deep in one of them,
+  /// which stand in for [runs] and [deeps] there.
+  final List<DeepTiles> settled;
+
   /// Tile edge in buffer pixels.
   static const int size = atlasTileSize;
 
@@ -624,7 +667,7 @@ final class Tiling {
     for (final run in runs) {
       fill(run.column, run.row, run.length, run.tall, ofRun(run));
     }
-    for (final deep in deeps) {
+    for (final deep in deeps.followedBy(settled)) {
       fill(deep.column, deep.row, deep.columns, deep.rows, ofDeep(deep));
     }
     return tiles;

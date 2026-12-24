@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
@@ -76,8 +77,10 @@ final class ShapeSet {
          appearances: List.unmodifiable(appearances),
        );
 
-  /// The [drawn] shapes of a frame, in their order; the first shape of each
-  /// geometry carries a negative blend marker, which starts a group.
+  /// The [drawn] shapes of a frame, in their order, those of a path past the
+  /// others; the first shape of each geometry carries a negative blend marker,
+  /// which starts a group. A path is a group of its own, and its row its box:
+  /// [PathBody.of] gives its outline.
   ///
   /// With [turnsToCenter] the shapes of a group whose largest is more than
   /// [GlassShift.leanAbove] across turn their optical normals by
@@ -111,11 +114,19 @@ final class ShapeSet {
       largestShortSide = 0;
     }
 
-    for (final (index, frameShape) in drawn.indexed) {
+    final ordered = drawn.any((shape) => shape.body != null)
+        ? [
+            ...drawn.where((shape) => shape.body == null),
+            ...drawn.where((shape) => shape.body != null),
+          ]
+        : drawn;
+    for (final (index, frameShape) in ordered.indexed) {
+      final alone = frameShape.body != null;
       final firstInGroup =
+          alone ||
           index == 0 ||
           !identical(
-            drawn[index - 1].committed.cache,
+            ordered[index - 1].committed.cache,
             frameShape.committed.cache,
           );
       if (firstInGroup) endGroup();
@@ -202,7 +213,7 @@ final class ShapeSet {
           inverse: (inverse00, inverse01, inverse10, inverse11),
           center: center,
           distanceScale: distanceScale,
-          blend: geometry.blend * dpr,
+          blend: alone ? 0 : geometry.blend * dpr,
           startsGroup: firstInGroup,
         ),
       );
@@ -534,4 +545,128 @@ double leastSingularValue(double xx, double xy, double yx, double yy) {
   final trace = xx * xx + xy * xy + yx * yx + yy * yy;
   final spread = sqrt(max(0, trace * trace - 4 * determinant * determinant));
   return sqrt(max(0, (trace - spread) / 2));
+}
+
+/// The outline of a path shape where it lies in its layer.
+@internal
+@immutable
+final class PathBody {
+  const PathBody._(this.field, this._toLayer);
+
+  factory PathBody._of(FrameShape drawn, {required double turn}) {
+    final (:axisX, :axisY, determinant: _) = drawn.basis;
+    final origin = MatrixUtils.transformPoint(drawn.toLayer, Offset.zero);
+    final body = drawn.body!;
+    return PathBody._(
+      _turned(
+        body.field!,
+        (axisX.dx, axisY.dx, axisX.dy, axisY.dy),
+        size: body.size,
+        turn: turn,
+      ),
+      (axisX.dx, axisY.dx, axisX.dy, axisY.dy, origin.dx, origin.dy),
+    );
+  }
+
+  /// The bodies of the paths among [drawn], in the order of their rows, the
+  /// last ones of [shapes], encoded from the same shapes.
+  static List<PathBody> of(
+    List<FrameShape> drawn,
+    ShapeSet shapes,
+  ) {
+    final paths = [
+      for (final shape in drawn)
+        if (shape.body != null) shape,
+    ];
+    final first = shapes.count - paths.length;
+    return [
+      for (final (i, shape) in paths.indexed)
+        PathBody._of(shape, turn: shapes.turns[first + i]),
+    ];
+  }
+
+  /// The outline in the shape's own coordinates, the gradients of its nodes
+  /// turned to the layer's axes: the geometry pass takes them as they are.
+  final LiquidGlassField field;
+
+  final (double, double, double, double, double, double) _toLayer;
+
+  /// Where the shape's own coordinates lie in a buffer of [devicePixelRatio]
+  /// pixels a logical one that begins at [origin], as `BufferField` takes it.
+  (double, double, double, double, double, double) toBuffer(
+    double devicePixelRatio,
+    Offset origin,
+  ) {
+    final (xx, xy, yx, yy, tx, ty) = _toLayer;
+    final dpr = devicePixelRatio;
+    return (
+      xx * dpr,
+      xy * dpr,
+      yx * dpr,
+      yy * dpr,
+      tx * dpr - origin.dx,
+      ty * dpr - origin.dy,
+    );
+  }
+
+  static final Expando<
+    ((double, double, double, double), double, LiquidGlassField)
+  >
+  _lastTurned = Expando();
+
+  // [field] with its gradients as [basis] shows them, and leant to the center
+  // of its box of [size] by [turn], as the geometry pass turns those of the
+  // other shapes (sdf.glsl).
+  static LiquidGlassField _turned(
+    LiquidGlassField field,
+    (double, double, double, double) basis, {
+    required Size size,
+    required double turn,
+  }) {
+    final (xx, xy, yx, yy) = basis;
+    if (turn == 0 && xy == 0 && yx == 0 && xx == yy && xx > 0) return field;
+    if (_lastTurned[field] case (final last, final by, final turned)?
+        when last == basis && by == turn) {
+      return turned;
+    }
+    final determinant = xx * yy - xy * yx;
+    final scale = leastSingularValue(xx, xy, yx, yy) / determinant;
+    final LiquidGlassField(:samples, :columns, :rows, :origin, :step) = field;
+    final to = Float32List.fromList(samples);
+    for (var row = 0, at = 0; row < rows; row++) {
+      for (var column = 0; column < columns; column++, at += 4) {
+        // By the inverse transposed, at the basis's least stretch.
+        double x(double gx, double gy) => (yy * gx - yx * gy) * scale;
+        double y(double gx, double gy) => (xx * gy - xy * gx) * scale;
+        final gx = x(samples[at + 1], samples[at + 2]);
+        final gy = y(samples[at + 1], samples[at + 2]);
+        if (turn == 0) {
+          to[at + 1] = gx;
+          to[at + 2] = gy;
+          continue;
+        }
+        final fromX = (origin.dx + column * step) / size.width - 0.5 + 1e-6;
+        final fromY = (origin.dy + row * step) / size.height - 0.5 + 1e-6;
+        final off = sqrt(fromX * fromX + fromY * fromY);
+        if (off <= 0) continue;
+        final leanX = gx + x(fromX / off * turn, fromY / off * turn);
+        final leanY = gy + y(fromX / off * turn, fromY / off * turn);
+        final lean = sqrt(leanX * leanX + leanY * leanY);
+        if (lean <= 0) continue;
+        final length = sqrt(gx * gx + gy * gy) / lean;
+        to[at + 1] = leanX * length;
+        to[at + 2] = leanY * length;
+      }
+    }
+    final turned = LiquidGlassField(
+      samples: to,
+      columns: columns,
+      rows: rows,
+      origin: origin,
+      step: step,
+      edge: field.edge,
+    );
+    _lastTurned[field] = (basis, turn, turned);
+    return turned;
+  }
 }

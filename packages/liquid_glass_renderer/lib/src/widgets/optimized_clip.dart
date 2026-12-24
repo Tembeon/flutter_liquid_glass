@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show MeasuredPathShape;
 import 'package:liquid_glass_renderer/src/rendering/live_paint_size.dart';
 
 /// Clips its child to [shape] with Impeller's specialized clip layers for
-/// ovals, rounded rects and superellipses, or not at all while
+/// ovals, rounded rects and superellipses, a path as it is, or not at all
+/// while
 /// [clipBehavior] is [Clip.none].
 ///
 /// With a [live] frame the clip follows the frame's shape and rect size at
@@ -49,6 +52,11 @@ class OptimizedClip extends StatelessWidget {
         child: child,
       ),
       LiquidOval() => ClipOval(
+        clipBehavior: clipBehavior,
+        child: child,
+      ),
+      LiquidPathShape() => ClipPath(
+        clipper: ShapeBorderClipper(shape: shape),
         clipBehavior: clipBehavior,
         child: child,
       ),
@@ -138,6 +146,16 @@ class _RenderLiveClip extends RenderProxyBox with LivePaintSize {
         offset,
         bounds,
         shape.getOuterPath(bounds),
+        super.paint,
+        clipBehavior: _clipBehavior,
+        oldLayer: old is ClipPathLayer ? old : null,
+      ),
+      // The one path of the outline: a new one each paint would be a new clip.
+      LiquidPathShape() => context.pushClipPath(
+        needsCompositing,
+        offset,
+        bounds,
+        shape.bodyIn(bounds.size).path,
         super.paint,
         clipBehavior: _clipBehavior,
         oldLayer: old is ClipPathLayer ? old : null,

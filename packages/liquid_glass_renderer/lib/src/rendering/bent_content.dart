@@ -4,6 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart'
+    show ReadField;
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show MeasuredPathShape, PathShapeBody;
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/recording_shaders.dart';
@@ -80,6 +84,12 @@ final class LiquidGlassBentContent {
   /// over `LiquidGlassLens.aberrationDepth`); `liquidGlassLensOf` gives the
   /// lens of some glass at [rect]'s short side. Without one nothing parts.
   ///
+  /// A shape of any outline gives itself as [shape], which stands in for
+  /// [radius] and [clip]: the bends follow the outline it has in [rect]. Its
+  /// colors do not part; NEAR, the mesh it is drawn with holds a point a
+  /// logical pixel, so within that of the rim a bend lags by a fraction of
+  /// one.
+  ///
   /// [rect] and [clip] are in the coordinates [content] paints in when it
   /// is given [offset], and [content] is drawn at [devicePixelRatio]. With
   /// no bend and no parting the content is painted as it is. Colors part
@@ -95,7 +105,9 @@ final class LiquidGlassBentContent {
     required PaintingContextCallback content,
     Path? clip,
     LiquidGlassLens? parting,
+    LiquidPathShape? shape,
   }) {
+    final body = shape?.bodyIn(rect.size);
     final aberration = parting?.aberration ?? 0;
     final aberrationDepth = parting?.aberrationDepth ?? 0;
     final half = rect.shortestSide / 2;
@@ -105,6 +117,7 @@ final class LiquidGlassBentContent {
     }
     reach = math.min(reach, half);
     final parts =
+        body == null &&
         aberration > 0 &&
         aberrationDepth > 0 &&
         bends.length <= 2 &&
@@ -130,6 +143,21 @@ final class LiquidGlassBentContent {
     final picture =
         bounds.topLeft &
         Size(image.width / devicePixelRatio, image.height / devicePixelRatio);
+    if (body != null) {
+      final field = body.field;
+      if (field == null) return;
+      _paintField(
+        context.canvas,
+        image,
+        rect: rect,
+        picture: picture,
+        body: body,
+        field: field,
+        bends: bends,
+        devicePixelRatio: devicePixelRatio,
+      );
+      return;
+    }
     final corners = radius.clamp(0.0, half);
     final outline =
         clip ??
@@ -222,6 +250,85 @@ final class LiquidGlassBentContent {
     }
     canvas.restore();
   }
+
+  static const int _fieldPoints = 16000;
+
+  // A mesh of even squares over the box, each point showing what lies deeper
+  // along the gradient there. Where nothing bends it shows its own place.
+  void _paintField(
+    Canvas canvas,
+    ui.Image image, {
+    required Rect rect,
+    required Rect picture,
+    required PathShapeBody body,
+    required LiquidGlassField field,
+    required List<LiquidGlassContentBend> bends,
+    required double devicePixelRatio,
+  }) {
+    final side = math.max<double>(
+      1,
+      math.sqrt(rect.width * rect.height / _fieldPoints),
+    );
+    final columns = (rect.width / side).ceil() + 1;
+    final rows = (rect.height / side).ceil() + 1;
+    final positions = Float32List(columns * rows * 2);
+    final sources = Float32List(columns * rows * 2);
+    final texture = rect.topLeft - picture.topLeft;
+    for (var row = 0, at = 0; row < rows; row++) {
+      final y = math.min(row * side, rect.height);
+      for (var column = 0; column < columns; column++, at += 2) {
+        final x = math.min(column * side, rect.width);
+        final (distance, gx, gy, half) = field.at(x, y);
+        final depth = math.max<double>(-distance, 0);
+        final moved =
+            math.min(
+              LiquidGlassContentBend.shownDepthThrough(bends, depth),
+              math.max(half, depth),
+            ) -
+            depth;
+        final length = math.sqrt(gx * gx + gy * gy);
+        final along = length > 0 ? moved / length : 0.0;
+        positions[at] = rect.left + x;
+        positions[at + 1] = rect.top + y;
+        sources[at] = (texture.dx + x - gx * along) * devicePixelRatio;
+        sources[at + 1] = (texture.dy + y - gy * along) * devicePixelRatio;
+      }
+    }
+    final indices = Uint16List((columns - 1) * (rows - 1) * 6);
+    var next = 0;
+    for (var row = 0; row < rows - 1; row++) {
+      for (var column = 0; column < columns - 1; column++) {
+        final corner = row * columns + column;
+        indices
+          ..[next++] = corner
+          ..[next++] = corner + 1
+          ..[next++] = corner + columns
+          ..[next++] = corner + 1
+          ..[next++] = corner + columns + 1
+          ..[next++] = corner + columns;
+      }
+    }
+    final vertices = _vertices = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      positions,
+      textureCoordinates: sources,
+      indices: indices,
+    );
+    final shader = _shader = _pictureShader(image);
+    canvas
+      ..save()
+      ..clipPath(body.path.shift(rect.topLeft))
+      ..drawVertices(vertices, BlendMode.srcOver, Paint()..shader = shader)
+      ..restore();
+  }
+
+  static ui.ImageShader _pictureShader(ui.Image image) => ui.ImageShader(
+    image,
+    TileMode.decal,
+    TileMode.decal,
+    Matrix4.identity().storage,
+    filterQuality: FilterQuality.low,
+  );
 
   static Rect _onPixels(Rect rect, Canvas canvas) =>
       onWholeDevicePixels(
@@ -338,13 +445,7 @@ final class LiquidGlassBentContent {
       textureCoordinates: sources,
       indices: outline.indices(depths.length),
     );
-    final shader = _shader = ui.ImageShader(
-      image,
-      TileMode.decal,
-      TileMode.decal,
-      Matrix4.identity().storage,
-      filterQuality: FilterQuality.low,
-    );
+    final shader = _shader = _pictureShader(image);
     canvas
       ..save()
       ..clipPath(clip);

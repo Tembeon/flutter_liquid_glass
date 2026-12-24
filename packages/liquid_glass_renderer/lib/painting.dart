@@ -87,6 +87,7 @@ export 'src/painting/liquid_glass_theme_data.dart'
 export 'src/painting/liquid_shape.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;

@@ -116,19 +116,23 @@ final class _Pages {
       );
     }
     final (tableX, tableY) = AtlasLayout.tableOrigin;
-    for (final deep in tiling.deeps) {
-      final (deepX, deepY) = AtlasLayout.deepEntryOf(deep.look);
-      quads.fill(
-        tableX + deep.column,
-        tableY + deep.row,
-        deep.columns,
-        deep.rows,
-        deepX.toDouble(),
-        (top + deepY).toDouble(),
-        0,
-        1,
-      );
+    void deepEntries(List<DeepTiles> deeps) {
+      for (final deep in deeps) {
+        final (deepX, deepY) = AtlasLayout.deepEntryOf(deep.look);
+        quads.fill(
+          tableX + deep.column,
+          tableY + deep.row,
+          deep.columns,
+          deep.rows,
+          deepX.toDouble(),
+          (top + deepY).toDouble(),
+          0,
+          1,
+        );
+      }
     }
+
+    deepEntries(tiling.deeps);
     final runs = tiling.runs;
     for (var i = 0; i < runs.length; i++) {
       final run = runs[i];
@@ -145,24 +149,40 @@ final class _Pages {
       );
     }
 
-    void strip(int i, {required double reach, int base = 0, int count = 0}) {
+    deepEntries(tiling.settled);
+
+    // The strip of run [i], or [part] of it, evaluated by the shapes run
+    // [shapesOf] names.
+    void strip(
+      int i, {
+      required double reach,
+      int base = 0,
+      int count = 0,
+      int? shapesOf,
+      (int x, int y, int width, int height)? part,
+    }) {
       final run = runs[i];
       final x = layout.strips[i * 2];
       final y = layout.strips[i * 2 + 1];
       final texel = run.texel;
       const apron = AtlasLayout.apron;
+      final (partX, partY, width, height) =
+          part ??
+          (0, 0, AtlasLayout.stripWidthOf(run), AtlasLayout.stripHeightOf(run));
       quads.strip(
-        x,
-        y,
-        AtlasLayout.stripWidthOf(run),
-        AtlasLayout.stripHeightOf(run),
+        x + partX,
+        y + partY,
+        width,
+        height,
         bufferX: (run.column * Tiling.size - (x + apron) * texel).toDouble(),
         bufferY: (run.row * Tiling.size - (top + y + apron) * texel).toDouble(),
         texel: texel,
         reach: reach,
         base: base,
         count: count,
-        members: field == null ? run.members : TileMembers.whole,
+        members: field == null
+            ? runs[shapesOf ?? i].members
+            : TileMembers.whole,
       );
     }
 
@@ -194,7 +214,45 @@ final class _Pages {
           }
           strip(i, reach: reach, base: base, count: count);
         }
+        for (final shared in tiling.sharedTiles) {
+          final from = shared.shapesRun;
+          if (from < 0 || runs[from].shapes != set) continue;
+          for (final part in shared.cellsOf(-1)) {
+            strip(
+              shared.run,
+              reach: reach,
+              base: base,
+              count: count,
+              shapesOf: from,
+              part: part,
+            );
+          }
+        }
       }
+      for (final (place, body) in tiling.bodies.indexed) {
+        final texture = _fieldTexture(
+          fieldTextures,
+          body.field.field,
+          page,
+          bodies: tiling.bodies.length,
+        );
+        _packFieldUniforms(body.field, texture);
+        _drawWith(_FieldDraw(_scratch(_fieldUniformData), texture));
+        var base = 0;
+        if (looks != null) {
+          base = _takeRows(1);
+          _packShapes(tiling, [body.shape], base);
+        }
+        for (var i = body.firstRun; i < body.endRun; i++) {
+          strip(i, reach: 0, base: base, count: 1);
+        }
+        for (final shared in tiling.sharedTiles) {
+          for (final part in shared.cellsOf(place)) {
+            strip(shared.run, reach: 0, base: base, count: 1, part: part);
+          }
+        }
+      }
+      _drawWith(null);
     }
     return (
       page,
@@ -560,8 +618,9 @@ final class _Pages {
   gpu.Texture _fieldTexture(
     _FieldTextures textures,
     LiquidGlassField field,
-    _Page page,
-  ) {
+    _Page page, {
+    int bodies = 1,
+  }) {
     final frame = FlutterGpuGeometryRenderer._completedFrames;
     final held = textures.held(field, frame);
     if (held != null) return held;
@@ -571,6 +630,7 @@ final class _Pages {
         frame,
         page.commands ??= gpu.gpuContext.createCommandBuffer(),
         _scratch,
+        bodies: bodies,
       );
     }
     final upload = gpu.gpuContext.createCommandBuffer();
@@ -581,6 +641,7 @@ final class _Pages {
         frame,
         upload,
         (bytes) => FlutterGpuGeometryRenderer._scratch.write(bytes, reads),
+        bodies: bodies,
       );
     } finally {
       upload.submit(completionCallback: reads.submitted());

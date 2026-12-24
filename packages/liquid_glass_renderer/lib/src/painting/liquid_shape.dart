@@ -1,16 +1,25 @@
-import 'dart:ui' show lerpDouble;
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' show PathOperation, lerpDouble;
 
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
+import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:meta/meta.dart';
+
+part 'package:liquid_glass_renderer/src/painting/liquid_path_shape.dart';
 
 /// Represents a shape that can be used by a `LiquidGlass` widget.
 ///
 /// The set of shapes is closed and sealed: use [LiquidRoundedSuperellipse],
-/// [LiquidOval] or [LiquidRoundedRectangle]. `switch`es over a [LiquidShape]
+/// [LiquidOval] or [LiquidRoundedRectangle], and [LiquidPathShape] for any
+/// other outline. `switch`es over a [LiquidShape]
 /// are exhaustive, and adding a shape in a future release is a compile-time
 /// error for them rather than a silent fall-through.
 ///
 /// Every shape is also an [OutlinedBorder], so it can be used wherever Flutter
-/// accepts a [ShapeBorder], and two shapes of one kind lerp into each other.
+/// accepts a [ShapeBorder], and two shapes of one kind lerp into each other,
+/// as a [LiquidPathShape] does with any of them.
 /// The glass renderer ignores [side]; it is only painted when the shape is
 /// used as a regular border, for example in a [ShapeDecoration].
 ///

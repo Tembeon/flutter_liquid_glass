@@ -71,148 +71,8 @@ final class LiquidGlassField {
     double? thickness,
   }) {
     if (!(step > 0)) throw ArgumentError.value(step, 'step', 'not positive');
-    final bounds = path.getBounds();
-    if (!bounds.isFinite || bounds.isEmpty) {
-      throw ArgumentError.value(path, 'path', 'encloses nothing');
-    }
-    // The edge as short straight pieces, x0 y0 x1 y1 each.
-    final spacing = math.min(step / 2, 1);
-    final pieces = <double>[];
-    for (final contour in path.computeMetrics()) {
-      final length = contour.length;
-      if (length <= 0) continue;
-      final count = math.max(2, (length / spacing).ceil());
-      var from = contour.getTangentForOffset(0)!.position;
-      final first = from;
-      for (var k = 1; k <= count; k++) {
-        final to = contour.getTangentForOffset(length * k / count)!.position;
-        pieces
-          ..add(from.dx)
-          ..add(from.dy)
-          ..add(to.dx)
-          ..add(to.dy);
-        from = to;
-      }
-      // A contour left open is filled as if closed.
-      if (from != first) {
-        pieces
-          ..add(from.dx)
-          ..add(from.dy)
-          ..add(first.dx)
-          ..add(first.dy);
-      }
-    }
-    // Where contours overlap, a piece of one runs through the fill of the
-    // other: it is no edge of the body, and measured to it the glass would
-    // show a rim along it. A piece is an edge only where the fill differs
-    // on its two sides.
-    final probe = math.min(step / 4, 0.5);
-    final outline = <double>[];
-    for (var s = 0; s < pieces.length; s += 4) {
-      final dx = pieces[s + 2] - pieces[s];
-      final dy = pieces[s + 3] - pieces[s + 1];
-      final length = math.sqrt(dx * dx + dy * dy);
-      if (length <= 0) continue;
-      final middle = Offset(
-        (pieces[s] + pieces[s + 2]) / 2,
-        (pieces[s + 1] + pieces[s + 3]) / 2,
-      );
-      final across = Offset(-dy, dx) / length * probe;
-      if (path.contains(middle + across) != path.contains(middle - across)) {
-        outline.addAll(pieces.getRange(s, s + 4));
-      }
-    }
-    if (outline.isEmpty) {
-      throw ArgumentError.value(path, 'path', 'encloses nothing');
-    }
-    final edge = _straightened(outline);
-    const margin = 3;
-    final origin = Offset(
-      (bounds.left / step).floorToDouble() * step - margin * step,
-      (bounds.top / step).floorToDouble() * step - margin * step,
-    );
-    final cols = ((bounds.right - origin.dx) / step).ceil() + margin + 1;
-    final rows = ((bounds.bottom - origin.dy) / step).ceil() + margin + 1;
-    final distance = Float64List(cols * rows);
-    var deepest = 0.0;
-    // A piece is nearest to a node of a block only if it is no farther from
-    // the block's center than the center's nearest piece is, by the block's
-    // width; and a block the edge runs clear of lies on one side of it.
-    final count = edge.length ~/ 4;
-    final away = Float64List(count);
-    final near = Int32List(count);
-    for (var top = 0; top < rows; top += _block) {
-      final bottom = math.min(top + _block, rows);
-      for (var left = 0; left < cols; left += _block) {
-        final right = math.min(left + _block, cols);
-        final center = Offset(
-          origin.dx + (left + right - 1) / 2 * step,
-          origin.dy + (top + bottom - 1) / 2 * step,
-        );
-        final reach = Offset(
-          (right - left - 1) / 2 * step,
-          (bottom - top - 1) / 2 * step,
-        ).distance;
-        var closest = double.infinity;
-        for (var k = 0; k < count; k++) {
-          final d = math.sqrt(
-            _squaredDistance(edge, k * 4, center.dx, center.dy),
-          );
-          away[k] = d;
-          if (d < closest) closest = d;
-        }
-        final limit = closest + 2 * reach + step / 16;
-        var nears = 0;
-        for (var k = 0; k < count; k++) {
-          if (away[k] <= limit) near[nears++] = k * 4;
-        }
-        final side = closest > reach + step ? path.contains(center) : null;
-        for (var j = top; j < bottom; j++) {
-          final y = origin.dy + j * step;
-          for (var i = left; i < right; i++) {
-            final x = origin.dx + i * step;
-            var nearest = double.infinity;
-            for (var n = 0; n < nears; n++) {
-              final d = _squaredDistance(edge, near[n], x, y);
-              if (d < nearest) nearest = d;
-            }
-            final d = math.sqrt(nearest);
-            final inside = side ?? path.contains(Offset(x, y));
-            if (inside && d > deepest) deepest = d;
-            distance[j * cols + i] = inside ? -d : d;
-          }
-        }
-      }
-    }
-    // A body thinner than a step may hold no node.
-    if (deepest <= 0) deepest = math.min(step, bounds.shortestSide) / 2;
-    final half = (thickness ?? deepest * 2) / 2;
-    final samples = Float32List(cols * rows * 4);
-    for (var j = 0; j < rows; j++) {
-      final up = math.max(j - 1, 0);
-      final down = math.min(j + 1, rows - 1);
-      for (var i = 0; i < cols; i++) {
-        final left = math.max(i - 1, 0);
-        final right = math.min(i + 1, cols - 1);
-        final at = (j * cols + i) * 4;
-        samples[at] = distance[j * cols + i];
-        samples[at + 1] =
-            (distance[j * cols + right] - distance[j * cols + left]) /
-            ((right - left) * step);
-        samples[at + 2] =
-            (distance[down * cols + i] - distance[up * cols + i]) /
-            ((down - up) * step);
-        samples[at + 3] = half;
-      }
-    }
-    return LiquidGlassField(
-      samples: samples,
-      columns: cols,
-      rows: rows,
-      origin: origin,
-      step: step,
-      edge: path,
-    );
+    return measuredField(path, step: step, thickness: thickness) ??
+        (throw ArgumentError.value(path, 'path', 'encloses nothing'));
   }
 
   // How far, in logical pixels, a straight piece may pass the points of the
@@ -338,4 +198,183 @@ final class LiquidGlassField {
   @override
   String toString() =>
       'LiquidGlassField($columns x $rows nodes, origin: $origin, step: $step)';
+}
+
+/// [LiquidGlassField.fromPath] of [path], or null where it encloses nothing.
+@internal
+LiquidGlassField? measuredField(
+  Path path, {
+  required double step,
+  double? thickness,
+}) {
+  final bounds = path.getBounds();
+  if (!bounds.isFinite || bounds.isEmpty) return null;
+  // The edge as short straight pieces, x0 y0 x1 y1 each.
+  final spacing = math.min(step / 2, 1);
+  final pieces = <double>[];
+  for (final contour in path.computeMetrics()) {
+    final length = contour.length;
+    if (length <= 0) continue;
+    final count = math.max(2, (length / spacing).ceil());
+    var from = contour.getTangentForOffset(0)!.position;
+    final first = from;
+    for (var k = 1; k <= count; k++) {
+      final to = contour.getTangentForOffset(length * k / count)!.position;
+      pieces
+        ..add(from.dx)
+        ..add(from.dy)
+        ..add(to.dx)
+        ..add(to.dy);
+      from = to;
+    }
+    // A contour left open is filled as if closed.
+    if (from != first) {
+      pieces
+        ..add(from.dx)
+        ..add(from.dy)
+        ..add(first.dx)
+        ..add(first.dy);
+    }
+  }
+  // Where contours overlap, a piece of one runs through the fill of the
+  // other: it is no edge of the body, and measured to it the glass would
+  // show a rim along it. A piece is an edge only where the fill differs
+  // on its two sides.
+  final probe = math.min(step / 4, 0.5);
+  final outline = <double>[];
+  for (var s = 0; s < pieces.length; s += 4) {
+    final dx = pieces[s + 2] - pieces[s];
+    final dy = pieces[s + 3] - pieces[s + 1];
+    final length = math.sqrt(dx * dx + dy * dy);
+    if (length <= 0) continue;
+    final middle = Offset(
+      (pieces[s] + pieces[s + 2]) / 2,
+      (pieces[s + 1] + pieces[s + 3]) / 2,
+    );
+    final across = Offset(-dy, dx) / length * probe;
+    if (path.contains(middle + across) != path.contains(middle - across)) {
+      outline.addAll(pieces.getRange(s, s + 4));
+    }
+  }
+  if (outline.isEmpty) return null;
+  final edge = LiquidGlassField._straightened(outline);
+  const margin = 3;
+  final origin = Offset(
+    (bounds.left / step).floorToDouble() * step - margin * step,
+    (bounds.top / step).floorToDouble() * step - margin * step,
+  );
+  final cols = ((bounds.right - origin.dx) / step).ceil() + margin + 1;
+  final rows = ((bounds.bottom - origin.dy) / step).ceil() + margin + 1;
+  final distance = Float64List(cols * rows);
+  var deepest = 0.0;
+  // A piece is nearest to a node of a block only if it is no farther from
+  // the block's center than the center's nearest piece is, by the block's
+  // width; and a block the edge runs clear of lies on one side of it.
+  final count = edge.length ~/ 4;
+  final away = Float64List(count);
+  final near = Int32List(count);
+  for (var top = 0; top < rows; top += LiquidGlassField._block) {
+    final bottom = math.min(top + LiquidGlassField._block, rows);
+    for (var left = 0; left < cols; left += LiquidGlassField._block) {
+      final right = math.min(left + LiquidGlassField._block, cols);
+      final center = Offset(
+        origin.dx + (left + right - 1) / 2 * step,
+        origin.dy + (top + bottom - 1) / 2 * step,
+      );
+      final reach = Offset(
+        (right - left - 1) / 2 * step,
+        (bottom - top - 1) / 2 * step,
+      ).distance;
+      var closest = double.infinity;
+      for (var k = 0; k < count; k++) {
+        final d = math.sqrt(
+          LiquidGlassField._squaredDistance(edge, k * 4, center.dx, center.dy),
+        );
+        away[k] = d;
+        if (d < closest) closest = d;
+      }
+      final limit = closest + 2 * reach + step / 16;
+      var nears = 0;
+      for (var k = 0; k < count; k++) {
+        if (away[k] <= limit) near[nears++] = k * 4;
+      }
+      final side = closest > reach + step ? path.contains(center) : null;
+      for (var j = top; j < bottom; j++) {
+        final y = origin.dy + j * step;
+        for (var i = left; i < right; i++) {
+          final x = origin.dx + i * step;
+          var nearest = double.infinity;
+          for (var n = 0; n < nears; n++) {
+            final d = LiquidGlassField._squaredDistance(edge, near[n], x, y);
+            if (d < nearest) nearest = d;
+          }
+          final d = math.sqrt(nearest);
+          final inside = side ?? path.contains(Offset(x, y));
+          if (inside && d > deepest) deepest = d;
+          distance[j * cols + i] = inside ? -d : d;
+        }
+      }
+    }
+  }
+  // A body thinner than a step may hold no node.
+  if (deepest <= 0) deepest = math.min(step, bounds.shortestSide) / 2;
+  final half = (thickness ?? deepest * 2) / 2;
+  final samples = Float32List(cols * rows * 4);
+  for (var j = 0; j < rows; j++) {
+    final up = math.max(j - 1, 0);
+    final down = math.min(j + 1, rows - 1);
+    for (var i = 0; i < cols; i++) {
+      final left = math.max(i - 1, 0);
+      final right = math.min(i + 1, cols - 1);
+      final at = (j * cols + i) * 4;
+      samples[at] = distance[j * cols + i];
+      samples[at + 1] =
+          (distance[j * cols + right] - distance[j * cols + left]) /
+          ((right - left) * step);
+      samples[at + 2] =
+          (distance[down * cols + i] - distance[up * cols + i]) /
+          ((down - up) * step);
+      samples[at + 3] = half;
+    }
+  }
+  return LiquidGlassField(
+    samples: samples,
+    columns: cols,
+    rows: rows,
+    origin: origin,
+    step: step,
+    edge: path,
+  );
+}
+
+/// What lies between the nodes of a [LiquidGlassField].
+@internal
+extension ReadField on LiquidGlassField {
+  /// The four values of a node at ([x], [y]) in the field's coordinates,
+  /// between the nodes as the glass shader reads them.
+  (double, double, double, double) at(double x, double y) =>
+      atNode((x - origin.dx) / step, (y - origin.dy) / step);
+
+  /// The same at column [x] and row [y] of the grid, or at its edge past it.
+  (double, double, double, double) atNode(double x, double y) {
+    final gx = x.clamp(0.0, columns - 1.0);
+    final gy = y.clamp(0.0, rows - 1.0);
+    final column = math.min(gx.floor(), columns - 2);
+    final row = math.min(gy.floor(), rows - 2);
+    final fx = gx - column;
+    final fy = gy - row;
+    final corner = (row * columns + column) * 4;
+    final below = corner + columns * 4;
+    double value(int i) {
+      final upper =
+          samples[corner + i] +
+          (samples[corner + 4 + i] - samples[corner + i]) * fx;
+      final lower =
+          samples[below + i] +
+          (samples[below + 4 + i] - samples[below + i]) * fx;
+      return upper + (lower - upper) * fy;
+    }
+
+    return (value(0), value(1), value(2), value(3));
+  }
 }

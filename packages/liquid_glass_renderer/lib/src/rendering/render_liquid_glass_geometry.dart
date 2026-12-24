@@ -3,6 +3,8 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show MeasuredPathShape;
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
@@ -115,6 +117,20 @@ mixin LiquidGlassShapeRenderObject on RenderBox {
   /// The size the shape is drawn at, which a live frame sets apart from the
   /// layout size.
   Size get paintSize;
+
+  /// What the shape draws in at [paintSize], in its own coordinates: its box,
+  /// and what a [LiquidPathShape] has outside it.
+  Rect get drawnBounds {
+    final box = Offset.zero & paintSize;
+    if (shape case final LiquidPathShape path) {
+      // Its bounds alone: glass that does not show is not measured.
+      final outline = path.bodyIn(paintSize).bounds;
+      if (outline.isFinite && !outline.isEmpty) {
+        return box.expandToInclude(outline);
+      }
+    }
+    return box;
+  }
 
   /// Where a live frame draws the shape's body in its box, at [paintSize]
   /// and scaled about its center.
