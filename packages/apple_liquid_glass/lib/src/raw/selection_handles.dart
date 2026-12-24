@@ -12,8 +12,13 @@ import 'package:flutter/widgets.dart';
 @immutable
 class LollipopControls(
   /// The color of the stem and its dot.
-  final Color color,
-) extends TextSelectionControls with TextSelectionHandleControls {
+  final Color color, {
+
+  /// Which of a field's handles these are: the field takes others where it
+  /// hid some under a finger that dragged them, or Flutter's selection overlay
+  /// holds that drag for one that never ended.
+  final int run = 0,
+}) extends TextSelectionControls with TextSelectionHandleControls {
   /// Creates handles drawn in [color].
   this;
 
@@ -23,10 +28,11 @@ class LollipopControls(
   bool operator ==(Object other) =>
       other is LollipopControls &&
       other.runtimeType == runtimeType &&
-      other.color == color;
+      other.color == color &&
+      other.run == run;
 
   @override
-  int get hashCode => color.hashCode;
+  int get hashCode => Object.hash(color, run);
 
   static const double _dot = 16.5;
   static const double _stem = 2;

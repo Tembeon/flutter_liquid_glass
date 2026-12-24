@@ -164,6 +164,88 @@ void main() {
     }
   }, variant: const TargetPlatformVariant({.iOS, .android, .macOS}));
 
+  testWidgets('a controller put in place of one whose handle is dragged', (
+    tester,
+  ) async {
+    final controllers = [
+      for (final text in [_long, 'other']) TextEditingController(text: text),
+    ];
+    for (final controller in controllers) {
+      addTearDown(controller.dispose);
+    }
+    await tester.pumpWidget(_app(GlassTextField(controller: controllers[0])));
+    await tester.pumpAndSettle();
+    await _selectWord(tester, 10);
+    final render = tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .renderEditable;
+    final end = render
+        .getEndpointsForSelection(controllers[0].selection)
+        .last
+        .point;
+    final drag = await tester.startGesture(
+      render.localToGlobal(end) + const Offset(0, 6),
+    );
+    for (var i = 0; i < 3; i++) {
+      await drag.moveBy(const Offset(20, 0));
+      await tester.pump();
+    }
+    expect(controllers[0].selection.end, greaterThan(13));
+    await tester.pumpWidget(_app(GlassTextField(controller: controllers[1])));
+    for (var i = 0; i < 3; i++) {
+      await drag.moveBy(const Offset(-20, 0));
+      await tester.pump();
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(controllers[1].text, 'other');
+  }, variant: const TargetPlatformVariant({.iOS, .android}));
+
+  for (final first in ['start', 'end']) {
+    testWidgets('either handle drags on after the app replaced the text under '
+        "the $first one's drag", (tester) async {
+      final controller = TextEditingController(text: _long);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      await tester.pumpAndSettle();
+      final render = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      const word = TextSelection(baseOffset: 8, extentOffset: 13);
+      Future<TestGesture> grab(String handle) async {
+        controller.text = _long;
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        await _selectWord(tester, 10);
+        expect(controller.selection, word);
+        final points = render.getEndpointsForSelection(word);
+        final drag = await tester.startGesture(
+          handle == 'end'
+              ? render.localToGlobal(points.last.point) + const Offset(0, 6)
+              : render.localToGlobal(points.first.point) - const Offset(0, 24),
+        );
+        final by = handle == 'end' ? 20.0 : -20.0;
+        for (var i = 0; i < 3; i++) {
+          await drag.moveBy(Offset(by, 0));
+          await tester.pump();
+        }
+        expect(tester.takeException(), isNull, reason: handle);
+        expect(controller.selection, isNot(word), reason: handle);
+        return drag;
+      }
+
+      for (final then in ['start', 'end']) {
+        final drag = await grab(first);
+        controller.text = 'other';
+        await tester.pump();
+        await drag.up();
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        await (await grab(then)).up();
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+      }
+    }, variant: const TargetPlatformVariant({.iOS, .android}));
+  }
+
   testWidgets('text the app adds after the selection leaves the edit menu '
       'open', (tester) async {
     final controller = TextEditingController(text: _long);

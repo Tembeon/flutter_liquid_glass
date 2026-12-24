@@ -297,19 +297,26 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   TextEditingController? _heardText;
   TextEditingValue _was = TextEditingValue.empty;
 
+  // In the field's build, which takes the handles this leaves it.
   void _hearText() {
     final text = controller;
     if (identical(text, _heardText)) return;
     _heardText?.removeListener(_textChanged);
     _heardText = text..addListener(_textChanged);
-    _textChanged();
+    _hideReplaced();
+  }
+
+  void _textChanged() {
+    final run = _handleRun;
+    _hideReplaced();
+    if (_handleRun != run) setState(() {});
   }
 
   // Text put in place of what is selected, by the app or by an edit, takes the
   // edit menu and the handles with it, as UIKit's fields do: Flutter's handle
   // drag goes on from the selection it began at, and asserts or throws a
   // RangeError where that is past the end of the new text.
-  void _textChanged() {
+  void _hideReplaced() {
     final was = _was;
     final now = _was = controller.value;
     final selected = was.selection;
@@ -319,8 +326,14 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         selected.textInside(now.text) == selected.textInside(was.text)) {
       return;
     }
+    // A range's handles may be under a finger, and a caret's is while the
+    // loupe is up.
+    if (!selected.isCollapsed || _loupeInfo != null) _handleRun++;
     _editableKey.currentState?.hideToolbar();
   }
+
+  // The run of handles the field wears ([LollipopControls.run]).
+  int _handleRun = 0;
 
   // As a TextField: the field goes on with the text and selection of a
   // controller taken away, and its own controller leaves for a given one.
@@ -624,6 +637,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     // A desktop's screen reader moves the focus with its cursor, as Flutter's
     // text fields take it.
     final followsReader = editable && !touch;
+    _hearText();
     final controls = !editable || !overlay
         ? null
         : selectionControls ??
@@ -631,9 +645,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                   ? LollipopControls(
                       handleColor ??
                           GlassColors.selectionHandleFor(cursorColor),
+                      run: _handleRun,
                     )
                   : PointerSelectionControls.instance);
-    _hearText();
     final text = EditableText(
       key: _editableKey,
       controller: controller,
