@@ -141,4 +141,99 @@ void main() {
       }
     }
   });
+
+  test('bounds narrowed at any time of a drag and its glide hold every value '
+      'said from there on, and the thumb goes to them without a jump', () {
+    for (final (ticks, snaps) in [(0, true), (5, true), (5, false)]) {
+      for (var seed = 0; seed < 60; seed++) {
+        final random = math.Random(seed);
+        final slider = _slider(ticks: ticks, snaps: snaps);
+        final (:motion, :clock, :events) = slider;
+        var x = motion.thumbCenter;
+        motion.pointerDown(clock.now, x);
+        for (var i = 0; i < 6; i++) {
+          x += 14;
+          motion.pointerMove(clock.now, x);
+          _run(slider, 1 / 120);
+        }
+        final narrowed = random.nextInt(3);
+        final most = 0.25 + random.nextDouble() / 2;
+        void narrow() {
+          motion
+            ..enabledMin = 0.2
+            ..enabledMax = most;
+          events.clear();
+        }
+
+        if (narrowed == 0) narrow();
+        switch (random.nextInt(4)) {
+          case 0:
+            motion.pointerCancel(clock.now);
+          default:
+            motion.pointerUp(clock.now, x);
+        }
+        _run(slider, random.nextInt(20) / 120);
+        if (narrowed == 1) narrow();
+        // Caught on its way, in some runs.
+        if (random.nextBool()) {
+          motion.pointerDown(clock.now, motion.thumbCenter);
+          x = motion.thumbCenter;
+          if (narrowed == 2) narrow();
+          motion
+            ..pointerMove(clock.now, x + SliderMotion.panSlop)
+            ..pointerMove(clock.now, x + SliderMotion.panSlop + 1)
+            ..pointerUp(clock.now, x + SliderMotion.panSlop + 1);
+        } else if (narrowed == 2) {
+          narrow();
+        }
+        final reason = 'ticks $ticks, snaps $snaps, seed $seed';
+        var shown = motion.position;
+        for (var i = 0; i < 240; i++) {
+          _run(slider, 1 / 120);
+          expect(
+            (motion.position - shown).abs(),
+            lessThan(0.2),
+            reason: reason,
+          );
+          shown = motion.position;
+        }
+        final said = [
+          for (final event in events)
+            if (event
+                case SliderChanged(:final value) ||
+                    SliderChangeEnded(:final value))
+              value,
+        ];
+        expect(
+          said,
+          everyElement(inInclusiveRange(0.2 - 1e-9, most + 1e-9)),
+          reason: reason,
+        );
+      }
+    }
+  });
+
+  test('the thumb of a stepped slider caught as it settles moves with the '
+      'finger from where it shows', () {
+    for (var frame = 1; frame < 12; frame++) {
+      final slider = _slider(ticks: 5, value: 0.25);
+      final (:motion, :clock, events: _) = slider;
+      final x = motion.thumbCenter;
+      motion
+        ..pointerDown(clock.now, x)
+        ..pointerMove(clock.now, x + SliderMotion.panSlop);
+      _run(slider, 0.1);
+      motion.pointerMove(clock.now, x + SliderMotion.panSlop + 0.12 * _width);
+      _run(slider, 0.1);
+      motion.pointerUp(clock.now, x + SliderMotion.panSlop + 0.12 * _width);
+      _run(slider, frame / 120);
+      final caught = motion.thumbCenter;
+      motion.pointerDown(clock.now, caught);
+      final shown = motion.position;
+      motion.pointerMove(clock.now, caught + SliderMotion.panSlop);
+      expect(motion.position, closeTo(shown, 1e-9), reason: '$frame');
+      motion.pointerMove(clock.now, caught + SliderMotion.panSlop + 0.01);
+      expect(motion.position, closeTo(shown, 1e-3), reason: '$frame');
+    }
+  });
 }

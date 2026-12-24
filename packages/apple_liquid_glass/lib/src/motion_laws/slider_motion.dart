@@ -284,12 +284,40 @@ final class SliderMotion({
 
   /// The least and the most a drag or its glide can take the value to, 0
   /// to 1.
-  double enabledMin = 0;
+  ///
+  /// Bounds that come to leave out where a glide goes turn it back to them.
+  double get enabledMin => _enabledMin;
+  set enabledMin(double value) {
+    if (value == _enabledMin) return;
+    _enabledMin = value;
+    _reaim();
+  }
+
+  double _enabledMin = 0;
 
   /// See [enabledMin].
-  double enabledMax = 1;
+  double get enabledMax => _enabledMax;
+  set enabledMax(double value) {
+    if (value == _enabledMax) return;
+    _enabledMax = value;
+    _reaim();
+  }
 
-  double _enabled(double x) => x.clamp(enabledMin, enabledMax);
+  double _enabledMax = 1;
+
+  double _enabled(double x) =>
+      x.clamp(_enabledMin, math.max(_enabledMin, _enabledMax));
+
+  // Turns a glide to an end the bounds no longer hold back to them, at its
+  // speed; the value a drag gives back when it is taken lies in them too.
+  void _reaim() {
+    if (_press case final press?) press.value = _caught(_enabled(press.value));
+    if (!_releasing) return;
+    final target = _caught(_enabled(_settle.target));
+    if (target == _settle.target) return;
+    _settle.retarget(now, target, spring: SliderTuning.releaseSpring);
+    lens.follow(now);
+  }
 
   // The value at place [x]: the stop near it, if one takes it.
   double _caught(double x) {
@@ -516,8 +544,8 @@ final class SliderMotion({
         _settle.snap(t, _placeShownAt(_settle.valueAt(t)));
         _detented = true;
       }
-      press.from = _stepped ? _positionAt(t) : _settle.valueAt(t);
-      if (_value != _reported) _set(_caught(_value));
+      press.from = _settle.valueAt(t);
+      if (_value != _reported) _set(_caught(_enabled(_value)));
       press.value = _value;
       return;
     }
@@ -623,7 +651,16 @@ final class SliderMotion({
       lens.follow(t);
     }
     _releaseStretch(t, 0);
-    if (ticks >= 2 && !revert) _settleOnStop(t, 0);
+    if (ticks >= 2 && !revert) {
+      _settleOnStop(t, 0);
+    } else if (_enabled(_value) case final within
+        when !revert && within != _value) {
+      // The bounds narrowed under a finger that did not move since.
+      _settle.retarget(t, within, spring: SliderTuning.releaseSpring);
+      lens.follow(t);
+      _releasing = true;
+      return;
+    }
     _emit(SliderChangeEnded(_value));
   }
 
@@ -632,7 +669,7 @@ final class SliderMotion({
   void _settleOnStop(double t, double speed) {
     final from = _settle.valueAt(t);
     final v = width > 0 ? speed / width : 0.0;
-    final stop = _caught(_projection.landing(from, v));
+    final stop = _caught(_enabled(_projection.landing(from, v)));
     _settle.setVelocity(t, v);
     _settle.retarget(t, stop, spring: SliderTuning.releaseSpring);
     _set(stop);
