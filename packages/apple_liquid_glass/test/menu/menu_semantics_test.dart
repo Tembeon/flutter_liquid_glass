@@ -567,4 +567,52 @@ void main() {
       }
     });
   }
+
+  for (final (name, menu)
+      in <(String, Widget Function(GlassMenuController, List<GlassMenuEntry>))>[
+        (
+          'an anchor',
+          (controller, entries) => GlassMenuAnchor(
+            controller: controller,
+            menuChildren: entries,
+            child: const Text('More'),
+          ),
+        ),
+        (
+          'a context menu',
+          (controller, entries) => GlassContextMenu(
+            controller: controller,
+            menuChildren: entries,
+            child: const Text('More'),
+          ),
+        ),
+      ]) {
+    testWidgets('$name closed before its first frame and opened again with no '
+        'rows left is no menu to screen readers, and one once a row comes', (
+      tester,
+    ) async {
+      final controller = GlassMenuController();
+      final row = [GlassMenuItem(title: 'Copy', onPressed: () {})];
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(_app(menu(controller, row)));
+      controller
+        ..open()
+        ..close();
+      await tester.pumpWidget(_app(menu(controller, const [])));
+      controller.open();
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull);
+      Iterable<SemanticsNode> menus() => _nodes(
+        tester,
+      ).where((node) => node.role == SemanticsRole.menu);
+      expect(menus(), isEmpty);
+      await tester.pumpWidget(_app(menu(controller, row)));
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull);
+      expect(menus(), hasLength(1));
+      controller.close();
+      await tester.settleMotion();
+      semantics.dispose();
+    });
+  }
 }

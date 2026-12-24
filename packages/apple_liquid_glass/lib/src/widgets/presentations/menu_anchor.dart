@@ -435,6 +435,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _relayout(current, source, overlayBox.size, padding);
       _laidOut(current, overlayBox);
       motion = current;
+      // A menu that closed before it drew has built for the rows it had then.
+      _tellRole();
     } else {
       motion = _createMotion(source, overlayBox.size, padding);
       _laidOut(motion, overlayBox);
