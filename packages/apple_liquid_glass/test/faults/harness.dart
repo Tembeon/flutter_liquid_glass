@@ -60,11 +60,12 @@ final class AppCalls() extends Probe {
     return value;
   }
 
-  // A drag's values wander in their last digits as the page rebuilds.
-  static final _number = RegExp(r'\d+\.\d{4,}');
+  // A drag's values wander in their last digits as the page rebuilds. One may
+  // stand on half a thousandth (5.7425), so they are rounded further down.
+  static final _number = RegExp(r'\d+\.\d+');
 
   static String _rounded(Match match) =>
-      double.parse(match[0]!).toStringAsFixed(3);
+      double.parse(match[0]!).toStringAsFixed(6);
 
   void _arm(int at, void Function(String call) onCall) {
     _count = 0;
