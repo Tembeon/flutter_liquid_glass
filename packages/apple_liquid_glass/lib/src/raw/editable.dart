@@ -365,13 +365,19 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     if (last != null && last.hasFocus) _handFocus(last);
   }
 
-  // A field edited as the app swaps its focus node goes on under the new one:
-  // Flutter's text would keep the keyboard and the edit menu of the node taken
-  // away, with no caret. After the frame, which says whether that node left the
-  // tree or went to another field, whose focus it then is.
+  // A field edited as the app swaps its focus node goes on under the new one,
+  // or under the old one in the field it went to: Flutter's text would keep
+  // the keyboard and the edit menu with no caret. After the frame, which says
+  // where the old node is. The text takes the focus by asking for the
+  // keyboard, which on macOS leaves its selection as it is.
   void _handFocus(FocusNode last) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && editable && last.parent == null) _requestKeyboard();
+      final left = last.parent == null;
+      if (left && (!mounted || !editable)) return;
+      final text = left
+          ? _editableKey.currentState
+          : last.context?.findAncestorStateOfType<EditableTextState>();
+      text == null ? last.requestFocus() : text.requestKeyboard();
     });
   }
 

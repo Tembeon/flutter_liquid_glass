@@ -12,29 +12,31 @@ Widget _app(Widget child) => WidgetsApp(
   home: Center(child: SizedBox(width: 300, height: 100, child: child)),
 );
 
-typedef _Field = Widget Function(
-  TextEditingController? controller, [
-  FocusNode? focus,
-  String id,
-]);
-
-final _fields = <String, _Field>{
-  'text field': (controller, [focus, id = 'input']) => GlassTextField(
-    controller: controller,
-    focusNode: focus,
-    restorationId: id,
-  ),
-  'text view': (controller, [focus, id = 'input']) => GlassTextView(
-    controller: controller,
-    focusNode: focus,
-    restorationId: id,
-  ),
-  'search field': (controller, [focus, id = 'input']) => GlassSearchField(
-    controller: controller,
-    focusNode: focus,
-    restorationId: id,
-  ),
-};
+final _fields =
+    <
+      String,
+      Widget Function(
+        TextEditingController? controller, [
+        FocusNode? focus,
+        String id,
+      ])
+    >{
+      'text field': (controller, [focus, id = 'input']) => GlassTextField(
+        controller: controller,
+        focusNode: focus,
+        restorationId: id,
+      ),
+      'text view': (controller, [focus, id = 'input']) => GlassTextView(
+        controller: controller,
+        focusNode: focus,
+        restorationId: id,
+      ),
+      'search field': (controller, [focus, id = 'input']) => GlassSearchField(
+        controller: controller,
+        focusNode: focus,
+        restorationId: id,
+      ),
+    };
 
 TextEditingValue _value(WidgetTester tester) =>
     tester.state<EditableTextState>(find.byType(EditableText)).textEditingValue;
@@ -66,7 +68,7 @@ void main() {
 
     testWidgets(
       'a $name edited as the app swaps its focus node keeps the keyboard, its '
-      'caret and the focus, unless the node went to another field',
+      'caret and the focus, which follow the node to another field',
       (tester) async {
         final text = TextEditingController(text: 'Hello');
         addTearDown(text.dispose);
@@ -99,6 +101,17 @@ void main() {
         await tester.pump();
         expect(nodes[0].hasFocus, isTrue);
         expect(nodes[1].hasFocus, isFalse);
+        tester.testTextInput.enterText('moved');
+        await tester.pump();
+        expect(
+          [
+            for (final state in tester.stateList<EditableTextState>(
+              find.byType(EditableText),
+            ))
+              state.textEditingValue.text,
+          ],
+          ['', 'moved'],
+        );
       },
       variant: const TargetPlatformVariant({
         TargetPlatform.iOS,
