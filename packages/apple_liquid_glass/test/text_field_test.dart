@@ -1,6 +1,7 @@
 import 'dart:ui' show ColorSpace, SemanticsFlag, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';

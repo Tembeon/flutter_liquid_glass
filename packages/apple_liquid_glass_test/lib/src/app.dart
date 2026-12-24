@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/src/test_scope.dart';
 import 'package:apple_liquid_glass_test/src/windows.dart';
 import 'package:flutter/widgets.dart';
