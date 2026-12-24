@@ -86,7 +86,7 @@ abstract base class ScrollHandoff() {
 ///  * [ScrollHandoff], for a container that decides by itself which drags it
 ///    takes.
 ///  * `DragInteraction`, which moves the container where nothing scrolls.
-class ScrollHandoffController(
+base class ScrollHandoffController(
   /// What the drags of the scroll view ask.
   final ScrollHandoff handoff,
 ) extends ScrollController {

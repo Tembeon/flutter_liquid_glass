@@ -10288,7 +10288,7 @@ abstract base class ScrollHandoff
     required bool begins,
   })
   abstract bool get takesShortContent
-class ScrollHandoffController extends ScrollController
+base class ScrollHandoffController extends ScrollController
   factory ScrollHandoffController.drag(
     DragInteraction drag, {
     bool Function()? isAway,
@@ -10362,7 +10362,6 @@ final class SourceGeometry
   final RectVelocity velocity
   overrides: ==, hashCode, toString
 extension SourceGeometryTransform on SourceGeometry
-  SourceGeometry? inPlaneOf(RenderBox box)
   SourceGeometry transformed(Matrix4 transform)
 base mixin Sourced on Motion
   abstract void sourceMoved(double t, SourceGeometry? geometry)
