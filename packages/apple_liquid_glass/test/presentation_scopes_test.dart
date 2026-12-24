@@ -148,6 +148,41 @@ void main() {
     });
   }
 
+  testWidgets('a hot reload brings what a sheet shows over itself the nested '
+      'theme of the page below both', (tester) async {
+    Widget app(String font) => GlassTestApp(
+      home: GlassTheme(
+        data: GlassThemeData(fontFamily: font),
+        child: Builder(key: _page, builder: (_) => const SizedBox.expand()),
+      ),
+    );
+    await tester.pumpWidget(app('Old'));
+    final seen = <int, String?>{};
+    late BuildContext top;
+    void show(BuildContext from, int level) => unawaited(
+      showGlassSheet<void>(
+        context: from,
+        builder: (context) {
+          top = context;
+          seen[level] = GlassTheme.of(context).fontFamily;
+          return const SizedBox.expand();
+        },
+      ),
+    );
+    show(_page.currentContext!, 1);
+    await tester.pumpAndSettle();
+    for (final level in [2, 3]) {
+      show(top, level);
+      await tester.pumpAndSettle();
+    }
+    expect(seen, {1: 'Old', 2: 'Old', 3: 'Old'});
+
+    await tester.pumpWidget(app('New'));
+    await hotReload(tester);
+    await tester.pumpAndSettle();
+    expect(seen, {1: 'New', 2: 'New', 3: 'New'});
+  });
+
   testWidgets('a hot reload leaves a sheet the themes of the page it was '
       'shown from where that page has gone', (tester) async {
     Widget app({required bool page}) => GlassTestApp(

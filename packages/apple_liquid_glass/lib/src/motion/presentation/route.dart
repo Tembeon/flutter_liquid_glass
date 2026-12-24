@@ -379,7 +379,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   // The captured themes are values of the frame the route was shown in, which a
   // hot reload changes in the page: this brings them to what is up.
-  void _reassembled() {
+  void _reassembled([int? below]) {
     // After the frame: a reload rebuilds the page in no order with this route,
     // and nothing outside development runs this.
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -388,7 +388,22 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       if (navigator == null || from == null || !from.mounted) return;
       _themes = InheritedTheme.capture(from: from, to: navigator.context);
       changedExternalState();
+      // What this was shown over has its own a frame later for each below it.
+      final left = below ?? _presentedBelow;
+      if (left > 0) _reassembled(left - 1);
     }, debugLabel: 'PresentationRoute.reassembled');
+  }
+
+  // How many presentations this one was shown over, each from the content of
+  // the one before.
+  int get _presentedBelow {
+    var count = 0;
+    for (var from = _from; from != null && from.mounted; count++) {
+      final below = from.findAncestorStateOfType<_ContentRootState>();
+      if (below == null) break;
+      from = below.widget.route._from;
+    }
+    return count;
   }
 
   /// How focus traversal behaves at the content's edges: as given, or a
