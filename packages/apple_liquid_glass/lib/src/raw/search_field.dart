@@ -1,10 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/after_build.dart';
-import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -244,8 +245,21 @@ class const RawGlassSearchField({
   /// The height of the field on a page, where no bar hosts it, in points; a
   /// toolbar and a tab bar make theirs 48.
   ///
-  /// Measured on the iOS 27.2 simulator (search passport, "Spec - field").
+  /// It is twice a line of body text where that is taller, as at the large text
+  /// sizes: 96 at AX3.
+  ///
+  /// Measured on the iOS 27.2 simulator (search passport, "Spec - field"), at
+  /// the default text size and at AX3. Not measured: the sizes between.
   static const double height = 44;
+
+  static double _heightAt(BuildContext context) {
+    const body = GlassTextRole.body;
+    final scale = GlassTextScale.of(context, role: body);
+    final line =
+        scale.readerLineHeight(TextStyle(fontSize: body.size)) ??
+        body.lineHeightFor(scale.scaler);
+    return math.max(height, 2 * line);
+  }
 
   @override
   State<RawGlassSearchField> createState() => _RawGlassSearchFieldState();
@@ -615,7 +629,7 @@ class _RawGlassSearchFieldState()
           widget.mouseCursor ??
           (widget.enabled ? SystemMouseCursors.text : SystemMouseCursors.basic),
       child: SizedBox(
-        height: host?.height ?? RawGlassSearchField.height,
+        height: host?.height ?? RawGlassSearchField._heightAt(context),
         child: withStates(
           (context, states) => widget.builder(
             context,

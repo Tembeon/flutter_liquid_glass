@@ -123,9 +123,14 @@ final class const GlassSearchFieldStyle({
 /// field drops its glass for a plain fill on every renderer and keeps its
 /// magnifier and placeholder.
 ///
+/// On a page the text, the magnifier and the field grow with the reader's text
+/// size, to 96 points at AX3; in a bar the field keeps its height, and its text
+/// stops at 1.5 times.
+///
 /// Fidelity. Measured on iOS 27: the capsule of 48 points in a bar and of 44 on
-/// a page (search passport, "Spec - field"). Measured on an iPhone 16 Pro with
-/// iOS 27.0.1: the disabled look (search passport, "Disabled field").
+/// a page, there of 96 at AX3 (search passport, "Spec - field"). Measured on an
+/// iPhone 16 Pro with iOS 27.0.1: the disabled look (search passport, "Disabled
+/// field").
 ///
 /// See also:
 ///
@@ -444,8 +449,20 @@ abstract final class SearchFieldTuning() {
   /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
   static const double textInset = 40.67;
 
-  /// The largest text scale the field's text follows, not measured.
+  /// The largest text scale the text of a field in a bar follows, not measured;
+  /// on a page the text follows the reader's setting all the way.
   static const double maxTextScale = 1.5;
+
+  /// The magnifier of a field on a page whose text is [fontSize] points: 38 x
+  /// 36.33 at AX3, where the text is 40.
+  ///
+  /// Measured on the iOS 27.2 simulator (search passport, "Spec - field"). Not
+  /// measured: the other sizes, on the line through that one and the default.
+  static Size glyphSizeFor(double fontSize) => Size.lerp(
+    GlassSearchIcon.defaultSize,
+    const Size(38, 36.33),
+    (fontSize - _textRole.size) / (40 - _textRole.size),
+  )!;
 
   /// The plain fill of a disabled field: 0x767680 at 6 percent in light and 12
   /// percent in dark.
@@ -507,9 +524,10 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     final background = look.backgroundColor?.resolve(states);
     final icon = color(look.iconColor);
     final placeholderColor = color(look.placeholderColor);
+    final host = GlassSearchFieldHost.maybeOf(context);
     final scale = GlassTextScale.of(
       context,
-      max: SearchFieldTuning.maxTextScale,
+      max: host == null ? null : SearchFieldTuning.maxTextScale,
       role: _textRole,
     ).inRow;
     final text = scale.resolve(
@@ -564,7 +582,14 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
       ),
       child: Row(
         children: [
-          GlassSearchIcon(color: icon),
+          GlassSearchIcon(
+            size: host == null
+                ? SearchFieldTuning.glyphSizeFor(
+                    scale.scaler.scale(_textRole.size),
+                  )
+                : GlassSearchIcon.defaultSize,
+            color: icon,
+          ),
           SizedBox(
             width:
                 SearchFieldTuning.textInset -
@@ -600,7 +625,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     if (states.contains(WidgetState.disabled)) {
       return GlassSurface(role: GlassRole.track, glass: glass, child: content);
     }
-    if (GlassSearchFieldHost.maybeOf(context)?.glass == null) {
+    if (host?.glass == null) {
       return GlassSurface.live(
         frame: details.frame,
         glass: glass,
