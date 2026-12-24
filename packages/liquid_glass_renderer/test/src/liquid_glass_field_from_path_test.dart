@@ -195,4 +195,64 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('a field is inside where the path fills, however its contours cross, '
+      'and as deep as the edge is far', () {
+    final random = math.Random(3);
+    double between(double a, double b) => a + (b - a) * random.nextDouble();
+    Offset point() => Offset(between(0, 160), between(0, 120));
+    var inside = 0;
+    for (var n = 0; n < 60; n++) {
+      final path = Path()
+        ..fillType = n.isEven ? PathFillType.nonZero : PathFillType.evenOdd;
+      switch (n % 4) {
+        case 0:
+          path.addPolygon([for (var i = 0; i < 7; i++) point()], n % 3 == 0);
+        case 1:
+          path
+            ..addOval(const Rect.fromLTWH(0, 0, 150, 110))
+            ..addRect(Rect.fromPoints(point(), point()))
+            ..addOval(Rect.fromPoints(point(), point()));
+        case 2:
+          // A line that encloses nothing runs through the body and past it.
+          path
+            ..addRRect(
+              RRect.fromLTRBR(0, 0, 150, 90, const Radius.circular(24)),
+            )
+            ..moveTo(10, 10)
+            ..lineTo(190, 60);
+        case _:
+          path.addPolygon([
+            for (var i = 0; i < 200; i++)
+              point() * 0.02 +
+                  Offset.fromDirection(i * math.pi / 100, 60) +
+                  const Offset(70, 70),
+          ], true);
+      }
+      final field = LiquidGlassField.fromPath(path);
+      final LiquidGlassField(:samples, :columns, :rows, :origin, :step) = field;
+      for (var row = 0; row < rows; row++) {
+        for (var column = 0; column < columns; column++) {
+          final distance = samples[(row * columns + column) * 4];
+          // On the edge itself neither says which side it is on.
+          if (distance.abs() < 0.75) continue;
+          final at = origin + Offset(column * step, row * step);
+          // A path holds every point that lies on it, enclosed or not.
+          final beside = at + const Offset(0.003, 0.0017);
+          expect(distance < 0, path.contains(beside), reason: '$at of path $n');
+          if (distance < 0) inside++;
+          // No farther from the edge than its neighbor by more than the step.
+          if (column + 1 < columns) {
+            final next = samples[(row * columns + column + 1) * 4];
+            expect(
+              (next - distance).abs(),
+              lessThan(step + 0.01),
+              reason: '$at of path $n',
+            );
+          }
+        }
+      }
+    }
+    expect(inside, greaterThan(10000));
+  });
 }

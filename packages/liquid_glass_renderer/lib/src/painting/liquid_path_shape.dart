@@ -40,13 +40,15 @@ part of 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 /// ## Cost
 ///
 /// Glass measures the outline once for each size it takes, on a grid of at
-/// most about ten thousand nodes: a bubble of 300 by 200 takes about 3 ms in
+/// most about ten thousand nodes: a bubble of 300 by 200 takes about 2 ms in
 /// a debug build, and holds 180 KB. Glass of one [pathOf] and one size shares
 /// what was measured, so keep the function outside `build`: a top-level or
 /// static function equals itself, and a closure made in `build` is measured
 /// anew each time. Moving, turning or scaling the glass measures nothing. A
-/// size that animates, or a morph, measures each frame: a morph of 160 by 90
-/// takes about 2.6 ms a frame in a debug build, one of 300 by 200 about 5.
+/// size that animates, or a morph, measures each frame: about 1 ms at 160 by
+/// 90 in a debug build, 2 at 300 by 200 and 3 to 4 at 1000 by 700. Larger
+/// glass, or several that change at once, change size by a scale
+/// (`LiquidGlassShapeFrame.scaleX`), which measures nothing.
 ///
 /// ## Limits
 ///

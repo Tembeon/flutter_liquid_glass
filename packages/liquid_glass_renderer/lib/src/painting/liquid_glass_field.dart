@@ -58,7 +58,7 @@ final class LiquidGlassField {
   /// the largest circle that fits in it).
   ///
   /// The cost grows with the body's area over the square of [step] and with
-  /// the length of its edge: about 3 ms in a debug build for a rounded body of
+  /// the length of its edge: about 2 ms in a debug build for a rounded body of
   /// 300 by 200 at a step of 2, and about 20 for the first field the app
   /// computes. Compute a field when its path changes and keep it, not once a
   /// frame; for an outline that animates, a coarser step or a field the
@@ -82,6 +82,10 @@ final class LiquidGlassField {
   // [pieces] with each run of joined ones that is straight to within
   // [_straight] as one: a side is one piece and not one a pixel, and every
   // node is measured to as many fewer.
+  //
+  // From the start of a run every point on it leaves the directions a line
+  // may take that passes it within [_straight]; the run goes on while the
+  // next point lies in what they all leave, and beyond them.
   static Float64List _straightened(List<double> pieces) {
     final joined = Float64List(pieces.length);
     var count = 0;
@@ -90,27 +94,48 @@ final class LiquidGlassField {
       final ax = pieces[start];
       final ay = pieces[start + 1];
       var end = start;
+      // The first and the last direction left, as vectors; none while every
+      // direction is.
+      var lowX = 0.0;
+      var lowY = 0.0;
+      var highX = 0.0;
+      var highY = 0.0;
+      var bounded = false;
+      var farthest = 0.0;
       while (end + 4 < pieces.length &&
           pieces[end + 4] == pieces[end + 2] &&
           pieces[end + 5] == pieces[end + 3]) {
+        // The point the run would now pass on its way to the next.
+        final px = pieces[end + 2] - ax;
+        final py = pieces[end + 3] - ay;
+        final squared = px * px + py * py;
+        if (squared > farthest) farthest = squared;
+        if (squared > _straight * _straight) {
+          final along = math.sqrt(squared - _straight * _straight);
+          final fromX = px * along + py * _straight;
+          final fromY = py * along - px * _straight;
+          final toX = px * along - py * _straight;
+          final toY = py * along + px * _straight;
+          if (!bounded || lowX * fromY - lowY * fromX > 0) {
+            lowX = fromX;
+            lowY = fromY;
+          }
+          if (!bounded || highX * toY - highY * toX < 0) {
+            highX = toX;
+            highY = toY;
+          }
+          bounded = true;
+        }
         final bx = pieces[end + 6] - ax;
         final by = pieces[end + 7] - ay;
         final length = bx * bx + by * by;
-        if (length <= 0) break;
-        var straight = true;
-        for (var s = start; s <= end; s += 4) {
-          final px = pieces[s + 2] - ax;
-          final py = pieces[s + 3] - ay;
-          final across = px * by - py * bx;
-          final along = px * bx + py * by;
-          if (across * across > _straight * _straight * length ||
-              along < 0 ||
-              along > length) {
-            straight = false;
-            break;
-          }
+        if (length <= 0 || length < farthest) break;
+        if (bounded &&
+            (lowX * by - lowY * bx < 0 ||
+                highX * by - highY * bx > 0 ||
+                lowX * bx + lowY * by <= 0)) {
+          break;
         }
-        if (!straight) break;
         end += 4;
       }
       joined
@@ -137,7 +162,12 @@ final class LiquidGlassField {
     final px = x - ax;
     final py = y - ay;
     final along = bx * bx + by * by;
-    final t = along <= 0 ? 0.0 : ((px * bx + py * by) / along).clamp(0.0, 1.0);
+    final on = px * bx + py * by;
+    final t = on <= 0
+        ? 0.0
+        : on >= along
+        ? 1.0
+        : on / along;
     final dx = px - bx * t;
     final dy = py - by * t;
     return dx * dx + dy * dy;
@@ -227,13 +257,21 @@ LiquidGlassField? measuredField(
         ..add(to.dy);
       from = to;
     }
-    // A contour left open is filled as if closed.
-    if (from != first) {
-      pieces
-        ..add(from.dx)
-        ..add(from.dy)
-        ..add(first.dx)
-        ..add(first.dy);
+    // A contour left open is filled as if closed, by a side in pieces as short
+    // as the others: a part of it may run through the fill.
+    final back = (first - from).distance;
+    if (back > 0) {
+      final last = from;
+      final count = (back / spacing).ceil();
+      for (var k = 1; k <= count; k++) {
+        final to = k == count ? first : Offset.lerp(last, first, k / count)!;
+        pieces
+          ..add(from.dx)
+          ..add(from.dy)
+          ..add(to.dx)
+          ..add(to.dy);
+        from = to;
+      }
     }
   }
   // Where contours overlap, a piece of one runs through the fill of the
@@ -241,6 +279,11 @@ LiquidGlassField? measuredField(
   // show a rim along it. A piece is an edge only where the fill differs
   // on its two sides.
   final probe = math.min(step / 4, 0.5);
+  final fill = _Fill(
+    pieces,
+    bounds,
+    evenOdd: path.fillType == PathFillType.evenOdd,
+  );
   final outline = <double>[];
   for (var s = 0; s < pieces.length; s += 4) {
     final dx = pieces[s + 2] - pieces[s];
@@ -251,15 +294,20 @@ LiquidGlassField? measuredField(
       (pieces[s] + pieces[s + 2]) / 2,
       (pieces[s + 1] + pieces[s + 3]) / 2,
     );
+    final across = Offset(-dy, dx) / length * probe;
+    var edge =
+        fill.holds(middle.dx + across.dx, middle.dy + across.dy) !=
+        fill.holds(middle.dx - across.dx, middle.dy - across.dy);
     // A spike or a slit thinner than the probe looks alike on both sides of
-    // its edges: a finer probe tells it from a piece within the fill.
-    for (final part in const [1, 1 / 8, 1 / 64]) {
-      final across = Offset(-dy, dx) / length * (probe * part);
-      if (path.contains(middle + across) != path.contains(middle - across)) {
-        outline.addAll(pieces.getRange(s, s + 4));
-        break;
-      }
+    // its edges: a finer probe tells it from a piece within the fill, finer
+    // than a piece follows a curve.
+    for (final part in const [1 / 8, 1 / 64]) {
+      if (edge) break;
+      edge =
+          path.contains(middle + across * part) !=
+          path.contains(middle - across * part);
     }
+    if (edge) outline.addAll(pieces.getRange(s, s + 4));
   }
   if (outline.isEmpty) return null;
   final edge = LiquidGlassField._straightened(outline);
@@ -271,10 +319,11 @@ LiquidGlassField? measuredField(
   final cols = ((bounds.right - origin.dx) / step).ceil() + margin + 1;
   final rows = ((bounds.bottom - origin.dy) / step).ceil() + margin + 1;
   final distance = Float64List(cols * rows);
+  final inside = fill.nodes(origin, step, cols, rows);
   var deepest = 0.0;
   // A piece is nearest to a node of a block only if it is no farther from
   // the block's center than the center's nearest piece is, by the block's
-  // width; and a block the edge runs clear of lies on one side of it.
+  // width.
   final count = edge.length ~/ 4;
   final away = Float64List(count);
   final near = Int32List(count);
@@ -292,20 +341,21 @@ LiquidGlassField? measuredField(
       ).distance;
       var closest = double.infinity;
       for (var k = 0; k < count; k++) {
-        final d = math.sqrt(
-          LiquidGlassField._squaredDistance(edge, k * 4, center.dx, center.dy),
+        final d = LiquidGlassField._squaredDistance(
+          edge,
+          k * 4,
+          center.dx,
+          center.dy,
         );
         away[k] = d;
         if (d < closest) closest = d;
       }
-      final limit = closest + 2 * reach + step / 16;
+      final farthest = math.sqrt(closest) + 2 * reach + step / 16;
+      final limit = farthest * farthest;
       var nears = 0;
       for (var k = 0; k < count; k++) {
         if (away[k] <= limit) near[nears++] = k * 4;
       }
-      final side = closest > reach + step
-          ? _mostlyInside(path, center, step)
-          : null;
       for (var j = top; j < bottom; j++) {
         final y = origin.dy + j * step;
         for (var i = left; i < right; i++) {
@@ -316,9 +366,13 @@ LiquidGlassField? measuredField(
             if (d < nearest) nearest = d;
           }
           final d = math.sqrt(nearest);
-          final inside = side ?? path.contains(Offset(x, y));
-          if (inside && d > deepest) deepest = d;
-          distance[j * cols + i] = inside ? -d : d;
+          final node = j * cols + i;
+          if (inside[node] == 0) {
+            distance[node] = d;
+            continue;
+          }
+          if (d > deepest) deepest = d;
+          distance[node] = -d;
         }
       }
     }
@@ -354,14 +408,103 @@ LiquidGlassField? measuredField(
   );
 }
 
-// Whether [path] fills the ground around [center], where no edge runs: most of
-// five points say so, as one of them may lie on a line that encloses nothing.
-bool _mostlyInside(Path path, Offset center, double step) {
-  var inside = 0;
-  for (final (x, y) in const [(0, 0), (1, 2), (-2, 1), (-1, -2), (2, -1)]) {
-    if (path.contains(center + Offset(x * step, y * step))) inside++;
+// What the closed contours of [_pieces], x0 y0 x1 y1 each, fill.
+//
+// A path answers the same (Path.contains) by walking all of itself for each
+// point: asked for every piece and node, that took most of the measuring of an
+// outline of many points, as one part of the way between two others is.
+final class _Fill {
+  _Fill(this._pieces, Rect bounds, {required this._evenOdd})
+    : _top = bounds.top,
+      _tall = math.max(1, bounds.height / math.max(1, _pieces.length ~/ 4)) {
+    // The pieces that cross each row of ground, one row after another.
+    final count = (bounds.height / _tall).floor() + 1;
+    final starts = _starts = Int32List(count + 1);
+    int rowOf(double y) => ((y - _top) / _tall).floor().clamp(0, count - 1);
+    void each(void Function(int row, int piece) visit) {
+      for (var s = 0; s < _pieces.length; s += 4) {
+        // A level piece crosses no line, and a side of them is one row.
+        if (_pieces[s + 1] == _pieces[s + 3]) continue;
+        final a = rowOf(_pieces[s + 1]);
+        final b = rowOf(_pieces[s + 3]);
+        for (var row = math.min(a, b); row <= math.max(a, b); row++) {
+          visit(row, s);
+        }
+      }
+    }
+
+    each((row, _) => starts[row + 1]++);
+    for (var row = 0; row < count; row++) {
+      starts[row + 1] += starts[row];
+    }
+    final next = Int32List.sublistView(Int32List.fromList(starts), 0, count);
+    final crossing = _crossing = Int32List(starts[count]);
+    each((row, piece) => crossing[next[row]++] = piece);
   }
-  return inside > 2;
+
+  final List<double> _pieces;
+  final bool _evenOdd;
+  final double _top;
+  final double _tall;
+  late final Int32List _starts;
+  late final Int32List _crossing;
+
+  // How far apart two crossings of one line may come out that are the same: the
+  // way out and back of a contour that encloses nothing. A point on it, as a
+  // node of the grid may be, has both on one side of it.
+  static const double _same = 1e-7;
+
+  // Which way the piece at [s] crosses the line at [y], 0 for not at all, and
+  // where.
+  @pragma('vm:prefer-inline')
+  static (int, double) _crosses(List<double> pieces, int s, double y) {
+    final y0 = pieces[s + 1];
+    final y1 = pieces[s + 3];
+    if ((y0 <= y) == (y1 <= y)) return (0, 0);
+    final x0 = pieces[s];
+    return (
+      y1 > y0 ? 1 : -1,
+      x0 + (pieces[s + 2] - x0) * ((y - y0) / (y1 - y0)),
+    );
+  }
+
+  /// Whether the point ([x], [y]) is filled.
+  bool holds(double x, double y) {
+    final row = ((y - _top) / _tall).floor();
+    if (row < 0 || row >= _starts.length - 1) return false;
+    var winding = 0;
+    for (var at = _starts[row]; at < _starts[row + 1]; at++) {
+      final (turn, on) = _crosses(_pieces, _crossing[at], y);
+      if (turn != 0 && on < x + _same) winding += turn;
+    }
+    return _evenOdd ? winding.isOdd : winding != 0;
+  }
+
+  /// 1 for each node of a grid of [cols] by [rows] that is filled, else 0,
+  /// row by row.
+  Uint8List nodes(Offset origin, double step, int cols, int rows) {
+    final inside = Uint8List(cols * rows);
+    // The turns of the row's crossings, each at the first node past it.
+    final turns = Int32List(cols + 1);
+    for (var j = 0; j < rows; j++) {
+      final y = origin.dy + j * step;
+      final row = ((y - _top) / _tall).floor();
+      if (row < 0 || row >= _starts.length - 1) continue;
+      turns.fillRange(0, turns.length, 0);
+      for (var at = _starts[row]; at < _starts[row + 1]; at++) {
+        final (turn, on) = _crosses(_pieces, _crossing[at], y);
+        if (turn == 0) continue;
+        final past = ((on - _same - origin.dx) / step).floor() + 1;
+        turns[past.clamp(0, cols)] += turn;
+      }
+      var winding = 0;
+      for (var i = 0; i < cols; i++) {
+        winding += turns[i];
+        if (_evenOdd ? winding.isOdd : winding != 0) inside[j * cols + i] = 1;
+      }
+    }
+    return inside;
+  }
 }
 
 /// What lies between the nodes of a [LiquidGlassField].
