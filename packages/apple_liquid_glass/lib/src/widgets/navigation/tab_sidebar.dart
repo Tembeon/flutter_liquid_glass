@@ -305,6 +305,8 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         button: true,
         selected: index == widget.selectedIndex,
         inMutuallyExclusiveGroup: true,
+        // Read where its row stands, between the header and the footer.
+        traversalChildIdentifier: _rowKey(index),
       ),
     );
   }
@@ -364,8 +366,10 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     final openWidth = widths.narrowestRow(room);
     final destinations = widget.destinations;
     final rowBuilder = widget.rowBuilder ?? _defaultRow;
-    Widget tab(int index) => KeyedSubtree(
+    Widget tab(int index) => Semantics(
       key: _rowKey(index),
+      container: true,
+      traversalParentIdentifier: _rowKey(index),
       child: rowBuilder(
         context,
         GlassTabSidebarRowDetails(
@@ -457,6 +461,9 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
           child: CustomScrollView(
             controller: _scroll,
             primary: false,
+            // The rows are one box, built whole whatever the extent; past it
+            // a row has no node, and a screen reader would not find its tab.
+            scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
             slivers: [
               SliverPadding(
                 padding: EdgeInsetsDirectional.fromSTEB(
@@ -515,9 +522,16 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         ),
       ),
     );
-    return Stack(
+    // One node, in which the toggle reads before the rows it stands above, on
+    // either side.
+    final sides = Stack(
       children: [
-        list,
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          sortKey: const OrdinalSortKey(1),
+          child: list,
+        ),
         Positioned(
           top: 0,
           left: 0,
@@ -541,19 +555,24 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                   : _Regular.circleEnd,
               open,
             ),
-            child: _circle(
-              onPressed: onToggle,
-              semanticLabel:
-                  widget.toggleSemanticLabel ??
-                  (open == 0
-                      ? strings.showSidebarLabel
-                      : strings.hideSidebarLabel),
-              color: tint,
-              child: const GlassSidebarGlyph(),
+            child: Semantics(
+              container: true,
+              sortKey: const OrdinalSortKey(0),
+              child: _circle(
+                onPressed: onToggle,
+                semanticLabel:
+                    widget.toggleSemanticLabel ??
+                    (open == 0
+                        ? strings.showSidebarLabel
+                        : strings.hideSidebarLabel),
+                color: tint,
+                child: const GlassSidebarGlyph(),
+              ),
             ),
           ),
       ],
     );
+    return Semantics(container: true, explicitChildNodes: true, child: sides);
   }
 }
 

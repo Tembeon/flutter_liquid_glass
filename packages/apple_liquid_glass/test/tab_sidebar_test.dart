@@ -123,6 +123,23 @@ Rect _rowOf(WidgetTester tester, String title) =>
     tester.getRect(find.ancestor(of: find.text(title), matching: _row).first);
 
 void main() {
+  testWidgets('a screen reader reads the sidebar from its toggle down to its '
+      'footer, each tab where its row stands', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final direction in TextDirection.values) {
+      await _pump(tester, width: 280, direction: direction, onToggle: () {});
+      expect(
+        [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            node.label,
+        ],
+        ['Hide Sidebar', 'App', 'Compose', 'One', 'Two', 'Me', 'Account'],
+        reason: '$direction',
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('the header stands above the rows, the action first, and the '
       'end tab and the footer at the bottom', (tester) async {
     await _pump(tester, width: 280);
