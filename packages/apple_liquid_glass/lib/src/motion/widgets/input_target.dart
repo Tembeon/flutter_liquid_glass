@@ -317,12 +317,12 @@ abstract class InputTarget(
   // Ends what is under way: the touches, and a zoom of the wheel.
   void _drop(PointerCancelReason reason) {
     line.drop(this, reason);
-    final (clock, session) = (this.clock, this.session);
     if (!_takes.contains(InputKind.pinch) || session.isIdle) return;
+    final (clock, heard) = (this.clock, session);
     final time = clock.now;
     tellApp(
       () => clock.input(time, () {
-        session.endWheel(time, reason);
+        heard.endWheel(time, reason);
         answer(SessionOutput.none);
       }),
     );
