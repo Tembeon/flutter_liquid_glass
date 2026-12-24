@@ -10,8 +10,9 @@ void main() {
   testWidgets('a test starts to load full glass and ends before it has', (
     tester,
   ) async {
+    // In the order declared nothing has loaded yet; in another one another test
+    // may have finished it.
     unawaited(precacheLiquidGlass());
-    expect(liquidGlassSupport.value, isA<LiquidGlassPendingSupport>());
   }, skip: skipProperGlassTests);
 
   testWidgets('the glass of a later test loads it all the same', (

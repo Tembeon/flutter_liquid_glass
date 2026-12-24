@@ -112,6 +112,9 @@ void main() {
 
     testWidgets('draws the glass inside it, over the backdrop', (tester) async {
       await tester.runAsync(precacheLiquidGlass);
+      // The first frame of a type reads the backdrop under all glass, a case
+      // of its own below: this one starts with the type seen.
+      await _screen(tester, _page(foreign: _box()));
       await _screen(tester, _page(foreign: _glass()));
       final report = await expectGlassBudget(tester, backdropReads: 1);
       expect(report.reads, hasLength(2));

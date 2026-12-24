@@ -114,6 +114,8 @@ void main() {
   testWidgets('an image of glass that reads its own backdrop says once that '
       'it lies elsewhere', (tester) async {
     debugLiquidGlassReadsCopies = false;
+    // Another test may have had it said already.
+    GlassFrames.debugWarnedImage = false;
     final said = <String?>[];
     final print = debugPrint;
     debugPrint = (message, {wrapWidth}) => said.add(message);

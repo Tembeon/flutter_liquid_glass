@@ -746,15 +746,18 @@ final class GlassFrames extends PipelineOwner {
     }
   }
 
-  static bool _debugWarnedImage = false;
+  /// Whether a debug build said that an image was taken of glass that reads
+  /// its own backdrop, which it says once.
+  @visibleForTesting
+  static bool debugWarnedImage = false;
 
   static bool _debugWarnImage() {
-    if (_debugWarnedImage ||
+    if (debugWarnedImage ||
         plansImagesAsFrames ||
         FullGlass.state.value is! FullGlassReady) {
       return true;
     }
-    _debugWarnedImage = true;
+    debugWarnedImage = true;
     debugPrint(
       'liquid_glass_renderer: an image was taken of glass that reads its own '
       'backdrop. Such glass draws where it lies on the screen, which is '

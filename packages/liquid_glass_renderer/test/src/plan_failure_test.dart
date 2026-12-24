@@ -85,11 +85,14 @@ void main() {
     GlassFrames.install(const GlassPlanning(newPlanner: _Failing.new));
     _Failing.made = 0;
   });
-  tearDown(() {
+  tearDown(() async {
     _Failing.fails = () => false;
     _Failing.throwsAtItsEnd = false;
     GlassFrames.debugInstallDirect();
-    FullGlass.debugOverride(null);
+    // Glass that gave up did so for the life of the process, the other tests'
+    // too: full glass loads again.
+    FullGlass.debugOverride(const LiquidGlassSupport.pending());
+    await precacheLiquidGlass();
   });
   tearDownAll(installLiquidGlassComposer);
 
