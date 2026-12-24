@@ -72,10 +72,8 @@ class const MapPage({super.key}) extends StatefulWidget {
 }
 
 class _MapPageState() extends State<MapPage> {
-  static const _low = 72.0;
   static const _high = 330.0;
   static const _top = _high + 40;
-  static const _capsule = GlassSheetDetent.height(_low);
   static const _half = GlassSheetDetent.height(_high);
 
   final _sheet = GlassSheetController();
@@ -96,11 +94,18 @@ class _MapPageState() extends State<MapPage> {
   }
 
   // #docregion sheet
+  /// The search field and the room around it: 72, and more with larger text.
+  GlassSheetDetent get _capsule {
+    const body = GlassTextRole.body;
+    final text = GlassTextScale.of(context, role: body).scaler;
+    return .height(28 + math.max(44, 2 * body.lineHeightFor(text)));
+  }
+
   void _show() => unawaited(
     showGlassSheet<void>(
       context: context,
       controller: _sheet,
-      detents: const [_capsule, _half, GlassSheetDetent.large],
+      detents: [_capsule, _half, GlassSheetDetent.large],
       largestUndimmedDetent: _half,
       isDismissible: false,
       scalesOnTouch: false,
