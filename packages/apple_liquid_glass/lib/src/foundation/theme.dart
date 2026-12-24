@@ -56,6 +56,21 @@ final class const GlassColorScheme({
   /// [GlassColors.systemGroupedBackground], which gives way. The cards of a
   /// grouped list keep their own fill, `GlassListStyle.backgroundColor`.
   final Color? background,
+
+  /// What lies over the page behind a sheet, an alert, an action sheet, a
+  /// context menu's preview, a page that zooms out of its source and a sidebar
+  /// over its content, at its full strength, alpha included; black at the
+  /// opacity each has on iOS where it is null ([GlassColors.dimmingOpacityOf]
+  /// for the first four, 0.15 and 0.2 for the other two).
+  ///
+  /// ```dart
+  /// const GlassColorScheme(dimming: Color(0x66201040))
+  /// ```
+  ///
+  /// A presentation's own color wins over it, such as
+  /// `GlassSheetStyle.dimmingColor`. A popover and a button's menu dim nothing
+  /// by default and keep to it.
+  final Color? dimming,
 }) with Diagnosticable, _$GlassColorScheme {
   /// Creates a scheme; every field defaults to the native color.
   this;
@@ -99,6 +114,11 @@ final class const GlassResolvedColorScheme({
   /// [GlassColors.systemBackground]. A grouped list's page is
   /// [GlassColors.systemGroupedBackground] where the app sets none.
   final Color background = GlassColors.systemBackground,
+
+  /// The dim over the page under a presentation at its full strength, alpha
+  /// included: [GlassColorScheme.dimming], else black at
+  /// [GlassColors.dimmingOpacityOf].
+  final Color dimming = const Color(0x33000000),
 }) with Diagnosticable {
   /// Creates the colors of a place.
   this;
@@ -111,7 +131,8 @@ final class const GlassResolvedColorScheme({
       other.tertiaryLabel == tertiaryLabel &&
       other.quaternaryLabel == quaternaryLabel &&
       other.destructive == destructive &&
-      other.background == background;
+      other.background == background &&
+      other.dimming == dimming;
 
   @override
   int get hashCode => Object.hash(
@@ -121,6 +142,7 @@ final class const GlassResolvedColorScheme({
     quaternaryLabel,
     destructive,
     background,
+    dimming,
   );
 
   @override
@@ -132,7 +154,8 @@ final class const GlassResolvedColorScheme({
       ..add(ColorProperty('tertiaryLabel', tertiaryLabel))
       ..add(ColorProperty('quaternaryLabel', quaternaryLabel))
       ..add(ColorProperty('destructive', destructive))
-      ..add(ColorProperty('background', background));
+      ..add(ColorProperty('background', background))
+      ..add(ColorProperty('dimming', dimming));
   }
 }
 
@@ -851,6 +874,12 @@ class const GlassTheme({
       ),
       destructive: resolved(scheme?.destructive, GlassColors.systemRed),
       background: resolved(scheme?.background, GlassColors.systemBackground),
+      dimming: resolved(
+        scheme?.dimming,
+        const Color(0xFF000000).withValues(
+          alpha: GlassColors.dimmingOpacityOf(traits.brightness),
+        ),
+      ),
     );
   }
 
@@ -983,6 +1012,15 @@ Color glassPageColorOf(BuildContext context, Color given) =>
     given == GlassColors.systemGroupedBackground
     ? GlassTheme.colorSchemeOf(context)?.background ?? given
     : given;
+
+/// The dim over the page under a presentation at [context] at its full
+/// strength, alpha included: [given], the presentation's own color, else the
+/// theme's ([GlassColorScheme.dimming]), else iOS's black for the appearance
+/// there.
+@internal
+Color glassDimmingColorOf(BuildContext context, Color? given) =>
+    GlassDynamicColor.maybeResolve(given, context) ??
+    GlassTheme.colorsOf(context).dimming;
 
 /// The [GlassTextTheme.base] at [context], or null.
 @internal

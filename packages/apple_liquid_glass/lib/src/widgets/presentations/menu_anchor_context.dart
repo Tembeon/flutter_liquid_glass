@@ -276,12 +276,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // menu shows.
   double _fullDim = 0;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final full = GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
-    );
+  void _readDim() {
+    final full = glassDimmingColorOf(context, _style.dimmingColor).a;
     if (full == _fullDim) return;
     _fullDim = full;
     // A command makes the motion's selections read again, the dim's too.
@@ -618,6 +614,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   @override
   Widget build(BuildContext context) {
     _wear(GlassMenuStyleInternal.resolve(context, widget.style));
+    _readDim();
     final enabled = widget.enabled;
     final actions = enabled
         ? menuActions(

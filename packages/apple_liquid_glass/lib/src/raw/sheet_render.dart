@@ -142,14 +142,13 @@ class _RenderSheetBox(
             context.paintChild(child, offset);
             // Cut to the body again, not by the layer's clip alone: past a
             // backdrop read in the content Impeller may have dropped it.
-            if (frame.cover > 0) {
+            if (frame.cover.a > 0) {
               context.canvas
                 ..save()
                 ..clipRSuperellipse(frame.body.shift(offset))
                 ..drawRect(
                   offset & child.size,
-                  Paint()
-                    ..color = Color.fromRGBO(0, 0, 0, frame.cover.clamp(0, 1)),
+                  Paint()..color = frame.cover,
                 )
                 ..restore();
             }

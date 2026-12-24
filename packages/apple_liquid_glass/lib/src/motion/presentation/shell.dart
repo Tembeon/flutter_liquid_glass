@@ -507,7 +507,10 @@ class _PresentedContentState() extends State<PresentedContent> {
           IgnorePointer(
             child: MotionTransition(
               opacity: dim,
-              child: ColoredBox(color: presentation.dimColor),
+              child: switch (presentation.dimBuilder) {
+                final builder? => Builder(builder: builder),
+                null => ColoredBox(color: presentation.dimColor),
+              },
             ),
           ),
           content,

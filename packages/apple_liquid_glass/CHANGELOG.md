@@ -214,6 +214,10 @@ Windows and Linux, with fake glass on the web.
 - `GlassColorScheme.background`: the page's color, once for every page, tab,
   sheet and list.
 - Tabs outside the lens take `GlassColorScheme.label`.
+- `GlassColorScheme.dimming`: what lies over the page behind sheets, alerts and
+  context menus, once; the `dimmingColor` of a sheet's, an alert's, a menu's or a
+  popover's style is one presentation's own. `Presentation.dimBuilder` draws the
+  dim of a presentation of yours.
 - `GlassTextTheme.base`: what every text shares, such as figures of one width
   or a fallback font.
 - `GlassThemeData.variants`: looks with a name of the app's own, such as a

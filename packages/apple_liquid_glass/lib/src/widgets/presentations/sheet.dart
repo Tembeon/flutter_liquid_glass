@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
         zoomGlassOf,
         zoomSourceOf,
         zoomsFromGlass;
+import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -66,6 +67,15 @@ final class const GlassSheetStyle({
   ///
   /// Measured on the iOS simulator (sheets passport, "Background").
   final Color? backgroundColor,
+
+  /// What the sheet dims the page with at its full strength, alpha
+  /// included; the theme's [GlassColorScheme.dimming] by default, else black at
+  /// [GlassColors.dimmingOpacityOf], 0.2 in light mode and 0.48 in dark.
+  ///
+  /// A sheet dims the sheet it stacks on with it too, at the share iOS does. A
+  /// transparent color dims nothing, and the page still takes no touches: a
+  /// detent that leaves it live is `largestUndimmedDetent`'s.
+  final Color? dimmingColor,
 
   /// The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30
   /// percent in dark, tertiaryLabel's color, by default.
@@ -701,6 +711,10 @@ PresentationRoute<T> _sheetRoute<T>(
           ? null
           : (motion) =>
                 motion.isLaidOut ? motion.dimOpacity * motion.dimming : 0,
+      dimBuilder: (_) => DimmingFill(
+        given: (context) =>
+            GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
+      ),
       modal: (motion) => !motion.isLaidOut || motion.dimming > 0,
       onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
@@ -893,6 +907,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       restorationId: spec.restorationId,
       sizing: spec.sizing,
       placement: spec.placement,
+      dimmingColor: look.dimmingColor,
       cornerRadius: look.cornerRadius,
       formSize: look.formSize,
       backgroundBuilder: _background,

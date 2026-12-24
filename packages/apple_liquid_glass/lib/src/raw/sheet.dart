@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
     show SheetLayoutKeyboard;
@@ -200,6 +201,13 @@ class const RawGlassSheet({
 
   /// Where a form sheet with detents stands in a tablet's regular window.
   final GlassSheetPlacement placement = GlassSheetPlacement.automatic,
+
+  /// What the sheet dims a sheet it stacks on with, at its full strength,
+  /// alpha included, and the source of [SheetMotion.dimOpacity]: a presentation
+  /// dims the page with the same color. Null for the theme's
+  /// ([GlassColorScheme.dimming]), else black at
+  /// [GlassColors.dimmingOpacityOf].
+  final Color? dimmingColor,
 
   /// The radius of the sheet's corners, or null for UIKit's: 38 at the top,
   /// 32 for a sheet clear of the window's edges.
@@ -773,6 +781,6 @@ class const _Frame({
   final Path? glassEdge,
   // Whether a sheet stacked over this one hides it.
   final bool hidden = false,
-  // The opacity of the black a sheet stacked over this one dims it with.
-  final double cover = 0,
+  // What a sheet stacked over this one dims it with.
+  final Color cover = const Color(0x00000000),
 }) {}

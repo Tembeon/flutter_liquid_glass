@@ -379,7 +379,8 @@ GlassPageRoute<void>(
 )
 ```
 
-`zoomDimmingColor` is the dim over the page below, black at 15 percent unless you set it.
+`zoomDimmingColor` is the dim over the page below: the theme's `GlassColorScheme.dimming`, or black at
+15 percent, unless you set it.
 
 ### Zoom out of a bar button
 
@@ -538,7 +539,7 @@ a share of the way, for a test of what shows halfway.
 - `title`: `String?`. The page's name: what screen readers announce as it opens, and what the back button of a page above shows when this page's navigation bar has no text title (Flutter: `CupertinoPageRoute.title`).
 - `source`: `MotionSource?`. The source the page zooms out of and back into, shown by a `GlassZoomSource`, or a `GlassBarButton.zoomSource`, or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a finger's drag or a pinch would start to shrink a zoomed page; false keeps the page where it is, as UIKit's `ZoomOptions.interactiveDismissShouldBegin` does.
-- `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page at full strength, as UIKit's `ZoomOptions.dimmingColor`; null for black at 15 percent.
+- `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page at full strength, as UIKit's `ZoomOptions.dimmingColor`; null for the theme's `GlassColorScheme.dimming`, else black at 15 percent.
 - `settings`: `RouteSettings?`. The settings for this route.
 - `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).

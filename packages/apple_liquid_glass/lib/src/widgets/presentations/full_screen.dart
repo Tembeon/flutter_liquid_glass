@@ -46,7 +46,8 @@ export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 /// instead of [transition], as UIKit's `preferredTransition = .zoom` takes
 /// over a presentation's: it grows from the source and zooms back into it
 /// as the page of a [GlassPageRoute] with a source does, over the screen
-/// below dimmed under [zoomDimmingColor] (black at 15 percent when null).
+/// below dimmed under [zoomDimmingColor] (null for the theme's
+/// [GlassColorScheme.dimming], else black at 15 percent).
 /// A finger then closes it too, unless `isDismissible` is false or
 /// [zoomDismissShouldBegin] answers false: a drag down, a pan from the
 /// leading edge or a pinch shrinks the page and lets it go into the source

@@ -99,6 +99,13 @@ final class const Presentation<T, M extends Presented>({
   /// The color of the dim at opacity 1, black by default.
   final Color dimColor = const Color(0xFF000000),
 
+  /// Builds the dim at opacity 1 in place of [dimColor], filling the place the
+  /// presentation shows in: a color that follows the theme while the
+  /// presentation is up, or a gradient.
+  ///
+  /// It takes no touches, and [dim] fades it; it does nothing without one.
+  final WidgetBuilder? dimBuilder,
+
   /// Whether the presentation is modal now, so its barrier absorbs taps; always
   /// when null.
   ///

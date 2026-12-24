@@ -11,6 +11,7 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     if (other == null) return self;
     return GlassMenuStyle(
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dimmingColor: self.dimmingColor ?? other.dimmingColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       destructiveColor: self.destructiveColor ?? other.destructiveColor,
       highlightColor: self.highlightColor ?? other.highlightColor,
@@ -30,6 +31,7 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   /// A copy of this style with the given fields replaced.
   GlassMenuStyle copyWith({
     Color? backgroundColor,
+    Color? dimmingColor,
     TextStyle? textStyle,
     Color? destructiveColor,
     Color? highlightColor,
@@ -46,6 +48,7 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     return GlassMenuStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      dimmingColor: dimmingColor ?? self.dimmingColor,
       textStyle: textStyle ?? self.textStyle,
       destructiveColor: destructiveColor ?? self.destructiveColor,
       highlightColor: highlightColor ?? self.highlightColor,
@@ -70,6 +73,11 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,
         other.backgroundColor,
+        t,
+      ),
+      dimmingColor: GlassDynamicColor.lerp(
+        self.dimmingColor,
+        other.dimmingColor,
         t,
       ),
       textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
@@ -119,6 +127,7 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     return other is GlassMenuStyle &&
         other.backgroundColor == self.backgroundColor &&
+        other.dimmingColor == self.dimmingColor &&
         other.textStyle == self.textStyle &&
         other.destructiveColor == self.destructiveColor &&
         other.highlightColor == self.highlightColor &&
@@ -138,6 +147,7 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     return Object.hash(
       self.backgroundColor,
+      self.dimmingColor,
       self.textStyle,
       self.destructiveColor,
       self.highlightColor,
@@ -161,6 +171,13 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       DiagnosticsProperty<Color>(
         'backgroundColor',
         self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'dimmingColor',
+        self.dimmingColor,
         defaultValue: null,
       ),
     );

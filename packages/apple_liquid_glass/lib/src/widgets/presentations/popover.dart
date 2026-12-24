@@ -45,6 +45,16 @@ final class const GlassPopoverStyle({
   /// the popover presents as a sheet, the sheet's background.
   final Color? backgroundColor,
 
+  /// What the popover dims the page with at its full strength, alpha included;
+  /// null for nothing, as iOS's, whatever the theme's
+  /// [GlassColorScheme.dimming].
+  ///
+  /// It is for a popover that explains one thing and wants the rest of the page
+  /// quiet. A popover that adapts to a sheet dims with it in place of the
+  /// sheet's own. The popover reads whether it dims once, as it shows, from the
+  /// context it is shown from.
+  final Color? dimmingColor,
+
   /// How much further in from the screen's sides the popover keeps, past the 10
   /// points it always keeps and the safe area, as UIKit's
   /// `popoverLayoutMargins` does; none by default.
@@ -264,6 +274,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
         return GlassSheetStyle(
           textStyle: look?.textStyle,
           backgroundColor: look?.backgroundColor,
+          dimmingColor: look?.dimmingColor,
         );
       },
       semanticLabel: semanticLabel,
@@ -274,6 +285,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
     );
   }
   final opening = anchorLaidOut(anchor, caller: 'showGlassPopover');
+  final dimmingColor = GlassTheme.givenStyle(context, style)?.dimmingColor;
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, PopoverMotion>(
@@ -289,6 +301,12 @@ PresentationRoute<T> glassPopoverRoute<T>({
           builder: builder,
         ),
       ),
+      dim: dimmingColor == null ? null : (motion) => motion.opacity,
+      dimBuilder: dimmingColor == null
+          ? null
+          : (context) => ColoredBox(
+              color: GlassDynamicColor.resolve(dimmingColor, context),
+            ),
       dismiss: isDismissible
           ? DismissPolicy.all
           : const DismissPolicy({DismissTrigger.back}),

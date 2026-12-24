@@ -12,6 +12,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return GlassPopoverStyle(
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dimmingColor: self.dimmingColor ?? other.dimmingColor,
       margin: self.margin ?? other.margin,
       backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
     );
@@ -21,6 +22,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
   GlassPopoverStyle copyWith({
     TextStyle? textStyle,
     Color? backgroundColor,
+    Color? dimmingColor,
     EdgeInsetsGeometry? margin,
     GlassPopoverBackgroundBuilder? backgroundBuilder,
   }) {
@@ -28,6 +30,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return GlassPopoverStyle(
       textStyle: textStyle ?? self.textStyle,
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      dimmingColor: dimmingColor ?? self.dimmingColor,
       margin: margin ?? self.margin,
       backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
     );
@@ -42,6 +45,11 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,
         other.backgroundColor,
+        t,
+      ),
+      dimmingColor: GlassDynamicColor.lerp(
+        self.dimmingColor,
+        other.dimmingColor,
         t,
       ),
       margin: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
@@ -62,6 +70,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return other is GlassPopoverStyle &&
         other.textStyle == self.textStyle &&
         other.backgroundColor == self.backgroundColor &&
+        other.dimmingColor == self.dimmingColor &&
         other.margin == self.margin &&
         other.backgroundBuilder == self.backgroundBuilder;
   }
@@ -72,6 +81,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return Object.hash(
       self.textStyle,
       self.backgroundColor,
+      self.dimmingColor,
       self.margin,
       self.backgroundBuilder,
     );
@@ -92,6 +102,13 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
       DiagnosticsProperty<Color>(
         'backgroundColor',
         self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'dimmingColor',
+        self.dimmingColor,
         defaultValue: null,
       ),
     );

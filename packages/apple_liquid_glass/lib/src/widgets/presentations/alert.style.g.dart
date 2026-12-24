@@ -11,6 +11,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     if (other == null) return self;
     return GlassAlertStyle(
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dimmingColor: self.dimmingColor ?? other.dimmingColor,
       titleTextStyle:
           other.titleTextStyle?.merge(self.titleTextStyle) ??
           self.titleTextStyle,
@@ -35,6 +36,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   /// A copy of this style with the given fields replaced.
   GlassAlertStyle copyWith({
     Color? backgroundColor,
+    Color? dimmingColor,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -49,6 +51,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     return GlassAlertStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      dimmingColor: dimmingColor ?? self.dimmingColor,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       messageTextStyle: messageTextStyle ?? self.messageTextStyle,
       actionTextStyle: actionTextStyle ?? self.actionTextStyle,
@@ -72,6 +75,11 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,
         other.backgroundColor,
+        t,
+      ),
+      dimmingColor: GlassDynamicColor.lerp(
+        self.dimmingColor,
+        other.dimmingColor,
         t,
       ),
       titleTextStyle: GlassStyle.lerpTextStyle(
@@ -129,6 +137,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     return other is GlassAlertStyle &&
         other.backgroundColor == self.backgroundColor &&
+        other.dimmingColor == self.dimmingColor &&
         other.titleTextStyle == self.titleTextStyle &&
         other.messageTextStyle == self.messageTextStyle &&
         other.actionTextStyle == self.actionTextStyle &&
@@ -146,6 +155,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     return Object.hash(
       self.backgroundColor,
+      self.dimmingColor,
       self.titleTextStyle,
       self.messageTextStyle,
       self.actionTextStyle,
@@ -167,6 +177,13 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       DiagnosticsProperty<Color>(
         'backgroundColor',
         self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'dimmingColor',
+        self.dimmingColor,
         defaultValue: null,
       ),
     );

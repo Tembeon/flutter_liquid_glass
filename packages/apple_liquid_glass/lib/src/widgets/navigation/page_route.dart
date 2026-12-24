@@ -154,7 +154,8 @@ class GlassPageRoute<T>({
   final ValueGetter<bool>? zoomDismissShouldBegin,
 
   /// The dim over the page underneath a zoomed page at full strength, as
-  /// UIKit's `ZoomOptions.dimmingColor`; null for black at 15 percent.
+  /// UIKit's `ZoomOptions.dimmingColor`; null for the theme's
+  /// [GlassColorScheme.dimming], else black at 15 percent.
   ///
   /// Measured on an iPhone 16 Pro (navigation pages passport, "Push zoom").
   final Color? zoomDimmingColor,

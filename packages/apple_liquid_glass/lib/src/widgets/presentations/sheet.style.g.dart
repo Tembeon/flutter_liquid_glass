@@ -11,6 +11,7 @@ base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     if (other == null) return self;
     return GlassSheetStyle(
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dimmingColor: self.dimmingColor ?? other.dimmingColor,
       dragHandleColor: self.dragHandleColor ?? other.dragHandleColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       cornerRadius: self.cornerRadius ?? other.cornerRadius,
@@ -24,6 +25,7 @@ base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
   /// A copy of this style with the given fields replaced.
   GlassSheetStyle copyWith({
     Color? backgroundColor,
+    Color? dimmingColor,
     Color? dragHandleColor,
     TextStyle? textStyle,
     double? cornerRadius,
@@ -35,6 +37,7 @@ base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     final self = _self;
     return GlassSheetStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      dimmingColor: dimmingColor ?? self.dimmingColor,
       dragHandleColor: dragHandleColor ?? self.dragHandleColor,
       textStyle: textStyle ?? self.textStyle,
       cornerRadius: cornerRadius ?? self.cornerRadius,
@@ -53,6 +56,11 @@ base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,
         other.backgroundColor,
+        t,
+      ),
+      dimmingColor: GlassDynamicColor.lerp(
+        self.dimmingColor,
+        other.dimmingColor,
         t,
       ),
       dragHandleColor: GlassDynamicColor.lerp(
@@ -87,6 +95,7 @@ base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     final self = _self;
     return other is GlassSheetStyle &&
         other.backgroundColor == self.backgroundColor &&
+        other.dimmingColor == self.dimmingColor &&
         other.dragHandleColor == self.dragHandleColor &&
         other.textStyle == self.textStyle &&
         other.cornerRadius == self.cornerRadius &&
@@ -101,6 +110,7 @@ base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     final self = _self;
     return Object.hash(
       self.backgroundColor,
+      self.dimmingColor,
       self.dragHandleColor,
       self.textStyle,
       self.cornerRadius,
@@ -119,6 +129,13 @@ base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       DiagnosticsProperty<Color>(
         'backgroundColor',
         self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'dimmingColor',
+        self.dimmingColor,
         defaultValue: null,
       ),
     );

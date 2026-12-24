@@ -263,10 +263,8 @@ class _SheetViewState()
   double _keyboardCover = 0;
   // This sheet as the presentation it stacks on reads it.
   late final _SheetPresence _presence = _SheetPresence(this);
-  double _coverOpacity = 0;
-  // What is stacked on the presentation stacked on this one adds to this
-  // one's cover, all the way in.
-  double _deepCover = 0;
+  // What the sheet dims what lies under it with, alpha included.
+  final _dimming = ValueNotifier(const Color(0x00000000));
   double? _fitted;
   // How far down the content's pull has taken the sheet, in its container's
   // points, and the scale the sheet stood at as the pull began: the content
@@ -340,12 +338,7 @@ class _SheetViewState()
   void didChangeDependencies() {
     super.didChangeDependencies();
     _guide.read(context, jump: true);
-    final dim = GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
-    );
-    widget.sheet.motion.dimOpacity = dim;
-    _coverOpacity = SheetLayout.stackCover * dim;
-    _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
+    _readDimming();
     _liveKeyboard = GlassKeyboard.heightOf(context);
     _restKeyboard = GlassKeyboard.of(context).restHeight;
     (_exterior ??= InputCapture(
@@ -357,6 +350,12 @@ class _SheetViewState()
     )?.bottomLeft.x;
     _stand();
     _publish();
+  }
+
+  void _readDimming() {
+    final dimming = glassDimmingColorOf(context, _spec.dimmingColor);
+    _dimming.value = dimming;
+    widget.sheet.motion.dimOpacity = dimming.a;
   }
 
   // Read as it is heard: a dock that turns and turns back between two steps of
@@ -389,6 +388,7 @@ class _SheetViewState()
       identical(oldWidget.sheet.motion, widget.sheet.motion),
       'a sheet keeps its law',
     );
+    if (oldWidget.sheet.dimmingColor != _spec.dimmingColor) _readDimming();
     _restand();
   }
 
@@ -406,6 +406,7 @@ class _SheetViewState()
     final host = _stackHost;
     if (identical(host?._sheet, this)) host?._sheet = null;
     _guide.dispose();
+    _dimming.dispose();
     _controller?._detach(this);
     _exterior?.dispose();
     _frames.removeListener(_stepped);
@@ -691,11 +692,20 @@ class _SheetViewState()
     transform.multiply(Matrix4.diagonal3Values(k, ky, 1));
     final stacked = _stack._top;
     var hidden = false;
-    var cover = 0.0;
+    var cover = const Color(0x00000000);
     if (stacked != null) {
-      cover =
-          stacked.dimming *
-          (_coverOpacity + _deepCover * stacked.stackedDimming);
+      // A sheet dims this one as it dims the page; another presentation
+      // stacked here says no color, so this sheet's own stands in.
+      final color = stacked is _SheetPresence
+          ? stacked.dimmingColor
+          : _dimming.value;
+      final share =
+          SheetLayout.stackCover +
+          (SheetLayout.deepStackCover - SheetLayout.stackCover) *
+              stacked.stackedDimming;
+      cover = color.withValues(
+        alpha: (color.a * stacked.dimming * share).clamp(0.0, 1.0),
+      );
       if (motion.dock > 0) {
         // A sheet stacked on this one presses it back as it comes in at
         // its largest, not while it floats over it: the top corners round
@@ -1259,6 +1269,7 @@ final class _SheetPresence(final _SheetViewState _sheet)
   late final Listenable _changes = Listenable.merge([
     _motion.select((m) => (m.entry, m.dock, m.presence, m.dimming)),
     _sheet._stack,
+    _sheet._dimming,
   ]);
 
   @override
@@ -1272,6 +1283,8 @@ final class _SheetPresence(final _SheetViewState _sheet)
 
   @override
   double get dimming => _motion.dimming;
+
+  Color get dimmingColor => _sheet._dimming.value;
 
   @override
   PresenceStatus get presence => _motion.presence;

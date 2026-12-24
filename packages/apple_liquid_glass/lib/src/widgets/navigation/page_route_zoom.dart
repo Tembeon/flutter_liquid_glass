@@ -139,7 +139,10 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
         source: host.source,
         page: size,
         dimColor:
-            host.dimmingColor() ??
+            GlassDynamicColor.maybeResolve(
+              host.dimmingColor() ?? GlassTheme.colorSchemeOf(context)?.dimming,
+              context,
+            ) ??
             const Color.fromRGBO(0, 0, 0, _ZoomLook.dimmingOpacity),
         coverColor: GlassTheme.colorsOf(context).background,
         children: [

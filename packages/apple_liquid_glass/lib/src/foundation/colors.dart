@@ -732,6 +732,9 @@ abstract final class GlassColors() {
   ///
   /// Measured on the iOS 27.2 simulator (context-menu passport, "Spec";
   /// dark-mode passport, "Per control").
+  ///
+  /// An app's own dim is `GlassColorScheme.dimming`, or the `dimmingColor` of
+  /// one presentation's style.
   static double dimmingOpacityOf(Brightness brightness) =>
       brightness == Brightness.dark ? 0.48 : 0.2;
 

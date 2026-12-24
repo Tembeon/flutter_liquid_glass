@@ -506,6 +506,7 @@ final class GlassAlertMetrics with Diagnosticable
 final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   const GlassAlertStyle({
     Color? backgroundColor,
+    Color? dimmingColor,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -524,6 +525,7 @@ final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   final Widget Function(BuildContext, GlassAlertDetails)? builder
   GlassAlertStyle copyWith({
     Color? backgroundColor,
+    Color? dimmingColor,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -538,6 +540,7 @@ final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   final Color? defaultActionColor
   final Color? defaultActionFillColor
   final Color? destructiveActionColor
+  final Color? dimmingColor
   final TextStyle? messageTextStyle
   final GlassAlertMetrics? metrics
   final TextStyle? titleTextStyle
@@ -1224,6 +1227,7 @@ final class GlassColorScheme with Diagnosticable
     Color? quaternaryLabel,
     Color? destructive,
     Color? background,
+    Color? dimming,
   })
   final Color? background
   GlassColorScheme copyWith({
@@ -1233,8 +1237,10 @@ final class GlassColorScheme with Diagnosticable
     Color? quaternaryLabel,
     Color? destructive,
     Color? background,
+    Color? dimming,
   })
   final Color? destructive
+  final Color? dimming
   final Color? label
   static GlassColorScheme? lerp(
     GlassColorScheme? a,
@@ -2857,6 +2863,7 @@ final class GlassMenuSelection
 final class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   const GlassMenuStyle({
     Color? backgroundColor,
+    Color? dimmingColor,
     TextStyle? textStyle,
     Color? destructiveColor,
     Color? highlightColor,
@@ -2873,6 +2880,7 @@ final class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   final Color? backgroundColor
   GlassMenuStyle copyWith({
     Color? backgroundColor,
+    Color? dimmingColor,
     TextStyle? textStyle,
     Color? destructiveColor,
     Color? highlightColor,
@@ -2887,6 +2895,7 @@ final class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
     GlassMenuMotionStyle? motion,
   })
   final Color? destructiveColor
+  final Color? dimmingColor
   final Color? disabledColor
   final Widget Function(BuildContext, GlassMenuHeaderDetails)? headerBuilder
   final Widget Function(BuildContext, GlassMenuHighlightDetails)? highlightBuilder
@@ -3444,6 +3453,7 @@ final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   const GlassPopoverStyle({
     TextStyle? textStyle,
     Color? backgroundColor,
+    Color? dimmingColor,
     EdgeInsetsGeometry? margin,
     Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
@@ -3452,9 +3462,11 @@ final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   GlassPopoverStyle copyWith({
     TextStyle? textStyle,
     Color? backgroundColor,
+    Color? dimmingColor,
     EdgeInsetsGeometry? margin,
     Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
+  final Color? dimmingColor
   final EdgeInsetsGeometry? margin
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -3585,9 +3597,11 @@ final class GlassResolvedColorScheme with Diagnosticable
     required Color quaternaryLabel,
     Color destructive = ...,
     Color background = ...,
+    Color dimming = ...,
   })
   final Color background
   final Color destructive
+  final Color dimming
   final Color label
   final Color quaternaryLabel
   final Color secondaryLabel
@@ -4161,6 +4175,7 @@ enum GlassSheetSizing
 final class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   const GlassSheetStyle({
     Color? backgroundColor,
+    Color? dimmingColor,
     Color? dragHandleColor,
     TextStyle? textStyle,
     double? cornerRadius,
@@ -4173,6 +4188,7 @@ final class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   final Color? backgroundColor
   GlassSheetStyle copyWith({
     Color? backgroundColor,
+    Color? dimmingColor,
     Color? dragHandleColor,
     TextStyle? textStyle,
     double? cornerRadius,
@@ -4182,6 +4198,7 @@ final class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     GlassSheetMotionStyle? motion,
   })
   final double? cornerRadius
+  final Color? dimmingColor
   final Widget Function(BuildContext, GlassSheetDragHandleDetails)? dragHandleBuilder
   final Color? dragHandleColor
   final Size? formSize
@@ -8972,6 +8989,7 @@ final class Presentation<T, M extends Presented>
     DismissPolicy dismiss = ...,
     double Function(M)? dim,
     Color dimColor = ...,
+    Widget Function(BuildContext)? dimBuilder,
     bool Function(M)? modal,
     T? dismissResult,
     void Function(DismissTrigger)? onVeto,
@@ -8989,6 +9007,7 @@ final class Presentation<T, M extends Presented>
   final Widget Function(BuildContext, M) builder
   final bool catchable
   final double Function(M)? dim
+  final Widget Function(BuildContext)? dimBuilder
   final Color dimColor
   final DismissPolicy dismiss
   final T? dismissResult
@@ -12496,6 +12515,7 @@ class RawGlassSheet extends StatelessWidget
     String? restorationId,
     GlassSheetSizing sizing = ...,
     GlassSheetPlacement placement = ...,
+    Color? dimmingColor,
     double? cornerRadius,
     Size? formSize,
     Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? backgroundBuilder,
@@ -12512,6 +12532,7 @@ class RawGlassSheet extends StatelessWidget
   final GlassSheetController? controller
   final double? cornerRadius
   final List<GlassSheetDetent> detents
+  final Color? dimmingColor
   final ValueListenable<bool> dismissing
   final Widget Function(BuildContext, RawGlassSheetDragHandleDetails)? dragHandleBuilder
   final Size? formSize

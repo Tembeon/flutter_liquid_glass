@@ -35,6 +35,14 @@ final class const GlassMenuStyle({
   /// into this one. UIKit gives an app no say over it.
   final Color? backgroundColor,
 
+  /// What a context menu dims the page with at its full strength, alpha
+  /// included; the theme's [GlassColorScheme.dimming] by default, else black at
+  /// [GlassColors.dimmingOpacityOf], 0.2 in light mode and 0.48 in dark.
+  ///
+  /// A button's menu, a submenu and a context menu that a pointer opens alone,
+  /// without its preview, dim nothing.
+  final Color? dimmingColor,
+
   /// The row titles, whose color also draws row glyphs, over the default 17
   /// points in label at 96 percent.
   ///
@@ -205,6 +213,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
         final color? => resolved(color),
         null => null,
       },
+      dimmingColor: look.dimmingColor,
       textStyle: text.copyWith(color: resolved(text.color!)),
       destructiveColor: resolved(look.destructiveColor!),
       highlightColor: resolved(look.highlightColor!),

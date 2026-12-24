@@ -624,6 +624,7 @@ GlassScope(
 What you leave out stays as iOS has it, the size and weight of the text included.
 
 - `backgroundColor`: `Color?`. The tint of the glass of a menu and its submenus, or null for untinted glass, the default.
+- `dimmingColor`: `Color?`. What a context menu dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `textStyle`: `TextStyle?`. The row titles, whose color also draws row glyphs, over the default 17 points in label at 96 percent.
 - `destructiveColor`: `Color?`. The titles and glyphs of destructive rows; the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `highlightColor`: `Color?`. The pill under the highlighted row.

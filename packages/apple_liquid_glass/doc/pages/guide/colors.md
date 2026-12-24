@@ -482,15 +482,43 @@ GlassPresentationBoundary(
 )
 ```
 
+## Dim the page in your color
+
+An alert, a sheet and a context menu lay black over the page: 20 percent in light, 48 in dark
+(`GlassColors.dimmingOpacityOf`). `GlassColorScheme.dimming` replaces it everywhere at once, with its
+alpha as the strength. A page that zooms out of a card and a sidebar over its content take it too.
+
+*Recording: A tap on a button raises a sheet over a coast photo. The page behind it goes under a deep violet instead of black.*
+
+```dart
+static const _theme = GlassThemeData(
+  colorScheme: GlassColorScheme(dimming: Color(0x8C2A1259)),
+);
+```
+
+One presentation can differ: `GlassSheetStyle`, `GlassAlertStyle` and `GlassMenuStyle` each have a
+`dimmingColor` that wins over the theme's. A popover dims nothing, so for it the theme's color does
+nothing either. Set `GlassPopoverStyle.dimmingColor` where the popover explains one thing and the rest
+of the page should go quiet:
+
+```dart
+showGlassPopover<void>(
+  context: context,
+  anchor: GlassAnchor.context(context),
+  style: const GlassPopoverStyle(dimmingColor: Color(0x59000000)),
+  builder: (context) => const Text('Swipe a row to archive it'),
+)
+```
+
+A transparent color leaves the page as bright as it was. It still takes no touches: a sheet that keeps
+the page in use has a [`largestUndimmedDetent`](widgets/sheet#keep-the-page-in-use).
+
 ## Colors of a text field
 
 The caret, the round handles at the ends of a selection and the selection itself have colors of
 their own: `GlassColors.caret`, `GlassColors.selectionHandle` and `GlassColors.selection`. They go
 with the default blue. With another accent, `GlassTheme.caretColorOf`,
 `GlassColors.selectionHandleFor` and `GlassColors.selectionFor` give the matching ones.
-
-`GlassColors.dimmingOpacityOf` is how dark the black behind an alert or a sheet is: 20 percent in
-light, 48 in dark.
 
 ## Reference
 

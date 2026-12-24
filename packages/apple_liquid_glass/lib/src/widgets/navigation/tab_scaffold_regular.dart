@@ -616,7 +616,13 @@ class _RegularChromeState() extends State<_RegularChrome> {
                               .hideSidebarLabel,
                           button: true,
                         ),
-                        child: const ColoredBox(color: _Regular.dimming),
+                        child: ColoredBox(
+                          color: GlassDynamicColor.resolve(
+                            GlassTheme.colorSchemeOf(context)?.dimming ??
+                                _Regular.dimming,
+                            context,
+                          ),
+                        ),
                       ),
                     ),
                   ),

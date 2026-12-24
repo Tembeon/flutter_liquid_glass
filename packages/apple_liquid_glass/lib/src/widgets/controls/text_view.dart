@@ -17,9 +17,9 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 ///
 /// [textStyle], [placeholderColor] and [cursorColor] resolve against the
 /// view's states (focused, hovered, disabled) and fall through, state by
-/// state, from this style to the theme's to the view's defaults: a null for a state leaves
-/// that state to the next one, and the text styles a state resolves to on
-/// more than one of them merge attribute by attribute.
+/// state, from this style to the theme's to the view's defaults: a null for a
+/// state leaves that state to the next one, and the text styles a state
+/// resolves to on more than one of them merge attribute by attribute.
 ///
 /// See also:
 ///

@@ -183,15 +183,8 @@ double pageDim(WidgetTester tester) => tester
 /// The opacity of each of [pageDims], read from the transition that holds
 /// it, in the order the finder finds them.
 List<double> pageDimOpacities(WidgetTester tester) => [
-  for (final dim in tester.widgetList<MotionTransition>(
-    find.byWidgetPredicate(
-      (widget) =>
-          widget is MotionTransition &&
-          widget.child is ColoredBox &&
-          (widget.child! as ColoredBox).color == const Color(0xFF000000),
-    ),
-  ))
-    dim.opacity!.value,
+  for (final dim in pageDims.evaluate())
+    dim.findAncestorWidgetOfExactType<MotionTransition>()!.opacity!.value,
 ];
 
 /// Whether the semantics node labelled [label] has the input focus.

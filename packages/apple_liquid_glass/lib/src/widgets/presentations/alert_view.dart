@@ -38,11 +38,13 @@ class _AlertViewState() extends State<_AlertView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _readLook();
+  }
+
+  void _readLook() {
     _look = _lookOf(context, widget.style);
     if (widget.motion case final AlertMotion motion) {
-      motion.dimOpacity = GlassColors.dimmingOpacityOf(
-        GlassTraits.of(context).brightness,
-      );
+      motion.dimOpacity = glassDimmingColorOf(context, _look.dimmingColor).a;
     }
   }
 
@@ -50,7 +52,7 @@ class _AlertViewState() extends State<_AlertView> {
   void didUpdateWidget(_AlertView oldWidget) {
     super.didUpdateWidget(oldWidget);
     _hearCancel();
-    _look = _lookOf(context, widget.style);
+    _readLook();
   }
 
   void _choose(GlassAlertAction<Object> action) {

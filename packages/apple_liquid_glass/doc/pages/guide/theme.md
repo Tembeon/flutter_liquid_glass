@@ -451,6 +451,7 @@ Fills and separators belong to the components, so you change those in a style.
 - `quaternaryLabel`: `Color?`. Quaternary text, in place of `GlassColors.quaternaryLabel`.
 - `destructive`: `Color?`. What deletes or went wrong, in place of `GlassColors.systemRed`: a destructive action of an alert, a menu or a swiped row, a destructive row of a list, the minus of one in editing and a text field's error.
 - `background`: `Color?`. The page under everything, in place of `GlassColors.systemBackground`, and of `GlassColors.systemGroupedBackground` behind a grouped list: the ground of pages, tabs and full-screen presentations, the rows of a plain list, and what a sheet docks into.
+- `dimming`: `Color?`. What lies over the page behind a sheet, an alert, an action sheet, a context menu's preview, a page that zooms out of its source and a sidebar over its content, at its full strength, alpha included; black at the opacity each has on iOS where it is null (`GlassColors.dimmingOpacityOf` for the first four, 0.15 and 0.2 for the other two).
 
 - GlassColorScheme: The app's overrides of the iOS semantic colors.
 - GlassResolvedColorScheme: The colors at a place: a `GlassColorScheme` over the native colors, every one set and resolved for the traits there.

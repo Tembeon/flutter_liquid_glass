@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
@@ -15,6 +16,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart'
 import 'package:apple_liquid_glass/src/widgets/controls/text_field.dart'
     show GlassTextFieldBorderStyle;
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/popover.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -118,6 +120,14 @@ final class const GlassAlertStyle({
   ///
   /// UIKit gives an app no say over it.
   final Color? backgroundColor,
+
+  /// What the alert or the action sheet dims the page with at its full
+  /// strength, alpha included; the theme's [GlassColorScheme.dimming] by
+  /// default, else black at [GlassColors.dimmingOpacityOf], 0.2 in light mode
+  /// and 0.48 in dark.
+  ///
+  /// An action sheet that shows as a popover dims nothing.
+  final Color? dimmingColor,
 
   /// The title, over the theme's headline style, 17 points in label,
   /// semibold above a message and regular alone.
@@ -886,6 +896,9 @@ Presentation<T, PresentedProgress> _alert<T extends Object>({
     dim: anchor == null
         ? (motion) => (motion as AlertMotion).dimOpacity * motion.dimming
         : null,
+    dimBuilder: (_) => DimmingFill(
+      given: (context) => GlassTheme.givenStyle(context, style)?.dimmingColor,
+    ),
     onDismissed: (answer) {
       // Without a choice or an answer of the app's the alert was cancelled.
       final action =
