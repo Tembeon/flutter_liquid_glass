@@ -295,7 +295,7 @@ void main() {
         for (var y = 0; y < scene.height; y++) {
           for (var x = 0; x < scene.width; x++) {
             final inward = atlas.inwardAt(x, y);
-            expect(inward.isFinite, isTrue, reason: '${scene.name} $x, $y');
+            if (!inward.isFinite) fail('${scene.name} is $inward at $x, $y.');
             if (inward > 0) inside++;
           }
         }
@@ -423,7 +423,7 @@ void main() {
         if (inward < 66) continue;
         final (depth, _, _, half) = atlas.pixel(x, y);
         worst = math.max(worst, (depth - inward).abs());
-        expect(half, closeTo(w / 2, 0.5), reason: '$x, $y');
+        if ((half - w / 2).abs() > 0.5) fail('Half is $half at $x, $y.');
         checked++;
       }
     }

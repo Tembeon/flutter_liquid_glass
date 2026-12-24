@@ -330,17 +330,17 @@ void main() {
             for (final (x, y) in _pixels(column, row, width, height)) {
               if (kind == TileKind.outside) {
                 final d = _sceneDistance(shapes, all, x, y, smooth: true);
-                expect(
-                  d,
-                  greaterThanOrEqualTo(reach.outward),
-                  reason: 'scene $scene, outside tile $column, $row at $x, $y',
+                if (d >= reach.outward) continue;
+                fail(
+                  'Scene $scene, outside tile $column, $row at $x, $y lies '
+                  '$d out, within ${reach.outward}.',
                 );
               } else {
                 final d = _sceneDistance(shapes, all, x, y, smooth: false);
-                expect(
-                  d,
-                  lessThanOrEqualTo(-reach.inward),
-                  reason: 'scene $scene, deep tile $column, $row at $x, $y',
+                if (d <= -reach.inward) continue;
+                fail(
+                  'Scene $scene, deep tile $column, $row at $x, $y lies '
+                  '${-d} in, within ${reach.inward}.',
                 );
               }
             }
@@ -457,12 +457,11 @@ void main() {
                   y,
                   smooth: smooth,
                 );
-                final reason = 'scene $scene, $members at $x, $y';
-                if (full < blended) {
-                  expect(list, full, reason: reason);
-                } else {
-                  expect(list, greaterThanOrEqualTo(blended), reason: reason);
-                }
+                if (full < blended ? list == full : list >= blended) continue;
+                fail(
+                  'Scene $scene, $members at $x, $y lies $list from the shapes '
+                  'the run lists and $full from them all.',
+                );
               }
             }
           }
@@ -525,21 +524,11 @@ void main() {
           for (var column = 0; column < tiling.columns; column++) {
             final kind = tiling.kindAt(column, row);
             if (kind == TileKind.ring) continue;
+            final outside = kind == TileKind.outside;
             for (final (x, y) in _pixels(column, row, width, height)) {
-              final reason = 'scene $scene, $kind tile $column, $row';
-              if (kind == TileKind.outside) {
-                expect(
-                  _sceneDistance(moved, all, x, y, smooth: true),
-                  greaterThanOrEqualTo(reach.outward),
-                  reason: reason,
-                );
-              } else {
-                expect(
-                  _sceneDistance(moved, all, x, y, smooth: false),
-                  lessThanOrEqualTo(-reach.inward),
-                  reason: reason,
-                );
-              }
+              final d = _sceneDistance(moved, all, x, y, smooth: outside);
+              if (outside ? d >= reach.outward : d <= -reach.inward) continue;
+              fail('Scene $scene, $kind tile $column, $row lies $d out.');
             }
           }
         }
@@ -565,11 +554,11 @@ void main() {
                   y,
                   smooth: smooth,
                 );
-                if (full < blended) {
-                  expect(list, full, reason: 'scene $scene at $x, $y');
-                } else {
-                  expect(list, greaterThanOrEqualTo(blended));
-                }
+                if (full < blended ? list == full : list >= blended) continue;
+                fail(
+                  'Scene $scene at $x, $y lies $list from the shapes the run '
+                  'lists and $full from them all.',
+                );
               }
             }
           }
