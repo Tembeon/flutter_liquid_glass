@@ -674,4 +674,32 @@ void main() {
       expect(months, [DateTime(2026, 11), DateTime(2026, 12)]);
     });
   }
+
+  // A local date looks up its time zone as it is made.
+  testWidgets('a calendar makes each day of its month once', (tester) async {
+    final asked = <DateTime>[];
+    final built = <DateTime>[];
+    await tester.pumpWidget(
+      _App(
+        home: Center(
+          child: _raw(
+            value: DateTime(2026, 10, 15),
+            onChanged: (_) {},
+            selectableDayPredicate: (day) {
+              asked.add(day);
+              return true;
+            },
+            dayBuilder: (context, day) {
+              built.add(day.date);
+              return _plainDay(context, day);
+            },
+          ),
+        ),
+      ),
+    );
+    expect(built, hasLength(31));
+    for (final day in built) {
+      expect(asked.any((other) => identical(other, day)), isTrue);
+    }
+  });
 }

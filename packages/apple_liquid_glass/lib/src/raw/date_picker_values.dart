@@ -40,6 +40,7 @@ final class const GlassDateBounds._(
 
   /// Whether any moment of [day] is offered.
   bool offersDay(DateTime day) {
+    if (minimum == null && maximum == null) return true;
     final date = dateOnly(day);
     return !(minimum != null && date.isBefore(dateOnly(minimum!))) &&
         !(maximum != null && date.isAfter(dateOnly(maximum!)));

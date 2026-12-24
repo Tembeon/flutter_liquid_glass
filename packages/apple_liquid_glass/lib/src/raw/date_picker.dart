@@ -340,15 +340,14 @@ class _RawGlassDatePickerState()
 
   // The days of [month] that can be picked, the first day's bit lowest: what
   // the predicate answers is compared, not the function that answers it.
-  int _offeredIn(DateTime month) {
+  int _offeredIn(List<DateTime> dates) {
     if (!enabled) return 0;
     final bounds = widget._bounds;
     final predicate = widget.selectableDayPredicate;
     var offered = 0;
-    for (var d = 1; d <= _daysIn(month); d++) {
-      final day = DateTime(month.year, month.month, d);
+    for (final (i, day) in dates.indexed) {
       if (bounds.offersDay(day) && (predicate?.call(day) ?? true)) {
-        offered |= 1 << (d - 1);
+        offered |= 1 << i;
       }
     }
     return offered;
@@ -661,6 +660,7 @@ class _RawGlassDatePickerState()
   Widget _monthGrid(
     BuildContext context,
     DateTime month, {
+    required List<DateTime> dates,
     required bool live,
     required int offered,
   }) {
@@ -674,7 +674,13 @@ class _RawGlassDatePickerState()
     );
     final kept = live ? _liveGrid : _stillGrid;
     if (kept != null && kept.key == key) return kept.grid;
-    final grid = _buildGrid(context, month, live: live, offered: offered);
+    final grid = _buildGrid(
+      context,
+      month,
+      dates: dates,
+      live: live,
+      offered: offered,
+    );
     if (live) {
       _liveGrid = (key: key, grid: grid);
     } else {
@@ -686,16 +692,17 @@ class _RawGlassDatePickerState()
   Widget _buildGrid(
     BuildContext context,
     DateTime month, {
+    required List<DateTime> dates,
     required bool live,
     required int offered,
   }) {
     final lead = _leadOf(month);
-    final days = _daysIn(month);
+    final days = dates.length;
     final weeks = _weeksOf(month);
     final row = _rowOf(month);
     final value = _shown;
     final today = _today;
-    DateTime at(int day) => DateTime(month.year, month.month, day);
+    DateTime at(int day) => dates[day - 1];
     // Its own layer: a page turn moves the recorded grid instead of
     // painting every day again on each frame.
     return RepaintBoundary(
@@ -750,11 +757,8 @@ class _RawGlassDatePickerState()
         if (mounted) _zones.requestFocus(focus);
       });
     }
-    final days = [
-      for (var d = 1; d <= _daysIn(month); d++)
-        DateTime(month.year, month.month, d),
-    ];
-    final offered = _offeredIn(month);
+    final days = _datesIn(month);
+    final offered = _offeredIn(days);
     final loc = GlassLocalizations.of(context);
     return InputZones<DateTime>(
       zones: [
@@ -780,7 +784,13 @@ class _RawGlassDatePickerState()
       current: _entry(),
       focusNode: _daysFocus,
       onEdge: _edge,
-      child: _monthGrid(context, month, live: true, offered: offered),
+      child: _monthGrid(
+        context,
+        month,
+        dates: days,
+        live: true,
+        offered: offered,
+      ),
     );
   }
 
@@ -832,6 +842,7 @@ class _RawGlassDatePickerState()
       );
     }
 
+    final previousDates = previous == null ? null : _datesIn(previous);
     final previousGrid = previous == null
         ? null
         : ExcludeSemantics(
@@ -839,8 +850,9 @@ class _RawGlassDatePickerState()
               child: _monthGrid(
                 context,
                 previous,
+                dates: previousDates!,
                 live: false,
-                offered: _offeredIn(previous),
+                offered: _offeredIn(previousDates),
               ),
             ),
           );
@@ -1067,8 +1079,7 @@ class _RawGlassDatePickerState()
 
   bool get _dayHovered {
     final month = _month;
-    for (var d = 1; d <= _daysIn(month); d++) {
-      final day = DateTime(month.year, month.month, d);
+    for (final day in _datesIn(month)) {
       if (_zones.states(day).value.contains(WidgetState.hovered)) return true;
     }
     return false;

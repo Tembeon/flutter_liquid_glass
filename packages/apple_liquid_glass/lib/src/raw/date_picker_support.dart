@@ -4,7 +4,17 @@ extension on RawGlassDatePicker {
   GlassDateBounds get _bounds => GlassDateBounds(minimumDate, maximumDate);
 }
 
-int _daysIn(DateTime month) => DateTime(month.year, month.month + 1, 0).day;
+int _daysIn(DateTime month) => DateTime.utc(month.year, month.month + 1, 0).day;
+
+/// The days of [month]'s month, in order. A local date looks up its time
+/// zone as it is made, so a month's are made once for all that reads them.
+List<DateTime> _datesIn(DateTime month) {
+  final count = _daysIn(month);
+  return [
+    for (var day = 1; day <= count; day++)
+      DateTime(month.year, month.month, day),
+  ];
+}
 
 /// Whether [day] of a month is among the days [offered] marks.
 bool _offers(int offered, int day) => offered & (1 << (day - 1)) != 0;
