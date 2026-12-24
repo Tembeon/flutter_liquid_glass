@@ -179,7 +179,8 @@ final isFar = MotionSelection(() => offset.value.distance > 200);
 
 It follows what the function reads from a `MotionValue`, a `KeyframeValue`, a `MotionSignal` or
 another selection. A function that reads `MotionValue.target` follows where things go instead of where
-they are. A plain field or a `ValueNotifier` isn't followed: when only that changes, no listener is
+they are. A getter of a [`Motion`](/motion/motions/) counts too, since it reads its parts at `Motion.now`.
+A plain field or a `ValueNotifier` isn't followed: when only that changes, no listener is
 told.
 
 `isSettled` tells whether the values under it are at rest. Ask it while something listens to the

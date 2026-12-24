@@ -8,8 +8,9 @@ import 'package:flutter/foundation.dart';
 /// scale: what a renderer, a transition or a widget reads.
 ///
 /// Every `MotionValue`, `KeyframeValue`, `MotionSignal` and [MotionSelection]
-/// that `compute` reads is followed automatically; a selection made
-/// with `Motion.select` follows its motion instead and tracks no reads. While
+/// that `compute` reads is followed automatically, and so is a `Motion` whose
+/// getters it reads, through `Motion.now`; a selection made with
+/// `Motion.select` follows its motion instead and tracks no reads. While
 /// it has listeners, a [MotionSelection] recomputes in the publish phase of
 /// [clock], after the values it reads, and its listeners hear it at most
 /// once per frame and only when the result differs (`equals`, `==` by
@@ -286,12 +287,20 @@ class _Published<T>() {
   void clear() => has = false;
 }
 
+/// What tells whether it rests: a whole motion that a selection follows.
+@internal
+abstract interface class SettledListenable() implements Listenable {
+  /// Whether it is at rest now, with nothing due.
+  bool get isSettled;
+}
+
 /// Whether [input] rests now: a selection when what it follows rests, a
-/// motion part a clock publishes when it rests at that clock's time with
-/// nothing due, and anything else always.
+/// motion when all of it does, a motion part a clock publishes when it rests
+/// at that clock's time with nothing due, and anything else always.
 @internal
 bool settledNow(Listenable input) => switch (input) {
   final MotionSelection<Object?> selection => selection.isSettled,
+  final SettledListenable motion => motion.isSettled,
   final MotionPart part && RenderListenable(:final clock) => part.settledAt(
     clock.now,
   ),

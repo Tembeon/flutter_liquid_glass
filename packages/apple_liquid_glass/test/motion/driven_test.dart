@@ -259,6 +259,30 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const ValueKey('scoped'))).dx, 14);
   });
 
+  testWidgets('follows a motion whose getters its template reads', (
+    tester,
+  ) async {
+    final clock = ManualMotionClock();
+    final drawer = _Drawer(clock: clock);
+    await tester.pumpWidget(
+      _app(
+        MotionClockScope(
+          clock: clock,
+          child: MotionDriven(
+            template: () => Padding(padding: EdgeInsets.all(drawer.inset)),
+            child: const SizedBox(key: ValueKey('in'), width: 20, height: 20),
+          ),
+        ),
+      ),
+    );
+    double left() => tester.getTopLeft(find.byKey(const ValueKey('in'))).dx;
+    expect(left(), 0);
+    drawer.pull(0.05, 14);
+    clock.advanceTo(0.06);
+    await tester.pump();
+    expect(left(), 14);
+  });
+
   testWidgets('describes its template', (tester) async {
     expect(
       described(
@@ -267,4 +291,15 @@ void main() {
       ['has template'],
     );
   });
+}
+
+final class _Drawer({super.clock}) extends Motion {
+  late final _inset = own(MotionValue<double>(0));
+
+  double get inset => _inset.valueAt(now);
+
+  void pull(double t, double to) {
+    advance(t);
+    _inset.snap(t, to);
+  }
 }

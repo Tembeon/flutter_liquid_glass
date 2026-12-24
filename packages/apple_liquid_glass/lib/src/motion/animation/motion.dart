@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motion/animation/frame_cadence.dart';
 import 'package:apple_liquid_glass/src/motion/animation/loop.dart';
 import 'package:apple_liquid_glass/src/motion/animation/part.dart';
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart';
+import 'package:apple_liquid_glass/src/motion/animation/tracker.dart';
 import 'package:apple_liquid_glass/src/motion/animation/traits.dart';
 import 'package:flutter/foundation.dart';
 
@@ -147,7 +148,15 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// backwards.
   ///
   /// A smaller motion owned by another shares its cursor.
-  double get now => _root._now;
+  ///
+  /// A `MotionSelection` or a `MotionDriven` whose function reads it follows
+  /// the motion: a getter of the motion that reads its parts at this time moves
+  /// what is made from it.
+  double get now {
+    final root = _root;
+    ReadTracker.read(root._stepper);
+    return root._now;
+  }
 
   /// Registers [part] and returns it: `late final x = own(MotionValue(0.0))`.
   ///
@@ -527,8 +536,11 @@ extension MotionInternal on Motion {
 }
 
 final class _RootStepper(final Motion motion)
-    implements MotionStepped, Listenable {
+    implements MotionStepped, SettledListenable {
   final List<VoidCallback> _listeners = [];
+
+  @override
+  bool get isSettled => motion.isSettled;
 
   bool get hasListeners => _listeners.isNotEmpty;
 
