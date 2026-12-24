@@ -139,7 +139,8 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   Ask from `onDismissAttempt`.
 - **Growing out of a control.** Give the control and `showGlassSheet` or
   `GlassPage` the same `MotionSource`: a bar item takes it as `zoomSource`,
-  anything else stands in a `GlassZoomSource`.
+  anything else stands in a `GlassZoomSource`. Its `onOpen` opens the page or
+  the sheet as a button does, and `pullToOpen` lets a finger pull it open.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button
   that shows only an icon needs a `semanticLabel`.
 - **The same style at many call sites** belongs in the theme: for all buttons or

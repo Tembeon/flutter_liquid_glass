@@ -681,8 +681,8 @@ class const GlassZoomSource({
 
   /// Makes the route that the source opens as a button: a [GlassPageRoute], a
   /// `glassFullScreenRoute` or a `glassSheetRoute`, with [source] as its
-  /// source. Null for a
-  /// source that something else opens, such as the button around it.
+  /// source. Null for a source that something else opens, such as the button
+  /// around it.
   ///
   /// A [GlassPageRoute] goes onto the nearest navigator, as `Navigator.push`
   /// takes it, and any other presentation where its own `show` function puts
