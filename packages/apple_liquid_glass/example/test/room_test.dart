@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass_example/components/button_page.dart';
 import 'package:apple_liquid_glass_example/components/page_control_page.dart';
 import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
+import 'package:apple_liquid_glass_example/greenhouse/greenhouse_card.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -142,4 +143,36 @@ void main() {
     },
     variant: _ios,
   );
+
+  testWidgets("the Greenhouse card's text is whole at every text size", (
+    tester,
+  ) async {
+    for (final textScale in [1.0, 23 / 17, _largest]) {
+      await _open(
+        tester,
+        const GlassPageScaffold(
+          child: SingleChildScrollView(child: GreenhouseCard()),
+        ),
+        window: _smallest,
+        textScale: textScale,
+      );
+      final card = tester.getRect(find.byType(GreenhouseCard));
+      _onOneLineIn(tester, 'Greenhouse', card);
+      final line = tester.renderObject<RenderParagraph>(
+        find.text('The whole package on one screen'),
+      );
+      expect(
+        line.size.height,
+        greaterThanOrEqualTo(line.getMaxIntrinsicHeight(line.size.width)),
+        reason: 'at $textScale',
+      );
+      expect(
+        tester
+            .getRect(find.text('The whole package on one screen'))
+            .overlaps(tester.getRect(find.byType(GlassButton))),
+        isFalse,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: _ios);
 }

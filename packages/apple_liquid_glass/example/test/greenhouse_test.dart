@@ -82,7 +82,10 @@ void main() {
     tester.view.physicalSize =
         const Size(320, 568) * tester.view.devicePixelRatio;
     await frames(tester, 30);
-    await tester.tap(find.bySemanticsLabel('Open Greenhouse'));
+    final open = find.bySemanticsLabel('Open Greenhouse');
+    await Scrollable.ensureVisible(tester.element(open), alignment: 0.5);
+    await frames(tester, 30);
+    await tester.tap(open);
     await frames(tester, 90);
     settings.value = settings.value.copyWith(pose: GalleryPose.duoColumn);
     await frames(tester, 30);
