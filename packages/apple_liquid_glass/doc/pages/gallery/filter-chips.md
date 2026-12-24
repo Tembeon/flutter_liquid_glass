@@ -52,7 +52,7 @@ class _CabinsPageState() extends State<CabinsPage> {
         cabin,
   ];
 
-  /// The chips and the rows both move on the spring of this one change.
+  /// The chips move on this spring, and the rows on the list's own.
   void _filter(Set<Wish> wishes, int? most) => withSpring(
     Spring.snappy,
     () => setState(() {
@@ -281,12 +281,12 @@ the others aside for it.
 The chips keep their order. A chosen chip that jumped to the front would move the next one away from a
 finger on its way to it.
 
-### One change, one spring
+### One change moves both
 
 `website/demos/lib/demos/blocks/filter_chips.dart`
 
 ```dart
-/// The chips and the rows both move on the spring of this one change.
+/// The chips move on this spring, and the rows on the list's own.
 void _filter(Set<Wish> wishes, int? most) => withSpring(
   Spring.snappy,
   () => setState(() {
@@ -296,8 +296,9 @@ void _filter(Set<Wish> wishes, int? most) => withSpring(
 );
 ```
 
-`withSpring` reaches everything the `setState` moves: the chips, the rows that leave and the card around
-them. `GlassSliverListSection` finds out what left from its `ids`.
+`withSpring` reaches everything the `setState` moves. The chips take its spring. The rows and the card
+around them move on the list's own, as an iOS table's do. `GlassSliverListSection` finds out what left from
+its `ids`.
 
 ## Accessibility
 

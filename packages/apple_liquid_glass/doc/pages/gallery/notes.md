@@ -21,7 +21,8 @@ of this build with those of the last one and works out what came, went and moved
 
 ## Worth taking
 
-**Give the rows ids.** With `ids`, a change inside `withSpring` animates as an iOS table does: a
+**Give the rows ids.** With `ids`, a change inside `withSpring` animates as an iOS table does, on the
+table's own spring whichever you name: a
 deleted row stays while the ones below slide over it, a new one slides down into its place, and the
 card grows or shrinks around them.
 

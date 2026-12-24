@@ -401,7 +401,7 @@ its scroll to a row, or a row would delete on a guess. On Windows it depends on 
 
 A `PointerCancelInput` says why the touch ended:
 
-- `platform`: The platform cancelled it.
+- `platform`: The platform cancelled it, or its region left the tree, was hidden or was given other interactions.
 - `taken`: Another gesture, such as a scroll, took it.
 - `disabled`: The region was disabled.
 

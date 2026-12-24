@@ -1,6 +1,6 @@
 ---
 title: Backdrop filters
-words: BackdropFilter, ImageFilter, blur, progressive blur, gaussian blur
+words: BackdropFilter, ImageFilter, blur, progressive blur, gaussian blur, BackdropGroup
 names: LiquidGlassBackdropEffect, LiquidGlassBackdropFilter, LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer, LiquidGlassFilterEffect, LiquidGlassFrostBand, LiquidGlassFrostFill, LiquidGlassFrostFilterEffect, LiquidGlassFrostTaper, LiquidGlassHardFrostBand, LiquidGlassImageFilterEffect, LiquidGlassMaskFade, LiquidGlassSeededMaskLayer, LiquidGlassShaderFilterEffect, LiquidGlassSoftFrostBand, RenderLiquidGlassBackdropFilter
 ---
 

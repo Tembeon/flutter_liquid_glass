@@ -26,11 +26,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheGlass();
-  runApp(const HerbariumApp());
-}
+void main() => runApp(GlassApp.router(routerConfig: router));
 
 const plants = ['Fern', 'Moss', 'Sage'];
 
@@ -116,15 +112,6 @@ final _pictures = <String, MotionSource>{};
 
 MotionSource pictureOf(String plant) =>
     _pictures[plant] ??= MotionSource(debugLabel: plant);
-
-class const HerbariumApp({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => WidgetsApp.router(
-    color: const Color(0xFF34C759),
-    routerConfig: router,
-    builder: (context, child) => GlassScope(child: child!),
-  );
-}
 
 class const HerbariumTabs({
   required final StatefulNavigationShell shell,
@@ -352,7 +339,7 @@ may take the user off a page with something to lose.
 
 Flutter restores a page only when everything around it is restored too. Every part needs an id:
 
-- the `restorationScopeId` of `WidgetsApp.router`, `GoRouter`, the `StatefulShellRoute` and each
+- the `restorationScopeId` of `GlassApp.router`, `GoRouter`, the `StatefulShellRoute` and each
   `StatefulShellBranch`
 - `GlassTabScaffold.restorationId`
 - the `restorationId` of every `GlassPage`, and of the shell's own page if you give the shell a

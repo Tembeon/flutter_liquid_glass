@@ -145,7 +145,8 @@ Frames compare by value, so writing an equal one costs nothing. A frame that dif
 place writes only the place.
 
 `LiquidGlass.shape` is null on live glass, since the frame has it. A frame may also change the kind of
-shape, from an oval to a rounded rectangle, though only two shapes of one kind lerp into each other.
+shape, from an oval to a rounded rectangle. `ShapeBorder.lerp` jumps between two kinds, unless one of them is a
+[path shape](renderer/path-shapes#turn-one-outline-into-another).
 
 ## Grow a button into a panel
 
@@ -261,7 +262,7 @@ Don't use `Opacity` or `FadeTransition` between a layer and its shapes: that fad
 the glass. Around one whole layer they work. Around more than that, say two layers or a layer and a
 title, Impeller draws the group into an empty pass of its own, and glass inside finds nothing to read
 and turns into a flat plate. Glass that draws from a copy, with [the composer](renderer/composer),
-doesn't have that limit.
+doesn't have that limit, and neither does the web.
 
 A fade that stays part way has a price there. Under an `Opacity` of 0.5, a dimmed button over a list draws a new
 image of the list in every frame of a scroll. In a `LiquidGlassVisibility` it draws none. A short fade in or
@@ -274,9 +275,9 @@ ways to get at it, and picks one by what is on the layer:
 
 - **One shape alone** has its outline worked out by the shader itself. Move it, resize it, fade it, and
   nothing else is drawn.
-- **Several shapes**, on one layer or on layers that share a read, have their outlines in a texture. So does one large shape, more than 64
-  points on its shorter side, of regular glass or of custom glass that keeps
-  `LiquidGlassCustomSettings.refractionFitsShape` on. The texture is drawn again in every frame in which
+- **Several shapes**, on one layer or on layers that share a read, have their outlines in a texture. So does one
+  shape of more than 64 points on its shorter side, unless it is clear glass, the loupe or custom glass with
+  `LiquidGlassCustomSettings.refractionFitsShape` off. The texture is drawn again in every frame in which
   an outline or a size changes, or in which the shapes move or fade against each other.
 
 A layer that moves as a whole keeps its texture, and a glow never touches it. A shape that moves by

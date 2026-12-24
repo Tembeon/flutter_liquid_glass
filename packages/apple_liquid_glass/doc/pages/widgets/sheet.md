@@ -414,7 +414,8 @@ Future<void> _askToDiscard(BuildContext context) async {
     cancelLabel: const Text('Keep'),
     destructive: true,
   );
-  if (agreed && context.mounted) Navigator.of(context).pop();
+  if (!agreed || !context.mounted) return;
+  Navigator.of(context, rootNavigator: true).pop();
 }
 ```
 

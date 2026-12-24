@@ -232,10 +232,8 @@ it within 44.
 ## Leave it out for one page
 
 One page still shows one dot. With `hidesForSinglePage` the control then draws nothing, takes no
-touch and isn't read. It keeps the room of one dot on its platter, 37.67 x 25.67 points, so what
-stands below it doesn't move when a second page arrives. That room is for the default text size: at
-another one, or with `minimal`, the height does change. Give the control a box of a fixed height
-there.
+touch and isn't read. It keeps the room of the one dot, so what stands below it doesn't move when a
+second page arrives.
 
 `GlassPageControl.sizeFor` gives the size for a number of pages, for a layout that needs it before
 the control is built. It is the size of a control across the screen, without a progress and not
@@ -356,7 +354,7 @@ Widget build(BuildContext context) => RawGlassPageControl(
 
 - `pose`: `MotionSelection<GlassPageControlPose>`. Where the indicators sit and how they show, as the control moves.
 - `progress`: `double?`. How far the current page has progressed, 0 to 1, or null for plain dots.
-- `states`: `Set<WidgetState>`. The states the control is in: [`WidgetState.disabled`](https://api.flutter.dev/flutter/widgets/WidgetState.html#disabled) while it ignores input, and what its input region writes (pressed, hovered, focused).
+- `states`: `Set<WidgetState>`. The states the control is in: [`WidgetState.disabled`](https://api.flutter.dev/flutter/widgets/WidgetState.html#disabled) while it ignores input, and what its input region writes (pressed, dragged while a finger scrubs, hovered, focused).
 - `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The control's states as they change, or null for a look that shows neither focus nor hover: a builder hands it to the `GlassSurface` of the platter, whose renderer then draws the focus ring and the hover response.
 
 `GlassPageControlIndicators` draws the dots and the platter. Keep it and draw around it, as the glass

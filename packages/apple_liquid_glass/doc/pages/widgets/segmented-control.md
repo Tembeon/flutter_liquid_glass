@@ -58,9 +58,8 @@ GlassSegmentedControl<Period>(
 The control holds no state of its own. If you don't pass the new value back, the lens returns to the
 segment you still name.
 
-It fills the width it is given and shares it equally. In a row that leaves the width open, it takes
-the width its labels need together and still shares it equally, which cuts a label longer than the
-others. Give it a width there, or [size the segments by their labels](#give-a-long-label-its-room).
+It fills the width it is given and shares it equally. In a row that leaves the width open, each
+segment is as wide as the widest label needs.
 
 The held lens is liquid glass under a [`GlassScope`](guide/scope). Without one above, it fades
 under a finger and gets a rim instead.
@@ -144,8 +143,7 @@ GlassSegmentedControl<String>(
 ```
 
 Where the width is left open, each segment is then exactly as wide as its label needs, and at least
-as wide as the control is tall. Without `proportionalWidth` every segment is as wide there as the
-widest label needs, so none is cut. A label stays on one line and ends in dots where it doesn't fit.
+as wide as the control is tall. A label stays on one line and ends in dots where it doesn't fit.
 `GlassSegment.width` fixes the width of one segment, and the others share the rest.
 
 The selected label is a little bolder. The control measures both weights and takes the wider, so

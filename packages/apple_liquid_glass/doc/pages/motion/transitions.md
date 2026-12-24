@@ -154,8 +154,8 @@ Widget _shoppingBag() => MotionReaction.keyframes(
   `MotionPose.identity`, and a debug build tells you when it doesn't.
 - `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
   back.
-- A second change during the first adds its movement to the one still going, so fast taps don't cut each other
-  off.
+- A second change doesn't cut the first off. Keyframes add to those still going, and an `effect` waits for the
+  one before it. With three under way, a further change plays only its haptic.
 
 The first build plays nothing. For something that can happen twice in a row, such as a wrong password, count:
 `trigger: attempts` changes each time, where a flag that is already set doesn't.
@@ -258,7 +258,8 @@ class _RunningTitleState extends State<RunningTitle> {
 }
 ```
 
-It always moves: show it for a title you know to be long, and a plain `Text` for the others.
+It always moves: show it for a title you know to be long, and a plain `Text` for the others. In a
+right-to-left language the row runs the other way, to an `offsetFraction` of 0.5.
 
 ## Move a widget
 

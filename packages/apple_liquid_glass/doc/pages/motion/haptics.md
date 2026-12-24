@@ -57,7 +57,8 @@ For a haptic that answers a change of your state rather than a touch, a
 
 On iOS the first haptic can arrive late, because the hardware has to wake up. `MotionHapticPlay.prepare`
 does that ahead of time. A finger that lands on a region already readies `selection` and `lightImpact`,
-so you need it for the others, such as a success at the end of a wait. On other systems it does nothing.
+so you need it for the others, such as a success at the end of a wait. On other systems, and without a
+`GlassScope`, it does nothing.
 
 - `selection`: A selection change (UIKit `UISelectionFeedbackGenerator`), throttled to `selectionMinimumInterval`.
 - `lightImpact`: A light impact (`UIImpactFeedbackGenerator.FeedbackStyle.light`).

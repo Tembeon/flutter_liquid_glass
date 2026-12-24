@@ -1,6 +1,6 @@
 ---
 title: Presses, drags and holds
-words: GestureDetector, ScaleGestureRecognizer, onScaleUpdate, pinch to zoom, rotate gesture, drag, LongPressDraggable, long press to drag
+words: GestureDetector, ScaleGestureRecognizer, onScaleUpdate, pinch to zoom, rotate gesture, drag, LongPressDraggable, long press to drag, double tap
 names: CommandInteraction, DragInteraction, DragInteractionDetails, DwellInteraction, LongPressInteraction, PinchInteraction, PinchInteractionDetails, PressInteraction, SecondaryClickInteraction, TapInteraction, TravelLimit
 ---
 
@@ -239,7 +239,8 @@ For a photo that one finger moves while it is larger than the screen, answer tha
 ```dart
 PinchInteraction(
   movesWithOneFinger: () => _scale.target > 1,
-  onUpdate: (pinch) => _scale.target = pinch.scale,
+  onStart: (pinch) => _from = _scale.value,
+  onUpdate: (pinch) => _scale.target = _from * pinch.scale,
 )
 ```
 

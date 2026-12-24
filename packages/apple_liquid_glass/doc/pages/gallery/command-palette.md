@@ -26,7 +26,7 @@ class const Command(
   final String keys = '',
 }) {}
 
-/// Opens [commands] over the window, and runs the picked one once it is gone.
+/// Opens [commands] over the window, and runs the picked one as it leaves.
 Future<void> showCommandPalette(
   BuildContext context,
   List<Command> commands,
@@ -395,7 +395,7 @@ barrier, Escape, Back and the focus, and one number that goes from 0 to 1:
 `website/demos/lib/demos/blocks/command_palette.dart`
 
 ```dart
-/// Opens [commands] over the window, and runs the picked one once it is gone.
+/// Opens [commands] over the window, and runs the picked one as it leaves.
 Future<void> showCommandPalette(
   BuildContext context,
   List<Command> commands,

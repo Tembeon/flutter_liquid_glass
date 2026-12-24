@@ -187,34 +187,8 @@ Keep to these rules:
 
 Hand the field over in a `LiquidGlassLayerFrame`, as the demo does, and no widget rebuilds.
 
-## Cast a shadow from an outline
-
-The layer casts the shadows of its glass. If you paint a body on your own, for example a flat stand-in
-for the glass, `LiquidGlassSilhouette` paints the same shadows for it. Make one from a shape in a rect
-or from a path:
-
-```dart
-class BubblePainter(final Path bubble) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    LiquidGlassSilhouette.path(bubble)
-      ..paintShadows(canvas, const [
-        LiquidGlassShadow(
-          color: Color(0x33000000),
-          offset: Offset(0, 8),
-          blurRadius: 24,
-        ),
-      ])
-      ..fill(canvas, Paint()..color = const Color(0xCCFFFFFF));
-  }
-
-  @override
-  bool shouldRepaint(BubblePainter oldDelegate) => bubble != oldDelegate.bubble;
-}
-```
-
-`paintShadows` leaves the inside of the body clear, so a translucent fill does not show its own shadow.
-A path casts without the shadow's spread. `visibility` fades the shadow along with the body.
+The layer casts the shadows of its glass. A body you paint yourself casts the same ones through a
+[`LiquidGlassSilhouette`](renderer/light#cast-the-same-shadow-without-glass).
 
 ## Follow a body that moves
 

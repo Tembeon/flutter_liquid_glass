@@ -226,8 +226,9 @@ a body that shrinks away above zero. Without a `field` the body is drawn as flat
 
 ## Accessibility
 
-An outline changes what is drawn and leaves the target alone. A finger can land anywhere in the box,
-notches and corners included, so a small star is as easy to hit as the square around it.
+An `outline` changes what is drawn and leaves the target alone. A finger can land anywhere in the box,
+notches and corners included, and a `GlassButton` of any shape takes its whole box too. A bare surface
+with a `LiquidPathShape` passes touches to its child inside the path alone, on liquid and fake glass.
 
 ## Reference
 

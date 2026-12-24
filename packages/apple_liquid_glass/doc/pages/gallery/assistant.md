@@ -196,7 +196,11 @@ class const TurnView(final Turn turn, {super.key}) extends StatelessWidget {
           container: true,
           liveRegion: true,
           excludeSemantics: true,
-          label: turn.isDone ? answer : 'Answering',
+          label: !turn.isDone
+              ? 'Answering'
+              : answer.isEmpty
+              ? 'Stopped'
+              : answer,
           child: answer.isEmpty
               ? turn.isDone
                     ? const Text('Stopped')
@@ -631,7 +635,11 @@ Semantics(
   container: true,
   liveRegion: true,
   excludeSemantics: true,
-  label: turn.isDone ? answer : 'Answering',
+  label: !turn.isDone
+      ? 'Answering'
+      : answer.isEmpty
+      ? 'Stopped'
+      : answer,
   child: answer.isEmpty
       ? turn.isDone
             ? const Text('Stopped')

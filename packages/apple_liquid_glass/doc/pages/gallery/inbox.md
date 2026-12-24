@@ -392,7 +392,7 @@ void _delete(Chat chat) => withSpring(
 
 One `withSpring` moves all that the change touches: the row that leaves, the rows that close up, and the
 grid, which gets a picture more. A `MotionSize` around the grid lets the list below ride along when a
-line is added. Each change makes a new list, because the widgets compare it with the one before.
+line is added.
 
 ### Two sides of a row
 

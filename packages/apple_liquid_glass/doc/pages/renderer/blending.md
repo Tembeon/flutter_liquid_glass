@@ -92,9 +92,10 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
-The three drops stay in the tree while they are under the button. If a shape grows or shrinks
-instead, use a live frame and give it a `LiquidGlassShapeFrame.restingSize`: the group sizes its lens
-by its smallest shape, and a tiny one would flatten the bend of all the others until it has grown.
+The three drops stay in the tree while they are under the button. If a shape grows or shrinks instead, lay it
+out at its full size and draw it smaller with a [live frame](renderer/live). The group sizes its lens by the
+smallest box its shapes are laid out in, so one laid out tiny would flatten the bend of all the others. Where the
+box isn't the size the shape ends at, say it in `LiquidGlassShapeFrame.restingSize`.
 
 ## What a group shares
 

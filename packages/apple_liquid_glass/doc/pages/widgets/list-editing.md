@@ -166,7 +166,7 @@ line:
 
 ```dart
 GlassListSection(
-  ids: [...songs],
+  ids: songs,
   onReorderItem: (from, to) => setState(() => songs.insert(to, songs.removeAt(from))),
   children: [for (final song in songs) GlassListRow(title: Text(song))],
 )
@@ -179,8 +179,7 @@ when the row lands where it was.
 
 - To keep one row in place, list `GlassListAccessory.reorder(hidden: true)` on it. Others can still
   move past it.
-- If the ids change while a finger holds a row, the drag ends and the rows go back without a call. That
-  takes a new list, as `[...songs]` makes: a row removed from the very list you passed throws instead.
+- If the ids change while a finger holds a row, the drag ends and the rows go back without a call.
 - A row moves inside its own section only.
 
 For rows that always show their grip and can be swiped away as well, as in the queue of a music player,
@@ -189,7 +188,7 @@ leave the editing out and put the parts together: a `RawGlassList` for the order
 
 ```dart
 RawGlassList(
-  ids: [...songs],
+  ids: songs,
   onReorderItem: (from, to) => setState(() => songs.insert(to, songs.removeAt(from))),
   itemBuilder: (context, song) => GlassSwipeActions(
     trailing: [
@@ -375,8 +374,8 @@ A `planner` changes how rows come and go. `ListRowPlanner`, the default, is what
 - **Keys.** The minus, the plus and each row that can be selected are Tab stops. Space or Enter
   presses them.
 - **Right to left.** The controls stand at the right and the grip at the left.
-- **Reduce Motion.** Rows that come or go no longer slide in or out. The others still move to their
-  new places.
+- **Reduce Motion.** Rows with `GlassListRowAnimation.left` or `GlassListRowAnimation.right` fade in
+  place. The other animations stay as they are, and rows still move to their new places.
 
 ## Test it
 

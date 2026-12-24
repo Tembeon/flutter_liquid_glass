@@ -258,13 +258,12 @@ It reads what widgets draw. The inside of a shader or a platform view it does no
 ## Move a finger by hand
 
 The actions of `GlassTester` and Flutter's `fling` are enough for most drags. With a `TestGesture` of your own,
-keep three things in mind:
+keep two things in mind:
 
 - Pump a frame after each move. The time you pump is the time between two moves.
-- A motion with a filter of its own, such as a `MotionLoop` that follows the finger, says that it still moves:
-  `Motion.holds` is true while the finger is down.
-- `settleMotion` and `expectGlassGolden` wait for a motion that holds, so lift the finger first. To look at the
-  middle of the drag, pump frames and read what you need.
+- A sheet, a menu or a page under a finger does not rest while the finger is down (`Motion.holds`), and
+  `settleMotion` and `expectGlassGolden` wait for it. Lift the finger first. To look at the middle of the
+  drag, pump frames and read what you need.
 
 ## Run a clock of your own
 
@@ -345,7 +344,7 @@ testWidgets('the beds page rests', (tester) async {
 
 An animation that runs on where no one sees it fails here, a `MotionIdle` too, and the failure names what the last frames
 built and painted. Give `framesPerSecond` to a screen that moves on purpose: 20 for an activity
-indicator, 2 for a focused text field, whose caret blinks.
+indicator, 9 for a focused text field, whose caret fades out and in by steps.
 
 **A drag builds what it changes.** `GlassFrameWorkTester.watchFrameWork` runs an action and counts what
 each frame built again:
@@ -367,13 +366,13 @@ The first version of the beds page kept the litres in the state of the page. On 
 fails, and the `reason` begins like this:
 
 ```text
-76 frames
-Built again, at most 338 widgets a frame, from:
+75 frames
+Built again, at most 371 widgets a frame, from:
   22 x BedsPage
 ```
 
 The slider called `setState` on the page, so each step of the thumb built the bar and every row again.
-With the litres in a section of their own, a frame builds 42 widgets at most. A drag on a control
+With the litres in a section of their own, a frame builds 48 widgets at most. A drag on a control
 builds some tens of widgets a frame. Hundreds mean that a page builds with it.
 
 - `frames`: `int`. The frames drawn.

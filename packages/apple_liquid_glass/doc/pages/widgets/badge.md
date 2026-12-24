@@ -103,18 +103,8 @@ The parameters are `GlassTabDestination.badge`, which a `GlassTab` has as well, 
 the row. While the sidebar is folded to its rail, every badge there is a 10 point dot, so that it
 does not cover the icon.
 
-A screen reader hears the badge of a bar button and of a sidebar row after the label. It has to be
-the `GlassBadge` itself: any widget fits the parameter, but one wrapped around the badge hides it. A
-tab bar doesn't read its badges, so say the count in the tab's `semanticLabel`:
-
-```dart
-GlassTabDestination(
-  icon: const Icon(CupertinoIcons.chat_bubble_fill),
-  label: const Text('Chats'),
-  semanticLabel: unread == 0 ? null : 'Chats, $unread unread',
-  badge: GlassBadge.count(unread),
-)
-```
+A screen reader hears the badge after the label of its tab, button or sidebar row. It has to be the
+`GlassBadge` itself: any widget fits the parameter, but one wrapped around the badge hides it.
 
 ## Put it on a control of your own
 

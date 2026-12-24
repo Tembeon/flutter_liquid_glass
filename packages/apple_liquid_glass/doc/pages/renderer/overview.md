@@ -125,30 +125,7 @@ Drag a shape. The glass is the layer's and the distance is the blend group's. Ea
 
 ## Load the shaders first
 
-```dart title="lib/main.dart" {3}
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheLiquidGlass();
-  runApp(const MyApp());
-}
-```
-
-Shaders load on first use. Without this call the first glass on screen is fake for a frame or two,
-and then turns real. A failure to load is reported through `FlutterError` and never thrown, so the
-app starts either way.
-
-`precacheLiquidGlass(warmUp: true)` also draws every shader once out of sight, which makes the GPU
-compile its pipelines. It helps where the first glass after an install stutters, as on a mid-range
-Android phone. Later launches find the pipelines on disk and would still wait for the drawing, so it
-is off by default.
-
-## Share the reads
-
-Each layer reads the page under it, and every read costs the GPU a pass. The composer plans the reads
-of the whole frame and lets layers share them. It is one line, called once, before
-`precacheLiquidGlass` and `runApp`:
-
-```dart title="lib/main.dart" {2,7}
+```dart title="lib/main.dart" {8}
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -161,9 +138,22 @@ Future<void> main() async {
 }
 ```
 
-On a Pixel 6a the four scenes measured, from a slider's thumb to a list under glass, took 43 to 70 %
-less GPU time with it. Install it unless your app has a single piece of glass. `apple_liquid_glass` installs it for you.
-[The composer](renderer/composer) explains how it works.
+Shaders load on first use. Without `precacheLiquidGlass` the first glass on screen is fake for a frame or two,
+and then turns real. A failure to load is reported through `FlutterError` and never thrown, so the
+app starts either way.
+
+`precacheLiquidGlass(warmUp: true)` also draws every shader once out of sight, which makes the GPU
+compile its pipelines. It helps where the first glass after an install stutters, as on a mid-range
+Android phone. Later launches find the pipelines on disk and would still wait for the drawing, so it
+is off by default.
+
+## Share the reads
+
+The other line, `installLiquidGlassComposer`, turns on [the composer](renderer/composer). Without it each
+layer reads the screen, and one such read makes the GPU draw the whole frame offscreen, however small the
+glass. The composer gives glass small copies of the page and lets layers share them. On a Pixel 6a the four
+scenes measured, from a slider's thumb to a list under glass, took 43 to 70 % less GPU time with it.
+`apple_liquid_glass` installs it for you.
 
 ## Ask what the device can draw
 

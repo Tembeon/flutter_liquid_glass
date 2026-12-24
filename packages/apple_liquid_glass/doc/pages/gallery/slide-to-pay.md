@@ -468,7 +468,7 @@ void _confirm() {
 ## Accessibility
 
 A key and a screen reader cannot slide, so for them the track is a button. If a press by mistake would cost
-your users money, show [a confirmation](widgets/alert) from `onConfirmed` when it did not come from a finger.
+your users money, ask [for a confirmation](widgets/alert) in `onActivate`, before `_confirm`.
 In a right-to-left layout the knob starts at the right: `followsTextDirection` turns the drag around, and
 `_shift` the drawing.
 

@@ -429,8 +429,8 @@ Widget build(BuildContext context) => Directionality(
 
 `ticks` gives it 41 stops, one every 5, each with a haptic. The painter draws the scale around the
 needle from `details.fill`, the part of the track up to the value, and lengthens its lines as the
-slider's track grows under a finger. The fill ends under the middle of a thumb, drawn or not, so half
-a thumb comes off each end first:
+slider's track grows under a finger. Without a thumb the fill is the value's share of the track, so its
+width says where the scale stands:
 
 `website/demos/lib/demos/apps/photo_editor.dart`
 

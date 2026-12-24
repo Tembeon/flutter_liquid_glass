@@ -1,5 +1,6 @@
 ---
 title: Raw controls
+words: headless, unstyled
 ---
 
 # Raw controls

@@ -14,8 +14,8 @@ over instead of coming to rest.
 
 The page draws none of the drops. Each is a `GlassSurface.live` in one `GlassGroup`, which blends
 their shapes and their colors and reads the light behind them once for all of them. Nine panes of
-their own would each read it again. The buttons in the bar add drops, up to twelve, and take them
-away.
+their own would each read it again. The buttons at the bottom add drops, up to twelve, and take
+them away.
 
 ## Worth taking
 

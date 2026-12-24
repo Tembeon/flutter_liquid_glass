@@ -296,7 +296,7 @@ This version stops being enough when
   `DragInteractionDetails.position` does;
 - the knob should answer at contact: the drag starts after 10 points;
 - the ends should give way under the finger;
-- keys and screen readers should turn it too: a drag hears pointers alone;
+- keys and screen readers should turn it too: a drag hears neither;
 - the app has to hear of a new value, and may refuse it.
 
 The knob of the next seven steps does all of this.

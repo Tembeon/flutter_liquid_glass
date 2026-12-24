@@ -328,7 +328,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
     slivers: [
       SliverSafeArea(
         sliver: SliverMotionList(
-          ids: [..._ids],
+          ids: _ids,
           itemBuilder: (context, id) => GestureDetector(
             onTap: () => _finish(id),
             child: _Reminder(id as int, color: _colors[id % _colors.length]),
@@ -340,10 +340,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
-Hand it a new list with every build, as the `[..._ids]` above does. The list compares the ids with
-those of the build before. If you change the list you gave it in place, both are the same object:
-the neighbors still slide, but a new row is there at once and a removed one is gone. Ids have to be
-equal by `==` and unique.
+The list compares the ids with those of the build before, also when you change your own list in place
+and hand it over again. Ids have to be unique and equal by `==`.
 
 Only what is in view moves. A row that scrolls in is placed without motion, a change further down
 moves nothing, and scrolling during a change carries the moving rows along. A row that has scrolled
@@ -495,12 +493,12 @@ late final marker = motion.select(
 );
 ```
 
-The layout knows its children by their keys. `item` is a child as it is drawn now, `laidOut` where
-it will end up, `bounds` the box around all that are there to stay, and `isLeaving` and `presence`
-tell of those that come and go. For a row under a finger, `holdItem` draws a child at the rect you
-say, whatever the layout does meanwhile, and `releaseItem` lets it travel to its place. `placeItem`
-puts a child somewhere for it to spring back, and `shiftItem` moves one along with something that
-moves in every frame.
+The layout knows its children by their keys. `item` is a child as it is drawn now, `laidOut` where it
+will end up, `bounds` the box around all that are there to stay, and `isLeaving` and `presence` tell of
+those that come and go. For a row under a finger, `holdItem` draws a child at the rect you say, whatever
+the layout does meanwhile, and `releaseItem` sends it to its place on the `animation` you give, or at
+once without one. `placeItem` puts a child somewhere for it to spring back, and `shiftItem` moves one
+along with something that moves in every frame.
 
 `LayoutMotion` needs no widgets. Call `layout` with a time and a map of rects, and it is a layout
 animation for a render object or a test.

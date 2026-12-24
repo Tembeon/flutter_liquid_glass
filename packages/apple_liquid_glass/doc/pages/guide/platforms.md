@@ -146,7 +146,7 @@ brings picks a simpler glass, and the switch, the sheet and the menu work as bef
 | --- | --- |
 | Flutter GPU, or Impeller | Fake glass: the blur, the tint, the light on the edge and the shadow, and no bending. |
 | Vulkan on Android, or an Apple GPU from the A13 on, which the iOS Simulator does not have either | Fake glass. An app may [ask for liquid glass there anyway](guide/renderers#how-the-adaptive-renderer-decides) |
-| Shaders that are still loading | Fake glass until they are in. `precacheGlass` before `runApp` avoids it |
+| Shaders that are still loading | Fake glass until they are in. A `GlassApp` waits for them; before any other app widget, [await `precacheGlass`](guide/renderers#load-it-before-the-first-frame) |
 | Resources to spare: iOS 27 can ask apps to scale back | Fake glass until iOS stops asking |
 | A `GlassScope` | Flat fills in the default theme |
 

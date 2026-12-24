@@ -169,7 +169,7 @@ section index never get larger. Others stop part of the way:
 | | Largest text, times its default size |
 | --- | --- |
 | Items and inline titles of a bar, the actions behind a row | 1.24 |
-| Search field | 1.5 |
+| The search field of a bar | 1.5 |
 | Calendar | 1.2, and 1.65 at the accessibility sizes |
 | Alert | 2.4 |
 

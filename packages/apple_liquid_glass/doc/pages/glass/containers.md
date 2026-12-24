@@ -267,8 +267,8 @@ A plain `setState` runs the container's own `variant`, a [spring](motion/springs
 To set the pace of one change, say how it is made:
 
 - `withGlassContainerAnimation` runs the container's animation and takes everything else in the
-  change along, so a `MotionLayout` around the islands moves in step with them. It moves on the
-  `standard` spring unless the change names a variant, so name the one your container has.
+  change along, so a `MotionLayout` around the islands moves in step with them. What it takes along
+  moves on the `standard` spring unless the change names a variant, so name the one your container has.
 - `withSpring` moves the islands on your spring, without the swell and the stagger.
 - `withoutAnimation` cuts.
 

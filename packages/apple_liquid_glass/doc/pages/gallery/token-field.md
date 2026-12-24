@@ -317,8 +317,7 @@ void _backspace() {
 }
 ```
 
-The first backspace marks the last token and the second deletes it. A person who holds the key does not
-lose a name they did not mean to.
+The first backspace marks the last token and the second deletes it, so one press too many costs no name.
 
 ### A wrap that ends in a field
 
@@ -385,7 +384,7 @@ Widget build(BuildContext context) {
 ```
 
 The change runs in `withSpring`, and the callback's `setState` in the app is inside it. So the tokens
-close up and the suggestions move on the same spring:
+close up and the suggestions move too, those on the list's own spring:
 
 `website/demos/lib/demos/blocks/token_field.dart`
 

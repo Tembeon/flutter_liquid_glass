@@ -6,7 +6,7 @@ title: Trips on an iPad
 
 A travel app for a wide window, with a sidebar, cards that zoom into a full page, and an inspector that slides in beside the photo.
 
-*Recording: A tap on a photo card in a two column window zooms it into a full page. A button slides a glass panel in from the right with a budget, a segmented control, two steppers and a switch, and the budget rolls as the number of travelers changes. A drag down shrinks the page back into its card.*
+*Recording: A tap on a photo card in a two column window zooms it into a full page. A button slides a glass panel in from the right with a budget, a segmented control, two steppers and two switches, and the budget rolls as the number of travelers changes. A drag down shrinks the page back into its card.*
 
 ```dart
 import 'dart:async';

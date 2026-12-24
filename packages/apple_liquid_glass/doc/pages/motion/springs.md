@@ -252,9 +252,9 @@ The first four are SwiftUI's, and within 5 % in duration and 0.04 in damping rat
 see, often sooner.
 
 `Spring.keyboard` has the numbers of UIKit's keyboard, as measured: mass 3, stiffness 1000, damping 500.
-They make a very stiff brake. A `MotionValue` on it still has a third of its way to go after half a
-second, whatever `settlingDuration` says for a bounce below 0. To keep something at the keyboard's
-edge, read `GlassKeyboard.heightOf`, which is its height in each frame.
+They make a very stiff brake: a `MotionValue` on it still has a third of its way to go after half a
+second, where `settlingDuration`, too short for any bounce below 0, has it at rest. To keep something at
+the keyboard's edge, read `GlassKeyboard.heightOf`, which is its height in each frame.
 
 ## Turn it around halfway
 
@@ -502,8 +502,8 @@ may have a `curve` of its own.
 
 A `KeyframeValue` is a `ValueListenable`, so any transition takes it. It has the controls of a
 player: `play` starts over, `pause`, `resume`, `seek` and `reset` do what they say, and
-`isPlaying` tells whether it runs. All of them take a time in seconds, usually `clock.now`. A sequence
-of discrete steps costs no frames between them; the clock sleeps until the next step.
+`isPlaying` tells whether it runs. The commands take a time in seconds, usually `clock.now`. Between
+discrete steps more than two frames apart the clock sleeps.
 
 Make one that waits for a tap with `playing: false`, as above. Otherwise it counts from `startTime`,
 second 0 of the clock, and a sequence that plays once is over before anybody sees it.

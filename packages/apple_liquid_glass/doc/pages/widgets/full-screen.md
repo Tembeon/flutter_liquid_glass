@@ -1,5 +1,6 @@
 ---
 title: Full-screen presentation
+words: fullscreenDialog, fullScreenCover
 names: GlassFullScreenTransition, glassFullScreenRoute, showGlassFullScreen
 ---
 

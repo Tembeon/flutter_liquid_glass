@@ -407,9 +407,8 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     if (held) {
       _before = _level.value;
       withAnimation(
-        TimingCurve(
+        TimingCurve.linear(
           duration: math.max(0.05, (1 - _before) * _fullPour),
-          curve: Curves.linear,
         ),
         () => _level.target = 1,
       );

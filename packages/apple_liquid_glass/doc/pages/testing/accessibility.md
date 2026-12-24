@@ -294,8 +294,7 @@ testWidgets('the note field rides the keyboard', (tester) async {
 ```
 
 The window is 874 points tall and the keyboard covers 336 of them. Halfway through, a finger drags
-the keyboard down to 200 and holds it there, and the field has to be under the finger, not where the
-drag began.
+the keyboard down to 200 and holds it there, and the field has to come down with it.
 
 `GlassTestKeyboard.reads` lists the heights the scope read, frame by frame, and
 `GlassTestKeyboard.armed` where the fingers that may drag it came down. `GlassTestKeyboard.announce`

@@ -596,7 +596,7 @@ Widget _field() => Stack(
 
 `GlassTextField` grows by itself between `minLines` and `maxLines`, and the island with it. The text is
 in its new place at once while the glass springs after it, so for a moment a new line shows above the
-glass. With `GlassTextFieldBorderStyle.none` the field draws no box of its own.
+glass. The field draws no box of its own: `GlassTextFieldBorderStyle.none` is what it has by default.
 
 ### Reactions are menu items
 

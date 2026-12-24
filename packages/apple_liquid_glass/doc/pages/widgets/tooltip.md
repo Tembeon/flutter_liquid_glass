@@ -1,5 +1,6 @@
 ---
 title: Tooltip
+words: hint, Tooltip, help tag
 names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawTooltipClaim, RawTooltipScope
 ---
 

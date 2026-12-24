@@ -205,8 +205,7 @@ GlassSlider(
 The limits hold for a drag, its glide, the keys and a screen reader. A `value` you set yourself may
 stand outside them.
 
-With `ticks`, put each limit on a stop, and clamp the value in `onChanged` as well: a fast release
-can throw the thumb to a stop past the limit. It comes back when you pass it the clamped value.
+With `ticks` the thumb goes as far as the last stop inside the limits.
 
 ## Move it from code
 
@@ -500,8 +499,8 @@ nearest the value.
 - `ticks`: `int`, by default `0`. The number of stops the value snaps to; below two it is continuous.
 - `neutralValue`: `double?`. The value the fill starts from, or null for `min`.
 - `snapsToTicks`: `bool`, by default `true`. Whether the value snaps to `ticks`.
-- `enabledMin`: `double?`. The least a drag can take the value to.
-- `enabledMax`: `double?`. The most a drag can take the value to.
+- `enabledMin`: `double?`. The least the user can take the value to.
+- `enabledMax`: `double?`. The most the user can take the value to.
 - `adjustmentStep`: `double?`. How much a key or a screen reader's step changes the value.
 - `animated`: `bool`, by default `false`. Whether a new `value` from outside moves the thumb on a spring instead of jumping.
 - `style`: `GlassSliderStyle?`. The look, over the theme's and the slider's defaults.

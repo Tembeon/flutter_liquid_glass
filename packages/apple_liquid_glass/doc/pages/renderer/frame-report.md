@@ -212,7 +212,7 @@ over all 3.2 million pixels of the screen, for one small button. When the list r
 
 `LiquidGlassReadReport.backdropCause` says why a read took the screen:
 
-- `turned`: Its layer is rotated, skewed or seen in perspective.
+- `turned`: Its layer is rotated, skewed, mirrored or seen in perspective.
 - `scaled`: Its layer is scaled in a way its effect does not follow from a copy: more than a quarter further along one axis than along the other, or at all for an image filter that is neither a frost nor a color filter, and for an app's shader.
 - `blendMode`: It is an app's shader composited otherwise than over what lies under it.
 - `undrawableUnder`: A layer under it that a copy cannot draw: a platform view, a backdrop filter the composer does not plan, a layer type it does not know, or a texture under glass that fades.
@@ -242,7 +242,7 @@ and their wording changes between releases, so don't parse them. The ones worth 
 | `other clip, alpha or filter` | something above one of the two clips, fades or filters it |
 | `painted over after its lead` | the page paints between the two, so they don't lie over the same thing. In a list, the row may only [seem to paint under its glass](renderer/composer#let-list-rows-share-a-read) |
 | `one stands while the other changes` | one of the two has changed for 30 frames, as over a video, and the other keeps its image by reading alone |
-| `overlaps` | glass over glass, which has to read after the one below it |
+| `overlaps` | glass over glass, or touching it, which has to read after the one below it |
 | `never joins: ...` | this glass always reads alone, and the note says why |
 | a layer type with `(unregistered)` | [teach the composer](renderer/composer#teach-it-a-layer-of-yours) that layer |
 
@@ -304,7 +304,7 @@ To look at the pixels too, take a `toImage` of the whole view at its own pixel r
 `debugPlansImagesAsFrames`, from `rendering.dart`, around it: its glass then draws as in the frame.
 `GlassTester.expectGlassGolden` does so by itself.
 
-Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](renderer/fake-glass#in-tests).
+Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](renderer/overview#test-it).
 
 ## Reference
 

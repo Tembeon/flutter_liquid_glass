@@ -210,21 +210,5 @@ glass and 8.5 ms with full glass, in two runs each. That was before
 **For low power, draw a plain surface** A colored box in the glass's shape costs next to nothing. Switch to it when the battery is low or when
 `LiquidGlassSupport` names a weak GPU, and keep the glass for devices with room to spare.
 
-## In tests
-
-`flutter test` draws fake glass unless you run it with `--enable-impeller --enable-flutter-gpu`. To
-test the code that asks for support, set the answer yourself, and give it back after:
-
-```dart
-testWidgets('says why there is no glass', (tester) async {
-  debugOverrideLiquidGlassSupport(
-    const LiquidGlassSupport.unavailable('no shader filters'),
-  );
-  addTearDown(() => debugOverrideLiquidGlassSupport(null));
-  await tester.pumpWidget(const MyApp());
-});
-```
-
-It can't pretend that full glass is there: only loading it makes it draw.
-
+`flutter test` draws fake glass too, unless you [run it with two flags](renderer/overview#test-it).
 How fake glass is painted is on [How fake glass is drawn](inside/fake-glass).

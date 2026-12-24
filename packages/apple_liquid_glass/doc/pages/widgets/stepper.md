@@ -350,8 +350,8 @@ Widget build(BuildContext context) => RawGlassStepper(
 call the same `GlassStepperBuilder` with a `GlassStepperDetails`:
 
 - `pressed`: `GlassStepperHalf?`. The half a finger holds, or null.
-- `canDecrement`: `bool`. Whether a step down stays at or above the minimum.
-- `canIncrement`: `bool`. Whether a step up stays at or below the maximum.
+- `canDecrement`: `bool`. Whether the minus can step: a step down stays at or above the minimum, or the stepper wraps.
+- `canIncrement`: `bool`. Whether the plus can step: a step up stays at or below the maximum, or the stepper wraps.
 - `states`: `Set<WidgetState>`. The states the stepper is in.
 - `metrics`: `GlassStepperMetrics`. The stepper's geometry: its box is `GlassStepperMetrics.size`.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The stepper's states as they change, or null for a look that shows neither focus nor hover: a builder hands it to the `GlassSurface` of the halves, whose renderer then draws the focus ring and the hover response.

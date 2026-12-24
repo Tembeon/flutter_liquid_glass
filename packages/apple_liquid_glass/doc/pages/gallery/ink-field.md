@@ -67,7 +67,7 @@ import 'package:flutter/widgets.dart';
 /// field takes the focus, and the label climbs out of the way of the text.
 ///
 /// Drawn on `RawGlassTextField`, whose core edits, selects and shows the
-/// loupe and the system's edit menu.
+/// system's edit menu.
 class const InkField({
   required final String label,
   required final Color accent,
