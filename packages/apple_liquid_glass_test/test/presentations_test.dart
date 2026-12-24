@@ -397,6 +397,41 @@ void main() {
     expect(find.semantics.glassMenuItem('Mail'), findsNothing);
   });
 
+  testWidgets('openGlassContextMenu holds a child that is empty where it is '
+      'held, as a finger does, but not one that something covers', (
+    tester,
+  ) async {
+    const held = Key('held');
+    Widget app({required bool covered}) => GlassTestApp(
+      home: Stack(
+        alignment: Alignment.center,
+        children: [
+          const GlassContextMenu(
+            menuChildren: [GlassMenuItem(title: 'Copy')],
+            child: SizedBox(key: held, width: 120, height: 80),
+          ),
+          if (covered)
+            const SizedBox.expand(child: ColoredBox(color: Color(0xFF000000))),
+        ],
+      ),
+    );
+    await tester.pumpWidget(app(covered: false));
+    await tester.openGlassContextMenu(find.byKey(held));
+    expect(find.semantics.glassMenuItem('Copy'), findsOne);
+    await tester.dismissGlassPresentation();
+    await tester.pumpWidget(app(covered: true));
+    await expectLater(
+      tester.openGlassContextMenu(find.byKey(held)),
+      throwsA(
+        isFlutterError.having(
+          (error) => error.message,
+          'message',
+          contains('something else takes the touch there'),
+        ),
+      ),
+    );
+  });
+
   testWidgets('pickGlassContextMenuItem holds a list row under a list '
       'context menu', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

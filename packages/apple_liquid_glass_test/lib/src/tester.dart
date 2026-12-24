@@ -333,7 +333,17 @@ extension GlassTester on WidgetTester {
   Future<void> openGlassContextMenu(Finder target) async {
     final semantics = ensureSemantics();
     try {
-      final gesture = await startGesture(_reached(target));
+      // The menu takes a touch anywhere on it, also where its child is empty.
+      final menu = find.ancestor(
+        of: target,
+        matching: find.byType(GlassContextMenu),
+      );
+      final gesture = await startGesture(
+        _reached(
+          menu.evaluate().isEmpty ? target : menu.first,
+          getCenter(target),
+        ),
+      );
       final entries = find.semantics.byPredicate(isGlassMenuItem);
       var held = Duration.zero;
       while (entries.evaluate().isEmpty) {
