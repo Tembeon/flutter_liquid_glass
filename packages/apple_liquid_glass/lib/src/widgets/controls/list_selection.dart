@@ -34,7 +34,8 @@ part of 'list.dart';
 /// which a secondary click selects first outside of Apple's platforms. The
 /// context menu key and Shift+F10 open the menu of the row the ring stands on,
 /// and the keys of its items (`GlassMenuItem.shortcut`) run them for the
-/// selection while the list has the focus.
+/// selection while the list has the focus, before those of the list: an item
+/// that shows Return or Space has it.
 ///
 /// Only the rows whose look changes are built as the selection does. Rows in
 /// a [GlassListEditing] that is editing follow the editing instead.
@@ -560,10 +561,11 @@ class _GlassListSelectionState<T extends Object>()
     selection: this,
     ids: widget.ids,
     child: InputCommands(
-      // The keys of the menu's items are of what is selected now.
+      // The keys of the menu's items are of what is selected now, and come
+      // before the list's own: a key does what the menu says beside it.
       shortcuts: {
-        ..._apple ? _appleKeys : _otherKeys,
         ..._menuKeys(context),
+        ..._apple ? _appleKeys : _otherKeys,
       },
       actions: {
         MenuItemIntent: _MenuItemAction(this),

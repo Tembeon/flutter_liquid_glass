@@ -209,4 +209,101 @@ void main() {
     await _press(tester, LogicalKeyboardKey.keyE);
     expect(log, hasLength(1), reason: 'the focus is not in the list');
   }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets("a key a list's menu shows does what the menu says, though the "
+      'list has a use for it', (tester) async {
+    final selection = GlassListSelectionController<String>({'Fig'});
+    addTearDown(selection.dispose);
+    final log = <String>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassListContextMenu<String>(
+          menuBuilder: (context, chosen) => [
+            for (final (title, key) in const [
+              ('Open', KeyShortcut(LogicalKeyboardKey.enter)),
+              ('Look', KeyShortcut(LogicalKeyboardKey.space)),
+            ])
+              GlassMenuItem(
+                title: title,
+                shortcut: key,
+                onPressed: () => log.add('$title ${chosen.join(',')}'),
+              ),
+          ],
+          child: GlassListSelection<String>(
+            controller: selection,
+            ids: const ['Fern', 'Fig'],
+            autofocus: true,
+            child: ListView(
+              children: const [
+                GlassListRow(id: 'Fern', title: Text('Fern')),
+                GlassListRow(id: 'Fig', title: Text('Fig')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(log, ['Open Fig', 'Look Fig']);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('Enter and Space choose the lit row of an open menu, and are the '
+      'keys of an item while none is', (tester) async {
+    final log = <String>[];
+    final menu = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ScopeCommands(
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.space): _PageIntent(),
+          },
+          actions: {
+            _PageIntent: CallbackAction<_PageIntent>(
+              onInvoke: (_) => log.add('page'),
+            ),
+          },
+          child: Center(
+            child: GlassMenuAnchor(
+              controller: menu,
+              menuChildren: [
+                GlassMenuItem(title: 'Keep', onPressed: () => log.add('keep')),
+                GlassMenuItem(
+                  title: 'Delete',
+                  shortcut: const KeyShortcut(LogicalKeyboardKey.enter),
+                  onPressed: () => log.add('delete'),
+                ),
+              ],
+              builder: (context, controller, child) => GlassButton(
+                onPressed: controller.open,
+                child: const Text('More'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+      menu.open();
+      await tester.settleMotion();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.settleMotion();
+      await tester.sendKeyEvent(key);
+      await tester.settleMotion();
+      expect(menu.isOpen, isFalse);
+    }
+    expect(log, ['keep', 'keep']);
+
+    // Opened by a mouse the menu lights none.
+    await tester.tapAt(const Offset(5, 5), kind: PointerDeviceKind.mouse);
+    menu.open();
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(log.last, 'delete');
+  }, variant: TargetPlatformVariant.desktop());
 }
+
+class const _PageIntent() extends Intent;
