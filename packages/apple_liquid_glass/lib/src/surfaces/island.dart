@@ -1649,6 +1649,8 @@ class _GlassContainerState()
         _toLeave.isNotEmpty ||
         _toReturn.isNotEmpty ||
         _retints.isNotEmpty ||
+        _handed.isNotEmpty ||
+        _islands.any((island) => island._contentStands) ||
         (widget.controller?._carried ?? Offset.zero) != Offset.zero ||
         _liveLeaving.any(
           (island) => island._motion.leaves || island._releaseLeave != null,
@@ -1988,6 +1990,34 @@ class _GlassContainerState()
       union.frame.dispose();
     }
     _letGoUnions.clear();
+  }
+
+  // The content of each island the frame put in a union or took out of one, as
+  // it was drawn there, its rect in the container.
+  final _handed = <_GlassIslandState, GlassFrame>{};
+
+  // Content that was drawn by a union's law or on its island's own glass goes
+  // on by the other's from where it was: nothing a person reads jumps or goes
+  // as the glass under it changes hands.
+  void _carryContents(_RenderIslandHost host) {
+    if (_handed.isEmpty) return;
+    final handed = Map.of(_handed);
+    _handed.clear();
+    final change = _change();
+    for (final MapEntry(key: island, value: drawn) in handed.entries) {
+      if (!_islands.contains(island)) continue;
+      final box = island._rectIn(host);
+      if (box == null) continue;
+      island._motion
+        ..size = box.size
+        ..carryContent(
+          _clock.now,
+          drawn.copyWith(rect: drawn.rect!.shift(_carriedNow - box.topLeft)),
+          stands: island._union == null,
+          animation: change.animation?.center,
+          delay: change.wait,
+        );
+    }
   }
 
   // Puts [island] in the union [key], or in none, where it was in [from].
@@ -2767,7 +2797,8 @@ class _GlassContainerState()
     } else {
       final host = _host;
       final box = host == null ? null : island._rectIn(host);
-      if (box == null) return;
+      // Glass that split off and still holds its appearance never showed.
+      if (box == null || island._motion.holdsAt(now)) return;
       was = GlassBody.of(
         island._motion.frame,
         box.size,
@@ -2814,6 +2845,9 @@ class _GlassContainerState()
     for (final slot in _slots) {
       slot.motion.hideAtRest(now);
       if (!slot.motion.isActive) slot.showContent(null);
+    }
+    for (final island in _islands) {
+      island._takeContentAtRest();
     }
     for (final island in _liveLeaving) {
       island._motion.hideLeaveAtRest(now);
@@ -3429,7 +3463,15 @@ class _GlassContainerState()
         final box? when departure.holds => departure.part.bodyIn(box),
         _ => null,
       };
-      final from = rest ?? departure.drawn ?? local(shown);
+      // As swollen as it is for a neighbour of an earlier change.
+      final from =
+          rest ??
+          switch (departure.drawn ?? local(shown)) {
+            final drawn when island != null => departure.part.bodyIn(
+              island._motion.swollen(departure.part.boxOf(drawn)),
+            ),
+            final drawn => drawn,
+          };
       final localPlan = inside(plan);
       final box = live?._rectIn(host);
       if (live != null && box != null) {
@@ -3751,6 +3793,7 @@ class _RenderIslandHost(final _GlassContainerState _state)
       .._resolveTints()
       .._resolveUnions(this)
       .._react(matches)
+      .._carryContents(this)
       .._settle()
       .._buildBodies()
       .._restless = _state._stirs();
@@ -4329,6 +4372,10 @@ class _GlassIslandState() extends State<GlassIsland> {
   late final MotionSelection<GlassFrame> _bodyContent = _motion.select(
     (motion) => motion.bodyContent,
   );
+  // Where the island draws content that stands while its own body grows.
+  late final MotionSelection<GlassFrame> _standingContent = _motion.select(
+    (motion) => motion.leaves ? motion.bodyContent : motion.standingContent,
+  );
   late final _lift = MotionSignal<_Lift?>(null, clock: _clock);
   // The lift as the controller publishes it: the map of the island's box.
   late final MotionSelection<Matrix4?> _liftMap = MotionSelection(
@@ -4509,9 +4556,66 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   void _reunite() {
     final next = _unionNow();
+    if ((next == null) != (_union == null)) _handContent();
     _container?._unite(this, next, from: _union);
     _union = next;
     _unionSlot = next == null ? null : _container?._unions[next];
+  }
+
+  // Whether the content stands over the glass of its own that grows around it
+  // since the island split off a union, until both rest.
+  bool _contentStands = false;
+
+  // The island joins a union or leaves one in this build: its container's
+  // resolve has the content go on from how it was drawn.
+  void _handContent() {
+    final container = _container;
+    final host = container?._host;
+    final content = _content.box;
+    if (container == null ||
+        host == null ||
+        content == null ||
+        !content.attached ||
+        !content.hasSize ||
+        !container._before.containsKey(this) ||
+        !container._islands.contains(this)) {
+      _contentStands = false;
+      return;
+    }
+    final frames = _isMember
+        ? [_memberFrame.value]
+        : _contentStands
+        ? [_standingContent.value]
+        : [_drawn.value, _bodyContent.value];
+    final drawn = MatrixUtils.transformRect(
+      content.getTransformTo(host),
+      Offset.zero & content.size,
+    );
+    container._handed[this] = GlassFrame(
+      rect: Rect.fromCenter(
+        center: drawn.center,
+        width: content.size.width,
+        height: content.size.height,
+      ),
+      scaleX: content.size.width > 0 ? drawn.width / content.size.width : 1,
+      scaleY: content.size.height > 0 ? drawn.height / content.size.height : 1,
+      opacity: frames.fold(1, (all, frame) => all * frame.opacity),
+      contentBlur: frames.fold(
+        0,
+        (all, frame) => all + frame.blur + frame.contentBlur,
+      ),
+    );
+    _contentStands = _isMember;
+  }
+
+  void _takeContentAtRest() {
+    if (!_contentStands || !_motion.isSettled || !_pulse.isSettled) return;
+    _contentStands = false;
+    _clock.schedulePublish(() {
+      if (!mounted || _contentStands) return;
+      _motion.takeContent();
+      setState(() {});
+    });
   }
 
   // The union whose body the container draws under this island's content.
@@ -4917,14 +5021,16 @@ class _GlassIslandState() extends State<GlassIsland> {
     // container draws for the union.
     final surface = _isMember
         ? _PlacedContent(frame: _memberFrame, child: content)
-        : widget.carriesChild
+        : widget.carriesChild && !_contentStands
         ? _body(_PlacedContent(frame: _bodyContent, child: content))
         : Stack(
             fit: StackFit.passthrough,
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(child: _body(const SizedBox.expand())),
-              if (_stands)
+              if (_contentStands)
+                _PlacedContent(frame: _standingContent, child: content)
+              else if (_stands)
                 GlassClip.live(
                   frame: _drawn,
                   child: _PlacedContent(frame: _standing, child: content),

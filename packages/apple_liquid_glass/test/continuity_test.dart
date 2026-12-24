@@ -875,4 +875,93 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(tester.getCenter(find.text('deep')).dx, 400);
   });
+
+  // Each the unions of a row's islands, the first at rest and every other the
+  // frames given after the one before.
+  const alone = <String, String?>{'a': null, 'b': null, 'c': null};
+  const pair = <String, String?>{'a': 'u', 'b': 'u', 'c': null};
+  const all = <String, String?>{'a': 'u', 'b': 'u', 'c': 'u'};
+  for (final (what, steps) in [
+    ('splits off its union', [(0, all), (0, pair)]),
+    (
+      'that led its union splits off',
+      [
+        (0, all),
+        (0, {'a': null, 'b': 'u', 'c': 'u'}),
+      ],
+    ),
+    ('joins a union', [(0, pair), (0, all)]),
+    ('joins its union again as it splits off', [(0, all), (0, pair), (5, all)]),
+    ('splits off again as it joins a union', [(0, pair), (0, all), (5, pair)]),
+    ('is left by its union', [(0, pair), (0, alone)]),
+    (
+      'is left by its union as another of it has gone',
+      [
+        (0, pair),
+        (0, {'a': 'u', 'c': null}),
+        (10, {'a': null, 'c': null}),
+      ],
+    ),
+    (
+      'forms a union as it swells for one that comes in',
+      [
+        (0, {'a': null, 'b': null}),
+        (0, alone),
+        (12, pair),
+      ],
+    ),
+    (
+      'leaves as it swells for one that left',
+      [
+        (0, alone),
+        (0, {'a': null, 'c': null}),
+        (12, {'c': null}),
+      ],
+    ),
+  ]) {
+    testWidgets('an island that $what keeps its content where it was drawn and '
+        'its glass as large', (tester) async {
+      final unions = ValueNotifier(steps.first.$2);
+      addTearDown(unions.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: unions,
+                builder: (context, unions, _) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final MapEntry(key: id, value: union)
+                        in unions.entries)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: GlassIsland(
+                          id: id,
+                          union: union,
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Center(child: Text(id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (final (frames, next) in steps.skip(1)) {
+        await _frames(tester, probe, frames);
+        unions.value = next;
+      }
+      await _frames(tester, probe, 90);
+      expect(probe.take(), isEmpty);
+    });
+  }
 }

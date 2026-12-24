@@ -938,6 +938,10 @@ final class GlassIslandMotion({
     );
   }
 
+  // Whether the content is drawn by [standingContent], so that a slide of the
+  // box carries it too.
+  bool _stands = false;
+
   /// Whether the identity's flight draws the body now ([place]).
   bool get flies => _flown != null;
 
@@ -1068,6 +1072,19 @@ final class GlassIslandMotion({
     final drawn = (moving ? _grown.valueAt(t) : Offset.zero & from.size).shift(
       from.topLeft - to.topLeft,
     );
+    if (_stands) {
+      final by = from.topLeft - to.topLeft;
+      final content = standingContent;
+      _content.goOn(
+        t,
+        from: GlassBody.of(content, from.size).drawnRect.shift(by),
+        box: Offset.zero & to.size,
+        blur: content.contentBlur,
+        presence: content.opacity,
+        animation: animation?.center,
+        delay: delay,
+      );
+    }
     size = to.size;
     _partner.boxed(size);
     if (animation == null) {
@@ -1309,6 +1326,55 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     _partner.takeOver(glass.partner, box: size);
     press.takeOver(t, glass.press);
   }
+
+  /// The content goes on at [t] as the island joins a union or leaves one, from
+  /// [content], how it was drawn, in the island's box as it is laid out now:
+  /// into its place on [animation] after [delay] seconds, or there at once with
+  /// none. Where it [stands] its own glass grows around it
+  /// ([standingContent]).
+  void carryContent(
+    double t,
+    GlassFrame content, {
+    required bool stands,
+    MotionAnimation? animation,
+    double delay = 0,
+  }) {
+    _stands = stands;
+    // The union's body takes the glass it was on, so what that did is over.
+    if (!stands) _growing = false;
+    final box = _flown ?? Offset.zero & size;
+    _content.goOn(
+      t,
+      from: GlassBody.of(content, size).drawnRect.shift(-box.topLeft),
+      box: Offset.zero & box.size,
+      blur: content.contentBlur,
+      presence: content.opacity,
+      animation: animation,
+      delay: delay,
+    );
+  }
+
+  /// Where an island draws content that stood in full before its glass did, as
+  /// it splits off a union: in its laid out box, or on its way there from where
+  /// it was drawn, under a press but not in the body that grows around it.
+  GlassFrame get standingContent {
+    final flown = _flown;
+    return press.pressing(
+      _content.isIdle
+          ? GlassFrame(shape: _shape, rect: flown)
+          : _content.frameIn(flown ?? Offset.zero & size, shape: _shape),
+    );
+  }
+
+  /// Where a body at [box] is drawn swollen and pushed for a neighbour, as
+  /// [react] has it now.
+  Rect swollen(Rect box) => GlassBody.of(
+    _partner.reacting(GlassFrame(rect: box)),
+    box.size,
+  ).drawnRect;
+
+  /// Its glass draws the content from now on, which stood in place.
+  void takeContent() => _stands = false;
 
   /// The glass as another island's goes on from it at [t], its rect moving at
   /// [velocity]; or null where there is none to go on from: before a body
@@ -1642,6 +1708,49 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
       _presence.setVelocity(t, start.presenceVelocity);
     }
     _presence.animate(t, 1, animation: animation, delay: delay);
+    changed();
+  }
+
+  /// Moves content drawn at [from] by another law, blurred by [blur] points
+  /// and [presence] of the way in, into its [box] from [t] on: on [animation]
+  /// after [delay] seconds, or at once with none.
+  void goOn(
+    double t, {
+    required Rect from,
+    required Rect box,
+    required double blur,
+    required double presence,
+    MotionAnimation? animation,
+    double delay = 0,
+  }) {
+    _leaving = false;
+    // What is part of the way in stands part of the way from where it started.
+    final way = presence >= 1 ? 0.0 : math.max<double>(0, presence);
+    final rest = 1 - way;
+    double start(double drawn, double end) => (drawn - way * end) / rest;
+    final still =
+        presence >= 1 &&
+        blur <= 0 &&
+        (from.topLeft - box.topLeft).distance +
+                (from.bottomRight - box.bottomRight).distance <
+            1e-6;
+    if (still || animation == null) {
+      _from = null;
+      _presence.snap(t, 1);
+      changed();
+      return;
+    }
+    _from = Rect.fromLTRB(
+      start(from.left, box.left),
+      start(from.top, box.top),
+      start(from.right, box.right),
+      start(from.bottom, box.bottom),
+    );
+    _fades = presence < 1;
+    _blur = blur / rest;
+    _presence
+      ..snap(t, way)
+      ..animate(t, 1, animation: animation, delay: delay);
     changed();
   }
 
