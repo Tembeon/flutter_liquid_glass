@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -302,5 +303,50 @@ void main() {
     );
     a.snap(0.1, 7);
     expect(targetHeard, 7);
+  });
+
+  testWidgets('a value taken over in a build tells its completion as that '
+      'frame ends, where the app may set its state', (tester) async {
+    final offset = MotionValue<double>(0, clock: MotionClock.instance);
+    final heard = <bool>[];
+    late StateSetter setState;
+    late StateSetter rebuild;
+    var to = 10.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            StatefulBuilder(
+              builder: (context, set) {
+                setState = set;
+                return const SizedBox();
+              },
+            ),
+            StatefulBuilder(
+              builder: (context, set) {
+                rebuild = set;
+                if (offset.target != to) {
+                  withSpring(spring, () => offset.target = to);
+                }
+                return const SizedBox();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    withSpring(
+      spring,
+      () => offset.target = 5,
+      completion: (finished) => setState(() => heard.add(finished)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    rebuild(() => to = 20);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.takeException(), isNull);
+    expect(heard, [false]);
+    await tester.pumpAndSettle();
+    expect(heard, [false]);
   });
 }

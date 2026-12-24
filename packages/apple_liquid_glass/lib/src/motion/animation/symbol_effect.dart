@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/motion/animation/keyframes.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass/src/motion/animation/pose.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 
@@ -701,15 +702,15 @@ final class SymbolEffectMotion({super.clock}) extends Motion {
     switch (_running[E]) {
       case null:
         if (_stopRepeating(E, t)) changed();
-        onComplete?.call(false);
+        tellApp(() => onComplete?.call(false));
       case final _Cycles cycles:
-        onComplete?.call(false);
+        tellApp(() => onComplete?.call(false));
         cycles.stopAtCycleEnd(t);
         changed();
       case final _Held held when !animated:
         _running.remove(E);
         held.interrupt(removed: true);
-        onComplete?.call(true);
+        tellApp(() => onComplete?.call(true));
         changed();
       case final _Held held:
         held.beginRemoval(t, onComplete: onComplete);
@@ -875,7 +876,7 @@ final class _Cycles(
   void complete({required bool finished}) {
     if (_completed) return;
     _completed = true;
-    onComplete?.call(finished);
+    tellApp(() => onComplete?.call(finished));
   }
 
   @override
@@ -909,13 +910,13 @@ final class _Held(
   void completeAdd() {
     if (_addCompleted) return;
     _addCompleted = true;
-    onAddComplete?.call(true);
+    tellApp(() => onAddComplete?.call(true));
   }
 
   void _cutAdd() {
     if (_addCompleted) return;
     _addCompleted = true;
-    onAddComplete?.call(false);
+    tellApp(() => onAddComplete?.call(false));
   }
 
   /// Fires what is still owed when the effect leaves early: the add
@@ -925,7 +926,7 @@ final class _Held(
     _cutAdd();
     final onRemove = _onRemoveComplete;
     _onRemoveComplete = null;
-    onRemove?.call(removed);
+    tellApp(() => onRemove?.call(removed));
   }
 
   void beginRemoval(double t, {void Function(bool isFinished)? onComplete}) {
@@ -935,7 +936,7 @@ final class _Held(
     if (onComplete != null) {
       final previous = _onRemoveComplete;
       _onRemoveComplete = onComplete;
-      previous?.call(false);
+      tellApp(() => previous?.call(false));
     }
     _cutAdd();
   }
@@ -970,7 +971,7 @@ final class _Held(
     if (leavesAt(t)) {
       final onRemove = _onRemoveComplete;
       _onRemoveComplete = null;
-      onRemove?.call(true);
+      tellApp(() => onRemove?.call(true));
     }
   }
 }

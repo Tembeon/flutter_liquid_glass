@@ -267,6 +267,32 @@ void main() {
     expect(motion.restsAt(0), isTrue);
   });
 
+  testWidgets('an effect that takes the place of one whose completion throws '
+      'plays, and both that end together are told', (tester) async {
+    final motion = SymbolEffectMotion();
+    final told = <String>[];
+    motion
+      ..add(
+        0,
+        const ScaleSymbolEffect(),
+        onComplete: (_) => throw StateError('first'),
+      )
+      ..add(
+        0.01,
+        const ScaleSymbolEffect(),
+        onComplete: (_) => throw StateError('second'),
+      );
+    expect('${tester.takeException()}', contains('first'));
+    motion.add(
+      0.01,
+      const DisappearSymbolEffect(),
+      onComplete: (_) => told.add('disappeared'),
+    );
+    motion.advance(5);
+    expect('${tester.takeException()}', contains('second'));
+    expect(told, ['disappeared']);
+  });
+
   test('a completion may add an effect of another type', () {
     late final SymbolEffectMotion motion;
     motion = SymbolEffectMotion()

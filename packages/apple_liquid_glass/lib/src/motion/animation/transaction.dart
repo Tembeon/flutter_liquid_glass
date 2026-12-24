@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/motion/animation/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:apple_liquid_glass/src/motion/animation/traits.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 
 /// A typed value that a change carries to the layout it causes, as it
@@ -310,9 +311,8 @@ final class TransactionCompletion(
       part.removeListener(_check);
     }
     _parts.clear();
-    MotionTransaction._outside(
-      () => notifyGuardedWith([_done], finished, 'while running a completion'),
-    );
+    // A build may send a value elsewhere, and end the wait there.
+    tellApp(() => MotionTransaction._outside(() => _done(finished)));
   }
 }
 

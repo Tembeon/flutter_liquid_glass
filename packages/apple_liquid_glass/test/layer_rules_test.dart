@@ -86,7 +86,7 @@ final _rules = LayerRules(
   package: 'apple_liquid_glass',
   libraries: const {
     'motion/app_calls': {},
-    'motion/animation': {},
+    'motion/animation': {'motion/app_calls'},
     'motion/input': {'motion/app_calls', 'motion/animation'},
     'motion/widgets': {'motion/app_calls', 'motion/animation', 'motion/input'},
     'motion/presentation': {
@@ -762,9 +762,7 @@ const _glassBans = [
         'built is heard once the frame is over, in order, and one that throws '
         'stops nothing.',
     bannedIn: {
-      'lib/src/motion/input/',
-      'lib/src/motion/widgets/',
-      'lib/src/motion/presentation/',
+      'lib/src/motion/',
       'lib/src/foundation/',
       'lib/src/surfaces/',
       'lib/src/liquid/',
@@ -787,6 +785,9 @@ const _appCallRule = 'app-call-past-the-door';
 /// there stand: each is behind the door already, or a wire between the
 /// package's own widgets that ends at it.
 const _pastTheDoor = {
+  'lib/src/motion/animation/changes.dart':
+      'a motion of many changes hands one that has settled to its owner, in '
+      "the clock's step",
   'lib/src/motion/presentation/portal_remains.dart':
       'the fade of a portal that is gone tells the overlay that shows it',
   'lib/src/motion/presentation/shell.dart':
