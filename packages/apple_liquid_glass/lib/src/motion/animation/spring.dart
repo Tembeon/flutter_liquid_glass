@@ -65,6 +65,11 @@ final class Spring extends MotionAnimation {
     this.impulse = 0,
     this.reduced,
   }) : assert(_bounce > -1 && _bounce <= 1, 'bounce must be above -1, to 1'),
+       assert(
+         duration <= _longest,
+         'A spring takes seconds, and $duration of them are minutes: for '
+         'milliseconds write ${duration / 1000}.',
+       ),
        _response = duration,
        _dampingRatio = null,
        _mass = 1,
@@ -83,6 +88,11 @@ final class Spring extends MotionAnimation {
     this.impulse = 0,
     this.reduced,
   }) : assert(_dampingRatio >= 0, 'dampingRatio must be non-negative'),
+       assert(
+         response <= _longest,
+         'A spring takes seconds, and $response of them are minutes: for '
+         'milliseconds write ${response / 1000}.',
+       ),
        _response = response,
        _bounce = null,
        _mass = 1,
@@ -128,6 +138,11 @@ final class Spring extends MotionAnimation {
     Spring? reduced,
   }) {
     assert(dampingRatio > 0, 'dampingRatio must be positive');
+    assert(
+      duration <= _longest,
+      'A spring takes seconds, and $duration of them are minutes: for '
+      'milliseconds write ${duration / 1000}.',
+    );
     if (duration <= 0) return immediate;
     final omega = _settlingPhase(dampingRatio) / duration;
     return Spring.response(
@@ -182,6 +197,10 @@ final class Spring extends MotionAnimation {
       reduced: lerp(a.reduced, b.reduced, t),
     );
   }
+
+  /// The longest spring that is meant as one, in seconds: Flutter's own
+  /// animations take a `Duration`, and `Spring(duration: 300)` is an easy slip.
+  static const double _longest = 60;
 
   /// A change that takes no time: the value jumps to its target.
   static const Spring immediate = Spring._immediate();

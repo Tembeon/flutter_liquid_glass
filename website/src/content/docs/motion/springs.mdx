@@ -25,6 +25,8 @@ Two numbers describe a spring:
 
 - `duration` is how long the movement feels, in seconds. It is no deadline: without a bounce the
   value has 1.4 % of its way left at that moment, and takes about half as long again for the rest.
+  A debug build refuses one longer than a minute: `Spring(duration: 300)`, meant in milliseconds, is
+  `Spring(duration: 0.3)`.
 - `bounce` is how far it swings past. At 0 it arrives without passing the target. At 0.3 it overshoots
   by 4.6 % of the way, near 1 it swings for a long time, and at 1 it never stops. Below 0 it slows
   down early and creeps in.
