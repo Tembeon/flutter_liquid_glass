@@ -231,6 +231,44 @@ final Map<String, void Function(Stage)> _scrolls = {
   'scroll back': (s) => _scrollBy(s, -400),
 };
 
+List<Widget> _unitedIslands(Stage s) => [
+  for (final (i, name) in ['a', 'b', 'c', 'd'].indexed)
+    if (!s.on('no $name'))
+      Padding(
+        key: ValueKey(name),
+        padding: const EdgeInsets.all(4),
+        child: GlassIsland(
+          id: name,
+          union: switch (s['unions'] % 4) {
+            1 when i < 2 => 'one',
+            2 => 'one',
+            3 => i < 2 ? 'one' : 'two',
+            _ => null,
+          },
+          child: SizedBox(
+            width: s.on('wide') && i == 1 ? 110 : 60,
+            height: 48,
+            child: Center(child: Text(name)),
+          ),
+        ),
+      ),
+];
+
+final Map<String, void Function(Stage)> _unitedChanges = {
+  for (final name in const ['no a', 'no b', 'no c', 'no d', 'unions', 'wide'])
+    name: (s) => withGlassContainerAnimation(() => s.turn(name)),
+  'one for another': (s) => withGlassContainerAnimation(() {
+    s
+      ..turn('no a')
+      ..turn('no d');
+  }),
+  'unions and another': (s) => withGlassContainerAnimation(() {
+    s
+      ..turn('unions')
+      ..turn('no a');
+  }),
+};
+
 /// Every scene of the walk.
 final List<Scene> continuityScenes = [
   Scene(
@@ -738,6 +776,43 @@ final List<Scene> continuityScenes = [
       for (final name in const ['no a', 'no b', 'no c', 'union', 'wide'])
         name: (s) => s.turn(name),
     },
+  ),
+  // The container grows around its islands, which stand at its lower edge.
+  Scene(
+    'a column of islands',
+    (s) => GlassPageScaffold(
+      child: OverflowBox(
+        alignment: const Alignment(0.8, 0.8),
+        minHeight: 0,
+        maxHeight: 400,
+        child: GlassContainer(
+          spacing: 16,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: _unitedIslands(s),
+          ),
+        ),
+      ),
+    ),
+    _unitedChanges,
+  ),
+  // The layout keeps an island built while it leaves.
+  Scene(
+    'a layout of islands',
+    (s) => GlassPageScaffold(
+      child: Center(
+        child: GlassContainer(
+          spacing: 16,
+          child: MotionLayout(
+            layoutBuilder: (_, children) =>
+                Row(mainAxisSize: MainAxisSize.min, children: children),
+            children: _unitedIslands(s),
+          ),
+        ),
+      ),
+    ),
+    _unitedChanges,
   ),
   Scene(
     'a split view',

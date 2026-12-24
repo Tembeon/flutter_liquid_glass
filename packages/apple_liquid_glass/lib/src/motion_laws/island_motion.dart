@@ -1173,6 +1173,7 @@ final class GlassIslandMotion({
   }) {
     if (!_left) return false;
     _left = false;
+    _content.carry(offset);
     _content.comeBack(
       t,
       animation?.center,
