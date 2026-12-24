@@ -369,7 +369,7 @@ final class KeyframeValue<T>({
 
   @override
   void addListener(VoidCallback listener) {
-    final publisher = _publisher ??= _KeyframePublisher<T>(this);
+    final publisher = _publish();
     publisher.addListener(listener);
     if (isPlaying) publisher.stepOn(clock);
   }
@@ -380,7 +380,7 @@ final class KeyframeValue<T>({
 
   @override
   void addRenderListener(VoidCallback listener) {
-    final publisher = _publisher ??= _KeyframePublisher<T>(this);
+    final publisher = _publish();
     publisher.addRenderListener(listener);
     if (isPlaying) publisher.stepOn(clock);
   }
@@ -389,11 +389,22 @@ final class KeyframeValue<T>({
   void removeRenderListener(VoidCallback listener) =>
       _publisher?.removeRenderListener(listener);
 
-  void _afterCommand() {
-    changed();
+  _KeyframePublisher<T> _publish() {
+    final publisher = _publisher;
+    if (publisher != null) return publisher;
+    onUnmuted = _publishAgain;
+    return _publisher = _KeyframePublisher<T>(this);
+  }
+
+  void _publishAgain() {
     if (_publisher case final publisher? when publisher.hasListeners) {
       publisher.stepOn(clock);
     }
+  }
+
+  void _afterCommand() {
+    changed();
+    _publishAgain();
   }
 
   @override
@@ -445,6 +456,6 @@ final class _KeyframePublisher<T>(final KeyframeValue<T> _host)
     }
     final plays = time < _host._endTime;
     _wakeTime = plays ? _host.wakeAt(time) : null;
-    return plays;
+    return plays && !_host.muted;
   }
 }

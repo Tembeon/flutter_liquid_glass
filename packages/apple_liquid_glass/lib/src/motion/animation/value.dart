@@ -223,7 +223,7 @@ final class MotionValue<T>._(
 
   @override
   void addListener(VoidCallback listener) {
-    final publisher = _publisher ??= _ValuePublisher<T>(this);
+    final publisher = _publish();
     publisher.addListener(listener);
     if (_needsSteps) publisher.stepOn(clock);
   }
@@ -234,7 +234,7 @@ final class MotionValue<T>._(
 
   @override
   void addRenderListener(VoidCallback listener) {
-    final publisher = _publisher ??= _ValuePublisher<T>(this);
+    final publisher = _publish();
     publisher.addRenderListener(listener);
     if (_needsSteps) publisher.stepOn(clock);
   }
@@ -243,12 +243,23 @@ final class MotionValue<T>._(
   void removeRenderListener(VoidCallback listener) =>
       _publisher?.removeRenderListener(listener);
 
-  void _afterCommand() {
-    changed();
-    _wakeTime = null;
+  _ValuePublisher<T> _publish() {
+    final publisher = _publisher;
+    if (publisher != null) return publisher;
+    onUnmuted = _publishAgain;
+    return _publisher = _ValuePublisher<T>(this);
+  }
+
+  void _publishAgain() {
     if (_publisher case final publisher? when publisher.hasListeners) {
       publisher.stepOn(clock);
     }
+  }
+
+  void _afterCommand() {
+    changed();
+    _wakeTime = null;
+    _publishAgain();
   }
 
   /// Moves the value's whole course at once by the change from [from] to
@@ -943,7 +954,7 @@ final class _ValuePublisher<T>(final MotionValue<T> _host)
   double? get wakeTime => _host._wakeTime;
 
   @override
-  bool stepTo(double time) => _host._stepTo(time);
+  bool stepTo(double time) => _host._stepTo(time) && !_host.muted;
 }
 
 /// What a value runs while curves move it: its curves, and beside them the

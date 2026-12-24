@@ -120,6 +120,15 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
     _partChanged();
   }
 
+  bool get _muted => _mutes > 0 && _retains == 0;
+
+  void _publishAgain() {
+    for (var i = 0; i < _parts.length; i++) {
+      final part = _parts[i];
+      part is Motion ? part._publishAgain() : part.unmuted();
+    }
+  }
+
   bool get _attached => _retains > 0 || (_mutes == 0 && _stepper.hasListeners);
 
   void _wake() {
@@ -431,8 +440,10 @@ extension MotionInternal on Motion {
   /// Keeps the root on the clock while retained, as `MotionScope` does.
   void retain() {
     final root = _root;
+    final was = root._muted;
     root._retains++;
     root._wake();
+    if (was) root._publishAgain();
   }
 
   /// Ends a retain.
@@ -446,8 +457,8 @@ extension MotionInternal on Motion {
   /// motion whose count stands runs on its own.
   int get debugCommands => _root._debugCommands;
 
-  /// Takes the root off the clock, whoever listens to it, unless it is
-  /// retained: a `MotionScope` under a muted `TickerMode`.
+  /// Takes the root off the clock, whoever listens to it or to a part of it,
+  /// unless it is retained: a `MotionScope` under a muted `TickerMode`.
   void mute() {
     final root = _root;
     root._mutes++;
@@ -457,9 +468,14 @@ extension MotionInternal on Motion {
   /// Ends a mute.
   void unmute() {
     final root = _root;
+    final was = root._muted;
     root._mutes--;
     root._wake();
+    if (was && !root._muted) root._publishAgain();
   }
+
+  /// Whether a scope mutes the root and none holds it.
+  bool get muted => _root._muted;
 
   /// Keeps the root on the clock while [listener] hears each step it
   /// publishes: for an owner that places the motion in its own phase,
