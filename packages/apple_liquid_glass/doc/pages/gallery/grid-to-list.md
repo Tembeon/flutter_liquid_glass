@@ -208,7 +208,8 @@ class const _Tile({
     MotionLayout.adoptItemOf(context);
     return GlassSurface.live(
       frame: frame,
-      glass: const Glass.clear(),
+      // Dimmed, or white text would not read over the surf and the rocks.
+      glass: const Glass.clear(tint: Color(0x59000000)),
       child: child,
     );
   }

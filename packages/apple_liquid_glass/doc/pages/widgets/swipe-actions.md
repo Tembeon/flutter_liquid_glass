@@ -113,8 +113,7 @@ edge of the row, and a full swipe runs it.
 - `trailing` shows on a swipe to the left. Delete, archive and flag live here.
 - `leading` shows on a swipe to the right. It suits a toggle, such as read and unread.
 
-`trailing` is required: a row with leading actions alone passes `trailing: const []`. In a
-right-to-left language the sides swap.
+Give either or both. In a right-to-left language the sides swap.
 
 A `GlassSwipeAction` has a `title`, which a screen reader reads even when `showsTitle` hides it, and
 an `onPressed`. `destructive` makes it red and asks for a longer full swipe. A row with no actions on
@@ -553,8 +552,8 @@ testWidgets('a letter is deleted', (tester) async {
 
 ### GlassSwipeActions
 
-- `trailing`: `List<GlassSwipeAction>`. The trailing actions, the first at the trailing edge.
 - `child`: `Widget`. The row.
+- `trailing`: `List<GlassSwipeAction>`, by default `const []`. The trailing actions, the first at the trailing edge.
 - `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
 - `trailingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first trailing action: a `GlassSwipeAction.destructive` one sweeps the row off, for the app to remove, and any other sends it home.
 - `leadingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first leading action.
@@ -575,9 +574,9 @@ testWidgets('a letter is deleted', (tester) async {
 
 ### RawGlassSwipeActions
 
-- `trailing`: `List<GlassSwipeAction>`. The trailing actions, the first at the trailing edge.
 - `actionBuilder`: `GlassSwipeActionBuilder`. Builds each action, of either side, at the size the row gives it: the action's room, as wide as the action stands at the moment.
 - `child`: `Widget`. The row.
+- `trailing`: `List<GlassSwipeAction>`, by default `const []`. The trailing actions, the first at the trailing edge.
 - `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
 - `trailingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first trailing action: a `GlassSwipeAction.destructive` one sweeps the row off, for the app to remove, and any other sends it home.
 - `leadingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first leading action.

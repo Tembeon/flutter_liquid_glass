@@ -1,7 +1,7 @@
 ---
 title: Segmented control
 words: SegmentedButton, ToggleButtons, CupertinoSlidingSegmentedControl, ChoiceChip
-names: GlassSegment, GlassSegmentedControl, GlassSegmentedMetrics, GlassSegmentedStyle, GlassSelectorBody, GlassSelectorBuilder, GlassSelectorCollapse, GlassSelectorDetails, GlassSelectorItemBuilder, GlassSelectorItemDetails, GlassSelectorLens, RawGlassSelector
+names: GlassSegment, GlassSegmentedControl, GlassSegmentedControlMetrics, GlassSegmentedControlStyle, GlassSelectorBody, GlassSelectorBuilder, GlassSelectorCollapse, GlassSelectorDetails, GlassSelectorItemBuilder, GlassSelectorItemDetails, GlassSelectorLens, RawGlassSelector
 ---
 
 # Segmented control
@@ -254,7 +254,11 @@ Widget build(BuildContext context) => GlassSegmentedControl<int>(
   onChanged: (people) => setState(() => _people = people),
   semanticLabel: 'Servings',
   style: GlassSegmentedControl.styleFrom(
-    metrics: const GlassSegmentedMetrics(height: 52, inset: 3, padding: 16),
+    metrics: const GlassSegmentedControlMetrics(
+      height: 52,
+      inset: 3,
+      padding: 16,
+    ),
     textStyle: const TextStyle(fontSize: 22),
     selectedTextStyle: const TextStyle(
       fontSize: 22,
@@ -264,8 +268,8 @@ Widget build(BuildContext context) => GlassSegmentedControl<int>(
 );
 ```
 
-`GlassSegmentedMetrics.height` is the control's height, `GlassSegmentedMetrics.inset` the gap around
-the resting lens, and `GlassSegmentedMetrics.padding` the room beside a label where the label sets
+`GlassSegmentedControlMetrics.height` is the control's height, `GlassSegmentedControlMetrics.inset` the gap around
+the resting lens, and `GlassSegmentedControlMetrics.padding` the room beside a label where the label sets
 the width. The lens still lifts by 24 and 16 points, which are measured at the size iOS draws.
 
 **Follow the text size** To let the labels grow with the reader's text size, scale the font size and the height you pass with
@@ -285,7 +289,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
   groupValue: _how,
   onChanged: (how) => setState(() => _how = how),
   semanticLabel: 'Delivery',
-  style: const GlassSegmentedStyle(
+  style: const GlassSegmentedControlStyle(
     backgroundColor: WidgetStatePropertyAll(Color(0xFF0F4A32)),
     thumbColor: WidgetStatePropertyAll(Color(0xFF23895A)),
     foregroundColor: WidgetStateMapper({
@@ -358,7 +362,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
   groupValue: _how,
   onChanged: (how) => setState(() => _how = how),
   semanticLabel: 'Delivery',
-  style: const GlassSegmentedStyle(
+  style: const GlassSegmentedControlStyle(
     backgroundColor: WidgetStatePropertyAll(Color(0xFF0F4A32)),
     thumbColor: WidgetStatePropertyAll(Color(0xFF23895A)),
     foregroundColor: WidgetStateMapper({
@@ -383,7 +387,11 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
   semanticLabel: 'Hour',
   style: GlassSegmentedControl.styleFrom(
     foregroundColor: const Color(0xFFFFFFFF),
-    metrics: const GlassSegmentedMetrics(height: 48, inset: 4, padding: 14),
+    metrics: const GlassSegmentedControlMetrics(
+      height: 48,
+      inset: 4,
+      padding: 14,
+    ),
     builder: (context, details) => Stack(
       children: [
         Positioned.fill(
@@ -414,7 +422,7 @@ Widget build(BuildContext context) => RawGlassSelector(
   semanticLabel: 'Way to travel',
   itemLabels: const ['Car', 'Bus', 'Train', 'Plane'],
   layout: const SegmentedSelectorLayout(
-    metrics: GlassSegmentedMetrics(height: 66, inset: 5, padding: 10),
+    metrics: GlassSegmentedControlMetrics(height: 66, inset: 5, padding: 10),
   ),
   itemBuilder: (context, item) => _Way(
     icon: _ways[item.index].$1,
@@ -437,7 +445,7 @@ Widget build(BuildContext context) => RawGlassSelector(
 );
 ```
 
-`GlassSegmentedStyle.builder` replaces the track and the lens of a `GlassSegmentedControl`. The
+`GlassSegmentedControlStyle.builder` replaces the track and the lens of a `GlassSegmentedControl`. The
 labels and their styles stay, and so does everything a finger can do. The half opacity of a disabled
 control belongs to the stock look, so draw that from `details.states`. `RawGlassSelector` also asks
 you for the items, by index. Both call a `GlassSelectorBuilder` with a `GlassSelectorDetails`:
@@ -553,7 +561,7 @@ A raw selector has no values, so `selectGlassSelectorItem` takes an index.
 - `onChanged`: `ValueChanged<T>?`. Called with the value of the segment the user selects; with `onReselected` null too, the control is disabled.
 - `onReselected`: `ValueChanged<T>?`. Called with the selected segment's value when the user selects it again: to deselect it, set `groupValue` to null.
 - `proportionalWidth`: `bool`, by default `false`. Whether segments are as wide as their labels rather than equal (UIKit `apportionsSegmentWidthsByContent`).
-- `style`: `GlassSegmentedStyle?`. The look, over the theme's and the control's defaults.
+- `style`: `GlassSegmentedControlStyle?`. The look, over the theme's and the control's defaults.
 - `statesController`: `WidgetStatesController?`. Where the control writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The control's focus node, or null for its own.
 - `autofocus`: `bool`, by default `false`. Whether the control takes focus when it first appears.
@@ -569,8 +577,8 @@ What a segment carries:
 
 - GlassSegment: One segment of a `GlassSegmentedControl`.
 - GlassSegmentedControl: An iOS 27 segmented control: a row of segments, one of them selected under a sliding lens.
-- GlassSegmentedMetrics: The geometry of a segmented control: its height, the gap between its track and the resting lens, and the padding a segment sized by its content gives its item; iOS's by default.
-- GlassSegmentedStyle: The look of a `GlassSegmentedControl`, like Flutter's `ButtonStyle`.
+- GlassSegmentedControlMetrics: The geometry of a segmented control: its height, the gap between its track and the resting lens, and the padding a segment sized by its content gives its item; iOS's by default.
+- GlassSegmentedControlStyle: The look of a `GlassSegmentedControl`, like Flutter's `ButtonStyle`.
 - GlassSelectorBody: The body of a glass selector, a part of its look a raw selector's builder may keep: its track or bar as glass of `role`, tinted `color`, at the frames the selector's motion gives it, filling its box.
 - GlassSelectorBuilder: The builder runs when its core builds with new details (its states, or an input that changes what it draws) and again when something it reads from its context changes; never on a frame of the core's motion, which reaches the look through the details' selections. A core may skip a run when nothing it hands the builder changed.
 - GlassSelectorCollapse: What turns a tab bar selector into a circle and back: the same bar throughout, its glass and content following `morph`, whatever asks for it (a scroll, a search).

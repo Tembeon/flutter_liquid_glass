@@ -864,7 +864,7 @@ PresentationRoute<void> _ticketRoute() => PresentationRoute(
 To change one sheet, pass a `GlassSheetStyle` as its `style`. What you leave out comes from the theme's
 sheet style, then from iOS.
 
-- `backgroundColor`: `Color?`. The opaque fill of a sheet that fills the screen or sits under another; `GlassColorScheme.background` of the theme, else `GlassColors.systemBackground`, at the elevated level by default: white in light and 0x1C1C1E in dark.
+- `backgroundColor`: `Color?`. The opaque fill of a sheet that fills the screen or sits under another, and of a `GlassPageScaffold` in it that sets no color of its own; `GlassColorScheme.background` of the theme, else `GlassColors.systemBackground`, at the elevated level by default: white in light and 0x1C1C1E in dark.
 - `dimmingColor`: `Color?`. What the sheet dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `dragHandleColor`: `Color?`. The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30 percent in dark, tertiaryLabel's color, by default.
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.

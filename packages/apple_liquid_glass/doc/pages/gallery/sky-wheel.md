@@ -14,8 +14,8 @@ own hour and ends in the color of the next, so the column is one long day cut in
 A `GlassPicker` keeps its rows 32 points apart and marks the chosen one with a band. These rows stand
 54 points apart and the mark is glass, so the look is built on `RawGlassWheel`. The core puts any row
 you give it on iOS's cylinder, lets it glide and brings it to rest. It also ticks at each hour and
-calls `onChanged` once, when the wheel has stopped. The wheel runs on past midnight, since `looping`
-is on unless you turn it off.
+calls `onChanged` once, when the wheel has stopped. The wheel runs on past midnight, since it is
+`looping`.
 
 `SkyWheel` isn't in the package. Copy it from the file at the end of this page.
 
@@ -100,7 +100,8 @@ class const SkyWheel({
     width: 190,
     height: height,
     child: RawGlassWheel(
-      count: 24,
+      itemCount: 24,
+      looping: true,
       value: hour,
       cylinder: GlassPickerCylinder(height: height, row: 54),
       semanticLabel: semanticLabel,

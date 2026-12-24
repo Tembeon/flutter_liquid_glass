@@ -51,7 +51,7 @@ class _TimerPageState() extends State<TimerPage> {
     withAnimation(
       TimingCurve.linear(duration: _left.value),
       () => _left.target = 0,
-      completion: (finished) {
+      onComplete: (finished) {
         if (finished && mounted) _ring();
       },
     );
@@ -456,7 +456,7 @@ void _run() {
   withAnimation(
     TimingCurve.linear(duration: _left.value),
     () => _left.target = 0,
-    completion: (finished) {
+    onComplete: (finished) {
       if (finished && mounted) _ring();
     },
   );
@@ -486,7 +486,7 @@ The sand, the knob and the digits all read `_left`, so none of them can disagree
 `MotionSelection` of whole seconds. While the timer runs it changes once a second, and the digits
 rebuild only then.
 
-`completion` hears `true` when the count got to zero, and the toast shows. A pause or a stop takes the
+`onComplete` hears `true` when the count got to zero, and the toast shows. A pause or a stop takes the
 value over before that, so it hears `false`.
 
 ### The knob counts turns

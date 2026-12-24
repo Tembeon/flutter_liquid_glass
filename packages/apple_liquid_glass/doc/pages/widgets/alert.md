@@ -545,7 +545,7 @@ testWidgets('a trip can be deleted', (tester) async {
 - GlassAlertCancel: The way out of an alert or an action sheet, which answers null.
 - GlassAlertCommand: A button of an alert or an action sheet that only acts: its `onPressed` runs once the alert has gone, and the alert answers null, as it does when it is cancelled.
 - GlassAlertDetails: What `showGlassAlert` and `showGlassActionSheet` give the builder of their body.
-- GlassAlertFields: The text fields of an alert: one group of 48 point rows, each on its own fill, the group's outer corners round and the joints square, a hairline under every row but the last; the first takes the focus when the group is first built, as UIKit's raises the keyboard.
+- GlassAlertFields: The text fields of an alert: one group of 48 point rows, taller around a line that larger text grows (not measured), each on its own fill, the group's outer corners round and the joints square, a hairline under every row but the last; the first takes the focus when the group is first built, as UIKit's raises the keyboard.
 - GlassAlertForm: The form of an alert's body: how its actions stand, and whether it draws a platter of its own.
 - GlassAlertMetrics: The geometry of an iOS 27 alert and action sheet: the platter, its text, its text fields and its buttons; iOS's by default.
 - GlassAlertStyle: The look of alerts and action sheets; a null field leaves it to the theme's style, then the default.

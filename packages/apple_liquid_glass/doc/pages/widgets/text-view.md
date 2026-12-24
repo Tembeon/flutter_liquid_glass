@@ -152,6 +152,32 @@ For a border, a label, an error under the text or a place in a `Form`, let a
 the same way, without the indicator. Unlike the text view, it fails to lay out where nothing limits
 its height.
 
+## Set the keyboard up
+
+It takes what a [text field](widgets/text-field#set-the-keyboard-up) takes of the keyboard. Return
+starts a new line until you give the key another job: with a `textInputAction` it submits, and
+`onSubmitted` gets the text.
+
+```dart
+GlassTextView(
+  placeholder: 'Message',
+  textInputAction: TextInputAction.send,
+  onSubmitted: (text) => debugPrint('Send $text'),
+)
+```
+
+In code or in a command, curly quotes are wrong. Turn off what helps in prose:
+
+```dart
+GlassTextView(
+  textCapitalization: TextCapitalization.none,
+  autocorrect: false,
+  enableSuggestions: false,
+  smartQuotesType: SmartQuotesType.disabled,
+  smartDashesType: SmartDashesType.disabled,
+)
+```
+
 ## Write an editor
 
 What a note, a mail or a code field needs beyond typing is Flutter's own, and the view takes all of it:
@@ -220,17 +246,15 @@ Widget build(BuildContext context) => DecoratedBox(
     height: 150,
     child: GlassTextView(
       controller: _lyrics,
-      style: const GlassTextViewStyle(
-        textStyle: WidgetStatePropertyAll(
-          TextStyle(
-            color: Color(0xFFFFC7E3),
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            height: 1.5,
-          ),
+      style: GlassTextView.styleFrom(
+        textStyle: const TextStyle(
+          color: Color(0xFFFFC7E3),
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
+          height: 1.5,
         ),
-        cursorColor: WidgetStatePropertyAll(Color(0xFFFF5CA8)),
-        padding: EdgeInsets.fromLTRB(22, 20, 22, 20),
+        cursorColor: const Color(0xFFFF5CA8),
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
       ),
     ),
   ),
@@ -272,10 +296,10 @@ Widget build(BuildContext context) {
 }
 ```
 
-`GlassTextViewStyle` holds the text's style, the placeholder's color, the cursor, the padding and the
-keyboard's focus ring. The first three are a `WidgetStateProperty` over `focused`, `hovered` and
-`disabled`; a state you give null for falls through to the theme, then to iOS: body text in the
-label color, a cursor in the tint.
+`GlassTextView.styleFrom` builds a `GlassTextViewStyle` from plain values: the text's style, the
+placeholder's color, the cursor, the padding and the keyboard's focus ring. In the style itself the
+first three are a `WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give
+null for falls through to the theme, then to iOS: body text in the label color, a cursor in the tint.
 
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of the text: the theme's body style, 17 points regular, in the label of `GlassTheme.colorsOf`, by default.
 - `placeholderColor`: `WidgetStateProperty<Color?>?`. The color of `GlassTextView.placeholder`; by default UIKit's placeholderText at standard contrast, whatever the contrast, as a text field's.
@@ -319,15 +343,25 @@ testWidgets('a note is kept', (tester) async {
 - `inputFormatters`: `List<TextInputFormatter>?`. What the view passes its text through as the user edits it.
 - `contextMenuBuilder`: `EditableTextContextMenuBuilder?`. Builds the edit menu of the view's selection: by default `GlassEditMenu.editableText`, the platform's own menu.
 - `onChanged`: `ValueChanged<String>?`. Called with the text as the user edits it.
+- `onEditingComplete`: `VoidCallback?`. Called when the user finishes editing with the keyboard's action key, where `textInputAction` gives the keyboard one, before `onSubmitted`; null lets the view submit and give up the focus.
+- `onSubmitted`: `ValueChanged<String>?`. Called with the text when the user submits it from the keyboard, where `textInputAction` gives it a key for that.
 - `onTapOutside`: `TapRegionCallback?`. Called for a pointer down outside the view while it has the focus; null gives up the focus where the platform does.
+- `onTap`: `VoidCallback?`. Called for a tap on the view while it takes input, focused or not: the first tap of a series on the text; null for nothing.
 - `keyboardType`: `TextInputType`, by default `TextInputType.multiline`. The keyboard the view raises: multiline by default.
 - `textCapitalization`: `TextCapitalization`, by default `TextCapitalization.sentences`. What the keyboard capitalizes: sentences by default.
 - `autocorrect`: `bool`, by default `true`. Whether the keyboard corrects spelling.
 - `enableSuggestions`: `bool`, by default `true`. Whether the keyboard suggests words.
+- `autofillHints`: `Iterable<String>?`. What the platform's autofill may fill the view with, such as `AutofillHints.fullStreetAddress`, or null for nothing.
 - `textInputAction`: `TextInputAction?`. The keyboard's action key, or null for the one that starts a new line.
 - `keyboardAppearance`: `Brightness?`. The keyboard's brightness, or null for the traits'; the view keeps its own look.
+- `smartDashesType`: `SmartDashesType?`. Whether the keyboard turns two hyphens into a dash, or null for yes; a view for code turns it off.
+- `smartQuotesType`: `SmartQuotesType?`. Whether the keyboard turns straight quotes into curly ones, or null for yes; a view for code turns it off.
 - `spellCheckConfiguration`: `SpellCheckConfiguration?`. How the view checks its spelling, or null for none.
 - `undoController`: `UndoHistoryController?`. The undo and redo history of the text, or null for the view's own.
+- `selectionControls`: `TextSelectionControls?`. The handles of a selection, or null for UIKit's on a touch platform and none elsewhere.
+- `cursorWidth`: `double`, by default `2`. The width of the cursor.
+- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for iOS's 1 point; [`Radius.zero`](https://api.flutter.dev/flutter/dart-ui/Radius/zero-constant.html) squares them.
+- `mouseCursor`: `MouseCursor?`. The cursor over the view, or null for the text cursor, and the arrow while it is disabled.
 - `scrollPhysics`: `ScrollPhysics?`. How the text scrolls, or null for the platform's.
 - `enabled`: `bool`, by default `true`. Whether the view takes input.
 - `readOnly`: `bool`, by default `false`. Whether the text can be selected and copied but not edited.

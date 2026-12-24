@@ -20,7 +20,7 @@ finger is more than 70 points off the button, as a press does on iOS.
 
 ## Worth taking
 
-**Let the animation decide.** There is no timer. A `completion` hears `true` only if the value
+**Let the animation decide.** There is no timer. An `onComplete` hears `true` only if the value
 arrived, and `false` if another change took it over first. Letting go is such a change, so an early
 release cancels the action by itself. `TimingCurve` comes from
 `package:apple_liquid_glass/motion.dart`, the button's core from `raw.dart` beside it, and the rest
@@ -30,7 +30,7 @@ from the package's main library:
 withAnimation(
   TimingCurve.linear(duration: seconds),
   () => ring.target = 1,
-  completion: (filled) {
+  onComplete: (filled) {
     if (filled && held && mounted) onConfirmed();
   },
 );
@@ -108,7 +108,7 @@ class _HoldButtonState() extends State<HoldButton> {
       withAnimation(
         TimingCurve.linear(duration: widget.seconds),
         () => _ring.target = 1,
-        completion: (filled) {
+        onComplete: (filled) {
           if (filled && _held && mounted) widget.onConfirmed();
         },
       );

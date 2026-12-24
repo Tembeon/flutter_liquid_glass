@@ -41,14 +41,14 @@ Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
     for (final look in PhotoLook.values)
       GlassSegment(value: look, label: Text(look.title)),
   ],
-  style: GlassSegmentedStyle(
+  style: GlassSegmentedControlStyle(
     backgroundColor: const WidgetStatePropertyAll(Color(0xFF24364A)),
     thumbColor: const WidgetStatePropertyAll(Color(0xFF3F5C7A)),
     foregroundColor: const WidgetStateMapper({
       WidgetState.selected: Color(0xFFFFC46B),
       WidgetState.any: Color(0xCCFFFFFF),
     }),
-    metrics: GlassSegmentedMetrics.ios.copyWith(height: 44, inset: 4),
+    metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 44, inset: 4),
   ),
 );
 ```
@@ -69,7 +69,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
       fontWeight: FontWeight.w600,
       shadows: [Shadow(color: Color(0xB3000000), blurRadius: 8)],
     ),
-    metrics: GlassSegmentedMetrics.ios.copyWith(height: 48, inset: 4),
+    metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 48, inset: 4),
     builder: (context, details) => Stack(
       children: [
         const Positioned.fill(child: PhotoTrack()),
@@ -95,7 +95,7 @@ Widget build(BuildContext context) => RawGlassSelector(
   semanticLabel: 'Look',
   itemLabels: [for (final look in PhotoLook.values) look.title],
   layout: const SegmentedSelectorLayout(
-    metrics: GlassSegmentedMetrics(height: 72, inset: 0, padding: 0),
+    metrics: GlassSegmentedControlMetrics(height: 72, inset: 0, padding: 0),
   ),
   itemBuilder: (context, item) => Padding(
     padding: const EdgeInsets.all(4),
@@ -132,7 +132,7 @@ Widget build(BuildContext context) => RawGlassSelector(
   semanticLabel: 'Look',
   itemLabels: [for (final look in PhotoLook.values) look.title],
   layout: const SegmentedSelectorLayout(
-    metrics: GlassSegmentedMetrics(height: 72, inset: 0, padding: 0),
+    metrics: GlassSegmentedControlMetrics(height: 72, inset: 0, padding: 0),
   ),
   itemBuilder: (context, item) => Padding(
     padding: const EdgeInsets.all(4),
@@ -181,14 +181,15 @@ A `style` has only optional fields. A field you leave null comes from the
 theme, then from iOS, so a style says only what differs.
 
 Most colors are a `WidgetStateProperty`, as in Flutter's `ButtonStyle`, because they can differ
-while the component is pressed, selected or disabled. Where a component has a `styleFrom`, it takes
-plain values and wraps them. One with a `disabledForegroundColor`, as a button's, leaves the disabled
-state alone until you give it. The others don't tell it apart:
+while the component is pressed, selected or disabled. A component whose style has such colors has a
+`styleFrom` too, which takes plain values for the whole style, its builder included, and wraps them.
+One with a `disabledForegroundColor`, as a button's, leaves the disabled state alone until you give
+it. The others don't tell it apart:
 `GlassSegmentedControl.styleFrom(foregroundColor: brand)` also colors a disabled segment, which iOS
 draws gray. Name the states to keep the gray. Null leaves a state to the theme and iOS:
 
 ```dart
-GlassSegmentedStyle(
+GlassSegmentedControlStyle(
   foregroundColor: WidgetStateMapper<Color?>({
     WidgetState.disabled: null,
     WidgetState.any: brand,
@@ -197,7 +198,7 @@ GlassSegmentedStyle(
 ```
 
 Sizes are in the style too, as one `metrics` value that starts from iOS:
-`GlassSegmentedMetrics.ios.copyWith(height: 44)`. The control lays itself out by it. Only iOS's own
+`GlassSegmentedControlMetrics.ios.copyWith(height: 44)`. The control lays itself out by it. Only iOS's own
 sizes are measured; at any other the control moves by the same laws, on the same springs.
 
 ### Parts
@@ -270,7 +271,7 @@ GlassScope(
           GlassSegment(value: look, label: Text(look.title)),
       ],
       style: GlassSegmentedControl.styleFrom(
-        metrics: GlassSegmentedMetrics.ios.copyWith(height: 44),
+        metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 44),
       ),
     ),
   ),
@@ -337,7 +338,7 @@ or of the `show` function. A dash means the level isn't there.
 | `GlassSwitch`, `GlassSwitchStyle` | `builder`: `GlassSwitchTrack`, `GlassSwitchLabels`, `GlassSwitchThumb` | `RawGlassSwitch` |
 | `GlassSlider`, `GlassSliderStyle` | `builder`: `GlassSliderTrack`, `GlassSliderThumb` | `RawGlassSlider` |
 | `GlassStepper`, `GlassStepperStyle` | `builder`: `GlassStepperPlatter`, `GlassStepperSign` | `RawGlassStepper` |
-| `GlassSegmentedControl`, `GlassSegmentedStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
+| `GlassSegmentedControl`, `GlassSegmentedControlStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
 | `GlassPageControl`, `GlassPageControlStyle` | `builder`: `GlassPageControlIndicators` | `RawGlassPageControl` |
 | `GlassPicker`, `GlassPickerStyle` | `bandBuilder` | `RawGlassWheel`, in a `GlassWheelFrame` |
 | `GlassDatePicker`, `GlassCompactDatePicker`, `GlassDatePickerStyle` | `labelBuilder` for the compact one; `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |

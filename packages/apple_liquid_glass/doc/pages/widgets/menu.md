@@ -659,7 +659,7 @@ What you leave out stays as iOS has it, the size and weight of the text included
 - `disabledColor`: `Color?`. Disabled rows and the loading row; tertiaryLabel by default.
 - `separatorColor`: `Color?`. The hairline between groups of rows.
 - `paletteSelectionColor`: `Color?`. The platter under the selected palette cell.
-- `metrics`: `GlassMenuMetrics?`. The layout of the menu's inside: its width, its rows, its header, its separators and its cells; `GlassMenuMetrics.standard`, the measured iOS 27 menu, by default.
+- `metrics`: `GlassMenuMetrics?`. The layout of the menu's inside: its width, its rows, its header, its separators and its cells; `GlassMenuMetrics.ios`, the measured iOS 27 menu, by default.
 - `rowBuilder`: `GlassMenuRowBuilder?`. Builds a row or a cell of an item or a submenu in place of `GlassMenuRow`.
 - `headerBuilder`: `GlassMenuHeaderBuilder?`. Builds a section's header in place of `GlassMenuSectionHeader`.
 - `highlightBuilder`: `GlassMenuHighlightBuilder?`. Builds the highlight under the highlighted row in place of `GlassMenuHighlight`.

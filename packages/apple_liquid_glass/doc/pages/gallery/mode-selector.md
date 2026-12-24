@@ -18,7 +18,7 @@ drag, the lift, the keys and the semantics come with it, and the height is a num
 
 ```dart
 layout: SegmentedSelectorLayout(
-  metrics: GlassSegmentedMetrics(height: height, inset: 4, padding: 8),
+  metrics: GlassSegmentedControlMetrics(height: height, inset: 4, padding: 8),
 ),
 ```
 
@@ -110,7 +110,11 @@ class const ModeSelector({
       semanticLabel: semanticLabel,
       itemLabels: [for (final mode in modes) mode.title],
       layout: SegmentedSelectorLayout(
-        metrics: GlassSegmentedMetrics(height: height, inset: 4, padding: 8),
+        metrics: GlassSegmentedControlMetrics(
+          height: height,
+          inset: 4,
+          padding: 8,
+        ),
       ),
       itemBuilder: (context, item) {
         final mode = modes[item.index];

@@ -464,7 +464,7 @@ testWidgets('the last trip stops above the toolbar', (tester) async {
 - `child`: `Widget`. The page's content.
 - `navigationBar`: `PreferredSizeWidget?`. The bar at the top, below the status bar, such as a `GlassNavigationBar`; the page asks a `GlassScaffoldBar` how far it reaches and reads any other bar's preferred size.
 - `toolbar`: `PreferredSizeWidget?`. The bar at the bottom, such as a `GlassToolbar`; a floating `GlassScaffoldBar` stands at the page's bottom edge and keeps its own inset from it, any other bar stands above the system's bottom inset.
-- `backgroundColor`: `Color?`. The page's background; by default the one the page's container gives, such as the tinted sidebar of a `GlassSplitView`'s primary column, and `GlassColorScheme.background` of the theme elsewhere, systemBackground where the app sets none.
+- `backgroundColor`: `Color?`. The page's background; by default the one the page's container gives, such as the tinted sidebar of a `GlassSplitView`'s primary column or a sheet's own `GlassSheetStyle.backgroundColor`, and `GlassColorScheme.background` of the theme elsewhere, systemBackground where the app sets none.
 - `resizeToAvoidBottomInset`: `bool`, by default `true`. Whether the content ends at the top of the on-screen keyboard, as under `CupertinoPageScaffold`, so a focused text field scrolls clear of it; true by default.
 - `hidesTabBar`: `bool`, by default `false`. Whether the floating tab bar over the page fades away while the page shows, as UIKit's `hidesBottomBarWhenPushed` and `setTabBarHidden(_:animated:)` hide it; false by default.
 

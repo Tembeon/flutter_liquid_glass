@@ -339,7 +339,7 @@ whose id is not among them can't be selected. A row in it selects when it is tap
 | Control with one of these keys, outside of Apple's platforms | Moves the ring and leaves the selection. Control-Space then adds the row or takes it out |
 | Command-A, Control-A | Selects all |
 | Escape | Goes from several rows back to one. With one row the key goes on, to close a sheet for example |
-| Letters | Go to the next row whose `labelOf` starts with them |
+| Letters | Go to the next row whose `labelOf` starts with them. A space inside a name counts as one |
 | Return, a double click | Call `onPrimaryAction` with the selected ids |
 | Space | Picks up the row in a [`MotionDragSource`](motion/drag-and-drop#keyboard-pointer-and-screen-reader), to carry it by keys |
 
@@ -350,7 +350,8 @@ whose id is not among them can't be selected. A row in it selects when it is tap
   opened on one of them. A right click on another row acts on that row, and outside of Apple's platforms
   selects it too.
 - An item of that menu with a [`shortcut`](widgets/menu#give-an-item-keys) acts on the selected rows without
-  opening it, while the list has the focus.
+  opening it, while the list has the focus. For that the `GlassListContextMenu` goes around the
+  `GlassListSelection`. Its keys come before those above: an item that shows Return or Space has it.
 - Only the rows that change are built, so a held arrow key costs the same in a list of 5,000.
 
 For a grid of your own, `KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click

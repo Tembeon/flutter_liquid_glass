@@ -1,7 +1,7 @@
 ---
 title: Scroll indicator
 words: Scrollbar, CupertinoScrollbar
-names: GlassScrollIndicator, GlassScrollIndicatorShade, GlassScrollIndicatorStyle, RenderGlassScrollIndicator
+names: GlassScrollIndicator, GlassScrollIndicatorShade, GlassScrollIndicatorStyle
 ---
 
 # Scroll indicator
@@ -194,14 +194,12 @@ The bar keeps its margin of 3 points and its round ends. An indicator with a `sh
 own keeps that under the theme's color. The times and the margin have no style: to draw another bar, read
 the position from the `ScrollController` you already have.
 
-## Read or draw it yourself
+## Draw it yourself
 
-`RenderGlassScrollIndicator` is the render object behind the widget. A test or a render object of your
-own can ask it where things stand: `RenderGlassScrollIndicator.position` is the scroll position it
-shows, `RenderGlassScrollIndicator.thumb` the bar's rounded rectangle,
-`RenderGlassScrollIndicator.scrubRatio` how far the content moves for one point of the finger, and
-`RenderGlassScrollIndicator.grabbableAt` whether a finger at a point would take it. Its fades and its
-growth are a `ScrollIndicatorMotion`.
+A bar of your own reads the position from the `ScrollController` and moves by a `ScrollIndicatorMotion`
+of `motion_laws.dart`: `ScrollIndicatorMotion.thumbRect` is where the bar stands,
+`ScrollIndicatorMotion.scrubRatio` how far the content moves for one point of the finger, and `show`,
+`hide` and `setExpanded` its fades and its growth.
 
 ## Accessibility
 
@@ -239,4 +237,3 @@ testWidgets('the notes scroll', (tester) async {
 - GlassScrollIndicator: iOS 27's scroll indicator over the scroll view `child`: hidden at rest, it fades in as the content scrolls and out a second after it stops, and a finger held on it while it shows grabs it and scrubs the content.
 - GlassScrollIndicatorShade: The shade of a scroll indicator (UIKit's `UIScrollView.IndicatorStyle`).
 - GlassScrollIndicatorStyle: The look of a `GlassScrollIndicator`; a null field leaves it to the theme's style, then iOS's.
-- RenderGlassScrollIndicator: Render object for `GlassScrollIndicator`: the scroll view as its child, the indicator painted over it.

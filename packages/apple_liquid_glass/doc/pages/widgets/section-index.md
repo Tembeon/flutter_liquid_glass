@@ -196,18 +196,15 @@ section twice.
 ## Change its colors
 
 The titles take the theme's tint, and nothing is drawn behind them. `GlassSectionIndexStyle` changes
-both:
+both, and `GlassSectionIndex.styleFrom` builds one from plain values:
 
 *Recording: A raspberry strip with bold letters beside a guest list. It darkens while a finger slides along it.*
 
 ```dart
-style: GlassSectionIndexStyle(
+style: GlassSectionIndex.styleFrom(
   foregroundColor: _raspberry,
-  backgroundColor: WidgetStateProperty.resolveWith(
-    (states) => _raspberry.withValues(
-      alpha: states.contains(WidgetState.pressed) ? 0.25 : 0.06,
-    ),
-  ),
+  backgroundColor: _raspberry.withValues(alpha: 0.06),
+  pressedBackgroundColor: _raspberry.withValues(alpha: 0.25),
   textStyle: const TextStyle(fontWeight: FontWeight.w800),
 ),
 ```
@@ -215,7 +212,7 @@ style: GlassSectionIndexStyle(
 - `foregroundColor` and `textStyle` are the titles'. The text style is merged over the stock 11
   point semibold.
 - `backgroundColor` is a `WidgetStateProperty` for the strip. It gets `pressed` while a finger is on
-  it.
+  it, which `styleFrom` takes apart as `pressedBackgroundColor`.
 - `focusColor` is the ring around a focused strip, `hoverColor` the wash under a mouse.
 - `titleBuilder` draws a title in place of its text, such as a star for the favorites, and
   `backgroundBuilder` what stands behind the titles. They get the details
@@ -266,13 +263,10 @@ child: GlassSectionIndex(
 Style:
 
 ```dart
-style: GlassSectionIndexStyle(
+style: GlassSectionIndex.styleFrom(
   foregroundColor: _raspberry,
-  backgroundColor: WidgetStateProperty.resolveWith(
-    (states) => _raspberry.withValues(
-      alpha: states.contains(WidgetState.pressed) ? 0.25 : 0.06,
-    ),
-  ),
+  backgroundColor: _raspberry.withValues(alpha: 0.06),
+  pressedBackgroundColor: _raspberry.withValues(alpha: 0.25),
   textStyle: const TextStyle(fontWeight: FontWeight.w800),
 ),
 ```

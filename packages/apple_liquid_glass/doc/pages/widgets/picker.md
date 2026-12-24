@@ -380,7 +380,8 @@ Widget build(BuildContext context) => SizedBox(
   width: 330,
   height: 230,
   child: RawGlassWheel(
-    count: _stations.length,
+    itemCount: _stations.length,
+    looping: true,
     value: _station,
     onChanged: (row) => setState(() => _station = row),
     cylinder: const GlassPickerCylinder(height: 230, row: 60),
@@ -427,7 +428,7 @@ the curve from the two:
 
 ```dart
 RawGlassWheel(
-  count: 100,
+  itemCount: 100,
   value: size,
   onChanged: (row) => setState(() => size = row),
   cylinder: const GlassPickerCylinder(height: 160, row: 40),
@@ -438,7 +439,7 @@ RawGlassWheel(
 )
 ```
 
-- `looping` is on unless you turn it off, the other way around from a picker's column.
+- `looping` repeats the rows past the last one, as in a picker's column.
 - `rowsKey` stands for what the rows show. While it stays equal, a rebuild keeps the rows it has.
   Leave it out only if the rows are cheap or change with every build.
 - `animated` turns the wheel to a new `value` in 0.3 seconds instead of jumping.
@@ -521,16 +522,16 @@ It takes these in place of `titles`:
 
 ### RawGlassWheel
 
-- `count`: `int`. How many rows the wheel has.
-- `value`: `int`. The selected row, from 0 to `count` less one.
+- `itemCount`: `int`. How many rows the wheel has.
+- `value`: `int`. The selected row, from 0 to `itemCount` less one.
 - `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row than it began on, or a full lap away; null disables the wheel.
-- `rowBuilder`: `IndexedWidgetBuilder`. Builds each row, from 0 to the count less one; it runs when the wheel's rows are built, never on a frame of its turn.
+- `rowBuilder`: `IndexedWidgetBuilder`. Builds each row, from 0 to `itemCount` less one; it runs when the wheel's rows are built, never on a frame of its turn.
 - `cylinder`: `GlassPickerCylinder`, by default `const GlassPickerCylinder(height: 216, row: 32)`. The cylinder the rows turn on, and how far apart they are; a 216 point picker's by default.
-- `looping`: `bool`, by default `true`. Whether the rows repeat past the last one, as an hour wheel's do.
+- `looping`: `bool`, by default `false`. Whether the rows repeat past the last one, as an hour wheel's do.
 - `onRowChanged`: `void Function(int row, int laps)?`. Called with each row the user's turn comes to, and how many times a looping wheel passed from its last row to its first (positive) or back (negative) on its way there, as the row arrives.
 - `magnification`: `double`, by default `1`. How much larger the selected row draws than the others.
 - `overAndUnderCenterOpacity`: `double`, by default `1`. The opacity of the rows outside the selected one.
-- `rowsKey`: `Object?`. What the rows show, or null to build them each time the wheel builds: while it stays equal, along with `count`, `looping` and the cylinder, a new `value` or a rebuild of the wheel builds no row.
+- `rowsKey`: `Object?`. What the rows show, or null to build them each time the wheel builds: while it stays equal, along with `itemCount`, `looping` and the cylinder, a new `value` or a rebuild of the wheel builds no row.
 - `animated`: `bool`, by default `false`. Whether a new `value` turns the wheel in a short step instead of jumping to it.
 - `decelerationRate`: `ScrollDecelerationRate`, by default `ScrollDecelerationRate.normal`. How fast a fling of the wheel slows down.
 - `selectionBuilder`: `GlassWheelSelectionBuilder?`. Builds what the wheel draws over its selected row, or null for nothing.

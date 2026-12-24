@@ -267,7 +267,11 @@ class const TransitSelector({
     semanticLabel: semanticLabel,
     itemLabels: items,
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 16),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 16,
+      ),
     ),
     itemBuilder: (context, item) => Text(
       items[item.index].toUpperCase(),
@@ -536,7 +540,7 @@ RawGlassSwitch(
 ```
 
 Now `thumb.rect` travels between the right two places and the drag flips the switch after the same
-share of it. `GlassSliderMetrics`, `GlassStepperMetrics` and `GlassSegmentedMetrics` do this for the
+share of it. `GlassSliderMetrics`, `GlassStepperMetrics` and `GlassSegmentedControlMetrics` do this for the
 other controls. A button takes the size of what you draw.
 
 ## Three complete designs
@@ -831,7 +835,8 @@ class const RollBlind({
         ),
       ),
       child: RawGlassWheel(
-        count: rows.length,
+        itemCount: rows.length,
+        looping: true,
         value: value,
         onChanged: onChanged,
         cylinder: _cylinder,
@@ -1478,7 +1483,11 @@ class const DeckKeys({
     semanticLabel: semanticLabel,
     itemLabels: [for (final key in keys) key.label],
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 20),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 20,
+      ),
     ),
     itemBuilder: (context, item) => const SizedBox.shrink(),
     builder: (context, details) => CustomPaint(

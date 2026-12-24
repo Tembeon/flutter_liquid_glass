@@ -241,7 +241,7 @@ class _SlideToConfirmState() extends State<SlideToConfirm> {
     withSpring(
       Spring.snappy,
       () => _way.target = _travel,
-      completion: (arrived) {
+      onComplete: (arrived) {
         if (!arrived || !mounted) return;
         MotionHaptic.success.play(context);
         widget.onConfirmed();
@@ -448,7 +448,7 @@ void _confirm() {
   withSpring(
     Spring.snappy,
     () => _way.target = _travel,
-    completion: (arrived) {
+    onComplete: (arrived) {
       if (!arrived || !mounted) return;
       MotionHaptic.success.play(context);
       widget.onConfirmed();
@@ -461,7 +461,7 @@ void _confirm() {
 
 - The `RubberBand` lets the knob give a little past the end.
 - Let go early, and it springs back at the speed the finger had.
-- The payment waits for the `completion` of the last stretch. It hears `true` only when the knob has arrived.
+- The payment waits for the `onComplete` of the last stretch. It hears `true` only when the knob has arrived.
 
 ## Accessibility
 
