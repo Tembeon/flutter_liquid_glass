@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +32,8 @@ class _BesideState() extends State<_Beside> {
 
 String _named(Set<WidgetState> states) =>
     'on: ${([for (final state in states) state.toString()]..sort()).join(' ')}';
+
+final _day = DateTime(2026, 10, 14, 9, 41);
 
 void main() {
   void change(int? value) {}
@@ -69,6 +72,21 @@ void main() {
     ),
     'a field enabled': (on, states) =>
         GlassTextField(enabled: on, statesController: states),
+    'a calendar enabled': (on, states) => GlassDatePicker(
+      value: _day,
+      statesController: states,
+      onChanged: on ? (_) {} : null,
+    ),
+    'a compact date picker enabled': (on, states) => GlassCompactDatePicker(
+      value: _day,
+      statesController: states,
+      onChanged: on ? (_) {} : null,
+    ),
+    'time wheels enabled': (on, states) => GlassTimePicker(
+      value: _day,
+      statesController: states,
+      onChanged: on ? (_) {} : null,
+    ),
   };
   for (final MapEntry(key: name, value: control) in controls.entries) {
     for (final first in [true, false]) {
@@ -98,6 +116,67 @@ void main() {
         expect(find.text(_named(states.value)), findsOneWidget);
       });
     }
+  }
+
+  for (final MapEntry(key: name, value: control) in {
+    'a stepper': (WidgetStatesController states) => GlassStepper(
+      value: 1,
+      statesController: states,
+      onChanged: (_) {},
+    ),
+    'a calendar': (WidgetStatesController states) => GlassDatePicker(
+      value: _day,
+      statesController: states,
+      onChanged: (_) {},
+    ),
+    'a compact date picker': (WidgetStatesController states) =>
+        GlassCompactDatePicker(
+          value: _day,
+          statesController: states,
+          onChanged: (_) {},
+        ),
+    'a time picker': (WidgetStatesController states) => GlassTimePicker(
+      value: _day,
+      statesController: states,
+      onChanged: (_) {},
+    ),
+  }.entries) {
+    testWidgets('$name that leaves the tree under the mouse takes its hover '
+        "along, and leaves the app's own states", (tester) async {
+      final states = WidgetStatesController({WidgetState.error});
+      addTearDown(states.dispose);
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Column(
+            children: [
+              _Beside(states),
+              ValueListenableBuilder(
+                valueListenable: shown,
+                builder: (context, shown, _) => shown
+                    ? KeyedSubtree(
+                        key: const Key('control'),
+                        child: control(states),
+                      )
+                    : const SizedBox(),
+              ),
+            ],
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byKey(const Key('control'))));
+      await tester.pump();
+      expect(states.value, {WidgetState.error, WidgetState.hovered});
+      shown.value = false;
+      await tester.pump();
+      expect(states.value, {WidgetState.error});
+      await tester.pump();
+      expect(find.text(_named(states.value)), findsOneWidget);
+    });
   }
 
   testWidgets('a button shows its own look in the build that changes it, and '
