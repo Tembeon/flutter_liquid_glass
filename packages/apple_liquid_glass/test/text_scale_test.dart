@@ -883,6 +883,38 @@ void main() {
       expect(axis(style, 'opsz'), 22);
     }, variant: _ios);
   });
+
+  // Localizations.maybeLocaleOf, which the scale reads, is what a Text draws
+  // in on every Flutter up to 3.51. From 3.52 on a Text in an app that chose no
+  // locale draws in the platform's: this then fails, and the scale has to ask
+  // as `textLocaleOf` of the motion widgets does.
+  for (final (name, supported) in [
+    ('that chose no locale', null),
+    ('in Urdu', const [Locale('ur')]),
+  ]) {
+    testWidgets('a scale measures in the language a Text draws in, in an app '
+        '$name', (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('th', 'TH')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      late GlassTextScale scale;
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          supportedLocales: supported ?? const [Locale('en', 'US')],
+          locale: supported?.first,
+          builder: (context, _) {
+            scale = GlassTextScale.of(context);
+            return const Text('label');
+          },
+        ),
+      );
+      final drawn = tester
+          .renderObject<RenderParagraph>(find.byType(RichText))
+          .locale;
+      if (supported != null) expect(drawn, supported.single);
+      expect('$scale', contains('locale: $drawn,'));
+    });
+  }
 }
 
 extension on MediaQueryData {
