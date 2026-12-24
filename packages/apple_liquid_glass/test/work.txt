@@ -13,7 +13,7 @@ GlassPageView page turn settle 18 8 9 25 0 33
 GlassPicker fling drag 1 14 49 53 0 6
 GlassPicker fling settle 27 14 49 53 0 99
 GlassScope theme change 42 0 0 15 0 1
-GlassScope theme moving 55 0 24 15 0 43
+GlassScope theme moving 55 0 25 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
 GlassSliverListSection reorder drag 83 20 38 79 0 15
 GlassSliverListSection reorder drop 477 0 38 79 0 21
@@ -26,9 +26,9 @@ showGlassFullScreen zoom open 314 143 148 68 0 45
 showGlassSheet drag dragging 10 64 68 71 0 30
 showGlassSheet drag rest 0 0 0 59 0 1
 showGlassSheet drag settle 7 66 71 77 0 34
-showGlassSheet liquid close 92 19 104 67 1 47
-showGlassSheet liquid close docked 92 19 89 90 1 50
-showGlassSheet liquid open 396 253 153 67 1 44
+showGlassSheet liquid close 92 20 104 67 1 47
+showGlassSheet liquid close docked 92 20 89 90 1 50
+showGlassSheet liquid open 396 255 153 67 1 44
 showGlassSheet pull dragging 0 0 12 33 0 15
 showGlassSheet pull rest 0 0 0 33 0 1
 showGlassSheet pull settle 0 0 12 33 0 41
