@@ -9,57 +9,14 @@ class const _Slide({
   State<_Slide> createState() => _SlideState();
 }
 
-/// Tells a page a finger moves whether it moves: under others, or in a tab left
-/// behind, it stands where it is and would never come back to rest. Heard, not
-/// depended on: nothing the page builds changes with it.
-mixin _MovesInSight<T extends StatefulWidget> on State<T> {
-  ValueListenable<TickerModeData>? _ticking;
-
-  /// The route whose page this is; a [GlassPageRoute] asks it whether it moves.
-  PresentationRouteMixin<Object?> get route;
-
-  /// Whether the page moves now.
-  bool get moves => _ticking?.value.enabled ?? true;
-
-  /// [moves] has changed, or is known for the first time.
-  void movesChanged();
-
-  @override
-  void initState() {
-    super.initState();
-    if (route case final GlassPageRoute<Object?> page) page._content = this;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final ticking = TickerMode.getValuesNotifier(context);
-    if (identical(ticking, _ticking)) return;
-    _ticking?.removeListener(movesChanged);
-    _ticking = ticking..addListener(movesChanged);
-    movesChanged();
-  }
-
-  @override
-  void dispose() {
-    _ticking?.removeListener(movesChanged);
-    if (route case final GlassPageRoute<Object?> page
-        when identical(page._content, this)) {
-      page._content = null;
-    }
-    super.dispose();
-  }
-}
-
 /// The page's slide, its cross-fade for Prefer Cross-Fade Transitions and its
 /// interactive pop.
-class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
+class _SlideState() extends State<_Slide> {
   late final _input = _SwipePop(this);
   late final List<Interaction> _interactions = [_input];
   bool _phone = true;
   double _portraitWidth = 402;
 
-  @override
   GlassPageRoute<Object?> get route => widget.route;
   PageSlideMotion get motion => widget.motion;
 
@@ -68,7 +25,6 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
   @override
   void initState() {
     super.initState();
-    motion.onReturned = route.endInteraction;
     route._covers.addListener(_coversChanged);
     _posed = _coveredByPoser;
     // A page added without a push, as a navigator's first, stands in place.
@@ -80,22 +36,14 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
   }
 
   @override
-  void movesChanged() {
-    if (!moves && !_input.dragged) route.endInteraction();
-  }
-
-  @override
   void dispose() {
     _cancelStart?.call();
     route._covers.removeListener(_coversChanged);
-    motion.onReturned = null;
     super.dispose();
   }
 
   bool get _canPop =>
-      motion.takesSwipe &&
-      route.isCurrent &&
-      route.canDismiss(DismissTrigger.interaction);
+      motion.takesSwipe && route.canDismiss(DismissTrigger.interaction);
 
   // Returns the share of its width the page is already out.
   double _dragStarted(double t) {
@@ -105,23 +53,15 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
   }
 
   void _released(double t, {required bool pops, required double velocity}) {
-    if (!moves) {
-      motion.release(t, pops: false, velocity: 0);
-      route.endInteraction();
-      return;
-    }
     motion.release(t, pops: pops, velocity: velocity);
-    if (!pops && motion.isShown) return;
-    if (motion.isShown) {
+    if (pops && motion.isShown) {
       route._lifted = t;
       route.dismiss(DismissTrigger.interaction);
+      // A PopScope vetoed the pop, or a page came over this one under the
+      // finger: it returns.
+      if (motion.isShown) motion.stay(t);
     }
     route.endInteraction();
-    if (motion.isShown) {
-      // A PopScope vetoed the pop: the page returns.
-      motion.stay(t);
-      route.beginInteraction();
-    }
   }
 
   // The page builds in the build phase, never under a LayoutBuilder: what
@@ -315,8 +255,7 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
         predictor.update(input.time, progress, ending: true);
         _slide._released(
           input.time,
-          // Not from under a page that came over it meanwhile.
-          pops: _slide.route.isCurrent && predictor.shouldPop(progress),
+          pops: predictor.shouldPop(progress),
           velocity: predictor.settleVelocity,
         );
       case PointerCancelInput() when _touching:

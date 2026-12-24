@@ -708,12 +708,9 @@ const _glassBans = [
     r'TickerMode\.(valuesOf|of|getNotifier|getValuesNotifier)\(',
     reason:
         'Whether what is built at a place follows its motion is one rule, '
-        'followsMotion. A wheel asks it as a finger lifts and a sliding page '
-        'hears it between builds, where a dependency would rebuild them.',
-    allowedIn: {
-      'lib/src/raw/wheel.dart',
-      'lib/src/widgets/navigation/page_route_slide.dart',
-    },
+        'followsMotion. A wheel asks it as a finger lifts, where a dependency '
+        'would rebuild it; a page asks its route (isInSight).',
+    allowedIn: {'lib/src/raw/wheel.dart'},
   ),
   Ban(
     'a rect mirrored by hand',
@@ -1071,6 +1068,7 @@ const _motionBans = [
       'lib/src/motion/widgets/controlled_value.dart',
       'lib/src/motion/widgets/pointer_line.dart',
       'lib/src/motion/presentation/portal.dart',
+      'lib/src/motion/presentation/route.dart',
     },
   ),
   Ban(
@@ -1128,6 +1126,8 @@ const _motionBans = [
       'lib/src/motion/widgets/input_target.dart',
       'lib/src/motion/widgets/input_zones.dart',
       'lib/src/motion/widgets/keyboard_use.dart',
+      // A gesture is over at the motion's rest, and as its page is covered.
+      'lib/src/motion/presentation/route.dart',
       'lib/src/motion/presentation/session.dart',
       'lib/src/motion/presentation/shell.dart',
     },

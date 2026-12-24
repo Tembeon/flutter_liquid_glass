@@ -367,9 +367,6 @@ class const PresentedContent({
 
   /// Called when the motion's open comes to rest.
   final VoidCallback? onOpen,
-
-  /// Called where a page covers the content and the motion stands still.
-  final VoidCallback? onUnseen,
   super.key,
 }) extends StatefulWidget {
   /// Shows the motion of [session], with [handle] for the content.
@@ -402,13 +399,8 @@ class _PresentedContentState() extends State<PresentedContent> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final followed = _follows;
     _follows = followsMotion(context);
     _endUnseen();
-    if (_follows || !followed) return;
-    _motion.clock.schedulePublish(() {
-      if (mounted && !_follows) widget.onUnseen?.call();
-    });
   }
 
   // A portal that ends and presents again before the content builds keeps

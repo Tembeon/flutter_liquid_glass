@@ -193,8 +193,8 @@ class _DrawerState() extends State<_Drawer> {
     final motion = widget.motion..letGo(t, velocity);
     final leaves =
         motion.lets(velocity) && _handle.canDismiss(DismissTrigger.interaction);
-    _handle.endInteraction();
     leaves ? _handle.dismiss(DismissTrigger.interaction) : motion.open(t);
+    _handle.endInteraction();
   }
 
   @override

@@ -95,6 +95,11 @@ Windows and Linux, with fake glass on the web.
   `PageControlMotion.isTiming`, `ActivityMotion.isTurning`,
   `ListRowHighlightMotion.fadeCurve`, the `hiddenScale` a `PopoverMotion`
   took and `StackedSearchMotion.barFade`, the value your code gave it.
+- `PresentationHandle.endInteraction`, and a presentation route's, says that the
+  finger let go: what is below shows on until the content is back at rest, so
+  call it last as the finger lifts, no longer as the way back ends. A route that
+  overrode it to hear the end overrides `didEndInteraction`.
+  `PageSlideMotion.onReturned` and `ZoomPageMotion.onReturned` are gone with it.
 - What a law's step answers, `SheetEvent`, `SliderEvent`, `SwitchEvent`,
   `MenuEvent`, `LensEvent` and `PageControlEvent`, is no longer sealed: a
   `switch` over one needs a default.

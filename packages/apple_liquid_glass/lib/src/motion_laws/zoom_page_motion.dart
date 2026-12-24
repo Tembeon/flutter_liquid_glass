@@ -297,18 +297,6 @@ final class ZoomPageMotion({
   Size _size;
   bool _shown = false;
 
-  /// Called when a page a finger let go of has come back to full screen, or
-  /// leaves before it did: the interaction the finger began ends, and the page
-  /// below no longer shows.
-  VoidCallback? onReturned;
-  bool _returning = false;
-
-  void _endReturn() {
-    if (!_returning) return;
-    _returning = false;
-    onReturned?.call();
-  }
-
   bool _started = false;
   bool _leavesAfterPush = false;
   // Under Reduce Motion the page fades in place, without a finger.
@@ -619,10 +607,7 @@ final class ZoomPageMotion({
   }
 
   @override
-  void didAdvance(double t) {
-    _queueLeave();
-    if (_returning && isSettled) _endReturn();
-  }
+  void didAdvance(double t) => _queueLeave();
 
   /// Zooms back into the source from time [t].
   ///
@@ -656,7 +641,6 @@ final class ZoomPageMotion({
     _shown = false;
     _started = true;
     _left = true;
-    _endReturn();
     if (_inPlace && !held) {
       _fade.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
       return true;
@@ -696,7 +680,6 @@ final class ZoomPageMotion({
   /// once [dragUpdate] carries it past [ZoomPageTuning.panSlop].
   void dragStart(double t, Offset position) {
     advance(t);
-    _returning = false;
     _dragFrom = position;
     _finger = position;
     _began = false;
@@ -881,7 +864,7 @@ final class ZoomPageMotion({
     _pinch = null;
     _edgeFrom = null;
     _zoomTo(t, _page, ZoomTuning.returnSpring);
-    _returning = true;
+    changed();
   }
 
   void _zoomTo(double t, Rect to, Spring spring, {Spring? height}) {

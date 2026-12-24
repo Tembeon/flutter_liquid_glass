@@ -263,8 +263,9 @@ GlassButton(
 ```
 
 A drag that closes it passes `DismissTrigger.interaction`, which the policy and a `PopScope` may refuse. In a route
-the drag calls `PresentationHandle.beginInteraction` when it starts and `PresentationHandle.endInteraction` when it
-ends. A page that was covered whole is not painted at all, and this is what brings it back.
+the drag calls `PresentationHandle.beginInteraction` when the finger takes the content, and
+`PresentationHandle.endInteraction` when it lets go, last of all. A page that was covered whole is not painted at
+all, and this is what brings it back: it stays until the content is at rest again or gone.
 
 If the policy or a `PopScope` refuses, `Presentation.onVeto` hears which trigger it was. Shake the card
 there, so the reader sees that the tap arrived. An Escape the policy leaves out is no dismissal at all: the

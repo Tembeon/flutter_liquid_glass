@@ -10,7 +10,7 @@ class const _Zoom({
 }
 
 /// The page's zoom out of its source and back, and its drag to dismiss.
-class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
+class _ZoomState() extends State<_Zoom> {
   late final _input = _ZoomDrag(this);
   late final _pinch = _ZoomPinch(this);
   final _finger = _ZoomFinger();
@@ -39,7 +39,6 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
   VoidCallback? _cancelStart;
 
   GlassZoomHost get host => widget.host;
-  @override
   PresentationRouteMixin<Object?> get route => host.route;
   ZoomPageMotion get motion => widget.motion;
 
@@ -47,7 +46,6 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _resize();
-    motion.onReturned = route.endInteraction;
     if (_begun) return;
     _begun = true;
     // A page added without a push, as a navigator's first, stands in place.
@@ -61,7 +59,6 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
   @override
   void dispose() {
     _cancelStart?.call();
-    motion.onReturned = null;
     _scroll.dispose();
     super.dispose();
   }
@@ -72,9 +69,7 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
   }
 
   bool get _canPop =>
-      motion.takesDrag &&
-      route.isCurrent &&
-      route.canDismiss(DismissTrigger.interaction);
+      motion.takesDrag && route.canDismiss(DismissTrigger.interaction);
 
   void _dragStarted(double t, Offset from) {
     route.beginInteraction();
@@ -98,30 +93,21 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
 
   // The finger lifted moving at [velocity], or a pinch ended with none.
   void _released(double t, {Offset velocity = Offset.zero}) {
-    // One that returns shows the page below until it has ([motion.onReturned]).
-    if (!motion.dragEnd(t, velocity: velocity)) return movesChanged();
-    if (!route.isCurrent) {
-      // A page pushed over this one under the finger keeps it below.
-      route.endInteraction();
-      motion.stay(t);
-      return;
+    if (motion.dragEnd(t, velocity: velocity)) {
+      host.released?.call(t);
+      route.dismiss(DismissTrigger.interaction);
+      // A PopScope vetoed the pop, or a page came over this one under the
+      // finger: it returns.
+      if (motion.isDragging) motion.stay(t);
     }
-    host.released?.call(t);
-    route.dismiss(DismissTrigger.interaction);
-    // Ended after the pop, the interaction gives the focus to what it revealed.
-    // A page whose PopScope vetoed the pop returns, and ends it then.
-    motion.isDragging ? motion.stay(t) : route.endInteraction();
+    // After the pop, so that the focus goes to what it revealed.
+    route.endInteraction();
   }
 
   // A cancelled touch chose nothing: the page returns wherever it stands.
   void _cancelled(double t) {
     motion.stay(t);
-    movesChanged();
-  }
-
-  @override
-  void movesChanged() {
-    if (!moves && !motion.isDragging) route.endInteraction();
+    route.endInteraction();
   }
 
   @override

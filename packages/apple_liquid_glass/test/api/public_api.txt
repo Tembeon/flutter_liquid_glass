@@ -3401,7 +3401,7 @@ class GlassPageRoute<T> extends PresentationPageRoute<T>
   final String? title
   final Color? zoomDimmingColor
   final bool Function()? zoomDismissShouldBegin
-  overrides: beginInteraction, buildContent, delegatedTransition, didChangeNext, didChangePrevious, didFinish, didPopNext, didPresent, dispose, endInteraction, install, leave, presentation
+  overrides: buildContent, delegatedTransition, didBeginInteraction, didChangeNext, didChangePrevious, didEndInteraction, didFinish, didPopNext, didPresent, dispose, install, leave, presentation
 class GlassPageScaffold extends StatefulWidget
   const GlassPageScaffold({
     required Widget child,
@@ -9683,11 +9683,14 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   @protected Widget buildContent(BuildContext context)
   bool canDismiss(DismissTrigger trigger)
   @protected MotionClock get clock
+  @protected void didBeginInteraction()
+  @protected void didEndInteraction()
   @protected void didFinish(T? result)
   @protected void didPresent()
   void dismiss(DismissTrigger trigger, [T? result])
   void endInteraction()
   bool get isDismissing
+  bool get isInSight
   @protected bool leave(DismissTrigger trigger)
   abstract Presentation<T, Presented> get presentation
   overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
@@ -11657,7 +11660,6 @@ final class PageSlideMotion extends PageMotion with PredictiveBack
   void drag(double t, double travel)
   final bool fadesUnderReduceMotion
   double hold(double t)
-  void Function()? onReturned
   final MotionAnimation? openAnimation
   void release(double t, {required bool pops, required double velocity})
   void stay(double t)
@@ -12559,7 +12561,6 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   bool get isDragging
   double get lookOpacity
   ZoomPlacement get lookPlacement
-  void Function()? onReturned
   Rect pinchFrame(Rect page, Offset from, double scale, Offset delta)
   void pinchStart(double t, Offset focal)
   void pinchUpdate(double t, double scale, Offset focal)

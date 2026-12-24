@@ -323,11 +323,26 @@ abstract interface class PresentationHandle() {
   /// before a drag whether the drag may take it away.
   bool canDismiss(DismissTrigger trigger);
 
-  /// Shows what is below while a gesture of the content moves it toward
-  /// its dismissal; [endInteraction] ends it.
+  /// A finger takes the content toward its dismissal: what is below shows from
+  /// now on, as a page covered whole is not painted at all.
+  ///
+  /// [endInteraction] says that the finger let go, once for each finger that
+  /// took it, a cancelled one too.
   void beginInteraction();
 
-  /// Ends what [beginInteraction] began.
+  /// The finger of [beginInteraction] let go of the content: call it last,
+  /// after the motion was sent back or the presentation dismissed.
+  ///
+  /// What is below shows until the content is at rest again, however long its
+  /// motion takes there, and no longer once a page covers it.
+  ///
+  /// ```dart
+  /// void letGo(double t, {required bool leaves}) {
+  ///   motion.release(t, shown: true);
+  ///   if (leaves) handle.dismiss(DismissTrigger.interaction);
+  ///   handle.endInteraction();
+  /// }
+  /// ```
   void endInteraction();
 
   /// Whether the presentation was dismissed and its content closes; read

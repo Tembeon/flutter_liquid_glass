@@ -258,10 +258,6 @@ class GlassPageRoute<T>({
   // and are drawn there until the page over them has come in.
   final _takenBelow = <GlassPageRoute<Object?>>[];
 
-  // What the page builds, which knows whether it moves on the screen: one under
-  // a page at rest does not.
-  _MovesInSight<StatefulWidget>? _content;
-
   // The page right under this one, which may have been popped since.
   GlassPageRoute<Object?>? _over;
 
@@ -403,7 +399,7 @@ class GlassPageRoute<T>({
       under != null && !identical(under, previous);
       under = under._over
     ) {
-      if (!under._motion.isShown && (under._content?.moves ?? false)) {
+      if (!under._motion.isShown && under.isInSight) {
         return true;
       }
     }
@@ -435,14 +431,14 @@ class GlassPageRoute<T>({
   }
 
   @override
-  void beginInteraction() {
-    super.beginInteraction();
+  void didBeginInteraction() {
+    super.didBeginInteraction();
     _bar.host.swipeStarted(_bar);
   }
 
   @override
-  void endInteraction() {
-    super.endInteraction();
+  void didEndInteraction() {
+    super.didEndInteraction();
     _bar.host.swipeEnded(_bar);
   }
 

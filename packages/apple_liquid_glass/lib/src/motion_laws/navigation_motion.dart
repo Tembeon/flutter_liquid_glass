@@ -459,10 +459,6 @@ final class PageSlideMotion({
       traits.prefersCrossFade ||
       (fadesUnderReduceMotion && traits.reduceMotion);
 
-  /// Called when a page a finger let go of has come back, or leaves
-  /// before it did: the interaction the finger began ends.
-  VoidCallback? onReturned;
-
   late final _slide = own(
     MotionValue<double>(
       0,
@@ -476,7 +472,6 @@ final class PageSlideMotion({
   bool _shown = false;
   bool _started = false;
   bool _held = false;
-  bool _returning = false;
   bool _leavesAfterPush = false;
 
   // Whether a finger let the page go toward where it heads, on the measured
@@ -504,7 +499,7 @@ final class PageSlideMotion({
 
   /// Whether a finger may take the page for an interactive pop now.
   bool get takesSwipe =>
-      _shown && (_returning || presence == PresenceStatus.shown);
+      _shown && !_held && (_let || presence == PresenceStatus.shown);
 
   @override
   bool get holds => _held || (_shown && !_started) || _leavesAfterPush;
@@ -578,7 +573,6 @@ final class PageSlideMotion({
     }
     _shown = false;
     _started = true;
-    _endReturn();
     final heading = _fades ? _fade.target : _slide.target;
     if (!_held && heading != 0) {
       _move(t, 0);
@@ -635,7 +629,6 @@ final class PageSlideMotion({
     _fadeNext = null;
     _slide.snap(t, at);
     _held = true;
-    _returning = false;
     changed();
     return 1 - at;
   }
@@ -670,7 +663,7 @@ final class PageSlideMotion({
     advance(t);
     _let = true;
     _slide.retarget(t, 1, spring: NavigationTuning.interactiveSpring);
-    _returning = true;
+    changed();
   }
 
   double _backFrom = 0;
@@ -682,32 +675,14 @@ final class PageSlideMotion({
   void backMoved(double t, double progress) => drag(t, _backFrom + progress);
 
   @override
-  void backEnded(double t, {required bool commits, required double velocity}) {
-    if (commits) {
-      release(t, pops: true, velocity: velocity);
-      return;
-    }
-    // The route ends the gesture once the page rests, as it does for any
-    // presentation; the page returns without ending it a second time.
-    advance(t);
-    _held = false;
-    _let = true;
-    _slide.setVelocity(t, -velocity);
-    _slide.retarget(t, 1, spring: NavigationTuning.interactiveSpring);
-    changed();
-  }
+  void backEnded(
+    double t, {
+    required bool commits,
+    required double velocity,
+  }) => release(t, pops: commits, velocity: velocity);
 
   @override
   void didAdvance(double t) {
     if (_fadeNext case final to? when _fade.restsAt(t)) _move(t, to);
-    if (_returning && (_slide.valueAt(t) >= 1 || _slide.restsAt(t))) {
-      _endReturn();
-    }
-  }
-
-  void _endReturn() {
-    if (!_returning) return;
-    _returning = false;
-    onReturned?.call();
   }
 }
