@@ -1,6 +1,6 @@
 ---
 title: Keys, commands and zones
-words: viewInsets, resizeToAvoidBottomInset, soft keyboard
+words: keyboard shortcuts, Shortcuts, FocusNode
 names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyboardUse, ScopeCommands, TypeSelectFocus
 ---
 

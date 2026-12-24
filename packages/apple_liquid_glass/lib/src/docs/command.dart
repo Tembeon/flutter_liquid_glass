@@ -311,10 +311,28 @@ class DocsCommand({
   ];
 
   int _search(String query) {
-    final sections = [
-      for (final (target, score) in search(query, _sectionEntries))
-        (target, score * _standingOf(target.$1, target.$2)),
-    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    // Pages people call so come first, whoever else speaks of it.
+    final called = {
+      for (final page in pages.all)
+        if ([page.title, ...page.words]
+            .map(spellingOf)
+            .contains(
+              spellingOf(query),
+            ))
+          page,
+    };
+    final sections =
+        [
+          for (final (target, score) in search(query, _sectionEntries))
+            (target, score * _standingOf(target.$1, target.$2)),
+        ]..sort((a, b) {
+          final (isACalled, isBCalled) = (
+            called.contains(a.$1.$1),
+            called.contains(b.$1.$1),
+          );
+          if (isACalled != isBCalled) return isACalled ? -1 : 1;
+          return b.$2.compareTo(a.$2);
+        });
     final names = search(query, _nameEntries);
     if (sections.isEmpty && names.isEmpty) {
       err.writeln('Nothing here says anything about: $query.');

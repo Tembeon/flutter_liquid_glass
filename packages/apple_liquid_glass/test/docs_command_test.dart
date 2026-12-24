@@ -209,6 +209,25 @@ class Card extends Object {
     });
   }
 
+  for (final MapEntry(key: name, value: page) in const {
+    'blur': 'renderer/backdrop-filters',
+    'chips': 'gallery/filter-chips',
+    'drag and drop': 'motion/layout',
+    'glass card': 'glass/surface',
+    'keyboard': 'guide/environment',
+    'loading': 'widgets/progress',
+    'search bar': 'widgets/search-field',
+    'shared elements': 'motion/matched',
+    'snackbar': 'widgets/toast',
+    'sticky header': 'widgets/page-scaffold',
+    'web': 'guide/platforms',
+  }.entries) {
+    test('the page people call "$name", $page, comes first', () {
+      expect(command.run(['search', name]), 0);
+      expect('$out', startsWith('$page - '));
+    });
+  }
+
   test('a short page shows whole, a long one its contents', () {
     expect(command.run(['show', 'switch']), 0);
     expect('$out', contains('## Put it in a list'));

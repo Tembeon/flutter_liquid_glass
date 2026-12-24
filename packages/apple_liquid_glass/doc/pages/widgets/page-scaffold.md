@@ -1,6 +1,6 @@
 ---
 title: Page scaffold
-words: Scaffold, CupertinoPageScaffold
+words: Scaffold, CupertinoPageScaffold, sticky header, SliverPersistentHeader, resizeToAvoidBottomInset
 names: GlassContentScroll, GlassPageScaffold, GlassPinnedSection
 ---
 

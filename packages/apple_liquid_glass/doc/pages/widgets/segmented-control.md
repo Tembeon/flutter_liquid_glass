@@ -1,6 +1,6 @@
 ---
 title: Segmented control
-words: SegmentedButton, ToggleButtons, CupertinoSlidingSegmentedControl, ChoiceChip, chips
+words: SegmentedButton, ToggleButtons, CupertinoSlidingSegmentedControl, ChoiceChip
 names: GlassSegment, GlassSegmentedControl, GlassSegmentedMetrics, GlassSegmentedStyle, GlassSelectorBody, GlassSelectorBuilder, GlassSelectorCollapse, GlassSelectorDetails, GlassSelectorItemBuilder, GlassSelectorItemDetails, GlassSelectorLens, RawGlassSelector
 ---
 

@@ -1,5 +1,6 @@
 ---
 title: Scroll edge effects
+words: status bar, fade under the bar
 names: GlassBarEdge, GlassScaffoldBar, GlassScrollEdgeEffect, GlassScrollEdgeEffects, GlassScrollEdgeMask, RenderScrollEdge, RenderScrollEdgeMasked, ScrollEdgeBand, ScrollEdgeMasked
 ---
 

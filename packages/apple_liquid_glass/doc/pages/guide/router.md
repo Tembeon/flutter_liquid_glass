@@ -1,6 +1,6 @@
 ---
 title: With a router
-words: go_router, auto_route, StatefulShellRoute, deep link, Navigator 2, state restoration, Hero
+words: go_router, auto_route, StatefulShellRoute, deep link, Navigator 2, state restoration
 ---
 
 # With a router
