@@ -66,6 +66,7 @@ Windows and Linux, with fake glass on the web.
 - `GlassNavigationBar.itemBuilder` builds the back button too: a builder that
   reads `details.item` meets one the bar made, and gives back `details.child`
   where `details.isBackButton` to keep it.
+
 ### New
 
 - **The app:** `GlassApp`, a `WidgetsApp` with the scope, the toaster and glass
