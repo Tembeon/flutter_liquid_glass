@@ -640,6 +640,15 @@ const _glassBans = [
     allowedIn: {'lib/src/raw/selector.dart'},
   ),
   Ban(
+    'a scroll behavior that forwards by hand',
+    r'\bextends ScrollBehavior\b',
+    reason:
+        'A scroll behavior over another is a ParentScrollBehavior, which '
+        "forwards everything: a method Flutter adds is the parent's in "
+        'every one of them.',
+    allowedIn: {'lib/src/widgets/controls/parent_scroll_behavior.dart'},
+  ),
+  Ban(
     'a keys-only interaction by hand',
     r'\bget takes\s*=>\s*const\s*\{(?![^}]*InputKind\.pointer)',
     reason:

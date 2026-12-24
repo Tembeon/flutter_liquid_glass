@@ -5,16 +5,15 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
+import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
@@ -571,12 +570,12 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
 /// collapsed bar, and the display's corners; one inside it takes neither
 /// (`GlassContentScroll`).
 final class const _IndicatorBehavior(
-  final ScrollBehavior parent, {
+  super.parent, {
   required final bool shows,
   required final double collapse,
   required final ValueListenable<Object?> flashTrigger,
   final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
-}) extends ScrollBehavior {
+}) extends ParentScrollBehavior {
   this;
 
   @override
@@ -621,45 +620,18 @@ final class const _IndicatorBehavior(
       collapse != oldDelegate.collapse ||
       !identical(flashTrigger, oldDelegate.flashTrigger) ||
       keyboardDismissBehavior != oldDelegate.keyboardDismissBehavior ||
-      parent.runtimeType != oldDelegate.parent.runtimeType ||
-      parent.shouldNotify(oldDelegate.parent);
-
-  @override
-  TargetPlatform getPlatform(BuildContext context) =>
-      parent.getPlatform(context);
-
-  @override
-  Set<PointerDeviceKind> get dragDevices => parent.dragDevices;
-
-  @override
-  MultitouchDragStrategy getMultitouchDragStrategy(BuildContext context) =>
-      parent.getMultitouchDragStrategy(context);
-
-  @override
-  Set<LogicalKeyboardKey> get pointerAxisModifiers =>
-      parent.pointerAxisModifiers;
-
-  @override
-  Widget buildOverscrollIndicator(
-    BuildContext context,
-    Widget child,
-    ScrollableDetails details,
-  ) => parent.buildOverscrollIndicator(context, child, details);
-
-  @override
-  GestureVelocityTrackerBuilder velocityTrackerBuilder(BuildContext context) =>
-      parent.velocityTrackerBuilder(context);
+      super.shouldNotify(oldDelegate);
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
-      WholePixelScrollPhysics(parent: parent.getScrollPhysics(context));
+      WholePixelScrollPhysics(parent: super.getScrollPhysics(context));
 
   @override
   ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
     BuildContext context,
   ) => switch (keyboardDismissBehavior) {
     final own? when context.widget is! ScrollView => own,
-    _ => parent.getKeyboardDismissBehavior(context),
+    _ => super.getKeyboardDismissBehavior(context),
   };
 }
 
