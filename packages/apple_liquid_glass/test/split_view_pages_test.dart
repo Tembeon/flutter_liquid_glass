@@ -70,6 +70,46 @@ final class _Pages(
 }
 
 void main() {
+  for (final key in [null, const ValueKey('day')]) {
+    testWidgets('a page ${key == null ? '' : 'of the same key '}that takes '
+        "another's place in the frame it is popped in has its own state", (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      GlassPage<void> page(String text) => GlassPage<void>(
+        key: key,
+        child: GlassPageScaffold(child: Center(child: Text(text))),
+      );
+      final pages = ValueNotifier([page('one')]);
+      addTearDown(pages.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: pages,
+            builder: (context, shown, _) => GlassSplitView(
+              primary: const GlassPageScaffold(child: Text('list')),
+              secondary: const Text('none'),
+              secondaryPages: shown,
+              onDidRemoveSecondaryPage: (gone) => pages.value = [
+                for (final page in pages.value)
+                  if (!identical(page, gone)) page,
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      Navigator.of(tester.element(find.text('one'))).pop();
+      expect(pages.value, isEmpty);
+      pages.value = [page('two')];
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.settleMotion();
+      expect(find.text('two'), findsOneWidget);
+      expect(find.text('one', skipOffstage: false), findsNothing);
+    });
+  }
+
   testWidgets('stacked, the view is one stack of the primary column and '
       'the secondary pages on it, each popped by Back, which the view '
       'tells; the first page has one back button, to the primary', (
