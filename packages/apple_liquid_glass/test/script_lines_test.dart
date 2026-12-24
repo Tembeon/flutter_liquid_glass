@@ -118,6 +118,35 @@ void main() {
     expect(rowOf('Latin'), moreOrLessEquals(60));
     expect(rowOf(tallWord), greaterThan(17 * 2.5 + 13 * 2.5));
   });
+
+  testWidgets("a badge is as wide and as tall as a script the app's default "
+      'text style brings a font for', (tester) async {
+    await _pump(tester, const GlassBadge.text(tallWord));
+    _expectWhole(tester, tallWord);
+  });
+
+  testWidgets('a text measures as wide as it draws in the language around it', (
+    tester,
+  ) async {
+    late double measured;
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) {
+          final scale = GlassTextScale.of(context);
+          final style = DefaultTextStyle.of(context).style;
+          measured = scale
+              .measure(arabicWord, style, textDirection: TextDirection.rtl)
+              .size
+              .width;
+          return Text(arabicWord, style: scale.resolve(style));
+        },
+      ),
+      locale: const Locale('ur'),
+    );
+    expect(_drawn(tester, arabicWord).single.size.width, measured);
+    expect(measured, moreOrLessEquals(4 * 0.9 * 17, epsilon: 1));
+  });
 }
 
 class const _Strings(final GlassLocalizations strings)

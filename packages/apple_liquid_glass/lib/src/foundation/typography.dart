@@ -447,6 +447,7 @@ final class const GlassTextScale._(
   final bool _unbolds,
   final double _defaultSize,
   final TextStyle? _reader,
+  final Locale? _locale,
 ) {
   /// The scale at [context], with the text size setting kept between [min]
   /// and [max] times the default setting's body size when they are given.
@@ -500,6 +501,7 @@ final class const GlassTextScale._(
     !followsBoldText,
     DefaultTextStyle.of(context).style.fontSize ?? kDefaultFontSize,
     readerTextStyleOf(context, followsBoldText: followsBoldText),
+    Localizations.maybeLocaleOf(context),
   );
 
   /// Whether the text size setting is one of the five accessibility sizes,
@@ -620,6 +622,8 @@ final class const GlassTextScale._(
       textDirection: textDirection,
       textScaler: scaler,
       maxLines: maxLines,
+      // As a Text draws: the language picks a script's font and its forms.
+      locale: _locale,
     )..layout(maxWidth: maxWidth);
     final measured = GlassTextMeasure(
       size: painter.size,
@@ -643,7 +647,8 @@ final class const GlassTextScale._(
       other._boldText == _boldText &&
       other._unbolds == _unbolds &&
       other._defaultSize == _defaultSize &&
-      other._reader == _reader;
+      other._reader == _reader &&
+      other._locale == _locale;
 
   @override
   int get hashCode => Object.hash(
@@ -654,13 +659,14 @@ final class const GlassTextScale._(
     _unbolds,
     _defaultSize,
     _reader,
+    _locale,
   );
 
   @override
   String toString() =>
       'GlassTextScale(scaler: $scaler, fontFamily: $_fontFamily, '
       'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize, '
-      'reader: $_reader)';
+      'reader: $_reader, locale: $_locale)';
 }
 
 class const _Scaled({

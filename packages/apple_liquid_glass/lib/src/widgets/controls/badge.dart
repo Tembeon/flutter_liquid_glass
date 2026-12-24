@@ -157,7 +157,7 @@ class GlassBadge extends StatelessWidget {
     final line = scale
         .measure(
           label,
-          drawn,
+          DefaultTextStyle.of(context).style.merge(drawn),
           textDirection: Directionality.of(context),
           maxLines: 1,
         )
