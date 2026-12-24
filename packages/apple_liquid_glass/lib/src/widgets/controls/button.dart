@@ -830,7 +830,10 @@ class _PressedFillState() extends State<_PressedFill> {
   @override
   Widget build(BuildContext context) => GlassButtonFill._(
     color: widget.color,
-    live: _opacity,
+    // Out of sight nothing listens to the fade, which goes on unseen.
+    live: followsMotion(context)
+        ? _opacity
+        : AlwaysStoppedAnimation(widget.opacity),
     shape: widget.shape,
     controlSize: widget.controlSize,
     child: widget.child,
