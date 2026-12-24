@@ -1,0 +1,428 @@
+// Run with `flutter test --enable-impeller --enable-flutter-gpu`: glass over a
+// copy is drawn by a runtime effect, which only Impeller draws. Without them
+// the drawing tests are skipped.
+//
+// Scenes drawn from seeds and moved from frame to frame: pages, text, grounds,
+// lists, glass over and inside glass, frosts and fake glass that move, grow,
+// repaint, come and go. One view keeps its images, finished glass and layers
+// from frame to frame as an app does; beside it the same frame is built anew,
+// all of its glass over copies in the frame, so it holds nothing of the frames
+// before. The two show the same.
+//
+// A frame that differs is told by its seed: SEEDS=104 runs that one alone.
+@Tags(['composer'])
+library;
+
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+
+import 'shared.dart';
+
+// Each showed a frost that a copy held otherwise than an image did: lying
+// elsewhere, short of the screen's last pixels, or of the page past its clip.
+const _seeds = [34, 77, 79, 86, 122, 134];
+const _only = String.fromEnvironment('SEEDS');
+
+const _size = Size(160, 200);
+const _frames = 24;
+
+// Every how many frames the two views are compared.
+const _compared = 4;
+
+// How far the two may lie apart, and how many channels of pixels further.
+//
+// NEAR: a frost drawn into a copy reads sparse taps where an image holds it
+// blurred whole, 16 levels off at the steps of a hard edge, and mirrors them by
+// the pixel it draws, which an image counts from elsewhere (seed 52). A frost's
+// or a clip's edge between pixels takes its row from one or the other (seeds 67
+// and 83).
+const _tolerance = 16;
+const _strays = 60;
+
+enum _Kind {
+  stripes(leaf: true),
+  text(leaf: true),
+  glass,
+  glasses(leaf: true),
+  clear(leaf: true),
+  blend(leaf: true),
+  frost(leaf: true),
+  fake(leaf: true),
+  ground,
+  boundary,
+  opacity,
+  clip,
+  roundClip,
+  shift,
+  list;
+
+  const _Kind({this.leaf = false});
+
+  final bool leaf;
+}
+
+// Where a thing stands in a frame, what it paints and how much of it shows.
+typedef _State = ({Rect at, int paint, double amount, bool shown});
+
+final class _Thing {
+  _Thing(this.kind, this.variant, this.states, this.children);
+
+  final _Kind kind;
+  final int variant;
+  final List<_State> states;
+  final List<_Thing> children;
+}
+
+// One scene [seed] picks, in every frame.
+final class _Scene {
+  _Scene(this.seed) : _random = Random(seed) {
+    for (var i = 3 + _random.nextInt(4); i > 0; i--) {
+      things.add(_make(_size, 0));
+    }
+  }
+
+  final int seed;
+  final Random _random;
+
+  late final double devicePixelRatio = _pick([1, 1.5, 2, 2.625, 3]);
+
+  // Images and finished glass from the first frame that holds still: what a
+  // longer scene comes to.
+  late final bool eager = _random.nextBool();
+
+  final things = <_Thing>[];
+
+  T _pick<T>(List<T> of) => of[_random.nextInt(of.length)];
+
+  _Thing _make(Size room, int depth) {
+    final kind = _pick([
+      for (final kind in _Kind.values)
+        if (kind.leaf || depth < 2) kind,
+    ]);
+    final states = _statesIn(room, whole: kind == _Kind.ground);
+    return _Thing(kind, _random.nextInt(1 << 16), states, [
+      if (!kind.leaf)
+        for (var i = 1 + _random.nextInt(2); i > 0; i--)
+          _make(states.first.at.size, depth + 1),
+    ]);
+  }
+
+  // A thing rests, moves by whole or parts of pixels, grows, repaints, fades
+  // or comes and goes, for a while each.
+  List<_State> _statesIn(Size room, {required bool whole}) {
+    double between(double low, double high) =>
+        low + _random.nextDouble() * (high - low);
+    double onPixel(double value) =>
+        (value * devicePixelRatio).roundToDouble() / devicePixelRatio;
+    var at = whole
+        ? Offset.zero & room
+        : Rect.fromLTWH(
+            onPixel(between(-10, room.width * 0.7)),
+            onPixel(between(-10, room.height * 0.7)),
+            onPixel(between(24, max(40, room.width * 0.9))),
+            onPixel(between(20, 80)),
+          );
+    var paint = _random.nextInt(1000);
+    var amount = _random.nextDouble();
+    var shown = true;
+    final states = <_State>[];
+    while (states.length < _frames) {
+      final change = _random.nextInt(10);
+      var by = Offset(between(-3, 3), between(-3, 3));
+      if (_random.nextBool()) by = Offset(onPixel(by.dx), onPixel(by.dy));
+      final every = _pick([1, 1, 3]);
+      for (var i = 4 + _random.nextInt(9); i > 0; i--) {
+        if (i % every == 0) {
+          switch (change) {
+            case 0 || 1:
+              at = at.shift(by);
+            case 2:
+              at = at.topLeft & (at.size + Offset(by.dx.abs(), by.dy.abs()));
+            case 3:
+              paint++;
+            case 4:
+              amount = (amount + 0.07) % 1;
+            case 5 when i <= every:
+              shown = !shown;
+          }
+        }
+        states.add((at: at, paint: paint, amount: amount, shown: shown));
+      }
+    }
+    return states;
+  }
+
+  Widget at(int frame) => MediaQuery(
+    data: MediaQueryData(size: _size, devicePixelRatio: devicePixelRatio),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const RepaintBoundary(child: CustomPaint(painter: _Stripes(0))),
+            _stack(things, frame),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _stack(List<_Thing> things, int frame) => Stack(
+    fit: StackFit.expand,
+    clipBehavior: Clip.none,
+    children: [
+      for (final (index, thing) in things.indexed)
+        if (thing.states[frame] case (
+          :final at,
+          shown: true,
+          paint: _,
+          amount: _,
+        ))
+          Positioned.fromRect(
+            key: ValueKey(index),
+            rect: at,
+            child: _build(thing, frame),
+          ),
+    ],
+  );
+
+  Widget _build(_Thing thing, int frame) {
+    final _Thing(:kind, :variant, :children) = thing;
+    final (:at, :paint, :amount, shown: _) = thing.states[frame];
+    final held = _stack(children, frame);
+    final optics = GlassOptics.ios27Regular(
+      sliderPosition: variant.isEven ? 0 : 0.5,
+    );
+    const shape = RawGlass(
+      shape: LiquidRoundedSuperellipse(radius: 14),
+      child: SizedBox.expand(),
+    );
+    final pair = Row(
+      spacing: amount * 20,
+      children: const [
+        Expanded(child: shape),
+        Expanded(child: shape),
+      ],
+    );
+    return switch (kind) {
+      _Kind.stripes => RepaintBoundary(
+        child: CustomPaint(painter: _Stripes(paint + 1)),
+      ),
+      _Kind.text => Text(
+        'Ab $paint cW',
+        style: const TextStyle(fontSize: 13, color: Color(0xFF7010C0)),
+      ),
+      _Kind.glass => RawGlassLayer(
+        settings: optics,
+        child: RawGlass(
+          shape: const LiquidRoundedSuperellipse(radius: 14),
+          child: held,
+        ),
+      ),
+      _Kind.glasses => RawGlassLayer(settings: optics, child: pair),
+      _Kind.blend => RawGlassLayer(
+        settings: optics,
+        child: LiquidGlassBlendGroup(child: pair),
+      ),
+      _Kind.clear => const RawGlassLayer(
+        settings: GlassOptics.ios27Clear(),
+        child: shape,
+      ),
+      _Kind.frost => LiquidGlassBackdropFilter(
+        effect: LiquidGlassFilterEffect.frost(sigma: 2.0 + variant % 9),
+        child: const SizedBox.expand(),
+      ),
+      _Kind.fake => RawGlassLayer(settings: optics, fake: true, child: shape),
+      _Kind.ground => OpaqueGround(
+        color: Color(0xFFC0C0C0 | variant * 4099),
+        child: held,
+      ),
+      _Kind.boundary => RepaintBoundary(child: held),
+      _Kind.opacity => Opacity(opacity: amount > 0.7 ? 1 : amount, child: held),
+      _Kind.clip => ClipRect(child: held),
+      _Kind.roundClip => ClipRRect(
+        borderRadius: BorderRadius.circular(4 + amount * 20),
+        child: held,
+      ),
+      _Kind.shift => Transform.translate(
+        offset: Offset((amount * 20).roundToDouble(), 0),
+        child: held,
+      ),
+      _Kind.list => ClipRect(
+        child: OverflowBox(
+          alignment: Alignment(0, amount * 2 - 1),
+          maxHeight: at.height + 80,
+          child: RepaintBoundary(child: held),
+        ),
+      ),
+    };
+  }
+
+  @override
+  String toString() =>
+      'seed $seed at $devicePixelRatio${eager ? ', images at once' : ''}';
+}
+
+class _Stripes extends CustomPainter {
+  const _Stripes(this.seed);
+
+  final int seed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = Random(seed);
+    Paint next() =>
+        Paint()..color = Color(0xFF000000 | random.nextInt(0xFFFFFF));
+    canvas.drawRect(Offset.zero & size, next());
+    for (var y = 3.0; y < size.height; y += 11) {
+      canvas.drawRect(Rect.fromLTWH(2, y, size.width - 4, 5), next());
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Stripes old) => old.seed != seed;
+}
+
+// One of the two views, by its [viewId].
+final class _View extends TestFlutterView {
+  _View(WidgetTester tester, this.viewId, double devicePixelRatio)
+    : super(
+        view: tester.view,
+        platformDispatcher: tester.platformDispatcher,
+        display: tester.view.display,
+      ) {
+    this.devicePixelRatio = devicePixelRatio;
+    physicalSize = Size(
+      (_size.width * devicePixelRatio).roundToDouble(),
+      (_size.height * devicePixelRatio).roundToDouble(),
+    );
+  }
+
+  @override
+  final int viewId;
+
+  ui.Image? _last;
+
+  @override
+  void render(ui.Scene scene, {Size? size}) {
+    drop();
+    _last = scene.toImageSync(
+      physicalSize.width.toInt(),
+      physicalSize.height.toInt(),
+    );
+  }
+
+  void drop() {
+    _last?.dispose();
+    _last = null;
+  }
+
+  Future<Uint8List> bytes(WidgetTester tester) async =>
+      (await tester.runAsync(_last!.toByteData))!.buffer.asUint8List();
+}
+
+void main() {
+  setUp(() => debugLiquidGlassReadsCopies = true);
+  tearDown(() => debugGlassPolicy = const PlanPolicy());
+
+  for (final seed in _only.isEmpty ? _seeds : _only.split(',').map(int.parse)) {
+    final scene = _Scene(seed);
+    testWidgets('$scene shows each frame as one built anew, lets go of its '
+        'images and rests', (tester) async {
+      final kept = _View(tester, 71, scene.devicePixelRatio);
+      final anew = _View(tester, 72, scene.devicePixelRatio);
+      ReadForce? force(GlassRead read, int frame) =>
+          switch ((read.lead.id as Layer).owner) {
+            RenderView(flutterView: _View(viewId: 72)) => ReadForce.scene,
+            _ => null,
+          };
+      debugGlassPolicy = scene.eager
+          ? PlanPolicy(
+              imagePasses: 0.5,
+              finishAfter: Duration.zero,
+              forceSource: force,
+            )
+          : PlanPolicy(forceSource: force);
+
+      // Kept as long as the program runs, once something draws it.
+      expect(transparentPixel.debugDisposed, isFalse);
+      var images = 0;
+      void count(ObjectEvent event) {
+        if (event.object is! ui.Image) return;
+        if (event is ObjectCreated) images++;
+        if (event is ObjectDisposed) images--;
+      }
+
+      FlutterMemoryAllocations.instance.addListener(count);
+      addTearDown(
+        () => FlutterMemoryAllocations.instance.removeListener(count),
+      );
+
+      Future<void> show(int frame, {required bool compares}) =>
+          tester.pumpWidget(
+            ViewCollection(
+              views: [
+                View(view: kept, child: scene.at(frame)),
+                if (compares)
+                  View(
+                    key: ValueKey(frame),
+                    view: anew,
+                    child: scene.at(frame),
+                  ),
+              ],
+            ),
+            duration: const Duration(milliseconds: 16),
+            wrapWithView: false,
+          );
+
+      for (var frame = 0; frame < _frames; frame++) {
+        final compares = frame % _compared == _compared - 1;
+        await show(frame, compares: compares);
+        if (!compares) continue;
+        final a = await kept.bytes(tester);
+        final b = await anew.bytes(tester);
+        var strays = 0;
+        for (var i = 0; i < a.length; i++) {
+          if ((a[i] - b[i]).abs() > _tolerance) strays++;
+        }
+        expect(
+          strays,
+          lessThanOrEqualTo(_strays),
+          reason:
+              'frame $frame stands up to ${largestDifference(a, b)} levels '
+              'from one built anew',
+        );
+      }
+
+      // Glass finished or read from an image asks for a frame of its own or
+      // two once nothing moves, and for no more.
+      await show(_frames - 1, compares: false);
+      var asked = 0;
+      while (tester.binding.hasScheduledFrame && asked < 10) {
+        await tester.pump(const Duration(milliseconds: 16));
+        asked++;
+      }
+      expect(asked, lessThan(10));
+
+      await tester.pumpWidget(const SizedBox());
+      kept.drop();
+      anew.drop();
+      expect(images, 0, reason: 'images of the scene are still held');
+    }, skip: skipProperGlassTests);
+  }
+}
