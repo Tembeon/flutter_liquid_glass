@@ -123,6 +123,33 @@ void main() {
     expect(dragHandle().decreasedValue, isNotEmpty);
   });
 
+  testWidgets('animateTo under a finger brings a sheet pulled half way down '
+      'back, also to the detent it stands at', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await _present(
+      tester,
+      detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+      controller: controller,
+    );
+    final rest = sheetRect(tester);
+    final finger = await tester.startGesture(
+      sheetRect(tester).topCenter + const Offset(0, 60),
+    );
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump(glassPumpStep);
+    }
+    expect(sheetRect(tester).top, greaterThan(rest.top + 150));
+    controller.animateTo(GlassSheetDetent.medium);
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rest.top, epsilon: 0.1));
+    await finger.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rest.top, epsilon: 0.1));
+  });
+
   testWidgets('a bare vertical list in a sheet moves the sheet at its top', (
     tester,
   ) async {

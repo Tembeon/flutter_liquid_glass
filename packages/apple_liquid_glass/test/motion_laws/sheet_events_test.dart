@@ -55,6 +55,24 @@ void main() {
     expect(motion.drainEvents(), isEmpty);
   });
 
+  for (final index in [0, 1]) {
+    test('detent $index set from code takes the sheet from a finger that has '
+        'pulled it below the smallest one', () {
+      final motion = _sheet();
+      motion.dragStart(2, 500);
+      motion.dragUpdate(2.1, 650);
+      expect(motion.offset, moreOrLessEquals(150));
+      motion.animateTo(2.1, index);
+      expect(motion.isDragging, isFalse);
+      expect(motion.offset, moreOrLessEquals(150));
+      motion.dragUpdate(2.2, 700);
+      motion.dragEnd(2.2, 0);
+      motion.advance(5);
+      expect(motion.height, moreOrLessEquals(motion.heights[index]));
+      expect(motion.offset, moreOrLessEquals(0));
+    });
+  }
+
   test('a drag handle tap raises its change on the frame that applies it', () {
     final motion = _sheet();
     motion.tapDragHandle(2);
