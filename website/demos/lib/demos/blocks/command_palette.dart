@@ -17,7 +17,7 @@ class const Command(
 }) {}
 
 // #docregion open
-/// Opens [commands] over the window, and runs the picked one once it is gone.
+/// Opens [commands] over the window, and runs the picked one as it leaves.
 Future<void> showCommandPalette(
   BuildContext context,
   List<Command> commands,
