@@ -1022,10 +1022,14 @@ class const _BarItem({
     final drawn = ExcludeSemantics(
       child: button.fills ? Center(child: own) : own,
     );
-    // Keyed as Flutter's back buttons are, so `find.backButton()` finds it.
-    final glyph = button.back == null
-        ? drawn
-        : KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn);
+    // Keyed as Flutter's back buttons are, so `find.backButton()` finds the
+    // bar's own and one an app or a split view makes of the chevron.
+    final isBack =
+        button.back != null ||
+        item is GlassBarButton && item.icon is GlassBackChevron;
+    final glyph = isBack
+        ? KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn)
+        : drawn;
     if (item case GlassBarButton(zoomSource: final zoom?)) {
       giveZoomLook(
         zoom,

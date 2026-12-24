@@ -481,6 +481,56 @@ void main() {
       );
     });
 
+    testWidgets('popGlassPage taps a back button the app made of the chevron', (
+      tester,
+    ) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(navigatorKey: navigator, home: _page('Home')),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (context) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                leading: [
+                  GlassBarButton(
+                    icon: const GlassBackChevron(),
+                    semanticLabel: 'Back',
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                ],
+              ),
+              child: const Text('Next page'),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await tester.popGlassPage();
+      expect(find.text('Next page'), findsNothing);
+    });
+
+    testWidgets('popGlassPage goes from the content of a stacked split view '
+        'to its sidebar', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassSplitView(
+            primary: _page('Side'),
+            secondary: Navigator(
+              onGenerateRoute: (settings) =>
+                  GlassPageRoute<void>(builder: (context) => _page('Content')),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(find.text('Side page'), findsNothing);
+      await tester.popGlassPage();
+      expect(find.text('Side page'), findsOneWidget);
+    });
+
     testWidgets('swipeGlassPageBack pops the page from its leading edge', (
       tester,
     ) async {
