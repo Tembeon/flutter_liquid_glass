@@ -133,15 +133,15 @@ GlassToastEntry showGlassToast({
 /// Put it above the navigator, under the `GlassScope` and the theme its
 /// toasts draw with, as in `WidgetsApp.builder`. It stacks the toasts down
 /// from the top, newest first, at most [maxShown]: a newer one dismisses
-/// the oldest that leaves on its own, and a toast that stays until it is
-/// dismissed goes only when every older one stays too. Each toast leaves
-/// on its own after its duration, unless a mouse rests on it or a finger
-/// holds it; a toast with an action ([GlassToastAction]) stays while a
+/// the oldest that leaves on its own, and one that stays until it is
+/// dismissed goes, the oldest first, only when all the others stay too. Each
+/// toast leaves on its own after its duration, unless a mouse rests on it or a
+/// finger holds it; a toast with an action ([GlassToastAction]) stays while a
 /// screen reader navigates (`MediaQuery.accessibleNavigationOf`), as a
-/// `SnackBar` does. A swipe up dismisses a toast. A toast shown or
-/// dismissed from a build or a layout, or dismissed from a dispose, counts at
-/// once and shows or leaves in the next frame drawn. A State's own context
-/// finds no toaster any more in its dispose, so a toast is not shown there.
+/// `SnackBar` does. A swipe up dismisses a toast. A toast shown or dismissed
+/// from a build or a layout, or dismissed from a dispose, counts at once and
+/// shows or leaves in the next frame drawn. A State's own context finds no
+/// toaster any more in its dispose, so a toast is not shown there.
 ///
 /// The stack keeps the theme's [GlassToastMetrics.margin] from the safe
 /// area's edges and its [GlassToastMetrics.gap] between two toasts, and a

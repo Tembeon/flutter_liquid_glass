@@ -25,13 +25,14 @@ part of 'menu_anchor.dart';
 ///
 /// An open menu closes when the window's size or safe area changes, its
 /// preview landing on [child] where it stands then, and lays itself out again
-/// when the text size or Bold Text changes; a keyboard rising or falling leaves
-/// it open. Its dim follows a switch between light and dark while it shows.
+/// when the text size or Bold Text changes, or closes where that changes its
+/// width; a keyboard rising or falling leaves it open. Its dim follows a switch
+/// between light and dark while it shows.
 ///
 /// Under Reduce Motion the held view keeps its size and stays in place under
-/// the preview, the menu still grows out of it, and the menu closes at its
-/// size, fading and sliding 23.4 points toward the preview on a critically
-/// damped spring of response 0.35 s.
+/// the preview, which still lifts, the menu still grows out of it, and the menu
+/// closes at its size, fading and sliding 23.4 points toward the preview on a
+/// critically damped spring of response 0.35 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no
