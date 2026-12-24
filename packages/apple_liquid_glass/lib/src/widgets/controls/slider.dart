@@ -173,12 +173,12 @@ class const GlassSlider({
   /// See [RawGlassSlider.snapsToTicks].
   final bool snapsToTicks = true,
 
-  /// The least a drag can take the value to.
+  /// The least the user can take the value to.
   ///
   /// See [RawGlassSlider.enabledMin].
   final double? enabledMin,
 
-  /// The most a drag can take the value to.
+  /// The most the user can take the value to.
   ///
   /// See [RawGlassSlider.enabledMax].
   final double? enabledMax,

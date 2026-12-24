@@ -90,7 +90,8 @@ final class const GlassSliderDetails({
 /// parent leaves that room. The value commands of the arrow keys (mirrored in
 /// right-to-left), Home and End, and the accessibility increase and decrease
 /// step it, a continuous slider by a tenth of the range (not measured) and a
-/// stepped one to the next stop on that side, or take it to [min] and [max];
+/// stepped one to the next stop on that side, or take it to [min] and [max],
+/// all of them within [enabledMin] and [enabledMax];
 /// it has no larger step, so Page Up and Page Down do nothing, and neither do
 /// Space and Enter, as on Flutter's `Slider`. Under
 /// Reduce Motion the thumb never lifts, as UIKit's does, and never stretches
@@ -198,12 +199,12 @@ class const RawGlassSlider({
   /// Not measured (slider passport, "Spec").
   final bool snapsToTicks = true,
 
-  /// The least a drag can take the value to, between [min] and [max], as
+  /// The least the user can take the value to, between [min] and [max], as
   /// the lower end of UIKit's `enabledRange` and SwiftUI's `enabledBounds`;
   /// null leaves [min]. Nothing is drawn for it.
   final double? enabledMin,
 
-  /// The most a drag can take the value to, between [min] and [max], as
+  /// The most the user can take the value to, between [min] and [max], as
   /// the upper end of UIKit's `enabledRange` and SwiftUI's `enabledBounds`;
   /// null leaves [max]. Nothing is drawn for it.
   final double? enabledMax,
