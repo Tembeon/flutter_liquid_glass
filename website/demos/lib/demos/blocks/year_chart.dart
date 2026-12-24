@@ -95,6 +95,10 @@ class _YearChartState() extends State<YearChart> {
   var _scale = Scale.day;
   late List<MotionValue<double>> _heights = _grow((_) => 0);
 
+  // The bars of the scale before, under the present ones until those show.
+  (List<Bar>, List<MotionValue<double>>)? _before;
+  final _shown = MotionValue<double>(1, converter: MotionConverter.opacity);
+
   // Which bar is read, and how far the bubble is out.
   final _at = MotionValue<double>(180);
   final _bubble = MotionValue<double>(0, converter: MotionConverter.opacity);
@@ -121,7 +125,8 @@ class _YearChartState() extends State<YearChart> {
   }
 
   // #docregion grow
-  /// Bars for the present scale that grow from the height that stood there.
+  /// Bars for the present scale that grow from the height that stood there,
+  /// and show over the bars before them, which then fade.
   List<MotionValue<double>> _grow(double Function(double day) before) => [
     for (final bar in _row)
       MotionValue<double>(
@@ -136,6 +141,7 @@ class _YearChartState() extends State<YearChart> {
     setState(() {
       _read = _bars[scale]!.indexWhere((bar) => bars[_read].from < bar.to);
       _scale = scale;
+      _before = (bars, heights);
       _heights = _grow((day) {
         final bar = bars.indexWhere((bar) => day < bar.to);
         return heights[bar < 0 ? heights.length - 1 : bar].value;
@@ -143,6 +149,8 @@ class _YearChartState() extends State<YearChart> {
     });
     _at.target = _read.toDouble();
     MotionHaptic.selection.play(context);
+    _shown.target = 0;
+    withSpring(Spring.smooth, () => _shown.target = 1);
     _rise();
   }
 
@@ -439,6 +447,7 @@ class _Bars(
           chart._from,
           chart._to,
           chart._band,
+          chart._shown,
           ...heights,
         ]),
       );
@@ -460,30 +469,68 @@ class _Bars(
         Paint()..color = tint.withValues(alpha: 0.16 * band),
       );
     }
-    final row = chart._row;
-    for (final (i, height) in heights.indexed) {
+    final shown = chart._shown.value.clamp(0.0, 1.0);
+    if (chart._before case (final row, final heights) when shown < 1) {
+      _row(canvas, size, row, heights, 2 - 2 * shown, 1 - 2 * shown);
+    }
+    _row(canvas, size, chart._row, heights, 2 * shown, 2 * shown - 1);
+  }
+
+  // Bars that show by [shown], over words that show by [said]: the words of
+  // two scales take turns, or they would run into each other.
+  void _row(
+    Canvas canvas,
+    Size size,
+    List<Bar> row,
+    List<MotionValue<double>> heights,
+    double shown,
+    double said,
+  ) {
+    final floor = size.height - _YearChartState._axis;
+    final bars = [
+      for (final (i, bar) in row.indexed)
+        if (chart._xOf(bar.to.toDouble()) >= 0 &&
+            chart._xOf(bar.from.toDouble()) <= size.width)
+          i,
+    ];
+    final words = {
+      for (final i in bars)
+        i: TextPainter(
+          text: TextSpan(
+            text: row[i].word,
+            style: ink.copyWith(
+              color: ink.color!.withValues(
+                alpha: ink.color!.a * said.clamp(0, 1),
+              ),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    };
+    final widest = words.values.fold<double>(
+      0,
+      (all, it) => math.max(all, it.width),
+    );
+    for (final i in bars) {
       final left = chart._xOf(row[i].from.toDouble());
       final right = chart._xOf(row[i].to.toDouble());
-      if (right < 0 || left > size.width) continue;
       final inset = math.min(5, (right - left) * 0.15);
       canvas.drawRRect(
         RRect.fromRectAndCorners(
           Rect.fromLTRB(
             left + inset,
-            math.min(floor, chart._topOf(height.value)),
+            math.min(floor, chart._topOf(heights[i].value)),
             right - inset,
             floor,
           ),
           topLeft: const Radius.circular(6),
           topRight: const Radius.circular(6),
         ),
-        Paint()..color = tint,
+        Paint()..color = tint.withValues(alpha: tint.a * shown.clamp(0, 1)),
       );
-      final word = TextPainter(
-        text: TextSpan(text: row[i].word, style: ink),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      if (word.width < right - left) {
+      // Every second word, or third, where all of them have no room.
+      final word = words[i]!;
+      if (i % ((widest + 6) / (right - left)).ceil() == 0) {
         word.paint(
           canvas,
           Offset((left + right - word.width) / 2, floor + 6),

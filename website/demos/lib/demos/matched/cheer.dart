@@ -10,6 +10,7 @@ class const Friends({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox(
     width: 300,
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       spacing: 10,
       children: [
         Friend(name: 'Ada', did: '12 km along the river'),
@@ -127,4 +128,4 @@ class const Hands({super.key}) extends StatelessWidget {
 }
 // #enddocregion
 
-const demo = Demo(child: Friends(), height: 300, zoom: 1.3);
+const demo = Demo(child: Friends(), height: 340, zoom: 1.3);

@@ -13,7 +13,11 @@ class _SortMailState() extends State<SortMail> {
   var _mail = ['Seed catalog', 'Water bill', 'Greenhouse tour'];
   final _folders = {'Garden': <String>[], 'Bills': <String>[]};
 
-  void _empty() => setState(() {
+  // The rows close up over what left, and make room for what comes back.
+  void _change(VoidCallback change) =>
+      withSpring(Spring.snappy, () => setState(change));
+
+  void _empty() => _change(() {
     _mail = [..._mail, ..._folders.values.expand((mail) => mail)];
     _folders.updateAll((_, _) => []);
   });
@@ -30,7 +34,7 @@ class _SortMailState() extends State<SortMail> {
 
   Widget _folder(String name) => MotionDropTarget<String>(
     label: name,
-    onDrop: (drop) => setState(() {
+    onDrop: (drop) => _change(() {
       _mail = drop.outOf(_mail);
       _folders[name] = drop.into(_folders[name]!);
     }),
@@ -54,9 +58,9 @@ class _SortMailState() extends State<SortMail> {
         ),
         GlassListSection(
           header: const Text('Inbox'),
+          ids: [..._mail, 'Start over'],
           children: [
-            for (final mail in _mail)
-              KeyedSubtree(key: ValueKey(mail), child: _message(mail)),
+            for (final mail in _mail) _message(mail),
             GlassListRow(
               title: const Text('Start over'),
               onPressed: _mail.length == 3 ? null : _empty,
