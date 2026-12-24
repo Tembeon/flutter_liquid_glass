@@ -430,6 +430,51 @@ void main() {
     expect(opened.$1, greaterThan(60));
   });
 
+  testWidgets('a menu opened again on its way out wears the style given it '
+      'meanwhile, or waits for it to be gone where that is of another width', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    final metrics = ValueNotifier(GlassMenuMetrics.standard);
+    addTearDown(metrics.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: metrics,
+            builder: (context, metrics, _) => GlassMenuAnchor(
+              controller: controller,
+              style: GlassMenuStyle(metrics: metrics),
+              menuChildren: const [GlassMenuItem(title: 'Copy')],
+              child: const SizedBox(width: 90, height: 44),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<Size?> reopened(GlassMenuMetrics given) async {
+      controller.close();
+      await tester.pumpMotionFrames(3);
+      metrics.value = given;
+      await tester.pumpMotionFrames(3);
+      controller.open();
+      await tester.settleMotion();
+      return menuLayerMotion(tester)?.menuRect.size;
+    }
+
+    controller.open();
+    await tester.settleMotion();
+    expect(
+      await reopened(const GlassMenuMetrics(rowHeight: 60)),
+      const Size(250, 80),
+    );
+    expect(await reopened(const GlassMenuMetrics(width: 220)), isNull);
+    controller.open();
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.menuRect.size, const Size(220, 62));
+  });
+
   testWidgets('text that widens the menu to its room closes it, as a change '
       'of the room', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

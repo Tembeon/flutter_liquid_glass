@@ -407,6 +407,12 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final current = _motion;
     if (current != null && current.isPresented) {
       if (current.isClosing) {
+        // What changed as it closed left its rows alone until now; one of
+        // another width closes again as the change is answered.
+        if (_overlayBox case final overlayBox?) {
+          final measured = _measuredIn(current, overlayBox);
+          if (measured.metrics.width == current.menuWidth) _layIn(measured);
+        }
         _content.beginSession();
         _contentChanged(animate: true);
       }
@@ -437,6 +443,12 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     }
     return motion;
   }
+
+  _MenuMeasure _measuredIn(MenuMotion motion, RenderBox overlayBox) =>
+      _measured(
+        overlayBox.size.width -
+            _paddingFor(overlayBox, motion.source).horizontal,
+      );
 
   // The rows are laid out in [measured], and in the text size, the reading
   // direction and the language where the source is.
@@ -545,15 +557,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _placeAgain(motion, overlayBox, source);
       return;
     }
-    if (!motion.isOpen) return;
-    final padding = _paddingFor(overlayBox, motion.source);
-    final measured = _measured(overlayBox.size.width - padding.horizontal);
+    final measured = _measuredIn(motion, overlayBox);
     if (measured.metrics.width != motion.menuWidth) {
       _leaveRoom();
-      return;
+    } else if (motion.isOpen) {
+      _layIn(measured);
+      _contentChanged(animate: true);
     }
-    _layIn(measured);
-    _contentChanged(animate: true);
   }
 
   // Showing is a change of structure: the source says it is expanded.
