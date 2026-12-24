@@ -11,6 +11,30 @@ import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
 
+/// Builds the band behind the selected rows of a picker's wheels.
+typedef GlassPickerBandBuilder = Widget Function(
+  BuildContext context,
+  GlassPickerBandDetails details,
+);
+
+/// What a [GlassPickerBandBuilder] builds a picker's band from.
+///
+/// The builder is given the band's box: across all the wheels, less a margin
+/// at either side, and two points taller than a row. The rows draw over it.
+///
+/// See also:
+///
+///  * [GlassPickerStyle.bandBuilder], which takes it.
+@immutable
+final class const GlassPickerBandDetails({
+  /// The capsule the picker draws by default, in
+  /// [GlassPickerStyle.bandColor].
+  required final Widget child,
+}) {
+  /// Describes a band.
+  this;
+}
+
 /// The look of [GlassPicker]s; a null field leaves it to the theme's style,
 /// then the default.
 ///
@@ -23,6 +47,13 @@ part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
 final class const GlassPickerStyle({
   /// The capsule behind the selected rows; quaternarySystemFill by default.
   final Color? bandColor,
+
+  /// Builds the band in place of the capsule in [bandColor], which it may keep:
+  /// two hairlines, or a frame of the app's own.
+  ///
+  /// The focus ring and the hover wash of a wheel stay where the wheel draws
+  /// them. Null leaves it to the theme's builder, then the capsule.
+  final GlassPickerBandBuilder? bandBuilder,
 
   /// The titles' text, over 21 points in label; the selected title draws 23.5
   /// points.
@@ -72,6 +103,62 @@ extension GlassPickerStyleInternal on GlassPickerStyle {
         hoverColor: hoverColor,
         tint: GlassTheme.tintOf(context),
       );
+}
+
+/// The band of [look] and the fade of a group of picker wheels ([child]): a
+/// [GlassWheelFrame], with the app's own band behind it where the look builds
+/// one.
+@internal
+Widget pickerFrame({
+  required GlassPickerStyle look,
+  required double bandHeight,
+  required GlassWheelFade fade,
+  required Widget child,
+  double bandInset = 0,
+}) {
+  Widget framed(Color bandColor) => GlassWheelFrame(
+    bandColor: bandColor,
+    bandHeight: bandHeight,
+    bandInset: bandInset,
+    fade: fade,
+    child: child,
+  );
+  final build = look.bandBuilder;
+  if (build == null) return framed(look.bandColor!);
+  return Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Positioned.fill(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: bandInset),
+          child: Center(
+            child: SizedBox(
+              height: bandHeight,
+              width: double.infinity,
+              child: Builder(
+                builder: (context) => build(
+                  context,
+                  GlassPickerBandDetails(
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: GlassDynamicColor.resolve(
+                          look.bandColor!,
+                          context,
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      framed(const Color(0x00000000)),
+    ],
+  );
 }
 
 /// One wheel of a [GlassPicker]: its rows, the selected one and what turning
@@ -287,8 +374,8 @@ class const GlassPicker({
         return SizedBox(
           width: width,
           height: WheelLook.height,
-          child: GlassWheelFrame(
-            bandColor: look.bandColor!,
+          child: pickerFrame(
+            look: look,
             bandHeight: cylinder.row + 2,
             bandInset: _inset,
             fade: pickerWheelFade,

@@ -13,6 +13,35 @@ export 'package:apple_liquid_glass/motion/widgets.dart' show AdjustRange;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/column_divider.style.g.dart';
 
+/// Builds what a [GlassColumnDivider] draws in its zone; it runs again only
+/// when the divider's look does, not as a mouse or a hand comes over it.
+typedef GlassColumnDividerBuilder = Widget Function(
+  BuildContext context,
+  GlassColumnDividerDetails details,
+);
+
+/// What a [GlassColumnDividerBuilder] builds a divider from.
+///
+/// The builder is given the whole zone, [GlassColumnDivider.width] wide and as
+/// tall as the column, centered on the column's edge. The divider keeps the
+/// drag, the keys, the cursor and what screen readers hear.
+///
+/// See also:
+///
+///  * [GlassColumnDividerStyle.builder], which takes it.
+@immutable
+final class const GlassColumnDividerDetails({
+  /// The divider's states as they change: hovered, dragged, and focused while
+  /// focus shows.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
+
+  /// The grabber the divider draws by default, in the middle of the zone.
+  required final Widget child,
+}) {
+  /// Describes a divider.
+  this;
+}
+
 /// The look of a [GlassColumnDivider]; a null field leaves it to the theme's
 /// style, then the default.
 ///
@@ -36,6 +65,24 @@ final class const GlassColumnDividerStyle({
   /// The size of the grabber: 5 points wide and 36 long by default, the
   /// package's own.
   final Size? grabberSize,
+
+  /// Builds what the divider draws in place of the grabber, which it may keep:
+  /// a line along the columns' edge, or a handle that always shows.
+  ///
+  /// ```dart
+  /// GlassColumnDividerStyle(
+  ///   builder: (context, details) => Stack(
+  ///     alignment: Alignment.center,
+  ///     children: [
+  ///       const SizedBox(width: 1, child: ColoredBox(color: brand)),
+  ///       details.child,
+  ///     ],
+  ///   ),
+  /// )
+  /// ```
+  ///
+  /// Null leaves it to the theme's builder, then the grabber.
+  final GlassColumnDividerBuilder? builder,
 }) extends GlassStyle<GlassColumnDividerStyle> with _$GlassColumnDividerStyle {
   /// Creates a style.
   this;
@@ -215,7 +262,15 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
       widget.style,
       GlassColumnDivider._defaults,
     );
-    final grabber = look.grabberSize!;
+    final shown = Center(
+      child: GlassHighlightPaint(
+        statesListenable: _states,
+        hoverColor:
+            look.grabberColor!.resolve(const {WidgetState.hovered}) ??
+            const Color(0x00000000),
+        child: SizedBox.fromSize(size: look.grabberSize),
+      ),
+    );
     return InputRegion(
       interactions: [_drag, _steps, _reset],
       mouseCursor: SystemMouseCursors.resizeColumn,
@@ -229,15 +284,15 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
         increasedValue: widget.increasedValue,
         decreasedValue: widget.decreasedValue,
       ),
-      child: Center(
-        child: GlassHighlightPaint(
-          statesListenable: _states,
-          hoverColor:
-              look.grabberColor!.resolve(const {WidgetState.hovered}) ??
-              const Color(0x00000000),
-          child: SizedBox.fromSize(size: grabber),
+      child: switch (look.builder) {
+        final build? => Builder(
+          builder: (context) => build(
+            context,
+            GlassColumnDividerDetails(statesListenable: _states, child: shown),
+          ),
         ),
-      ),
+        null => shown,
+      },
     );
   }
 }

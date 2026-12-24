@@ -303,10 +303,19 @@ The other parts have a builder in the style too, and a stock widget each to keep
 
 | Builder and what it draws | It gets | Stock part |
 | --- | --- | --- |
+| `labelBuilder`, a label of the compact picker | `GlassDatePickerLabelDetails` | its `child` |
 | `titleBuilder`, the month and year | `GlassDatePickerTitleDetails` | `GlassDatePickerTitleLabel` |
 | `arrowBuilder`, one of the two arrows | `GlassDatePickerArrowDetails` | `GlassDatePickerArrowChevron` |
 | `weekdayBuilder`, the head of a column | `GlassDatePickerWeekdayDetails` | a `Text` of its `label` |
 | `monthYearBuilder`, what the title opens | `GlassDatePickerMonthYearDetails` | the month and year wheels |
+
+A label of your own still opens its picker, which grows out of whatever you draw:
+
+<Demo
+  id="date_picker/label"
+  region="look"
+  alt="A departure card with the date set as a large day number over its month. A tap opens the calendar out of it, and picking another day changes the number."
+/>
 
 An arrow's `pointsRight` is already mirrored for right to left, so draw what it says. The title's
 `chevronAngle` moves every frame while the wheels open: hand it to something that listens, such as a
@@ -314,7 +323,7 @@ An arrow's `pointsRight` is already mirrored for right to left, so draw what it 
 moves the answer into the bounds by itself.
 
 `RawGlassDatePicker` is the calendar without a look. It pages, picks, keeps the bounds and speaks to
-keys and screen readers, and takes all five builders, none of them optional. It reads no style and no theme, and its
+keys and screen readers, and takes the other five builders, none of them optional. It reads no style and no theme, and its
 `firstDayOfWeek` is Sunday unless you set it.
 
 The wheel pickers have one core below their style, `RawGlassWheel`, on the

@@ -36,6 +36,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
           other.labelTextStyle?.merge(self.labelTextStyle) ??
           self.labelTextStyle,
       wheels: self.wheels?.merge(other.wheels) ?? other.wheels,
+      labelBuilder: self.labelBuilder ?? other.labelBuilder,
       dayBuilder: self.dayBuilder ?? other.dayBuilder,
       titleBuilder: self.titleBuilder ?? other.titleBuilder,
       arrowBuilder: self.arrowBuilder ?? other.arrowBuilder,
@@ -61,6 +62,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    GlassDatePickerLabelBuilder? labelBuilder,
     GlassDatePickerDayBuilder? dayBuilder,
     GlassDatePickerTitleBuilder? titleBuilder,
     GlassDatePickerArrowBuilder? arrowBuilder,
@@ -85,6 +87,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       selectedDayTextStyle: selectedDayTextStyle ?? self.selectedDayTextStyle,
       labelTextStyle: labelTextStyle ?? self.labelTextStyle,
       wheels: wheels ?? self.wheels,
+      labelBuilder: labelBuilder ?? self.labelBuilder,
       dayBuilder: dayBuilder ?? self.dayBuilder,
       titleBuilder: titleBuilder ?? self.titleBuilder,
       arrowBuilder: arrowBuilder ?? self.arrowBuilder,
@@ -157,6 +160,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         t,
       ),
       wheels: GlassStyle.lerpStyle(self.wheels, other.wheels, t),
+      labelBuilder: t < 0.5 ? self.labelBuilder : other.labelBuilder,
       dayBuilder: t < 0.5 ? self.dayBuilder : other.dayBuilder,
       titleBuilder: t < 0.5 ? self.titleBuilder : other.titleBuilder,
       arrowBuilder: t < 0.5 ? self.arrowBuilder : other.arrowBuilder,
@@ -187,6 +191,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         other.selectedDayTextStyle == self.selectedDayTextStyle &&
         other.labelTextStyle == self.labelTextStyle &&
         other.wheels == self.wheels &&
+        other.labelBuilder == self.labelBuilder &&
         other.dayBuilder == self.dayBuilder &&
         other.titleBuilder == self.titleBuilder &&
         other.arrowBuilder == self.arrowBuilder &&
@@ -197,7 +202,7 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(
+    return Object.hashAll([
       self.accentColor,
       self.labelColor,
       self.labelFillColor,
@@ -213,12 +218,13 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       self.selectedDayTextStyle,
       self.labelTextStyle,
       self.wheels,
+      self.labelBuilder,
       self.dayBuilder,
       self.titleBuilder,
       self.arrowBuilder,
       self.weekdayBuilder,
       self.monthYearBuilder,
-    );
+    ]);
   }
 
   @override
@@ -328,6 +334,12 @@ base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         'wheels',
         self.wheels,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassDatePickerLabelBuilder>.has(
+        'labelBuilder',
+        self.labelBuilder,
       ),
     );
     properties.add(

@@ -85,6 +85,8 @@ export 'src/widgets/controls/date_picker.dart'
         GlassTimePicker;
 export 'src/widgets/controls/date_picker_style.dart'
     show
+        GlassDatePickerLabelBuilder,
+        GlassDatePickerLabelDetails,
         GlassDatePickerMonthYearDetails,
         GlassDatePickerStyle,
         GlassDatePickerWeekdayDetails;
@@ -107,7 +109,14 @@ export 'src/widgets/controls/list.dart'
         GlassSwitchRow,
         GlassTextFieldRow;
 export 'src/widgets/controls/list_section_index.dart'
-    show GlassSectionIndex, GlassSectionIndexStyle, GlassSectionIndexTarget;
+    show
+        GlassSectionIndex,
+        GlassSectionIndexBuilder,
+        GlassSectionIndexDetails,
+        GlassSectionIndexStyle,
+        GlassSectionIndexTarget,
+        GlassSectionIndexTitleBuilder,
+        GlassSectionIndexTitleDetails;
 export 'src/widgets/controls/list_style.dart'
     show GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListStyle;
 export 'src/widgets/controls/loupe.dart' show GlassLoupe;
@@ -121,7 +130,12 @@ export 'src/widgets/controls/page_control.dart'
         GlassPageControlStyle,
         GlassPageControlTimer;
 export 'src/widgets/controls/picker.dart'
-    show GlassPicker, GlassPickerColumn, GlassPickerStyle;
+    show
+        GlassPicker,
+        GlassPickerBandBuilder,
+        GlassPickerBandDetails,
+        GlassPickerColumn,
+        GlassPickerStyle;
 export 'src/widgets/controls/progress_view.dart'
     show
         GlassProgressBar,
@@ -242,7 +256,13 @@ export 'src/widgets/navigation/chrome_page_scaffold.dart'
     show GlassPageScaffold;
 export 'src/widgets/navigation/chrome_safe_area_bar.dart' show GlassSafeAreaBar;
 export 'src/widgets/navigation/column_divider.dart'
-    show AdjustRange, GlassColumnDivider, GlassColumnDividerStyle, ValueCommand;
+    show
+        AdjustRange,
+        GlassColumnDivider,
+        GlassColumnDividerBuilder,
+        GlassColumnDividerDetails,
+        GlassColumnDividerStyle,
+        ValueCommand;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
 export 'src/widgets/navigation/navigation_bar.dart'
     show GlassNavigationBar, MotionNamespace;

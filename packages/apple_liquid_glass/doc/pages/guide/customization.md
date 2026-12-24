@@ -315,9 +315,9 @@ or of the `show` function. A dash means the level isn't there.
 | `GlassStepper`<br />`GlassStepperStyle` | `builder`: `GlassStepperPlatter`, `GlassStepperSign` | `RawGlassStepper` |
 | `GlassSegmentedControl`<br />`GlassSegmentedStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
 | `GlassPageControl`<br />`GlassPageControlStyle` | `builder`: `GlassPageControlIndicators` | `RawGlassPageControl` |
-| `GlassPicker`<br />`GlassPickerStyle` | - | `RawGlassWheel`, in a `GlassWheelFrame` |
-| `GlassDatePicker`, `GlassCompactDatePicker`<br />`GlassDatePickerStyle` | `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |
-| `GlassTimePicker`, `GlassCountDownPicker`, `GlassMonthYearPicker`<br />`GlassDatePickerStyle` | - | `RawGlassWheel` |
+| `GlassPicker`<br />`GlassPickerStyle` | `bandBuilder` | `RawGlassWheel`, in a `GlassWheelFrame` |
+| `GlassDatePicker`, `GlassCompactDatePicker`<br />`GlassDatePickerStyle` | `labelBuilder` for the compact one; `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |
+| `GlassTimePicker`, `GlassCountDownPicker`, `GlassMonthYearPicker`<br />`GlassDatePickerStyle` | `wheels.bandBuilder` | `RawGlassWheel` |
 | `GlassProgressView`<br />`GlassProgressViewStyle` | `builder`: `GlassProgressBar` | - |
 | `GlassActivityIndicator`<br />`GlassActivityIndicatorStyle` | `builder`: `GlassActivityIndicatorSpokes` | - |
 | `GlassBadge`<br />`GlassBadgeStyle` | - | - |
@@ -331,7 +331,7 @@ or of the `show` function. A dash means the level isn't there.
 | `GlassSearchField`<br />`GlassSearchFieldStyle` | `builder`: `GlassSearchIcon`, `GlassClearButton` | `RawGlassSearchField` |
 | `GlassListSection`, `GlassListRow`<br />`GlassListStyle` | `builder`: `GlassListRowBody` | `RawGlassList`, `RawGlassListRow`, `RawGlassReorderHandle` |
 | `GlassSwipeActions`<br />`GlassSwipeActionsStyle` | `builder`: `GlassSwipeActionButton` | `RawGlassSwipeActions` |
-| `GlassSectionIndex`<br />`GlassSectionIndexStyle` | - | `RawGlassSectionIndex` |
+| `GlassSectionIndex`<br />`GlassSectionIndexStyle` | `titleBuilder`; `backgroundBuilder` | `RawGlassSectionIndex` |
 | `GlassScrollIndicator`<br />`GlassScrollIndicatorStyle` | - | - |
 | `GlassSliverRefreshControl`<br />`GlassRefreshControlStyle` | `builder` | `RawGlassSliverRefreshControl` |
 
@@ -344,7 +344,7 @@ or of the `show` function. A dash means the level isn't there.
 | `GlassNavigationBar`<br />`GlassNavigationBarStyle` | `itemBuilder`\* or `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
 | `GlassToolbar`<br />`GlassToolbarStyle` | `itemBuilder`\* or `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
 | `GlassSplitView`<br />`GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
-| `GlassColumnDivider`<br />`GlassColumnDividerStyle` | - | - |
+| `GlassColumnDivider`<br />`GlassColumnDividerStyle` | `builder` | - |
 
 The navigation bar and the toolbar hold the look of their items in one field of their style,
 `itemStyle`, a `GlassBarItemStyle`.

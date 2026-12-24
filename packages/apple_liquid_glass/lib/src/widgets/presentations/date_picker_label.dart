@@ -2,6 +2,8 @@ part of 'date_picker.dart';
 
 class const _CompactLabel({
   required final String text,
+  required final DateTime value,
+  required final bool isTime,
   required final double minHeight,
   required final bool open,
   required final bool enabled,
@@ -54,6 +56,33 @@ class _CompactLabelState()
     });
     Widget text(String text) =>
         _LabelText(text, style: style, live: live, scale: scale);
+    final shown = glassPickerHighlight(
+      look.highlightsAt(context),
+      states: widget.statesController,
+      child: Container(
+        constraints: BoxConstraints(minHeight: widget.minHeight),
+        padding: const EdgeInsets.symmetric(
+          horizontal: _DatePickerLook.labelPadding,
+          vertical: _DatePickerLook.labelVerticalPadding,
+        ),
+        decoration: widget.enabled
+            ? ShapeDecoration(
+                color: look.labelFillColor,
+                shape: const StadiumBorder(),
+              )
+            : null,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: switch (widget.fallback) {
+            final fallback? => _FirstThatFits(
+              children: [text(widget.text), text(fallback)],
+            ),
+            null => text(widget.text),
+          },
+        ),
+      ),
+    );
     return MotionScope(
       motion: _motion,
       child: InputRegion(
@@ -72,33 +101,22 @@ class _CompactLabelState()
           customSemanticsActions: rowActions,
         ),
         child: ExcludeSemantics(
-          child: glassPickerHighlight(
-            look.highlightsAt(context),
-            states: widget.statesController,
-            child: Container(
-              constraints: BoxConstraints(minHeight: widget.minHeight),
-              padding: const EdgeInsets.symmetric(
-                horizontal: _DatePickerLook.labelPadding,
-                vertical: _DatePickerLook.labelVerticalPadding,
-              ),
-              decoration: widget.enabled
-                  ? ShapeDecoration(
-                      color: look.labelFillColor,
-                      shape: const StadiumBorder(),
-                    )
-                  : null,
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: switch (widget.fallback) {
-                  final fallback? => _FirstThatFits(
-                    children: [text(widget.text), text(fallback)],
-                  ),
-                  null => text(widget.text),
-                },
+          child: switch (look.labelBuilder) {
+            final build? => Builder(
+              builder: (context) => build(
+                context,
+                GlassDatePickerLabelDetails(
+                  value: widget.value,
+                  isTime: widget.isTime,
+                  text: widget.text,
+                  isOpen: widget.open,
+                  statesListenable: widget.statesController,
+                  child: shown,
+                ),
               ),
             ),
-          ),
+            null => shown,
+          },
         ),
       ),
     );

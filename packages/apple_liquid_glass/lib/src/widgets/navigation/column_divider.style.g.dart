@@ -15,6 +15,7 @@ base mixin _$GlassColumnDividerStyle on GlassStyle<GlassColumnDividerStyle> {
         other.grabberColor,
       ),
       grabberSize: self.grabberSize ?? other.grabberSize,
+      builder: self.builder ?? other.builder,
     );
   }
 
@@ -22,11 +23,13 @@ base mixin _$GlassColumnDividerStyle on GlassStyle<GlassColumnDividerStyle> {
   GlassColumnDividerStyle copyWith({
     WidgetStateProperty<Color?>? grabberColor,
     Size? grabberSize,
+    GlassColumnDividerBuilder? builder,
   }) {
     final self = _self;
     return GlassColumnDividerStyle(
       grabberColor: grabberColor ?? self.grabberColor,
       grabberSize: grabberSize ?? self.grabberSize,
+      builder: builder ?? self.builder,
     );
   }
 
@@ -46,6 +49,7 @@ base mixin _$GlassColumnDividerStyle on GlassStyle<GlassColumnDividerStyle> {
         other.grabberSize,
         t,
       ),
+      builder: t < 0.5 ? self.builder : other.builder,
     );
   }
 
@@ -55,13 +59,14 @@ base mixin _$GlassColumnDividerStyle on GlassStyle<GlassColumnDividerStyle> {
     final self = _self;
     return other is GlassColumnDividerStyle &&
         other.grabberColor == self.grabberColor &&
-        other.grabberSize == self.grabberSize;
+        other.grabberSize == self.grabberSize &&
+        other.builder == self.builder;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.grabberColor, self.grabberSize);
+    return Object.hash(self.grabberColor, self.grabberSize, self.builder);
   }
 
   @override
@@ -80,6 +85,12 @@ base mixin _$GlassColumnDividerStyle on GlassStyle<GlassColumnDividerStyle> {
         'grabberSize',
         self.grabberSize,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassColumnDividerBuilder>.has(
+        'builder',
+        self.builder,
       ),
     );
   }

@@ -224,8 +224,8 @@ class _CountDownState()
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
-                  child: GlassWheelFrame(
-                    bandColor: wheelLook.bandColor!,
+                  child: pickerFrame(
+                    look: wheelLook,
                     bandHeight: _MonthYearMetrics.band,
                     bandInset: _WheelMetrics.bandInset,
                     fade: geometry.fade,

@@ -9,7 +9,13 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/raw.dart' show GlassSectionIndexTarget;
+export 'package:apple_liquid_glass/raw.dart'
+    show
+        GlassSectionIndexBuilder,
+        GlassSectionIndexDetails,
+        GlassSectionIndexTarget,
+        GlassSectionIndexTitleBuilder,
+        GlassSectionIndexTitleDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/list_section_index.style.g.dart';
 
@@ -49,6 +55,22 @@ final class const GlassSectionIndexStyle({
   /// What a mouse over the strip fills it with; null for none, as UIKit's
   /// index draws nothing behind its titles by default.
   final Color? hoverColor,
+
+  /// Builds each title in place of its text in [textStyle] and
+  /// [foregroundColor], such as a symbol for the favorites.
+  ///
+  /// The titles keep their places, the touch and what screen readers hear, so a
+  /// title taller than their pitch, 13.79 points, runs over the next. Null
+  /// leaves it to the theme's builder, then the text.
+  final GlassSectionIndexTitleBuilder? titleBuilder,
+
+  /// Builds what stands under the titles in place of [backgroundColor], as wide
+  /// and as tall as the strip; it runs again as a finger comes and goes
+  /// ([GlassSectionIndexDetails.states]).
+  ///
+  /// The focus ring stays over it. Null leaves it to the theme's builder, then
+  /// the fill.
+  final GlassSectionIndexBuilder? backgroundBuilder,
 }) extends GlassStyle<GlassSectionIndexStyle> with _$GlassSectionIndexStyle {
   /// Creates a style.
   this;
@@ -218,7 +240,14 @@ class const GlassSectionIndex({
 class _GlassSectionIndexState() extends State<GlassSectionIndex> {
   (TextStyle, GlassTextScale)? _titleLook;
   GlassSectionIndexTitleBuilder? _title;
-  (WidgetStateProperty<Color?>?, Color?, Color?, Color)? _backgroundLook;
+  (
+    GlassSectionIndexBuilder?,
+    WidgetStateProperty<Color?>?,
+    Color?,
+    Color?,
+    Color,
+  )?
+  _backgroundLook;
   GlassSectionIndexBuilder? _background;
 
   @override
@@ -228,6 +257,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       widget.style,
       GlassSectionIndex._defaults(context),
     );
+    final backgroundBuilder = look.backgroundBuilder;
     final scale = GlassTextScale.fixed(context).inRow;
     final style = scale.resolve(
       look.textStyle!.copyWith(
@@ -248,6 +278,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
     }
     final fill = look.backgroundColor;
     final background = (
+      backgroundBuilder,
       fill,
       look.focusColor,
       look.hoverColor,
@@ -255,7 +286,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
     );
     if (background != _backgroundLook) {
       _backgroundLook = background;
-      final (_, focusColor, hoverColor, tint) = background;
+      final (_, _, focusColor, hoverColor, tint) = background;
       _background = (context, details) => GlassHighlightPaint.held(
         heldStates: details.states,
         focusColor: focusColor,
@@ -263,6 +294,10 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
         tint: tint,
         inside: true,
         child: switch (fill?.resolve(details.states)) {
+          _ when backgroundBuilder != null => backgroundBuilder(
+            context,
+            details,
+          ),
           final color? => ColoredBox(
             color: GlassDynamicColor.resolve(color, context),
           ),
@@ -280,7 +315,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       statesController: widget.statesController,
       focusNode: widget.focusNode,
       semanticLabel: widget.semanticLabel,
-      titleBuilder: _title,
+      titleBuilder: look.titleBuilder ?? _title,
       backgroundBuilder: _background,
       child: widget.child,
     );

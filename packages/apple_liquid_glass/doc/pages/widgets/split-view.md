@@ -1,7 +1,7 @@
 ---
 title: Split view
 words: two panes, master detail
-names: GlassColumnDivider, GlassColumnDividerStyle, GlassSidebarButtonBuilder, GlassSidebarButtonDetails, GlassSplitView, GlassSplitViewColumn, GlassSplitViewController, GlassSplitViewMode, GlassSplitViewState, GlassSplitViewStyle, GlassToggleSidebarIntent, GlassWidthRange
+names: GlassColumnDivider, GlassColumnDividerBuilder, GlassColumnDividerDetails, GlassColumnDividerStyle, GlassSidebarButtonBuilder, GlassSidebarButtonDetails, GlassSplitView, GlassSplitViewColumn, GlassSplitViewController, GlassSplitViewMode, GlassSplitViewState, GlassSplitViewStyle, GlassToggleSidebarIntent, GlassWidthRange
 ---
 
 # Split view
@@ -364,6 +364,29 @@ Widget build(BuildContext context) => const GlassSplitView(
 
 - `grabberColor`: `WidgetStateProperty<Color?>?`. The color of the grabber a mouse over the divider shows, resolved for [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered); `GlassColors.tertiaryLabel` by default, and a transparent color shows none.
 - `grabberSize`: `Size?`. The size of the grabber: 5 points wide and 36 long by default, the package's own.
+- `builder`: `GlassColumnDividerBuilder?`. Builds what the divider draws in place of the grabber, which it may keep: a line along the columns' edge, or a handle that always shows.
+
+The divider is empty until a mouse is over it. With a `builder` in its style you draw what stands there,
+in the 16 points a hand can grab. The drag, the keys and the cursor stay. `child` is the stock grabber:
+
+```dart
+GlassSplitViewStyle(
+  dividerStyle: GlassColumnDividerStyle(
+    builder: (context, details) => Stack(
+      alignment: Alignment.center,
+      children: [
+        const SizedBox(width: 1, child: ColoredBox(color: brand)),
+        details.child,
+      ],
+    ),
+  ),
+)
+```
+
+Put a `GlassColumnDividerStyle` in the theme and the edge of a tab scaffold's sidebar takes it too.
+
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The divider's states as they change: hovered, dragged, and focused while focus shows.
+- `child`: `Widget`. The grabber the divider draws by default, in the middle of the zone.
 
 `sidebarButtonBuilder` replaces the button. Your widget gets `GlassSidebarButtonDetails`:
 
@@ -510,6 +533,8 @@ testWidgets('the sidebar makes room', (tester) async {
 - `beside`: Side by side, the primary column showing.
 
 - GlassColumnDivider: The divider at the trailing edge of a column that a hand resizes: a split view's between its columns, a tab scaffold's at its sidebar's edge.
+- GlassColumnDividerBuilder: Builds what a `GlassColumnDivider` draws in its zone; it runs again only when the divider's look does, not as a mouse or a hand comes over it.
+- GlassColumnDividerDetails: What a `GlassColumnDividerBuilder` builds a divider from.
 - GlassColumnDividerStyle: The look of a `GlassColumnDivider`; a null field leaves it to the theme's style, then the default.
 - GlassSidebarButtonBuilder: Builds the sidebar button of a `GlassSplitView` from `details`.
 - GlassSidebarButtonDetails: What a `GlassSplitView.sidebarButtonBuilder` builds the sidebar button from.

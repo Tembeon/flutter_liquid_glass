@@ -330,6 +330,8 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     Widget label(int i) => _CompactLabel(
       key: _labels[parts[i].$1],
       text: parts[i].$2,
+      value: value,
+      isTime: parts[i].$1 == _Part.time,
       fallback: parts[i].$1 == _Part.date ? numericDate : null,
       minHeight: parts[i].$1 == _Part.date && (parts.length == 1 || stacked)
           ? _DatePickerLook.dateLabelHeight

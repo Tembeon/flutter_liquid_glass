@@ -18,6 +18,8 @@ base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
+      titleBuilder: self.titleBuilder ?? other.titleBuilder,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
     );
   }
 
@@ -28,6 +30,8 @@ base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassSectionIndexTitleBuilder? titleBuilder,
+    GlassSectionIndexBuilder? backgroundBuilder,
   }) {
     final self = _self;
     return GlassSectionIndexStyle(
@@ -36,6 +40,8 @@ base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
       textStyle: textStyle ?? self.textStyle,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
+      titleBuilder: titleBuilder ?? self.titleBuilder,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
     );
   }
 
@@ -58,6 +64,10 @@ base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
       textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
+      titleBuilder: t < 0.5 ? self.titleBuilder : other.titleBuilder,
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
     );
   }
 
@@ -70,7 +80,9 @@ base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
         other.backgroundColor == self.backgroundColor &&
         other.textStyle == self.textStyle &&
         other.focusColor == self.focusColor &&
-        other.hoverColor == self.hoverColor;
+        other.hoverColor == self.hoverColor &&
+        other.titleBuilder == self.titleBuilder &&
+        other.backgroundBuilder == self.backgroundBuilder;
   }
 
   @override
@@ -82,6 +94,8 @@ base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
       self.textStyle,
       self.focusColor,
       self.hoverColor,
+      self.titleBuilder,
+      self.backgroundBuilder,
     );
   }
 
@@ -122,6 +136,18 @@ base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
         'hoverColor',
         self.hoverColor,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassSectionIndexTitleBuilder>.has(
+        'titleBuilder',
+        self.titleBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassSectionIndexBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
       ),
     );
   }

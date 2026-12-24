@@ -116,6 +116,8 @@ GlassCloseIcon
 GlassColorScheme
 GlassColors
 GlassColumnDivider
+GlassColumnDividerBuilder
+GlassColumnDividerDetails
 GlassColumnDividerStyle
 GlassCompactDatePicker
 GlassContainer
@@ -137,6 +139,8 @@ GlassDatePickerArrowDetails
 GlassDatePickerDayBuilder
 GlassDatePickerDayCell
 GlassDatePickerDayDetails
+GlassDatePickerLabelBuilder
+GlassDatePickerLabelDetails
 GlassDatePickerMode
 GlassDatePickerMonthYearBuilder
 GlassDatePickerMonthYearDetails
@@ -270,6 +274,8 @@ GlassPane
 GlassPartnerMotionStyle
 GlassPathBorder
 GlassPicker
+GlassPickerBandBuilder
+GlassPickerBandDetails
 GlassPickerColumn
 GlassPickerCylinder
 GlassPickerStyle

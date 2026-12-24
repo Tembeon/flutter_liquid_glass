@@ -1358,14 +1358,25 @@ class GlassColumnDivider extends StatefulWidget
   final String value
   static const double width
   overrides: createState
+typedef GlassColumnDividerBuilder = Widget Function(BuildContext, GlassColumnDividerDetails)
+final class GlassColumnDividerDetails
+  const GlassColumnDividerDetails({
+    required ValueListenable<Set<WidgetState>> statesListenable,
+    required Widget child,
+  })
+  final Widget child
+  final ValueListenable<Set<WidgetState>> statesListenable
 final class GlassColumnDividerStyle extends GlassStyle<GlassColumnDividerStyle>
   const GlassColumnDividerStyle({
     WidgetStateProperty<Color?>? grabberColor,
     Size? grabberSize,
+    Widget Function(BuildContext, GlassColumnDividerDetails)? builder,
   })
+  final Widget Function(BuildContext, GlassColumnDividerDetails)? builder
   GlassColumnDividerStyle copyWith({
     WidgetStateProperty<Color?>? grabberColor,
     Size? grabberSize,
+    Widget Function(BuildContext, GlassColumnDividerDetails)? builder,
   })
   final WidgetStateProperty<Color?>? grabberColor
   final Size? grabberSize
@@ -1641,6 +1652,22 @@ final class GlassDatePickerDayDetails
   final Size size
   final ValueListenable<Set<WidgetState>> statesListenable
   final bool today
+typedef GlassDatePickerLabelBuilder = Widget Function(BuildContext, GlassDatePickerLabelDetails)
+final class GlassDatePickerLabelDetails
+  const GlassDatePickerLabelDetails({
+    required DateTime value,
+    required bool isTime,
+    required String text,
+    required bool isOpen,
+    required ValueListenable<Set<WidgetState>> statesListenable,
+    required Widget child,
+  })
+  final Widget child
+  final bool isOpen
+  final bool isTime
+  final ValueListenable<Set<WidgetState>> statesListenable
+  final String text
+  final DateTime value
 enum GlassDatePickerMode
   date,
   time,
@@ -1671,6 +1698,7 @@ final class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    Widget Function(BuildContext, GlassDatePickerLabelDetails)? labelBuilder,
     Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder,
     Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder,
     Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder,
@@ -1695,6 +1723,7 @@ final class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    Widget Function(BuildContext, GlassDatePickerLabelDetails)? labelBuilder,
     Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder,
     Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder,
     Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder,
@@ -1705,6 +1734,7 @@ final class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   final TextStyle? dayTextStyle
   final Color? focusColor
   final Color? hoverColor
+  final Widget Function(BuildContext, GlassDatePickerLabelDetails)? labelBuilder
   final Color? labelColor
   final Color? labelFillColor
   final TextStyle? labelTextStyle
@@ -3342,6 +3372,10 @@ class GlassPicker extends StatelessWidget
   static const double defaultWidth
   final GlassPickerStyle? style
   overrides: build
+typedef GlassPickerBandBuilder = Widget Function(BuildContext, GlassPickerBandDetails)
+final class GlassPickerBandDetails
+  const GlassPickerBandDetails({required Widget child})
+  final Widget child
 final class GlassPickerColumn
   const GlassPickerColumn.builder({
     required int itemCount,
@@ -3383,13 +3417,16 @@ final class GlassPickerColumn
 final class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   const GlassPickerStyle({
     Color? bandColor,
+    Widget Function(BuildContext, GlassPickerBandDetails)? bandBuilder,
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
   })
+  final Widget Function(BuildContext, GlassPickerBandDetails)? bandBuilder
   final Color? bandColor
   GlassPickerStyle copyWith({
     Color? bandColor,
+    Widget Function(BuildContext, GlassPickerBandDetails)? bandBuilder,
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
@@ -3943,6 +3980,10 @@ class GlassSectionIndex extends StatefulWidget
   final GlassSectionIndexStyle? style
   final List<String> titles
   overrides: createState, debugFillProperties
+typedef GlassSectionIndexBuilder = Widget Function(BuildContext, GlassSectionIndexDetails)
+final class GlassSectionIndexDetails
+  const GlassSectionIndexDetails({required Set<WidgetState> states})
+  final Set<WidgetState> states
 final class GlassSectionIndexStyle extends GlassStyle<GlassSectionIndexStyle>
   const GlassSectionIndexStyle({
     Color? foregroundColor,
@@ -3950,7 +3991,10 @@ final class GlassSectionIndexStyle extends GlassStyle<GlassSectionIndexStyle>
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    Widget Function(BuildContext, GlassSectionIndexTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassSectionIndexDetails)? backgroundBuilder,
   })
+  final Widget Function(BuildContext, GlassSectionIndexDetails)? backgroundBuilder
   final WidgetStateProperty<Color?>? backgroundColor
   GlassSectionIndexStyle copyWith({
     Color? foregroundColor,
@@ -3958,11 +4002,14 @@ final class GlassSectionIndexStyle extends GlassStyle<GlassSectionIndexStyle>
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    Widget Function(BuildContext, GlassSectionIndexTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassSectionIndexDetails)? backgroundBuilder,
   })
   final Color? focusColor
   final Color? foregroundColor
   final Color? hoverColor
   final TextStyle? textStyle
+  final Widget Function(BuildContext, GlassSectionIndexTitleDetails)? titleBuilder
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassSectionIndexTarget extends SingleChildRenderObjectWidget
   const GlassSectionIndexTarget({
@@ -3973,6 +4020,15 @@ class GlassSectionIndexTarget extends SingleChildRenderObjectWidget
   final double offset
   final Widget sliver
   overrides: createRenderObject, updateRenderObject
+typedef GlassSectionIndexTitleBuilder = Widget Function(BuildContext, GlassSectionIndexTitleDetails)
+final class GlassSectionIndexTitleDetails
+  const GlassSectionIndexTitleDetails({
+    required String title,
+    required int index,
+  })
+  final int index
+  final String title
+  overrides: ==, hashCode, toString
 final class GlassSegment<T>
   const GlassSegment({
     required T value,
@@ -12156,10 +12212,8 @@ class GlassSearchScope extends InheritedNotifier<GlassSearchController>
     required Widget child,
     Key? key,
   })
-typedef GlassSectionIndexBuilder = Widget Function(BuildContext, GlassSectionIndexDetails)
-final class GlassSectionIndexDetails
-  const GlassSectionIndexDetails({required Set<WidgetState> states})
-  final Set<WidgetState> states
+typedef GlassSectionIndexBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassSectionIndexMetrics
   const GlassSectionIndexMetrics({
     required double width,
@@ -12173,15 +12227,8 @@ final class GlassSectionIndexMetrics
   final double width
   overrides: ==, hashCode, toString
 class GlassSectionIndexTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassSectionIndexTitleBuilder = Widget Function(BuildContext, GlassSectionIndexTitleDetails)
-final class GlassSectionIndexTitleDetails
-  const GlassSectionIndexTitleDetails({
-    required String title,
-    required int index,
-  })
-  final int index
-  final String title
-  overrides: ==, hashCode, toString
+typedef GlassSectionIndexTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSelectorBuilder = Widget Function(BuildContext, GlassSelectorDetails)
 abstract interface class GlassSelectorCollapse
   GlassSelectorCollapse()
@@ -13260,6 +13307,8 @@ class GlassClearButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassClearButtonMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCloseIcon (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColumnDivider (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassColumnDividerBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassColumnDividerDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColumnDividerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCompactDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerSlot (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13272,6 +13321,8 @@ class GlassDatePickerArrowChevron (see package:apple_liquid_glass/apple_liquid_g
 class GlassDatePickerArrowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerDayCell (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerDayDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassDatePickerLabelBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerLabelDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassDatePickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerMonthYearDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13350,6 +13401,8 @@ class GlassPageStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPane (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassPickerBandBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPickerBandDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPinnedSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13389,8 +13442,12 @@ class GlassSearchFieldDetails (see package:apple_liquid_glass/apple_liquid_glass
 class GlassSearchFieldStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchIcon (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndex (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSectionIndexBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSectionIndexTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSectionIndexTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)

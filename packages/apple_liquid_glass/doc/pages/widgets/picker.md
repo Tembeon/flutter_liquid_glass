@@ -1,7 +1,7 @@
 ---
 title: Picker
 words: CupertinoPicker, wheel, ListWheelScrollView
-names: GlassPicker, GlassPickerColumn, GlassPickerStyle, GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame, GlassWheelSelectionBuilder, GlassWheelSelectionDetails, RawGlassWheel
+names: GlassPicker, GlassPickerBandBuilder, GlassPickerBandDetails, GlassPickerColumn, GlassPickerStyle, GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame, GlassWheelSelectionBuilder, GlassWheelSelectionDetails, RawGlassWheel
 ---
 
 # Picker
@@ -230,6 +230,7 @@ A `fontSize` in `textStyle` changes both in step, but the rows stay 32 points ap
 titles need a [wheel of your own](#the-wheel).
 
 - `bandColor`: `Color?`. The capsule behind the selected rows; quaternarySystemFill by default.
+- `bandBuilder`: `GlassPickerBandBuilder?`. Builds the band in place of the capsule in `bandColor`, which it may keep: two hairlines, or a frame of the app's own.
 - `textStyle`: `TextStyle?`. The titles' text, over 21 points in label; the selected title draws 23.5 points.
 - `focusColor`: `Color?`. The ring inside the band of a wheel focused from the keyboard; null derives it from the theme's primary color as the other controls do, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over a wheel washes its band with; null for the controls' own wash, and a transparent color shows none.
@@ -246,6 +247,35 @@ GlassScope(
   ),
   child: app,
 )
+```
+
+`bandBuilder` draws the band itself, behind the rows, in the box the capsule would have. It gets the
+capsule as `GlassPickerBandDetails.child`, to keep or leave out:
+
+*Recording: A wheel of trains between two amber lines where the gray capsule would be, turned by a finger.*
+
+```dart
+static Widget _lines(BuildContext context, GlassPickerBandDetails details) =>
+    const DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.symmetric(
+          horizontal: BorderSide(color: Color(0xFFE08A1E), width: 2),
+        ),
+      ),
+    );
+
+@override
+Widget build(BuildContext context) => GlassPicker(
+  style: const GlassPickerStyle(bandBuilder: _lines),
+  columns: [
+    GlassPickerColumn(
+      titles: _trains,
+      value: _train,
+      semanticLabel: 'Train',
+      onChanged: (train) => setState(() => _train = train),
+    ),
+  ],
+);
 ```
 
 The wheels of date and time pickers take this style too, and `GlassDatePickerStyle.wheels` goes over
@@ -512,6 +542,8 @@ It takes these in place of `titles`:
 - `scrollController`: `FixedExtentScrollController?`. The wheel's scroll position, or null for its own; a wheel never disposes one it is given.
 
 - GlassPicker: An iOS picker: wheels of rows side by side, turned by a finger, behind a capsule that marks the selected row of each.
+- GlassPickerBandBuilder: Builds the band behind the selected rows of a picker's wheels.
+- GlassPickerBandDetails: What a `GlassPickerBandBuilder` builds a picker's band from.
 - GlassPickerColumn: One wheel of a `GlassPicker`: its rows, the selected one and what turning the wheel calls.
 - GlassPickerStyle: The look of `GlassPicker`s; a null field leaves it to the theme's style, then the default.
 - GlassWheelFade: How the rows of picker wheels fade toward the wheels' top and bottom: stops of a distance from the middle and an alpha, linear between them, over the rows' own opacity.

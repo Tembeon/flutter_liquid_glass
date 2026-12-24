@@ -1,7 +1,7 @@
 ---
 title: Date and time pickers
 words: showDatePicker, showTimePicker, CupertinoDatePicker, CupertinoTimerPicker, calendar
-names: GlassCompactDatePicker, GlassCountDownPicker, GlassDateBounds, GlassDatePicker, GlassDatePickerArrowBuilder, GlassDatePickerArrowChevron, GlassDatePickerArrowDetails, GlassDatePickerDayBuilder, GlassDatePickerDayCell, GlassDatePickerDayDetails, GlassDatePickerMode, GlassDatePickerMonthYearBuilder, GlassDatePickerMonthYearDetails, GlassDatePickerStyle, GlassDatePickerTitleBuilder, GlassDatePickerTitleDetails, GlassDatePickerTitleLabel, GlassDatePickerWeekdayBuilder, GlassDatePickerWeekdayDetails, GlassMonthYearPicker, GlassTimePicker, RawGlassDatePicker
+names: GlassCompactDatePicker, GlassCountDownPicker, GlassDateBounds, GlassDatePicker, GlassDatePickerArrowBuilder, GlassDatePickerArrowChevron, GlassDatePickerArrowDetails, GlassDatePickerDayBuilder, GlassDatePickerDayCell, GlassDatePickerDayDetails, GlassDatePickerLabelBuilder, GlassDatePickerLabelDetails, GlassDatePickerMode, GlassDatePickerMonthYearBuilder, GlassDatePickerMonthYearDetails, GlassDatePickerStyle, GlassDatePickerTitleBuilder, GlassDatePickerTitleDetails, GlassDatePickerTitleLabel, GlassDatePickerWeekdayBuilder, GlassDatePickerWeekdayDetails, GlassMonthYearPicker, GlassTimePicker, RawGlassDatePicker
 ---
 
 # Date and time pickers
@@ -351,6 +351,7 @@ by field.
 - `selectedDayTextStyle`: `TextStyle?`. The chosen day's number, over the default 20 points, semibold.
 - `labelTextStyle`: `TextStyle?`. A compact label, over the default 17 points.
 - `wheels`: `GlassPickerStyle?`. The wheels: the time, count-down and month and year pickers' and the calendar's month and year wheels, over the theme's `GlassPickerStyle` and a picker's defaults, as one `UIPickerView` styles every wheel.
+- `labelBuilder`: `GlassDatePickerLabelBuilder?`. Builds each label of a compact picker in place of the default capsule, which it may keep; null leaves it to the theme's builder, then the default.
 - `dayBuilder`: `GlassDatePickerDayBuilder?`. Builds each day of the calendar's month, as wide as its cell (`GlassDatePickerDayDetails.size`), in place of the default `GlassDatePickerDayCell` in this style's colors and text styles, which it may keep; null leaves it to the theme's builder, then the default.
 - `titleBuilder`: `GlassDatePickerTitleBuilder?`. Builds the calendar's month title in place of the default `GlassDatePickerTitleLabel`, which it may keep; null leaves it to the theme's builder, then the default.
 - `arrowBuilder`: `GlassDatePickerArrowBuilder?`. Builds each of the calendar's two month arrows in place of the default `GlassDatePickerArrowChevron`, which it may keep; null leaves it to the theme's builder, then the default.
@@ -539,10 +540,47 @@ The other parts have a builder in the style too, and a stock widget each to keep
 
 | Builder and what it draws | It gets | Stock part |
 | --- | --- | --- |
+| `labelBuilder`, a label of the compact picker | `GlassDatePickerLabelDetails` | its `child` |
 | `titleBuilder`, the month and year | `GlassDatePickerTitleDetails` | `GlassDatePickerTitleLabel` |
 | `arrowBuilder`, one of the two arrows | `GlassDatePickerArrowDetails` | `GlassDatePickerArrowChevron` |
 | `weekdayBuilder`, the head of a column | `GlassDatePickerWeekdayDetails` | a `Text` of its `label` |
 | `monthYearBuilder`, what the title opens | `GlassDatePickerMonthYearDetails` | the month and year wheels |
+
+A label of your own still opens its picker, which grows out of whatever you draw:
+
+*Recording: A departure card with the date set as a large day number over its month. A tap opens the calendar out of it, and picking another day changes the number.*
+
+```dart
+static Widget _label(
+  BuildContext context,
+  GlassDatePickerLabelDetails details,
+) => Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    GlassDefaultTextStyle(
+      role: GlassTextRole.largeTitle,
+      style: TextStyle(
+        fontWeight: FontWeight.w700,
+        color: details.isOpen ? GlassTheme.tintOf(context) : null,
+      ),
+      child: Text('${details.value.day}'),
+    ),
+    GlassDefaultTextStyle(
+      role: GlassTextRole.subheadline,
+      child: Text(_months[details.value.month - 1]),
+    ),
+  ],
+);
+
+@override
+Widget build(BuildContext context) => GlassCompactDatePicker(
+  value: _day,
+  semanticLabel: 'Departure',
+  style: const GlassDatePickerStyle(labelBuilder: _label),
+  onChanged: (day) => setState(() => _day = day),
+);
+```
 
 An arrow's `pointsRight` is already mirrored for right to left, so draw what it says. The title's
 `chevronAngle` moves every frame while the wheels open: hand it to something that listens, such as a
@@ -550,7 +588,7 @@ An arrow's `pointsRight` is already mirrored for right to left, so draw what it 
 moves the answer into the bounds by itself.
 
 `RawGlassDatePicker` is the calendar without a look. It pages, picks, keeps the bounds and speaks to
-keys and screen readers, and takes all five builders, none of them optional. It reads no style and no theme, and its
+keys and screen readers, and takes the other five builders, none of them optional. It reads no style and no theme, and its
 `firstDayOfWeek` is Sunday unless you set it.
 
 The wheel pickers have one core below their style, `RawGlassWheel`, on the
@@ -687,6 +725,8 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 - GlassDatePickerDayBuilder: Builds one day of a `RawGlassDatePicker`; it runs when the picker builds a month or that month's days change, never on a frame of its motion.
 - GlassDatePickerDayCell: One day of a glass date picker's month, a part of its look a raw date picker's `RawGlassDatePicker.dayBuilder` may keep: the day's number centered on a disc as wide as the cell's shorter side, or 44 points across at the accessibility text sizes, past the cell's edges, both colored by the day's state.
 - GlassDatePickerDayDetails: What a `GlassDatePickerDayBuilder` builds one day of the month from.
+- GlassDatePickerLabelBuilder: Builds a label of a compact date picker; it runs again when the label's value or look changes, and as it opens and closes.
+- GlassDatePickerLabelDetails: What a `GlassDatePickerLabelBuilder` builds a label of a `GlassCompactDatePicker` from.
 - GlassDatePickerMode: What a `GlassCompactDatePicker` picks.
 - GlassDatePickerMonthYearBuilder: Builds the month and year wheels a `RawGlassDatePicker` shows in place of its day grid while its title is turned.
 - GlassDatePickerMonthYearDetails: What a `GlassDatePickerMonthYearBuilder` builds the month and year wheels from.

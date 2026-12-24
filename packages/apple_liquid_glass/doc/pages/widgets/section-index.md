@@ -217,6 +217,17 @@ style: GlassSectionIndexStyle(
 - `backgroundColor` is a `WidgetStateProperty` for the strip. It gets `pressed` while a finger is on
   it.
 - `focusColor` is the ring around a focused strip, `hoverColor` the wash under a mouse.
+- `titleBuilder` draws a title in place of its text, such as a star for the favorites, and
+  `backgroundBuilder` what stands behind the titles. They get the details
+  [the raw index](#make-it-yours) gives. The focus ring stays.
+
+```dart
+GlassSectionIndexStyle(
+  titleBuilder: (context, details) => details.index == 0
+      ? const Icon(CupertinoIcons.star_fill, size: 10)
+      : Text(details.title, style: const TextStyle(fontSize: 11)),
+)
+```
 
 Put the style in `GlassThemeData.styles` to change every index of the app.
 

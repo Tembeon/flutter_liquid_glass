@@ -226,6 +226,11 @@ Windows and Linux, with fake glass on the web.
   they wear, `ContentTransition.pose` among them. A page (`GlassPageStyle`) moves
   the one below along, and a swipe still takes it back.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
+- More parts to draw yourself, each a builder in its style that may keep the stock
+  part: a compact date picker's label (`GlassDatePickerStyle.labelBuilder`), the
+  band of every picker (`GlassPickerStyle.bandBuilder`), a section index's titles
+  and ground, and the divider of a split view or a sidebar
+  (`GlassColumnDividerStyle.builder`).
 - `GlassScrollIndicatorStyle` colors the scroll indicators of an app and sets how
   thick they are, at rest and under a finger.
 - `GlassBarItemStyle.builder` draws the buttons of every bar from the theme.

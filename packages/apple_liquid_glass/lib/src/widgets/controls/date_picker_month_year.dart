@@ -176,8 +176,8 @@ class _MonthYearWheelsState()
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       statesController: widget.statesController,
-      builder: (context, parts) => GlassWheelFrame(
-        bandColor: wheelLook.bandColor!,
+      builder: (context, parts) => pickerFrame(
+        look: wheelLook,
         bandHeight: _MonthYearMetrics.band,
         fade: geometry.fade,
         child: Stack(

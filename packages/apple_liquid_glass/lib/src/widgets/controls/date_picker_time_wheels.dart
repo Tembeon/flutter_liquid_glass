@@ -120,8 +120,8 @@ class _TimeWheelsState()
           horizontal: _WheelMetrics.inset,
           vertical: _WheelMetrics.top,
         ),
-        child: GlassWheelFrame(
-          bandColor: wheelLook.bandColor!,
+        child: pickerFrame(
+          look: wheelLook,
           bandHeight: _WheelMetrics.band,
           bandInset: _WheelMetrics.bandInset,
           fade: geometry.fade,

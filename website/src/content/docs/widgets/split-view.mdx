@@ -201,6 +201,27 @@ What you leave null comes from the theme.
 
 <Fields of="GlassColumnDividerStyle" />
 
+The divider is empty until a mouse is over it. With a `builder` in its style you draw what stands there,
+in the 16 points a hand can grab. The drag, the keys and the cursor stay. `child` is the stock grabber:
+
+```dart
+GlassSplitViewStyle(
+  dividerStyle: GlassColumnDividerStyle(
+    builder: (context, details) => Stack(
+      alignment: Alignment.center,
+      children: [
+        const SizedBox(width: 1, child: ColoredBox(color: brand)),
+        details.child,
+      ],
+    ),
+  ),
+)
+```
+
+Put a `GlassColumnDividerStyle` in the theme and the edge of a tab scaffold's sidebar takes it too.
+
+<Fields of="GlassColumnDividerDetails" />
+
 `sidebarButtonBuilder` replaces the button. Your widget gets `GlassSidebarButtonDetails`:
 
 <Demo
