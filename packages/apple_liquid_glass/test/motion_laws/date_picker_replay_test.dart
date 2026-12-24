@@ -611,4 +611,60 @@ void main() {
       expect(motion.page, moreOrLessEquals(0.1));
     });
   });
+
+  for (final (name, before, during) in [
+    ('asked for before the drag', [1, 1], <int>[]),
+    ('asked for in the drag', <int>[], [1]),
+  ]) {
+    for (final (release, velocity, after) in [
+      ('turns it', 400.0, [1, 1]),
+      ('lets it go back', 0.0, [1, -1, 1]),
+    ]) {
+      test(
+        'a page turn $name waits for the finger, whose release $release',
+        () {
+          final motion = DatePickerCalendarMotion();
+          final turns = <int>[];
+          motion.onTurn = (direction) {
+            turns.add(direction);
+            return true;
+          };
+          for (final direction in before) {
+            motion.turnPage(0, direction);
+          }
+          motion.dragPage(0.1, 30, width: 300);
+          for (final direction in during) {
+            motion.turnPage(0.2, direction);
+          }
+          expect(motion.seenAt(1).page, closeTo(0.1, 1e-9));
+          expect(turns, [...before.take(1), 1]);
+          motion.releasePage(1, velocity, width: 300);
+          motion.advance(5);
+          expect(turns, [...before.take(1), ...after]);
+          expect(motion.page, 1);
+          expect(motion.isSettled, isTrue);
+        },
+      );
+    }
+  }
+
+  test('a page turn asked for before a drag that ends where it began runs '
+      'once the finger lifts', () {
+    final motion = DatePickerCalendarMotion();
+    final turns = <int>[];
+    motion.onTurn = (direction) {
+      turns.add(direction);
+      return true;
+    };
+    motion
+      ..turnPage(0, 1)
+      ..turnPage(0, 1)
+      ..dragPage(0.1, 30, width: 300)
+      ..dragPage(1, 0, width: 300)
+      ..releasePage(1.1, 0, width: 300)
+      ..advance(5);
+    expect(turns, [1, 1, -1, 1]);
+    expect(motion.page, 1);
+    expect(motion.isSettled, isTrue);
+  });
 }

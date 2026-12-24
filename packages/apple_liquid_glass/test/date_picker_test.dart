@@ -663,6 +663,77 @@ void main() {
       expect(find.text('October 2026'), findsOneWidget);
     });
 
+    group('the title names the months in their order and the calendar comes to '
+        'rest', () {
+      const months = [
+        'October 2026',
+        'November 2026',
+        'December 2026',
+        'January 2027',
+      ];
+      late List<String> titles;
+
+      Future<void> frames(WidgetTester tester, int count) async {
+        for (var i = 0; i < count; i++) {
+          await tester.pump(glassPumpStep);
+          final title = months.singleWhere(
+            (month) => find.text(month).evaluate().isNotEmpty,
+          );
+          if (titles.lastOrNull != title) titles.add(title);
+        }
+      }
+
+      Future<void> open(WidgetTester tester) async {
+        titles = [];
+        await pump(tester, onChanged: (_) {});
+        await tester.tap(find.byType(GlassCompactDatePicker));
+        await settlePicker(tester);
+      }
+
+      Future<void> drag(TestGesture finger, WidgetTester tester) async {
+        for (var i = 0; i < 6; i++) {
+          await finger.moveBy(const Offset(-10, 0));
+          await frames(tester, 1);
+        }
+      }
+
+      testWidgets('where a finger takes the grid with turns still to come', (
+        tester,
+      ) async {
+        await open(tester);
+        final start = tester.getCenter(find.text('14'));
+        final next = tester.getCenter(find.bySemanticsLabel('Next month'));
+        await tester.tapAt(next);
+        await tester.tapAt(next);
+        await frames(tester, 3);
+        final finger = await tester.startGesture(start);
+        await drag(finger, tester);
+        await frames(tester, 30);
+        await finger.moveBy(const Offset(-120, 0));
+        await frames(tester, 30);
+        await finger.up();
+        await frames(tester, 100);
+        expect(titles, months.sublist(1));
+      });
+
+      testWidgets('where an arrow is tapped under a finger on the grid', (
+        tester,
+      ) async {
+        await open(tester);
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text('14')),
+        );
+        await drag(finger, tester);
+        await tester.tap(find.bySemanticsLabel('Next month'));
+        await frames(tester, 30);
+        await finger.moveBy(const Offset(-120, 0));
+        await frames(tester, 30);
+        await finger.up();
+        await frames(tester, 100);
+        expect(titles, months.sublist(0, 3));
+      });
+    });
+
     testWidgets('the days keep their focus node while the overlay leaves', (
       tester,
     ) async {
