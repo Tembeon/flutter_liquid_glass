@@ -37,6 +37,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/tab_layout.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -616,12 +617,23 @@ class _GlassTabScaffoldState()
   // routes the app pushed right on the root by `Navigator.push`, which are in
   // no list of pages. The ones pushed on a page go with that page.
   void _popToRoot(String id) {
+    final popped = _popRoutesOnRoot(id);
+    _popTo(id, 0);
+    if (popped) return;
+    // After the frame: the navigator has let the pages above those routes go.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _popRoutesOnRoot(id);
+    }, debugLabel: 'GlassTabScaffold.popToRoot');
+  }
+
+  // Pops the routes the app pushed right on the root of the tab [id], unless a
+  // page lies above it: whether none does.
+  bool _popRoutesOnRoot(String id) {
     final root = _roots[id]?.currentContext;
     final navigator = root == null ? null : Navigator.maybeOf(root);
-    if (navigator != null && navigator.widget.pages.length == 1) {
-      navigator.popUntil((route) => route.isFirst);
-    }
-    _popTo(id, 0);
+    if (navigator == null || navigator.widget.pages.length > 1) return false;
+    navigator.popUntil((route) => route.isFirst);
+    return true;
   }
 
   // The pages the navigators of [tab] show above its root: its app's as

@@ -694,6 +694,20 @@ void main() {
       await tester.selectGlassTab('Mail');
       expect(controller.pagesOf('mail'), isEmpty);
       expect(find.text('List 0'), findsOneWidget);
+
+      // With a page the controller pushed above that route, both go at once.
+      await tester.tap(find.text('route List'));
+      await tester.settleMotion();
+      controller.push(
+        'mail',
+        const GlassPage(title: 'Above', child: Text('Above body')),
+      );
+      await tester.settleMotion();
+      expect(find.text('Above body'), findsOneWidget);
+      await tester.selectGlassTab('Mail');
+      expect(find.text('Above body'), findsNothing);
+      expect(find.text('List.routed 0'), findsNothing);
+      expect(find.text('List 0'), findsOneWidget);
     });
   }
 
