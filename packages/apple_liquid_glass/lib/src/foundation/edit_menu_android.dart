@@ -213,7 +213,7 @@ final class _ToolbarSession._(
           final index = item.getItemId();
           item.release();
           if (index < 0 || index >= session._items.length) return false;
-          Zone.current.runGuarded(session._items[index].onPressed);
+          session._items[index].onPressed();
           return true;
         },
         onDestroyActionMode: (mode) {

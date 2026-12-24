@@ -193,7 +193,8 @@ final class _DragHandoff(
   void release(double velocity) {
     if (!_started) return;
     _started = false;
-    drag.onEnd?.call(_details(velocity: -velocity));
+    final details = _details(velocity: -velocity);
+    tellApp(() => drag.onEnd?.call(details));
   }
 
   @override
@@ -202,7 +203,8 @@ final class _DragHandoff(
     if (onCancel == null) return release(0);
     if (!_started) return;
     _started = false;
-    onCancel(_clock.now);
+    final now = _clock.now;
+    tellApp(() => onCancel(now));
   }
 
   DragInteractionDetails _details({double velocity = 0}) =>

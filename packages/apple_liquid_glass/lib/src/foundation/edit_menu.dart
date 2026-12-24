@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/src/foundation/platform_silent.dart'
     if (dart.library.ffi) 'package:apple_liquid_glass/src/foundation/platform_native.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/widgets.dart';
 
 /// An action of the platform's own edit menu.
@@ -175,7 +176,11 @@ class _PlatformEditMenuState() extends State<PlatformEditMenu> {
           final pressed?,
           final label?,
         ))
-          SystemEditMenuItem(type: item.type, label: label, onPressed: pressed),
+          SystemEditMenuItem(
+            type: item.type,
+            label: label,
+            onPressed: () => tellApp(pressed),
+          ),
     ];
     if (items.isEmpty) {
       _session?.close();

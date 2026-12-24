@@ -208,7 +208,8 @@ final class const Presentation<T, M extends Presented>({
 
   bool _modalOf(Presented motion) => modal?.call(motion as M) ?? true;
 
-  void _dismissed(Object? result) => onDismissed?.call(result as T?);
+  void _dismissed(Object? result) =>
+      tellApp(() => onDismissed?.call(result as T?));
 
   Object? _resultOf(Object? popped) => popped ?? dismissResult;
 }
@@ -227,7 +228,7 @@ extension PresentationInternal on Presentation<Object?, Presented> {
   ///
   /// A shell tells of the end in the middle of a pop or of taking its content
   /// off the screen, which goes on.
-  void dismissed(Object? result) => tellApp(() => _dismissed(result));
+  void dismissed(Object? result) => _dismissed(result);
 
   Object? resultOf(Object? popped) => _resultOf(popped);
 }

@@ -847,7 +847,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   void _reveal(_ZoneState<T> zone) {
     final frame = zone.frame;
     if (frame == null || frame.visibleRect == frame.rect) return;
-    widget.onReveal?.call(zone.id);
+    tellApp(() => widget.onReveal?.call(zone.id));
   }
 
   /// The zone at [position]: the control's answer ([InputZones.zoneAt]),

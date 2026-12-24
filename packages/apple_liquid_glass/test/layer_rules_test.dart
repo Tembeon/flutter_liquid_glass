@@ -761,7 +761,16 @@ const _glassBans = [
         "An app's callback is called through tellApp: what ends as the tree is "
         'built is heard once the frame is over, in order, and one that throws '
         'stops nothing.',
-    bannedIn: {'lib/src/raw/', 'lib/src/widgets/', 'lib/src/liquid/'},
+    bannedIn: {
+      'lib/src/motion/input/',
+      'lib/src/motion/widgets/',
+      'lib/src/motion/presentation/',
+      'lib/src/foundation/',
+      'lib/src/surfaces/',
+      'lib/src/liquid/',
+      'lib/src/raw/',
+      'lib/src/widgets/',
+    },
   ),
   Ban(
     'a dismissal kept by a motion',
@@ -778,6 +787,15 @@ const _appCallRule = 'app-call-past-the-door';
 /// there stand: each is behind the door already, or a wire between the
 /// package's own widgets that ends at it.
 const _pastTheDoor = {
+  'lib/src/motion/presentation/portal_remains.dart':
+      'the fade of a portal that is gone tells the overlay that shows it',
+  'lib/src/motion/presentation/shell.dart':
+      "a presentation's content tells its shell, which tells the app",
+  'lib/src/motion/widgets/input_zones_focus.dart':
+      'onEdge is asked for its answer, before the focus moves on',
+  'lib/src/motion/widgets/layout_item.dart':
+      'onLayout runs in the resolve phase of the frame it tells of, so that '
+      'what it moves is drawn there; its dartdoc forbids a rebuild',
   'lib/src/raw/text_loupe.dart':
       "a loupe's stand-in tells the text input that shows it",
   'lib/src/widgets/controls/date_picker_wheels.dart':
