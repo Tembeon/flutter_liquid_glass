@@ -119,6 +119,22 @@ void main() {
     }
   });
 
+  test('a page dark in light too leaves the accent its hue, which no color '
+      'has that reads on a light card as well', () {
+    const amber = Color(0xFFFFB020);
+    final theme = GlassThemeData.fromSeed(
+      seedColor: amber,
+      colorScheme: const GlassColorScheme(background: Color(0xFF24124F)),
+    );
+    expect(
+      GlassDynamicColor.resolveWith(
+        theme.primaryColor!,
+        const GlassTraits(),
+      ).toARGB32(),
+      amber.toARGB32(),
+    );
+  });
+
   test('a color that reads stays as it is, and another keeps its hue', () {
     const green = Color(0xFF0E5C4F);
     final brand = GlassThemeData.fromSeed(seedColor: green);

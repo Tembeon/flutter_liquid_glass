@@ -905,6 +905,72 @@ void main() {
       expect(plain.lerp(a, 0.4).titleTextStyle!.color, isNull);
     });
 
+    test('a text style leaves none of its attributes behind on its way to '
+        'another, and arrives as that one', () {
+      final ink = Paint()..color = const Color(0xFF123456);
+      const a = TextStyle(
+        color: Color(0xFF000000),
+        backgroundColor: Color(0xFF102030),
+        fontSize: 10,
+        fontWeight: FontWeight.w400,
+        fontStyle: FontStyle.italic,
+        letterSpacing: 1,
+        wordSpacing: 2,
+        textBaseline: TextBaseline.ideographic,
+        height: 1.2,
+        leadingDistribution: TextLeadingDistribution.even,
+        locale: Locale('ar'),
+        shadows: [Shadow(blurRadius: 2)],
+        fontFeatures: [FontFeature.tabularFigures()],
+        fontVariations: [FontVariation('wght', 400)],
+        decoration: TextDecoration.underline,
+        decorationColor: Color(0xFF000000),
+        decorationStyle: TextDecorationStyle.dotted,
+        decorationThickness: 1,
+        fontFamily: 'Serif',
+        fontFamilyFallback: ['Emoji'],
+        overflow: TextOverflow.fade,
+      );
+      final b = TextStyle(
+        inherit: false,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        wordSpacing: 6,
+        height: 1.6,
+        foreground: ink,
+        background: ink,
+        shadows: const [Shadow(blurRadius: 6)],
+        fontVariations: const [FontVariation('wght', 800)],
+        decorationThickness: 3,
+        fontFamily: 'Sans',
+      );
+      TextStyle at(double t) => GlassStyle.lerpTextStyle(a, b, t)!;
+      expect(at(0), a);
+      expect(at(1), b);
+
+      final early = at(0.25);
+      expect(early.inherit, isTrue);
+      expect(early.wordSpacing, 3);
+      expect(early.height, closeTo(1.3, 1e-9));
+      expect(early.fontWeight, FontWeight.w500);
+      expect(early.shadows!.single.blurRadius, 3);
+      expect(early.fontVariations, const [FontVariation('wght', 500)]);
+      expect(early.decorationThickness, 1.5);
+      expect(early.decoration, a.decoration);
+      expect(early.locale, a.locale);
+      expect(early.fontFamily, 'Serif');
+      expect(early.backgroundColor, a.backgroundColor);
+
+      final late = at(0.75);
+      expect(late.inherit, isFalse);
+      expect(late.wordSpacing, 5);
+      expect(late.decoration, isNull);
+      expect(late.locale, isNull);
+      expect(late.fontFamily, 'Sans');
+      expect(late.foreground, ink);
+      expect(late.backgroundColor, isNull);
+    });
+
     testWidgets(
       'a glass scope moves between two text styles in system colors',
       (

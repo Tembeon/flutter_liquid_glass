@@ -99,6 +99,72 @@ void main() {
     expect(find.text('Thyme'), findsOneWidget);
   });
 
+  testWidgets('the form reads the text of the controller given last, and of '
+      'none taken away', (tester) async {
+    final first = TextEditingController(text: 'Sage');
+    final second = TextEditingController(text: 'Thyme');
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    String? saved;
+    Future<void> give(TextEditingController? text) => _pump(
+      tester,
+      GlassTextField(controller: text, onSaved: (text) => saved = text),
+    );
+    String? read() {
+      _form.currentState!.save();
+      return saved;
+    }
+
+    await give(first);
+    await give(second);
+    expect(read(), 'Thyme');
+    first.text = 'Mint';
+    expect(read(), 'Thyme');
+    second.text = 'Dill';
+    expect(read(), 'Dill');
+
+    await give(null);
+    second.text = 'Basil';
+    expect(read(), 'Dill');
+    await tester.enterText(_editable, 'Chives');
+    expect(read(), 'Chives');
+
+    await give(first);
+    expect(read(), 'Mint');
+    first.text = 'Rue';
+    expect(read(), 'Rue');
+
+    await tester.pumpWidget(const SizedBox());
+    first.text = 'Lovage';
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a text checked once the user edits it is not checked for a '
+      'caret that moves, nor for a reset', (tester) async {
+    String? never(String text) => 'Not $text';
+    final text = TextEditingController(text: 'Mint');
+    addTearDown(text.dispose);
+    await _pump(
+      tester,
+      GlassTextField(
+        controller: text,
+        validator: never,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+      ),
+    );
+    text.selection = const TextSelection.collapsed(offset: 1);
+    await tester.pump();
+    expect(find.text('Not Mint'), findsNothing);
+    await tester.enterText(_editable, 'Sage');
+    await tester.pump();
+    expect(find.text('Not Sage'), findsOneWidget);
+    _form.currentState!.reset();
+    await tester.pump();
+    expect(text.text, 'Mint');
+    expect(find.text('Not Mint'), findsNothing);
+  });
+
   testWidgets("an error of the app's stands over the validator's, and does "
       'not hold the form', (tester) async {
     GlassTextField field(String text) => GlassTextField(

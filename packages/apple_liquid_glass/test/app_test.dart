@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/app/first_frame_hold.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -121,6 +123,102 @@ void main() {
     expectApp(tester.element(find.text('Beds')));
   });
 
+  for (final routed in [false, true]) {
+    testWidgets('it hands the app under it what it is given, '
+        '${routed ? 'with' : 'without'} a router', (tester) async {
+      Locale? first(List<Locale>? _, Iterable<Locale> all) => all.first;
+      Locale? asked(Locale? locale, Iterable<Locale> _) => locale;
+      String title(BuildContext _) => 'Beds';
+      bool heard(NavigationNotification _) => true;
+      final pages = _Pages();
+      addTearDown(pages.dispose);
+      final back = RootBackButtonDispatcher();
+      final provider = PlatformRouteInformationProvider(
+        initialRouteInformation: RouteInformation(uri: Uri.parse('/')),
+      );
+      addTearDown(provider.dispose);
+      const parser = _Parser();
+      const shortcuts = {
+        SingleActivator(LogicalKeyboardKey.keyB): DoNothingIntent(),
+      };
+      final actions = {DoNothingIntent: DoNothingAction()};
+      const strings = [DefaultGlassLocalizations.delegate];
+      const locales = [Locale('en'), Locale('de')];
+      const flat = FlatGlassRenderer();
+      await tester.pumpWidget(
+        routed
+            ? GlassApp.router(
+                renderer: flat,
+                routerDelegate: pages,
+                routeInformationParser: parser,
+                routeInformationProvider: provider,
+                backButtonDispatcher: back,
+                onNavigationNotification: heard,
+                title: 'Garden',
+                onGenerateTitle: title,
+                locale: const Locale('de'),
+                localizationsDelegates: strings,
+                localeListResolutionCallback: first,
+                localeResolutionCallback: asked,
+                supportedLocales: locales,
+                shortcuts: shortcuts,
+                actions: actions,
+                restorationScopeId: 'app',
+                debugShowCheckedModeBanner: false,
+              )
+            : GlassApp(
+                renderer: flat,
+                home: const Text('Beds'),
+                onNavigationNotification: heard,
+                title: 'Garden',
+                onGenerateTitle: title,
+                locale: const Locale('de'),
+                localizationsDelegates: strings,
+                localeListResolutionCallback: first,
+                localeResolutionCallback: asked,
+                supportedLocales: locales,
+                shortcuts: shortcuts,
+                actions: actions,
+                restorationScopeId: 'app',
+                debugShowCheckedModeBanner: false,
+              ),
+      );
+      final app = tester.widget<WidgetsApp>(find.byType(WidgetsApp));
+      if (routed) {
+        expect(app.routeInformationParser, parser);
+        expect(app.routeInformationProvider, provider);
+        expect(app.backButtonDispatcher, back);
+      }
+      expect(app.onNavigationNotification, same(heard));
+      expect(app.title, 'Garden');
+      expect(app.onGenerateTitle, same(title));
+      expect(app.locale, const Locale('de'));
+      expect(app.localizationsDelegates, strings);
+      expect(app.localeListResolutionCallback, same(first));
+      expect(app.localeResolutionCallback, same(asked));
+      expect(app.supportedLocales, locales);
+      expect(app.shortcuts, shortcuts);
+      expect(app.actions, actions);
+      expect(app.restorationScopeId, 'app');
+      expect(app.showPerformanceOverlay, isFalse);
+      expect(app.showSemanticsDebugger, isFalse);
+      expect(app.debugShowCheckedModeBanner, isFalse);
+    });
+  }
+
+  testWidgets("a router's config gives its pages", (tester) async {
+    final pages = _Pages();
+    addTearDown(pages.dispose);
+    await tester.pumpWidget(
+      GlassApp.router(
+        renderer: const FlatGlassRenderer(),
+        routerConfig: RouterConfig(routerDelegate: pages),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Beds'), findsOneWidget);
+  });
+
   testWidgets("the system's color is the accent in light, or the app's", (
     tester,
   ) async {
@@ -226,4 +324,10 @@ class _Pages()
 
   @override
   Future<void> setNewRoutePath(Object configuration) async {}
+}
+
+class const _Parser() extends RouteInformationParser<Object> {
+  @override
+  Future<Object> parseRouteInformation(RouteInformation information) =>
+      SynchronousFuture(information.uri);
 }

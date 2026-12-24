@@ -188,6 +188,12 @@ void main() {
     expect(_theme().hashCode, _theme().hashCode);
     expect(_theme(), isNot(_theme(danger: const Color(0xFF000000))));
     expect(_theme(), isNot(_theme().copyWith(variants: const {})));
+    final fewer = GlassThemeData(
+      styles: _theme().styles,
+      variants: {_Look.quiet: _theme().variants[_Look.quiet]!},
+    );
+    expect(fewer, isNot(_theme()));
+    expect(_theme(), isNot(fewer));
     expect(const GlassThemeData().merge(_theme()), _theme());
     expect(_theme().merge(const GlassThemeData()), _theme());
     final half = GlassThemeData.lerp(const GlassThemeData(), _theme(), 0.6);
