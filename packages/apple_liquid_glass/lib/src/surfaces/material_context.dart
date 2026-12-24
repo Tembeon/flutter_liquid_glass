@@ -81,6 +81,16 @@ final class const GlassMaterialContext._(
       : 'GlassMaterialContext(isGlass: $isGlass, glass: ${glass.value})';
 }
 
+/// What the package's own content reads that follows the share of glass itself.
+@internal
+extension GlassMaterialContextInternal on GlassMaterialContext {
+  /// The [GlassMaterialContext.glass] around [context], or null outside any
+  /// [GlassMaterialScope]: [context] does not rebuild as the content starts or
+  /// stops counting as on glass ([GlassMaterialContext.isGlass]).
+  static ValueListenable<double>? maybeGlassOf(BuildContext context) =>
+      _MaterialScope.shareOf(context)?.glass;
+}
+
 /// Says what the content below sits on, for [GlassMaterialContext.of].
 ///
 /// A presentation that draws glass behind its content, and an opaque fill
@@ -226,10 +236,29 @@ class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
 class const _MaterialScope({
   required final GlassMaterialContext material,
   required super.child,
-}) extends InheritedWidget {
+}) extends InheritedModel<_MaterialAspect> {
+  // The material for what follows its share of glass and reads no
+  // [GlassMaterialContext.isGlass].
+  static GlassMaterialContext? shareOf(BuildContext context) =>
+      InheritedModel.inheritFrom<_MaterialScope>(
+        context,
+        aspect: _MaterialAspect.share,
+      )?.material;
+
   @override
   bool updateShouldNotify(_MaterialScope oldWidget) =>
       oldWidget.material != material;
+
+  @override
+  bool updateShouldNotifyDependent(
+    _MaterialScope oldWidget,
+    Set<_MaterialAspect> dependencies,
+  ) => !identical(oldWidget.material.glass, material.glass);
+}
+
+// What a dependent reads of a [_MaterialScope] when not all of it.
+enum _MaterialAspect() {
+  share,
 }
 
 final class _OpaqueShare(final ValueListenable<double> _glass)
@@ -363,9 +392,11 @@ class _GlassVibrantFillState() extends State<GlassVibrantFill> {
 
   @override
   Widget build(BuildContext context) {
-    final material = GlassMaterialContext.maybeOf(context);
     final traits = GlassTraits.of(context);
     final GlassVibrantFill(:color, :strength, :vibrancy) = widget;
+    final material = strength == null
+        ? _MaterialScope.shareOf(context)
+        : GlassMaterialContext.maybeOf(context);
     final child = switch (widget.child) {
       final child? => KeyedSubtree(key: _child, child: child),
       null => null,

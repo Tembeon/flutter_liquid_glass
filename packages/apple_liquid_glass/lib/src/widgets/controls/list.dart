@@ -17,6 +17,8 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
+import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
+    show GlassMaterialContextInternal;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -483,7 +485,9 @@ class const _EdgeLines(
         GlassColors.secondarySystemGroupedBackground,
         context,
       );
-  if (stock && !lifted && GlassMaterialContext.maybeOf(context) != null) {
+  if (stock &&
+      !lifted &&
+      GlassMaterialContextInternal.maybeGlassOf(context) != null) {
     return (
       GlassVibrantFill(color: fill, vibrancy: _Metrics.cardVibrancy),
       true,
@@ -510,11 +514,11 @@ Widget _card(
   bool lifted = false,
 }) {
   final (fill, vibrant) = _cardFill(context, look, lifted: lifted);
-  final material = GlassMaterialContext.maybeOf(context);
-  var card = material == null
+  final glass = GlassMaterialContextInternal.maybeGlassOf(context);
+  var card = glass == null
       ? child
       : GlassMaterialScope(
-          glass: vibrant ? material.glass : GlassMaterialContext.opaque.glass,
+          glass: vibrant ? glass : GlassMaterialContext.opaque.glass,
           child: child,
         );
   // A lift changes only what lies under the row, which keeps its place in
@@ -1134,7 +1138,7 @@ GlassListStyle _sectionLook(
         layout == GlassListLayout.plain
             ? _pageColor(context, GlassColors.systemBackground)
             // On glass a list keeps the cells that show it.
-            : (GlassMaterialContext.maybeOf(context) == null
+            : (GlassMaterialContextInternal.maybeGlassOf(context) == null
                       ? GlassPageBackground.maybeCellColorOf(context)
                       : null) ??
                   GlassColors.secondarySystemGroupedBackground,

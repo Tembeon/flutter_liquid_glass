@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/fixtures/work_meter.dart';
+
 Future<void> _present(
   WidgetTester tester,
   WidgetBuilder builder, {
@@ -267,6 +269,44 @@ void main() {
     glass.value = 0.5000001;
     await tester.pump();
     expect(_seen, [true, false, true]);
+  });
+
+  testWidgets('a list on glass builds only its presses anew as it stops '
+      'counting as on glass', (tester) async {
+    final glass = ValueNotifier<double>(1);
+    addTearDown(glass.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassMaterialScope(
+          glass: glass,
+          child: ListView(
+            children: [
+              GlassListSection(
+                children: [
+                  for (var i = 0; i < 4; i++)
+                    GlassListRow(title: Text('Row $i'), onPressed: () {}),
+                ],
+              ),
+              GlassListRow(title: const Text('Bare'), onPressed: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final meter = await WorkMeter.watch(() async {
+      glass.value = 0;
+      await tester.pump();
+    });
+    final built = [
+      for (final element in meter.built) '${element.widget.runtimeType}',
+    ];
+    // A press on a card switches with it; the rows and their cards follow
+    // the share itself.
+    expect(built.where((type) => type == 'GlassListRowBody'), hasLength(4));
+    expect(built.where((type) => type == 'GlassListRow'), isEmpty);
+    expect(built.where((type) => type == '_SliverRow'), isEmpty);
+    expect(built.where((type) => type == 'GlassListSection'), isEmpty);
   });
 
   testWidgets('a share set while the frame lays out turns the content in '
