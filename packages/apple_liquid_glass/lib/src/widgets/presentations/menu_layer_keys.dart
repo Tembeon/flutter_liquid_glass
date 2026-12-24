@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -122,10 +123,25 @@ class MenuLayerKeys(
 
   /// The focus moved among the zones: the motion highlights the focused
   /// row, which its card reveals.
+  ///
+  /// It does so once the focus has told every node ([_afterFocus]).
   void focusMoved() {
     final id = zones.focusedZone;
     if (id == _lastFocused) return;
     _lastFocused = id;
+    _afterFocus(() {
+      if (id == _lastFocused) _followFocus(id);
+    });
+  }
+
+  // Flutter tells the focus's change node by node and throws where a node
+  // stops taking the focus meanwhile, as the rows of a menu that closed by then
+  // do once it scrolls or moves on.
+  void _afterFocus(VoidCallback act) => scheduleMicrotask(() {
+    if (_layer.mounted) act();
+  });
+
+  void _followFocus(int? id) {
     if (!_layer.current) return;
     if (id == null) {
       if (_layer.motion.highlighted != null) {
@@ -192,7 +208,7 @@ class MenuLayerKeys(
   }
 
   /// Scrolls the top card to zone [id], past its edge.
-  void reveal(int id) => scroll.reveal(ids.targetOf(id));
+  void reveal(int id) => _afterFocus(() => scroll.reveal(ids.targetOf(id)));
 
   /// The zones of [layout]'s rows, each with the interactions [inputsOf]
   /// gives its id and target, and the semantics of its entry.

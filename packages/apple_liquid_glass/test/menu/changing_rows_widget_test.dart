@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,6 +142,52 @@ void main() {
     expect(find.text('dark'), findsOneWidget);
     await finger.up();
     await tester.settleMotion();
+  });
+
+  testWidgets('an arrow key right after Escape, in the frame that closes the '
+      'menu, leaves the focus where it was', (tester) async {
+    final control = FocusNode();
+    addTearDown(control.dispose);
+    final controller = GlassMenuController();
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Column(
+          children: [
+            const SizedBox(height: 100),
+            GlassButton(
+              focusNode: control,
+              onPressed: () {},
+              child: const Text('Button'),
+            ),
+            GlassMenuAnchor(
+              controller: controller,
+              menuChildren: [
+                for (var i = 0; i < 30; i++) GlassMenuItem(title: 'Row $i'),
+              ],
+              child: const SizedBox(width: 90, height: 44),
+            ),
+          ],
+        ),
+      ),
+    );
+    control.requestFocus();
+    await tester.pump();
+    controller.open();
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    for (final key in [
+      LogicalKeyboardKey.end,
+      LogicalKeyboardKey.escape,
+      LogicalKeyboardKey.arrowUp,
+    ]) {
+      await tester.sendKeyEvent(key);
+    }
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(menuLayerMotion(tester), isNull);
+    expect(control.hasPrimaryFocus, isTrue);
   });
 
   testWidgets('a row pushed away from under the highlight loses it to the one '
