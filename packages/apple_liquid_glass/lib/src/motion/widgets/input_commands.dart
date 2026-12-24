@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -281,10 +282,9 @@ class _ScopeHook._(final FocusScopeNode scope) {
     final keyboard = HardwareKeyboard.instance;
     final shortcut = switch (defaultTargetPlatform) {
       TargetPlatform.iOS || TargetPlatform.macOS => keyboard.isMetaPressed,
-      // Control and Alt together are the AltGr of many layouts, which types.
       _ =>
         keyboard.isMetaPressed ||
-            keyboard.isControlPressed && !keyboard.isAltPressed,
+            keyboard.isControlPressed && !isAltGraph(keyboard),
     };
     if (!shortcut) return !_functionKeys.contains(event.logicalKey);
     var edits = false;

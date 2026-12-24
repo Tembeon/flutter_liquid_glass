@@ -283,6 +283,56 @@ void main() {
     await tester.settleMotion();
   });
 
+  testWidgets(
+    'a letter typed with AltGr goes to the row it starts, and one with Alt '
+    'alone does not',
+    (tester) async {
+      final selection = _selection();
+      const names = ['Lublin', 'Łódź', 'Opole'];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassListSelection<String>(
+            controller: selection,
+            ids: names,
+            labelOf: (name) => name,
+            autofocus: true,
+            child: ListView(
+              children: [
+                for (final name in names)
+                  GlassListRow(key: ValueKey(name), title: Text(name)),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      const altGr = [
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.altRight,
+      ];
+      Future<void> type(
+        LogicalKeyboardKey key,
+        String character,
+        List<LogicalKeyboardKey> held,
+      ) async {
+        for (final key in held) {
+          await tester.sendKeyDownEvent(key);
+        }
+        await tester.sendKeyEvent(key, character: character);
+        for (final key in held.reversed) {
+          await tester.sendKeyUpEvent(key);
+        }
+        await tester.pump(const Duration(seconds: 2));
+      }
+
+      await type(LogicalKeyboardKey.keyL, 'ł', altGr);
+      expect(selection.value, {'Łódź'});
+      await type(LogicalKeyboardKey.keyO, 'o', [LogicalKeyboardKey.altLeft]);
+      expect(selection.value, {'Łódź'});
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.windows),
+  );
+
   testWidgets('Return and a double click act on the selection', (tester) async {
     final selection = _selection();
     final log = <String>[];

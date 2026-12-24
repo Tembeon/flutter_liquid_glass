@@ -42,11 +42,13 @@ abstract final class KeyboardUse() {
   static Listenable get changes => _tracker;
 
   /// Whether a key pressed now, with what [keyboard] holds, is a shortcut:
-  /// Control, Alt or Meta is held.
+  /// Control, Alt or Meta is held, but not AltGr, with which many layouts type
+  /// letters and which comes as Control and Alt together.
   static bool isShortcut(HardwareKeyboard keyboard) =>
-      keyboard.isControlPressed ||
-      keyboard.isAltPressed ||
-      keyboard.isMetaPressed;
+      !isAltGraph(keyboard) &&
+      (keyboard.isControlPressed ||
+          keyboard.isAltPressed ||
+          keyboard.isMetaPressed);
 
   /// Whether a click now adds to a selection of several things, or takes out of
   /// it, as one in a list does: Command is held on iOS and macOS, Control
@@ -124,6 +126,19 @@ final class _KeyboardUse() implements Listenable {
       },
   ], 'while telling whether the keyboard is in use');
 }
+
+/// Whether AltGr is held, with which many layouts type letters: it comes as
+/// Control and Alt together outside of Apple's platforms, where Option alone
+/// does that.
+@internal
+bool isAltGraph(HardwareKeyboard keyboard) =>
+    keyboard.isControlPressed &&
+    keyboard.isAltPressed &&
+    !keyboard.isMetaPressed &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => false,
+      _ => true,
+    };
 
 /// Tells [onType] the printable character [event] types with the focus at
 /// [context], on [clock].

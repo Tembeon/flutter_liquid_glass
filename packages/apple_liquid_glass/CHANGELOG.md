@@ -155,6 +155,7 @@ Windows and Linux, with fake glass on the web.
 - `InputZones.takesSpace` says that a space goes on with what is typed on a
   zone, as `TypeSelectFocus.takesSpace` does. A space inside a title typed in a
   menu belongs to it now, and no longer chooses the row the first word led to.
+  A letter typed with AltGr goes to a row too, in a menu and in a list.
 - `SliverJumpList` is a `SliverList` that a jump across thousands of rows does
   not lay out all of. The lists of the package are too.
 - `KeyShortcut` is a key with its modifiers, Command on Apple's platforms and
