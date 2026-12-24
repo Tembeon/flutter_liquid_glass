@@ -288,7 +288,7 @@ final class GlassPageBarLink._(
   BarTransition? _titleMoves;
   double _titleAway = 0;
 
-  /// The title is laid out [left] in the bar's row, in its layout.
+  /// The title's line starts [left] in the bar's row, in its layout.
   void titleStands(double left) {
     final was = _titleLeft;
     _titleLeft = left;

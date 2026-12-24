@@ -58,8 +58,26 @@ class _TitleLayout(
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final place = _placeOf(size, childSize);
-    link.titleStands(place.dx);
+    link.titleStands(place.dx + (leading ? 0 : _lineInset(childSize)));
     return place;
+  }
+
+  // How far in from the side of its block the title's own line starts: a
+  // subtitle wider than it, cut or not, leaves it in the middle.
+  double _lineInset(Size block) {
+    RenderParagraph? title;
+    void find(RenderObject child) {
+      if (title != null) return;
+      if (child is RenderParagraph) {
+        title = child;
+      } else {
+        child.visitChildren(find);
+      }
+    }
+
+    link.titleBox?.visitChildren(find);
+    final line = title;
+    return line == null ? 0 : (block.width - line.textSize.width) / 2;
   }
 
   Offset _placeOf(Size size, Size childSize) {
