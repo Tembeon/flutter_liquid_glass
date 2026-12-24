@@ -1080,4 +1080,43 @@ void main() {
       isEmpty,
     );
   });
+
+  testWidgets('content that comes in with its union in a still page is read '
+      'once the page moves again', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final page = ValueNotifier((shown: false, still: false, labels: 1));
+    addTearDown(page.dispose);
+    await tester.pumpWidget(
+      scenarioApp(
+        ValueListenableBuilder(
+          valueListenable: page,
+          builder: (context, page, _) => TickerMode(
+            enabled: !page.still,
+            child: GlassContainer(
+              spacing: 12,
+              child: page.shown
+                  ? GlassIsland(
+                      union: 'u',
+                      child: Text('in ${page.labels}'),
+                    )
+                  : const SizedBox(width: _item, height: _height),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    page.value = (shown: false, still: true, labels: 1);
+    await tester.pump();
+    page.value = (shown: true, still: true, labels: 1);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      expect(tester.takeException(), isNull, reason: 'frame $i');
+      page.value = (shown: true, still: true, labels: 2 + i);
+    }
+    page.value = (shown: true, still: false, labels: 1);
+    await tester.settleMotion();
+    expect(find.semantics.byLabel('in 1'), findsOne);
+    semantics.dispose();
+  });
 }

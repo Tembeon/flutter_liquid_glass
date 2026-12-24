@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -8,7 +9,7 @@ import 'package:flutter/rendering.dart';
 /// read by a screen reader only while the body shows, and found by a screen
 /// reader where the frame draws it.
 @internal
-mixin RenderGlassBodyContent on RenderProxyBox {
+mixin RenderGlassBodyContent on RenderProxyBox, RenderMotionFollowMixin {
   /// The frame the body is drawn by now.
   GlassFrame get bodyFrame;
 
@@ -64,7 +65,12 @@ mixin RenderGlassBodyContent on RenderProxyBox {
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
     final frame = bodyFrame;
-    final shown = frame.opacity > 0;
+    // In a page that is still, which hears no frame, it tells of none that
+    // shows or hides the content either: it stays as it was read.
+    final shown = switch (_readShown) {
+      final read? when !following => read,
+      _ => frame.opacity > 0,
+    };
     final size = hasSize ? this.size : null;
     _readShown = shown;
     _readSize = size;
