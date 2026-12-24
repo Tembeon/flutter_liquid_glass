@@ -144,6 +144,70 @@ void main() {
     expect(scroll.offset, 22 * _extent);
   });
 
+  testWidgets('a step of a mouse wheel of any length leaves the item, one way '
+      'and the other, and steps on its way add nothing', (tester) async {
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(strip(direction: direction));
+      final mouse = TestPointer(1, PointerDeviceKind.mouse)
+        ..hover(const Offset(400, 100));
+      final sign = direction == TextDirection.rtl ? -1.0 : 1.0;
+      Future<double> turned(List<double> steps) async {
+        for (final step in steps) {
+          await tester.sendEventToBinding(mouse.scroll(Offset(step * sign, 0)));
+          await tester.pump(frame);
+        }
+        await untilRest(tester);
+        return scroll.offset / _extent;
+      }
+
+      scroll.jumpTo(20 * _extent);
+      await untilRest(tester);
+      expect(await turned([5]), 21);
+      expect(await turned([-5]), 20);
+      expect(await turned([_extent + 1]), 21, reason: 'a step just past one');
+      expect(await turned([for (var i = 0; i < 6; i++) 2]), 22);
+      expect(await turned([5, -20]), 22, reason: 'turned back on its way');
+      scroll.jumpTo(5 * _extent);
+      await untilRest(tester);
+      expect(await turned([5]), 6, reason: 'after a jump');
+    }
+  });
+
+  testWidgets('a mouse wheel goes to the end of the content and back from it, '
+      'though no item ends there', (tester) async {
+    await tester.pumpWidget(strip(tail: 20));
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(const Offset(400, 100));
+    final end = scroll.position.maxScrollExtent;
+    final last = (end / _extent).floor() * _extent;
+    scroll.jumpTo(last);
+    for (final (step, to) in [(5.0, end), (-5.0, last), (-5.0, last - 60)]) {
+      await tester.sendEventToBinding(mouse.scroll(Offset(step, 0)));
+      await untilRest(tester);
+      expect(scroll.offset, to, reason: '$step');
+    }
+  });
+
+  testWidgets('a finger let go at rest after a wheel goes to the nearer item', (
+    tester,
+  ) async {
+    await tester.pumpWidget(strip());
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(const Offset(400, 100));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(5, 0)));
+    await untilRest(tester);
+    expect(scroll.offset, 21 * _extent);
+    final hand = await tester.startGesture(const Offset(400, 100));
+    await hand.moveBy(const Offset(-18.1, 0));
+    await hand.moveBy(const Offset(-20, 0));
+    await tester.pump(const Duration(seconds: 1));
+    await hand.moveBy(Offset.zero);
+    await tester.pump(const Duration(seconds: 1));
+    await hand.up();
+    await untilRest(tester);
+    expect(scroll.offset, 21 * _extent);
+  });
+
   test('physics of one extent and way to slow down are equal', () {
     const physics = SnapScrollPhysics(extent: 60);
     expect(physics, const SnapScrollPhysics(extent: 60));

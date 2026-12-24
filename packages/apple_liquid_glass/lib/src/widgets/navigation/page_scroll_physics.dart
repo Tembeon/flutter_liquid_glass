@@ -23,6 +23,8 @@ import 'package:flutter/widgets.dart';
 /// the distance) from the release's speed. Past the first and the last
 /// page the content follows the finger on UIKit's rubber band (slope 0.55
 /// over a page) and springs back on the same spring ([PagingPhysics]).
+/// A step of a mouse wheel turns to the next page, and more of them while it
+/// turns add nothing ([WheelScrollPhysics]).
 /// Give the page view `pageSnapping: false`, which leaves the choice of the
 /// page to these physics; with Flutter's snapping on, the page still
 /// settles on UIKit's spring but turns at any speed. A page turned from
@@ -39,7 +41,9 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassPageView`, pages that turn on these physics.
 ///  * [PageScrollPhysics], Flutter's paging.
-class const GlassPageScrollPhysics({super.parent}) extends ScrollPhysics {
+class const GlassPageScrollPhysics({super.parent})
+    extends ScrollPhysics
+    with WheelScrollPhysics {
   /// Creates UIKit's paging physics.
   this;
 
@@ -77,6 +81,7 @@ class const GlassPageScrollPhysics({super.parent}) extends ScrollPhysics {
 
   @override
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    fingerMoves(position);
     final band = RubberBand(
       position.minScrollExtent,
       position.maxScrollExtent,
@@ -107,14 +112,19 @@ class const GlassPageScrollPhysics({super.parent}) extends ScrollPhysics {
           ((position.maxScrollExtent - position.minScrollExtent) / page)
               .round() +
           1;
-      target =
-          position.minScrollExtent +
-          _paging.targetOffset(
-            offset: position.pixels - position.minScrollExtent,
-            pageExtent: page,
-            velocity: velocity,
-            pageCount: count,
-          );
+      target = stopFor(
+        position,
+        nearest:
+            position.minScrollExtent +
+            _paging.targetOffset(
+              offset: position.pixels - position.minScrollExtent,
+              pageExtent: page,
+              velocity: velocity,
+              pageCount: count,
+            ),
+        extent: page,
+        origin: position.minScrollExtent,
+      );
     }
     if ((target - position.pixels).abs() < tolerance.distance &&
         velocity.abs() < tolerance.velocity) {

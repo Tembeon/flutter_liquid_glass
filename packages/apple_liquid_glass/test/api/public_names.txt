@@ -873,6 +873,7 @@ TurnInteractionDetails
 TypeSelectFocus
 ValueCommand
 VisibleTickerMode
+WheelScrollPhysics
 WholePixelScrollPhysics
 WiggleDirection
 WiggleSymbolEffect

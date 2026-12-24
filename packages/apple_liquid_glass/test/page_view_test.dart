@@ -152,6 +152,17 @@ void main() {
     expect(await _dots(tester, 30), everyElement(4));
   });
 
+  testWidgets('a step of a mouse wheel turns one page', (tester) async {
+    final pages = await _pumpPages(tester);
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(find.byType(GlassPageView)));
+    for (final (step, page) in [(8.0, 1), (100.0, 2), (-8.0, 1)]) {
+      await tester.sendEventToBinding(mouse.scroll(Offset(step, 0)));
+      await tester.settleMotion();
+      expect(pages.page, page, reason: '$step');
+    }
+  });
+
   testWidgets('a turn builds no page that already stands', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);
     final built = <int>[];

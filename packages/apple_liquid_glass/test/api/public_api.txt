@@ -3424,7 +3424,7 @@ class GlassPageScaffold extends StatefulWidget
   final bool resizeToAvoidBottomInset
   final PreferredSizeWidget? toolbar
   overrides: createState, debugFillProperties
-class GlassPageScrollPhysics extends ScrollPhysics
+class GlassPageScrollPhysics extends ScrollPhysics with WheelScrollPhysics
   const GlassPageScrollPhysics({ScrollPhysics? parent})
   static const Curve turnFromCodeCurve
   static const Duration turnFromCodeDuration
@@ -10021,7 +10021,7 @@ class SliverMotionList extends StatefulWidget
   final MotionSemanticsPolicy semanticsPolicy
   final Set<Object> still
   overrides: createState, debugFillProperties
-class SnapScrollPhysics extends ScrollPhysics
+class SnapScrollPhysics extends ScrollPhysics with WheelScrollPhysics
   const SnapScrollPhysics({
     required double extent,
     ScrollDeceleration deceleration = ...,
@@ -10029,7 +10029,7 @@ class SnapScrollPhysics extends ScrollPhysics
   })
   final ScrollDeceleration deceleration
   final double extent
-  overrides: ==, allowImplicitScrolling, allowUserScrolling, applyTo, createBallisticSimulation, hashCode, toString
+  overrides: ==, allowImplicitScrolling, allowUserScrolling, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, hashCode, toString
 final class SourceGeometry
   const SourceGeometry({
     required Rect rect,
@@ -10164,6 +10164,14 @@ class TypeSelectFocus extends StatelessWidget
   overrides: build
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin WheelScrollPhysics on ScrollPhysics
+  @protected void fingerMoves(ScrollMetrics position)
+  @protected double stopFor(
+    ScrollMetrics position, {
+    required double nearest,
+    required double extent,
+    double origin = ...,
+  })
 class WholePixelScrollPhysics extends ScrollPhysics
   const WholePixelScrollPhysics({ScrollPhysics? parent})
   overrides: ==, allowImplicitScrolling, allowUserScrolling, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, hashCode, toString
@@ -10520,6 +10528,7 @@ class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
 class TypeSelectFocus (see package:apple_liquid_glass/motion.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin WheelScrollPhysics (see package:apple_liquid_glass/motion.dart)
 class WholePixelScrollPhysics (see package:apple_liquid_glass/motion.dart)
 enum WiggleDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)

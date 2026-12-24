@@ -34,7 +34,8 @@
 /// which shows and hides; `VisibleTickerMode`, which stops an endless
 /// animation while it is off the screen, `WholePixelScrollPhysics`, which
 /// scrolls so that glass moves along as it was drawn, `SnapScrollPhysics`,
-/// which rests on an item, and
+/// which rests on an item, `WheelScrollPhysics`, which has a mouse wheel leave
+/// it for the next, and
 /// `debugWarnWastedFrames`, the hints a debug build prints about frames no one
 /// sees; `MotionHitPolicy` and
 /// `MotionSemanticsPolicy`, where a moving box takes touches and how it is
@@ -202,5 +203,7 @@ export '../src/motion/widgets/value_builder.dart'
 export '../src/motion/widgets/visibility.dart' show MotionVisibility;
 export '../src/motion/widgets/visible_ticker_mode.dart' show VisibleTickerMode;
 export '../src/motion/widgets/wasted_frames.dart' show debugWarnWastedFrames;
+export '../src/motion/widgets/wheel_scroll_physics.dart'
+    show WheelScrollPhysics;
 export '../src/motion/widgets/whole_pixel_scroll_physics.dart'
     show WholePixelScrollPhysics;

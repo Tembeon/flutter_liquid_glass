@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/motion/animation/projection.dart';
 import 'package:apple_liquid_glass/src/motion/animation/scroll_physics.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/wheel_scroll_physics.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/src/motion/animation/animation.dart'
@@ -28,8 +29,9 @@ export 'package:apple_liquid_glass/src/motion/animation/scroll_physics.dart'
 ///
 /// A throw goes as far as it would in a list, a little further or less so that
 /// it ends on an item, on the curve of a list's own glide ([ScrollGlide]). One
-/// that is let go at rest, or comes to rest between two after a mouse wheel,
-/// goes to the nearer. The ends of the content are places to rest too.
+/// that is let go at rest goes to the nearer. So does a mouse wheel, but never
+/// back to the item it leaves: a step of any length takes it to the next
+/// ([WheelScrollPhysics]). The ends of the content are places to rest too.
 ///
 /// An item rests where the scroll offset is a whole number of [extent]s. With
 /// the padding above that is the middle of the view, and with none its start.
@@ -49,7 +51,7 @@ class const SnapScrollPhysics({
   /// How a throw slows down.
   final ScrollDeceleration deceleration = ScrollDeceleration.normal,
   super.parent,
-}) extends ScrollPhysics {
+}) extends ScrollPhysics with WheelScrollPhysics {
   /// Creates physics that rest every [extent].
   this
     : assert(
@@ -72,6 +74,12 @@ class const SnapScrollPhysics({
   bool get allowImplicitScrolling => parent?.allowImplicitScrolling ?? true;
 
   @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    fingerMoves(position);
+    return super.applyPhysicsToUserOffset(position, offset);
+  }
+
+  @override
   Simulation? createBallisticSimulation(
     ScrollMetrics position,
     double velocity,
@@ -91,6 +99,7 @@ class const SnapScrollPhysics({
       stop = maxScrollExtent;
     }
     if (stop < minScrollExtent) stop = minScrollExtent;
+    stop = stopFor(position, nearest: stop, extent: extent);
     if ((stop - pixels).abs() < toleranceFor(position).distance) return null;
     return _EndsAt(
       stop,
