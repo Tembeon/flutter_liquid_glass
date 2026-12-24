@@ -10,6 +10,11 @@ final class _Blinker(MotionKeyframes<double> frames, {super.clock})
   }
 
   late final KeyframeValue<double> opacity;
+
+  /// Moves a part of the motion for longer than any sequence here.
+  void breathe() => own(
+    MotionValue<double>(0),
+  ).animate(0, 1, animation: const TimingCurve.linear(duration: 60));
 }
 
 void main() {
@@ -152,5 +157,77 @@ void main() {
     expect(wakeAt(1.5), closeTo(1.5, 1e-9));
     expect(blinker.opacity.valueAt(1.51), 0);
     expect(wakeAt(1.6), closeTo(2, 1e-9));
+  });
+
+  group('a finite sequence is over from its end on, whoever watches it:', () {
+    const run = MotionKeyframes<double>(
+      duration: 0.5,
+      stops: [KeyframeStop(0, 0), KeyframeStop(1, 1)],
+    );
+
+    // The ways a sequence is watched to and past its end.
+    final watched = <String, KeyframeValue<double> Function(ManualMotionClock)>{
+      'read alone': (clock) => KeyframeValue(keyframes: run, clock: clock),
+      'listened to': (clock) =>
+          KeyframeValue(keyframes: run, clock: clock)..addListener(() {}),
+      'beside a part that moves on': (clock) {
+        final motion = _Blinker(run, clock: clock)
+          ..breathe()
+          ..select((motion) => motion.opacity.value).addListener(() {});
+        return motion.opacity;
+      },
+    };
+
+    for (final MapEntry(key: name, value: make) in watched.entries) {
+      test('$name, it no longer plays', () {
+        final clock = ManualMotionClock();
+        final value = make(clock);
+        clock.advanceTo(0.4);
+        expect(value.isPlaying, isTrue);
+        clock.advanceTo(0.5);
+        expect(value.isPlaying, isFalse);
+        clock.advanceTo(0.9);
+        expect(value.isPlaying, isFalse);
+        expect(value.value, 1);
+      });
+
+      test('$name, a seek or a reset after it stands, and a resume plays on '
+          'from there', () {
+        final clock = ManualMotionClock();
+        final value = make(clock);
+        clock.advanceTo(0.9);
+        value.seek(0.9, 0.2);
+        clock.advanceTo(1);
+        expect(value.isPlaying, isFalse);
+        expect(value.value, closeTo(0.4, 1e-9));
+        value.resume(1);
+        clock.advanceTo(1.1);
+        expect(value.isPlaying, isTrue);
+        expect(value.value, closeTo(0.6, 1e-9));
+        clock.advanceTo(2);
+        value.reset(2);
+        clock.advanceTo(2.2);
+        expect(value.value, 0);
+        expect(value.isPlaying, isFalse);
+      });
+
+      test('$name, a pause stamped before it, heard after it, holds where the '
+          'sequence was', () {
+        final clock = ManualMotionClock();
+        final value = make(clock);
+        clock.advanceTo(0.49);
+        clock.advanceTo(0.51);
+        value.pause(0.45);
+        clock.advanceTo(0.6);
+        expect(value.value, closeTo(0.9, 1e-9));
+        expect(value.isPlaying, isFalse);
+      });
+    }
+
+    test('one listened to after its end asks for no frame', () {
+      final clock = ManualMotionClock()..advanceTo(1);
+      KeyframeValue(keyframes: run, clock: clock).addListener(() {});
+      expect(clock.isIdle, isTrue);
+    });
   });
 }
