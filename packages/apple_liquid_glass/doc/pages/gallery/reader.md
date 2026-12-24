@@ -338,25 +338,29 @@ class const _Cover() extends StatelessWidget {
     constraints: const BoxConstraints(minHeight: 290),
     margin: const EdgeInsets.only(bottom: 26),
     padding: const EdgeInsets.all(26),
-    alignment: Alignment.bottomLeft,
+    alignment: AlignmentDirectional.bottomStart,
     decoration: BoxDecoration(
       image: DecorationImage(image: Photo.coast.image, fit: BoxFit.cover),
     ),
-    child: const Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Chapter one', style: TextStyle(color: _white, fontSize: 17)),
-        Text(
-          'The lamp at Gull Rock',
-          style: TextStyle(
-            color: _white,
-            fontSize: 32,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.8,
+    child: const SafeArea(
+      top: false,
+      bottom: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Chapter one', style: TextStyle(color: _white, fontSize: 17)),
+          Text(
+            'The lamp at Gull Rock',
+            style: TextStyle(
+              color: _white,
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.8,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

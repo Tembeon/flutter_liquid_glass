@@ -269,7 +269,7 @@ class const KeycapHint({
   Widget build(BuildContext context) => CustomPaint(
     painter: const _Bubble(Color(0xFFFFD84D)),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 15, 9, 9),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 15, 9, 9),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,

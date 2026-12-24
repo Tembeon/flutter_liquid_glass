@@ -69,13 +69,13 @@ class _BoardPageState() extends State<BoardPage> {
         children: [
           ListView(
             scrollDirection: Axis.horizontal,
-            padding:
-                MediaQuery.paddingOf(context) +
-                const EdgeInsets.fromLTRB(16, 8, 4, 76),
+            padding: MediaQuery.paddingOf(
+              context,
+            ).add(const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 76)),
             children: [
               for (final column in _columns)
                 Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsetsDirectional.only(end: 12),
                   child: SizedBox(width: 272, child: _column(column)),
                 ),
             ],

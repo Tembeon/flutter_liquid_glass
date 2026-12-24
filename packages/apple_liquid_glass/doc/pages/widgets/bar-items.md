@@ -81,9 +81,13 @@ class _TasksPageState() extends State<TasksPage> {
         Image(image: Photo.bloom.image, height: 170, fit: BoxFit.cover),
         for (final (task, due) in _tasks)
           if (due || !_dueOnly)
-            GlassListRow(
-              title: Text(task),
-              detail: due ? const Text('Today') : null,
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: GlassListRow(
+                title: Text(task),
+                detail: due ? const Text('Today') : null,
+              ),
             ),
       ],
     ),
@@ -305,7 +309,7 @@ static final _song = GlassBarItem.custom(
   key: const ValueKey('song'),
   menuRepresentation: const GlassMenuItem(title: 'Aurora, by Lys'),
   child: Padding(
-    padding: const EdgeInsets.only(left: 7, right: 16),
+    padding: const EdgeInsetsDirectional.only(start: 7, end: 16),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 10,

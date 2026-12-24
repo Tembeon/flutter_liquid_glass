@@ -53,14 +53,18 @@ class const TripsPage({super.key}) extends StatelessWidget {
         GlassBarItem(label: const Text('Plan a trip'), onPressed: () {}),
       ],
     ),
-    child: ListView(
-      children: [
-        for (final (name, note, photo) in _trips)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: TripCard(name: name, note: note, photo: photo),
-          ),
-      ],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final (name, note, photo) in _trips)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: TripCard(name: name, note: note, photo: photo),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -360,10 +364,19 @@ Widget build(BuildContext context) => GlassPageScaffold(
     child: ListView(
       children: [
         Image(image: Photo.bloom.image, height: 210, fit: BoxFit.cover),
-        for (final step in _steps) GlassListRow(title: Text(step)),
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: GlassTextField(placeholder: 'Add a note'),
+        for (final step in _steps)
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: GlassListRow(title: Text(step)),
+          ),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: GlassTextField(placeholder: 'Add a note'),
+          ),
         ),
       ],
     ),
@@ -401,27 +414,34 @@ class const ReadingBar({super.key}) extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 0, 28, 14),
-    child: GlassSurface(
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Center(
-          child: ValueListenableBuilder(
-            valueListenable: GlassContentScroll.maybeFollowedOf(context)!,
-            builder: (context, scroll, _) => scroll == null
-                ? const SizedBox()
-                : ValueListenableBuilder(
-                    valueListenable: scroll.select(_read),
-                    builder: (context, read, _) => Row(
-                      spacing: 14,
-                      children: [
-                        Expanded(child: GlassProgressView(value: read)),
-                        Text('${(4 - 4 * read).ceil()} min left'),
-                      ],
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 14),
+      child: GlassSurface(
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Center(
+            child: ValueListenableBuilder(
+              valueListenable: GlassContentScroll.maybeFollowedOf(context)!,
+              builder: (context, scroll, _) => scroll == null
+                  ? const SizedBox()
+                  : ValueListenableBuilder(
+                      valueListenable: scroll.select(_read),
+                      builder: (context, read, _) => Row(
+                        spacing: 14,
+                        children: [
+                          Expanded(child: GlassProgressView(value: read)),
+                          MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.6,
+                            child: Text('${(4 - 4 * read).ceil()} min left'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

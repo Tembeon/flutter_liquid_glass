@@ -248,7 +248,12 @@ navigationBar: GlassNavigationBar(
             fit: BoxFit.cover,
           ),
         ),
-        const Flexible(child: Text('Mira', maxLines: 1)),
+        Flexible(
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.4,
+            child: const Text('Mira', maxLines: 1),
+          ),
+        ),
       ],
     ),
   ),
@@ -308,12 +313,16 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
   child: ListenableBuilder(
     listenable: _query,
-    builder: (context, _) => ListView(
-      children: [
-        for (final (name, water) in _plants)
-          if (name.toLowerCase().contains(_query.text.toLowerCase()))
-            GlassListRow(title: Text(name), subtitle: Text(water)),
-      ],
+    builder: (context, _) => SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final (name, water) in _plants)
+            if (name.toLowerCase().contains(_query.text.toLowerCase()))
+              GlassListRow(title: Text(name), subtitle: Text(water)),
+        ],
+      ),
     ),
   ),
 );

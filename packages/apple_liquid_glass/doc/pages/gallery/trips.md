@@ -163,7 +163,7 @@ class const TripCard(
             children: [
               Image(image: trip.photo.image, fit: BoxFit.cover),
               Align(
-                alignment: Alignment.bottomLeft,
+                alignment: AlignmentDirectional.bottomStart,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: TripTitle(trip, size: 22),

@@ -398,7 +398,7 @@ liquid glass. [Containers and islands](glass/containers) shows what else it does
 ```dart
 GlassSurface(
   child: Padding(
-    padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
+    padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,

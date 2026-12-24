@@ -29,11 +29,15 @@ class const FieldNotes({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Field notes')),
-    child: ListView.builder(
-      itemCount: 48,
-      itemBuilder: (context, i) => GlassListRow(
-        title: Text(_seen[i % _seen.length]),
-        subtitle: Text('Day ${48 - i}'),
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView.builder(
+        itemCount: 48,
+        itemBuilder: (context, i) => GlassListRow(
+          title: Text(_seen[i % _seen.length]),
+          subtitle: Text('Day ${48 - i}'),
+        ),
       ),
     ),
   );
@@ -117,11 +121,15 @@ it fades in, and starts to fade out after a second.
 ```dart
 child: GlassContentScroll(
   indicatorsFlashTrigger: _shelf,
-  child: ListView(
-    children: [
-      for (final (name, amount) in _shelves[_shelf]!)
-        GlassListRow(title: Text(name), detail: Text(amount)),
-    ],
+  child: SafeArea(
+    top: false,
+    bottom: false,
+    child: ListView(
+      children: [
+        for (final (name, amount) in _shelves[_shelf]!)
+          GlassListRow(title: Text(name), detail: Text(amount)),
+      ],
+    ),
   ),
 ),
 ```

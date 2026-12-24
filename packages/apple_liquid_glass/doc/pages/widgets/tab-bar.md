@@ -77,17 +77,21 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
           Container(
             height: 440,
             padding: const EdgeInsets.all(20),
-            alignment: Alignment.bottomLeft,
+            alignment: AlignmentDirectional.bottomStart,
             decoration: BoxDecoration(
               image: DecorationImage(image: photo.image, fit: BoxFit.cover),
             ),
-            child: Text(
-              name,
-              style: const TextStyle(
-                color: Color(0xFFFFFFFF),
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                shadows: [Shadow(blurRadius: 24)],
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              child: Text(
+                name,
+                style: const TextStyle(
+                  color: Color(0xFFFFFFFF),
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  shadows: [Shadow(blurRadius: 24)],
+                ),
               ),
             ),
           ),
@@ -495,35 +499,39 @@ Widget build(BuildContext context) => GlassPageScaffold(
   resizeToAvoidBottomInset: false,
   navigationBar: GlassNavigationBar(title: Text(name)),
   child: GlassKeyboardBar(
-    bar: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GlassContainer(
-        slot: GlassTabBar.maybeSlotOf(context),
-        spacing: 8,
-        child: Row(
-          children: [
-            const Expanded(
-              child: GlassIsland(
-                id: 'field',
-                child: MessageField(),
+    bar: SafeArea(
+      top: false,
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: GlassContainer(
+          slot: GlassTabBar.maybeSlotOf(context),
+          spacing: 8,
+          child: Row(
+            children: [
+              const Expanded(
+                child: GlassIsland(
+                  id: 'field',
+                  child: MessageField(),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            RawGlassButton(
-              semanticLabel: 'Send',
-              onPressed: () {},
-              builder: (context, details) => GlassIsland.live(
-                id: 'send',
-                frame: details.body,
-                statesListenable: details.statesListenable,
-                child: details.label,
+              const SizedBox(width: 8),
+              RawGlassButton(
+                semanticLabel: 'Send',
+                onPressed: () {},
+                builder: (context, details) => GlassIsland.live(
+                  id: 'send',
+                  frame: details.body,
+                  statesListenable: details.statesListenable,
+                  child: details.label,
+                ),
+                child: const SizedBox.square(
+                  dimension: 50,
+                  child: Icon(CupertinoIcons.arrow_up, size: 22),
+                ),
               ),
-              child: const SizedBox.square(
-                dimension: 50,
-                child: Icon(CupertinoIcons.arrow_up, size: 22),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

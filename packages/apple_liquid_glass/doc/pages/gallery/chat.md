@@ -171,7 +171,9 @@ class const Bubble(
 
   @override
   Widget build(BuildContext context) => Align(
-    alignment: message.mine ? Alignment.centerRight : Alignment.centerLeft,
+    alignment: message.mine
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart,
     child: Padding(
       padding: EdgeInsets.only(top: message.reaction == null ? 7 : 20),
       child: GlassContextMenu(
@@ -308,49 +310,53 @@ class _ComposerState() extends State<Composer> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 14),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        GlassMenuAnchor(
-          semanticLabel: 'Attach',
-          menuChildren: [
-            for (final (title, icon, text, photo) in const [
-              ('Photos', CupertinoIcons.photo, '', Photo.coast),
-              ('Camera', CupertinoIcons.camera, '', Photo.dunes),
-              ('Location', CupertinoIcons.location, '46.47 N, 10.37 E', null),
-            ])
-              GlassMenuItem(
-                title: title,
-                icon: Icon(icon),
-                onPressed: () => _add(text, photo),
-              ),
-          ],
-          builder: (context, menu, _) => GlassButton(
-            onPressed: menu.open,
-            style: _round,
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          GlassMenuAnchor(
             semanticLabel: 'Attach',
-            child: const Icon(CupertinoIcons.plus),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: GlassContainer(
-            spacing: 14,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(child: _field()),
-                if (_draft.text.trim().isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  _sendButton(),
-                ],
-              ],
+            menuChildren: [
+              for (final (title, icon, text, photo) in const [
+                ('Photos', CupertinoIcons.photo, '', Photo.coast),
+                ('Camera', CupertinoIcons.camera, '', Photo.dunes),
+                ('Location', CupertinoIcons.location, '46.47 N, 10.37 E', null),
+              ])
+                GlassMenuItem(
+                  title: title,
+                  icon: Icon(icon),
+                  onPressed: () => _add(text, photo),
+                ),
+            ],
+            builder: (context, menu, _) => GlassButton(
+              onPressed: menu.open,
+              style: _round,
+              semanticLabel: 'Attach',
+              child: const Icon(CupertinoIcons.plus),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: GlassContainer(
+              spacing: 14,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: _field()),
+                  if (_draft.text.trim().isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    _sendButton(),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -608,7 +614,9 @@ is the row of reactions, and the rows under it are the same `GlassMenuItem` at i
 ```dart
 @override
 Widget build(BuildContext context) => Align(
-  alignment: message.mine ? Alignment.centerRight : Alignment.centerLeft,
+  alignment: message.mine
+      ? AlignmentDirectional.centerEnd
+      : AlignmentDirectional.centerStart,
   child: Padding(
     padding: EdgeInsets.only(top: message.reaction == null ? 7 : 20),
     child: GlassContextMenu(

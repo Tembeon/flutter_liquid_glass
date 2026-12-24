@@ -174,7 +174,7 @@ Widget _message(String mail) => MotionDragSource<String>(
 
 Widget _folder(String name) => MotionDropTarget<String>(
   label: name,
-  onDrop: (drop) => setState(() {
+  onDrop: (drop) => _change(() {
     _mail = drop.outOf(_mail);
     _folders[name] = drop.into(_folders[name]!);
   }),

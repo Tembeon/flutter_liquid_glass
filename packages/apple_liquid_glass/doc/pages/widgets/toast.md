@@ -299,7 +299,7 @@ class const UnsendToast({required final Duration within, super.key})
   @override
   Widget build(BuildContext context) => GlassSurface(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 6, 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 16,
@@ -401,7 +401,7 @@ class const UnsendToast({required final Duration within, super.key})
   @override
   Widget build(BuildContext context) => GlassSurface(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 6, 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 16,
