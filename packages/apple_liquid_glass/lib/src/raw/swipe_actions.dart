@@ -19,7 +19,8 @@ export 'package:apple_liquid_glass/motion_laws.dart' show GlassSwipeSide;
 part 'package:apple_liquid_glass/src/raw/swipe_actions_render.dart';
 
 /// Builds one action of a swiped row from [details]; it runs when the row
-/// builds, not when the action's states change.
+/// builds, from the first touch on the row or its first opening on, not when
+/// the action's states change.
 typedef GlassSwipeActionBuilder = Widget Function(
   BuildContext context,
   GlassSwipeActionDetails details,
@@ -598,6 +599,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     leading: ValueNotifier(false),
   );
   late final _drag = _SwipeDrag(
+    onDown: _buildActions,
     onStart: _start,
     onUpdate: _update,
     onEnd: _end,
@@ -619,6 +621,15 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   GlassSwipeSide? _side;
 
   _Place _place = _Place.home;
+
+  // Whether the actions are built: from the first finger that comes down on the
+  // row, a slop before it swipes, or from the first opening. A list has many
+  // rows, and few are swiped.
+  bool _built = false;
+
+  // When and on which side the row was opened before its actions were laid
+  // out: it sets out once their widths say how far.
+  ({double time, GlassSwipeSide side})? _opening;
 
   // Whether an action's confirm is pending, which holds the row.
   bool _pending = false;
@@ -734,6 +745,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _goHome() {
+    _opening = null;
     _place = _Place.home;
     _motion.moveTo(_motion.clock.now, 0);
     _closed();
@@ -765,13 +777,39 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     }
     _place = _Place.open;
     _group?.opened(this);
-    _motion.open(_motion.clock.now, side: side);
+    if (_built && _opening == null) {
+      _motion.open(_motion.clock.now, side: side);
+    } else {
+      _opening = (time: _opening?.time ?? _motion.clock.now, side: side);
+      _buildActions();
+    }
     _report(side);
+  }
+
+  void _buildActions() {
+    if (_built) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      // An app may open the row as it builds.
+      scheduler.addPostFrameCallback((_) {
+        if (mounted) _buildActions();
+      });
+      return;
+    }
+    setState(() => _built = true);
+  }
+
+  void _laidOut() {
+    final opening = _opening;
+    if (opening == null || !_built) return;
+    _opening = null;
+    _motion.open(opening.time, side: opening.side);
   }
 
   void _start(DragInteractionDetails details) {
     if (_taken) return;
     if (_bare) setState(() => _draw(all: true));
+    _opening = null;
     _place = _Place.dragged;
     _group?.opened(this);
     _motion.grab(details.time);
@@ -964,9 +1002,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         rtl: rtl,
         trailingCount: trailing.length,
         compact: _compact,
+        onLayout: _laidOut,
         children: [
-          for (var i = 0; i < trailing.length; i++) action(i, leading: false),
-          for (var i = 0; i < leading.length; i++) action(i, leading: true),
+          if (_built) ...[
+            for (var i = 0; i < trailing.length; i++) action(i, leading: false),
+            for (var i = 0; i < leading.length; i++) action(i, leading: true),
+          ],
         ],
       ),
       row: _SwipedRow(
@@ -1026,6 +1067,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 /// The drag that swipes the row, which tells where its finger is on the screen
 /// and how fast it moves along the row.
 final class _SwipeDrag({
+  /// Called as a finger that may drag the row comes down.
+  required final VoidCallback onDown,
   required super.onStart,
   required super.onUpdate,
   required super.onEnd,
@@ -1052,6 +1095,7 @@ final class _SwipeDrag({
         _finger = input.pointer;
         _speed = PanVelocityTracker();
         _follow(input.time, input.globalPosition);
+        onDown();
       case PointerMoveInput() when input.pointer == _finger:
         _follow(input.time, input.globalPosition);
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)

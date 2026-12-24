@@ -260,6 +260,7 @@ class const _ActionStrip({
   required final bool rtl,
   required final int trailingCount,
   required final _CompactSides compact,
+  required final VoidCallback onLayout,
   required final Color? revealColor,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
@@ -275,6 +276,7 @@ class const _ActionStrip({
         rtl: rtl,
         trailingCount: trailingCount,
         compact: compact,
+        onLayout: onLayout,
         revealColor: revealColor,
       )..following = followsMotion(context);
 
@@ -290,6 +292,7 @@ class const _ActionStrip({
       ..rtl = rtl
       ..trailingCount = trailingCount
       ..compact = compact
+      ..onLayout = onLayout
       ..revealColor = revealColor
       ..following = followsMotion(context);
   }
@@ -323,6 +326,10 @@ class _RenderActionStrip({
   /// Which sides' actions stand as narrow as they go; this object writes
   /// it as it lays out.
   required var _CompactSides compact,
+
+  /// Called as the motion has the widths of the actions, before they are laid
+  /// out where it says.
+  required var VoidCallback onLayout,
   required var Color? _revealColor,
 }) extends RenderBox
     with
@@ -495,6 +502,7 @@ class _RenderActionStrip({
       trailing: trailing.widths,
       leading: leading.widths,
     );
+    onLayout();
     final strip = motion.strip;
     for (final (i, action) in actions.indexed) {
       final leading = i >= _trailingCount;
