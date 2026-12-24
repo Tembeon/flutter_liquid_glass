@@ -17,6 +17,9 @@ import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/greenhouse/pour_button.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
+import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
+import 'package:apple_liquid_glass_example/scenes/lens_page.dart';
+import 'package:apple_liquid_glass_example/scenes/pads_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_example/settings_sheet.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -306,6 +309,33 @@ void main() {
     final title = _largeTitle(tester, 'Journal');
     expect(title.left, inInclusiveRange(mini.left, mini.left + 40));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('the scenes keep their controls in the safe area of a phone on '
+      'its side, and whole on the smallest phone', (tester) async {
+    const window = GlassTestWindows.iPhoneLandscape;
+    for (final page in const [LavaPage(), PadsPage(), LensPage()]) {
+      await _open(tester, page, window: window);
+      final controls = tester.getRect(
+        find.byWidgetPredicate((widget) => widget is GlassSegmentedControl),
+      );
+      expect(
+        controls.right,
+        lessThanOrEqualTo(window.size.width - window.padding.right),
+        reason: '$page',
+      );
+      for (final button in find.byType(GlassButton).evaluate()) {
+        expect(
+          tester.getRect(find.byWidget(button.widget)).left,
+          greaterThanOrEqualTo(window.padding.left),
+          reason: '$page',
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+      await _open(tester, page, window: _smallest);
+      expect(tester.takeException(), isNull, reason: '$page');
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: _ios);
 
   testWidgets("the care log's rows stand on a grouped background", (
     tester,

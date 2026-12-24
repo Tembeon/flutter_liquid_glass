@@ -75,7 +75,7 @@ class _LensPageState() extends State<LensPage> {
       builder: (context) {
         final padding = MediaQuery.paddingOf(context);
         return Padding(
-          padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
+          padding: padding,
           child: Column(
             children: [
               Expanded(
@@ -157,16 +157,24 @@ class _LensPageState() extends State<LensPage> {
         const SizedBox(height: 10),
         Row(
           children: [
-            for (final (index, tint) in _tints.indexed)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: _Swatch(
-                  color: tint,
-                  selected: index == _tint,
-                  onPressed: () => setState(() => _tint = index),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    for (final (index, tint) in _tints.indexed)
+                      _Swatch(
+                        color: tint,
+                        selected: index == _tint,
+                        onPressed: () => setState(() => _tint = index),
+                      ),
+                  ],
                 ),
               ),
-            const Spacer(),
+            ),
+            const SizedBox(width: 10),
             GlassButton(
               onPressed: () => setState(() => _clear = !_clear),
               semanticLabel: _clear ? 'Clear glass' : 'Regular glass',
