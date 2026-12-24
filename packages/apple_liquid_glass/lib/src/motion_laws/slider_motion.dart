@@ -510,9 +510,9 @@ final class SliderMotion({
       if (!begin && travel.abs() < panSlop) return;
       press.dragging = true;
       press.anchor = begin ? x : press.downX + travel.sign * panSlop;
-      if (ticks >= 2 && !_stepped && !_detented) {
+      if (ticks >= 2 && !_detented) {
         // The thumb stands where a value set from outside put it: from here on
-        // the curve shows it there.
+        // the curve shows it there, and holds a release on the track.
         _settle.snap(t, _placeShownAt(_settle.valueAt(t)));
         _detented = true;
       }

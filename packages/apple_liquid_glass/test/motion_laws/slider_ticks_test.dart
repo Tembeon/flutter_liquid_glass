@@ -151,6 +151,20 @@ void main() {
     }
   });
 
+  test('a flick of a single move leaves the thumb of a stepped slider on its '
+      'track', () {
+    final stepped = slider(value: 0.75);
+    final x = stepped.thumbCenter;
+    stepped
+      ..pointerDown(0, x)
+      ..pointerMove(0.004, x + 17)
+      ..pointerUp(0.008, x + 17);
+    for (var t = 0.008; t < 1; t += 0.004) {
+      stepped.advance(t);
+      expect(stepped.position, inInclusiveRange(0, 1));
+    }
+  });
+
   test('a drag another gesture took leaves the thumb on its value, caught '
       'between two stops or set beside a tick', () {
     final stepped = slider(value: 0.25)..advance(0);
