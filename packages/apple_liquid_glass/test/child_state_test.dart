@@ -1068,6 +1068,7 @@ final _untold = {
     'GlassSurface.live.lens',
     'GlassSurface.lens',
     'GlassZoomSource.borderRadius',
+    'MotionDropTarget.borderRadius',
     'MotionPosed.animation',
     'MotionSize.animation',
     'MotionSize.clipBehavior',

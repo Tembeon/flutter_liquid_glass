@@ -400,6 +400,21 @@ class const RawGlassSwipeActions({
       )
       ..add(ColorProperty('swipedColor', swipedColor, defaultValue: null))
       ..add(ColorProperty('revealColor', revealColor, defaultValue: null))
+      ..add(DiagnosticsProperty<Spring>('spring', spring, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Spring>(
+          'actionSpring',
+          actionSpring,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Duration>(
+          'stagger',
+          stagger,
+          defaultValue: Duration.zero,
+        ),
+      )
       ..add(
         DiagnosticsProperty<GlassSwipeActionsController>(
           'controller',
