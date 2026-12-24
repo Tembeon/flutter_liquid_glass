@@ -99,6 +99,41 @@ void main() {
     expect(MotionClock.instance.isIdle, isTrue);
   });
 
+  testWidgets('settleMotion names a MotionIdle that shows, and how to go on', (
+    tester,
+  ) async {
+    Widget idle({required bool active}) => _app(
+      MotionIdle(
+        active: active,
+        keyframes: const MotionKeyframes(
+          duration: 1,
+          stops: [
+            KeyframeStop(0, MotionPose.identity),
+            KeyframeStop(0.5, MotionPose(opacity: 0.4)),
+            KeyframeStop(1, MotionPose.identity),
+          ],
+        ),
+        child: const Text('typing'),
+      ),
+    );
+    await tester.pumpWidget(idle(active: true));
+    await expectLater(
+      () => tester.settleMotion(),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          allOf(
+            contains('the screen shows a MotionIdle'),
+            contains('pumpMotionFrames'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(idle(active: false));
+    await tester.settleMotion();
+  });
+
   testWidgets('settleMotion names what moves on without an end', (
     tester,
   ) async {

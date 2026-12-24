@@ -28,7 +28,9 @@ const Duration glassPumpStep = Duration(milliseconds: 16);
 /// binding's clock ([MotionClock.instance], which the pumps run); a tree
 /// on a `ManualMotionClock` moves only as `MotionClockTester.runMotionClock`
 /// runs it. On a screen that moves forever, such as one with an activity
-/// indicator, nothing rests, and they fail.
+/// indicator or an active `MotionIdle`, nothing rests, and they fail: let the
+/// test end what is waited for first, or act with flutter_test's own `tap` and
+/// step with [pumpMotionFrames].
 ///
 /// An action fails where a finger could not do it: on a control scrolled out
 /// of the window or covered, whose touch would land on something else, on a
@@ -78,7 +80,8 @@ extension GlassTester on WidgetTester {
   ///
   /// It fails past [timeout] and names what its last frames built and
   /// painted, as a motion that never rests is a bug; a
-  /// screen that moves forever on purpose, as an activity indicator does,
+  /// screen that moves forever on purpose, as an activity indicator or a
+  /// `MotionIdle` does,
   /// is stepped through with [pumpMotionFrames] instead. It also fails when
   /// motion that has not rested runs on a `ManualMotionClock`, which its
   /// pumps never move: after the first frame for [MotionClock.instance],
@@ -2313,6 +2316,15 @@ extension on WidgetTester {
       return 'the screen shows ${indicators == 1 ? 'a' : indicators} '
           'GlassActivityIndicator, which turns for as long as it shows. '
           'Complete what the screen waits for, or step it with '
+          'pumpMotionFrames.\n$work';
+    }
+    final idles = widgetList<MotionIdle>(
+      find.byType(MotionIdle),
+    ).where((idle) => idle.active).length;
+    if (idles > 0) {
+      return 'the screen shows ${idles == 1 ? 'a' : idles} MotionIdle, which '
+          'moves for as long as it is active. End what it stands for, such as '
+          'the wait it shows, before the test acts, or step the screen with '
           'pumpMotionFrames.\n$work';
     }
     if (work.rebuiltFrom.isNotEmpty || work.repainted.isNotEmpty) {
