@@ -199,6 +199,62 @@ void main() {
     });
   }
 
+  testWidgets('a path fuses with its neighbors in a container and in a union', (
+    tester,
+  ) async {
+    final view = CapturingView(tester, logicalSize: _view, pixelRatio: 1);
+    const tint = Glass.regular(tint: Color(0xFFFF3020));
+    Path oval(Size size) => Path()..addOval(Offset.zero & size);
+    final path = LiquidPathShape(oval);
+    Widget island(String id, LiquidShape shape, {Object? union}) => GlassIsland(
+      id: id,
+      union: union,
+      shape: shape,
+      glass: tint,
+      child: const SizedBox(width: 80, height: 80),
+    );
+    Future<int> between(List<Widget> islands) async {
+      await tester.pumpWidget(
+        _page(
+          view,
+          const LiquidGlassRenderer(),
+          GlassContainer(
+            spacing: 40,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: islands,
+            ),
+          ),
+        ),
+        wrapWithView: false,
+      );
+      await loadGlass(tester);
+      await pacedFrame(tester);
+      await tester.pumpAndSettle();
+      final red = (await view.pixels()).at(const Offset(110, 110)).r;
+      await view.empty();
+      return red;
+    }
+
+    const alone = LiquidOval();
+    final ovals = await between([island('a', alone), island('b', alone)]);
+    expect(ovals, greaterThan(150), reason: 'ovals this near share a neck');
+    for (final (name, islands) in [
+      ('two paths', [island('a', path), island('b', path)]),
+      ('a path and an oval', [island('a', path), island('b', alone)]),
+      (
+        'a union a path begins, beside an island',
+        [
+          island('a', path, union: 'both'),
+          island('b', alone),
+        ],
+      ),
+    ]) {
+      expect(await between(islands), closeTo(ovals, 12), reason: name);
+    }
+  });
+
   testWidgets('a touch lifts an interactive surface by a path without '
       'measuring it again', (tester) async {
     final asked = <Size>[];

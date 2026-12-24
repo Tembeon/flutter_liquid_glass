@@ -246,8 +246,8 @@ enum _Placement() {
   joined,
 
   /// On its kind's layer, fused with none of the others
-  /// ([GlassFrame.apart]), a path ([LiquidPathShape]), or blurring
-  /// ([GlassFrame.blur]): one read serves it and them.
+  /// ([GlassFrame.apart]), or blurring ([GlassFrame.blur]): one read serves
+  /// it and them.
   alone,
 }
 
@@ -323,11 +323,8 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
   // Where the body draws in its group, as it last built.
   _Placement _placement = _Placement.joined;
 
-  // A path fuses with nothing.
   static _Placement _placementIn(GlassFrame frame) =>
-      frame.apart || frame.blur > 0 || frame.shape is LiquidPathShape
-      ? _Placement.alone
-      : _Placement.joined;
+      frame.apart || frame.blur > 0 ? _Placement.alone : _Placement.joined;
 
   void _onFrame() {
     _shape.value = _shapeFrame;

@@ -147,8 +147,8 @@ Windows and Linux, with fake glass on the web.
   button says `GlassLocalizations.cancelButtonLabel` unless given a label.
 - **Glass of your own:** `GlassSurface`, in any shape Flutter or a path draws
   (`outline`, or `LiquidPathShape` wherever a `shape` goes: a button, an
-  island, a surface a touch lifts), `GlassContainer` and `GlassIsland` (glass that merges, splits
-  and flies between places), also between containers that take turns in one
+  island, a surface a touch lifts), `GlassContainer` and `GlassIsland` (glass of every
+  shape, a path too, that merges, splits and flies between places), also between containers that take turns in one
   place (`GlassContainer.slot`) and on the body of a control
   (`GlassIsland.live`), and uncovers content that stays in its place
   (`carriesChild: false`), the `Raw*` cores in `raw.dart` and the motion laws
