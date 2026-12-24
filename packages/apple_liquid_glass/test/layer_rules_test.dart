@@ -619,7 +619,9 @@ const _glassBans = [
     allowedIn: {
       'lib/src/motion_laws/',
       'lib/src/liquid/scope.dart',
-      // The generated lerps of the app's own springs for a menu and a sheet.
+      // The generated lerps of the app's own springs for a swiped row, a menu
+      // and a sheet.
+      'lib/src/widgets/controls/swipe_actions.style.g.dart',
       'lib/src/widgets/presentations/menu_style.style.g.dart',
       'lib/src/widgets/presentations/sheet.style.g.dart',
     },

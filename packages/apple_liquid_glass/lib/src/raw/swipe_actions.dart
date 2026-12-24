@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 export 'package:apple_liquid_glass/motion_laws.dart' show GlassSwipeSide;
 
 part 'package:apple_liquid_glass/src/raw/swipe_actions_render.dart';
@@ -125,6 +126,13 @@ final class const GlassSwipeActionDetails({
   /// A look hands it to what draws the focus ring and the hover response, which
   /// follow it without a rebuild.
   required final ValueListenable<Set<WidgetState>> statesListenable,
+
+  /// How much of the action shows, in every frame: 0 gone, 1 all of it, and
+  /// past 1 on the overshoot of a bouncy spring.
+  ///
+  /// The row already scales the action in and out and grows its room with it. A
+  /// look follows this to do more on the way, such as turn upright.
+  required final ValueListenable<double> shown,
 
   /// Whether a full swipe stretches the action past the others: the first of
   /// its side, once the swipe passes the commit and while the release performs
@@ -338,6 +346,19 @@ class const RawGlassSwipeActions({
   /// What shows behind the open strip, or null for what lies under the
   /// row.
   final Color? revealColor,
+
+  /// The spring the row opens, closes and settles on in place of the measured
+  /// one, unless Reduce Motion is on; null for that.
+  final Spring? spring,
+
+  /// The spring the actions scale in on as the row opens, and out as it
+  /// closes, in place of the measured one, unless Reduce Motion is on; null
+  /// for that.
+  final Spring? actionSpring,
+
+  /// The time between two actions that scale in as the row opens, the
+  /// outermost first, unless Reduce Motion is on; none by default, as on iOS.
+  final Duration stagger = Duration.zero,
 
   /// Opens and closes the row from code and hears which side is open, or
   /// null.
@@ -561,10 +582,14 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     ..addRenderListener(_tellSwiped);
   late final _presence = _motion.select(
     (m) => (
-      scale: m.appear,
+      scales: m.appears,
       opacity: m.fade,
       ground: m.swiped ? double.infinity : m.offset.abs(),
     ),
+    equals: (a, b) =>
+        a.opacity == b.opacity &&
+        a.ground == b.ground &&
+        listEquals(a.scales, b.scales),
   );
   late final _fullSwiped = [
     for (final leading in [false, true])
@@ -589,6 +614,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _CloseTap(closesAt: _closesAt, onTap: _close),
   ];
   final Map<_ActionId, List<Interaction>> _presses = {};
+  final Map<_ActionId, MotionSelection<double>> _shown = {};
   final _swipeKey = GlobalKey(debugLabel: 'swipe');
   final _zones = InputZonesController<_ActionId>();
   _OpenRow? _group;
@@ -955,6 +981,16 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     ],
   );
 
+  MotionSelection<double> _shownOf(_ActionId id) => _shown.putIfAbsent(
+    id,
+    () => _motion.select(
+      (m) => m.shownOf(
+        id.index,
+        side: id.leading ? GlassSwipeSide.leading : GlassSwipeSide.trailing,
+      ),
+    ),
+  );
+
   // Where an action is drawn now, cut to the row: nowhere while the row is
   // closed or the action stands on the other side, so a closed row's
   // actions take no input and no focus.
@@ -977,7 +1013,11 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       ..trailingDestructive = trailing.firstOrNull?.destructive ?? false
       ..leadingDestructive = leading.firstOrNull?.destructive ?? false
       ..trailingCount = trailing.length
-      ..leadingCount = leading.length;
+      ..leadingCount = leading.length
+      ..spring = widget.spring
+      ..actionSpring = widget.actionSpring
+      ..stagger =
+          widget.stagger.inMicroseconds / Duration.microsecondsPerSecond;
     Widget action(int i, {required bool leading}) => ExcludeSemantics(
       child: widget.actionBuilder(
         context,
@@ -987,6 +1027,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           index: i,
           side: leading ? GlassSwipeSide.leading : GlassSwipeSide.trailing,
           statesListenable: _zones.states((index: i, leading: leading)),
+          shown: _shownOf((index: i, leading: leading)),
           fullSwiped: i == 0 ? _fullSwiped[leading ? 1 : 0] : _unstretched,
           compact: leading ? _compact.leading : _compact.trailing,
         ),

@@ -166,9 +166,49 @@ A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 <Fields of="GlassSwipeActionDetails" />
 
 Your widget fills the room of the action, and its natural width decides how wide the side opens. The
-row handles the tap, so don't put a button inside. `fullSwiped`, `compact` and `statesListenable` change without
-a rebuild: listen to them. To keep the stock button for some actions, return a
+row handles the tap, so don't put a button inside. `shown`, `fullSwiped`, `compact` and `statesListenable`
+change without a rebuild: listen to them. To keep the stock button for some actions, return a
 `GlassSwipeActionButton` with the same details.
+
+### Change how they come in
+
+Under a finger the actions open one after another, each as the row uncovers its place. When a flick or your
+code opens the row, all of them scale in at once, as on iOS. `motion` has the springs for that, and a
+`stagger` lets each set out a little after the one before:
+
+```dart
+const GlassSwipeActionsStyle(
+  motion: GlassSwipeActionsMotionStyle(
+    spring: Spring(duration: 0.4, bounce: 0.2),
+    actionSpring: Spring.bouncy,
+    stagger: Duration(milliseconds: 50),
+  ),
+)
+```
+
+`spring` moves the row, `actionSpring` the actions. The way the row follows a finger and where a full swipe
+takes over stay as they are, and under Reduce Motion so do the springs.
+
+For more than a scale, a builder follows `details.shown`: 0 while the action is away, 1 once all of it is there,
+and past 1 on the swing of a bouncy spring. These actions are round and roll in:
+
+```dart
+Widget rolling(BuildContext context, GlassSwipeActionDetails details) =>
+    MotionTransition(
+      rotation: MotionSelection(() => 3 * (details.shown.value - 1)),
+      child: Center(
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: details.action.backgroundColor,
+            shape: BoxShape.circle,
+          ),
+          child: details.action.icon,
+        ),
+      ),
+    );
+```
 
 `RawGlassSwipeActions` is the swipe without a look. Its `swipedColor` and `revealColor` paint nothing
 until you set them, so it can stand over a photo, as the albums do.

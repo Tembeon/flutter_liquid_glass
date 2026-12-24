@@ -72,13 +72,68 @@ final class const GlassSwipeActionsStyle({
 
   /// Builds each action in place of [GlassSwipeActionButton]; the row then
   /// draws its actions with no other field but [swipedColor] and
-  /// [revealColor].
+  /// [revealColor], and by [motion].
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSwipeActionBuilder? builder,
+
+  /// The springs the row and its actions move on in place of the measured
+  /// ones.
+  ///
+  /// It merges field by field. Null leaves it to the theme's style, then the
+  /// measured motion.
+  final GlassSwipeActionsMotionStyle? motion,
 }) extends GlassStyle<GlassSwipeActionsStyle> with _$GlassSwipeActionsStyle {
   /// Creates a style.
   this;
+}
+
+/// The springs a swiped row and its actions move on in place of the measured
+/// iOS 27 ones; a null field leaves it to the theme's style, then the measured
+/// motion.
+///
+/// ```dart
+/// const GlassSwipeActionsStyle(
+///   motion: GlassSwipeActionsMotionStyle(
+///     actionSpring: Spring.bouncy,
+///     stagger: Duration(milliseconds: 50),
+///   ),
+/// )
+/// ```
+///
+/// The rest of the law stays measured: how the row follows a finger, where a
+/// full swipe takes over, and how a deleted row leaves. Under Reduce Motion
+/// the row moves on the measured springs, whatever this says.
+///
+/// See also:
+///
+///  * [GlassSwipeActionsStyle.motion], which holds it.
+///  * `GlassMenuMotionStyle` and `GlassSheetMotionStyle`, the same for menus
+///    and sheets.
+@immutable
+final class const GlassSwipeActionsMotionStyle({
+  /// The spring the row opens, closes and settles on.
+  final Spring? spring,
+
+  /// The spring the actions scale in on as the row opens, and out as it
+  /// closes.
+  ///
+  /// Under a finger an action grows with the room the finger gives it.
+  final Spring? actionSpring,
+
+  /// The time between two actions that scale in as the row opens, the
+  /// outermost first; none by default.
+  final Duration? stagger,
+}) with Diagnosticable, _$GlassSwipeActionsMotionStyle {
+  /// Creates a style.
+  this;
+
+  /// The style between [a] and [b] at [t].
+  static GlassSwipeActionsMotionStyle? lerp(
+    GlassSwipeActionsMotionStyle? a,
+    GlassSwipeActionsMotionStyle? b,
+    double t,
+  ) => _$lerpGlassSwipeActionsMotionStyle(a, b, t);
 }
 
 /// A row that a finger swipes sideways to show its actions: [trailing]
@@ -259,6 +314,9 @@ class const GlassSwipeActions({
       leadingFullSwipe: leadingFullSwipe,
       controller: controller,
       statesController: statesController,
+      spring: look.motion?.spring,
+      actionSpring: look.motion?.actionSpring,
+      stagger: look.motion?.stagger ?? Duration.zero,
       swipedColor: GlassDynamicColor.resolve(look.swipedColor!, context),
       revealColor: GlassDynamicColor.resolve(look.revealColor!, context),
       actionBuilder:

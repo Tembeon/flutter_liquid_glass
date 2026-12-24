@@ -107,6 +107,10 @@ final class const SwipeReleaseResult({
 ///   the list's rows move on, and the first button stretches over the row
 ///   behind it while the rows below close up.
 ///
+/// An app's own [spring], [actionSpring] and [stagger] take the place of the
+/// measured settle and of the buttons' way in, unless Reduce Motion is on;
+/// what a finger, a commit and a deletion do stays measured.
+///
 /// Fidelity: a value from another source says so on itself.
 ///
 /// Measured: the commit distances, the release rule and the resistance past the
@@ -229,6 +233,42 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   late final _fade = own(MotionValue<double>(0));
 
+  // How far each button of the side that opened last has come of a [stagger],
+  // the outermost first; none where they all come at once, on [_appear].
+  final _entries = <MotionValue<double>>[];
+
+  // Scales the buttons to [value] from time [t], each after its own wait where
+  // they come one after another.
+  void _scale(double t, double value, Spring spring, {double delay = 0}) {
+    _appear.retarget(t, value, spring: spring, delay: delay);
+    for (final entry in _entries) {
+      entry.retarget(t, value, spring: spring, delay: delay);
+    }
+  }
+
+  void _enter(double t, GlassSwipeSide side) {
+    _entries
+      ..forEach(disown)
+      ..clear();
+    final apart = traits.reduceMotion ? 0.0 : stagger;
+    _appear
+      ..snap(t, 0)
+      ..retarget(t, 1, spring: _appearing);
+    if (apart <= 0) return;
+    for (var i = 0; i < _countOf(side); i++) {
+      _entries.add(
+        own(MotionValue<double>(0))
+          ..retarget(t, 1, spring: _appearing, delay: apart * i),
+      );
+    }
+  }
+
+  /// How far button [index] of the side the row is moved toward is scaled in:
+  /// [appear], or its own where the buttons come one after another
+  /// ([stagger]).
+  double appearOf(int index) =>
+      index < _entries.length ? _entries[index].valueAt(now) : appear;
+
   // How much further than its strip a row still stands open whose actions
   // changed under it, on its way to the strip they make now.
   late final _lag = own(MotionValue<double>(0));
@@ -270,6 +310,23 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// Whether the first leading action destroys.
   bool leadingDestructive = false;
+
+  /// The spring the row settles on, open or closed, in place of the measured
+  /// one; null for that.
+  Spring? spring;
+
+  /// The spring the buttons scale in and out on in place of the measured one;
+  /// null for that.
+  Spring? actionSpring;
+
+  /// The seconds between two buttons that scale in as the row opens, the
+  /// outermost first; 0 for all at once, as measured.
+  double stagger = 0;
+
+  Spring get _settling => traits.reduceMotion ? _spring : spring ?? _spring;
+
+  Spring get _appearing =>
+      traits.reduceMotion ? _appearSpring : actionSpring ?? _appearSpring;
 
   /// How far the row moves toward the edge of [side], for a full swipe of
   /// its first action to commit, as UIKit's
@@ -438,8 +495,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   // Whether any button shows at time [t].
   bool _shows(double t) =>
       _offset.valueAt(t) != 0 &&
-      _appear.valueAt(t) > 0 &&
-      strip.buttons.any((button) => button.width > 0);
+      strip.buttons.indexed.any(
+        (button) => button.$2.width > 0 && appearOf(button.$1) > 0,
+      );
 
   // From time [t] the finger's pull grows the buttons, each from the width
   // it stands at.
@@ -460,9 +518,12 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       }
     }
     if (shows) {
-      _appear.retarget(t, 1, spring: _spring);
+      _scale(t, 1, _spring);
       _fade.retarget(t, 1, spring: _spring);
     } else {
+      _entries
+        ..forEach(disown)
+        ..clear();
       _appear.snap(t, 1);
       _fade.snap(t, 1);
       _cover.snap(t, 0);
@@ -641,16 +702,17 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       if (scalesIn) {
         growth.snap(t, 1);
       } else {
-        growth.retarget(t, 1, spring: _appearSpring);
+        growth.retarget(t, 1, spring: _appearing);
       }
     }
     if (scalesIn) {
-      _appear.snap(t, 0);
+      _enter(t, side);
       _fade.snap(t, 0);
+    } else {
+      _scale(t, 1, _appearing);
     }
     _cover.retarget(t, 0, spring: _coverSpring);
-    _appear.retarget(t, 1, spring: _appearSpring);
-    _fade.retarget(t, 1, spring: _spring);
+    _fade.retarget(t, 1, spring: _settling);
   }
 
   /// The row settles at [value] from time [t], carrying [velocity]; at 0
@@ -675,10 +737,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     // or let go of, does so under the action the swipe stretched.
     if (value != 0) _performing = false;
     if (velocity != 0) _offset.setVelocity(t, velocity);
-    _offset.retarget(t, value, spring: _spring, delay: delay);
+    _offset.retarget(t, value, spring: _settling, delay: delay);
     if (value == 0) {
-      _appear.retarget(t, 0, spring: _appearSpring, delay: delay);
-      _fade.retarget(t, 0, spring: _spring, delay: delay);
+      _scale(t, 0, _appearing, delay: delay);
+      _fade.retarget(t, 0, spring: _settling, delay: delay);
     }
   }
 
@@ -768,6 +830,23 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   /// How opaque the buttons are drawn: 1 whole, 0 gone.
   double get fade => _fade.valueAt(now);
 
+  /// How far each button of the side the row is moved toward is scaled in, the
+  /// outermost first ([SwipeActionsMotion.appearOf]).
+  List<double> get appears => [
+    for (var i = 0; i < _countOf(_sideAt(_offset.valueAt(now))); i++)
+      appearOf(i),
+  ];
+
+  /// How much of button [index] of [side] shows: the share of its whole width
+  /// it stands at under a finger, times how far it is scaled in.
+  double shownOf(int index, {required GlassSwipeSide side}) {
+    final value = _offset.valueAt(now);
+    final whole = wholeWidth(index, side: side);
+    if (value == 0 || whole == 0 || side != _sideAt(value)) return 0;
+    final width = buttonWidth(index, side: side, pull: value.abs());
+    return math.min(width / whole, 1) * math.max(0, appearOf(index));
+  }
+
   /// Whether the row stands off its place under a finger, or on its way to a
   /// stop off it: a row on its way home is swiped no more.
   bool get swiped =>
@@ -792,7 +871,7 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     final side = _sideAt(target);
     for (final growth in _growthOf(side)) {
       if (growth.target != 1) {
-        growth.retarget(t, 1, spring: SwipeActionsMotion._appearSpring);
+        growth.retarget(t, 1, spring: _appearing);
       }
     }
     final swept = _performing || _leaves;
@@ -801,10 +880,10 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     if (swept) {
       _offset.shift(target, to);
     } else {
-      _offset.retarget(t, to, spring: SwipeActionsMotion._spring);
+      _offset.retarget(t, to, spring: _settling);
       _lag
         ..shift(to.abs(), target.abs())
-        ..retarget(t, 0, spring: SwipeActionsMotion._spring);
+        ..retarget(t, 0, spring: _settling);
     }
   }
 

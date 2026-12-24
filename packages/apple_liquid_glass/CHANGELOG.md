@@ -35,6 +35,11 @@ Windows and Linux, with fake glass on the web.
   and their builders' types (`raw.dart`), what a renderer of your own takes
   (`surfaces.dart`, `liquid.dart`) and the values under a body of glass and the
   keyboard (`foundation.dart`). `dart fix` adds the import a name moved to.
+- A `DragInteraction` with an `axis` starts on no scroll view inside its region
+  that scrolls along that axis: the list goes first, and a
+  `ScrollHandoffController` hands the finger back.
+- `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
+  give.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes

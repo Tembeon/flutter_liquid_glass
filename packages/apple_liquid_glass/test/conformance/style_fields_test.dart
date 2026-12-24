@@ -1329,6 +1329,8 @@ const _heldElsewhere = {
   'GlassToastStyle': {'motion'},
   // presentations/sheet_motion_style_test.dart
   'GlassSheetStyle': {'motion'},
+  // swipe_actions_style_test.dart
+  'GlassSwipeActionsStyle': {'motion'},
   // tooltip_style_test.dart
   'GlassTooltipStyle': {'waitDuration'},
 };

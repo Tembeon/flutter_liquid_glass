@@ -5174,6 +5174,30 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       revealColor: on ? heldColor : null,
     ),
+    'spring': ({required on}) => RawGlassSwipeActions(
+      trailing: heldActions,
+      actionBuilder: (_, _) => heldOther,
+      child: _child,
+      spring: on ? Spring.smooth : null,
+    ),
+    'actionSpring': ({required on}) => RawGlassSwipeActions(
+      trailing: heldActions,
+      actionBuilder: (_, _) => heldOther,
+      child: _child,
+      actionSpring: on ? Spring.smooth : null,
+    ),
+    'stagger': ({required on}) => on
+        ? RawGlassSwipeActions(
+            trailing: heldActions,
+            actionBuilder: (_, _) => heldOther,
+            child: _child,
+            stagger: const Duration(milliseconds: 40),
+          )
+        : RawGlassSwipeActions(
+            trailing: heldActions,
+            actionBuilder: (_, _) => heldOther,
+            child: _child,
+          ),
     'controller': ({required on}) => RawGlassSwipeActions(
       trailing: heldActions,
       actionBuilder: (_, _) => heldOther,

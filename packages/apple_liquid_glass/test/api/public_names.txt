@@ -413,6 +413,7 @@ GlassSwipeActionButton
 GlassSwipeActionDetails
 GlassSwipeActions
 GlassSwipeActionsController
+GlassSwipeActionsMotionStyle
 GlassSwipeActionsStyle
 GlassSwipeSide
 GlassSwitch

@@ -42,6 +42,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'Clip': 'Clip.hardEdge',
     'Color': 'heldColor',
     'DateTime': 'DateTime(2026)',
+    'Duration': 'const Duration(milliseconds: 40)',
     'EdgeInsets': 'const EdgeInsets.all(3)',
     'EdgeInsetsGeometry': 'const EdgeInsets.all(3)',
     'FocusNode': 'heldFocus',

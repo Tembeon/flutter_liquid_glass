@@ -196,6 +196,7 @@ export 'src/widgets/controls/swipe_actions.dart'
         GlassSwipeActionDetails,
         GlassSwipeActions,
         GlassSwipeActionsController,
+        GlassSwipeActionsMotionStyle,
         GlassSwipeActionsStyle,
         GlassSwipeSide;
 export 'src/widgets/controls/switch.dart'

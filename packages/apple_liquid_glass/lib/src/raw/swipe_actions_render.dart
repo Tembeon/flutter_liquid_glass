@@ -252,10 +252,14 @@ class _RenderSwipedRow({
   }
 }
 
-/// How the actions are drawn over their widths, and how far from their edge
-/// they and the ground under them reach: to the row, or below all of a swiped
-/// one, which covers them.
-typedef _Presence = ({double scale, double opacity, double ground});
+/// How the actions are drawn over their widths, a scale for each from the
+/// outermost, and how far from their edge they and the ground under them
+/// reach: to the row, or below all of a swiped one, which covers them.
+typedef _Presence = ({
+  List<double> scales,
+  double opacity,
+  double ground,
+});
 
 /// The actions of a row, the trailing ones first, as wide as the row: it lays
 /// out those of the open side at the widths and places [SwipeActionsMotion]
@@ -568,11 +572,12 @@ class _RenderActionStrip({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final (:scale, :opacity, :ground) = _presence.value;
+    final (:scales, :opacity, :ground) = _presence.value;
     void paintActions(PaintingContext context, Offset offset) {
-      for (final action in _actions) {
+      for (final (i, action) in _actions.indexed) {
         final rect = _rectOf(action);
-        if (rect == null) continue;
+        final scale = _scaleOf(scales, i);
+        if (rect == null || scale <= 0) continue;
         void paintAction(PaintingContext context, Offset offset) =>
             context.paintChild(action, offset + rect.topLeft);
         if (scale == 1) {
@@ -592,7 +597,7 @@ class _RenderActionStrip({
       if (_revealColor case final reveal?) {
         context.canvas.drawRect(offset & size, Paint()..color = reveal);
       }
-      if (scale <= 0) return;
+      if (scales.every((scale) => scale <= 0)) return;
       if (opacity >= 1) {
         paintActions(context, offset);
       } else {
@@ -614,6 +619,10 @@ class _RenderActionStrip({
     );
   }
 
+  // The scale of action child [i] in [scales], which hold those of one side.
+  double _scaleOf(List<double> scales, int i) =>
+      scales.elementAtOrNull(i < _trailingCount ? i : i - _trailingCount) ?? 0;
+
   // [scale] about the center of [rect].
   static Matrix4 _scaled(Rect rect, double scale) =>
       Matrix4.translationValues(rect.center.dx, rect.center.dy, 0)
@@ -624,8 +633,9 @@ class _RenderActionStrip({
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     final rect = _rectOf(child);
     if (rect == null) return;
+    final scale = _scaleOf(_presence.value.scales, _actions.indexOf(child));
     transform
-      ..multiply(_scaled(rect, math.max(0, _presence.value.scale)))
+      ..multiply(_scaled(rect, math.max(0, scale)))
       ..translateByDouble(rect.left, rect.top, 0, 1);
   }
 }

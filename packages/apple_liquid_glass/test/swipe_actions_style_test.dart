@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -134,6 +137,85 @@ void main() {
       const GlassSwipeActionsStyle(destructiveBackgroundColor: _theme),
     );
     expect(tinted.$3.toARGB32(), _theme.toARGB32());
+  });
+
+  testWidgets("the row and its actions move on the style's springs, field by "
+      "field over the theme's", (tester) async {
+    // The furthest the row goes past its strip, and how many frames after the
+    // first the second action is half there.
+    Future<({double past, int apart})> opened({
+      GlassSwipeActionsMotionStyle? own,
+      GlassSwipeActionsMotionStyle? theme,
+    }) async {
+      final controller = GlassSwipeActionsController();
+      final shown = <int, ValueListenable<double>>{};
+      await tester.pumpWidget(
+        _app(
+          GlassSwipeActions(
+            controller: controller,
+            style: GlassSwipeActionsStyle(motion: own),
+            trailing: [
+              for (final title in ['Delete', 'Flag'])
+                GlassSwipeAction(title: title, onPressed: () {}),
+            ],
+            child: const SizedBox(
+              height: 53,
+              width: double.infinity,
+              child: Text('Message'),
+            ),
+          ),
+          theme: GlassThemeData(
+            styles: [
+              GlassSwipeActionsStyle(
+                motion: theme,
+                builder: (context, details) {
+                  shown[details.index] = details.shown;
+                  return const SizedBox(width: 60);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+      double left() => tester.getTopLeft(find.text('Message')).dx;
+      final home = left();
+      controller.open();
+      var furthest = home;
+      final came = <int, int>{};
+      for (var frame = 0; frame < 90; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        furthest = math.min(furthest, left());
+        shown.forEach((i, it) {
+          if (it.value > 0.5) came.putIfAbsent(i, () => frame);
+        });
+      }
+      final rest = left();
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+      return (past: rest - furthest, apart: came[1]! - came[0]!);
+    }
+
+    final measured = await opened();
+    expect(measured.past, closeTo(0, 0.1));
+    expect(measured.apart, 0);
+
+    const theme = GlassSwipeActionsMotionStyle(
+      spring: Spring(bounce: 0.4),
+      stagger: Duration(milliseconds: 160),
+    );
+    final themed = await opened(theme: theme);
+    expect(themed.past, greaterThan(5));
+    expect(themed.apart, 10);
+
+    // The row's own stagger, on the theme's spring.
+    final both = await opened(
+      own: const GlassSwipeActionsMotionStyle(
+        stagger: Duration(milliseconds: 80),
+      ),
+      theme: theme,
+    );
+    expect(both.past, themed.past);
+    expect(both.apart, 5);
   });
 }
 

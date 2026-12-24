@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/motion.dart' show Spring;
 import 'package:apple_liquid_glass/motion_laws.dart' show SwipeActionsMotion;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,6 +53,55 @@ void main() {
 
   double strip(int actions, [double width = swipeActionWidth]) =>
       SwipeActionsMotion.gap * (actions + 1) + width * actions;
+
+  testWidgets("an app's actions come in one after another, and tell their look "
+      'how far', (tester) async {
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    final shown = <int, ValueListenable<double>>{};
+    await tester.pumpWidget(
+      swipeHost(
+        RawGlassSwipeActions(
+          controller: controller,
+          actionSpring: const Spring(duration: 0.3, bounce: 0.3),
+          stagger: const Duration(milliseconds: 100),
+          trailing: [
+            for (var i = 0; i < 3; i++)
+              GlassSwipeAction(title: 'Action $i', onPressed: () {}),
+          ],
+          actionBuilder: (context, details) {
+            shown[details.index] = details.shown;
+            return SizedBox(width: 60, child: Text('action ${details.index}'));
+          },
+          child: const SizedBox(height: 44, child: Text('row')),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.pump();
+    double drawn(int i) =>
+        tester.getRect(find.text('action $i', skipOffstage: false)).width / 60;
+
+    var furthest = 0.0;
+    final cameIn = <int, int>{};
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      for (var i = 0; i < 3; i++) {
+        if (shown[i]!.value > 0.5) cameIn.putIfAbsent(i, () => frame);
+        expect(drawn(i), closeTo(shown[i]!.value, 0.001));
+        furthest = math.max(furthest, shown[i]!.value);
+      }
+    }
+    // 100 ms are 6.25 frames.
+    expect(cameIn[1]! - cameIn[0]!, inInclusiveRange(6, 7));
+    expect(cameIn[2]! - cameIn[1]!, inInclusiveRange(6, 7));
+    expect(furthest, greaterThan(1.02));
+    expect(shown.values.map((it) => it.value), everyElement(closeTo(1, 0.01)));
+
+    controller.close();
+    await tester.settleMotion();
+    expect(shown.values.map((it) => it.value), everyElement(0));
+  });
 
   testWidgets('an open row whose actions change settles on the strip they '
       'make now, each whole', (tester) async {

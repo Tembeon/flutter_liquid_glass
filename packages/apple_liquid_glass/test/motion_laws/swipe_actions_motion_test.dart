@@ -480,6 +480,75 @@ void main() {
     });
   });
 
+  group("the app's own springs", () {
+    SwipeActionsMotion row({bool reduceMotion = false}) =>
+        SwipeActionsMotion(clock: ManualMotionClock(frameRate: 60))
+          ..traits = MotionTraits(reduceMotion: reduceMotion)
+          ..trailingCount = 3
+          ..spring = const Spring(duration: 0.6, bounce: 0.4)
+          ..actionSpring = const Spring(duration: 0.3, bounce: 0.3)
+          ..stagger = 0.1
+          ..layOut(
+            0,
+            width: 370,
+            trailing: const [50, 50, 50],
+            leading: const [],
+          );
+
+    test('bring the actions in one after another, the outermost first', () {
+      final motion = row()..open(0);
+      List<double> at(double t) => (motion..advance(t)).appears;
+      expect(at(0.09)[0], greaterThan(0.3));
+      expect(at(0.09).skip(1), everyElement(0));
+      final later = at(0.19);
+      expect(later[1], greaterThan(0.3));
+      expect(later[2], 0);
+      // Each is the one before it, a stagger later.
+      final first = at(0.25)[0];
+      expect(at(0.35)[1], closeTo(first, 1e-9));
+      expect(at(0.45)[2], closeTo(first, 1e-9));
+      expect(at(3), everyElement(closeTo(1, 0.001)));
+      expect(motion.offset, closeTo(-190, 0.001));
+    });
+
+    test('take the row past its strip and back', () {
+      final motion = row()..open(0);
+      var furthest = 0.0;
+      for (var t = 0.0; t < 2; t += 0.01) {
+        motion.advance(t);
+        furthest = math.min(furthest, motion.offset);
+      }
+      expect(furthest, lessThan(-195));
+      expect(motion.offset, closeTo(-190, 0.01));
+    });
+
+    test('leave a row that closes at once, whatever has not come yet', () {
+      final motion = row()
+        ..open(0)
+        ..moveTo(0.05, 0);
+      for (var t = 0.05; t < 2; t += 0.01) {
+        motion.advance(t);
+        expect(motion.appears.skip(1), everyElement(0));
+      }
+      expect(motion.offset, closeTo(0, 0.001));
+    });
+
+    test('give way to the measured motion under Reduce Motion', () {
+      final reduced = row(reduceMotion: true)..open(0);
+      final plain = row(reduceMotion: true)
+        ..spring = null
+        ..actionSpring = null
+        ..stagger = 0
+        ..open(0);
+      for (var t = 0.0; t < 1; t += 0.05) {
+        reduced.advance(t);
+        plain.advance(t);
+        expect(reduced.offset, plain.offset);
+        expect(reduced.appears, plain.appears);
+      }
+    });
+  });
+
   test('whatever takes a row on its way takes its buttons as they stand', () {
     for (var seed = 0; seed < 400; seed++) {
       final random = math.Random(seed);
@@ -490,15 +559,25 @@ void main() {
         ..leadingFullSwipe = random.nextBool()
         ..trailingDestructive = random.nextBool()
         ..leadingDestructive = random.nextBool()
+        // Every other row moves on the app's own springs, one action after
+        // another.
+        ..spring = seed.isOdd ? Spring.bouncy : null
+        ..actionSpring = seed.isOdd ? const Spring(bounce: 0.5) : null
+        ..stagger = seed.isOdd ? 0.08 : 0
         ..layOut(0, width: 370, trailing: const [80, 60], leading: const [70]);
       var t = 0.0;
       var at = 0.0;
       final log = <String>[];
-      ({double offset, List<SwipeButton> buttons, double appear, double fade})
+      ({
+        double offset,
+        List<SwipeButton> buttons,
+        List<double> appears,
+        double fade,
+      })
       look() => (
         offset: motion.offsetValue.valueAt(t),
         buttons: motion.strip.buttons,
-        appear: motion.appear,
+        appears: motion.appears,
         fade: motion.fade,
       );
       void holds(String name, void Function() take) {
@@ -513,9 +592,13 @@ void main() {
         for (final (i, button) in before.buttons.indexed) {
           final now = after.buttons[i];
           // One that shows nothing may start anew, and shows nothing still.
-          if (button.width * before.appear * before.fade < 1e-3) {
+          final (from, to) = (before.appears[i], after.appears[i]);
+          // A bouncy spring takes both under 0, where nothing is drawn.
+          double drawn(double width, double scale, double fade) =>
+              width * math.max(0, scale) * math.max(0, fade);
+          if (drawn(button.width, from, before.fade) < 1e-3) {
             expect(
-              now.width * after.appear * after.fade,
+              drawn(now.width, to, after.fade),
               lessThan(1e-3),
               reason: reason,
             );
@@ -523,7 +606,7 @@ void main() {
           }
           expect(now.width, closeTo(button.width, 0.01), reason: reason);
           expect(now.center, closeTo(button.center, 0.01), reason: reason);
-          expect(after.appear, closeTo(before.appear, 1e-6), reason: reason);
+          expect(to, closeTo(from, 1e-6), reason: reason);
           expect(after.fade, closeTo(before.fade, 1e-6), reason: reason);
         }
       }
