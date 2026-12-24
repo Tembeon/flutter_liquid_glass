@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
@@ -251,6 +252,42 @@ void main() {
     await tester.tapAt(rectOf(tester, 'Folder 1').center);
     await tester.settleMotion();
     expect(chosen, ['Folder 1']);
+  });
+
+  testWidgets('a list that scrolls tells the rows where they lie once a '
+      'frame', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassMenuAnchor(
+            controller: controller,
+            menuChildren: [
+              for (var i = 0; i < 60; i++) GlassMenuItem(title: 'Row $i'),
+            ],
+            child: const SizedBox(width: 90, height: 44),
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    final zones = tester.widget<InputZones<int>>(
+      find.byWidgetPredicate(
+        (widget) => widget is InputZones<int> && widget.zones.length == 60,
+      ),
+    );
+    var told = 0;
+    void hear() => told++;
+    zones.frames.addListener(hear);
+    addTearDown(() => zones.frames.removeListener(hear));
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).last);
+    for (var i = 1; i <= 10; i++) {
+      list.position.jumpTo(i * 20);
+      await tester.pump(glassPumpStep);
+    }
+    expect(told, 10);
   });
 }
 

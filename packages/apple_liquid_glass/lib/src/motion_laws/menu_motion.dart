@@ -1574,18 +1574,22 @@ extension MenuMotionInternal on MenuMotion {
   double cardHeader(int index) => _stack.headerOf(index);
 
   /// Tells how far the card of [identity] is scrolled, as
-  /// [MenuMotion.scrollOffset] does for the root list: a card that is gone
-  /// hears nothing.
-  void scrollCard(Object identity, double offset) {
+  /// [MenuMotion.scrollOffset] does for the root list, and returns whether
+  /// that moved its rows: a card that is gone hears nothing.
+  bool scrollCard(Object identity, double offset) {
     if (identical(identity, this)) {
+      if (scrollOffset == offset) return false;
       scrollOffset = offset;
-      return;
+      return true;
     }
     for (final card in _stack.all) {
       if (!identical(card, identity)) continue;
+      if (card.scroll == offset) return false;
       card.scroll = offset;
       _frameMemo = null;
+      return true;
     }
+    return false;
   }
 
   /// Creates the motion of a menu on [tuning]; the other parameters are

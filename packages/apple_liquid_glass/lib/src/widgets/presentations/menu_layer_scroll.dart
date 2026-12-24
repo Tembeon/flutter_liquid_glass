@@ -37,8 +37,9 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
 
   void _heard(Object identity, double offset) {
     if (!_layer.mounted) return;
-    _layer.motion.scrollCard(identity, offset);
-    _moved.value++;
+    // A scroll is heard twice: from the controller, and from the metrics that
+    // moved with it.
+    if (_layer.motion.scrollCard(identity, offset)) _moved.value++;
   }
 
   // Rows that leave pull a list back into its range without a scroll its
