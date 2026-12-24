@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -27,10 +28,6 @@ class Message({
   final String text = '',
   final Photo? photo,
   var (IconData, Color)? reaction,
-
-  /// Whether the bubble has grown in, so it does not again when it scrolls
-  /// back into view.
-  var bool arrived = true,
 }) {}
 
 class const ChatPage({super.key}) extends StatefulWidget {
@@ -40,7 +37,7 @@ class const ChatPage({super.key}) extends StatefulWidget {
 
 class _ChatPageState() extends State<ChatPage> {
   /// The newest message first, as the reversed list shows them.
-  final _messages = [
+  var _messages = [
     Message(mine: false, text: 'Bring the big tent, it rains on Sunday.'),
     Message(mine: true, text: 'Two hours to the lake, then we cook.'),
     Message(
@@ -55,7 +52,31 @@ class _ChatPageState() extends State<ChatPage> {
     Message(mine: false, text: 'Any news about the lake?'),
   ];
 
-  void _send(Message message) => setState(() => _messages.insert(0, message));
+  // #docregion send
+  final _scroll = ScrollController();
+
+  void _send(Message message) {
+    withSpring(
+      Spring.snappy,
+      () => setState(() => _messages = [message, ..._messages]),
+    );
+    // From further up the list goes to what was just sent.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _scroll.offset <= 0) return;
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+  // #enddocregion send
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _react(Message message, (IconData, Color) reaction) => setState(
     () => message.reaction = message.reaction == reaction ? null : reaction,
@@ -99,19 +120,28 @@ class _ChatPageState() extends State<ChatPage> {
         child: GlassContentScroll(
           keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
           child: Builder(
-            builder: (context) => ListView.builder(
+            builder: (context) => CustomScrollView(
+              controller: _scroll,
               reverse: true,
-              padding: MediaQuery.paddingOf(
-                context,
-              ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
-              itemCount: _messages.length,
-              findChildIndexCallback: (key) =>
-                  _messages.indexOf((key as ObjectKey).value! as Message),
-              itemBuilder: (context, index) => Bubble(
-                _messages[index],
-                key: ObjectKey(_messages[index]),
-                onReact: _react,
-              ),
+              slivers: [
+                SliverPadding(
+                  padding: MediaQuery.paddingOf(
+                    context,
+                  ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
+                  sliver: SliverMotionList(
+                    ids: _messages,
+                    planner: const LayoutPlanner.flip(
+                      insert: MotionPose(
+                        offset: Offset(0, 30),
+                        scale: 0.8,
+                        opacity: 0,
+                      ),
+                    ),
+                    itemBuilder: (context, message) =>
+                        Bubble(message as Message, onReact: _react),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -135,20 +165,8 @@ class const Bubble(
 
   // #docregion bubble
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    tween: Tween<double>(begin: message.arrived ? 1 : 0, end: 1),
-    duration: const Duration(milliseconds: 420),
-    curve: Curves.easeOutCubic,
-    onEnd: () => message.arrived = true,
-    builder: (context, grown, bubble) => Align(
-      alignment: message.mine ? Alignment.bottomRight : Alignment.bottomLeft,
-      heightFactor: grown,
-      child: Transform.scale(
-        scale: 0.5 + 0.5 * grown,
-        alignment: message.mine ? Alignment.bottomRight : Alignment.bottomLeft,
-        child: bubble,
-      ),
-    ),
+  Widget build(BuildContext context) => Align(
+    alignment: message.mine ? Alignment.centerRight : Alignment.centerLeft,
     child: Padding(
       padding: EdgeInsets.only(top: message.reaction == null ? 7 : 20),
       child: Stack(
@@ -277,9 +295,8 @@ class _ComposerState() extends State<Composer> {
     super.dispose();
   }
 
-  void _add(String text, [Photo? photo]) => widget.onSend(
-    Message(mine: true, text: text, photo: photo, arrived: false),
-  );
+  void _add(String text, [Photo? photo]) =>
+      widget.onSend(Message(mine: true, text: text, photo: photo));
 
   void _send() {
     _add(_draft.text.trim());

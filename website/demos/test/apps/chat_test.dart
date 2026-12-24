@@ -28,4 +28,26 @@ void main() {
       same(bubble),
     );
   });
+
+  testWidgets('a sent message comes in from its pose and the page goes to it '
+      'from further up', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(const GlassTestApp(home: ChatPage()));
+    await tester.settleMotion();
+    await tester.enterGlassText(find.byType(GlassTextField), 'On our way');
+    final scroll = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!;
+    scroll.jumpTo(300);
+    await tester.settleMotion();
+    final above = find.text('Did the hut have room for five?');
+    final before = tester.getTopLeft(above);
+
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pump();
+    expect(tester.getTopLeft(above).dy, moreOrLessEquals(before.dy));
+    await tester.settleMotion();
+    expect(scroll.offset, 0);
+    expect(find.text('On our way').hitTestable(), findsOneWidget);
+  });
 }

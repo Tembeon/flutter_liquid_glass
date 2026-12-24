@@ -27,7 +27,18 @@ included:
 <Source path="website/demos/lib/demos/apps/chat.dart" region="page" title="The page" />
 
 The bar follows the keyboard, so the page must not: that is why `resizeToAvoidBottomInset` is false.
-The list is reversed. Its start is at the bottom, so a new message needs no scrolling to be seen.
+
+### New messages come in at the bottom
+
+The scroll view is reversed: its start is at the bottom, so a new message needs no scrolling to be
+seen. The list in it is a [`SliverMotionList`](/motion/layout/#animate-a-lazy-list) with the newest
+message first. Hand it a new list under `withSpring`, and the bubble comes in from the pose its planner
+gives it while the others make room:
+
+<Source path="website/demos/lib/demos/apps/chat.dart" region="send" title="Send a message" />
+
+Someone who has scrolled up to read stays where they are while messages arrive. Your own message is worth
+the way down, so the page scrolls to it.
 
 Glass shows what lies behind it, so the conversation has a wallpaper. Over a plain white page the
 composer would be white on white.
@@ -64,17 +75,6 @@ is the row of reactions, and the rows under it are the same `GlassMenuItem` at i
 
 `GlassContextMenu` lifts whatever it wraps, so the reaction on the corner stays outside it. A screen
 reader finds the items as actions of the message, without a long press.
-
-<Aside type="tip" title="Let a row grow in once">
-  A list builds a row again each time it scrolls into view. `arrived` remembers that the bubble has
-  grown in, so it does so once.
-</Aside>
-
-<Aside type="caution" title="Tell the list where its rows went">
-  A new message moves every other one along by a place. Without `findChildIndexCallback` a lazy list
-  finds another key at each place and builds all rows in view anew: their state is gone, and every
-  reaction pops in again.
-</Aside>
 
 ## Take it further
 
