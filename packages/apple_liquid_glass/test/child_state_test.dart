@@ -1019,6 +1019,7 @@ void main() {
 /// The parameters that do nothing to a widget on screen, and why.
 const _unlikeNew = {
   '*.autofocus': "a field's first focus, as Flutter's",
+  '*.focusNode': "the app's node keeps what the last widget set on it",
   'GlassButton by hand.loading': 'its spinner turns on its own',
   'parts.GlassPageView, a page after':
       "Flutter's PageView says it scrolls once its second page has gone too",

@@ -186,19 +186,27 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
   }
 
   double get _lineInset {
-    RenderParagraph? title;
+    double? line;
     void find(RenderObject child) {
-      if (title != null) return;
+      if (line != null) return;
       if (child is RenderParagraph) {
-        title = child;
+        line = child.textSize.width;
+      } else if (child case RenderBox(
+        :final constraints,
+      ) when constraints.isTight) {
+        // A box of a size of its own is the line: the text in it may be laid
+        // out after this one.
+        line = constraints.maxWidth;
       } else {
         child.visitChildren(find);
       }
     }
 
     visitChildren(find);
-    final line = title;
-    return line == null ? 0 : (size.width - line.textSize.width) / 2;
+    return switch (line) {
+      final line? => (size.width - line) / 2,
+      null => 0,
+    };
   }
 
   @override

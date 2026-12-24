@@ -355,6 +355,28 @@ void main() {
     expect(styleOf('Updated just now').fontSize, 12);
   });
 
+  testWidgets('a field in a box of its own size as the title takes and loses a '
+      'subtitle', (tester) async {
+    Widget app({required bool subtitled}) => GlassTestApp(
+      home: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const SizedBox(
+            width: 160,
+            height: 36,
+            child: GlassTextField(placeholder: 'Name'),
+          ),
+          subtitle: subtitled ? const Text('Other') : null,
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    for (final subtitled in [false, true, false]) {
+      await tester.pumpWidget(app(subtitled: subtitled));
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'subtitle: $subtitled');
+    }
+  });
+
   testWidgets('the title and its subtitle take none of the ambient text '
       'style', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
