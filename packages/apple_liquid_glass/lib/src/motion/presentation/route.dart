@@ -92,7 +92,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   bool _allows(DismissTrigger trigger) => presentation.dismiss.allows(trigger);
 
-  T? _resultFor(T? result) => _session.resultOf(result) as T?;
+  T? _resultFor(T? result) => _session.resultOf(result ?? currentResult) as T?;
 
   /// Called when the route is presented, by a push or without one, before
   /// its content builds: the [presentation]'s motion is made and opened at
@@ -460,6 +460,16 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _projection.update(AnimationStatus.reverse);
     if (!closing && !_leave(trigger, resolved)) _didLeave();
     return true;
+  }
+
+  /// Completes the push with [result], or with the one the route already
+  /// closes with: a dismissal says what the route ends in, and what removes it
+  /// before its close is over only cuts the close short.
+  @override
+  void didComplete(T? result) {
+    final kept = isDismissing ? _session.result as T? : result ?? currentResult;
+    _session.result = kept;
+    super.didComplete(kept);
   }
 
   @override

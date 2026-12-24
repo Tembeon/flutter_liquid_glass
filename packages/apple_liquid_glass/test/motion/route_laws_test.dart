@@ -135,10 +135,8 @@ void main() {
               )],
               step,
             );
-          // A removal has a result of its own, so it takes no route that
-          // closes with one already.
-          case 8 when any != null && !any.isDismissing:
-            navigator.removeRoute(any);
+          case 8 when any != null:
+            navigator.removeRoute(any, random.nextBool() ? step : null);
             // The navigator makes the routes focusable again in the frame
             // after a swipe whose route goes.
             await tester.pump();
@@ -182,5 +180,34 @@ void main() {
       }
     }
     expect(swiped, greaterThan(30));
+  });
+
+  testWidgets('a route removed while it closes with a result keeps that '
+      'result, whatever the removal gives', (tester) async {
+    for (final given in [null, 9]) {
+      for (final closes in [true, false]) {
+        final key = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(_app(key));
+        final navigator = key.currentState!;
+        final under = _Route();
+        unawaited(navigator.push(under).then(under.results.add));
+        unawaited(navigator.push(_Route()));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        if (closes) {
+          under.dismiss(DismissTrigger.programmatic, 5);
+          await tester.pump();
+          expect(under.isDismissing, isTrue);
+          expect(under.isActive, isTrue);
+        }
+        navigator.removeRoute(under, given);
+        await tester.pump();
+        await tester.pump();
+        final result = closes ? 5 : given;
+        expect(under.results, [result], reason: 'closes $closes');
+        expect(under.dismissed, [result], reason: 'closes $closes');
+      }
+    }
   });
 }

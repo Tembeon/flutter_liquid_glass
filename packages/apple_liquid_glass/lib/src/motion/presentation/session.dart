@@ -27,7 +27,6 @@ final class PresentationSession({
   VoidCallback? _lease;
   bool _isDismissing = false;
   bool _disposed = false;
-  Object? _result;
   ScrollPosition? _scrollable;
   ScrollPosition? _followed;
   MotionSelection<bool>? _modality;
@@ -51,7 +50,7 @@ final class PresentationSession({
   ValueListenable<bool> get modal => _modal;
 
   /// The result the presentation completes with.
-  Object? get result => _result;
+  Object? result;
 
   /// How focus traversal behaves at the content's edges: Tab stays inside
   /// while the presentation is modal, as in a dialog; [otherwise] while it
@@ -80,7 +79,7 @@ final class PresentationSession({
     motion.open(environment.time);
     _motion = motion;
     _lease = lease;
-    _result = null;
+    result = null;
     _setDismissing(false);
     final modality = _modality = presentation.changesModality
         ? motion.select(presentation.modalOf)
@@ -110,7 +109,7 @@ final class PresentationSession({
   /// result to the navigator before its leave may start.
   void markDismissing(Object? result) {
     _setDismissing(true);
-    _result = result;
+    this.result = result;
   }
 
   /// Starts the motion's leave at its clock's time; false when there is
@@ -132,7 +131,7 @@ final class PresentationSession({
     final motion = _motion;
     if (motion == null) return;
     _setDismissing(false);
-    _result = null;
+    result = null;
     motion.open(motion.clock.now);
   }
 
