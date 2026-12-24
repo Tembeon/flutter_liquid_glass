@@ -9,4 +9,8 @@ class ParallaxLayer extends ContainerLayer {
     addChildrenToScene(builder);
     builder.pop();
   }
+
+  @override
+  void applyTransform(Layer? child, Matrix4 transform) =>
+      transform.translateByDouble(0, shift, 0, 1);
 }
