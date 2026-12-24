@@ -124,6 +124,10 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   // not marked for would assert.
   bool? _wasRead;
 
+  // What the last change of the look marked them for. While nothing asks, as
+  // under an ExcludeSemantics, that mark stands and needs no other.
+  bool? _markedRead;
+
   bool get _read => !absent && _alphaOf(drawnOpacity) != 0;
 
   @override
@@ -139,9 +143,11 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   @protected
   void drawnChanged() {
     markNeedsCompositedLayerUpdate();
-    if (_read != _wasRead ||
+    final read = _read;
+    if (read != (_wasRead ?? _markedRead) ||
         !moving ||
         _semanticsPolicy == MotionSemanticsPolicy.everyFrame) {
+      _markedRead = read;
       markNeedsSemanticsUpdate();
     }
   }

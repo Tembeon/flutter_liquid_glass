@@ -33,6 +33,34 @@ class _RenderCounted() extends RenderBox {
   void paint(PaintingContext context, Offset offset) => paints++;
 }
 
+class const _Assembled({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderAssembled createRenderObject(BuildContext context) =>
+      _RenderAssembled();
+}
+
+/// Counts how often the semantics node it forms is put together.
+class _RenderAssembled() extends RenderProxyBox {
+  int assembled = 0;
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
+  }
+
+  @override
+  void assembleSemanticsNode(
+    SemanticsNode node,
+    SemanticsConfiguration config,
+    Iterable<SemanticsNode> children,
+  ) {
+    assembled++;
+    super.assembleSemanticsNode(node, config, children);
+  }
+}
+
 Widget _app(Widget child) =>
     Directionality(textDirection: TextDirection.ltr, child: child);
 
@@ -514,6 +542,36 @@ void main() {
     await tester.pump(frame);
     expect(tester.takeException(), isNull);
     expect(semanticLabels(tester), contains(startsWith('faded')));
+  });
+
+  testWidgets('a child kept from semantics has nothing around it read again '
+      'as it fades', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final fade = MotionValue<double>(0.1);
+    await tester.pumpWidget(
+      _app(
+        _Assembled(
+          child: ExcludeSemantics(
+            child: MotionTransition(opacity: fade, child: const Text('in')),
+          ),
+        ),
+      ),
+    );
+    final around = tester.renderObject<_RenderAssembled>(
+      find.byType(_Assembled),
+    );
+    fade.animate(
+      fade.clock.now,
+      1,
+      animation: const TimingCurve.linear(duration: 1),
+    );
+    await tester.pump(frame);
+    around.assembled = 0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(frame);
+    }
+    expect(around.assembled, 0);
+    semantics.dispose();
   });
 
   testWidgets('the child semantics move with the values in the frame they '
