@@ -935,12 +935,13 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   void onPreparing() {
     runCompositorPoll();
-    // Back in the scene, its filter still reads the atlas it let go of. A plan
-    // that fills the slot binds what it reads.
-    if (!readsInSlot && _atlasToPlace != null && _rebindsBackdropFilter) {
-      _bindFilter();
-    }
+    if (_filterLacksAtlas) _bindFilter();
   }
+
+  // Back in the scene, its filter still reads the atlas it let go of. A plan
+  // that fills the slot binds what it reads.
+  bool get _filterLacksAtlas =>
+      !readsInSlot && _atlasToPlace != null && _rebindsBackdropFilter;
 
   // Keeps the tiling: back in the scene it only places its atlas again. One
   // atlas held keeps its whole page from being drawn over, and a list leaves
@@ -974,9 +975,12 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   // A pass that changes size counts the frames it holds still in the poll. A
   // shape under the glass's own repaint boundary changes nothing around it.
   // Hidden glass paints nothing that clears either mark, and has nothing a
-  // poll could move.
+  // poll could move. Glass back in a scene that is as it was has its filter to
+  // bind.
   @override
-  bool get mayRest => frameState == GlassFrameState.idle || !_geometryStale;
+  bool get mayRest =>
+      frameState == GlassFrameState.idle ||
+      (!_geometryStale && !_filterLacksAtlas);
 
   // How far the encoded shapes moved since their encode, uniformly.
   Offset _encodedShift = Offset.zero;

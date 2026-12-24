@@ -3,6 +3,7 @@
 //
 // A page of atlases is drawn over only once no glass holds an atlas in it, so
 // an atlas nothing draws from costs its whole page.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -70,6 +71,14 @@ Widget _covered(Widget child, {required bool covered}) => Positioned.fill(
     child: RepaintBoundary(child: Stack(children: [child])),
   ),
 );
+
+int _largest(List<int> a, List<int> b) {
+  var most = 0;
+  for (var i = 0; i < a.length; i++) {
+    most = math.max(most, (a[i] - b[i]).abs());
+  }
+  return most;
+}
 
 void main() {
   final binding = SubmittedSceneBinding();
@@ -141,6 +150,56 @@ void main() {
         skip: !ui.ImageFilter.isShaderFilterSupported,
       );
     }
+  }
+
+  for (final copies in [false, true]) {
+    testWidgets(
+      'glass back in a scene that is as it was holds its atlas, which glass '
+      'that comes later does not draw over: copies=$copies',
+      tags: 'composer',
+      (tester) async {
+        debugLiquidGlassReadsCopies = copies;
+        binding.captureView(
+          tester,
+          const Size(320, 420) * 3,
+          devicePixelRatio: 3,
+        );
+        Widget page({required bool covered, double? gap}) => _page([
+          _covered(_pair(40), covered: covered),
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: Stack(children: [if (gap != null) _pair(260, gap: gap)]),
+            ),
+          ),
+        ]);
+        // The rows the glass that comes later lies far below.
+        List<int> above(RgbaImage image) =>
+            image.bytes.sublist(0, 200 * 3 * image.width * 4);
+        Future<List<int>> beside(double gap) async {
+          binding.armCapture();
+          await tester.pumpWidget(page(covered: false, gap: gap));
+          return above(await binding.capturedPixels(tester));
+        }
+
+        await tester.pumpWidget(page(covered: false));
+        await tester.pump();
+        final before = await beside(0);
+        await tester.pumpWidget(page(covered: false));
+
+        // Nothing but the cover comes and goes: the scene is the last planned.
+        await tester.pumpWidget(page(covered: true));
+        expect(_atlases, 0);
+        await tester.pumpWidget(page(covered: false));
+        for (var i = 0; i < 6; i++) {
+          expect(
+            _largest(before, await beside(i.toDouble())),
+            lessThan(2),
+            reason: 'frame $i',
+          );
+        }
+      },
+      skip: !ui.ImageFilter.isShaderFilterSupported,
+    );
   }
 
   testWidgets(
