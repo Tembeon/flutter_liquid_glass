@@ -274,9 +274,10 @@ sealed class CopyPlace {
 
   /// Where the layers that halve the copy ([ReadLayout.halvings]) lie, for a
   /// copy with its top left at [origin] of coordinates that lie [bias] above
-  /// and left of their pixels ([ImpellerLayers.nestedOriginBias]): where the
-  /// outermost starts, what each holds, from its start, and where in the
-  /// innermost the copy is drawn.
+  /// and left of their pixels ([ImpellerLayers.nestedOriginBias]), of which
+  /// [within] shows: where the outermost starts, the pixels it gives and each
+  /// layer holds, outermost first, how many of the coordinates one of them
+  /// spans, and where in the innermost the copy is drawn.
   ///
   /// A layer that starts a hair above its pixel is cut a row and a column
   /// short, and halved, half of the copy's last ones: they were half
@@ -284,33 +285,49 @@ sealed class CopyPlace {
   /// page under it sharp along the screen's bottom and right edges
   /// (frost_at_screen_edge_test). These start a hair past it, and what they
   /// hold is drawn [bias] above and left of its own pixels.
-  ({Offset start, List<Size> sizes, Offset content}) halvedAt(
+  ///
+  /// They hold what [within] shows, not the copy whole: Impeller cuts a layer
+  /// a clip leaves too little of, and cuts these at the hair, the last row
+  /// and column short again. A frost under a clip along the screen's right
+  /// edge stood 33 levels off its image so (frost_at_screen_edge_test).
+  ({Offset start, List<Size> sizes, double pixel, Offset content}) halvedAt(
     Offset origin, {
+    required Rect within,
     required double bias,
   }) {
     // The coordinates count the screen's pixels, which a coarser target
     // holds as many of in one of its own.
     final pixel = (share ~/ fragmentsPerTexel).toDouble();
     final hair = pixel * _halvedPast;
-    final content = -(hair * (1 << layout.halvings) + bias);
+    final shown = within.shift(-origin).scaled(1 / pixel);
+    final left = max<double>(shown.left.floorToDouble(), 0);
+    final top = max<double>(shown.top.floorToDouble(), 0);
+    final sizes = [
+      for (var i = 0; i <= layout.halvings; i++)
+        switch (replayed.pixelsOn(share >> i)) {
+          (final width, final height) => Size(
+            min(width.toDouble(), shown.right.ceil() * (1 << i).toDouble()) -
+                left * (1 << i),
+            min(height.toDouble(), shown.bottom.ceil() * (1 << i).toDouble()) -
+                top * (1 << i),
+          ),
+        },
+    ];
+    final drawn = (1 << layout.halvings).toDouble();
+    final past = hair * drawn + bias;
     return (
-      start: origin.translate(bias + hair, bias + hair),
-      sizes: [for (final size in halvedThrough.skip(1)) size * pixel],
-      content: Offset(content, content),
+      start: origin.translate(
+        left * pixel + bias + hair,
+        top * pixel + bias + hair,
+      ),
+      sizes: sizes,
+      pixel: pixel,
+      content: Offset(
+        -left * pixel * drawn - past,
+        -top * pixel * drawn - past,
+      ),
     );
   }
-
-  /// The pixels the copy fills in each target it is halved through, in the
-  /// target's own: at its own pixels first, and last at those it is drawn at.
-  List<Size> get halvedThrough => [
-    for (var i = 0; i <= layout.halvings; i++)
-      switch (replayed.pixelsOn(share >> i)) {
-        (final width, final height) => Size(
-          width.toDouble(),
-          height.toDouble(),
-        ),
-      },
-  ];
 
   // How far past its pixel a halved layer starts, in the target's pixels:
   // more than 32-bit floats lose on a screen's coordinates, and so little

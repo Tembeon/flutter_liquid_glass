@@ -162,6 +162,56 @@ void main() {
     }
   }
 
+  // Impeller cuts a layer a clip leaves too little of, and with it the last
+  // column of those that halve the copy.
+  for (final (cut, clip) in const [
+    ('above', Rect.fromLTRB(68, 113, 160, 163.5)),
+    ('below', Rect.fromLTRB(68, 80, 160, 121)),
+    ('on both sides', Rect.fromLTRB(68, 95, 160, 117)),
+  ]) {
+    testWidgets('a frost cut $cut covers the page to the last column of the '
+        'screen', (tester) async {
+      final view = CapturingView(
+        tester,
+        physicalSize: const Size(320, 400),
+        devicePixelRatio: 2,
+      );
+      final drawn = [
+        for (final source in [ReadForce.scene, ReadForce.image])
+          await drawnFrom(
+            source,
+            tester,
+            view,
+            stripes: Axis.vertical,
+            at: clip,
+            filter: ClipRect(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fromRect(
+                    rect: const Rect.fromLTRB(
+                      120,
+                      80,
+                      160,
+                      130,
+                    ).shift(-clip.topLeft),
+                    child: const LiquidGlassBackdropFilter(
+                      effect: LiquidGlassFilterEffect.frost(sigma: 9),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ];
+      expect(layout.share, 8);
+      expect(layout.halvings, 1);
+      // The rest is the frost's own scatter, from pixel to pixel.
+      expect(largestDifference(drawn.first, drawn.last), lessThan(10));
+    }, skip: skipProperGlassTests);
+  }
+
   // Along the stripes the page does not change, and nor does what blurs it:
   // each row ends at the screen's edge as it is halfway there.
   for (final (name, filter) in [

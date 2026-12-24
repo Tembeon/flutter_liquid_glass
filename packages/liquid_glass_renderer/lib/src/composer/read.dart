@@ -57,12 +57,14 @@ final class ReplayedCopy {
     Rect within,
     RetainedLayers retained,
   ) {
-    builder.pushClipRect(place.copyIn(within), clipBehavior: Clip.hardEdge);
+    final shown = place.copyIn(within);
+    builder.pushClipRect(shown, clipBehavior: Clip.hardEdge);
     _replay(
       builder,
       place,
       place.copyOrigin,
       retained,
+      within: shown,
       bias: ImpellerLayers.nestedOriginBias,
     );
     builder.pop();
@@ -77,32 +79,34 @@ final class ReplayedCopy {
   }
 
   // Adds the copy with its top left at [origin], which [builder] holds [bias]
-  // above and left of its pixel ([ImpellerLayers.nestedOriginBias]).
+  // above and left of its pixel ([ImpellerLayers.nestedOriginBias]), in a
+  // clip of [within].
   void _replay(
     ui.SceneBuilder builder,
     CopyPlace place,
     Offset origin,
     RetainedLayers retained, {
+    required Rect within,
     required double bias,
   }) {
     final halvings = place.layout.halvings;
-    if (!kReleaseMode) {
-      final targets = place.halvedThrough;
-      for (final size in targets.take(halvings)) {
-        GlassWork.addPass(
-          LiquidGlassPassKind.halving,
-          passOver(size, reads: 1),
-        );
-      }
-      if (halvings > 0) {
-        GlassWork.addPass(LiquidGlassPassKind.copy, contentOver(targets.last));
-      }
-    }
-    final halved = halvings > 0 ? place.halvedAt(origin, bias: bias) : null;
+    final halved = halvings > 0
+        ? place.halvedAt(origin, within: within, bias: bias)
+        : null;
     if (halved != null) {
-      builder.pushOffset(halved.start.dx, halved.start.dy);
-      for (final size in halved.sizes) {
-        PinnedLayers.push(builder, halvingFilter, Offset.zero, size);
+      final (:start, :sizes, :pixel, content: _) = halved;
+      if (!kReleaseMode) {
+        for (final size in sizes.take(halvings)) {
+          GlassWork.addPass(
+            LiquidGlassPassKind.halving,
+            passOver(size, reads: 1),
+          );
+        }
+        GlassWork.addPass(LiquidGlassPassKind.copy, contentOver(sizes.last));
+      }
+      builder.pushOffset(start.dx, start.dy);
+      for (final size in sizes.skip(1)) {
+        PinnedLayers.push(builder, halvingFilter, Offset.zero, size * pixel);
       }
     }
     final out = SceneOut(
@@ -497,6 +501,7 @@ final class _ImageCopies {
         tile.place,
         tile.offset,
         _layers,
+        within: within,
         bias: biased ? ImpellerLayers.nestedOriginBias : 0,
       );
       b.pop();
@@ -536,6 +541,7 @@ final class _ImageCopies {
                 tile.place,
                 Offset.zero,
                 _layers,
+                within: Offset.zero & size,
                 bias: biased ? ImpellerLayers.nestedOriginBias : 0,
               );
               b.pop();
