@@ -45,6 +45,11 @@ export 'package:apple_liquid_glass/surfaces.dart' show GlassRenderer;
 /// )
 /// ```
 ///
+/// It also has a [HeroController], as a `CupertinoApp` has: a page of
+/// Flutter's or of another package, such as a photo viewer, takes heroes out
+/// of a glass page. A glass page flies none itself ([GlassZoomSource] does
+/// what they are for).
+///
 /// It also calls [precacheGlass] and keeps the launch screen up until the
 /// glass is ready, as an app does that awaits it before `runApp`: the first
 /// frame already draws the device's glass. An app that wants each kind of
@@ -285,6 +290,9 @@ class GlassApp extends StatefulWidget {
 }
 
 class _GlassAppState() extends State<GlassApp> {
+  // As a CupertinoApp has one: a page of Flutter's or of another package over
+  // a glass page flies its heroes, which a glass page does not.
+  final HeroController _heroes = HeroController();
   FirstFrameHold? _hold;
 
   @override
@@ -296,6 +304,7 @@ class _GlassAppState() extends State<GlassApp> {
   @override
   void dispose() {
     _hold?.release();
+    _heroes.dispose();
     super.dispose();
   }
 
@@ -327,7 +336,10 @@ class _GlassAppState() extends State<GlassApp> {
   };
 
   @override
-  Widget build(BuildContext context) => widget._hasRouter
+  Widget build(BuildContext context) =>
+      HeroControllerScope(controller: _heroes, child: _app());
+
+  Widget _app() => widget._hasRouter
       ? WidgetsApp.router(
           routerConfig: widget.routerConfig,
           routerDelegate: widget.routerDelegate,

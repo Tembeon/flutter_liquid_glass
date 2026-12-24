@@ -148,6 +148,38 @@ void main() {
     );
   });
 
+  testWidgets('a page of another package takes heroes out of a glass page', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    Widget photo(double side) => Center(
+      child: Hero(
+        tag: 'photo',
+        child: SizedBox.square(key: const ValueKey('photo'), dimension: side),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassApp(
+        renderer: const FlatGlassRenderer(),
+        navigatorKey: navigator,
+        home: photo(50),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 300),
+          pageBuilder: (context, _, _) => photo(300),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final flying = tester.getSize(find.byKey(const ValueKey('photo')).last);
+    expect(flying.width, inExclusiveRange(50, 300));
+    await tester.settleMotion();
+  });
+
   group('the first frame', () {
     testWidgets('waits until the glass is ready', (tester) async {
       final binding = tester.binding;
