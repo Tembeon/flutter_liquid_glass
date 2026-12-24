@@ -524,16 +524,23 @@ void runResolvePhase(Iterable<VoidCallback> steps, String context) =>
     MotionClock._resolve(steps, context);
 
 /// Calls [listeners] as they are when it starts, each under [guardMotion]
-/// with [context], so a listener that adds or removes one changes only the
-/// next call.
+/// with [context], but for those one before them removed: as a
+/// `ChangeNotifier` does, it calls no listener that let go, which may have
+/// been disposed with what it tells. One added meanwhile hears the next call.
 @internal
 void notifyGuarded(List<VoidCallback> listeners, String context) {
   if (listeners.isEmpty) return;
   if (listeners.length == 1) return guardMotion(listeners.single, context);
-  for (final listener in List<VoidCallback>.of(listeners)) {
-    guardMotion(listener, context);
+  final told = List<VoidCallback>.of(listeners);
+  for (var i = 0; i < told.length; i++) {
+    if (_stillAt(i, told[i], listeners)) guardMotion(told[i], context);
   }
 }
+
+// In its place where no listener went, which costs no search.
+bool _stillAt(int index, Object listener, List<Object> listeners) =>
+    (index < listeners.length && identical(listeners[index], listener)) ||
+    listeners.contains(listener);
 
 /// [notifyGuarded] for listeners that take [value].
 @internal
@@ -543,8 +550,11 @@ void notifyGuardedWith<T>(
   String context,
 ) {
   if (listeners.isEmpty) return;
-  for (final listener in List<void Function(T)>.of(listeners)) {
-    guardMotion(() => listener(value), context);
+  final told = List<void Function(T)>.of(listeners);
+  for (var i = 0; i < told.length; i++) {
+    if (_stillAt(i, told[i], listeners)) {
+      guardMotion(() => told[i](value), context);
+    }
   }
 }
 

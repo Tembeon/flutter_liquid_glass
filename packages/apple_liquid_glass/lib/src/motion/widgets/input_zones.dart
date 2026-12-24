@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
+    show notifyGuarded;
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
@@ -266,8 +268,8 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
       return;
     }
     notifyListeners();
-    for (final listener in [...?_zoneListeners[zone]]) {
-      listener();
+    if (_zoneListeners[zone] case final listeners?) {
+      notifyGuarded(listeners, "while notifying of a zone's states");
     }
   }
 }
