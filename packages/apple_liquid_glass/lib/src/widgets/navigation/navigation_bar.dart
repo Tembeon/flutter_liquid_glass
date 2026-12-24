@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -666,7 +667,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   Widget _largeSubtitle(Widget line, BuildContext context) {
     const role = GlassTextRole.caption2;
-    final scale = GlassTextScale.of(context, role: role);
+    final scale = GlassTextScale.of(context, role: role).inRow;
     return scale.apply(
       DefaultTextStyle(
         style: scale.resolve(
@@ -690,7 +691,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final scale = GlassTextScale.of(
       context,
       max: _Metrics.inBarTitleMax / _Metrics.largeTitle.fontSize!,
-    );
+    ).inRow;
     return scale.apply(
       DefaultTextStyle(
         style: scale.resolve(
@@ -756,7 +757,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       context,
       max: glassBarMaxTextScale,
       role: role,
-    );
+    ).inRow;
     return scale.apply(
       DefaultTextStyle(
         style: scale.resolve(
@@ -826,7 +827,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final largeScale = GlassTextScale.of(
       context,
       role: GlassTextRole.largeTitle,
-    );
+    ).inRow;
     final background = look.backgroundColor;
     final link = _bar.target;
     final around = GlassBarSupplement.maybeOf(context);

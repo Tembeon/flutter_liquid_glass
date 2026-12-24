@@ -24,7 +24,7 @@ Widget _wheel({
   double highlightInset = 0,
   Object? rowsKey,
 }) {
-  final scale = GlassTextScale.fixed(context);
+  final scale = GlassTextScale.fixed(context).inRow;
   final style = scale.resolve(look.textStyle!);
   return RawGlassWheel(
     count: count,
@@ -40,7 +40,7 @@ Widget _wheel({
     decelerationRate: geometry.decelerationRate,
     magnification: WheelLook.selectedTitleSize / WheelLook.titleSize,
     overAndUnderCenterOpacity: _wheelFadedOpacity,
-    rowsKey: rowsKey == null ? null : (rowsKey, style),
+    rowsKey: rowsKey == null ? null : (rowsKey, style, scale),
     semanticLabel: label,
     rowLabel: text,
     selectionBuilder: (context, selection) => Padding(
@@ -65,6 +65,7 @@ Widget _wheel({
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textScaler: scale.scaler,
+          textHeightBehavior: scale.lineBehavior,
           style: style,
         ),
       ),

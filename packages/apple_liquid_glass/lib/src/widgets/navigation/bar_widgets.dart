@@ -1115,7 +1115,7 @@ class const _BarItem({
       context,
       max: glassBarMaxTextScale,
       role: GlassTextRole.body,
-    );
+    ).inRow;
     final text = scale.resolve(
       barLabelStyleOf(context)
           .copyWith(fontWeight: prominent ? FontWeight.w600 : null)

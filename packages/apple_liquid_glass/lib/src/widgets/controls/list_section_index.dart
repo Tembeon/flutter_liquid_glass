@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/section_index.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
@@ -225,7 +226,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       widget.style,
       GlassSectionIndex._defaults(context),
     );
-    final scale = GlassTextScale.fixed(context);
+    final scale = GlassTextScale.fixed(context).inRow;
     final style = scale.resolve(
       look.textStyle!.copyWith(
         color: GlassDynamicColor.resolve(look.foregroundColor!, context),
@@ -239,6 +240,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
         softWrap: false,
         overflow: TextOverflow.visible,
         textScaler: scale.scaler,
+        textHeightBehavior: scale.lineBehavior,
         style: style,
       );
     }

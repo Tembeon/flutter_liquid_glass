@@ -15,7 +15,7 @@ class const _TabContent({
     final color = StateColors(context, states)(look.foregroundColor);
     final selected = states.contains(WidgetState.selected);
     final badge = destination.badge;
-    final scale = GlassTextScale.fixed(context, followsBoldText: false);
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final content = scale.apply(
       _TabItem(
         morph: morph,

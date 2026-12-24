@@ -56,7 +56,7 @@ class const _SearchCircle({
                         min: _restingTextScale.min,
                         max: _restingTextScale.max,
                         role: GlassTextRole.body,
-                      ),
+                      ).inRow,
                       text: field.placeholder,
                     ),
                   ),

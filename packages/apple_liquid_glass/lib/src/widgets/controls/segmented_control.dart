@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -485,7 +486,7 @@ class const _SegmentLabel({
     final other = selected
         ? states.difference({WidgetState.selected})
         : {...states, WidgetState.selected};
-    final scale = GlassTextScale.fixed(context, followsBoldText: false);
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final label = scale.apply(
       _WiderOf(
         shown: _styled(context, scale, states),

@@ -397,6 +397,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
           height: _buttonHeight,
           radius: _buttonRadius,
           textInset: metrics.buttonTextInset,
+          lines: _text.inRow.lineBehavior,
         ),
     ];
     if (_row) {

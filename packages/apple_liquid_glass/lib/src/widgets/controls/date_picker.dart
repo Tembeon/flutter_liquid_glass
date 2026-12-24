@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/wheel.dart' show WheelTurnEnd;
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
@@ -180,19 +181,19 @@ class const GlassDatePicker({
       context,
       max: cap,
       role: GlassDatePickerStyleInternal.titleRole,
-    );
+    ).inRow;
     final weekdays = GlassTextScale.of(
       context,
       max: cap,
       role: GlassDatePickerStyleInternal.weekdayRole,
-    );
+    ).inRow;
     final days = accessible
         ? GlassTextScale.of(
             context,
             max: cap,
             role: GlassDatePickerStyleInternal.dayRole,
-          )
-        : GlassTextScale.fixed(context);
+          ).inRow
+        : GlassTextScale.fixed(context).inRow;
     final title = heading.resolve(look.titleTextStyle!);
     final weekday = weekdays.resolve(look.weekdayTextStyle!);
     final highlights = look.highlightsAt(context);
@@ -269,6 +270,7 @@ class const GlassDatePicker({
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
                     textScaler: weekdays.scaler,
+                    textHeightBehavior: weekdays.lineBehavior,
                     style: weekday,
                   ),
                 ),

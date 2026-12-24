@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_frame.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -260,7 +261,7 @@ class const GlassPicker({
       return true;
     }(), 'says which column is wrong');
     final look = GlassPickerStyleInternal.resolve(context, style);
-    final scale = GlassTextScale.fixed(context);
+    final scale = GlassTextScale.fixed(context).inRow;
     final text = scale.resolve(look.textStyle!);
     final highlights = look.highlightsAt(context);
     final cylinder = GlassPickerCylinder.of(_height);
@@ -338,7 +339,7 @@ class const GlassPicker({
           ? 1
           : WheelLook.selectedTitleSize / WheelLook.titleSize,
       overAndUnderCenterOpacity: _fadedOpacity,
-      rowsKey: titles == null ? null : (titles, text),
+      rowsKey: titles == null ? null : (titles, text, scale),
       semanticLabel: column.semanticLabel,
       rowLabel: titles == null ? column._rowLabel : (row) => titles[row],
       statesController: column.statesController,
@@ -365,6 +366,7 @@ class const GlassPicker({
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textScaler: scale.scaler,
+                  textHeightBehavior: scale.lineBehavior,
                   style: text,
                 ),
               ),

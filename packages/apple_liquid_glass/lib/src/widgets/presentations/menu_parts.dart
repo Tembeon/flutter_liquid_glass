@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
@@ -160,14 +161,17 @@ Widget menuText(
   Color color, {
   int maxLines = 1,
   TextAlign? align,
+  bool inRow = false,
 }) {
-  final scale = GlassTextScale.of(context, role: role);
+  final own = GlassTextScale.of(context, role: role);
+  final scale = inRow ? own.inRow : own;
   return Text(
     text,
     maxLines: maxLines,
     overflow: TextOverflow.ellipsis,
     textAlign: align,
     textScaler: scale.scaler,
+    textHeightBehavior: scale.lineBehavior,
     style: scale.resolve(base).copyWith(color: color),
   );
 }
@@ -383,6 +387,7 @@ class const GlassMenuRow({
             MenuLook.titleRole,
             GlassTheme.textStyleOf(context, MenuLook.titleRole),
             color,
+            inRow: true,
           ),
         ),
       );
@@ -422,6 +427,7 @@ class const GlassMenuRow({
               color,
               maxLines: 2,
               align: TextAlign.center,
+              inRow: true,
             ),
           ),
         ],

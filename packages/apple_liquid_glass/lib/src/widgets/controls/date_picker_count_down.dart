@@ -147,7 +147,7 @@ class _CountDownState()
     final enabled = widget.onChanged != null;
     const geometry = _MonthYearMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
-    final fixed = GlassTextScale.fixed(context);
+    final fixed = GlassTextScale.fixed(context).inRow;
     final unit = fixed.resolve(
       GlassTheme.textStyleOf(
         context,
@@ -198,6 +198,7 @@ class _CountDownState()
             style: unit,
             maxLines: 1,
             textScaler: fixed.scaler,
+            textHeightBehavior: fixed.lineBehavior,
           ),
         ),
       ),

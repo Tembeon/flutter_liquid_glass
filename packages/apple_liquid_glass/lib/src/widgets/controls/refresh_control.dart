@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -195,7 +196,7 @@ class const _RefreshLook({
                 opacity: details.reveal,
                 // UIKit keeps the title 12 at every text size: no text
                 // style (refresh control passport, "Geometry").
-                child: GlassTextScale.fixed(context).apply(
+                child: GlassTextScale.fixed(context).inRow.apply(
                   GlassDefaultTextStyle(
                     role: GlassTextRole.caption1,
                     style: look.titleTextStyle,

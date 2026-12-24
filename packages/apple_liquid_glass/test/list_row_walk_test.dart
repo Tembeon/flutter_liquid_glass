@@ -18,8 +18,7 @@ class _Row(math.Random random) {
   final bool deletes = random.nextInt(3) == 0;
 }
 
-String _words(int length) =>
-    [for (var i = 0; i < length; i++) i % 6 == 5 ? ' ' : 'n'].join();
+String _words(int length) => ('nnnnn ' * length).substring(0, length);
 
 class const _Rows({
   required final List<_Row> rows,

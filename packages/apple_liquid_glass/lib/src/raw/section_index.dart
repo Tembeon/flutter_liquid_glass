@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -414,13 +415,17 @@ class _RawGlassSectionIndexState()
   static Widget _plainTitle(
     BuildContext context,
     GlassSectionIndexTitleDetails details,
-  ) => Text(
-    details.title,
-    maxLines: 1,
-    softWrap: false,
-    overflow: TextOverflow.visible,
-    textScaler: GlassTextScale.fixed(context).scaler,
-  );
+  ) {
+    final scale = GlassTextScale.fixed(context).inRow;
+    return Text(
+      details.title,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.visible,
+      textScaler: scale.scaler,
+      textHeightBehavior: scale.lineBehavior,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

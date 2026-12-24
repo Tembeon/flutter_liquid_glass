@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
@@ -508,7 +509,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
       context,
       max: SearchFieldTuning.maxTextScale,
       role: _textRole,
-    );
+    ).inRow;
     final text = scale.resolve(
       look.textStyle!
           .resolve(states)!

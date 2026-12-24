@@ -589,6 +589,169 @@ void main() {
     }
   });
 
+  testWidgets("a control whose height no text grows draws its lines where they "
+      "stand at the reader's own line height too, none past its row", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final wheel = DateTime(2026, 10, 14, 9, 41);
+    final controls = <String, Widget>{
+      'calendar': GlassDatePicker(value: wheel, onChanged: (_) {}),
+      'time wheels': GlassTimePicker(value: wheel, onChanged: (_) {}),
+      'count down': GlassCountDownPicker(
+        value: const Duration(hours: 2, minutes: 5),
+        onChanged: (_) {},
+      ),
+      'month and year': GlassMonthYearPicker(value: wheel, onChanged: (_) {}),
+      'picker': GlassPicker(
+        columns: [
+          GlassPickerColumn(
+            titles: const ['One', 'Two', 'Three'],
+            value: 1,
+            onChanged: (_) {},
+          ),
+        ],
+      ),
+      'segments': GlassSegmentedControl<int>(
+        segments: const [
+          GlassSegment(value: 0, label: Text('Day')),
+          GlassSegment(value: 1, label: Text('Week')),
+        ],
+        groupValue: 0,
+        onChanged: (_) {},
+      ),
+      'badge': const GlassBadge.count(12),
+      'index': SizedBox(
+        height: 300,
+        child: GlassSectionIndex(
+          titles: const ['A', 'B', 'C'],
+          onSelected: (_) {},
+          child: CustomScrollView(
+            slivers: [
+              for (var i = 0; i < 3; i++)
+                const GlassSectionIndexTarget(
+                  sliver: SliverToBoxAdapter(child: SizedBox(height: 400)),
+                ),
+            ],
+          ),
+        ),
+      ),
+      'bar': SizedBox(
+        height: 300,
+        child: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Inbox'),
+            subtitle: const Text('Now'),
+            leading: [
+              GlassBarButton(label: const Text('Edit'), onPressed: () {}),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    };
+    Future<Map<String, List<Rect>>> glyphs(Widget control, double? line) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(tester.view).withLineHeight(line),
+          child: GlassTestScope(
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(child: control),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final drawn = <String, List<Rect>>{};
+      for (final text in tester.renderObjectList<RenderParagraph>(
+        find.byType(RichText),
+      )) {
+        final label = text.text.toPlainText();
+        final boxes = text.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: label.length),
+        );
+        if (boxes.isEmpty) continue;
+        final box = boxes.first.toRect();
+        if (line != null) {
+          expect(
+            box.bottom,
+            lessThanOrEqualTo(text.size.height + 0.5),
+            reason: '"$label"',
+          );
+        }
+        (drawn[label] ??= []).add(
+          MatrixUtils.transformRect(text.getTransformTo(null), box),
+        );
+      }
+      return drawn;
+    }
+
+    for (final MapEntry(key: name, value: control) in controls.entries) {
+      final own = await glyphs(control, null);
+      final read = await glyphs(control, 3);
+      expect(own, isNotEmpty, reason: name);
+      expect(read.keys, own.keys, reason: name);
+      for (final label in own.keys) {
+        expect(read[label], hasLength(own[label]!.length));
+        for (final (i, rect) in own[label]!.indexed) {
+          expect(
+            read[label]![i].center.dy,
+            closeTo(rect.center.dy, 2.5),
+            reason: '$name, "$label"',
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets("a menu's section header holds its line at the reader's own "
+      'line height, the rows after it below it', (tester) async {
+    final menu = GlassMenuController();
+    for (final height in [null, 3.0]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(tester.view).withLineHeight(height),
+          child: GlassTestScope(
+            child: WidgetsApp(
+              color: const Color(0xFFFFFFFF),
+              builder: (context, child) => Overlay.wrap(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: GlassMenuAnchor(
+                    controller: menu,
+                    menuChildren: [
+                      GlassMenuSection(
+                        title: 'Section',
+                        children: [
+                          GlassMenuItem(title: 'First', onPressed: () {}),
+                        ],
+                      ),
+                    ],
+                    builder: (context, _, _) => const Text('More'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      menu.open();
+      await tester.settleMotion();
+      final header = find.byType(GlassMenuSectionHeader);
+      final text = tester.getRect(
+        find.descendant(of: header, matching: find.byType(RichText)),
+      );
+      final first = tester.getRect(find.text('First'));
+      expect(text.bottom, lessThanOrEqualTo(tester.getRect(header).bottom));
+      expect(first.top, greaterThanOrEqualTo(text.bottom), reason: '$height');
+      menu.close();
+      await tester.settleMotion();
+    }
+  });
+
   group('weights set below a default style', () {
     TextStyle drawn(WidgetTester tester, String text) =>
         tester.renderObject<RenderParagraph>(find.text(text)).text.style!;

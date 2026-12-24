@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -145,7 +146,7 @@ class GlassBadge extends StatelessWidget {
       );
       return label == null ? dot : Semantics(label: label, child: dot);
     }
-    final scale = GlassTextScale.fixed(context);
+    final scale = GlassTextScale.fixed(context).inRow;
     final drawn = scale.resolve(
       look.textStyle!.copyWith(
         color: GlassDynamicColor.resolve(

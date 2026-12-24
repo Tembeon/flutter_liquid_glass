@@ -211,6 +211,7 @@ class const GlassDatePickerDayCell({
       child: Text(
         GlassLocalizations.of(context).formatDigits(details.date.day),
         textScaler: scale?.scaler,
+        textHeightBehavior: scale?.lineBehavior,
         style: (picked ? selectedStyle : style).copyWith(color: number),
       ),
     );

@@ -262,12 +262,12 @@ class const GlassMenuMetrics({
       titleLines: large ? _unlimitedLines : titleLines,
       titleEnd: shownWidth - (width - titleEnd),
       chevronCenter: shownWidth - (width - chevronCenter),
-      headerHeight: headerHeight * growth,
+      headerHeight: headerHeight * growth + subtitleRoom,
       headerLabelTop: headerLabelTop * growth,
       headerStart: headerStart,
       selectionHeaderStart: selectionHeaderStart,
-      rowsAfterHeader: rowsAfterHeader * growth,
-      cellsAfterHeader: cellsAfterHeader * growth,
+      rowsAfterHeader: rowsAfterHeader * growth + subtitleRoom,
+      cellsAfterHeader: cellsAfterHeader * growth + subtitleRoom,
       sectionInset: sectionInset,
       separatorHeight: separatorHeight,
       separatorInset: separatorInset,
@@ -281,10 +281,12 @@ class const GlassMenuMetrics({
       smallCellHeight: smallCellHeight,
       smallPerRow: smallPerRow,
       mediumCellHeight:
-          mediumLabelTop + (mediumCellHeight - mediumLabelTop) * growth,
+          mediumLabelTop +
+          (mediumCellHeight - mediumLabelTop) * growth +
+          subtitleRoom,
       mediumPerRow: mediumPerRow,
       mediumLabelTop: mediumLabelTop,
-      cardHeaderHeight: cardHeaderHeight * growth,
+      cardHeaderHeight: cardHeaderHeight * growth + titleRoom,
       widgetInset: widgetInset,
       maxHeight: maxHeight,
     );

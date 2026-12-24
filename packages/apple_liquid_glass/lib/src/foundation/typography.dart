@@ -447,8 +447,9 @@ final class const GlassTextScale._(
   final bool _unbolds,
   final double _defaultSize,
   final TextStyle? _reader,
-  final Locale? _locale,
-) {
+  final Locale? _locale, [
+  final bool _inRow = false,
+]) {
   /// The scale at [context], with the text size setting kept between [min]
   /// and [max] times the default setting's body size when they are given.
   ///
@@ -561,8 +562,9 @@ final class const GlassTextScale._(
   /// height of their own, which stands in place of every style's; null where
   /// they set none.
   double? readerLineHeight(TextStyle style) => switch (_reader?.height) {
-    final height? => height * scaler.scale(style.fontSize ?? _defaultSize),
-    null => null,
+    final height? when !_inRow =>
+      height * scaler.scale(style.fontSize ?? _defaultSize),
+    _ => null,
   };
 
   // [span] as a [Text] draws it, which lays the reader's spacing over the
@@ -624,6 +626,7 @@ final class const GlassTextScale._(
       maxLines: maxLines,
       // As a Text draws: the language picks a script's font and its forms.
       locale: _locale,
+      textHeightBehavior: lineBehavior,
     )..layout(maxWidth: maxWidth);
     final measured = GlassTextMeasure(
       size: painter.size,
@@ -635,8 +638,11 @@ final class const GlassTextScale._(
 
   /// [child] with its text drawn at this scale, and without Bold Text when
   /// the scale does not follow it.
-  Widget apply(Widget child) =>
-      _Scaled(scaler: scaler, unbolds: _unbolds, child: child);
+  Widget apply(Widget child) => _Scaled(
+    scaler: scaler,
+    unbolds: _unbolds,
+    child: _inRow ? _RowLine(behavior: lineBehavior, child: child) : child,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -648,7 +654,8 @@ final class const GlassTextScale._(
       other._unbolds == _unbolds &&
       other._defaultSize == _defaultSize &&
       other._reader == _reader &&
-      other._locale == _locale;
+      other._locale == _locale &&
+      other._inRow == _inRow;
 
   @override
   int get hashCode => Object.hash(
@@ -660,13 +667,58 @@ final class const GlassTextScale._(
     _defaultSize,
     _reader,
     _locale,
+    _inRow,
   );
 
   @override
   String toString() =>
       'GlassTextScale(scaler: $scaler, fontFamily: $_fontFamily, '
       'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize, '
-      'reader: $_reader, locale: $_locale)';
+      'reader: $_reader, locale: $_locale, inRow: $_inRow)';
+}
+
+/// What a control of a height of its own asks of a scale.
+@internal
+extension GlassTextScaleInternal on GlassTextScale {
+  /// This scale for a line in a row that is no taller for its text, as a
+  /// wheel's or a bar's: the line height the reader sets spaces lines from one
+  /// another, so the first line stands above, and the last below, only as far
+  /// as the font has them. A line of three times its size would lie past the
+  /// bottom of such a row.
+  GlassTextScale get inRow => GlassTextScale._(
+    scaler,
+    _fontFamily,
+    _base,
+    _boldText,
+    _unbolds,
+    _defaultSize,
+    _reader,
+    _locale,
+    true,
+  );
+
+  /// How a [Text] at this scale takes its line height, for one drawn without
+  /// [GlassTextScale.apply]; null as Flutter does.
+  TextHeightBehavior? get lineBehavior => _inRow && _reader?.height != null
+      ? const TextHeightBehavior(
+          applyHeightToFirstAscent: false,
+          applyHeightToLastDescent: false,
+        )
+      : null;
+}
+
+class const _RowLine({
+  required final TextHeightBehavior? behavior,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => DefaultTextHeightBehavior(
+    textHeightBehavior:
+        behavior ??
+        DefaultTextHeightBehavior.maybeOf(context) ??
+        const TextHeightBehavior(),
+    child: child,
+  );
 }
 
 class const _Scaled({
