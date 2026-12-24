@@ -206,12 +206,21 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           minimum: const EdgeInsets.only(bottom: 16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
+            // A phone on its side has no height for the leaf over the
+            // controls: it stands beside them.
+            child: Flex(
+              direction: MediaQuery.sizeOf(context).height < 500
+                  ? Axis.horizontal
+                  : Axis.vertical,
+              crossAxisAlignment: MediaQuery.sizeOf(context).height < 500
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.center,
               children: [
                 Expanded(child: _gauge()),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       _cares(),
                       const SizedBox(height: 14),

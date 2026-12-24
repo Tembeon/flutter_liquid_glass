@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_card.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
+import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/greenhouse/pour_button.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
@@ -244,6 +245,36 @@ void main() {
     final usual = share();
     await _open(tester, const GreenhousePage(), textScale: _largest);
     expect(share(), moreOrLessEquals(usual, epsilon: 0.1));
+  }, variant: _ios);
+
+  testWidgets("the leaf holds its reading in every window and at every text "
+      'size', (tester) async {
+    for (final (window, textScale) in [
+      (GlassTestWindows.iPhone, 1.0),
+      (GlassTestWindows.iPhone, _largest),
+      (GlassTestWindows.iPhoneLandscape, 1.0),
+    ]) {
+      await _open(
+        tester,
+        const GreenhousePage(),
+        window: window,
+        textScale: textScale,
+      );
+      final leaf = tester.getRect(find.byType(LeafGauge));
+      final outline = leafPath(leaf.size).shift(leaf.topLeft);
+      for (final text in ['38%', 'South bed']) {
+        final drawn = tester.getRect(find.text(text));
+        for (final side in [drawn.centerLeft, drawn.centerRight]) {
+          expect(
+            outline.contains(side),
+            isTrue,
+            reason: '"$text" in $window at $textScale',
+          );
+        }
+        expect(drawn.height, greaterThan(9), reason: '"$text" in $window');
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
   }, variant: _ios);
 
   testWidgets("the care log's rows stand on a grouped background", (

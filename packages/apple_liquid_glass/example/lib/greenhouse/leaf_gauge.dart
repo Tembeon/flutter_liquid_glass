@@ -43,7 +43,13 @@ class const LeafGauge({
       size: size,
       child: CustomPaint(
         painter: _LeafPainter(level),
-        child: Center(child: child),
+        // The leaf's belly, clear of its outline.
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: size.width * 0.6),
+            child: child,
+          ),
+        ),
       ),
     ),
   );
