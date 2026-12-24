@@ -237,6 +237,58 @@ void main() {
     expect(corner(last), offsetMoreOrLessEquals(last, epsilon: 0.01));
   });
 
+  testWidgets('a page popped while one above it still leaves takes the page '
+      'below back alone', (tester) async {
+    await _pump(tester);
+    final slide = _style(null, open: _even, close: _even);
+    final rise = _style(_rise, open: _even, close: _even);
+    for (final style in [slide, rise, rise]) {
+      _push(style);
+      await tester.settleMotion();
+    }
+    for (var i = 0; i < 3; i++) {
+      _navigator.currentState!.pop();
+      if (i < 2) await _run(tester, 0.2);
+    }
+    // Aside under the page that slides, at its own size.
+    var left = _at(tester, 'home').left;
+    expect(left, moreOrLessEquals(-240, epsilon: 1));
+    for (var i = 0; i < 65; i++) {
+      await tester.pump(glassPumpStep);
+      final home = _at(tester, 'home');
+      expect(home.size, _size);
+      expect(home.top, 0);
+      expect(home.left, inInclusiveRange(left, left + 10));
+      left = home.left;
+    }
+    expect(left, 0);
+  });
+
+  testWidgets('a pop to the first page takes it back by the page that shows', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final rise = _style(_rise, open: _even, close: _even);
+    for (final style in [null, null, rise]) {
+      _push(style);
+      await tester.settleMotion();
+    }
+    _navigator.currentState!.popUntil((route) => route.isFirst);
+    await _run(tester, 0.5);
+    expect(
+      _at(tester, 'home'),
+      _rect(
+        Rect.fromCenter(
+          center: _size.center(Offset.zero),
+          width: 760,
+          height: 570,
+        ),
+      ),
+    );
+    await _run(tester, 0.6);
+    expect(_at(tester, 'home'), Offset.zero & _size);
+  });
+
   for (final above in [true, false]) {
     testWidgets('what lays out on ${above ? 'a page' : 'the page below one'} '
         'with a transition finds where it stands', (tester) async {

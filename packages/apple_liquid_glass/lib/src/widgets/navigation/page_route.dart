@@ -254,6 +254,9 @@ class GlassPageRoute<T>({
   final _covers = ValueNotifier<List<GlassPageRoute<Object?>>>(const []);
   GlassPageRoute<Object?>? _below;
 
+  // The page right under this one, which may have been popped since.
+  GlassPageRoute<Object?>? _over;
+
   // Null until the navigator installs the route: one that it adds below a
   // page still on its way in may go before that, and is only disposed of.
   GlassPageBarLink? _link;
@@ -325,7 +328,11 @@ class GlassPageRoute<T>({
     super.didChangePrevious(previousRoute);
     _previous = previousRoute;
     _uncover();
-    if (previousRoute is GlassPageRoute) {
+    final givesWay = _leavesOverLeaving(previousRoute);
+    if (_over?._motion.isShown ?? true) {
+      _over = previousRoute is GlassPageRoute ? previousRoute : null;
+    }
+    if (previousRoute is GlassPageRoute && !givesWay) {
       _below = previousRoute;
       previousRoute._covers.value = [
         for (final cover in previousRoute._covers.value)
@@ -354,6 +361,30 @@ class GlassPageRoute<T>({
       );
     }
   }
+
+  // Whether a page between this one, on its way out, and [previous] still shows
+  // on a way out of its own, as after two pops in a row: that one covers
+  // [previous], and this one never did. One that a pop to the first page drops
+  // unseen, under this one, leaves [previous] to it.
+  bool _leavesOverLeaving(Route<Object?>? previous) {
+    if (_motion.isShown) return false;
+    for (
+      var under = _over;
+      under != null && !identical(under, previous);
+      under = under._over
+    ) {
+      if (!under._motion.isShown && under._shows) return true;
+    }
+    return false;
+  }
+
+  // Whether the page moves on the screen: one under a page at rest does not.
+  bool get _shows => switch (subtreeContext) {
+    final context? when navigator != null => TickerMode.getValuesNotifier(
+      context,
+    ).value.enabled,
+    _ => false,
+  };
 
   // The finger that pulled the page open let it go toward its place. The bar
   // stayed the page below's until then, under this page: it changes now.
