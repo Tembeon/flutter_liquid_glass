@@ -209,6 +209,22 @@ void main() {
     expect(timer.isRunning, isTrue);
   });
 
+  testWidgets('a page a finger picks starts empty', (tester) async {
+    final timer = _timer(tester);
+    final picks = <int>[];
+    await tester.pumpWidget(_Stories(timer: timer, picks: picks));
+    timer.resume();
+    await _run(tester, 1);
+    final box = tester.getRect(find.byType(GlassPageControl));
+    await tester.tapAt(box.centerRight - const Offset(4, 0));
+    await tester.pump();
+    expect(picks, [1]);
+    expect(timer.progress, lessThan(0.05));
+    await _run(tester, 1);
+    expect(picks, [1], reason: 'the picked page lasts its whole duration');
+    expect(timer.isRunning, isTrue);
+  });
+
   testWidgets('a wait longer than several pages turns one page, which starts '
       'as the app shows again', (tester) async {
     final timer = _timer(tester, resets: true);

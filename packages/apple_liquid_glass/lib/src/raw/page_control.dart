@@ -56,7 +56,8 @@ final class const GlassPageControlDetails({
   required final double? progress,
 
   /// The states the control is in: [WidgetState.disabled] while it ignores
-  /// input, and what its input region writes (pressed, hovered, focused).
+  /// input, and what its input region writes (pressed, dragged while a finger
+  /// scrubs, hovered, focused).
   required final Set<WidgetState> states,
 
   /// The control's states as they change, or null for a look that shows
@@ -623,6 +624,9 @@ class _RawGlassPageControlState()
     switch (event) {
       case PageControlPicked(:final page, :final scrubbed):
         if (scrubbed) _input.feel(page);
+        if (_timer case final timer?) {
+          _motion.startTimerPage(_motion.now, timer._seconds);
+        }
         notifyChanged(() {
           if (page == _page) return;
           if (scrubbed) {
