@@ -1,6 +1,8 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/button_page.dart';
+import 'package:apple_liquid_glass_example/components/page_control_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -75,5 +77,21 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
     }
+  }, variant: _ios);
+
+  testWidgets("a bench's sheet opens below the stage on the smallest phone", (
+    tester,
+  ) async {
+    await _open(tester, const PageControlPage(), window: _smallest);
+    final bench = tester.widget<BenchPage>(
+      find.byWidgetPredicate((widget) => widget is BenchPage),
+    );
+    final stage = tester.element(find.byKey(BenchPage.stageKey));
+    expect(
+      tester.getRect(find.byType(GlassSheetBackground)).top,
+      greaterThanOrEqualTo(
+        MediaQuery.paddingOf(stage).top + bench.stageHeight - 0.5,
+      ),
+    );
   }, variant: _ios);
 }
