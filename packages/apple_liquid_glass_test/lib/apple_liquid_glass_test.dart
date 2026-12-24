@@ -62,6 +62,7 @@ export 'src/accessibility.dart'
 export 'src/app.dart' show GlassTestApp;
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
 export 'src/frame_work.dart' show GlassFrameWork, GlassFrameWorkTester;
+export 'src/goldens.dart' show setUpGlassGoldens;
 export 'src/island_probe.dart'
     show
         GlassContainerBody,

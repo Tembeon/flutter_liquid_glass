@@ -19,7 +19,8 @@ import 'package:flutter/widgets.dart';
 /// It is not the app's shell: a test of the app's own routes, localizations
 /// or `GlassScope` pumps the app. It lists no localization delegates, so
 /// the glass widgets speak English. It lays out at the test view's size,
-/// 800 x 600 unless a [GlassTestWindow] is applied, and draws glass flat.
+/// 800 x 600 unless a [GlassTestWindow] is applied, and draws glass flat
+/// unless [renderer] says otherwise.
 ///
 /// See also:
 ///
@@ -45,6 +46,11 @@ class const GlassTestApp({
   /// ([GlassScope.keyboardReader]).
   final GlassKeyboardReader? keyboardReader,
 
+  /// What draws the glass, flat by default. A `FakeGlassRenderer` or a
+  /// `LiquidGlassRenderer` draws what the pages present too, but other pixels
+  /// on other machines.
+  final GlassRenderer renderer = const FlatGlassRenderer(),
+
   /// The reading direction of the pages.
   final TextDirection textDirection = TextDirection.ltr,
 
@@ -68,7 +74,10 @@ class const GlassTestApp({
       keyboardReader: keyboardReader,
       child: Directionality(
         textDirection: textDirection,
-        child: builder?.call(context, page) ?? page!,
+        child: switch (builder?.call(context, page) ?? page!) {
+          final child when renderer is FlatGlassRenderer => child,
+          final child => GlassRendererScope(renderer: renderer, child: child),
+        },
       ),
     ),
     home: home,

@@ -97,6 +97,7 @@ class GlassTestApp extends StatelessWidget
     GlassThemeData theme = ...,
     GlassTraitsOverrideData traits = ...,
     GlassKeyboardReader? keyboardReader,
+    GlassRenderer renderer = ...,
     TextDirection textDirection = ...,
     Widget Function(BuildContext, Widget?)? builder,
     Key? key,
@@ -105,6 +106,7 @@ class GlassTestApp extends StatelessWidget
   final Widget home
   final GlassKeyboardReader? keyboardReader
   final GlobalKey<NavigatorState>? navigatorKey
+  final GlassRenderer renderer
   final TextDirection textDirection
   final GlassThemeData theme
   final GlassTraitsOverrideData traits
@@ -241,6 +243,7 @@ extension MotionClockTester on WidgetTester
   Future<void> expectOnMotionClock(ManualMotionClock clock, String moment)
   Future<void> runMotionClock(ManualMotionClock clock, Duration duration)
 const Duration glassPumpStep
+void setUpGlassGoldens({GlassTestWindow? window, Locale? locale})
 re-exported from package:apple_liquid_glass:
   ManualMotionClock
   MotionHapticCall

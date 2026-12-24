@@ -21,3 +21,4 @@ MotionHapticCall
 MotionHapticEvent
 MotionHapticRecorder
 glassPumpStep
+setUpGlassGoldens
