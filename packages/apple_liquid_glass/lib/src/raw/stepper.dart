@@ -544,7 +544,10 @@ class _RawGlassStepperState()
     if (widget._custom) {
       return runAfterBuild(() => _callbackOf(half)?.call());
     }
-    final next = _after(half);
+    _moveTo(_after(half));
+  }
+
+  void _moveTo(double next) {
     if (next == _value) return;
     if (_touched != null) _touched = next;
     runAfterBuild(() => widget.onChanged?.call(next));
@@ -577,9 +580,9 @@ class _RawGlassStepperState()
       case ValueCommand.decrease:
         _stepBy(GlassStepperHalf.decrement);
       case ValueCommand.toMinimum:
-        if (_value > _minimum) widget.onChanged?.call(_minimum);
+        _moveTo(_minimum);
       case ValueCommand.toMaximum:
-        if (_value < _maximum) widget.onChanged?.call(_maximum);
+        _moveTo(_maximum);
       case ValueCommand.increaseLarge || ValueCommand.decreaseLarge:
     }
   }
