@@ -10093,11 +10093,13 @@ class TypeSelectFocus extends StatelessWidget
     required FocusNode focusNode,
     required bool Function(String, double) onType,
     required Widget child,
+    bool Function(double)? takesSpace,
     Key? key,
   })
   final Widget child
   final FocusNode focusNode
   final bool Function(String, double) onType
+  final bool Function(double)? takesSpace
   overrides: build
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)

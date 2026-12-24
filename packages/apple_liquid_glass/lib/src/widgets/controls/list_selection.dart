@@ -450,25 +450,11 @@ class _GlassListSelectionState<T extends Object>()
 
   // A space that goes on with a name that is typed is a part of it, before it
   // is the key that picks a row up or that of an item of the menu.
-  KeyEventResult _typeSpace(FocusNode node, KeyEvent event) {
+  bool _typesSpace(double time) {
     final labelOf = widget.labelOf;
-    if (event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.space ||
-        labelOf == null ||
-        _typed.isEmpty ||
-        !_focus.hasPrimaryFocus ||
-        KeyboardUse.isShortcut(HardwareKeyboard.instance)) {
-      return KeyEventResult.ignored;
-    }
-    final clock = MotionClockScope.of(context);
-    final time = clock.stamp(event.timeStamp);
+    if (labelOf == null || _typed.isEmpty || time - _typedAt > 1) return false;
     final name = '$_typed ';
-    if (time - _typedAt > 1 ||
-        !widget.ids.any((id) => labelOf(id).toLowerCase().startsWith(name))) {
-      return KeyEventResult.ignored;
-    }
-    clock.input(time, () => _type(' ', time));
-    return KeyEventResult.handled;
+    return widget.ids.any((id) => labelOf(id).toLowerCase().startsWith(name));
   }
 
   // The rows that are laid out, each with its place in the viewport of the
@@ -636,11 +622,11 @@ class _GlassListSelectionState<T extends Object>()
         canRequestFocus: false,
         skipTraversal: true,
         includeSemantics: false,
-        onKeyEvent: _typeSpace,
         onFocusChange: (_) => _tellRows(),
         child: TypeSelectFocus(
           focusNode: _focus,
           onType: _type,
+          takesSpace: _typesSpace,
           child: MotionDragScope(
             look: MotionDragScope.of(context),
             takesFocus: false,
