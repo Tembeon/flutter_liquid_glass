@@ -52,6 +52,35 @@ Iterable<Rect> _glass(WidgetTester tester) => [
 ];
 
 void main() {
+  testWidgets('a bar at rest whose width changes stands there at once and asks '
+      'for no more frames', (tester) async {
+    for (final toolbar in [false, true]) {
+      Widget app(double width) => _app(
+        width,
+        toolbar: toolbar,
+        direction: TextDirection.ltr,
+        leading: ['Back'],
+        trailing: ['Edit', 'Share'],
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(700));
+      await tester.settleMotion();
+      for (final width in [690.0, 400.0, 790.0]) {
+        await tester.pumpWidget(app(width));
+        var frames = 0;
+        while (tester.binding.hasScheduledFrame && frames < 60) {
+          await tester.pump(const Duration(milliseconds: 16));
+          frames++;
+        }
+        expect(
+          frames,
+          lessThanOrEqualTo(4),
+          reason: '$width wide, toolbar $toolbar',
+        );
+      }
+    }
+  });
+
   for (final toolbar in [false, true]) {
     for (final direction in TextDirection.values) {
       testWidgets('an item that stays through a change of a '

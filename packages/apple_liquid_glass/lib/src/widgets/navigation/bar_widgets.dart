@@ -1,9 +1,10 @@
 part of 'bar.dart';
 
 // Keeps an island that leaves built while it leaves, on the bar's own
-// transitions and not the frame's. One that arrives stands where it is laid
-// out at once: the container shows its glass, and a fade of its own would
-// keep the bar moving after it is built.
+// transitions and not the frame's. One that arrives or stays stands where it is
+// laid out at once: the container moves and shows its glass, and a motion of
+// its own here would only keep the frames coming, after the bar is built or its
+// width changes.
 final class const _BarIslandsPlanner() extends LayoutPlanner {
   static const _flip = LayoutPlanner.flip();
 
@@ -13,7 +14,7 @@ final class const _BarIslandsPlanner() extends LayoutPlanner {
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) => {
     for (final MapEntry(:key, :value) in _flip.plan(change).entries)
-      key: change.entries[key] is LayoutEntering ? const LayoutPlan() : value,
+      key: change.entries[key] is LayoutLeaving ? value : const LayoutPlan(),
   };
 }
 
