@@ -451,6 +451,20 @@ class _RenderPopover({
   bool _onlyMoves = false;
 
   PopoverShape? _shape;
+
+  // What the glass is laid out for before the popover has a place.
+  static const _unplaced = PopoverShape(
+    content: Rect.fromLTWH(
+      0,
+      0,
+      PopoverTuning.arrowBase,
+      PopoverTuning.arrowBase,
+    ),
+    arrowDirection: GlassPopoverArrowDirection.down,
+    arrowCenter: PopoverTuning.arrowBase / 2,
+    cornerRadius: PopoverTuning.cornerRadius,
+  );
+
   late Path _cardClip;
   final _glassLayer = LayerHandle<TransformLayer>();
   final _cardLayer = LayerHandle<TransformLayer>();
@@ -504,7 +518,10 @@ class _RenderPopover({
     size = constraints.biggest;
     // Locating the anchor reads its ancestors' sizes, which layout may not:
     // the first layout places nothing, and the resolve phase after it finds
-    // the anchor and lays the popover out again in the same frame.
+    // the anchor and lays the popover out again in the same frame. The glass
+    // is laid out in both, as glass comes into a view in its layout, but for
+    // the smallest shape in the first: the field of the popover's own costs
+    // more than all else its first frame does.
     final anchor = _located;
     final safe = GlassMediaQueryDataInternal.onSubScreenIn(
       _padding,
@@ -525,9 +542,7 @@ class _RenderPopover({
     _measure(room);
     if (anchor == null) {
       _placement = null;
-      _glass.layout(
-        _PopoverConstraints(_shapeOf(_standingAt(_placementAt(Rect.zero)))),
-      );
+      _glass.layout(_PopoverConstraints(_shape ?? _unplaced));
       return;
     }
     final last = _placement;

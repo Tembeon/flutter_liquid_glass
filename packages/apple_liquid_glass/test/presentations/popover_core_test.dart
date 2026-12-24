@@ -292,6 +292,31 @@ void main() {
       expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
     });
 
+    testWidgets('samples the field of the shape it shows alone, and of the '
+        'smallest before it has a place', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(onPresent: _popover));
+      final built = <PopoverShape>[];
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget case PopoverGlass(:final details)) {
+          built.add(details.shape);
+        }
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      await tester.tap(find.byKey(_source));
+      await tester.pump();
+      await tester.settleMotion();
+      debugOnRebuildDirtyWidget = null;
+      int nodes(PopoverShape shape) =>
+          shape.outline.field!.columns * shape.outline.field!.rows;
+      final [unplaced, shown] = built;
+      expect(
+        shown,
+        tester.widget<PopoverGlass>(find.byType(PopoverGlass)).details.shape,
+      );
+      expect(nodes(unplaced), lessThan(nodes(shown) / 10));
+    });
+
     testWidgets('changes sides at once under Reduce Motion', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
