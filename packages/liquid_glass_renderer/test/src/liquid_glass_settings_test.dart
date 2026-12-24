@@ -14,6 +14,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.d
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 
 import 'shared.dart';
+import 'value_contract.dart';
 
 const _light = LiquidGlassThemeData(
   brightness: Brightness.light,
@@ -649,42 +650,28 @@ void main() {
   });
 
   test('settings compare by value', () {
-    expect(
-      const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
-      const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
-    );
-    expect(
-      const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
-      isNot(const LiquidGlassSettings.ios27SliderThumb(lift: 0.5)),
+    expectValue(
+      () => LiquidGlassSettings.ios27SwitchThumb(lift: n(0.5)),
+      [
+        LiquidGlassSettings.ios27SwitchThumb(lift: n(0.25)),
+        LiquidGlassSettings.ios27SliderThumb(lift: n(0.5)),
+        LiquidGlassSettings.ios27Lens(lift: n(0.5)),
+      ],
     );
     expect(
       const LiquidGlassSettings.ios27Regular(),
       isNot(const LiquidGlassSettings.ios27Regular(castsShadow: false)),
     );
-    expect(
-      const LiquidGlassSettings.custom(
-        colorModel: LiquidGlassColorModel.ios27Clear(),
-        shadows: [LiquidGlassShadow(blurRadius: 4)],
-      ),
-      const LiquidGlassSettings.custom(
-        colorModel: LiquidGlassColorModel.ios27Clear(),
-        shadows: [LiquidGlassShadow(blurRadius: 4)],
-      ),
+    LiquidGlassSettings custom({double blur = 4, double height = 20}) =>
+        LiquidGlassSettings.custom(
+          colorModel: const LiquidGlassColorModel.ios27Clear(),
+          refractionHeight: height,
+          shadows: [LiquidGlassShadow(blurRadius: n(blur))],
+        );
+    expectValue(custom, [custom(blur: 5), custom(height: 21)], prints: false);
+    LiquidGlassLayerFrame frame(double lift) => LiquidGlassLayerFrame(
+      settings: LiquidGlassSettings.ios27Lens(lift: n(lift)),
     );
-    expect(
-      const LiquidGlassLayerFrame(
-        settings: LiquidGlassSettings.ios27Lens(lift: 0.25),
-      ),
-      const LiquidGlassLayerFrame(
-        settings: LiquidGlassSettings.ios27Lens(lift: 0.25),
-      ),
-    );
-    expect(
-      listEquals(
-        [const LiquidGlassShapeFrame(shape: LiquidOval(), visibility: 0.5)],
-        [const LiquidGlassShapeFrame(shape: LiquidOval(), visibility: 0.5)],
-      ),
-      isTrue,
-    );
+    expectValue(() => frame(0.25), [frame(0.5)], prints: false);
   });
 }

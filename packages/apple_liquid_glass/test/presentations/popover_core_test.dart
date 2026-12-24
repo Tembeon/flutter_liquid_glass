@@ -86,13 +86,13 @@ void main() {
   group('GlassAnchor', () {
     test('a rect anchor is where it was given, and equal to one of the same '
         'rect', () {
-      const rect = Rect.fromLTWH(10, 20, 30, 40);
-      expect(const GlassAnchor.rect(rect).locate(), rect);
-      expect(const GlassAnchor.rect(rect), const GlassAnchor.rect(rect));
-      expect(
-        const GlassAnchor.rect(rect).hashCode,
-        const GlassAnchor.rect(rect).hashCode,
-      );
+      // Built as the test runs: two const anchors of one rect are one object.
+      GlassAnchor anchor({double left = 10}) =>
+          GlassAnchor.rect(Rect.fromLTWH(left, 20, 30, 40));
+      expect(anchor().locate(), const Rect.fromLTWH(10, 20, 30, 40));
+      expect(anchor(), anchor());
+      expect(anchor().hashCode, anchor().hashCode);
+      expect(anchor(), isNot(anchor(left: 11)));
     });
 
     test('a source anchor is nowhere until a view lays its source out, and '
@@ -699,14 +699,13 @@ void main() {
     );
 
     test('is equal to an adaptation of the same choices', () {
-      expect(
-        const GlassPopoverAdaptation(compactHeight: sheet),
-        const GlassPopoverAdaptation(compactHeight: sheet),
-      );
-      expect(
-        const GlassPopoverAdaptation(),
-        isNot(const GlassPopoverAdaptation(compactHeight: sheet)),
-      );
+      // Built as the test runs: two const ones are one object.
+      GlassPopoverAdaptation adaptation(
+        GlassPopoverAdaptsTo height,
+      ) => GlassPopoverAdaptation(compactHeight: height);
+      expect(adaptation(sheet), adaptation(sheet));
+      expect(adaptation(sheet).hashCode, adaptation(sheet).hashCode);
+      expect(const GlassPopoverAdaptation(), isNot(adaptation(sheet)));
     });
   });
 
