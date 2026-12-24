@@ -573,6 +573,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
+    final rtl = Directionality.of(context) == TextDirection.rtl;
                     child: const _Stage(),
                   ),
                 ),
@@ -588,10 +589,16 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
           width: 340,
           child: ColoredBox(
             color: _color(context, GlassColors.systemGroupedBackground),
-            child: const GlassContentScroll(
-              child: CustomScrollView(
-                key: BenchPage.panelKey,
-                slivers: [SliverSafeArea(sliver: _Panel(isHeaded: true))],
+            // The panel reaches the window's trailing side alone.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeLeft: !rtl,
+              removeRight: rtl,
+              child: const GlassContentScroll(
+                child: CustomScrollView(
+                  key: BenchPage.panelKey,
+                  slivers: [SliverSafeArea(sliver: _Panel(isHeaded: true))],
+                ),
               ),
             ),
           ),
@@ -604,7 +611,14 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
     padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
     child: Row(
       children: [
-        Expanded(child: _heading(context, 'Customize', large: true)),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: _heading(context, 'Customize', large: true),
+          ),
+        ),
+        const SizedBox(width: 8),
         GlassButton(
           onPressed: _reset,
           semanticLabel: 'Reset',

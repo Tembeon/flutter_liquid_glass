@@ -1,0 +1,79 @@
+import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/components/bench.dart';
+import 'package:apple_liquid_glass_example/components/button_page.dart';
+import 'package:apple_liquid_glass_example/settings.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// The gallery's pages in the windows and at the text sizes that leave them
+// the least room: what they say is read whole.
+
+final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+const _smallest = GlassTestWindow(
+  '320 x 568',
+  size: Size(320, 568),
+  padding: EdgeInsets.only(top: 20),
+);
+
+// The largest text size, where body text is 53 points for 17.
+const double _largest = 53 / 17;
+
+Future<void> _open(
+  WidgetTester tester,
+  Widget home, {
+  GlassTestWindow window = GlassTestWindows.iPhone,
+  double textScale = 1,
+}) async {
+  window.apply(tester);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    GalleryApp(
+      settings: const GallerySettings(renderer: GalleryRenderer.flat),
+      home: home,
+    ),
+  );
+  for (var i = 0; i < 60; i++) {
+    await tester.pump(glassPumpStep);
+  }
+}
+
+// Checks that [text] is drawn whole on one line inside [box].
+void _onOneLineIn(WidgetTester tester, String text, Rect box) {
+  final found = find.text(text);
+  final paragraph = tester.renderObject<RenderParagraph>(found);
+  expect(
+    paragraph.size.height,
+    lessThanOrEqualTo(paragraph.getMaxIntrinsicHeight(double.infinity) + 1),
+    reason: '"$text" stands on one line',
+  );
+  final drawn = tester.getRect(found);
+  expect(drawn.left, greaterThanOrEqualTo(box.left), reason: text);
+  expect(drawn.right, lessThanOrEqualTo(box.right), reason: text);
+  expect(drawn.top, greaterThanOrEqualTo(box.top), reason: text);
+  expect(drawn.bottom, lessThanOrEqualTo(box.bottom), reason: text);
+}
+
+void main() {
+  testWidgets("a bench's panel beside the stage keeps out of the safe area at "
+      'its own side alone, its heading on one line', (tester) async {
+    for (final textScale in [1.0, _largest]) {
+      await _open(
+        tester,
+        const ButtonPage(),
+        window: GlassTestWindows.iPhoneLandscape,
+        textScale: textScale,
+      );
+      final panel = tester.getRect(find.byKey(BenchPage.panelKey));
+      _onOneLineIn(tester, 'Customize', panel);
+      expect(
+        tester.getRect(find.text('Customize')).left,
+        moreOrLessEquals(panel.left + 20),
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: _ios);
+}
