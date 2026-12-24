@@ -46,14 +46,16 @@ abstract final class ListReorder() {
   /// Where a held row stands among [count] rows once its center reaches
   /// [center]: a neighbor gives way when the center passes the edge between the
   /// two as they will stand after the swap, the far side of the neighbor's
-  /// room.
+  /// room; a neighbor shorter than the held row, once that is halfway to the
+  /// place it takes, for past the edge it would stand where it comes back from.
   ///
   /// [heightOf] gives the height of the row at an index in the order the drag
   /// started from (the held row's own at [at]), or null for one not laid out,
   /// which stops the walk; it is asked only for the rows next to the held one,
   /// outward. [slotTop] is where the held row's place starts; the answer gives
   /// the new index and place. Upward swaps mirror the downward ones UIKit was
-  /// captured making.
+  /// captured making, over rows as tall as the held one and taller. NEAR, ours:
+  /// the shorter ones.
   static ListReorderPlacement place(
     int count,
     double? Function(int index) heightOf, {
@@ -66,7 +68,9 @@ abstract final class ListReorder() {
     var slot = slotTop;
     while (index + 1 < count) {
       final next = heightOf(index + 1);
-      if (next == null || center < slot + next) break;
+      if (next == null || center < slot + math.max(next, (own + next) / 2)) {
+        break;
+      }
       slot += next;
       index++;
     }
@@ -75,7 +79,7 @@ abstract final class ListReorder() {
       final previous = heightOf(index - 1);
       if (previous == null) break;
       final above = slot - previous;
-      if (center > above + own) break;
+      if (center >= above + math.min(own, (own + previous) / 2)) break;
       slot = above;
       index--;
     }

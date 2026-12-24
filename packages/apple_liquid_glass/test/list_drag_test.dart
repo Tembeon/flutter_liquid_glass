@@ -1,11 +1,13 @@
 // Rows that are dragged between the sections of a list: the data, the card
 // around the gap in every frame, and what else a row can do.
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
+import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -309,4 +311,89 @@ void main() {
     await tester.swipeGlassRow(find.text('a1'));
     expect(find.text('Delete'), findsOneWidget);
   });
+
+  test('rows give way to a drag on the spring they do to a reorder', () {
+    expect(DragSprings.giveWay, ListRowPlannerInternal.tableSpring);
+  });
+
+  for (var seed = 0; seed < 6; seed++) {
+    // UIKit's reorder waits a little longer to pass a row taller than the held
+    // one, which was measured there and not for a drag.
+    testWidgets(
+      'a drag and a reorder open the gap at the same place among rows '
+      'no taller than the held one ($seed)',
+      (tester) async {
+        final random = math.Random(seed);
+        final ids = [for (var i = 0; i < 9; i++) '$i'];
+        final held = ids[random.nextInt(ids.length)];
+        final heights = {
+          for (final id in ids)
+            id: id == held ? 80.0 : 30.0 + random.nextInt(50),
+        };
+        // Where the held row stands with the finger at each of [ways].
+        Future<List<int>> places(
+          List<double> ways, {
+          required bool drags,
+        }) async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            GlassTestApp(
+              home: Align(
+                alignment: Alignment.topCenter,
+                child: CustomScrollView(
+                  slivers: [
+                    RawGlassList(
+                      ids: ids,
+                      onReorderItem: (_, _) {},
+                      drag: drags
+                          ? GlassListDrag<String>(onDrop: (_) {})
+                          : null,
+                      itemBuilder: (context, id) {
+                        final row = SizedBox(
+                          height: heights[id],
+                          child: Text(
+                            '$id at ${RawGlassList.positionOf(context)}',
+                          ),
+                        );
+                        return drags ? row : RawGlassReorderHandle(child: row);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          final row = find.textContaining('$held at', skipOffstage: false);
+          var top = 0.0;
+          for (final id in ids.takeWhile((id) => id != held)) {
+            top += heights[id]!;
+          }
+          final from = Offset(200, top + heights[held]! / 2);
+          final finger = await tester.startGesture(from);
+          await tester.pumpMotionFrames(40);
+          final found = <int>[];
+          for (final by in ways) {
+            await finger.moveTo(Offset(200, by));
+            await tester.pumpMotionFrames(40);
+            found.add(
+              int.parse(tester.widget<Text>(row).data!.split(' at ').last),
+            );
+          }
+          await finger.up();
+          await tester.settleMotion();
+          return found;
+        }
+
+        final ways = [
+          for (var i = 0; i < 14; i++) 20 + random.nextDouble() * 500,
+        ];
+        expect(
+          await places(ways, drags: true),
+          await places(ways, drags: false),
+          reason: '$held of $heights by $ways',
+        );
+      },
+    );
+  }
 }

@@ -737,8 +737,9 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   // A row the gap passes moves by the gap's own size, so the gap comes to end
   // where the row ends now, or to start where it starts. In a list that is
   // exact, whatever the rows' heights: the middle of the thing is nearest to
-  // another gap just as it is halfway there, as a reorder's row gives way
-  // (`ListReorder.place`). In a grid of equal cells it is the row's cell.
+  // another gap just as it is halfway there, as a reorder's row gives way to
+  // one as tall or taller (`ListReorder.place`). In a grid of equal cells it is
+  // the row's cell.
   Map<int, Rect> _slots(DragSession session) {
     final visit = identical(_visit?.session, session) ? _visit : null;
     final toGlobal = _toGlobal;

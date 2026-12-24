@@ -447,6 +447,32 @@ void main() {
     expect(up(328.33 - 69.33 + 53 + 0.1).at, 2);
   });
 
+  test('a held row stands still under a still finger, however tall the rows '
+      'beside it are', () {
+    for (final (own, others) in [(69.0, 53.0), (100.0, 40.0), (40.0, 100.0)]) {
+      for (var by = -200.0; by <= 200; by += 3) {
+        final heights = [others, others, own, others, others];
+        var (at, slot) = (2, 2 * others);
+        final center = slot + own / 2 + by;
+        int step() {
+          final placed = ListReorder.place(
+            heights.length,
+            (i) => heights[i],
+            at: at,
+            slotTop: slot,
+            center: center,
+          );
+          heights.insert(placed.at, heights.removeAt(at));
+          (at, slot) = (placed.at, placed.slotTop);
+          return at;
+        }
+
+        final first = step();
+        expect([step(), step()], [first, first], reason: '$own by $by');
+      }
+    }
+  });
+
   testWidgets('in a long lazy list a held row asks nothing of the rows out '
       'of view', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);
