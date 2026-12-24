@@ -11229,7 +11229,6 @@ final class GlassIslandMotion extends Motion
     GlassContainerVariant variant = ...,
     double delay = ...,
   })
-  void resized(double t, {required Size from, required Size to})
   LiquidShape get shape
   set shape(LiquidShape value)
   void showContent(

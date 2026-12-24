@@ -1044,19 +1044,10 @@ final class GlassIslandMotion({
     Rect from,
     RectAnimation animation, {
     double delay = 0,
-  }) => _growFrom(t, from, animation, delay: delay);
-
-  void _growFrom(
-    double t,
-    Rect from,
-    RectAnimation animation, {
-    RectVelocity velocity = RectVelocity.zero,
-    double delay = 0,
   }) {
     _growing = true;
     _grown
       ..snap(t, from)
-      ..setVelocity(t, velocity)
       ..retarget(t, Offset.zero & size, animation: animation, delay: delay);
   }
 
@@ -1091,17 +1082,6 @@ final class GlassIslandMotion({
       _grown.snap(t, drawn);
     }
     _grown.retarget(t, Offset.zero & size, animation: animation, delay: delay);
-  }
-
-  /// Carries a body still sliding or growing into its box at [t] with a box
-  /// that layout resized [from] one size [to] another as it animates by
-  /// itself: the body heads for the box as it is now, and is as far from it as
-  /// it was.
-  void resized(double t, {required Size from, required Size to}) {
-    size = to;
-    _partner.boxed(to);
-    if (from == to || !_growing || _grown.settledAt(t)) return;
-    _grown.shift(Offset.zero & from, Offset.zero & to);
   }
 
   /// Where the body is drawn in the island's box before any swell, press or
@@ -1300,6 +1280,36 @@ final class GlassIslandMotion({
 /// another island's.
 @internal
 extension GlassIslandMotionInternal on GlassIslandMotion {
+  /// Carries a body still sliding or growing into its box at [t] with a box
+  /// that layout resized [from] one size [to] another as it animates by
+  /// itself: the body heads for the box as it is now, and is as far from it as
+  /// it was.
+  void resized(double t, {required Size from, required Size to}) {
+    size = to;
+    _partner.boxed(to);
+    if (from == to || !_growing || _grown.settledAt(t)) return;
+    _grown.shift(Offset.zero & from, Offset.zero & to);
+  }
+
+  /// Grows the body into its box as [growFrom] does, as the glass of a union
+  /// left to this island alone: it keeps the speed, the swell and the press
+  /// [glass] has.
+  void growOn(
+    double t,
+    Rect from,
+    RectAnimation animation, {
+    required GlassHandOver glass,
+    double delay = 0,
+  }) {
+    _growing = true;
+    _grown
+      ..snap(t, from)
+      ..setVelocity(t, glass.momentum.velocity)
+      ..retarget(t, Offset.zero & size, animation: animation, delay: delay);
+    _partner.takeOver(glass.partner, box: size);
+    press.takeOver(t, glass.press);
+  }
+
   /// The glass as another island's goes on from it at [t], its rect moving at
   /// [velocity]; or null where there is none to go on from: before a body
   /// growing out of a neighbour shows, while one materializes, and once it
@@ -1328,28 +1338,6 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
 
   /// How present the content is in the glass at [t].
   GlassIslandMomentum contentMomentumAt(double t) => _content.momentumAt(t);
-
-  /// Goes on at [t] from [glass], another island's body that stands at [from]
-  /// in this one's box, and grows into the box on [animation] after [delay]
-  /// seconds: the one island a union is left to keeps the union's speed, swell
-  /// and press this way ([growFrom]).
-  void growOn(
-    double t,
-    Rect from,
-    RectAnimation animation, {
-    required GlassHandOver glass,
-    double delay = 0,
-  }) {
-    _growFrom(
-      t,
-      from,
-      animation,
-      velocity: glass.momentum.velocity,
-      delay: delay,
-    );
-    _partner.takeOver(glass.partner, box: size);
-    press.takeOver(t, glass.press);
-  }
 
   /// Goes on at [t] from [glass], another island's, which its identity's
   /// flight brings from where that stood, taking [part] of its box: the body
