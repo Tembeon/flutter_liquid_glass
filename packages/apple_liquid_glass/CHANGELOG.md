@@ -72,8 +72,11 @@ Windows and Linux, with fake glass on the web.
   where `details.isBackButton` to keep it.
 - What no app could need is gone from the motion laws:
   `PageControlMotion.isTiming`, `ActivityMotion.isTurning`,
-  `ListRowHighlightMotion.fadeCurve` and the `hiddenScale` a `PopoverMotion`
-  took.
+  `ListRowHighlightMotion.fadeCurve`, the `hiddenScale` a `PopoverMotion`
+  took and `StackedSearchMotion.barFade`, the value your code gave it.
+- What a law's step answers, `SheetEvent`, `SliderEvent`, `SwitchEvent`,
+  `MenuEvent`, `LensEvent` and `PageControlEvent`, is no longer sealed: a
+  `switch` over one needs a default.
 
 ### New
 
