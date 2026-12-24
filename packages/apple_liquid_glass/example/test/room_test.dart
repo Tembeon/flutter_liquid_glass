@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/button_page.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
+import 'package:apple_liquid_glass_example/components/mini_window.dart';
+import 'package:apple_liquid_glass_example/components/navigation_bar_page.dart';
 import 'package:apple_liquid_glass_example/components/page_control_page.dart';
 import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
@@ -276,6 +278,34 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   }, variant: _ios);
+
+  testWidgets('a page in miniature stands clear of a sidebar over the bench, '
+      'its own bars at its own sides', (tester) async {
+    const GlassTestWindow(
+      'a desktop window',
+      size: Size(900, 700),
+      devicePixelRatio: 1,
+    ).apply(tester);
+    await tester.pumpWidget(
+      const GalleryApp(
+        settings: GallerySettings(
+          renderer: GalleryRenderer.flat,
+          tabLayout: GalleryTabLayout.desktop,
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    GlassTabStack.of(tester.element(find.byType(ComponentsPage)))
+        .push(const GlassPage<void>(title: 'Bars', child: NavigationBarPage()));
+    await tester.settleMotion();
+    final page = tester.element(find.byType(NavigationBarPage));
+    final sidebar = MediaQuery.paddingOf(page).left;
+    expect(sidebar, greaterThan(200));
+    final mini = tester.getRect(find.byType(MiniWindow));
+    expect(mini.left, greaterThanOrEqualTo(sidebar));
+    final title = _largeTitle(tester, 'Journal');
+    expect(title.left, inInclusiveRange(mini.left, mini.left + 40));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets("the care log's rows stand on a grouped background", (
     tester,

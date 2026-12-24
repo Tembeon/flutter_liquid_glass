@@ -573,6 +573,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
 
   Widget _wide(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Row(
       children: [
         Expanded(
@@ -585,7 +586,6 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
-    final rtl = Directionality.of(context) == TextDirection.rtl;
                     child: const _Stage(),
                   ),
                 ),
@@ -1029,7 +1029,8 @@ class const _StageBand() extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: Padding(
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+        // Clear of a sidebar over the page too.
+        padding: MediaQuery.paddingOf(context).copyWith(bottom: 0),
         child: SizedBox(
           height: bench.widget.stageHeight,
           child: const _Stage(),
