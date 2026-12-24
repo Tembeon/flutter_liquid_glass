@@ -623,6 +623,30 @@ void main() {
       await tester.settleMotion();
     });
   }
+
+  testWidgets('a held row whose list lays out anew under the finger goes back '
+      'to its place without a leap', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const _List());
+    final finger = await tester.startGesture(tester.getCenter(_grip('Four')));
+    await tester.pump(glassPumpStep);
+    final held = tester.getCenter(_row('Four')).dy;
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    await tester.pumpMotionFrames(3);
+    expect(tester.getCenter(_row('Four')).dy, held);
+    await finger.cancel();
+    var last = held;
+    var most = 0.0;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      final now = tester.getCenter(_row('Four')).dy;
+      most = math.max(most, (now - last).abs());
+      last = now;
+    }
+    expect(last - held, greaterThan(100));
+    expect(most, lessThan((last - held) / 4));
+  });
 }
 
 class const _RawList({

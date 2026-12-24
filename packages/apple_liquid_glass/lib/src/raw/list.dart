@@ -368,6 +368,14 @@ class _RawGlassListState() extends State<RawGlassList> {
     });
   }
 
+  // The held row's place, where the list lays it out now: rows of another
+  // height move it.
+  void _laidOut(LayoutChange change) {
+    if (_held case final held?) {
+      _slotTop = _motion.laidOut(held)?.top ?? _slotTop;
+    }
+  }
+
   void _cancel(double t) => _drop(t, moves: false);
 
   void _step(Object id, int by) {
@@ -395,6 +403,7 @@ class _RawGlassListState() extends State<RawGlassList> {
     return SliverMotionList(
       ids: shown,
       motion: _motion,
+      onLayout: _laidOut,
       raised: raised,
       lowered: _under,
       itemBuilder: (context, id) {
