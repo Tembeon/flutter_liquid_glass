@@ -152,7 +152,6 @@ void main() {
       physicalSize: _view,
       devicePixelRatio: 1,
     );
-    addTearDown(() => view.last?.dispose());
     Future<void> show(Color page) => tester.pumpWidget(
       wrapWithView: false,
       View(view: view, child: _scene(page)),
