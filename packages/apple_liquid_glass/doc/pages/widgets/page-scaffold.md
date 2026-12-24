@@ -197,6 +197,45 @@ drawn. A list with physics of its own, such as `BouncingScrollPhysics`, needs
 Set `showsIndicators` to false to hide the indicators. Change `indicatorsFlashTrigger` to flash
 them, for example when new rows arrive below the last visible one.
 
+## Let a photo stretch as the page is pulled
+
+*Recording: A trip page with a photo from edge to edge under its bar. A finger pulls the page down and the photo grows with it, then springs back as the finger lifts.*
+
+```dart
+class const StretchingPhoto() extends SliverPersistentHeaderDelegate {
+  @override
+  double get maxExtent => 340;
+
+  @override
+  double get minExtent => 340;
+
+  @override
+  OverScrollHeaderStretchConfiguration get stretchConfiguration =>
+      OverScrollHeaderStretchConfiguration();
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      SizedBox.expand(
+        child: Image(image: Photo.dunes.image, fit: BoxFit.cover),
+      );
+
+  @override
+  bool shouldRebuild(StretchingPhoto oldDelegate) => false;
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
+A `CustomScrollView` starts at the top of the screen, under the bar, so a photo as its first sliver runs
+from edge to edge. To have it grow with a pull, give Flutter's `SliverPersistentHeader` a delegate with a
+`stretchConfiguration`: past the start of the list it lays the header out taller, its top on the screen,
+and an image with `BoxFit.cover` zooms. Fill the header with a `SizedBox.expand`, as here, since a
+header only says how much room there is. Only the header is laid out again, and only while the list is past
+its start.
+
+The room above the list is there on iOS and macOS, where a list goes past its ends. Android stretches the
+whole list by itself.
+
 ## Pin section headers
 
 *Recording: A diary scrolls and each month's header stops under the bar until the next month pushes it away.*
