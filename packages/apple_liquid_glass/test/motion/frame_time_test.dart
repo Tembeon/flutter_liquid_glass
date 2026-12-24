@@ -341,4 +341,104 @@ void main() {
     frames.advance(first, first);
     expect(frames.time, greaterThanOrEqualTo(up));
   });
+
+  for (final from in [1.0, 5.0]) {
+    test('events and frames go on from one another as timeDilation changes '
+        'between them from $from', () {
+      final engine = _Engine()..dilation = from;
+      final to = 6 - from;
+      final frames = engine.frames();
+      var stamp = Duration.zero;
+      for (var i = 0; i < 4; i++) {
+        engine.now = _us(i * frame);
+        frames.advance(stamp, engine.now);
+        stamp += _us(frame / from);
+      }
+      final last = stamp - _us(frame / from);
+      double hear(double after) {
+        engine.now = _us(3 * frame + after * 1000 + 500);
+        return frames.stamp(_us(3 * frame + after * 1000));
+      }
+
+      final before = hear(4);
+      final heard = hear(12);
+      expect(heard - before, closeTo(0.008 / from, 1e-6));
+      // The scheduler's stamps start anew: the next frame is stamped as the
+      // last one was.
+      engine.dilation = to;
+      expect(hear(13) - heard, closeTo(0.001 / to, 1e-6));
+      expect(hear(15) - heard, closeTo(0.003 / to, 1e-6));
+      final told = frames.time;
+      for (var i = 4; i < 8; i++) {
+        engine.now = _us(i * frame);
+        frames.advance(last + _us((i - 4) * frame / to), engine.now);
+        expect(
+          frames.time - heard,
+          closeTo(((i - 3) * frame / 1e6 - 0.012) / to, 1e-4),
+          reason: 'frame $i',
+        );
+        expect(frames.time, greaterThanOrEqualTo(told));
+      }
+    });
+  }
+
+  test('time does not run back by less than a frame as timeDilation changes '
+      'in a doze', () {
+    final engine = _Engine();
+    final frames = engine.frames();
+    for (var i = 0; i < 3; i++) {
+      engine.now = _us(i * frame);
+      frames.advance(engine.now, engine.now);
+    }
+    frames.dozed();
+    engine.now += const Duration(milliseconds: 40);
+    final read = frames.read();
+    engine.dilation = 10;
+    expect(frames.read(), closeTo(read, 1e-9));
+    engine.now += const Duration(milliseconds: 20);
+    expect(frames.read(), closeTo(read + 0.002, 1e-6));
+    frames.advance(_us(2 * frame), engine.now);
+    expect(frames.time, closeTo(read + 0.002, 1e-4));
+  });
+
+  test('a finger that lands before the first frame keeps its speed as that '
+      'frame is held up', () {
+    for (final held in [40, 200, 800]) {
+      final engine = _Engine();
+      final frames = engine.frames();
+      final finger = PanVelocityTracker();
+      const landed = 5000000;
+      var last = 0.0;
+      void hear(int micros) {
+        final t = frames.stamp(_us(landed + micros));
+        expect(t, greaterThanOrEqualTo(last), reason: '$held ms');
+        last = t;
+        finger.addPosition(t, Offset(micros / 1000, 0));
+      }
+
+      engine.now = _us(landed + 1000);
+      hear(0);
+      // The build before the frame takes so long that the moves come first.
+      engine.now = _us(landed + held * 1000);
+      for (var at = 8000; at < held * 1000; at += 8000) {
+        hear(at);
+      }
+      final drawn = last;
+      final late = _us(landed + 6000);
+      frames.advance(late, late);
+      expect(frames.time, greaterThanOrEqualTo(drawn));
+      for (var i = 1; i < 4; i++) {
+        final at = held * 1000 + 8000 * i;
+        engine.now = _us(landed + at + 500);
+        hear(at);
+        final stamp = _us(landed + at + 1000);
+        engine.now = stamp;
+        final was = frames.time;
+        frames.advance(stamp, stamp);
+        expect(frames.time, greaterThanOrEqualTo(was));
+        expect(frames.time, closeTo((at + 1000) / 1e6, 0.009));
+      }
+      expect(finger.velocity.dx, closeTo(1000, 1), reason: '$held ms');
+    }
+  });
 }

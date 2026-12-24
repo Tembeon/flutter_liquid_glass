@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/src/motion/animation/frame_grid.dart';
 import 'package:meta/meta.dart';
 
@@ -27,7 +29,10 @@ import 'package:meta/meta.dart';
 /// keep their spacing, measured by their own time stamps and slowed by
 /// `timeDilation`, and are at least as far apart as the time the test let
 /// pass; the first frame after the wake continues from the
-/// latest of them, so the clock never runs backwards. An event whose time
+/// latest of them, so the clock never runs backwards; where a build held that
+/// frame up and they had overtaken it, it is drawn at the latest and time
+/// counts from the frame's own stamp. A `timeDilation` set between two events
+/// or frames counts from what was told last. An event whose time
 /// stamp does not land within [maxEventAge] before the engine clock is
 /// taken as happening one frame after its delivery. When the frame time
 /// stamps run ahead of the engine clock by more than [maxFrameLead] or behind
@@ -77,8 +82,23 @@ final class FrameTime({
   bool _stampsAgree = false;
   Duration? _stampFrom;
   double _stampTime = 0;
+  Duration? _stampLast;
   Duration? _wakeFrom;
+  // Whether the input that woke the clock says itself when it occurred.
+  bool _wakeKnown = false;
   double _wakeTime = 0;
+  // Whether the latest frame lies before what was told of input that had
+  // overtaken it: it is drawn at that, and time counts from where it lies.
+  bool _overtaken = false;
+  // The timeDilation time runs at, from [_rateTime] at [_rateFrom] of the
+  // engine clock on: the latest frame, or what was told last where it changed
+  // since. [_rerated] until a frame comes after such a change.
+  late double _rate = _dilation();
+  Duration? _rateFrom;
+  double _rateTime = 0;
+  bool _rerated = false;
+  Duration? _toldAt;
+  double _toldTime = 0;
   Duration? _dozeStamp;
   Duration? _dozeSystemStamp;
   double _dozeTime = 0;
@@ -112,8 +132,13 @@ final class FrameTime({
   /// engine; a second call with the same frame stamp changes nothing.
   void advance(Duration frameStamp, Duration systemStamp) {
     final start = origin ??= frameStamp;
-    if (frameStamp == _advanced) return;
+    // A timeDilation set begins a new epoch, whose first frame is stamped as
+    // the last one before it.
+    _rerate();
+    final rerated = _rerated && systemStamp != _tickStamp;
+    if (frameStamp == _advanced && !rerated) return;
     _advanced = frameStamp;
+    _rerated = false;
     final seconds = (frameStamp - start).inMicroseconds / 1e6;
     final delay = (_engineNow() - systemStamp).inMicroseconds / 1e6;
     _stampsAgree = delay > -maxFrameLead && delay < maxFrameDelay;
@@ -121,9 +146,14 @@ final class FrameTime({
     if (_wakeFrom case final from?) {
       _wakeFrom = null;
       final lag = (systemStamp - from).inMicroseconds / 1e6;
-      if (_stampsAgree && lag > 0 && lag < 1) {
-        final woken = _wakeTime + lag / _dilation();
-        if (_base + seconds < woken) _base = woken - seconds;
+      if (_stampsAgree && lag > -maxFrameDelay && lag < 1) {
+        final woken = _wakeTime + lag / _rate;
+        if (lag > 0) {
+          if (_base + seconds < woken) _base = woken - seconds;
+        } else if (_wakeKnown) {
+          _base = woken - seconds;
+          _overtaken = true;
+        }
       }
     }
     if (_heard) {
@@ -143,18 +173,24 @@ final class FrameTime({
       final from = _dozeSystemStamp;
       if (_stampsAgree &&
           from != null &&
-          _base + seconds < _told - maxFrameLead) {
+          (rerated || _base + seconds < _told - maxFrameLead)) {
         final waited = (systemStamp - from).inMicroseconds / 1e6;
-        _base = _goingOn(_dozeTime + waited / _dilation()) - seconds;
+        _base = _goingOn(_dozeTime + waited / _rate) - seconds;
       }
       _dozeStamp = null;
       _dozeSystemStamp = null;
       _dozeWatch = null;
+    } else if (_rateFrom case final from? when rerated && _stampsAgree) {
+      final since = (systemStamp - from).inMicroseconds / 1e6;
+      _base = _rateTime + since / _rate - seconds;
     }
-    if (_base + seconds < _time) _base = _time - seconds;
+    if (_base + seconds >= _time) _overtaken = false;
+    if (!_overtaken && _base + seconds < _time) _base = _time - seconds;
     _tickTime = _base + seconds;
     final snapped = _grid.snap(_tickTime);
-    _time = snapped >= _time ? snapped : _tickTime;
+    _time = math.max(_time, snapped >= _time ? snapped : _tickTime);
+    _rateFrom = _toldAt = systemStamp;
+    _rateTime = _toldTime = _tickTime;
     _ticking = true;
     _stampFrom = null;
   }
@@ -164,6 +200,7 @@ final class FrameTime({
   /// when [frameStamp] is null.
   double read({Duration? frameStamp}) {
     if (_asleep) return _standsIn(frameStamp) ? _time : _passed;
+    _rerate();
     final dozed = _dozeSystemStamp;
     final dozedFrame = _dozeStamp;
     if (dozed != null && dozedFrame != null) {
@@ -171,16 +208,17 @@ final class FrameTime({
       // so it takes that frame's time; the clock's next frame counts on from
       // it. The frame of a hot reload is stamped as the last one before the
       // wait: a change in it goes on from what was told in the wait.
-      final t = frameStamp == null
-          ? _goingOn(
-              _dozeTime +
-                  (_dozeWatch?.elapsed ?? _engineNow() - dozed).inMicroseconds /
-                      1e6 /
-                      _dilation(),
-            )
-          : frameStamp > dozedFrame
+      if (frameStamp == null) {
+        final now = _engineNow();
+        final waited = _dozeWatch?.elapsed ?? now - dozed;
+        final t = _goingOn(_dozeTime + waited.inMicroseconds / 1e6 / _rate);
+        if (t > _time) return _tell(t, at: now);
+        return _time;
+      }
+      final t = frameStamp > dozedFrame
           ? _dozeTime + (frameStamp - dozedFrame).inMicroseconds / 1e6
           : _told;
+      if (_rerated && t < _told) return _told;
       if (t > _time) return _tell(t);
     }
     return _time;
@@ -218,9 +256,32 @@ final class FrameTime({
   // timeDilation that grew meanwhile counts the whole wait anew.
   double _goingOn(double t) => t < _told - maxFrameLead ? _told : t;
 
-  double _tell(double t) {
+  double _tell(double t, {Duration? at}) {
     if (t > _told) _told = t;
+    if (at != null && t >= _toldTime) {
+      _toldAt = at;
+      _toldTime = t;
+    }
     return t;
+  }
+
+  // Takes up a timeDilation that changed: time runs on at it from what was told
+  // last, as nothing says when it was set.
+  void _rerate() {
+    final rate = _dilation();
+    if (rate == _rate) return;
+    _rate = rate;
+    _rerated = true;
+    _rateFrom = _toldAt;
+    _rateTime = _toldTime;
+    if (_dozeSystemStamp != null && _dozeWatch == null) {
+      _dozeSystemStamp = _toldAt;
+      _dozeTime = math.max(_dozeTime, _toldTime);
+    }
+    if (_stampFrom != null) {
+      _stampFrom = _stampLast;
+      _stampTime = _time;
+    }
   }
 
   bool _trusts(Duration timeStamp, Duration now) {
@@ -236,6 +297,7 @@ final class FrameTime({
   /// The time of an input event whose time stamp is [timeStamp].
   double stamp(Duration timeStamp) {
     final now = _engineNow();
+    _rerate();
     if (_ticking) {
       final tick = _tickStamp;
       if (!_stampsAgree || tick == null) {
@@ -243,11 +305,13 @@ final class FrameTime({
         _hold(t, input: true);
         return t;
       }
-      final since = (_occurred(timeStamp, now) - tick).inMicroseconds / 1e6;
-      if (since < -maxEventAge) return _time;
-      return _tell(_tickTime + since / _dilation());
+      final at = _occurred(timeStamp, now);
+      if ((at - tick).inMicroseconds / 1e6 < -maxEventAge) return _time;
+      final since = (at - (_rateFrom ?? tick)).inMicroseconds / 1e6;
+      return _tell(_rateTime + since / _rate, at: at);
     }
     _wakeFrom = _occurred(timeStamp, now);
+    _wakeKnown = _trusts(timeStamp, now);
     final from = _stampFrom;
     if (from == null) {
       _time = _passed;
@@ -255,12 +319,13 @@ final class FrameTime({
       _stampTime = _time;
     } else {
       final elapsed = (timeStamp - from).inMicroseconds / 1e6;
-      final t = _stampTime + elapsed / _dilation();
+      final t = _stampTime + elapsed / _rate;
       final passed = _passed;
       if (t > _time) _time = t;
       if (passed > _time) _time = passed;
     }
-    if (_heldWatch != null || !_trusts(timeStamp, now)) {
+    _stampLast = timeStamp;
+    if (_heldWatch != null || !_wakeKnown) {
       _hold(_time, input: true);
     }
     _wakeTime = _time;
@@ -308,6 +373,8 @@ final class FrameTime({
     _dozeSystemStamp = null;
     _dozeWatch = null;
     _base = _time;
+    _overtaken = false;
+    _rateFrom = _toldAt = null;
     _ticking = false;
     origin = null;
   }
