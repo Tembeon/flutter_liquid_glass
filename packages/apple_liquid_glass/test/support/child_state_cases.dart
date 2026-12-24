@@ -1,5 +1,15 @@
 import 'api_listing.dart';
 
+/// The libraries whose widgets `child_state_test.dart` holds: the main one and
+/// what it leaves to the library of its layer.
+const childStateLibraries = {
+  'package:apple_liquid_glass/apple_liquid_glass.dart',
+  'package:apple_liquid_glass/foundation.dart',
+  'package:apple_liquid_glass/liquid.dart',
+  'package:apple_liquid_glass/raw.dart',
+  'package:apple_liquid_glass/surfaces.dart',
+};
+
 /// Writes the cases `child_state_test.dart` holds: for each public widget's
 /// constructor and each child, list of children or builder it takes, one
 /// change for each other optional parameter, set and unset, from the API
@@ -200,12 +210,14 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
       ..writeln("part of 'child_state_test.dart';")
       ..writeln()
       ..writeln('final Map<String, Map<String, _Change>> _written = {');
-    for (final declaration in _listing) {
-      if (declaration.kind != 'class' ||
-          declaration.byReference ||
+    final byName = [
+      for (final declaration in _listing)
+        if (declaration.kind == 'class') declaration,
+    ]..sort((a, b) => a.name!.compareTo(b.name!));
+    for (final declaration in byName) {
+      if (declaration.byReference ||
           declaration.reExported ||
-          declaration.library !=
-              'package:apple_liquid_glass/apple_liquid_glass.dart' ||
+          !childStateLibraries.contains(declaration.library) ||
           !_widgets.contains(declaration.superclass)) {
         continue;
       }

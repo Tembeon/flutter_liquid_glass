@@ -841,8 +841,7 @@ void main() {
         if (declaration.kind == 'class' &&
             !declaration.byReference &&
             !declaration.reExported &&
-            declaration.library ==
-                'package:apple_liquid_glass/apple_liquid_glass.dart' &&
+            childStateLibraries.contains(declaration.library) &&
             const {
               'StatelessWidget',
               'StatefulWidget',
