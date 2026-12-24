@@ -89,6 +89,14 @@ final class const GlassMagnifierDetails({
 /// What lies under [frame]'s body magnified as [lens] maps it, drawn by the
 /// renderer above (`GlassRenderer.buildMagnifier`).
 ///
+/// It shows what is painted before it: lay it over the page and under the
+/// glass. [frame] and [lens] are asked before the first layout, so neither may
+/// take the size or the place of a render box then.
+///
+/// The [FlatMagnifier] shows another place in a row of a list or under any
+/// other `RepaintBoundary` that lies off the view's corner; the liquid and the
+/// fake renderer show the right one there.
+///
 /// See also:
 ///
 ///  * [GlassMagnifierDetails], what it hands the renderer.
@@ -98,7 +106,8 @@ class const GlassMagnifier({
   /// The frames of the body.
   required final MotionSelection<GlassFrame> frame,
 
-  /// The magnification, in the coordinates of the view.
+  /// The magnification, in the coordinates of the view: a point of the page
+  /// goes where it shows in the magnifier.
   required final MotionSelection<Matrix4> lens,
 
   /// Where the box [frame]'s frames are laid out in lies in the view, which

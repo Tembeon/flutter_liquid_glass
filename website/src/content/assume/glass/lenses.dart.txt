@@ -1,3 +1,9 @@
-final place = MotionValue(const Offset(120, 120));
+import 'package:flutter/widgets.dart';
 
-final frame = MotionSelection(() => const GlassFrame(lift: 1));
+late BuildContext context;
+late Widget chart;
+void setState(VoidCallback change) {}
+
+final _at = MotionValue(const Offset(120, 120));
+final _open = MotionValue<double>(0);
+const _size = Size(300, 190);
