@@ -152,6 +152,10 @@ class _RawGlassListState() extends State<RawGlassList> {
   double _dropDistance = 0;
   bool _listening = false;
 
+  // The rows of the last build, a copy: an app may change its own list in
+  // place.
+  late List<Object> _ids;
+
   // The rows as [itemBuilder] gave them, each built in an element of its own,
   // so a change of the order alone builds only the rows whose place in the
   // list changed.
@@ -182,6 +186,12 @@ class _RawGlassListState() extends State<RawGlassList> {
   Map<Object, int> _position = const {};
 
   @override
+  void initState() {
+    super.initState();
+    _ids = List.of(widget.ids);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_listening) return;
@@ -200,15 +210,17 @@ class _RawGlassListState() extends State<RawGlassList> {
   void didUpdateWidget(RawGlassList oldWidget) {
     super.didUpdateWidget(oldWidget);
     _rows.clear();
-    final same = listEquals(oldWidget.ids, widget.ids);
+    final old = _ids;
+    final same = listEquals(old, widget.ids);
     if (!same) {
-      final before = oldWidget.ids.toSet();
+      _ids = List.of(widget.ids);
+      final before = old.toSet();
       final now = widget.ids.toSet();
       final under = [
         for (final id in widget.ids)
           if (!before.contains(id)) id,
-        if (!now.contains(oldWidget.ids.lastOrNull))
-          for (final id in oldWidget.ids)
+        if (!now.contains(old.lastOrNull))
+          for (final id in old)
             if (!now.contains(id)) id,
       ];
       if (under.isNotEmpty) {
