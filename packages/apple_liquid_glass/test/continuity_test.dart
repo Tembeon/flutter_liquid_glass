@@ -1451,9 +1451,9 @@ void main() {
 
   for (final bars in [true, false]) {
     testWidgets(
-      'over a page that is not a glass page, ${bars ? 'over one '
-                'with bars' : 'the first of its navigator'}, the bars of a page '
-      'come and go as they do over one without bars',
+      'over a page that is not a glass page, '
+      '${bars ? 'over one with bars' : 'the first of its navigator'}, the bars '
+      'of a page come and go as they do over one without bars',
       (tester) async {
         GlassTestWindows.iPhone.apply(tester);
         final navigator = GlobalKey<NavigatorState>();
@@ -1506,7 +1506,8 @@ void main() {
           ),
         );
         await _frames(tester, probe, 3);
-        // The navigation bar rides with its page, and the toolbar comes in place.
+        // The navigation bar rides with its page, and the toolbar comes in
+        // place.
         final body = tester.getCenter(find.text('body of Letter')).dx;
         expect(
           tester.getTopRight(find.text('Edit').last).dx - body,

@@ -633,10 +633,10 @@ final class GlassBarHost {
   /// How far the navigation bar stands aside, in its widths toward the
   /// leading side.
   ///
-  /// While the topmost page moves over a page that differs from it in
-  /// having a navigation bar, as one that is not a glass page does, or leaves
-  /// it, the bar of the one that has a bar rides with it, a width aside where the other has come all the way
-  /// in, as iOS slides the bar a page hides.
+  /// While the topmost page moves over a page that differs from it in having a
+  /// navigation bar, as one that is not a glass page does, or leaves it, the
+  /// bar of the one that has a bar rides with it, a width aside where the other
+  /// has come all the way in, as iOS slides the bar a page hides.
   ValueListenable<double> get slide => _slide;
   final _slide = ValueNotifier<double>(0);
   ValueListenable<double>? _top;
