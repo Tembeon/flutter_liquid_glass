@@ -359,6 +359,13 @@ class _SheetViewState()
     _publish();
   }
 
+  // Read as it is heard: a dock that turns and turns back between two steps of
+  // the clock is then told again, where the selection would else tell of none.
+  bool get _overDocked => switch (_stackedOn) {
+    null || GlassSheetStackHost(_sheet: null) => false,
+    final host => _belowDocked?.value ?? host.dock >= 1,
+  };
+
   // Reads where the sheet stands and, where that or its detents changed, lays
   // it out there; whether it did.
   bool _stand({bool detentsChanged = false}) {
@@ -367,7 +374,7 @@ class _SheetViewState()
       _spec,
       detented: _detents.any((detent) => !detent.isLarge),
       keyboard: _guide.target,
-      overDocked: (_stackedOn?.dock ?? 0) >= 1,
+      overDocked: _overDocked,
     );
     if (place == _stands && !detentsChanged) return false;
     _stands = place;

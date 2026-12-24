@@ -199,6 +199,54 @@ void main() {
     expect(top(), moreOrLessEquals(72, epsilon: 0.5));
   });
 
+  testWidgets('a sheet over a docked one keeps the band above it in a window '
+      'turned to over the keyboard', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    late BuildContext lower;
+    const both = [GlassSheetDetent.medium, GlassSheetDetent.large];
+    await _present(
+      tester,
+      detents: both,
+      controller: controller,
+      builder: (context) {
+        lower = context;
+        return sheetContent(context);
+      },
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: lower,
+        detents: both,
+        builder: (_) => const SizedBox.expand(key: Key('upper')),
+      ),
+    );
+    await tester.settleMotion();
+    Future<void> frames(int count) async {
+      for (var i = 0; i < count; i++) {
+        await tester.pump(glassPumpStep);
+      }
+    }
+
+    // The window turns as the lower sheet has just docked.
+    controller.animateTo(GlassSheetDetent.large);
+    await frames(14);
+    tester.setGlassKeyboardInset(216);
+    await frames(5);
+    GlassTestWindows.iPadWindowSmallest.apply(tester);
+    tester.setGlassKeyboardInset(216);
+    await tester.settleMotion();
+    expect(controller.detent, GlassSheetDetent.large);
+    final tops = [
+      for (final sheet in tester.widgetList<RawGlassSheet>(
+        find.byType(RawGlassSheet, skipOffstage: false),
+      ))
+        sheet.motion.height,
+    ];
+    expect(tops.first - tops.last, moreOrLessEquals(20, epsilon: 0.01));
+  });
+
   testWidgets('setDetents to fewer detents tells a screen reader the detent '
       'the sheet moves to', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
