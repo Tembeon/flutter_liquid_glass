@@ -1042,22 +1042,21 @@ GLASS_MAIN {
             specularDarkening(refractColor);
     }
     #endif
-    #if GLOW_SLOTS > 0
-    // A glow lights the glass as it is drawn, its dark specular included.
     #if COLOR_MODELS != COLOR_MODELS_DIRECT
     if (specular > 0.0) {
         finalColor *= specularShade(finalColor, specular);
     }
     #endif
-    vec3 premultipliedColor = glowOf(finalColor) * visibleMaterialAlpha;
-    #else
-    vec3 premultipliedColor = finalColor * visibleMaterialAlpha;
-    #if COLOR_MODELS != COLOR_MODELS_DIRECT
-    if (specular > 0.0) {
-        premultipliedColor *= specularShade(finalColor, specular);
-    }
+    #if GLOW_SLOTS > 0
+    // A glow lights the glass as it is drawn, its dark specular included.
+    finalColor = glowOf(finalColor);
     #endif
-    #endif
+    // Light past white, or past a wide backdrop's own color, is lost at a
+    // pixel the glass covers whole. One it covers in part would carry it as
+    // more color than its coverage, which a page under it hides, but not an
+    // opacity the glass is faded by before it meets the page.
+    vec3 premultipliedColor =
+        min(finalColor, max(refractColor.rgb, 1.0)) * visibleMaterialAlpha;
 
     fragColor = vec4(premultipliedColor, alpha);
 #if FROST_BAND
