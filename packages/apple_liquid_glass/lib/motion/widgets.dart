@@ -107,6 +107,7 @@ export '../src/motion/widgets/input_zone.dart'
     show InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops;
 export '../src/motion/widgets/input_zones.dart'
     show InputZones, InputZonesController;
+export '../src/motion/widgets/item_size.dart' show MotionItemSize;
 export '../src/motion/widgets/keep_touch.dart' show keepTouch;
 export '../src/motion/widgets/key_shortcut.dart' show KeyShortcut;
 export '../src/motion/widgets/keyboard_use.dart' show KeyboardUse;
@@ -120,7 +121,6 @@ export '../src/motion/widgets/layout.dart'
         LayoutPlanner,
         MotionLayout,
         MotionLayoutBuilder;
-export '../src/motion/widgets/item_size.dart' show MotionItemSize;
 export '../src/motion/widgets/matched.dart' show Matched, MatchedParticipant;
 export '../src/motion/widgets/matched_identity.dart'
     show
