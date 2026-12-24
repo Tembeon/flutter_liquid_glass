@@ -1647,6 +1647,39 @@ void main() {
     },
   );
 
+  testWidgets('the rows under an open submenu fade as the menu closes', (
+    tester,
+  ) async {
+    final menu = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassMenuAnchor(
+            controller: menu,
+            menuChildren: [
+              for (final name in ['Cut', 'Copy', 'Paste'])
+                GlassMenuItem(title: name, onPressed: () {}),
+              GlassSubmenu(
+                title: 'Share',
+                children: [GlassMenuItem(title: 'Mail', onPressed: () {})],
+              ),
+            ],
+            builder: (_, menu, _) =>
+                GlassButton(onPressed: menu.open, child: const Text('Menu')),
+          ),
+        ),
+      ),
+    );
+    menu.open();
+    await tester.settleMotion();
+    await tester.tap(find.text('Share'));
+    final probe = await _atRest(tester);
+    await tester.tap(find.text('Mail'));
+    await _frames(tester, probe, 90);
+    expect(menu.isOpen, isFalse);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('under Reduce Motion the glass of an island that joins a union '
       'stands until the body of the union is there', (tester) async {
     Widget row({required bool united}) => GlassTestApp(

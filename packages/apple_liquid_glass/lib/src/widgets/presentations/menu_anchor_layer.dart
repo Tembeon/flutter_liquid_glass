@@ -295,9 +295,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
         // its first frame, where they are clear yet.
         _driven(
           (motion) => Opacity(
-            opacity: motion.cardGlassTransferred
-                ? 0
-                : motion.contentOpacity.clamp(0.0, 1.0),
+            opacity: motion.contentOpacity.clamp(0.0, 1.0),
             alwaysIncludeSemantics: motion.isOpen,
           ),
           child: MotionTransition(
