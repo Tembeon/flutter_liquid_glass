@@ -112,7 +112,8 @@ class DragHomeState()
     );
   }();
 
-  // Not the gap of a list the thing was only held over.
+  // Its own place or its new one, not the gap of a list the thing was only held
+  // over.
   bool get _holdsLeave => switch (_lifted) {
     final lifted? =>
       identical(lifted.home, this) || identical(lifted.place, this),
@@ -191,7 +192,12 @@ class DragHomeState()
       }
       return;
     }
-    if (_lifted case final lifted? when lifted.value == item) return;
+    // The gap a thing was held over is its own row once it is dropped there; the
+    // app may have put it there itself, with the thing on its way elsewhere.
+    if (_lifted case final lifted?
+        when lifted.value == item && (_holdsLeave || lifted.way == .place)) {
+      return;
+    }
     final carried = places.carriedFrom(source, item);
     if (carried == null || carried.done) {
       lifted = null;
