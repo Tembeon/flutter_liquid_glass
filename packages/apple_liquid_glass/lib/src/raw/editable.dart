@@ -644,7 +644,7 @@ mixin GlassEditable<T extends StatefulWidget>
       textAlign: textAlign,
       cursorWidth: cursorWidth,
       onLaidOut: _drawCaretFade,
-      child: _history.heard(text: text),
+      child: text,
     );
     // The gestures under a finger go on where the caret press comes or goes.
     final gestures = _gestures.buildGestureDetector(
@@ -654,21 +654,24 @@ mixin GlassEditable<T extends StatefulWidget>
     );
     return _loupe.over(
       key: _text,
-      Semantics(
-        // The web disables the element that is typed into without it.
-        enabled: editable,
-        label: semanticLabel,
-        hint: semanticHint,
-        onFocus: editable ? _requestKeyboard : null,
-        onDidGainAccessibilityFocus: followsReader
-            ? focusNode.requestFocus
-            : null,
-        onDidLoseAccessibilityFocus: followsReader ? focusNode.unfocus : null,
-        child: !editable
-            ? IgnorePointer(child: ExcludeFocus(child: aligned))
-            : _pressesCaret
-            ? gestures
-            : _OneFinger(_fingers, child: gestures),
+      // Over what a disabled field changes around its text.
+      _history.heard(
+        text: Semantics(
+          // The web disables the element that is typed into without it.
+          enabled: editable,
+          label: semanticLabel,
+          hint: semanticHint,
+          onFocus: editable ? _requestKeyboard : null,
+          onDidGainAccessibilityFocus: followsReader
+              ? focusNode.requestFocus
+              : null,
+          onDidLoseAccessibilityFocus: followsReader ? focusNode.unfocus : null,
+          child: !editable
+              ? IgnorePointer(child: ExcludeFocus(child: aligned))
+              : _pressesCaret
+              ? gestures
+              : _OneFinger(_fingers, child: gestures),
+        ),
       ),
     );
   }
