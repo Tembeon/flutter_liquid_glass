@@ -40,7 +40,7 @@ class _SegmentsState() extends State<_Segments> {
     ],
     groupValue: 'c',
     onChanged: (_) {},
-    style: GlassSegmentedStyle(builder: widget.probe.build),
+    style: GlassSegmentedControlStyle(builder: widget.probe.build),
   );
 }
 
@@ -284,7 +284,7 @@ void main() {
           ],
           groupValue: selected,
           onChanged: picked.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       );
       await tester.pumpWidget(control(before, given));
@@ -316,7 +316,7 @@ void main() {
               selected = value;
               values = ['a', 'x', 'b', 'c'];
             }),
-            style: GlassSegmentedStyle(builder: probe.build),
+            style: GlassSegmentedControlStyle(builder: probe.build),
           ),
         ),
       ),

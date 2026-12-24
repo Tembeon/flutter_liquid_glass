@@ -54,7 +54,11 @@ class const TransitSelector({
     semanticLabel: semanticLabel,
     itemLabels: items,
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 16),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 16,
+      ),
     ),
     itemBuilder: (context, item) => Text(
       items[item.index].toUpperCase(),

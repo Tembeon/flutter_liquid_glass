@@ -169,8 +169,8 @@ export 'src/widgets/controls/segmented_control.dart'
     show
         GlassSegment,
         GlassSegmentedControl,
-        GlassSegmentedMetrics,
-        GlassSegmentedStyle,
+        GlassSegmentedControlMetrics,
+        GlassSegmentedControlStyle,
         GlassSelectorDetails;
 export 'src/widgets/controls/selector_glass.dart'
     show GlassRole, GlassSelectorBody, GlassSelectorLens;

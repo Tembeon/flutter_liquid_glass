@@ -26,8 +26,8 @@ Color colorAlong(List<Color> colors, double at) {
 /// A segmented control's track as the sky of the hour its lens stands over:
 /// dragged from dawn to night, the sky turns with the lens.
 ///
-/// It goes under the items in a `GlassSegmentedStyle.builder`, in the place
-/// of a `GlassSelectorBody`.
+/// It goes under the items in a `GlassSegmentedControlStyle.builder`, in the
+/// place of a `GlassSelectorBody`.
 class const DayTrack({
   required final GlassSelectorDetails details,
 

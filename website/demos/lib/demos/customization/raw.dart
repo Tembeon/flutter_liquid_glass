@@ -19,7 +19,7 @@ class const LookPicker({
     semanticLabel: 'Look',
     itemLabels: [for (final look in PhotoLook.values) look.title],
     layout: const SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: 72, inset: 0, padding: 0),
+      metrics: GlassSegmentedControlMetrics(height: 72, inset: 0, padding: 0),
     ),
     itemBuilder: (context, item) => Padding(
       padding: const EdgeInsets.all(4),

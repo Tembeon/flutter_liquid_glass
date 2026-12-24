@@ -169,8 +169,8 @@ text styles and the metrics together:
   alt="A tall control with the numbers 1, 2, 4 and 6 in large type. The lens is dragged from 2 to 4."
 />
 
-`GlassSegmentedMetrics.height` is the control's height, `GlassSegmentedMetrics.inset` the gap around
-the resting lens, and `GlassSegmentedMetrics.padding` the room beside a label where the label sets
+`GlassSegmentedControlMetrics.height` is the control's height, `GlassSegmentedControlMetrics.inset` the gap around
+the resting lens, and `GlassSegmentedControlMetrics.padding` the room beside a label where the label sets
 the width. The lens still lifts by 24 and 16 points, which are measured at the size iOS draws.
 
 <Aside type="tip" title="Follow the text size">
@@ -233,7 +233,7 @@ Each level below keeps the lens's motion, the touch, the keys and what a screen 
   }}
 />
 
-`GlassSegmentedStyle.builder` replaces the track and the lens of a `GlassSegmentedControl`. The
+`GlassSegmentedControlStyle.builder` replaces the track and the lens of a `GlassSegmentedControl`. The
 labels and their styles stay, and so does everything a finger can do. The half opacity of a disabled
 control belongs to the stock look, so draw that from `details.states`. `RawGlassSelector` also asks
 you for the items, by index. Both call a `GlassSelectorBuilder` with a `GlassSelectorDetails`:

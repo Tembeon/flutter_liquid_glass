@@ -67,6 +67,23 @@ void main() {
     }
   });
 
+  test('a style is named after what wears it', () {
+    final names = {for (final declaration in declared) declaration.declares};
+    expect(
+      {
+        for (final style in styles.keys)
+          if (!names.contains(style.replaceFirst(RegExp(r'Style$'), ''))) style,
+      },
+      // The look a family of widgets shares, and of what a function shows.
+      {
+        'GlassListStyle',
+        'GlassMenuStyle',
+        'GlassPopoverStyle',
+        'GlassRefreshControlStyle',
+      },
+    );
+  });
+
   test('a builder of a style is given details', () {
     final typedefs = {
       for (final declaration in listing)

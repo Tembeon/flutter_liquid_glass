@@ -320,7 +320,7 @@ transforms:
           method: 'ios.tickCenters'
           inClass: 'GlassSliderMetrics'
 
-  - title: 'Use GlassSegmentedMetrics.ios.height'
+  - title: 'Use GlassSegmentedControlMetrics.ios.height'
     date: 2026-12-02
     element:
       uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
@@ -331,9 +331,9 @@ transforms:
         newElement:
           uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.height'
-          inClass: 'GlassSegmentedMetrics'
+          inClass: 'GlassSegmentedControlMetrics'
 
-  - title: 'Use GlassSegmentedMetrics.ios.inset'
+  - title: 'Use GlassSegmentedControlMetrics.ios.inset'
     date: 2026-12-02
     element:
       uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
@@ -344,9 +344,9 @@ transforms:
         newElement:
           uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.inset'
-          inClass: 'GlassSegmentedMetrics'
+          inClass: 'GlassSegmentedControlMetrics'
 
-  - title: 'Use GlassSegmentedMetrics.ios.padding'
+  - title: 'Use GlassSegmentedControlMetrics.ios.padding'
     date: 2026-12-02
     element:
       uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
@@ -357,7 +357,7 @@ transforms:
         newElement:
           uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.padding'
-          inClass: 'GlassSegmentedMetrics'
+          inClass: 'GlassSegmentedControlMetrics'
 
   - title: 'Use Projection.fast.lookahead'
     date: 2026-12-02
@@ -2664,3 +2664,21 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'ios'
+
+  - title: "Rename to 'GlassSegmentedControlStyle'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassSegmentedStyle'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSegmentedControlStyle'
+
+  - title: "Rename to 'GlassSegmentedControlMetrics'"
+    date: 2026-12-24
+    element:
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      class: 'GlassSegmentedMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSegmentedControlMetrics'

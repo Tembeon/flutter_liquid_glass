@@ -114,7 +114,7 @@ export 'foundation.dart'
         GlassResolvedColorScheme,
         GlassRole,
         GlassScrollIndicatorShade,
-        GlassSegmentedMetrics,
+        GlassSegmentedControlMetrics,
         GlassSheetDetent,
         GlassSheetDetentContext,
         GlassSizeClass,

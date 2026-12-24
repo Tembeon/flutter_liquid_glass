@@ -92,7 +92,11 @@ class const DeckKeys({
     semanticLabel: semanticLabel,
     itemLabels: [for (final key in keys) key.label],
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 20),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 20,
+      ),
     ),
     itemBuilder: (context, item) => const SizedBox.shrink(),
     builder: (context, details) => CustomPaint(

@@ -24,7 +24,7 @@ class const LookPicker({
         fontWeight: FontWeight.w600,
         shadows: [Shadow(color: Color(0xB3000000), blurRadius: 8)],
       ),
-      metrics: GlassSegmentedMetrics.ios.copyWith(height: 48, inset: 4),
+      metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 48, inset: 4),
       builder: (context, details) => Stack(
         children: [
           const Positioned.fill(child: PhotoTrack()),

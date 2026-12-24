@@ -58,6 +58,9 @@ Windows and Linux, with fake glass on the web.
   symbol effect's is, and no longer `completion`. `dart fix` renames it.
 - iOS's own sizes are `ios` of every metrics: `GlassMenuMetrics.standard` is
   `GlassMenuMetrics.ios`. `dart fix` renames it.
+- The look and the sizes of a `GlassSegmentedControl` are its
+  `GlassSegmentedControlStyle` and `GlassSegmentedControlMetrics`, not
+  `GlassSegmentedStyle` and `GlassSegmentedMetrics`. `dart fix` renames them.
 - `GlassPageControlTimer.duration` and `GlassMenuMotionStyle.holdDelay` are a
   `Duration`, not a number of seconds.
 - `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and

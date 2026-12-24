@@ -812,7 +812,7 @@ class const RingSelector({
     semanticLabel: semanticLabel,
     itemLabels: items,
     layout: const SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: 44, inset: 2, padding: 14),
+      metrics: GlassSegmentedControlMetrics(height: 44, inset: 2, padding: 14),
     ),
     itemBuilder: (context, item) => Handwriting(items[item.index], size: 20),
     builder: (context, details) => details.items(

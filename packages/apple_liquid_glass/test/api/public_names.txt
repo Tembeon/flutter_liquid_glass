@@ -344,8 +344,8 @@ GlassSectionIndexTitleBuilder
 GlassSectionIndexTitleDetails
 GlassSegment
 GlassSegmentedControl
-GlassSegmentedMetrics
-GlassSegmentedStyle
+GlassSegmentedControlMetrics
+GlassSegmentedControlStyle
 GlassSelectTabIntent
 GlassSelectorBody
 GlassSelectorBuilder

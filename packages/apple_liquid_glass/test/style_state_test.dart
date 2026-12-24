@@ -147,7 +147,7 @@ final _cases = <String, _Case>{
       ),
     ),
     styles: const [
-      GlassSegmentedStyle(foregroundColor: _reds, textStyle: _texts),
+      GlassSegmentedControlStyle(foregroundColor: _reds, textStyle: _texts),
     ],
     opens: false,
   ),

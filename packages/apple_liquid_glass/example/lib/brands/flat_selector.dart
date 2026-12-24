@@ -5,8 +5,8 @@ import 'package:flutter/widgets.dart';
 /// A selector without glass: its items on a flat bar, and a flat mark that
 /// goes where the lens goes.
 ///
-/// One builder for both `GlassSegmentedStyle` and `GlassTabBarStyle`; the
-/// drag, the springs, the keys and the semantics stay the control's.
+/// One builder for both `GlassSegmentedControlStyle` and `GlassTabBarStyle`;
+/// the drag, the springs, the keys and the semantics stay the control's.
 class const FlatSelector({
   required final GlassSelectorDetails details,
   required final Color markColor,

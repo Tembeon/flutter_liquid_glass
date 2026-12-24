@@ -81,7 +81,7 @@ void main() {
                     GlassSegmentedControl<int>(
                       groupValue: value,
                       onChanged: (_) {},
-                      style: GlassSegmentedStyle(
+                      style: GlassSegmentedControlStyle(
                         builder: (context, given) {
                           details = given;
                           return given.items();

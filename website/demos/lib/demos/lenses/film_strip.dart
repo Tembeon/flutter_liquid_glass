@@ -30,7 +30,7 @@ class _FilmStripState() extends State<FilmStrip> {
       semanticLabel: 'Photo',
       itemLabels: [for (final (name, _) in _shots) name],
       layout: const SegmentedSelectorLayout(
-        metrics: GlassSegmentedMetrics(height: 76, inset: 0, padding: 0),
+        metrics: GlassSegmentedControlMetrics(height: 76, inset: 0, padding: 0),
       ),
       itemBuilder: (context, item) => ClipRRect(
         borderRadius: BorderRadius.horizontal(

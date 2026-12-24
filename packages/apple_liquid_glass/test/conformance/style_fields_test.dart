@@ -263,7 +263,7 @@ final List<_Subject<_Style>> _subjects = [
       },
     },
   ),
-  _Subject<GlassSegmentedStyle>(
+  _Subject<GlassSegmentedControlStyle>(
     (probe, style, {required enabled}) => GlassSegmentedControl<int>(
       groupValue: 1,
       onChanged: enabled ? _ignore : null,
@@ -279,18 +279,29 @@ final List<_Subject<_Style>> _subjects = [
       for (final at in [_At.rest, _At.disabled])
         at: {
           'backgroundColor': (c, n) =>
-              GlassSegmentedStyle(backgroundColor: _all(c)),
-          'thumbColor': (c, n) => GlassSegmentedStyle(thumbColor: _all(c)),
+              GlassSegmentedControlStyle(backgroundColor: _all(c)),
+          'thumbColor': (c, n) =>
+              GlassSegmentedControlStyle(thumbColor: _all(c)),
           'foregroundColor': (c, n) =>
-              GlassSegmentedStyle(foregroundColor: _all(c)),
-          'textStyle': (c, n) => GlassSegmentedStyle(textStyle: _all(_text(n))),
-          'metrics': (c, n) => GlassSegmentedStyle(
-            metrics: GlassSegmentedMetrics(height: n * 2, inset: 5, padding: 9),
+              GlassSegmentedControlStyle(foregroundColor: _all(c)),
+          'textStyle': (c, n) =>
+              GlassSegmentedControlStyle(textStyle: _all(_text(n))),
+          'metrics': (c, n) => GlassSegmentedControlStyle(
+            metrics: GlassSegmentedControlMetrics(
+              height: n * 2,
+              inset: 5,
+              padding: 9,
+            ),
           ),
-          'builder': (c, n) => GlassSegmentedStyle(builder: (_, _) => _box(c)),
+          'builder': (c, n) =>
+              GlassSegmentedControlStyle(builder: (_, _) => _box(c)),
         },
-      _At.focus: {'focusColor': (c, n) => GlassSegmentedStyle(focusColor: c)},
-      _At.hover: {'hoverColor': (c, n) => GlassSegmentedStyle(hoverColor: c)},
+      _At.focus: {
+        'focusColor': (c, n) => GlassSegmentedControlStyle(focusColor: c),
+      },
+      _At.hover: {
+        'hoverColor': (c, n) => GlassSegmentedControlStyle(hoverColor: c),
+      },
     },
   ),
   _Subject<GlassTabBarStyle>(

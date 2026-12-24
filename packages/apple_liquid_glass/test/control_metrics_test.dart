@@ -184,7 +184,7 @@ void main() {
 
   testWidgets('a segmented control of another size from its style lays out '
       'and moves its lens by those metrics', (tester) async {
-    const big = GlassSegmentedMetrics(height: 44, inset: 4, padding: 12);
+    const big = GlassSegmentedControlMetrics(height: 44, inset: 4, padding: 12);
     MotionSelection<GlassFrame>? lens;
     var selected = 1;
     await tester.pumpWidget(
@@ -203,7 +203,7 @@ void main() {
         ),
         theme: GlassThemeData(
           styles: [
-            GlassSegmentedStyle(
+            GlassSegmentedControlStyle(
               builder: (context, details) {
                 lens = details.lens;
                 return details.items();
@@ -304,7 +304,7 @@ void main() {
           groupValue: 0,
           onChanged: (_) {},
           style: GlassSegmentedControl.styleFrom(
-            metrics: const GlassSegmentedMetrics(
+            metrics: const GlassSegmentedControlMetrics(
               height: 44,
               inset: 4,
               padding: 12,
@@ -334,8 +334,8 @@ void main() {
       const Size(120, 40),
     );
     expect(
-      GlassSegmentedMetrics.ios.copyWith(height: 40),
-      const GlassSegmentedMetrics(height: 40, inset: 2, padding: 9.15),
+      GlassSegmentedControlMetrics.ios.copyWith(height: 40),
+      const GlassSegmentedControlMetrics(height: 40, inset: 2, padding: 9.15),
     );
     expect(listEquals([a], [a]), isTrue);
   });

@@ -223,7 +223,7 @@ class _CameraPageState() extends State<CameraPage> {
       semanticLabel: 'Mode',
       itemLabels: _modes,
       layout: const SegmentedSelectorLayout(
-        metrics: GlassSegmentedMetrics(height: 44, inset: 4, padding: 8),
+        metrics: GlassSegmentedControlMetrics(height: 44, inset: 4, padding: 8),
       ),
       itemBuilder: (context, item) => Text(
         _modes[item.index],

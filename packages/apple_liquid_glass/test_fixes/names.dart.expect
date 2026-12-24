@@ -88,3 +88,8 @@ Widget clear(VoidCallback onPressed) => GlassClearButton.searchField(
 const pill = LiquidShape.capsule;
 
 const menuMetrics = GlassMenuMetrics.ios;
+
+const segmented = GlassSegmentedControlStyle(
+  metrics: GlassSegmentedControlMetrics(height: 44, inset: 2, padding: 12),
+);
+final GlassSegmentedControlMetrics segmentedSize = GlassSegmentedControlMetrics.ios;

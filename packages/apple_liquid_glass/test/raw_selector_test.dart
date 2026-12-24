@@ -511,7 +511,7 @@ void main() {
           segments: segments,
           groupValue: 1,
           onChanged: (_) {},
-          style: GlassSegmentedStyle(
+          style: GlassSegmentedControlStyle(
             builder: (context, details) => Stack(
               children: [
                 Positioned.fill(
@@ -573,24 +573,25 @@ void main() {
 
   testWidgets('guard: a parent that builds an equal layout anew lays the row '
       'out again only when the layout changes', (tester) async {
-    Widget app(List<double?> fixed, GlassSegmentedMetrics metrics) => _app(
-      _selector(
-        layout: SegmentedSelectorLayout(
-          fixed: fixed,
-          metrics: metrics,
-        ),
-      ),
-    );
+    Widget app(List<double?> fixed, GlassSegmentedControlMetrics metrics) =>
+        _app(
+          _selector(
+            layout: SegmentedSelectorLayout(
+              fixed: fixed,
+              metrics: metrics,
+            ),
+          ),
+        );
     final widths = [80.0, null, null];
-    await tester.pumpWidget(app(widths, GlassSegmentedMetrics.ios));
+    await tester.pumpWidget(app(widths, GlassSegmentedControlMetrics.ios));
     await tester.pumpWidget(
-      app(List.of(widths), GlassSegmentedMetrics.ios.copyWith()),
+      app(List.of(widths), GlassSegmentedControlMetrics.ios.copyWith()),
       phase: EnginePhase.build,
     );
     expect(_row(tester).debugNeedsLayout, isFalse);
     await tester.pump();
     await tester.pumpWidget(
-      app([90.0, null, null], GlassSegmentedMetrics.ios),
+      app([90.0, null, null], GlassSegmentedControlMetrics.ios),
       phase: EnginePhase.build,
     );
     expect(_row(tester).debugNeedsLayout, isTrue);

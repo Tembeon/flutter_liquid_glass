@@ -28,7 +28,7 @@ class _JourneyState() extends State<Journey> {
     semanticLabel: 'Way to travel',
     itemLabels: const ['Car', 'Bus', 'Train', 'Plane'],
     layout: const SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: 66, inset: 5, padding: 10),
+      metrics: GlassSegmentedControlMetrics(height: 66, inset: 5, padding: 10),
     ),
     itemBuilder: (context, item) => _Way(
       icon: _ways[item.index].$1,

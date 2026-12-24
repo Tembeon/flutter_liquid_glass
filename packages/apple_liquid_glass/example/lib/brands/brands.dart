@@ -181,9 +181,12 @@ final play = Brand(
           fontWeight: FontWeight.w700,
           fontSize: 17,
         ),
-        metrics: GlassSegmentedMetrics.ios.copyWith(height: 52, inset: 5),
+        metrics: GlassSegmentedControlMetrics.ios.copyWith(
+          height: 52,
+          inset: 5,
+        ),
       ).merge(
-        GlassSegmentedStyle(
+        GlassSegmentedControlStyle(
           foregroundColor: WidgetStateMapper<Color?>({
             WidgetState.selected: _pair(0xFFFFFFFF, 0xFF2E1A66),
           }),
@@ -428,7 +431,7 @@ final atelier = Brand(
           fontWeight: FontWeight.w400,
           fontSize: 17,
         ),
-        metrics: GlassSegmentedMetrics.ios.copyWith(height: 40),
+        metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 40),
         builder: (context, details) => FlatSelector(
           details: details,
           markColor: _pair(0xFF000000, 0xFFFFFFFF),
@@ -541,7 +544,7 @@ final builds = Brand(
       GlassSegmentedControl.styleFrom(
         backgroundColor: _pair(0xFFEFEAFA, 0xFF25222F),
         thumbColor: _pair(0xFFD9D0FF, 0xFF43378C),
-        metrics: GlassSegmentedMetrics.ios.copyWith(height: 40),
+        metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 40),
       ),
       GlassTabBar.styleFrom(
         thumbColor: _pair(0xFFD9D0FF, 0xFF43378C),

@@ -57,11 +57,11 @@ Size sliderThumb({required bool lifted}) =>
 
 double firstTick() => GlassSliderMetrics.ios.tickInset;
 
-double segmentWidth(double label) => label + 2 * GlassSegmentedMetrics.ios.padding;
+double segmentWidth(double label) => label + 2 * GlassSegmentedControlMetrics.ios.padding;
 
-EdgeInsets segmentedInsets() => EdgeInsets.all(GlassSegmentedMetrics.ios.inset);
+EdgeInsets segmentedInsets() => EdgeInsets.all(GlassSegmentedControlMetrics.ios.inset);
 
-double segmentedHeight() => GlassSegmentedMetrics.ios.height;
+double segmentedHeight() => GlassSegmentedControlMetrics.ios.height;
 
 double sliderProjection() => Projection.fast.lookahead;
 

@@ -70,7 +70,7 @@ it. The others don't tell it apart:
 draws gray. Name the states to keep the gray. Null leaves a state to the theme and iOS:
 
 ```dart
-GlassSegmentedStyle(
+GlassSegmentedControlStyle(
   foregroundColor: WidgetStateMapper<Color?>({
     WidgetState.disabled: null,
     WidgetState.any: brand,
@@ -79,7 +79,7 @@ GlassSegmentedStyle(
 ```
 
 Sizes are in the style too, as one `metrics` value that starts from iOS:
-`GlassSegmentedMetrics.ios.copyWith(height: 44)`. The control lays itself out by it. Only iOS's own
+`GlassSegmentedControlMetrics.ios.copyWith(height: 44)`. The control lays itself out by it. Only iOS's own
 sizes are measured; at any other the control moves by the same laws, on the same springs.
 
 ### Parts
@@ -152,7 +152,7 @@ GlassScope(
           GlassSegment(value: look, label: Text(look.title)),
       ],
       style: GlassSegmentedControl.styleFrom(
-        metrics: GlassSegmentedMetrics.ios.copyWith(height: 44),
+        metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 44),
       ),
     ),
   ),
@@ -221,7 +221,7 @@ or of the `show` function. A dash means the level isn't there.
 | `GlassSwitch`<br />`GlassSwitchStyle` | `builder`: `GlassSwitchTrack`, `GlassSwitchLabels`, `GlassSwitchThumb` | `RawGlassSwitch` |
 | `GlassSlider`<br />`GlassSliderStyle` | `builder`: `GlassSliderTrack`, `GlassSliderThumb` | `RawGlassSlider` |
 | `GlassStepper`<br />`GlassStepperStyle` | `builder`: `GlassStepperPlatter`, `GlassStepperSign` | `RawGlassStepper` |
-| `GlassSegmentedControl`<br />`GlassSegmentedStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
+| `GlassSegmentedControl`<br />`GlassSegmentedControlStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
 | `GlassPageControl`<br />`GlassPageControlStyle` | `builder`: `GlassPageControlIndicators` | `RawGlassPageControl` |
 | `GlassPicker`<br />`GlassPickerStyle` | `bandBuilder` | `RawGlassWheel`, in a `GlassWheelFrame` |
 | `GlassDatePicker`, `GlassCompactDatePicker`<br />`GlassDatePickerStyle` | `labelBuilder` for the compact one; `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |

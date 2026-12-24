@@ -174,7 +174,7 @@ export 'src/motion_laws/segment_highlight_motion.dart'
     show SegmentHighlightMotion;
 export 'src/motion_laws/selector_motion.dart'
     show
-        GlassSegmentedMetrics,
+        GlassSegmentedControlMetrics,
         SegmentedSelectorLayout,
         SelectorGeometry,
         SelectorLayout,

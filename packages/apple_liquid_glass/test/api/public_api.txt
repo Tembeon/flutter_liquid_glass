@@ -4127,7 +4127,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     required List<GlassSegment<T>> segments,
     required void Function(T)? onChanged,
     bool proportionalWidth = ...,
-    GlassSegmentedStyle? style,
+    GlassSegmentedControlStyle? style,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
@@ -4140,7 +4140,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     required void Function(T)? onChanged,
     void Function(T)? onReselected,
     bool proportionalWidth = ...,
-    GlassSegmentedStyle? style,
+    GlassSegmentedControlStyle? style,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
@@ -4160,8 +4160,8 @@ class GlassSegmentedControl<T> extends StatelessWidget
   final List<GlassSegment<T>> segments
   final String? semanticLabel
   final WidgetStatesController? statesController
-  final GlassSegmentedStyle? style
-  static GlassSegmentedStyle styleFrom({
+  final GlassSegmentedControlStyle? style
+  static GlassSegmentedControlStyle styleFrom({
     Color? backgroundColor,
     Color? thumbColor,
     Color? foregroundColor,
@@ -4169,60 +4169,60 @@ class GlassSegmentedControl<T> extends StatelessWidget
     TextStyle? selectedTextStyle,
     Color? focusColor,
     Color? hoverColor,
-    GlassSegmentedMetrics? metrics,
+    GlassSegmentedControlMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   overrides: build, debugFillProperties
-final class GlassSegmentedMetrics with Diagnosticable
-  const GlassSegmentedMetrics({
+final class GlassSegmentedControlMetrics with Diagnosticable
+  const GlassSegmentedControlMetrics({
     required double height,
     required double inset,
     required double padding,
   })
   double claim(double item)
-  GlassSegmentedMetrics copyWith({
+  GlassSegmentedControlMetrics copyWith({
     double? height,
     double? inset,
     double? padding,
   })
   final double height
   final double inset
-  static const GlassSegmentedMetrics ios
+  static const GlassSegmentedControlMetrics ios
   double get lensHeight
-  static GlassSegmentedMetrics? lerp(
-    GlassSegmentedMetrics? a,
-    GlassSegmentedMetrics? b,
+  static GlassSegmentedControlMetrics? lerp(
+    GlassSegmentedControlMetrics? a,
+    GlassSegmentedControlMetrics? b,
     double t,
   )
   final double padding
   overrides: ==, debugFillProperties, hashCode
-final class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
-  const GlassSegmentedStyle({
+final class GlassSegmentedControlStyle extends GlassStyle<GlassSegmentedControlStyle>
+  const GlassSegmentedControlStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
-    GlassSegmentedMetrics? metrics,
+    GlassSegmentedControlMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
   final Widget Function(BuildContext, GlassSelectorDetails)? builder
-  GlassSegmentedStyle copyWith({
+  GlassSegmentedControlStyle copyWith({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
-    GlassSegmentedMetrics? metrics,
+    GlassSegmentedControlMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
-  final GlassSegmentedMetrics? metrics
+  final GlassSegmentedControlMetrics? metrics
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -8008,7 +8008,7 @@ enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_gla
 class GlassResolvedColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollIndicatorShade (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSegmentedControlMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetentContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSheetDetentResolver = double? Function(GlassSheetDetentContext)
@@ -10988,7 +10988,7 @@ extension GlassPressing on GlassPressMotion
   GlassFrame pressing(GlassFrame base)
   GlassPressContent selectContent()
 enum GlassScrollIndicatorShade (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSegmentedControlMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSizeClass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11814,11 +11814,11 @@ final class SegmentedSelectorLayout extends SelectorLayout
   const SegmentedSelectorLayout({
     List<double?>? fixed,
     bool proportional = ...,
-    GlassSegmentedMetrics metrics = ...,
+    GlassSegmentedControlMetrics metrics = ...,
     bool momentary = ...,
   })
   final List<double?>? fixed
-  final GlassSegmentedMetrics metrics
+  final GlassSegmentedControlMetrics metrics
   final bool momentary
   final bool proportional
   overrides: ==, geometry, hashCode, height, natural, toString
@@ -13962,8 +13962,8 @@ typedef GlassSectionIndexTitleBuilder (see package:apple_liquid_glass/apple_liqu
 class GlassSectionIndexTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSegmentedStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSegmentedControlMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSegmentedControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectTabIntent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -222,7 +222,7 @@ void main() {
           segments: _segments,
           groupValue: 'a',
           onChanged: values.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -236,7 +236,7 @@ void main() {
           segments: _segments,
           groupValue: 'c',
           onChanged: values.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -255,7 +255,7 @@ void main() {
           segments: _segments,
           groupValue: 'a',
           onChanged: values.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -298,7 +298,7 @@ void main() {
         ],
         groupValue: 'a',
         onChanged: values.add,
-        style: GlassSegmentedStyle(builder: probe.build),
+        style: GlassSegmentedControlStyle(builder: probe.build),
       ),
     );
     for (final (disabled, before, wallOf) in [
@@ -365,7 +365,7 @@ void main() {
         segments: _segments,
         groupValue: value,
         onChanged: values.add,
-        style: GlassSegmentedStyle(builder: probe.build),
+        style: GlassSegmentedControlStyle(builder: probe.build),
       ),
     );
     await tester.pumpWidget(control(null));
@@ -388,7 +388,7 @@ void main() {
         segments: _segments,
         groupValue: value,
         onChanged: (_) {},
-        style: GlassSegmentedStyle(builder: probe.build),
+        style: GlassSegmentedControlStyle(builder: probe.build),
       ),
     );
     await tester.pumpWidget(control(null));
@@ -878,7 +878,7 @@ void main() {
           groupValue: 'a',
           onChanged: (_) {},
           proportionalWidth: true,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -946,7 +946,7 @@ void main() {
           segments: _segments,
           groupValue: 'a',
           onChanged: (_) {},
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -965,7 +965,7 @@ void main() {
         segments: _segments,
         groupValue: value,
         onChanged: (_) {},
-        style: GlassSegmentedStyle(builder: probe.build),
+        style: GlassSegmentedControlStyle(builder: probe.build),
       ),
     );
     await tester.pumpWidget(control('a'));
@@ -1215,7 +1215,7 @@ void main() {
 
   testWidgets('a segmented selector of another size lays out and rests its '
       'lens by its own metrics', (tester) async {
-    const big = GlassSegmentedMetrics(height: 44, inset: 4, padding: 12);
+    const big = GlassSegmentedControlMetrics(height: 44, inset: 4, padding: 12);
     expect(big.lensHeight, 36);
     MotionSelection<GlassFrame>? lens;
     await tester.pumpWidget(

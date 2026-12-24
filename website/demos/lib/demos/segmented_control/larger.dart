@@ -22,7 +22,11 @@ class _ServingsState() extends State<Servings> {
     onChanged: (people) => setState(() => _people = people),
     semanticLabel: 'Servings',
     style: GlassSegmentedControl.styleFrom(
-      metrics: const GlassSegmentedMetrics(height: 52, inset: 3, padding: 16),
+      metrics: const GlassSegmentedControlMetrics(
+        height: 52,
+        inset: 3,
+        padding: 16,
+      ),
       textStyle: const TextStyle(fontSize: 22),
       selectedTextStyle: const TextStyle(
         fontSize: 22,

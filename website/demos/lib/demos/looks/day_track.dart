@@ -35,7 +35,7 @@ class _ShootingLightState() extends State<ShootingLight> {
           onChanged: (hour) => setState(() => _hour = hour),
           style: GlassSegmentedControl.styleFrom(
             foregroundColor: const Color(0xFFFFFFFF),
-            metrics: const GlassSegmentedMetrics(
+            metrics: const GlassSegmentedControlMetrics(
               height: 44,
               inset: 3,
               padding: 12,

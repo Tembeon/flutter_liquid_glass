@@ -14,7 +14,8 @@ import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
 import 'package:flutter/animation.dart' show Curve;
 import 'package:flutter/foundation.dart';
 
-export 'package:apple_liquid_glass/foundation.dart' show GlassSegmentedMetrics;
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassSegmentedControlMetrics;
 
 /// The UIKit control whose motion and geometry a selector takes.
 ///
@@ -88,7 +89,7 @@ final class const SegmentedSelectorLayout({
 
   /// The control's geometry: a look of another size gives its own, and the
   /// lens rests and lifts by it.
-  final GlassSegmentedMetrics metrics = GlassSegmentedMetrics.ios,
+  final GlassSegmentedControlMetrics metrics = GlassSegmentedControlMetrics.ios,
 
   /// Whether the segments act rather than stay selected (UIKit
   /// `isMomentary`): a touch on a segment calls at its down as the selector
@@ -317,7 +318,7 @@ final class const SelectorGeometry._({
     double width,
     List<double> items,
     List<double?>? fixed,
-    GlassSegmentedMetrics metrics, {
+    GlassSegmentedControlMetrics metrics, {
     required bool proportional,
   }) {
     final count = items.length;

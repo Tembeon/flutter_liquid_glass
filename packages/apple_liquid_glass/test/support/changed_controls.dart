@@ -1207,8 +1207,8 @@ editedBuilders = {
     null,
   ),
   'GlassStepper.semanticFormatterCallback': (_stepper(formatter: _says), null),
-  'GlassSegmentedStyle.builder': (
-    _themed(const GlassSegmentedStyle(builder: _code), _segments()),
+  'GlassSegmentedControlStyle.builder': (
+    _themed(const GlassSegmentedControlStyle(builder: _code), _segments()),
     null,
   ),
   'GlassPageControlStyle.builder': (

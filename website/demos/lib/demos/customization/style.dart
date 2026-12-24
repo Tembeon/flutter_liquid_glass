@@ -18,14 +18,14 @@ class const LookPicker({
       for (final look in PhotoLook.values)
         GlassSegment(value: look, label: Text(look.title)),
     ],
-    style: GlassSegmentedStyle(
+    style: GlassSegmentedControlStyle(
       backgroundColor: const WidgetStatePropertyAll(Color(0xFF24364A)),
       thumbColor: const WidgetStatePropertyAll(Color(0xFF3F5C7A)),
       foregroundColor: const WidgetStateMapper({
         WidgetState.selected: Color(0xFFFFC46B),
         WidgetState.any: Color(0xCCFFFFFF),
       }),
-      metrics: GlassSegmentedMetrics.ios.copyWith(height: 44, inset: 4),
+      metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 44, inset: 4),
     ),
   );
   // #enddocregion look
