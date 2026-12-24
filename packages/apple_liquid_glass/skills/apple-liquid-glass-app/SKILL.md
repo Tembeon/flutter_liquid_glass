@@ -113,9 +113,9 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   `GlassDynamicColor.resolve(GlassColors.systemRed, context)`. The app's accent
   for something you draw yourself is `GlassTheme.tintOf(context)`, already
   resolved.
-- **Scrolling.** A page's scroll view goes inside a `GlassContentScroll`. The
-  bars then follow it, the large title folds, and content starts below the bar.
-  A `ListView` with a `padding` of its own no longer keeps clear of the bars or
+- **Scrolling.** The bars of a `GlassPageScaffold` follow its scroll view by
+  themselves. A `GlassContentScroll` around it sets how it does, and a scroll
+  view inside a `PageView` or outside a page scaffold needs one. A `ListView` with a `padding` of its own no longer keeps clear of the bars or
   the keyboard. Give it `MediaQuery.paddingOf(context)` plus yours, with the
   `context` of a `Builder` right around the list.
 - **Beside a sidebar.** In a wide window the sidebar lies over the page. Bars and
@@ -264,42 +264,40 @@ class _PlantsPageState extends State<PlantsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              GlassSwitchRow(
-                title: const Text('Watered today'),
-                value: _watered,
-                onChanged: (on) => setState(() => _watered = on),
-              ),
-              GlassListRow(
-                title: const Text('Fern'),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () => GlassTabStack.of(context).push(
-                  const GlassPage(
-                    title: 'Fern',
-                    child: GlassPageScaffold(
-                      navigationBar: GlassNavigationBar(title: Text('Fern')),
-                      child: Center(child: Text('Water weekly')),
-                    ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            GlassSwitchRow(
+              title: const Text('Watered today'),
+              value: _watered,
+              onChanged: (on) => setState(() => _watered = on),
+            ),
+            GlassListRow(
+              title: const Text('Fern'),
+              accessories: const [GlassListAccessory.disclosureIndicator()],
+              onPressed: () => GlassTabStack.of(context).push(
+                const GlassPage(
+                  title: 'Fern',
+                  child: GlassPageScaffold(
+                    navigationBar: GlassNavigationBar(title: Text('Fern')),
+                    child: Center(child: Text('Water weekly')),
                   ),
                 ),
               ),
-            ],
-          ),
-          GlassListSection(
-            children: [
-              GlassListRow(
-                title: const Text('Delete all'),
-                destructive: true,
-                onPressed: _empty,
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Delete all'),
+              destructive: true,
+              onPressed: _empty,
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }

@@ -36,16 +36,14 @@ class _AlbumPageState() extends State<AlbumPage> {
               ),
             ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final photo in [Photo.bloom, Photo.coast, Photo.alpine])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Image(image: photo.image, height: 320, fit: BoxFit.cover),
-            ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final photo in [Photo.bloom, Photo.coast, Photo.alpine])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Image(image: photo.image, height: 320, fit: BoxFit.cover),
+          ),
+      ],
     ),
   );
 }

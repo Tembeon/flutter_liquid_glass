@@ -16,36 +16,34 @@ class const Records(final String title, {final int from = 0, super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 40, 16, 14),
-            sliver: SliverToBoxAdapter(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
-                ),
+    child: CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 40, 16, 14),
+          sliver: SliverToBoxAdapter(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 140),
-            sliver: SliverGrid.count(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.86,
-              children: [
-                for (var i = 0; i < 10; i++)
-                  Record(records[(from + i) % records.length]),
-              ],
-            ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 140),
+          sliver: SliverGrid.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.86,
+            children: [
+              for (var i = 0; i < 10; i++)
+                Record(records[(from + i) % records.length]),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

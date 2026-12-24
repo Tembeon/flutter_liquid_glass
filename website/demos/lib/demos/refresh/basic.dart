@@ -29,26 +29,24 @@ class _LettersPageState() extends State<LettersPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Letters')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          GlassSliverRefreshControl(onRefresh: _fetch),
-          SliverSafeArea(
-            top: false,
-            sliver: GlassSliverListSection(
-              itemCount: _letters.length,
-              itemBuilder: (context, i) => GlassListRow(
-                leading: const Icon(CupertinoIcons.envelope_fill),
-                title: Text(_letters[i].$1),
-                subtitle: Text(_letters[i].$2),
-              ),
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        GlassSliverRefreshControl(onRefresh: _fetch),
+        SliverSafeArea(
+          top: false,
+          sliver: GlassSliverListSection(
+            itemCount: _letters.length,
+            itemBuilder: (context, i) => GlassListRow(
+              leading: const Icon(CupertinoIcons.envelope_fill),
+              title: Text(_letters[i].$1),
+              subtitle: Text(_letters[i].$2),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
   // #enddocregion look

@@ -493,12 +493,10 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
       on: _BenchScope.of(context)._xray,
       builder: (context) => GlassPageScaffold(
         navigationBar: _bar(),
-        child: GlassContentScroll(
-          child: CustomScrollView(
-            key: BenchPage.panelKey,
-            controller: GlassSheet.scrollControllerOf(context),
-            slivers: const [SliverSafeArea(sliver: _Panel())],
-          ),
+        child: CustomScrollView(
+          key: BenchPage.panelKey,
+          controller: GlassSheet.scrollControllerOf(context),
+          slivers: const [SliverSafeArea(sliver: _Panel())],
         ),
       ),
     ),

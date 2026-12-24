@@ -65,18 +65,16 @@ class _TasksPageState() extends State<TasksPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.bloom.image, height: 170, fit: BoxFit.cover),
-          for (final (task, due) in _tasks)
-            if (due || !_dueOnly)
-              GlassListRow(
-                title: Text(task),
-                detail: due ? const Text('Today') : null,
-              ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        Image(image: Photo.bloom.image, height: 170, fit: BoxFit.cover),
+        for (final (task, due) in _tasks)
+          if (due || !_dueOnly)
+            GlassListRow(
+              title: Text(task),
+              detail: due ? const Text('Today') : null,
+            ),
+      ],
     ),
   );
 }

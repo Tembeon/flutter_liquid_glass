@@ -45,25 +45,23 @@ class _NotebookPageState() extends State<NotebookPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: _bar,
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.alpine.image, height: 150, fit: BoxFit.cover),
-          GlassListSection(
-            header: const Text('Title'),
-            children: [
-              for (final title in BarTitle.values)
-                GlassListRow(
-                  title: Text(title.name),
-                  accessories: [
-                    if (title == _picked) const GlassListAccessory.checkmark(),
-                  ],
-                  onPressed: () => setState(() => _picked = title),
-                ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        Image(image: Photo.alpine.image, height: 150, fit: BoxFit.cover),
+        GlassListSection(
+          header: const Text('Title'),
+          children: [
+            for (final title in BarTitle.values)
+              GlassListRow(
+                title: Text(title.name),
+                accessories: [
+                  if (title == _picked) const GlassListAccessory.checkmark(),
+                ],
+                onPressed: () => setState(() => _picked = title),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }

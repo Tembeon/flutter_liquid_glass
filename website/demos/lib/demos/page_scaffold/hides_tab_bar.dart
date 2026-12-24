@@ -43,23 +43,21 @@ class const PhotosPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Photos')),
-    child: GlassContentScroll(
-      child: GridView.count(
-        crossAxisCount: 2,
-        mainAxisSpacing: 3,
-        crossAxisSpacing: 3,
-        children: [
-          for (final (name, photo) in _photos)
-            GestureDetector(
-              onTap: () => Navigator.of(context).push(
-                GlassPageRoute<void>(
-                  builder: (context) => PhotoPage(name: name, photo: photo),
-                ),
+    child: GridView.count(
+      crossAxisCount: 2,
+      mainAxisSpacing: 3,
+      crossAxisSpacing: 3,
+      children: [
+        for (final (name, photo) in _photos)
+          GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              GlassPageRoute<void>(
+                builder: (context) => PhotoPage(name: name, photo: photo),
               ),
-              child: Image(image: photo.image, fit: BoxFit.cover),
             ),
-        ],
-      ),
+            child: Image(image: photo.image, fit: BoxFit.cover),
+          ),
+      ],
     ),
   );
 }

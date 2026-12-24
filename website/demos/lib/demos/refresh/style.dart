@@ -23,48 +23,46 @@ class _SensorsPageState() extends State<SensorsPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Greenhouse')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          // #docregion look
-          GlassSliverRefreshControl(
-            onRefresh: _read,
-            title: const Text('Reading the sensors'),
-            style: const GlassRefreshControlStyle(
-              color: _mint,
-              titleTextStyle: TextStyle(color: _mint),
-            ),
-          ),
-          // #enddocregion look
-          SliverSafeArea(
-            top: false,
-            sliver: SliverToBoxAdapter(
-              child: GlassListSection(
-                children: [
-                  for (final (icon, name, value) in [
-                    (CupertinoIcons.thermometer, 'Air', '${21 + _reads} C'),
-                    (CupertinoIcons.drop_fill, 'Humidity', '${64 - _reads} %'),
-                    (
-                      CupertinoIcons.sun_max_fill,
-                      'Light',
-                      '${810 + _reads} lx',
-                    ),
-                    (CupertinoIcons.wind, 'Vents', 'Closed'),
-                  ])
-                    GlassListRow(
-                      leading: Icon(icon, color: _mint),
-                      title: Text(name),
-                      detail: Text(value),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
       ),
+      slivers: [
+        // #docregion look
+        GlassSliverRefreshControl(
+          onRefresh: _read,
+          title: const Text('Reading the sensors'),
+          style: const GlassRefreshControlStyle(
+            color: _mint,
+            titleTextStyle: TextStyle(color: _mint),
+          ),
+        ),
+        // #enddocregion look
+        SliverSafeArea(
+          top: false,
+          sliver: SliverToBoxAdapter(
+            child: GlassListSection(
+              children: [
+                for (final (icon, name, value) in [
+                  (CupertinoIcons.thermometer, 'Air', '${21 + _reads} C'),
+                  (CupertinoIcons.drop_fill, 'Humidity', '${64 - _reads} %'),
+                  (
+                    CupertinoIcons.sun_max_fill,
+                    'Light',
+                    '${810 + _reads} lx',
+                  ),
+                  (CupertinoIcons.wind, 'Vents', 'Closed'),
+                ])
+                  GlassListRow(
+                    leading: Icon(icon, color: _mint),
+                    title: Text(name),
+                    detail: Text(value),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

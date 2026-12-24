@@ -206,40 +206,38 @@ class _NewMessageState() extends State<NewMessage> {
           ),
         ],
       ),
-      child: GlassContentScroll(
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              bottom: false,
-              sliver: SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                sliver: SliverToBoxAdapter(
-                  child: TokenField(
-                    key: _field,
-                    label: 'To',
-                    tokens: _to,
-                    onChanged: (to) => setState(() => _to = to),
-                    onQuery: (query) => setState(() => _query = query),
-                  ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            bottom: false,
+            sliver: SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              sliver: SliverToBoxAdapter(
+                child: TokenField(
+                  key: _field,
+                  label: 'To',
+                  tokens: _to,
+                  onChanged: (to) => setState(() => _to = to),
+                  onQuery: (query) => setState(() => _query = query),
                 ),
               ),
             ),
-            GlassSliverListSection(
-              layout: GlassListLayout.plain,
-              ids: [for (final (name, _, _) in found) name],
-              itemCount: found.length,
-              itemBuilder: (context, i) {
-                final (name, address, color) = found[i];
-                return GlassListRow(
-                  leading: Avatar(name, color),
-                  title: Text(name),
-                  subtitle: Text(address),
-                  onPressed: () => _field.currentState?.add(name),
-                );
-              },
-            ),
-          ],
-        ),
+          ),
+          GlassSliverListSection(
+            layout: GlassListLayout.plain,
+            ids: [for (final (name, _, _) in found) name],
+            itemCount: found.length,
+            itemBuilder: (context, i) {
+              final (name, address, color) = found[i];
+              return GlassListRow(
+                leading: Avatar(name, color),
+                title: Text(name),
+                subtitle: Text(address),
+                onPressed: () => _field.currentState?.add(name),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

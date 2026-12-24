@@ -88,21 +88,19 @@ class const SongsPage({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final (song, length) in _songs)
-                GlassListRow(
-                  title: Text(song),
-                  detail: Text(length),
-                  onPressed: () {},
-                ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final (song, length) in _songs)
+              GlassListRow(
+                title: Text(song),
+                detail: Text(length),
+                onPressed: () {},
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }

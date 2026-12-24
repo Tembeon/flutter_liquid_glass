@@ -88,31 +88,29 @@ class _MusicAppState() extends State<MusicApp> {
       preferredSize: const Size.fromHeight(76),
       child: MiniPlayer(_player),
     ),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) => GridView.count(
-          crossAxisCount: 2,
-          childAspectRatio: 0.79,
-          mainAxisSpacing: 14,
-          crossAxisSpacing: 14,
-          padding: MediaQuery.paddingOf(
-            context,
-          ).add(const EdgeInsets.symmetric(horizontal: 16)),
-          children: [
-            for (final track in Player.queue)
-              GestureDetector(
-                onTap: () => _player.play(track),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Art(track.art, radius: 14)),
-                    const SizedBox(height: 7),
-                    Names(track),
-                  ],
-                ),
+    child: Builder(
+      builder: (context) => GridView.count(
+        crossAxisCount: 2,
+        childAspectRatio: 0.79,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 14,
+        padding: MediaQuery.paddingOf(
+          context,
+        ).add(const EdgeInsets.symmetric(horizontal: 16)),
+        children: [
+          for (final track in Player.queue)
+            GestureDetector(
+              onTap: () => _player.play(track),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Art(track.art, radius: 14)),
+                  const SizedBox(height: 7),
+                  Names(track),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     ),
   );

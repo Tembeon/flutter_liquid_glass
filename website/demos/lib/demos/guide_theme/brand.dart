@@ -112,84 +112,82 @@ class _BoxPageState() extends State<BoxPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
-            child: ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(26),
-              child: SizedBox(
-                height: 150,
-                child: Image(image: Photo.bloom.image, fit: BoxFit.cover),
-              ),
+    child: ListView(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+          child: ClipRSuperellipse(
+            borderRadius: BorderRadius.circular(26),
+            child: SizedBox(
+              height: 150,
+              child: Image(image: Photo.bloom.image, fit: BoxFit.cover),
             ),
           ),
-          GlassListSection(
-            header: const Text('Thursday'),
-            children: [
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.house_fill),
-                title: const Text('Leave at the door'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _weekly,
-                      onChanged: (weekly) => setState(() => _weekly = weekly),
-                      semanticLabel: 'Leave at the door',
-                    ),
+        ),
+        GlassListSection(
+          header: const Text('Thursday'),
+          children: [
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.house_fill),
+              title: const Text('Leave at the door'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: _weekly,
+                    onChanged: (weekly) => setState(() => _weekly = weekly),
+                    semanticLabel: 'Leave at the door',
                   ),
-                ],
-              ),
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.tree),
-                title: const Text('Greens'),
-                detail: const Text('3 bunches'),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () {},
-              ),
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.sun_max_fill),
-                title: const Text('Fruit'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    SizedBox(
-                      width: 170,
-                      child: GlassSlider(
-                        value: _fruit,
-                        onChanged: (fruit) => setState(() => _fruit = fruit),
-                        semanticLabel: 'Fruit',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 18),
-            child: GlassSegmentedControl<int>(
-              groupValue: _size,
-              onChanged: (size) => setState(() => _size = size),
-              segments: const [
-                GlassSegment(value: 0, label: Text('Small')),
-                GlassSegment(value: 1, label: Text('Family')),
-                GlassSegment(value: 2, label: Text('Feast')),
+                ),
               ],
             ),
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.tree),
+              title: const Text('Greens'),
+              detail: const Text('3 bunches'),
+              accessories: const [GlassListAccessory.disclosureIndicator()],
+              onPressed: () {},
+            ),
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.sun_max_fill),
+              title: const Text('Fruit'),
+              accessories: [
+                GlassListAccessory.custom(
+                  SizedBox(
+                    width: 170,
+                    child: GlassSlider(
+                      value: _fruit,
+                      onChanged: (fruit) => setState(() => _fruit = fruit),
+                      semanticLabel: 'Fruit',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 18),
+          child: GlassSegmentedControl<int>(
+            groupValue: _size,
+            onChanged: (size) => setState(() => _size = size),
+            segments: const [
+              GlassSegment(value: 0, label: Text('Small')),
+              GlassSegment(value: 1, label: Text('Family')),
+              GlassSegment(value: 2, label: Text('Feast')),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: GlassButton.prominent(
-                onPressed: () {},
-                child: const Text('Order for 24.50'),
-              ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: GlassButton.prominent(
+              onPressed: () {},
+              child: const Text('Order for 24.50'),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

@@ -42,16 +42,14 @@ class const TripsPage({super.key}) extends StatelessWidget {
         GlassBarButton(label: const Text('Plan a trip'), onPressed: () {}),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final (name, note, photo) in _trips)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: TripCard(name: name, note: note, photo: photo),
-            ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final (name, note, photo) in _trips)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: TripCard(name: name, note: note, photo: photo),
+          ),
+      ],
     ),
   );
 }

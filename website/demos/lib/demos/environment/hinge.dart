@@ -56,18 +56,16 @@ class const CameraSettings({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Camera'),
-            children: [
-              for (final MapEntry(key: name, :value) in _settings.entries)
-                GlassListRow(title: Text(name), detail: Text(value)),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Camera'),
+          children: [
+            for (final MapEntry(key: name, :value) in _settings.entries)
+              GlassListRow(title: Text(name), detail: Text(value)),
+          ],
+        ),
+      ],
     ),
   );
 }

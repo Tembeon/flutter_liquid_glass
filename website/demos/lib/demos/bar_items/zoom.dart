@@ -79,19 +79,17 @@ class const EntryPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Monday')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.dunes.image, height: 240, fit: BoxFit.cover),
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Text(
-              'Up the dune before breakfast. The sand was still cold.',
-              style: TextStyle(fontSize: 22, height: 1.4),
-            ),
+    child: ListView(
+      children: [
+        Image(image: Photo.dunes.image, height: 240, fit: BoxFit.cover),
+        const Padding(
+          padding: EdgeInsets.all(20),
+          child: Text(
+            'Up the dune before breakfast. The sand was still cold.',
+            style: TextStyle(fontSize: 22, height: 1.4),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

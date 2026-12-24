@@ -28,7 +28,7 @@ class _JournalState() extends State<Journal> {
       height: DayBar.height,
       bar: DayBar(name, onTurn: _turn),
       child: GlassPageScaffold(
-        child: GlassContentScroll(child: DayPhotos(photos)),
+        child: DayPhotos(photos),
       ),
     );
   }

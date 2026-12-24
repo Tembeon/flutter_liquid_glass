@@ -336,25 +336,23 @@ class _GreenhouseState() extends State<_Greenhouse> {
       largeTitle: Text(title),
       previousPageTitle: 'Tab bar',
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final row in rows)
-                GlassListRow(
-                  leading: const SettingsIcon(
-                    icon: CupertinoIcons.tree,
-                    color: GlassColors.systemGreen,
-                  ),
-                  title: Text(row),
-                  subtitle: Text(title),
-                  onPressed: () => _ask(context, row),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final row in rows)
+              GlassListRow(
+                leading: const SettingsIcon(
+                  icon: CupertinoIcons.tree,
+                  color: GlassColors.systemGreen,
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(row),
+                subtitle: Text(title),
+                onPressed: () => _ask(context, row),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 

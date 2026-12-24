@@ -349,9 +349,7 @@ class const GardenList(
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(title: Text(title)),
-    child: GlassContentScroll(
-      child: ListView(children: [GlassListSection(children: rows)]),
-    ),
+    child: ListView(children: [GlassListSection(children: rows)]),
   );
 }
 

@@ -40,12 +40,10 @@ class const GallerySections({
     child: GlassPageScaffold(
       backgroundColor: GlassColors.systemGroupedBackground,
       navigationBar: GlassNavigationBar(title: Text(title)),
-      child: GlassContentScroll(
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(sliver: SliverMainAxisGroup(slivers: slivers)),
-          ],
-        ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(sliver: SliverMainAxisGroup(slivers: slivers)),
+        ],
       ),
     ),
   );

@@ -51,25 +51,23 @@ class const BedsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Beds')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            children: [
-              for (final bed in planted)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          children: [
+            for (final bed in planted)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -117,20 +115,18 @@ class _DevicesPageState() extends State<DevicesPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Devices')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Water'),
-            children: [for (final device in _water) _row(device)],
-          ),
-          GlassListSection(
-            header: const Text('Climate'),
-            footer: const Text('The vents close when it rains.'),
-            children: [for (final device in _climate) _row(device)],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Water'),
+          children: [for (final device in _water) _row(device)],
+        ),
+        GlassListSection(
+          header: const Text('Climate'),
+          footer: const Text('The vents close when it rains.'),
+          children: [for (final device in _climate) _row(device)],
+        ),
+      ],
     ),
   );
 }

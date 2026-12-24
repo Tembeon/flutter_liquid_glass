@@ -70,33 +70,31 @@ class const Inspector(final ValueNotifier<double> warmth, {super.key})
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Warmth'),
-            children: [
-              GlassListRow(
-                child: ValueListenableBuilder(
-                  valueListenable: warmth,
-                  builder: (context, value, _) => GlassSlider(
-                    value: value,
-                    semanticLabel: 'Warmth',
-                    onChanged: (value) => warmth.value = value,
-                  ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Warmth'),
+          children: [
+            GlassListRow(
+              child: ValueListenableBuilder(
+                valueListenable: warmth,
+                builder: (context, value, _) => GlassSlider(
+                  value: value,
+                  semanticLabel: 'Warmth',
+                  onChanged: (value) => warmth.value = value,
                 ),
               ),
-            ],
-          ),
-          const GlassListSection(
-            header: Text('Photo'),
-            children: [
-              GlassListRow(title: Text('Taken'), detail: Text('June 14')),
-              GlassListRow(title: Text('Lens'), detail: Text('24 mm')),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const GlassListSection(
+          header: Text('Photo'),
+          children: [
+            GlassListRow(title: Text('Taken'), detail: Text('June 14')),
+            GlassListRow(title: Text('Lens'), detail: Text('24 mm')),
+          ],
+        ),
+      ],
     ),
   );
 }

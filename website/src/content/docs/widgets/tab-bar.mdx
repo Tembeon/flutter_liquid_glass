@@ -150,8 +150,8 @@ read a `GlassBadge`, after the label. There this count is heard twice.
 
 <Values of="GlassTabBarMinimizeBehavior" />
 
-The bar follows the page's `GlassContentScroll`, so wrap the scroll view in one. After 64 points of a
-finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
+The bar follows the scroll view of the `GlassPageScaffold` over it, and on any other page the one in a
+`GlassContentScroll`. After 64 points of a finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
 content that scrolls at least 96 points, and a scroll from code never minimizes it. `automatic` is the
 default and leaves the bar as it is. `GlassTabBarMinimizeBehavior.minimizes` tells whether a value
 ever shrinks the bar.

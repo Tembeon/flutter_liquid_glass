@@ -73,15 +73,13 @@ class const PlaceList({
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: navigationBar,
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final (photo, name, country) in _places)
-            if ('$name $country'.toLowerCase().contains(query.toLowerCase()))
-              PlaceCard(photo, name, country),
-        ],
-      ),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final (photo, name, country) in _places)
+          if ('$name $country'.toLowerCase().contains(query.toLowerCase()))
+            PlaceCard(photo, name, country),
+      ],
     ),
   );
 }

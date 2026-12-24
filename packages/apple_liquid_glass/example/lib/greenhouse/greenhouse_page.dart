@@ -151,22 +151,20 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           automaticallyImplyLeading: false,
           title: Text('Care log'),
         ),
-        child: GlassContentScroll(
-          child: ListView(
-            controller: GlassSheet.scrollControllerOf(context),
-            children: [
-              GlassListSection(
-                children: [
-                  for (final entry in _log)
-                    GlassListRow(
-                      leading: Icon(entry.icon),
-                      title: Text(entry.title),
-                      detail: Text(entry.when),
-                    ),
-                ],
-              ),
-            ],
-          ),
+        child: ListView(
+          controller: GlassSheet.scrollControllerOf(context),
+          children: [
+            GlassListSection(
+              children: [
+                for (final entry in _log)
+                  GlassListRow(
+                    leading: Icon(entry.icon),
+                    title: Text(entry.title),
+                    detail: Text(entry.when),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     ),

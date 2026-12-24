@@ -35,33 +35,30 @@ class _MotionPageState() extends State<MotionPage> {
         largeTitle: const Text('Motion'),
         trailing: galleryItems(context),
       ),
-      child: GlassContentScroll(
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: TwoLines(
-                      reduceMotion: _reduceMotion,
-                      onReduceMotion: (on) =>
-                          setState(() => _reduceMotion = on),
-                    ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: TwoLines(
+                    reduceMotion: _reduceMotion,
+                    onReduceMotion: (on) => setState(() => _reduceMotion = on),
                   ),
-                  const SliverToBoxAdapter(child: MomentsSection()),
-                  const NotesSection(),
-                  const SliverToBoxAdapter(child: ChipsSection()),
-                  const SliverToBoxAdapter(child: GridListSection()),
-                  const SliverToBoxAdapter(child: PeekSection()),
-                  SliverToBoxAdapter(
-                    child: OwnControlSection(recording: _recording),
-                  ),
-                  SliverToBoxAdapter(child: Replay(recording: _recording)),
-                ],
-              ),
+                ),
+                const SliverToBoxAdapter(child: MomentsSection()),
+                const NotesSection(),
+                const SliverToBoxAdapter(child: ChipsSection()),
+                const SliverToBoxAdapter(child: GridListSection()),
+                const SliverToBoxAdapter(child: PeekSection()),
+                SliverToBoxAdapter(
+                  child: OwnControlSection(recording: _recording),
+                ),
+                SliverToBoxAdapter(child: Replay(recording: _recording)),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

@@ -44,94 +44,92 @@ class _CabinPageState() extends State<CabinPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              Image(image: Photo.alpine.image, height: 170, fit: BoxFit.cover),
-              GlassListRow(
-                title: const Text('Birch Lake'),
-                subtitle: const Text('Clear until Sunday'),
-                detail: const Text('-4 C'),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () => _open('Birch Lake'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            Image(image: Photo.alpine.image, height: 170, fit: BoxFit.cover),
+            GlassListRow(
+              title: const Text('Birch Lake'),
+              subtitle: const Text('Clear until Sunday'),
+              detail: const Text('-4 C'),
+              accessories: const [GlassListAccessory.disclosureIndicator()],
+              onPressed: () => _open('Birch Lake'),
+            ),
+          ],
+        ),
+        GlassListSection(
+          header: const Text('Warmth'),
+          footer: const Text('The floor starts two hours before you arrive.'),
+          children: [
+            _device(
+              CupertinoIcons.thermometer,
+              GlassColors.systemOrange,
+              'Living room',
+              '19 C',
+            ),
+            _device(
+              CupertinoIcons.flame_fill,
+              GlassColors.systemRed,
+              'Stove',
+              'Off',
+            ),
+            _device(
+              CupertinoIcons.square_stack_3d_up_fill,
+              GlassColors.systemPink,
+              'Floor',
+              'Fri 16:00',
+            ),
+          ],
+        ),
+        // #docregion look
+        GlassListSection(
+          header: const Text('Power'),
+          children: [
+            _device(
+              CupertinoIcons.sun_max_fill,
+              GlassColors.systemYellow,
+              'Roof',
+              '1.2 kW',
+            ),
+            GlassListRow(
+              leading: const IconTile(
+                icon: CupertinoIcons.car_detailed,
+                color: GlassColors.systemGreen,
               ),
-            ],
-          ),
-          GlassListSection(
-            header: const Text('Warmth'),
-            footer: const Text('The floor starts two hours before you arrive.'),
-            children: [
-              _device(
-                CupertinoIcons.thermometer,
-                GlassColors.systemOrange,
-                'Living room',
-                '19 C',
-              ),
-              _device(
-                CupertinoIcons.flame_fill,
-                GlassColors.systemRed,
-                'Stove',
-                'Off',
-              ),
-              _device(
-                CupertinoIcons.square_stack_3d_up_fill,
-                GlassColors.systemPink,
-                'Floor',
-                'Fri 16:00',
-              ),
-            ],
-          ),
-          // #docregion look
-          GlassListSection(
-            header: const Text('Power'),
-            children: [
-              _device(
-                CupertinoIcons.sun_max_fill,
-                GlassColors.systemYellow,
-                'Roof',
-                '1.2 kW',
-              ),
-              GlassListRow(
-                leading: const IconTile(
-                  icon: CupertinoIcons.car_detailed,
-                  color: GlassColors.systemGreen,
-                ),
-                title: const Text('Charge the car'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _charging,
-                      semanticLabel: 'Charge the car',
-                      onChanged: (on) => setState(() => _charging = on),
-                    ),
+              title: const Text('Charge the car'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: _charging,
+                    semanticLabel: 'Charge the car',
+                    onChanged: (on) => setState(() => _charging = on),
                   ),
-                ],
-                onPressed: () => setState(() => _charging = !_charging),
-              ),
-            ],
-          ),
-          // #enddocregion look
-          GlassListSection(
-            header: const Text('Doors'),
-            children: [
-              _device(
-                CupertinoIcons.lock_fill,
-                GlassColors.systemBlue,
-                'Front door',
-                'Locked',
-              ),
-              _device(
-                CupertinoIcons.house_fill,
-                GlassColors.systemIndigo,
-                'Boathouse',
-                'Locked',
-              ),
-            ],
-          ),
-        ],
-      ),
+                ),
+              ],
+              onPressed: () => setState(() => _charging = !_charging),
+            ),
+          ],
+        ),
+        // #enddocregion look
+        GlassListSection(
+          header: const Text('Doors'),
+          children: [
+            _device(
+              CupertinoIcons.lock_fill,
+              GlassColors.systemBlue,
+              'Front door',
+              'Locked',
+            ),
+            _device(
+              CupertinoIcons.house_fill,
+              GlassColors.systemIndigo,
+              'Boathouse',
+              'Locked',
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }

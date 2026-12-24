@@ -185,26 +185,22 @@ class _MailState() extends State<_Mail> {
       navigationBar: const GlassNavigationBar(
         largeTitle: Text('Mailboxes'),
       ),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final MapEntry(key: name, value: icon)
-                    in _mailboxes.entries)
-                  GlassListRow(
-                    leading: Icon(icon),
-                    title: Text(name),
-                    accessories: [
-                      if (name == _mailbox)
-                        const GlassListAccessory.checkmark(),
-                    ],
-                    onPressed: () => _choose(name),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final MapEntry(key: name, value: icon) in _mailboxes.entries)
+                GlassListRow(
+                  leading: Icon(icon),
+                  title: Text(name),
+                  accessories: [
+                    if (name == _mailbox) const GlassListAccessory.checkmark(),
+                  ],
+                  onPressed: () => _choose(name),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: Navigator(
@@ -220,31 +216,29 @@ class const _Letters({required final String mailbox}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(title: Text(mailbox)),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (var i = 1; i <= 12; i++)
-                GlassListRow(
-                  title: Text('Letter $i'),
-                  subtitle: Text('In $mailbox'),
-                  accessories: const [GlassListAccessory.disclosureIndicator()],
-                  onPressed: () => Navigator.of(context).push(
-                    GlassPageRoute<void>(
-                      builder: (context) => GlassPageScaffold(
-                        navigationBar: GlassNavigationBar(
-                          title: Text('Letter $i'),
-                        ),
-                        child: const Center(child: Text('Dear reader,')),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (var i = 1; i <= 12; i++)
+              GlassListRow(
+                title: Text('Letter $i'),
+                subtitle: Text('In $mailbox'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => Navigator.of(context).push(
+                  GlassPageRoute<void>(
+                    builder: (context) => GlassPageScaffold(
+                      navigationBar: GlassNavigationBar(
+                        title: Text('Letter $i'),
                       ),
+                      child: const Center(child: Text('Dear reader,')),
                     ),
                   ),
                 ),
-            ],
-          ),
-        ],
-      ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }

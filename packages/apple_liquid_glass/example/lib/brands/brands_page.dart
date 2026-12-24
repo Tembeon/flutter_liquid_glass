@@ -25,32 +25,30 @@ class const BrandsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Brands')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            footer: const Text(
-              'The five apps are one, with the same widgets. A theme and the '
-              'words are all they differ in.',
-            ),
-            children: [
-              for (final brand in brands)
-                GlassListRow(
-                  leading: _Swatch(brand.theme),
-                  title: Text(
-                    brand.name,
-                    style: TextStyle(fontFamily: brand.theme.fontFamily),
-                  ),
-                  subtitle: Text(brand.about),
-                  accessories: const [
-                    GlassListAccessory.disclosureIndicator(),
-                  ],
-                  onPressed: () => _open(context, brand),
-                ),
-            ],
+    child: ListView(
+      children: [
+        GlassListSection(
+          footer: const Text(
+            'The five apps are one, with the same widgets. A theme and the '
+            'words are all they differ in.',
           ),
-        ],
-      ),
+          children: [
+            for (final brand in brands)
+              GlassListRow(
+                leading: _Swatch(brand.theme),
+                title: Text(
+                  brand.name,
+                  style: TextStyle(fontFamily: brand.theme.fontFamily),
+                ),
+                subtitle: Text(brand.about),
+                accessories: const [
+                  GlassListAccessory.disclosureIndicator(),
+                ],
+                onPressed: () => _open(context, brand),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }

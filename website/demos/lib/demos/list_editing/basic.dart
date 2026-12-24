@@ -32,20 +32,18 @@ class _QueuePageState() extends State<QueuePage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: GlassListEditing<String>(
-        editing: _editing,
-        child: ListView(
-          children: [
-            GlassListSection(
-              ids: [..._songs],
-              onReorderItem: (from, to) => setState(
-                () => _songs.insert(to, _songs.removeAt(from)),
-              ),
-              children: [for (final song in _songs) _row(song)],
+    child: GlassListEditing<String>(
+      editing: _editing,
+      child: ListView(
+        children: [
+          GlassListSection(
+            ids: [..._songs],
+            onReorderItem: (from, to) => setState(
+              () => _songs.insert(to, _songs.removeAt(from)),
             ),
-          ],
-        ),
+            children: [for (final song in _songs) _row(song)],
+          ),
+        ],
       ),
     ),
   );

@@ -37,22 +37,20 @@ class _TravelGuideState() extends State<TravelGuide> {
     controller: _columns,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Places')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final place in _places.keys)
-                  GlassListRow(
-                    leading: const Icon(CupertinoIcons.map_pin_ellipse),
-                    title: Text(place),
-                    selected: place == _place,
-                    onPressed: () => _open(place),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final place in _places.keys)
+                GlassListRow(
+                  leading: const Icon(CupertinoIcons.map_pin_ellipse),
+                  title: Text(place),
+                  selected: place == _place,
+                  onPressed: () => _open(place),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: PlacePage(_place, _places[_place]!),

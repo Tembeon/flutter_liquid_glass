@@ -36,7 +36,7 @@ class const DocumentPage({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: const GlassContentScroll(child: Paper()),
+    child: const Paper(),
   );
   // #enddocregion look
 }

@@ -73,22 +73,20 @@ class const AlbumsPage(
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Albums')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final album in albums)
-                GlassListRow(
-                  leading: const Icon(CupertinoIcons.music_albums),
-                  title: Text(album),
-                  selected: album == selected,
-                  onPressed: () => onOpen(album),
-                ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final album in albums)
+              GlassListRow(
+                leading: const Icon(CupertinoIcons.music_albums),
+                title: Text(album),
+                selected: album == selected,
+                onPressed: () => onOpen(album),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -112,21 +110,19 @@ class const SongsPage(
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final song in songs)
-                GlassListRow(
-                  title: Text(song),
-                  accessories: const [GlassListAccessory.disclosureIndicator()],
-                  onPressed: () => onOpen(song),
-                ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final song in songs)
+              GlassListRow(
+                title: Text(song),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => onOpen(song),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }

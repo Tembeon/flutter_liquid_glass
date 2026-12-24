@@ -70,63 +70,61 @@ class const SettingsPage({
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.moon_fill),
-                title: const Text('Dark'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: dark,
-                      onChanged: onDark,
-                      semanticLabel: 'Dark',
-                    ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.moon_fill),
+              title: const Text('Dark'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: dark,
+                    onChanged: onDark,
+                    semanticLabel: 'Dark',
                   ),
-                ],
-              ),
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.drop_fill),
-                title: const Text('Glass'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: glass,
-                      onChanged: onGlass,
-                      semanticLabel: 'Glass',
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 22, 16, 22),
-            child: GlassSegmentedControl<Accent>(
-              groupValue: accent,
-              onChanged: onAccent,
-              segments: [
-                for (final accent in Accent.values)
-                  GlassSegment(value: accent, label: Text(accent.title)),
+                ),
               ],
             ),
-          ),
-          for (final photo in const [Photo.city, Photo.aurora])
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(26),
-                child: SizedBox(
-                  height: 210,
-                  child: Image(image: photo.image, fit: BoxFit.cover),
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.drop_fill),
+              title: const Text('Glass'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: glass,
+                    onChanged: onGlass,
+                    semanticLabel: 'Glass',
+                  ),
                 ),
+              ],
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 22, 16, 22),
+          child: GlassSegmentedControl<Accent>(
+            groupValue: accent,
+            onChanged: onAccent,
+            segments: [
+              for (final accent in Accent.values)
+                GlassSegment(value: accent, label: Text(accent.title)),
+            ],
+          ),
+        ),
+        for (final photo in const [Photo.city, Photo.aurora])
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: ClipRSuperellipse(
+              borderRadius: BorderRadius.circular(26),
+              child: SizedBox(
+                height: 210,
+                child: Image(image: photo.image, fit: BoxFit.cover),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }

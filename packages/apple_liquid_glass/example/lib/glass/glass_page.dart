@@ -17,29 +17,27 @@ class const GlassGalleryPage({super.key}) extends StatelessWidget {
       largeTitle: const Text('Glass'),
       trailing: galleryItems(context),
     ),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) {
-          final padding = MediaQuery.paddingOf(context);
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              padding.left + 16,
-              padding.top + 4,
-              padding.right + 16,
-              padding.bottom + 24,
-            ),
-            children: const [
-              VisibleTickerMode(child: _Bends()),
-              _Kinds(),
-              _Outlines(),
-              _Fuses(),
-              _Layers(),
-              _Renderers(),
-              _Brightness(),
-            ],
-          );
-        },
-      ),
+    child: Builder(
+      builder: (context) {
+        final padding = MediaQuery.paddingOf(context);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            padding.left + 16,
+            padding.top + 4,
+            padding.right + 16,
+            padding.bottom + 24,
+          ),
+          children: const [
+            VisibleTickerMode(child: _Bends()),
+            _Kinds(),
+            _Outlines(),
+            _Fuses(),
+            _Layers(),
+            _Renderers(),
+            _Brightness(),
+          ],
+        );
+      },
     ),
   );
 }

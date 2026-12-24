@@ -52,32 +52,26 @@ class const ChatPage({super.key}) extends StatelessWidget {
       ],
     ),
     // #enddocregion look
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.coast.image, height: 190, fit: BoxFit.cover),
-          for (final (text, mine) in _messages)
-            Align(
-              alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
-                decoration: BoxDecoration(
-                  color: mine
-                      ? const Color(0xFF0A84FF)
-                      : const Color(0x33808080),
-                  borderRadius: BorderRadius.circular(19),
-                ),
-                child: Text(
-                  text,
-                  style: mine
-                      ? const TextStyle(color: Color(0xFFFFFFFF))
-                      : null,
-                ),
+    child: ListView(
+      children: [
+        Image(image: Photo.coast.image, height: 190, fit: BoxFit.cover),
+        for (final (text, mine) in _messages)
+          Align(
+            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+              decoration: BoxDecoration(
+                color: mine ? const Color(0xFF0A84FF) : const Color(0x33808080),
+                borderRadius: BorderRadius.circular(19),
+              ),
+              child: Text(
+                text,
+                style: mine ? const TextStyle(color: Color(0xFFFFFFFF)) : null,
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }

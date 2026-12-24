@@ -89,41 +89,39 @@ class _NewPlaybackPageState() extends State<NewPlaybackPage> {
       title: const Text('Playback'),
     ),
     // #enddocregion look
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              GlassListRow(
-                title: const Text('Gapless'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _gapless,
-                      onChanged: (on) => setState(() => _gapless = on),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          GlassListSection(
-            header: const Text('Volume limit'),
-            children: [
-              GlassListRow(
-                child: ValueListenableBuilder(
-                  valueListenable: _volume,
-                  builder: (context, volume, _) => GlassSlider(
-                    value: volume,
-                    onChanged: (volume) => _volume.value = volume,
-                    semanticLabel: 'Volume limit',
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Gapless'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: _gapless,
+                    onChanged: (on) => setState(() => _gapless = on),
                   ),
                 ),
+              ],
+            ),
+          ],
+        ),
+        GlassListSection(
+          header: const Text('Volume limit'),
+          children: [
+            GlassListRow(
+              child: ValueListenableBuilder(
+                valueListenable: _volume,
+                builder: (context, volume, _) => GlassSlider(
+                  value: volume,
+                  onChanged: (volume) => _volume.value = volume,
+                  semanticLabel: 'Volume limit',
+                ),
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }

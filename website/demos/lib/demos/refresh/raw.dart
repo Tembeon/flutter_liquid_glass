@@ -65,37 +65,35 @@ class const TidesPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Tides')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          SunriseRefresh(
-            onRefresh: () =>
-                Future<void>.delayed(const Duration(milliseconds: 1600)),
-          ),
-          SliverToBoxAdapter(
-            child: Image(
-              image: Photo.coast.image,
-              height: 220,
-              fit: BoxFit.cover,
-            ),
-          ),
-          SliverSafeArea(
-            top: false,
-            sliver: GlassSliverListSection(
-              layout: GlassListLayout.plain,
-              itemCount: _tides.length,
-              itemBuilder: (context, i) => GlassListRow(
-                title: Text(_tides[i].$1),
-                subtitle: Text(_tides[i].$2),
-                detail: Text(_tides[i].$3),
-              ),
-            ),
-          ),
-        ],
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
       ),
+      slivers: [
+        SunriseRefresh(
+          onRefresh: () =>
+              Future<void>.delayed(const Duration(milliseconds: 1600)),
+        ),
+        SliverToBoxAdapter(
+          child: Image(
+            image: Photo.coast.image,
+            height: 220,
+            fit: BoxFit.cover,
+          ),
+        ),
+        SliverSafeArea(
+          top: false,
+          sliver: GlassSliverListSection(
+            layout: GlassListLayout.plain,
+            itemCount: _tides.length,
+            itemBuilder: (context, i) => GlassListRow(
+              title: Text(_tides[i].$1),
+              subtitle: Text(_tides[i].$2),
+              detail: Text(_tides[i].$3),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

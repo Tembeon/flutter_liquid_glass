@@ -42,28 +42,26 @@ class _RunsPageState() extends State<RunsPage> {
         onChanged: (layout) => setState(() => _layout = layout),
       ),
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final MapEntry(key: week, value: runs) in _weeks.entries)
-            // #docregion look
-            GlassListSection(
-              layout: _layout,
-              header: Text(week),
-              footer: Text('${runs.length} runs'),
-              // #enddocregion look
-              children: [
-                for (final (name, distance, time) in runs)
-                  GlassListRow(
-                    title: Text(name),
-                    subtitle: Text(distance),
-                    detail: Text(time),
-                    onPressed: () {},
-                  ),
-              ],
-            ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final MapEntry(key: week, value: runs) in _weeks.entries)
+          // #docregion look
+          GlassListSection(
+            layout: _layout,
+            header: Text(week),
+            footer: Text('${runs.length} runs'),
+            // #enddocregion look
+            children: [
+              for (final (name, distance, time) in runs)
+                GlassListRow(
+                  title: Text(name),
+                  subtitle: Text(distance),
+                  detail: Text(time),
+                  onPressed: () {},
+                ),
+            ],
+          ),
+      ],
     ),
   );
 }

@@ -30,23 +30,21 @@ class const TripsPage({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final (photo, name) in _trips)
-            GestureDetector(
-              onTap: () => unawaited(
-                Navigator.of(context).push(
-                  GlassPageRoute<void>(
-                    title: name,
-                    builder: (context) => TripPage(photo, name),
-                  ),
+    child: ListView(
+      children: [
+        for (final (photo, name) in _trips)
+          GestureDetector(
+            onTap: () => unawaited(
+              Navigator.of(context).push(
+                GlassPageRoute<void>(
+                  title: name,
+                  builder: (context) => TripPage(photo, name),
                 ),
               ),
-              child: TripCard(photo, name),
             ),
-        ],
-      ),
+            child: TripCard(photo, name),
+          ),
+      ],
     ),
   );
 }

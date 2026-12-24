@@ -26,23 +26,21 @@ class const ArticlePage({super.key}) extends StatelessWidget {
       preferredSize: Size.fromHeight(62),
       child: ReadingBar(),
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.dunes.image, height: 260, fit: BoxFit.cover),
-          for (final (index, paragraph) in _paragraphs.indexed) ...[
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                paragraph,
-                style: const TextStyle(fontSize: 19, height: 1.45),
-              ),
+    child: ListView(
+      children: [
+        Image(image: Photo.dunes.image, height: 260, fit: BoxFit.cover),
+        for (final (index, paragraph) in _paragraphs.indexed) ...[
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              paragraph,
+              style: const TextStyle(fontSize: 19, height: 1.45),
             ),
-            if (index == 1)
-              Image(image: Photo.aurora.image, height: 300, fit: BoxFit.cover),
-          ],
+          ),
+          if (index == 1)
+            Image(image: Photo.aurora.image, height: 300, fit: BoxFit.cover),
         ],
-      ),
+      ],
     ),
   );
 }

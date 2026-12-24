@@ -36,7 +36,7 @@ class const RollPage({super.key}) extends StatelessWidget {
           ),
         ],
       ),
-      child: const GlassContentScroll(child: Frames()),
+      child: const Frames(),
     ),
   );
   // #enddocregion look

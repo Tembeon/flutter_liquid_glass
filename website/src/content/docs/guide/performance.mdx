@@ -132,8 +132,8 @@ Glass in the rows of a list depends on what it shows. In the library's benchmark
 | A chat with a glass message and a glass button in each row, over a photo that stands still | 2 million |
 
 In the feed the photo scrolls along with the glass on it, so the glass shows what it showed a frame ago and is
-moved instead of drawn. That takes a page of one color, such as a `GlassPageScaffold` has, and a list inside a
-`GlassContentScroll`, which scrolls by whole pixels. Any other list needs
+moved instead of drawn. That takes a page of one color, such as a `GlassPageScaffold` has, and a list that scrolls
+by whole pixels, as those of a `GlassPageScaffold` do. Any other list needs
 [`WholePixelScrollPhysics`](/motion/scroll/#scroll-by-whole-pixels).
 
 In the chat every message slides over a new part of the photo, and all of them are drawn anew in every frame.

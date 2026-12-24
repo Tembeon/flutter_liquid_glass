@@ -37,26 +37,24 @@ class const AlbumPage(final List<String> albums, {super.key})
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Albums')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            sliver: SliverList.list(
-              children: [
-                for (final album in albums)
-                  // #docregion look
-                  GestureDetector(
-                    onTap: () => GlassTabStack.of(context).push(
-                      GlassPage<void>(child: AlbumView(album, _photos[album]!)),
-                    ),
-                    // #enddocregion look
-                    child: AlbumCard(album, _photos[album]!),
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          sliver: SliverList.list(
+            children: [
+              for (final album in albums)
+                // #docregion look
+                GestureDetector(
+                  onTap: () => GlassTabStack.of(context).push(
+                    GlassPage<void>(child: AlbumView(album, _photos[album]!)),
                   ),
-              ],
-            ),
+                  // #enddocregion look
+                  child: AlbumCard(album, _photos[album]!),
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

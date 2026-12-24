@@ -81,22 +81,20 @@ class _TripsPageState() extends State<TripsPage> {
     resizable: true,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final shelf in Shelf.values)
-                  GlassListRow(
-                    leading: Icon(shelf.icon),
-                    title: Text(shelf.title),
-                    selected: shelf == _shelf,
-                    onPressed: () => _choose(shelf),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final shelf in Shelf.values)
+                GlassListRow(
+                  leading: Icon(shelf.icon),
+                  title: Text(shelf.title),
+                  selected: shelf == _shelf,
+                  onPressed: () => _choose(shelf),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: GlassPageScaffold(
@@ -110,9 +108,7 @@ class _TripsPageState() extends State<TripsPage> {
           ),
         ],
       ),
-      child: GlassContentScroll(
-        child: ListView(children: [_cards()]),
-      ),
+      child: ListView(children: [_cards()]),
     ),
   );
   // #enddocregion split

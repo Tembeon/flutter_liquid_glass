@@ -48,20 +48,18 @@ class const TabScreen({super.key}) extends StatelessWidget {
                 ),
               ],
             ),
-            child: GlassContentScroll(
-              child: Builder(
-                builder: (context) => ListView(
-                  padding:
-                      MediaQuery.paddingOf(context) +
-                      const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    for (final photo in photos)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _Card(photo),
-                      ),
-                  ],
-                ),
+            child: Builder(
+              builder: (context) => ListView(
+                padding:
+                    MediaQuery.paddingOf(context) +
+                    const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final photo in photos)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _Card(photo),
+                    ),
+                ],
               ),
             ),
           ),

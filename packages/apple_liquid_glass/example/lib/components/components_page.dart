@@ -284,74 +284,72 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
       largeTitle: const Text('Components'),
       trailing: galleryItems(context),
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: Text(
-                'Open one to try it: the component itself, its parameters '
-                'to turn, and what can be made of it. The drop in the bar '
-                'draws everything flat or in glass.',
-                style: TextStyle(
-                  color: GlassDynamicColor.resolve(
-                    GlassColors.secondaryLabel,
-                    context,
-                  ),
-                  fontSize: 16,
-                  height: 1.3,
+    child: ListView(
+      children: [
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              'Open one to try it: the component itself, its parameters '
+              'to turn, and what can be made of it. The drop in the bar '
+              'draws everything flat or in glass.',
+              style: TextStyle(
+                color: GlassDynamicColor.resolve(
+                  GlassColors.secondaryLabel,
+                  context,
                 ),
+                fontSize: 16,
+                height: 1.3,
               ),
             ),
           ),
-          const SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: GreenhouseCard(),
-            ),
+        ),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: GreenhouseCard(),
           ),
-          for (final (header, components) in sections)
-            GlassListSection(
-              header: Text(header),
-              children: [
-                for (final (icon, color, title, classes, page) in components)
-                  GlassListRow(
-                    leading: SettingsIcon(icon: icon, color: color),
-                    title: Text(title),
-                    subtitle: Text(classes),
-                    accessories: const [
-                      GlassListAccessory.disclosureIndicator(),
-                    ],
-                    onPressed: () => GlassTabStack.of(
-                      context,
-                    ).push(GlassPage(title: title, child: page())),
-                  ),
-              ],
-            ),
+        ),
+        for (final (header, components) in sections)
           GlassListSection(
-            header: const Text('Theme'),
+            header: Text(header),
             children: [
-              GlassListRow(
-                leading: const SettingsIcon(
-                  icon: CupertinoIcons.paintbrush_fill,
-                  color: Color(0xFF5E5CE6),
+              for (final (icon, color, title, classes, page) in components)
+                GlassListRow(
+                  leading: SettingsIcon(icon: icon, color: color),
+                  title: Text(title),
+                  subtitle: Text(classes),
+                  accessories: const [
+                    GlassListAccessory.disclosureIndicator(),
+                  ],
+                  onPressed: () => GlassTabStack.of(
+                    context,
+                  ).push(GlassPage(title: title, child: page())),
                 ),
-                title: const Text('Brands'),
-                subtitle: const Text('GlassThemeData, GlassColorScheme'),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () => GlassTabStack.of(context).push(
-                  const GlassPage(title: 'Brands', child: BrandsPage()),
-                ),
-              ),
             ],
           ),
-        ],
-      ),
+        GlassListSection(
+          header: const Text('Theme'),
+          children: [
+            GlassListRow(
+              leading: const SettingsIcon(
+                icon: CupertinoIcons.paintbrush_fill,
+                color: Color(0xFF5E5CE6),
+              ),
+              title: const Text('Brands'),
+              subtitle: const Text('GlassThemeData, GlassColorScheme'),
+              accessories: const [GlassListAccessory.disclosureIndicator()],
+              onPressed: () => GlassTabStack.of(context).push(
+                const GlassPage(title: 'Brands', child: BrandsPage()),
+              ),
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }

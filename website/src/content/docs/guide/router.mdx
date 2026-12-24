@@ -179,19 +179,17 @@ class const PlantsPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Plants')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final name in plants)
-            GestureDetector(
-              onTap: () => context.go('/plants/$name'),
-              child: GlassZoomSource(
-                source: pictureOf(name),
-                child: Picture(name),
-              ),
+    child: ListView(
+      children: [
+        for (final name in plants)
+          GestureDetector(
+            onTap: () => context.go('/plants/$name'),
+            child: GlassZoomSource(
+              source: pictureOf(name),
+              child: Picture(name),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }
@@ -235,19 +233,17 @@ class const SettingsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Settings')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              GlassListRow(
-                title: const Text('Reset the herbarium'),
-                onPressed: () => context.go('/settings/reset'),
-              ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Reset the herbarium'),
+              onPressed: () => context.go('/settings/reset'),
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }

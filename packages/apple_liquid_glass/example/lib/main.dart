@@ -67,35 +67,33 @@ class _NotesPageState() extends State<NotesPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final note in const ['Groceries', 'Ideas', 'Trip'])
-                GlassListRow(title: Text(note)),
-              GlassSwitchRow(
-                title: const Text('Sync'),
-                value: _sync,
-                onChanged: (on) => setState(() => _sync = on),
-              ),
-            ],
-          ),
-          Center(
-            child: GlassButton(
-              onPressed: () => showGlassSheet<void>(
-                context: context,
-                detents: const [
-                  GlassSheetDetent.medium,
-                  GlassSheetDetent.large,
-                ],
-                builder: (context) => const Center(child: Text('A sheet')),
-              ),
-              child: const Text('Open the sheet'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final note in const ['Groceries', 'Ideas', 'Trip'])
+              GlassListRow(title: Text(note)),
+            GlassSwitchRow(
+              title: const Text('Sync'),
+              value: _sync,
+              onChanged: (on) => setState(() => _sync = on),
             ),
+          ],
+        ),
+        Center(
+          child: GlassButton(
+            onPressed: () => showGlassSheet<void>(
+              context: context,
+              detents: const [
+                GlassSheetDetent.medium,
+                GlassSheetDetent.large,
+              ],
+              builder: (context) => const Center(child: Text('A sheet')),
+            ),
+            child: const Text('Open the sheet'),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

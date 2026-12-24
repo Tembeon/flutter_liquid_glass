@@ -25,23 +25,21 @@ A list is made of three things: a page in the grouped background color, a scroll
 GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(title: Text('Tent')),
-  child: GlassContentScroll(
-    child: ListView(
-      children: [
-        GlassListSection(
-          header: const Text('Tonight'),
-          footer: const Text('Quiet hours start at 22:00.'),
-          children: [
-            GlassListRow(
-              title: const Text('Pitch 14'),
-              detail: const Text('By the river'),
-              accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => debugPrint('open the pitch'),
-            ),
-          ],
-        ),
-      ],
-    ),
+  child: ListView(
+    children: [
+      GlassListSection(
+        header: const Text('Tonight'),
+        footer: const Text('Quiet hours start at 22:00.'),
+        children: [
+          GlassListRow(
+            title: const Text('Pitch 14'),
+            detail: const Text('By the river'),
+            accessories: const [GlassListAccessory.disclosureIndicator()],
+            onPressed: () => debugPrint('open the pitch'),
+          ),
+        ],
+      ),
+    ],
   ),
 )
 ```
@@ -158,8 +156,8 @@ Its headers stand closer to their rows, and sections without a header or footer 
 
 ## Let rows pass under the bars
 
-`GlassContentScroll` tells the bars of a page which scroll view they stand over. The rows then start
-below the bars, scroll under their glass, and the large title collapses with the offset.
+In a `GlassPageScaffold` the rows start below the bars and scroll under their glass, and the large
+title collapses with the offset.
 
 A `ListView` takes the room of the bars by itself. A `CustomScrollView` does not, so wrap its slivers
 in a `SliverSafeArea`, as the songs below do.

@@ -50,16 +50,14 @@ class _PlantsPageState() extends State<PlantsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListenableBuilder(
-        listenable: _query,
-        builder: (context, _) => ListView(
-          children: [
-            for (final (name, water) in _plants)
-              if (name.toLowerCase().contains(_query.text.toLowerCase()))
-                GlassListRow(title: Text(name), subtitle: Text(water)),
-          ],
-        ),
+    child: ListenableBuilder(
+      listenable: _query,
+      builder: (context, _) => ListView(
+        children: [
+          for (final (name, water) in _plants)
+            if (name.toLowerCase().contains(_query.text.toLowerCase()))
+              GlassListRow(title: Text(name), subtitle: Text(water)),
+        ],
       ),
     ),
   );

@@ -83,45 +83,43 @@ class const BasilPage({
         const GlassBarSpacer.flexible(),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Today'),
-            children: [
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.drop),
-                title: const Text('Water at noon'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: true,
-                      semanticLabel: 'Water at noon',
-                      onChanged: (_) {},
-                    ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Today'),
+          children: [
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.drop),
+              title: const Text('Water at noon'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: true,
+                    semanticLabel: 'Water at noon',
+                    onChanged: (_) {},
                   ),
-                ],
-              ),
-              const GlassListRow(
-                leading: Icon(CupertinoIcons.sun_max),
-                title: Text('Light'),
-                detail: Text('6 h'),
-              ),
-              const GlassListRow(
-                leading: Icon(CupertinoIcons.thermometer),
-                title: Text('Soil'),
-                subtitle: Text('A little dry'),
-              ),
-            ],
-          ),
-          Center(
-            child: GlassButton.prominent(
-              onPressed: () {},
-              child: const Text('Water now'),
+                ),
+              ],
             ),
+            const GlassListRow(
+              leading: Icon(CupertinoIcons.sun_max),
+              title: Text('Light'),
+              detail: Text('6 h'),
+            ),
+            const GlassListRow(
+              leading: Icon(CupertinoIcons.thermometer),
+              title: Text('Soil'),
+              subtitle: Text('A little dry'),
+            ),
+          ],
+        ),
+        Center(
+          child: GlassButton.prominent(
+            onPressed: () {},
+            child: const Text('Water now'),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

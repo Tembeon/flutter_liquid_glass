@@ -43,15 +43,13 @@ class _DiaryPageState() extends State<DiaryPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Diary')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            ids: [..._days],
-            children: [for (final day in _days) _day(day)],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          ids: [..._days],
+          children: [for (final day in _days) _day(day)],
+        ),
+      ],
     ),
   );
 }

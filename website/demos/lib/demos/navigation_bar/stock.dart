@@ -37,14 +37,12 @@ class const ConcertsPage({super.key}) extends StatelessWidget {
       ],
     ),
     // #enddocregion look
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.city.image, height: 160, fit: BoxFit.cover),
-          for (final (name, time) in _concerts)
-            GlassListRow(title: Text(name), subtitle: Text(time)),
-        ],
-      ),
+    child: ListView(
+      children: [
+        Image(image: Photo.city.image, height: 160, fit: BoxFit.cover),
+        for (final (name, time) in _concerts)
+          GlassListRow(title: Text(name), subtitle: Text(time)),
+      ],
     ),
   );
 }

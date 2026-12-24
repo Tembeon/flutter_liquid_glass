@@ -53,17 +53,15 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Watered today'),
-            ids: _watered.keys.toList(),
-            children: [for (final bed in _watered.keys) _bed(bed)],
-          ),
-          const LitresSection(),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Watered today'),
+          ids: _watered.keys.toList(),
+          children: [for (final bed in _watered.keys) _bed(bed)],
+        ),
+        const LitresSection(),
+      ],
     ),
   );
 

@@ -111,9 +111,8 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 puts each part in its place. `GlassSwitchRow` is one with a switch at its end. Any other control goes into
 a row's `accessories`, where the row centers it and keeps its text clear of it.
 
-`GlassContentScroll` around the list tells the page's bars how far it has scrolled. That is what
-folds the large title into the bar and blurs the rows that pass under it. Give one to every page that
-scrolls.
+The page's bars follow the list by themselves: the large title folds into the bar as it scrolls, and
+the rows that pass under the bar blur.
 
 `GlassColors.systemBlue` is a light and a dark color in one. The glass widgets pick the right one
 themselves, but `Icon` and `Text` are Flutter's and cannot, so they get theirs from
@@ -181,8 +180,7 @@ things are new:
   changes at once.
 
 The sheet's own bar is the same `GlassNavigationBar`, and the prominent button is the check mark
-people know from iOS 27 for "done". A form of one row has nowhere to scroll, so this list goes without
-a `GlassContentScroll`.
+people know from iOS 27 for "done".
 
 ## 6. A theme of its own
 

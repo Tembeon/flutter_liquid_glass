@@ -382,12 +382,10 @@ class const _Page() extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Health')),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) => ListView(
-          padding: MediaQuery.paddingOf(context).add(const EdgeInsets.all(16)),
-          children: const [StepsCard()],
-        ),
+    child: Builder(
+      builder: (context) => ListView(
+        padding: MediaQuery.paddingOf(context).add(const EdgeInsets.all(16)),
+        children: const [StepsCard()],
       ),
     ),
   );

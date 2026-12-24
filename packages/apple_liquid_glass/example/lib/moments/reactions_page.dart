@@ -51,22 +51,20 @@ class _ReactionsPageState() extends State<ReactionsPage> {
       title: const Text('Reactions'),
       trailing: galleryItems(context),
     ),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            minimum: const EdgeInsets.only(bottom: 40),
-            sliver: SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 90, 16, 0),
-              sliver: SliverList.separated(
-                itemCount: _messages.length,
-                itemBuilder: (context, i) => _Reactable(message: _messages[i]),
-                separatorBuilder: (context, i) => const SizedBox(height: 16),
-              ),
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          minimum: const EdgeInsets.only(bottom: 40),
+          sliver: SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 90, 16, 0),
+            sliver: SliverList.separated(
+              itemCount: _messages.length,
+              itemBuilder: (context, i) => _Reactable(message: _messages[i]),
+              separatorBuilder: (context, i) => const SizedBox(height: 16),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

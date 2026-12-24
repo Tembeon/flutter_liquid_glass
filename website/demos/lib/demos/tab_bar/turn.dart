@@ -41,35 +41,33 @@ class const Guides({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final (photo, name, place) in _guides)
-            GestureDetector(
-              onTap: () => GlassTabStack.of(context).push(
-                GlassPage<void>(child: Chat(photo, name)),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final (photo, name, place) in _guides)
+          GestureDetector(
+            onTap: () => GlassTabStack.of(context).push(
+              GlassPage<void>(child: Chat(photo, name)),
+            ),
+            child: Container(
+              height: 290,
+              padding: const EdgeInsets.all(20),
+              alignment: Alignment.bottomLeft,
+              decoration: BoxDecoration(
+                image: DecorationImage(image: photo.image, fit: BoxFit.cover),
               ),
-              child: Container(
-                height: 290,
-                padding: const EdgeInsets.all(20),
-                alignment: Alignment.bottomLeft,
-                decoration: BoxDecoration(
-                  image: DecorationImage(image: photo.image, fit: BoxFit.cover),
-                ),
-                child: Text(
-                  '$name, $place',
-                  style: const TextStyle(
-                    color: Color(0xFFFFFFFF),
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    shadows: [Shadow(blurRadius: 24)],
-                  ),
+              child: Text(
+                '$name, $place',
+                style: const TextStyle(
+                  color: Color(0xFFFFFFFF),
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  shadows: [Shadow(blurRadius: 24)],
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }

@@ -65,17 +65,15 @@ class const StationPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const StationBar(station: 'Oslo S'),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final (time, place, track) in _trains)
-            GlassListRow(
-              title: Text(place),
-              subtitle: Text('Track $track'),
-              detail: Text(time),
-            ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final (time, place, track) in _trains)
+          GlassListRow(
+            title: Text(place),
+            subtitle: Text('Track $track'),
+            detail: Text(time),
+          ),
+      ],
     ),
   );
 }
