@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/raw/button.dart'
     show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
@@ -717,20 +718,25 @@ class GlassButton extends StatelessWidget {
           (context, details) => _plain || _flat
               ? _plainBody(context, details, look)
               : _defaultBody(context, details, look),
-      child: switch (subtitle) {
-        null => child,
-        final subtitle => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            child,
-            const SizedBox(height: _titlePadding),
-            GlassDefaultTextStyle(
-              role: GlassTextRole.footnote,
-              child: subtitle,
+      child: subtitle == null && GlassButtonLabel._isIcon(child)
+          ? child
+          : KeptChild(
+              around: (child) => switch (subtitle) {
+                null => child,
+                final subtitle => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    child,
+                    const SizedBox(height: _titlePadding),
+                    GlassDefaultTextStyle(
+                      role: GlassTextRole.footnote,
+                      child: subtitle,
+                    ),
+                  ],
+                ),
+              },
+              child: child,
             ),
-          ],
-        ),
-      },
     );
     if (!GlassSource.isSourceAt(context)) return button;
     final states = {
@@ -1009,7 +1015,7 @@ class const GlassButtonLabel({
 
   // A button that a menu or a zoom grows out of marks its label as the
   // content of its glass.
-  bool get _isIcon => switch (child) {
+  static bool _isIcon(Widget label) => switch (label) {
     Icon() || GlassSourceContent(child: Icon()) => true,
     _ => false,
   };
@@ -1037,19 +1043,22 @@ class const GlassButtonLabel({
             child: DefaultTextStyle.merge(
               style: scale.resolve(style.copyWith(color: foregroundColor)),
               textAlign: TextAlign.center,
-              child: !loading
-                  ? scale.apply(child)
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GlassActivityIndicator(
-                          style: GlassActivityIndicatorStyle(
-                            color: foregroundColor,
+              child: KeptChild(
+                around: (label) => !loading
+                    ? label
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GlassActivityIndicator(
+                            style: GlassActivityIndicatorStyle(
+                              color: foregroundColor,
+                            ),
                           ),
-                        ),
-                        if (!_isIcon) Flexible(child: scale.apply(child)),
-                      ],
-                    ),
+                          if (!_isIcon(child)) Flexible(child: label),
+                        ],
+                      ),
+                child: scale.apply(child),
+              ),
             ),
           ),
         ),

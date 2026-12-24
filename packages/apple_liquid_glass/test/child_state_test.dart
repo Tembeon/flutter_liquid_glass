@@ -66,6 +66,14 @@ final Map<String, Map<String, _Change>> _changes = {
         GlassButton(onPressed: on ? _nothing : null, child: _child),
     'selected': ({required on}) =>
         GlassButton(onPressed: _nothing, isSelected: on, child: _child),
+    'loading': ({required on}) =>
+        GlassButton(onPressed: _nothing, loading: on, child: _child),
+    'subtitle': ({required on}) => GlassButton(
+      onPressed: _nothing,
+      subtitle: on ? _other : null,
+      child: _child,
+    ),
+  },
   },
   'GlassContainer': {
     'spacing': ({required on}) =>
