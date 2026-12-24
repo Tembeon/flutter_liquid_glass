@@ -405,8 +405,12 @@ mixin GlassEditable<T extends StatefulWidget>
     }
     // A range's handles may be under a finger, and a caret's is while the
     // loupe is up.
-    if (!selected.isCollapsed || _raised != null) _handleRun++;
-    _editableKey.currentState?.hideToolbar();
+    final held = !selected.isCollapsed || _raised != null;
+    if (held) _handleRun++;
+    // Flutter keeps handles that do not show in the overlay: taken out, they
+    // would be put back as the key's selection is told, and the overlay built
+    // again with them, on every key.
+    _editableKey.currentState?.hideToolbar(held || _handles);
   }
 
   // The run of handles the field wears ([LollipopControls.run]).

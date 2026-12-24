@@ -98,6 +98,34 @@ void main() {
     }
   }
 
+  for (final MapEntry(key: name, value: field) in _fields.entries) {
+    testWidgets('keys typed into a $name leave the overlay as it is', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(field(controller)));
+      await tester.showKeyboard(find.byType(EditableText));
+      await tester.pumpAndSettle();
+      final overlays = <Widget>[];
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget is Overlay) overlays.add(element.widget);
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      // The first key puts Flutter's handles there, which do not show.
+      tester.testTextInput.enterText('w');
+      await tester.pump();
+      overlays.clear();
+      for (var i = 2; i <= 8; i++) {
+        tester.testTextInput.enterText('watering'.substring(0, i));
+        await tester.pump();
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(controller.text, 'watering');
+      expect(overlays, isEmpty);
+    }, variant: const TargetPlatformVariant({.iOS, .android, .linux}));
+  }
+
   testWidgets("a menu built in another's place takes UIKit's from it", (
     tester,
   ) async {
