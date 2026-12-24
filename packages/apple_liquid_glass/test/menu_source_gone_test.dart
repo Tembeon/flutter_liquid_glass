@@ -584,4 +584,60 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
   });
+
+  testWidgets('a menu opened in a tab that is not shown does not come up over '
+      'the one that is as its row goes', (tester) async {
+    final menu = GlassMenuController();
+    final tabs = GlassTabController(initialTab: 'a');
+    addTearDown(tabs.dispose);
+    final there = ValueNotifier(true);
+    addTearDown(there.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: tabs,
+          tabs: [
+            for (final id in ['a', 'b'])
+              GlassTab(
+                id: id,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text('Tab $id'),
+                builder: (_) => id == 'b'
+                    ? const SizedBox.expand()
+                    : Center(
+                        child: ValueListenableBuilder(
+                          valueListenable: there,
+                          builder: (_, there, _) => there
+                              ? GlassContextMenu(
+                                  controller: menu,
+                                  menuChildren: [
+                                    GlassMenuItem(
+                                      title: 'Copy',
+                                      onPressed: () {},
+                                    ),
+                                  ],
+                                  child: const Text('Row'),
+                                )
+                              : const SizedBox(),
+                        ),
+                      ),
+              ),
+          ],
+        ),
+      ),
+    );
+    menu.open();
+    await tester.pumpMotionFrames(10);
+    tabs.selectedTab = 'b';
+    await tester.pumpMotionFrames(1);
+    expect(find.text('Copy'), findsNothing);
+    menu.open();
+    there.value = false;
+    for (var i = 0; i < 5; i++) {
+      await tester.pumpMotionFrames(1);
+      expect(find.text('Copy'), findsNothing, reason: 'frame $i');
+      expect(find.text('Row'), findsNothing, reason: 'frame $i');
+    }
+    await tester.settleMotion();
+  });
 }

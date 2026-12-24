@@ -206,7 +206,7 @@ class _PresentationPortalState()
           final motion?,
           (:final overlay, box: RenderObject(owner: final view?) && final box),
         )
-        when !_looksAfterLayout) {
+        when !_looksAfterLayout && _placeShown) {
       // After the layout: a key may yet put the portal elsewhere in this
       // frame, and an overlay takes no entry in a build.
       _looksAfterLayout = true;
@@ -304,6 +304,9 @@ class _PresentationPortalState()
     return null;
   }
 
+  // Whether the page of the portal, or its tab, is the one shown.
+  bool get _placeShown => TickerMode.getValuesNotifier(context).value.enabled;
+
   // A page is over the portal's, or its tab is left. The motion takes its
   // ticks from there, so it would stand on the overlay, taking every touch,
   // with no way to close: it goes with its place, at once.
@@ -311,9 +314,7 @@ class _PresentationPortalState()
     // After the frame: a page that comes to the front in it takes its ticks
     // again, and the presentation stays.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          _session.motion == null ||
-          TickerMode.getValuesNotifier(context).value.enabled) {
+      if (!mounted || _session.motion == null || _placeShown) {
         return;
       }
       if (!_session.isDismissing) {
