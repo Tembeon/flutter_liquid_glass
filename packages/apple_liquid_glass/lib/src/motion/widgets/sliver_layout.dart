@@ -236,7 +236,7 @@ class _SliverMotionListState()
         endLag: _endLag,
         raised: widget.raised,
         lowered: widget.lowered,
-        sliver: SliverList(
+        sliver: _SliverRows(
           delegate: SliverChildBuilderDelegate(
             (context, i) => _probe(context, order[i], semantics[i]),
             childCount: order.length,
@@ -296,6 +296,52 @@ class _SliverMotionListState()
     }
     place(host, rects, arrived: _arrived);
     _arrived = const {};
+  }
+}
+
+/// The rows of a [SliverMotionList], drawn wherever they slide through what the
+/// scroll view shows: a [SliverList] draws only those it places there.
+class const _SliverRows({required super.delegate}) extends SliverList {
+  @override
+  RenderSliverList createRenderObject(BuildContext context) =>
+      _RenderSliverRows(
+        childManager: context as SliverMultiBoxAdaptorElement,
+      );
+}
+
+class _RenderSliverRows({required super.childManager})
+    extends RenderSliverList {
+  /// How far past the view they are laid out in the rows show: the
+  /// list is drawn longer than its rows ([_RenderSliverHost]).
+  double ahead = 0;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final vertical = constraints.axis == Axis.vertical;
+    for (var row = firstChild; row != null; row = childAfter(row)) {
+      final at = childMainAxisPosition(row);
+      if (!_shows(row, at)) continue;
+      context.paintChild(
+        row,
+        offset + (vertical ? Offset(0, at) : Offset(at, 0)),
+      );
+    }
+  }
+
+  // Whether [row], which starts [at] far into the view, is in the view on its
+  // way or where it goes.
+  bool _shows(RenderBox row, double at) {
+    final view = constraints.remainingPaintExtent;
+    if (at < view && at + paintExtentOf(row) > 0) return true;
+    final probe = (row as _RenderSemanticIndex).child;
+    if (probe is! _RenderProbe || !probe.moving) return false;
+    final way = probe.way;
+    if (way == null) return false;
+    final scrolled = constraints.scrollOffset;
+    final (start, end) = constraints.axis == Axis.vertical
+        ? (way.top, way.bottom)
+        : (way.left, way.right);
+    return start - scrolled < view + ahead && end > scrolled;
   }
 }
 
@@ -528,6 +574,7 @@ class _RenderSliverHost(
     );
     final by = to - scroll;
     _rows.paintOffset = _vertical ? Offset(0, by) : Offset(by, 0);
+    (child! as _RenderSliverRows).ahead = -by;
   }
 
   SliverGeometry _lagging(SliverGeometry laid, double length) {
@@ -648,6 +695,11 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
     final origin = _vertical ? Offset(cross, main) : Offset(main, cross);
     return origin & drawnSize;
   }
+
+  /// From where the row is drawn to where the list puts it, or last put it,
+  /// in the list's scroll offsets; null for a row it has not placed.
+  Rect? get way =>
+      motion.hostLaidOut(id)?.expandToInclude(motion.hostItem(id).rect);
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) =>

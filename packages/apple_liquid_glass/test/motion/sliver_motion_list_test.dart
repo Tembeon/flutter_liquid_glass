@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart'
     show LayoutProbeBox, LayoutProbeHost;
@@ -430,6 +432,51 @@ void main() {
     expect(top('footer'), 60);
   });
 
+  for (final (what, from, to) in const [
+    ('the first row leaves', 0.0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+    ('a row above leaves', 100.0, [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+    ('the last row leaves', 140.0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+    ('a row arrives', 40.0, [0, 1, 2, 3, 99, 4, 5, 6, 7, 8, 9, 10, 11]),
+    ('a row arrives above', 100.0, [0, 99, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+  ]) {
+    testWidgets('no gap opens in a view of a list as $what', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_EndedState>();
+      await tester.pumpWidget(
+        _Ended(
+          key: host,
+          controller: scroll,
+          physics: const ClampingScrollPhysics(),
+          count: 12,
+          footer: from == 140 ? 0 : 10,
+        ),
+      );
+      scroll.jumpTo(from);
+      await tester.pump();
+      withSpring(_spring, () => host.currentState!.change(to));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(frame);
+        final painted = [
+          for (final id in [for (var i = 0; i < 100; i++) i, 'footer'])
+            for (final row
+                in find
+                    .byKey(ValueKey<Object>(id), skipOffstage: false)
+                    .evaluate())
+              if (_paints(row.renderObject!))
+                tester.getRect(
+                  find.byElementPredicate((e) => e == row, skipOffstage: false),
+                ),
+        ]..sort((a, b) => a.top.compareTo(b.top));
+        var filled = 0.0;
+        for (final row in painted) {
+          if (row.top <= filled + 0.5) filled = math.max(filled, row.bottom);
+        }
+        expect(filled, greaterThanOrEqualTo(99.5), reason: 'frame $i');
+      }
+    });
+  }
+
   testWidgets('a list whose rows change without an animation has its new '
       'length at once', (tester) async {
     final scroll = ScrollController();
@@ -454,11 +501,22 @@ void main() {
   });
 }
 
+/// Whether [row] of a list is in the scene: its layer, or that of the row
+/// around it, is attached.
+bool _paints(RenderObject row) {
+  RenderObject? node = row;
+  while (node != null && !node.isRepaintBoundary) {
+    node = node.parent;
+  }
+  return node?.debugLayer?.attached ?? false;
+}
+
 /// A list of rows 20 tall in a view 100 tall, with a footer after it.
 class const _Ended({
   required final ScrollController controller,
   required final ScrollPhysics physics,
   final int count = 30,
+  final double footer = 10,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -487,8 +545,11 @@ class _EndedState() extends State<_Ended> {
               itemBuilder: (context, id) =>
                   SizedBox.square(key: ValueKey(id), dimension: 20),
             ),
-            const SliverToBoxAdapter(
-              child: SizedBox(key: ValueKey<Object>('footer'), height: 10),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                key: const ValueKey<Object>('footer'),
+                height: widget.footer,
+              ),
             ),
           ],
         ),
