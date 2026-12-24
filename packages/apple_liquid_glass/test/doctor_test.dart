@@ -79,6 +79,7 @@ void main() {
     _runners.forEach(write);
     final (before, asked) = run();
     expect(before, 1);
+    expect(asked, contains('dart run apple_liquid_glass:doctor --fix'));
     for (final MapEntry(key: path, value: text) in _runners.entries) {
       expect(asked, contains('Add this to $path, '));
       expect(fileOf(path).readAsStringSync(), text, reason: 'only asked');

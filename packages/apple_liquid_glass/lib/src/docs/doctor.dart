@@ -52,8 +52,10 @@ int runDoctor(
   }
 
   var problems = 0;
+  var isFixable = false;
   void tell(Finding finding) {
     if (!finding.isFine) problems++;
+    isFixable |= finding.isFixable;
     out.writeln('[${finding.isFine ? '✓' : '!'}] ${finding.says}');
     if (finding.todo case final todo?) {
       out.writeln('    ${todo.replaceAll('\n', '\n    ')}');
@@ -71,7 +73,10 @@ int runDoctor(
         ? '\nNothing is missing. If glass still looks like a plain blur, the '
               'device draws no\nliquid glass: the iOS Simulator, the web, an '
               'iPhone before the A13, or Android\nwithout Vulkan.'
-        : '\n$problems missing. Each step in full: '
+        : '\n$problems missing. '
+              '${isFixable ? 'To turn Flutter GPU on: '
+                        'dart run apple_liquid_glass:doctor --fix\n' : ''}'
+              'Each step in full: '
               'dart run apple_liquid_glass:docs show guide/install',
   );
   return problems == 0 ? _fine : _missing;
@@ -84,6 +89,9 @@ final class const Finding(
 
   /// How to put it right, or null where it is.
   final String? todo,
+
+  /// Whether `--fix` puts it right.
+  final bool isFixable = false,
 }) {
   /// Creates a finding; without a [todo] all is well.
   this;
@@ -161,8 +169,8 @@ Finding _gpuFinding(
 }) {
   final GpuPlatform(:name, file: path, :lines, :place) = platform;
   if (platform.isOnIn(source)) return Finding('$name: Flutter GPU is on.');
-  final fixed = fixes ? platform.turnedOnIn(source) : null;
-  if (fixed != null) {
+  final fixed = platform.turnedOnIn(source);
+  if (fixes && fixed != null) {
     file.writeAsStringSync(fixed);
     return Finding(
       '$name: Flutter GPU is on now, in $path. Stop the app and build it '
@@ -174,6 +182,7 @@ Finding _gpuFinding(
     todo:
         '${fixes ? 'It could not be added here. ' : ''}'
         'Add this to $path, $place:\n$lines',
+    isFixable: fixed != null && !fixes,
   );
 }
 
