@@ -11,15 +11,6 @@ reads or runs whatever a machine can read or run, builds the site, and fails whe
 holds. This page is for you if you want to know how far to trust what you read here, or if you are
 about to change it.
 
-<dl class="figures not-content">
-  {figures.map(([value, text]) => (
-    
-      <dt>{value}</dt>
-      <dd>{text}</dd>
-    
-  ))}
-</dl>
-
 ## What is checked
 
 | On a page | Comes from | The check fails when |
@@ -104,7 +95,7 @@ included.
 
 ## Every public name has a page
 
-The <a href={sourceUrl('website/src/nav.mjs')}>site map</a> lists the source files each page answers
+The site map lists the source files each page answers
 for. A new file that no page claims fails the check, with the names in it, so a widget cannot arrive
 without someone deciding where it is explained. The list at the end of a page shows the names of its
 files that the text did not reach.

@@ -125,16 +125,23 @@ export function pageMarkdown(entry, to = siteLinks) {
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
       .replace(/<ApiIndex[^>]*\/>/g, () => symbolsOfPage(slug).map(named).join('\n'))
       .replace(componentTag, (_, name, tag) => components[name]?.(attributesOf(tag)) ?? '')
-      .replace(/<Aside([^>]*)>([\s\S]*?)<\/Aside>/g, (_, tag, text) => {
+      // Its ends apart: a sample in it parts them.
+      .replace(/<Aside([^>]*)>\s*/g, (_, tag) => {
         const { type = 'note', title = type[0].toUpperCase() + type.slice(1) } = attributesOf(tag);
-        return `**${title}** ${text.trim()}`;
+        return `**${title}** `;
       })
-      .replace(/<(svg|style|script)[\s\S]*?<\/\1>/g, '')
+      .replace(/\s*<\/Aside>/g, '')
+      // What only the built page draws: figures its code counts among them.
+      .replace(/<(svg|style|script|dl)\b[\s\S]*?<\/\1>/g, '')
+      .replace(/^[ \t]*<Lib\b([^>]*)>(.*?)<\/Lib>/gm, (_, tag, text) => `- \`${attributesOf(tag).name}\`: ${text}`)
+      .replace(/^[ \t]+(?=<p>)/gm, '')
+      .replace(/<a href=\{sourceUrl\('([^']+)'\)\}>([\s\S]*?)<\/a>/g, (_, path, text) => links.source(path, undefined, text))
+      .replace(/\s*<br \/>\s*/g, ', ')
       .replace(/<TabItem label="([^"]*)"[^>]*>/g, '**$1**')
       .replace(/<\/?(?:figure|figcaption|div|span|details|summary|section|Steps|Tabs|TabItem|p)\b[^>]*>/g, '')
       .replace(new RegExp(String.raw`${linkedText}\((\/[^)]*)\)`, 'g'), (_, text, path) => links.page(path, text));
   });
-  const body = parts.join('').replace(/\n{3,}/g, '\n\n').trim();
+  const body = parts.join('').replace(/^[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
   return `# ${entry.data.title}\n\n${entry.data.description ? `${entry.data.description}\n\n` : ''}${body}\n`;
 }
 

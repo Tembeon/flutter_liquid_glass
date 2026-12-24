@@ -136,8 +136,7 @@ A slider nobody has touched reads 0.5 on iOS 27. Where nothing reports one, on A
 iPhone, the trait is 0, so the same app has clearer glass there. Set it in `GlassScope.traits` if the
 two should match, and it no longer follows the person's choice.
 
-<Aside type="caution" title="Reading the slider and App Review">
-Apple has not declared the symbols this value is read through. App Review has not rejected them so
+**Reading the slider and App Review** Apple has not declared the symbols this value is read through. App Review has not rejected them so
 far, but it may. To leave them out of your build, add this to your app's `pubspec.yaml`:
 
 ```yaml
@@ -148,7 +147,6 @@ hooks:
 ```
 
 The slider then reads 0 unless you set it.
-</Aside>
 
 ## Levels
 
