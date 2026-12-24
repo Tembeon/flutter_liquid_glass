@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/caret_fade.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
@@ -978,7 +979,7 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   this : super(delegate: _owner);
 
   @override
-  void onUserTap() => _owner.onTap?.call();
+  void onUserTap() => tellApp(() => _owner.onTap?.call());
 
   // The field may take the focus from another finger while this one is down,
   // so where it landed is told whether or not the text selects yet.
@@ -1140,7 +1141,7 @@ final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
   late final _tap = TapInteraction(
     onTap: (t) {
       _owner._requestKeyboard();
-      _owner.onTap?.call();
+      tellApp(() => _owner.onTap?.call());
     },
   );
 

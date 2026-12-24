@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -531,7 +532,7 @@ class _RawGlassTextFieldState()
 
   void _clear() {
     controller.clear();
-    widget.onChanged?.call('');
+    tellApp(() => widget.onChanged?.call(''));
   }
 
   @override

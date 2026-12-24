@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -307,7 +307,7 @@ class _RawGlassSectionIndexState()
     // Before the app hears it: a pick stands whatever the app makes of it.
     setState(() => _current = index);
     _range.value = _rangeOf(index);
-    runAfterBuild(() => widget.onSelected?.call(index));
+    tellApp(() => widget.onSelected?.call(index));
     _jump(index);
   }
 

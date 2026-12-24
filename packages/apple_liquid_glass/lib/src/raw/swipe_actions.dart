@@ -6,12 +6,12 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
     show SwipeActionsMotionInternal, SwipeButton, SwipeStrip;
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion_laws.dart' show GlassSwipeSide;
@@ -176,8 +176,6 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
   // The side the listeners last heard.
   GlassSwipeSide? _heard;
 
-  bool _scheduled = false;
-
   bool _disposed = false;
 
   /// The side whose actions show, or null while the row is closed or
@@ -205,41 +203,22 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 
   void _hold(_RawGlassSwipeActionsState row) {
     _row = row;
-    _changedAfterFrame();
+    _sideChanged();
   }
 
   void _detach(_RawGlassSwipeActionsState row) {
     if (!identical(_row, row)) return;
     _row = null;
-    _changedAfterFrame();
+    _sideChanged();
   }
 
-  void _sideChanged() {
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      _changedAfterFrame();
-    } else {
-      _changed();
-    }
-  }
-
-  void _changedAfterFrame() {
-    if (_scheduled || openSide == _heard) return;
-    _scheduled = true;
-    final binding = WidgetsBinding.instance;
-    // After the frame: a report; rows take and let go of the controller while
-    // the tree builds or unmounts, where a listener's setState throws.
-    binding.addPostFrameCallback((_) {
-      _scheduled = false;
-      if (!_disposed && openSide != _heard) _changed();
-    });
-    binding.ensureVisualUpdate();
-  }
-
-  void _changed() {
+  // Rows take and let go of the controller while the tree builds or unmounts,
+  // where a listener's setState throws.
+  void _sideChanged() => tellApp(() {
+    if (_disposed || openSide == _heard) return;
     _heard = openSide;
     notifyListeners();
-  }
+  });
 
   @override
   void dispose() {
@@ -921,7 +900,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _pending = false;
     }
     if (!mounted) {
-      if (yes) action.onPressed();
+      if (yes) tellApp(action.onPressed);
       return;
     }
     yes ? _perform(action) : _close();
@@ -935,7 +914,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     // After the frame: a row that left in it left as this action's answer, a
     // flag reset.
     WidgetsBinding.instance.addPostFrameCallback((_) => _acted = false);
-    action.onPressed();
+    tellApp(action.onPressed);
   }
 
   bool _closesAt(Offset position) {

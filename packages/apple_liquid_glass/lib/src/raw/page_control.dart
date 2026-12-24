@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
@@ -647,7 +648,7 @@ class _RawGlassPageControlState()
       ValueCommand.toMaximum => _count - 1,
       ValueCommand.increaseLarge || ValueCommand.decreaseLarge => _page,
     }.clamp(0, _count - 1);
-    if (next != _page) widget.onChanged?.call(next);
+    if (next != _page) tellApp(() => widget.onChanged?.call(next));
   }
 
   Size get _size => _vertical ? _motion.size.flipped : _motion.size;

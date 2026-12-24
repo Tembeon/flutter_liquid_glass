@@ -3,8 +3,9 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
@@ -351,24 +352,17 @@ class _RawGlassListState() extends State<RawGlassList> {
       _dropDistance = distance;
       _order = null;
     });
-    if (moves && from != to && from >= 0) widget.onReorderItem?.call(from, to);
+    if (moves && from != to && from >= 0) {
+      tellApp(() => widget.onReorderItem?.call(from, to));
+    }
   }
 
-  // A drop the tree's teardown sends, as a handle leaving with the editing,
-  // changes the rows after the frame.
+  // A drop that comes as the list is given other rows moves them from the next
+  // frame on.
   void _change(VoidCallback change) {
-    void apply() => ListReorder.giveWay(() => setState(change));
-    final binding = SchedulerBinding.instance;
-    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
-      apply();
-      return;
-    }
     change();
-    // After the frame: the teardown that sent the drop locked the tree in a
-    // frame already laid out with the held order; the rows go back from the
-    // next one.
-    binding.addPostFrameCallback((_) {
-      if (mounted) apply();
+    runAfterBuild(() {
+      if (mounted) ListReorder.giveWay(() => setState(() {}));
     });
   }
 
@@ -386,7 +380,9 @@ class _RawGlassListState() extends State<RawGlassList> {
     final from = widget.ids.indexOf(id);
     final to = from + by;
     if (from < 0 || to < 0 || to >= widget.ids.length) return;
-    ListReorder.giveWay(() => widget.onReorderItem?.call(from, to));
+    tellApp(
+      () => ListReorder.giveWay(() => widget.onReorderItem?.call(from, to)),
+    );
   }
 
   @override
@@ -518,12 +514,6 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
   late final _input = _HandleInput(this);
   late final List<Interaction> _interactions = [_input];
   _ReorderItem? _item;
-
-  @override
-  void dispose() {
-    if (_input.holding) _item?.state._cancel(_item!.state._motion.clock.now);
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -6,9 +6,9 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/date_picker_motion.dart'
     show DatePickerCalendarMotionInternal;
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
@@ -407,7 +407,7 @@ class _RawGlassDatePickerState()
     _reported = _month;
     final month = _month;
     // A turn of the calendar and a pick of its wheels go on after it.
-    runAfterBuild(() => widget.onDisplayedMonthChanged?.call(month));
+    tellApp(() => widget.onDisplayedMonthChanged?.call(month));
   }
 
   // Shows [month] at once, in place of one that comes in or goes back.
@@ -532,9 +532,10 @@ class _RawGlassDatePickerState()
     final onChanged = widget.onChanged;
     if (onChanged == null || !_selectable(day)) return;
     final v = widget.value;
-    onChanged(
-      _bounded(DateTime(day.year, day.month, day.day, v.hour, v.minute)),
+    final next = _bounded(
+      DateTime(day.year, day.month, day.day, v.hour, v.minute),
     );
+    tellApp(() => onChanged(next));
   }
 
   void _pickMonth(DateTime picked) {
@@ -556,7 +557,9 @@ class _RawGlassDatePickerState()
     // A wheel at rest shows its month without a turn.
     setState(() => _showMonth(DateTime(day.year, day.month)));
     _report();
-    if (next != null && next != v) widget.onChanged?.call(next);
+    if (next != null && next != v) {
+      tellApp(() => widget.onChanged?.call(next));
+    }
   }
 
   // The day of [from]'s month nearest to it that can be picked, at its time

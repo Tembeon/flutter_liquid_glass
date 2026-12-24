@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/mirror.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/selector_motion.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
@@ -510,7 +511,7 @@ class _RawGlassSelectorState()
       _motion.place(_now, index);
       _chosen(index);
     } else if (index == selected) {
-      widget.onReselected?.call(index);
+      tellApp(() => widget.onReselected?.call(index));
     } else {
       _motion.choose(_now, index);
     }
@@ -620,7 +621,9 @@ class _RawGlassSelectorState()
         slot == before &&
         _motion.selected == before &&
         (_segmented || down == before);
-    if (reselected && _selectable(before)) widget.onReselected?.call(before);
+    if (reselected && _selectable(before)) {
+      tellApp(() => widget.onReselected?.call(before));
+    }
   }
 
   void _cancel(double time) {

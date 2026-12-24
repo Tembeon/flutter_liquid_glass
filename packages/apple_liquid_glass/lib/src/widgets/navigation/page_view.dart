@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/page_control.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/page_control.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_scroll_physics.dart';
@@ -162,9 +163,8 @@ class _GlassPageViewState() extends State<GlassPageView> {
 
   @override
   void dispose() {
-    // After the frame: the tree is locked here, and what hears of the end of
-    // the drag may rebuild it.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _around.cancel());
+    // What hears of the end of the drag may rebuild the tree, locked here.
+    tellApp(_around.cancel);
     _page.dispose();
     _picked.dispose();
     _own?.dispose();
@@ -173,7 +173,7 @@ class _GlassPageViewState() extends State<GlassPageView> {
 
   void _shown(int page) {
     _page.value = page;
-    widget.onPageChanged?.call(page);
+    tellApp(() => widget.onPageChanged?.call(page));
   }
 
   void _pick(int page) {

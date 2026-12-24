@@ -536,7 +536,7 @@ class _SheetViewState()
           if (byUser) {
             _wanted = null;
             final at = detent;
-            runAfterBuild(() => _spec.onDetentChanged?.call(at));
+            tellApp(() => _spec.onDetentChanged?.call(at));
           }
         case SheetDismissed() || SheetDismissRefused():
           if (!_dismissing) _spec.onDismiss();

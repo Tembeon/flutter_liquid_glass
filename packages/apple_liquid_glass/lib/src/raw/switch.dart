@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
@@ -208,7 +209,7 @@ class _RawGlassSwitchState()
   );
   late final _SwitchInput _input = _SwitchInput(
     motion: _motion,
-    toggle: () => widget.onChanged?.call(!widget.value),
+    toggle: () => tellApp(() => widget.onChanged?.call(!widget.value)),
   );
   late final List<Interaction> _interactions = [_input];
   bool _mirrored = false;

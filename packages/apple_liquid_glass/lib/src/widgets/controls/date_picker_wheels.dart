@@ -90,7 +90,7 @@ mixin _AnsweredWheels<T extends StatefulWidget> on State<T> {
   void _ask(VoidCallback report) {
     // Before the app hears it: an app that throws took no value.
     setState(() => _asked = true);
-    report();
+    tellApp(report);
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
@@ -267,13 +268,13 @@ class _RawGlassButtonState()
   );
   late final _repeat = _HoldRepeat(
     repeats: () => widget.autorepeat,
-    onRepeat: () => widget.onPressed?.call(),
+    onRepeat: () => tellApp(() => widget.onPressed?.call()),
   );
   late final _tap = _ButtonPress(
     onHighlightChanged: (t, {required highlighted}) =>
         _repeat.inside = highlighted,
     onTap: (t) {
-      if (!_repeat.repeated) widget.onPressed?.call();
+      if (!_repeat.repeated) tellApp(() => widget.onPressed?.call());
     },
   );
   late final List<Interaction> _interactions = [
