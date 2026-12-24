@@ -101,6 +101,39 @@ List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
 ];
 
 void main() {
+  testWidgets('a page that scrolls by less than its title collapses comes to '
+      'rest at its end', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    for (final more in [20.0, 30.0, 40.0, 52.0, 60.0]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
+            child: GlassContentScroll(
+              child: ListView(
+                controller: scroll,
+                padding: EdgeInsets.zero,
+                children: [SizedBox(height: 874 + more)],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(scroll.position.maxScrollExtent, more);
+      final finger = await tester.startGesture(const Offset(200, 600));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(0, -10));
+        await tester.pump(glassPumpStep);
+      }
+      await finger.up();
+      await tester.expectFramesRest(within: const Duration(seconds: 8));
+    }
+  }, variant: TargetPlatformVariant.mobile());
+
   testWidgets('the content starts under the navigation bar and scrolls '
       'clear of the toolbar', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

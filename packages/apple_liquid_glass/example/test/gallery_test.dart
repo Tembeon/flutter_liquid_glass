@@ -167,6 +167,21 @@ void galleryTests({bool onDevice = false}) {
     }
   });
 
+  testWidgets('Undo in a toast that outlives its page does nothing', (
+    tester,
+  ) async {
+    await launchGallery(tester);
+    await openComponent(tester, 'Toast');
+    await bringOnPage(tester, find.text('Archive'));
+    await tester.tap(find.text('Archive'));
+    await frames(tester, 30);
+    await closeComponent(tester);
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await frames(tester, 30);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a page keeps within a narrow window and large text', (
     tester,
   ) async {

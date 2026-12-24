@@ -674,12 +674,21 @@ class const LargeTitleScrollPhysics({
         (base == null ? position.pixels : LargeTitleSnap.restOf(base)) - start;
     final snap = LargeTitleSnap.target(rest, collapseExtent);
     if (snap == null) return base;
+    final target = math.min(start + snap, position.maxScrollExtent);
+    final tolerance = toleranceFor(position);
+    // A page that scrolls by less than the title collapses ends short of the
+    // snap. Where it stands there a spring would end as it starts, and the
+    // scroll asks for the next glide as each ends.
+    if ((position.pixels - target).abs() < tolerance.distance &&
+        velocity.abs() < tolerance.velocity) {
+      return base;
+    }
     return ScrollSpringSimulation(
       LargeTitleSnap.spring,
       position.pixels,
-      math.min(start + snap, position.maxScrollExtent),
+      target,
       velocity,
-      tolerance: toleranceFor(position),
+      tolerance: tolerance,
     );
   }
 }

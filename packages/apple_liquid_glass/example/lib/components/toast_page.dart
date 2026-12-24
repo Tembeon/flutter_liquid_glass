@@ -70,7 +70,8 @@ class _ToastPageState() extends State<ToastPage> {
       builder: (context, toast) {
         void undo() {
           toast.dismiss();
-          setState(() => _archived--);
+          // The toast outlives the page.
+          if (mounted) setState(() => _archived--);
         }
 
         return level == _Level.parts
