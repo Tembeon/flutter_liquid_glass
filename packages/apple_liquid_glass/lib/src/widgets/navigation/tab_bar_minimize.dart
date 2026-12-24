@@ -280,7 +280,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     _body
       ..rtl = rtl
       ..metrics = metrics
-      ..hosted = accessory != null || hasCircle;
+      ..hosted = widget.accessory != null || hasCircle;
     if (widget.search case final search?) {
       return MotionScope(
         motion: _body.motion,
@@ -295,7 +295,8 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
         ),
       );
     }
-    final host = switch ((hasCircle, accessory != null)) {
+    // An accessory taken away lets the bar go as it starts to leave.
+    final host = switch ((hasCircle, widget.accessory != null)) {
       (true, true) => TabBarHost.circleWithAccessory,
       (true, false) => TabBarHost.circle,
       (false, true) => TabBarHost.accessory,

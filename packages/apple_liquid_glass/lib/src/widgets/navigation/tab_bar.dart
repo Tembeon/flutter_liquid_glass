@@ -459,7 +459,9 @@ class const GlassTabBar({
   /// Set or taken away on a bar that minimizes or has a search tab, the
   /// accessory's glass and content materialize, or dematerialize, over 0.3 s,
   /// easing in and out, as UIKit's `setBottomAccessory(_:animated:)` runs; on
-  /// any other bar it comes and goes at once.
+  /// any other bar it comes and goes at once. The bar and its tabs move to the
+  /// width that gives them on the spring of a change of tabs
+  /// ([GlassTabDestination.id]), a motion not measured by itself.
   ///
   /// Measured: the animation as it runs on the iOS 27.2 simulator (tab bar
   /// minimize passport, "Bottom accessory insert and remove").

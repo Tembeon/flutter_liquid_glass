@@ -2,6 +2,7 @@
 // widget and the moment that made it, and the probe that found them.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -590,6 +591,60 @@ void main() {
         );
         await _frames(tester, probe, frames);
         navigator.currentState!.pop();
+        await _frames(tester, probe, 60);
+        expect(probe.take(), isEmpty, reason: '$frames');
+      }
+    });
+  }
+
+  for (final behavior in [
+    GlassTabBarMinimizeBehavior.never,
+    GlassTabBarMinimizeBehavior.onScrollDown,
+  ]) {
+    testWidgets('a tab bar (${behavior.name}) goes to the width its bottom '
+        'accessory gives it as one comes or goes, at any time', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final accessory = ValueNotifier(true);
+      addTearDown(accessory.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: accessory,
+            builder: (context, on, _) => GlassTabScaffold(
+              minimizeBehavior: behavior,
+              bottomAccessory: on
+                  ? const SizedBox(height: 48, child: Text('Now playing'))
+                  : null,
+              tabs: [
+                for (final name in ['One', 'Two', 'Six'])
+                  GlassTab(
+                    id: name,
+                    icon: const SizedBox.square(dimension: 20),
+                    label: Text(name),
+                    builder: (_) =>
+                        const GlassPageScaffold(child: SizedBox.expand()),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double width() => tester
+          .widgetList<GlassSurface>(find.byType(GlassSurface))
+          .map((surface) => surface.frame?.value.rect?.width ?? 0)
+          .reduce(math.max);
+      expect(width(), 360);
+      final probe = await _atRest(tester)
+        // On a bar that does not minimize the accessory itself comes and goes
+        // at once (`GlassTabBar.bottomAccessory`).
+        ..ignores = (jump) =>
+            behavior == GlassTabBarMinimizeBehavior.never &&
+            jump.how.contains(RegExp(r'at -?\d+\.\d, 7[0-6]\d'));
+      for (final frames in [60, 8]) {
+        accessory.value = false;
+        await _frames(tester, probe, frames);
+        accessory.value = true;
         await _frames(tester, probe, 60);
         expect(probe.take(), isEmpty, reason: '$frames');
       }

@@ -576,6 +576,12 @@ final class SelectorMotion._({
 /// Package-internal members of [SelectorMotion].
 @internal
 extension SelectorMotionInternal on SelectorMotion {
+  /// The spring a tab bar and its tabs move on as the bar's accessory comes or
+  /// goes: the one of a change of tabs.
+  ///
+  /// Not measured by itself.
+  static const Spring accessorySpring = _TabChangePlanner.slots;
+
   /// A motion for [kind], with [selected] chosen at its first layout.
   ///
   /// [isSelectable] says whether an item can take the selection and [onEvent]

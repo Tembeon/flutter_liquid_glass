@@ -49,7 +49,16 @@ class _RenderSelectorRow({
   // a new one of the same values each time costs no layout.
   SelectorLayout get selectorLayout => _selectorLayout;
   set selectorLayout(SelectorLayout value) {
-    if (value == _selectorLayout) return;
+    final last = _selectorLayout;
+    if (value == last) return;
+    if ((last, value)
+        case (
+          TabBarSelectorLayout(host: final had),
+          TabBarSelectorLayout(host: final has),
+        )
+        when had != has && had.besideCircle == has.besideCircle) {
+      _accessoryChanged = true;
+    }
     _selectorLayout = value;
     markNeedsLayout();
   }
@@ -257,6 +266,12 @@ class _RenderSelectorRow({
   // since: a box moved under new parents (a tab bar whose circle comes or
   // goes) reads offsets they have not set yet.
   Offset? _resolvedAt;
+
+  // Whether the bar's accessory has come or gone since the last resolve: the
+  // bar and its tabs then move to the width that gives them, whether the change
+  // came in a transaction or not, as the accessory itself does. A circle comes
+  // and goes with the tabs, whose change outside a transaction jumps.
+  bool _accessoryChanged = false;
   bool _moved = false;
 
   @override
@@ -303,8 +318,11 @@ class _RenderSelectorRow({
       laidOut.rects,
       shift: origin - laidOut.origin,
       mirrored: _direction == TextDirection.rtl,
-      animation: MotionTransaction.layoutAnimation,
+      animation:
+          MotionTransaction.layoutAnimation ??
+          (_accessoryChanged ? SelectorMotionInternal.accessorySpring : null),
     );
+    _accessoryChanged = false;
   }
 
   @override
