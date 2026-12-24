@@ -788,22 +788,27 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   void _buildActions() {
     if (_built) return;
-    final scheduler = SchedulerBinding.instance;
-    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      // An app may open the row as it builds.
-      scheduler.addPostFrameCallback((_) {
-        if (mounted) _buildActions();
-      });
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      setState(() => _built = true);
       return;
     }
-    setState(() => _built = true);
+    // An app may open the row as it builds: the next frame, the first that
+    // moves the row, builds the actions.
+    _motion.clock.schedulePublish(() {
+      if (mounted) setState(() => _built = true);
+    });
   }
 
   void _laidOut() {
     final opening = _opening;
     if (opening == null || !_built) return;
     _opening = null;
-    _motion.open(opening.time, side: opening.side);
+    _motion
+      ..open(opening.time, side: opening.side)
+      ..advance(_motion.clock.now);
+    final swipe = _swipeKey.currentContext?.findRenderObject();
+    if (swipe is _RenderSwipe) swipe.follow();
   }
 
   void _start(DragInteractionDetails details) {

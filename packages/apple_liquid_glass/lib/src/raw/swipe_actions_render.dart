@@ -64,6 +64,9 @@ class _RenderSwipe()
     _strip.layout(BoxConstraints.tight(size));
   }
 
+  /// Has the row stand where its motion has it now, in this frame.
+  void follow() => _row._follow();
+
   /// Where the shown action [index] of a side stands, or null.
   Rect? actionRect(int index, {required bool leading}) =>
       _strip.actionRect(index, leading: leading);

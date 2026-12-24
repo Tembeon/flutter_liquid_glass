@@ -118,6 +118,37 @@ void main() {
     expect(fresh, [for (final x in touched) closeTo(x, 1e-9)]);
   });
 
+  testWidgets('a row opened as the app builds goes the same way too', (
+    tester,
+  ) async {
+    await show(tester, ['new', 'touched']);
+    final toOpen = ValueNotifier<String?>(null);
+    addTearDown(toOpen.dispose);
+    await tester.pumpWidget(
+      swipeHost(
+        ValueListenableBuilder(
+          valueListenable: toOpen,
+          builder: (context, name, rows) {
+            if (name != null) controllers[name]!.open();
+            return rows!;
+          },
+          child: ListView(children: [row('new'), row('touched')]),
+        ),
+      ),
+    );
+    await tester.tap(find.text('touched'));
+    await tester.settleMotion();
+
+    final touched = await path(
+      tester,
+      'touched',
+      () async => toOpen.value = 'touched',
+    );
+    expect(touched.last, -swipeStrip);
+    final fresh = await path(tester, 'new', () async => toOpen.value = 'new');
+    expect(fresh, [for (final x in touched) closeTo(x, 1e-9)]);
+  });
+
   testWidgets('a row opened and closed from code before a frame stays closed', (
     tester,
   ) async {
