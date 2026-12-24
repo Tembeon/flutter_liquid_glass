@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_form.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_placeholder.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -543,13 +544,6 @@ class const GlassTextField({
     darkColor: Color(0xFF050505),
   );
 
-  /// The placeholder: 60, 60, 67 at 0.298 in light (UIKit's
-  /// placeholderText), whatever the contrast.
-  static const _placeholderColor = GlassDynamicColor.withBrightness(
-    color: Color(0x4C3C3C43),
-    darkColor: Color(0x4CEBEBF5),
-  );
-
   /// A style from plain values: each `disabled` value applies to a disabled
   /// field, the other to every other state, and a null value keeps the
   /// default. [borderColor] leaves a field with an error to [errorColor].
@@ -726,9 +720,7 @@ class const GlassTextField({
       foregroundColor: WidgetStatePropertyAll(
         GlassTheme.colorsOf(context).label,
       ),
-      placeholderColor: const WidgetStatePropertyAll(
-        GlassTextField._placeholderColor,
-      ),
+      placeholderColor: const WidgetStatePropertyAll(TextPlaceholder.color),
       cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
       textStyle: WidgetStatePropertyAll(
         GlassTheme.textStyleOf(context, _textRole),
@@ -770,33 +762,15 @@ class const _TextFieldLook({
       children: [
         if (placeholder != null)
           Positioned.fill(
-            child: ExcludeSemantics(
-              child: TextEmptyBuilder(
-                controller: details.controller,
-                builder: (context, {required empty}) => Visibility(
-                  visible: empty,
-                  child: Text(
-                    placeholder,
-                    style: text.copyWith(
-                      color: resolve(
-                        style.placeholderColor,
-                        GlassTextField._placeholderColor,
-                      ),
-                    ),
-                    // The line the typed text stands on, whatever the script.
-                    strutStyle: one
-                        ? StrutStyle.fromTextStyle(
-                            text,
-                            forceStrutHeight: true,
-                          )
-                        : null,
-                    textScaler: scale.scaler,
-                    textAlign: details.textAlign,
-                    maxLines: details.maxLines,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+            child: TextPlaceholder(
+              controller: details.controller,
+              text: placeholder,
+              style: text.copyWith(
+                color: resolve(style.placeholderColor, TextPlaceholder.color),
               ),
+              scale: scale,
+              textAlign: details.textAlign,
+              maxLines: details.maxLines,
             ),
           ),
         details.text(

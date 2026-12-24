@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.d
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_placeholder.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -14,9 +15,9 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 
 /// The look of a [GlassTextView], like Flutter's `ButtonStyle`.
 ///
-/// [textStyle] and [cursorColor] resolve against the view's states
-/// (focused, hovered, disabled) and fall through, state by state, from this
-/// style to the theme's to the view's defaults: a null for a state leaves
+/// [textStyle], [placeholderColor] and [cursorColor] resolve against the
+/// view's states (focused, hovered, disabled) and fall through, state by
+/// state, from this style to the theme's to the view's defaults: a null for a state leaves
 /// that state to the next one, and the text styles a state resolves to on
 /// more than one of them merge attribute by attribute.
 ///
@@ -24,7 +25,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 ///
 ///  * [GlassTextView], the view it styles.
 ///  * `GlassTextFieldStyle`, the look of a text field, with the border,
-///    placeholder, error and fill a text view does not draw.
+///    error and fill a text view does not draw.
 @immutable
 final class const GlassTextViewStyle({
   /// The text style of the text: the theme's body style, 17 points regular,
@@ -32,6 +33,11 @@ final class const GlassTextViewStyle({
   ///
   /// Measured on the iOS 27.2 simulator (text field passport, "Text view").
   final WidgetStateProperty<TextStyle?>? textStyle,
+
+  /// The color of [GlassTextView.placeholder]; by default UIKit's
+  /// placeholderText at standard contrast, whatever the contrast, as a text
+  /// field's.
+  final WidgetStateProperty<Color?>? placeholderColor,
 
   /// The color of the text cursor, of the selection's grabbers, and at a fifth
   /// of its alpha (0.35 in dark) of the selection; by default the tint's,
@@ -44,6 +50,10 @@ final class const GlassTextViewStyle({
   /// The space between the view's edges and its text; by default 8 at the
   /// top and the bottom and 5 at the sides.
   final EdgeInsetsGeometry? padding,
+
+  /// The ring around the view focused from the keyboard; null derives it from
+  /// systemBlue as every control's, and a transparent color draws none.
+  final Color? focusColor,
 }) extends GlassStyle<GlassTextViewStyle> with _$GlassTextViewStyle {
   /// Creates a style.
   this;
@@ -62,20 +72,47 @@ final class const GlassTextViewStyle({
 /// )
 /// ```
 ///
+/// [placeholder] stands where the text will while there is none, and
+/// [maxLength] and [inputFormatters] hold what the user may type. A counter is
+/// a [ValueListenableBuilder] on the [controller] beside the view:
+///
+/// ```dart
+/// Column(
+///   crossAxisAlignment: CrossAxisAlignment.end,
+///   children: [
+///     SizedBox(
+///       height: 120,
+///       child: GlassTextView(
+///         controller: notes,
+///         placeholder: 'What did you see?',
+///         maxLength: 140,
+///       ),
+///     ),
+///     ValueListenableBuilder(
+///       valueListenable: notes,
+///       builder: (context, value, _) =>
+///           Text('${140 - value.text.characters.length}'),
+///     ),
+///   ],
+/// )
+/// ```
+///
 /// It fills the height it is given, so give it one. The text is the body style
 /// in the label color, 8 points inside the top and the bottom and 5 inside the
-/// sides, and [style] sets its text style, its caret and that space; the
+/// sides, and [style] sets its text style, its colors and that space; the
 /// scroll indicator is a [GlassScrollIndicator]'s, 3 points in from the
 /// trailing edge, which a held finger grabs. Input, focus, the selection, the
 /// loupe and the edit menu are [RawGlassTextField]'s.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator (`UITextView`): the insets and
-/// the scroll indicator (text field passport, "Text view").
+/// the scroll indicator (text field passport, "Text view"). The placeholder,
+/// which UIKit's text view does not have, is a text field's.
 ///
 /// See also:
 ///
 ///  * [GlassTextViewStyle], its look.
-///  * `GlassTextField`, a field of a few lines.
+///  * `GlassTextField`, a field of a few lines, with a label, an error and a
+///    place in a [Form].
 ///  * [RawGlassTextField], the core it is built on, in `raw.dart`.
 ///  * `TextField`, whose `expands` form Flutter offers.
 class const GlassTextView({
@@ -89,8 +126,32 @@ class const GlassTextView({
   /// follows, or null for the view's own.
   final ScrollController? scrollController,
 
+  /// What the empty view shows, and what accessibility reads after its
+  /// value; null for nothing.
+  final String? placeholder,
+
+  /// The most characters the user can type, or null for any number.
+  final int? maxLength,
+
+  /// How the text and the placeholder align in the view.
+  final TextAlign textAlign = TextAlign.start,
+
+  /// What the view passes its text through as the user edits it.
+  final List<TextInputFormatter>? inputFormatters,
+
+  /// Builds the edit menu of the view's selection: by default
+  /// [GlassEditMenu.editableText], the platform's own menu.
+  ///
+  /// Null does not turn the menu off: the view then shows the platform's own
+  /// where one can show.
+  final EditableTextContextMenuBuilder? contextMenuBuilder = _editMenu,
+
   /// Called with the text as the user edits it.
   final ValueChanged<String>? onChanged,
+
+  /// Called for a pointer down outside the view while it has the focus;
+  /// null gives up the focus where the platform does.
+  final TapRegionCallback? onTapOutside,
 
   /// The keyboard the view raises: multiline by default.
   final TextInputType keyboardType = TextInputType.multiline,
@@ -103,6 +164,26 @@ class const GlassTextView({
 
   /// Whether the keyboard suggests words.
   final bool enableSuggestions = true,
+
+  /// The keyboard's action key, or null for the one that starts a new line.
+  final TextInputAction? textInputAction,
+
+  /// The keyboard's brightness, or null for the traits'; the view keeps its
+  /// own look.
+  final Brightness? keyboardAppearance,
+
+  /// How the view checks its spelling, or null for none.
+  ///
+  /// A configuration that turns the check on gives its
+  /// [SpellCheckConfiguration.misspelledTextStyle], which marks a misspelled
+  /// word: the view sets none itself, and an assertion asks for it.
+  final SpellCheckConfiguration? spellCheckConfiguration,
+
+  /// The undo and redo history of the text, or null for the view's own.
+  final UndoHistoryController? undoController,
+
+  /// How the text scrolls, or null for the platform's.
+  final ScrollPhysics? scrollPhysics,
 
   /// Whether the view takes input.
   final bool enabled = true,
@@ -130,6 +211,9 @@ class const GlassTextView({
 }) extends StatefulWidget {
   /// Creates a text view.
   this;
+
+  static Widget _editMenu(BuildContext context, EditableTextState state) =>
+      GlassEditMenu.editableText(editableTextState: state);
 
   /// The space between the view's edges and its text by default
   /// ([GlassTextViewStyle.padding]): 8 at the top and the bottom, 5 at the
@@ -163,6 +247,7 @@ class _GlassTextViewState() extends State<GlassTextView> {
             _textRole,
           ).copyWith(color: GlassTheme.colorsOf(context).label),
         ),
+        placeholderColor: const WidgetStatePropertyAll(TextPlaceholder.color),
         cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
         padding: GlassTextView._textInset,
       );
@@ -179,7 +264,16 @@ class _GlassTextViewState() extends State<GlassTextView> {
       controller: widget.controller,
       focusNode: widget.focusNode,
       onChanged: widget.onChanged,
+      onTapOutside: widget.onTapOutside,
+      maxLength: widget.maxLength,
+      textAlign: widget.textAlign,
+      inputFormatters: widget.inputFormatters,
       keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      keyboardAppearance: widget.keyboardAppearance,
+      spellCheckConfiguration: widget.spellCheckConfiguration,
+      undoController: widget.undoController,
+      scrollPhysics: widget.scrollPhysics,
       textCapitalization: widget.textCapitalization,
       autocorrect: widget.autocorrect,
       enableSuggestions: widget.enableSuggestions,
@@ -187,15 +281,16 @@ class _GlassTextViewState() extends State<GlassTextView> {
       readOnly: widget.readOnly,
       autofocus: widget.autofocus,
       semanticLabel: widget.semanticLabel,
+      semanticHint: widget.placeholder,
       restorationId: widget.restorationId,
       statesController: widget.statesController,
       maxLines: null,
       expands: true,
       scrollController: scroll,
-      contextMenuBuilder: (context, state) =>
-          GlassEditMenu.editableText(editableTextState: state),
+      contextMenuBuilder: widget.contextMenuBuilder,
       builder: (context, details) => GlassHighlightPaint(
         statesListenable: details.statesListenable,
+        focusColor: look.focusColor,
         hoverColor: const Color(0x00000000),
         shape: const LiquidRoundedRectangle(radius: 0),
         child: _indicated(context, details, look, scroll),
@@ -211,22 +306,48 @@ class _GlassTextViewState() extends State<GlassTextView> {
   ) {
     final states = details.states;
     final scale = GlassTextScale.of(context, role: _textRole);
-    final text = look.textStyle!.resolve(states)!;
+    final resolve = StateColors(context, states);
+    final given = look.textStyle!.resolve(states)!;
+    final text = scale.resolve(
+      given.copyWith(
+        color: GlassDynamicColor.maybeResolve(given.color, context),
+      ),
+    );
+    final placeholder = widget.placeholder;
     return GlassScrollIndicator(
       controller: scroll,
       child: Padding(
         padding: look.padding!,
         child: ScrollConfiguration(
           behavior: _Unindicated(ScrollConfiguration.of(context)),
-          child: details.text(
-            style: scale.resolve(
-              text.copyWith(
-                color: GlassDynamicColor.maybeResolve(text.color, context),
+          // The same stack with a placeholder and without, so the text keeps
+          // its state; the size the text takes by itself.
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              if (placeholder != null)
+                Positioned.fill(
+                  child: TextPlaceholder(
+                    controller: details.controller,
+                    text: placeholder,
+                    style: text.copyWith(
+                      color: resolve(
+                        look.placeholderColor,
+                        TextPlaceholder.color,
+                      ),
+                    ),
+                    scale: scale,
+                    textAlign: details.textAlign,
+                    maxLines: null,
+                  ),
+                ),
+              details.text(
+                style: text,
+                cursorColor: resolve(look.cursorColor),
+                scale: scale,
+                loupeBuilder: GlassTextLoupe.builder,
               ),
-            ),
-            cursorColor: StateColors(context, states)(look.cursorColor),
-            scale: scale,
-            loupeBuilder: GlassTextLoupe.builder,
+            ],
           ),
         ),
       ),

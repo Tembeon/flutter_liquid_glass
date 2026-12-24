@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -365,5 +367,123 @@ void main() {
     expect(editable.style.fontWeight, FontWeight.w700);
     expect(editable.style.color, label);
     expect(editable.cursorColor, const Color(0xFFFF383C));
+  });
+
+  testWidgets('a placeholder stands where the text will, wraps in the view, is '
+      'read as its hint and goes with the first letter', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final notes = TextEditingController();
+    addTearDown(notes.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTextView(
+          controller: notes,
+          semanticLabel: 'Notes',
+          placeholder: 'What did you see on the way to the lake this morning?',
+        ),
+      ),
+    );
+    final placeholder = find.textContaining('What did you see');
+    final view = tester.getRect(find.byType(GlassTextView));
+    final shown = tester.getRect(placeholder);
+    expect(shown.topLeft - view.topLeft, const Offset(5, 8));
+    expect(shown.right, view.right - 5);
+    final editable = tester.state(find.byType(EditableText));
+    expect(
+      tester.getSemantics(find.byType(EditableText)),
+      isSemantics(
+        label: 'Notes',
+        hint: 'What did you see on the way to the lake this morning?',
+      ),
+    );
+    await tester.enterText(find.byType(EditableText), 'a');
+    await tester.pump();
+    expect(placeholder, findsNothing);
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pump();
+    expect(placeholder, findsOneWidget);
+    await tester.pumpWidget(_app(GlassTextView(controller: notes)));
+    expect(tester.state(find.byType(EditableText)), same(editable));
+    semantics.dispose();
+  });
+
+  testWidgets('a placeholder follows the reading direction and the largest '
+      'text', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const Directionality(
+          textDirection: TextDirection.rtl,
+          child: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(3)),
+            child: GlassTextView(placeholder: 'Notes'),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.text('Notes'),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(paragraph.textDirection, TextDirection.rtl);
+    expect(paragraph.textAlign, TextAlign.start);
+    expect(
+      paragraph.textScaler,
+      _editable(tester).textScaler,
+    );
+  });
+
+  testWidgets('a text view holds a limit, its formatters and an edit menu of '
+      "the app's", (tester) async {
+    Widget menu(BuildContext context, EditableTextState state) =>
+        const SizedBox();
+    await tester.pumpWidget(
+      _app(
+        GlassTextView(
+          maxLength: 5,
+          inputFormatters: [
+            FilteringTextInputFormatter.deny(RegExp('[0-9]')),
+          ],
+          textAlign: TextAlign.center,
+          contextMenuBuilder: menu,
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(EditableText), 'a1b2cdefgh');
+    await tester.pump();
+    final editable = _editable(tester);
+    expect(editable.controller.text, 'abcde');
+    expect(editable.textAlign, TextAlign.center);
+    expect(editable.contextMenuBuilder, same(menu));
+  });
+
+  testWidgets("a placeholder's color comes from the view's style, then the "
+      "theme's, then a text field's", (tester) async {
+    const own = Color(0xFF102030);
+    const themed = Color(0xFF405060);
+    Color shown() => tester.widget<Text>(find.text('Notes')).style!.color!;
+    GlassTextViewStyle style(Color color) =>
+        GlassTextViewStyle(placeholderColor: WidgetStatePropertyAll(color));
+    await tester.pumpWidget(_app(const GlassTextField(placeholder: 'Notes')));
+    final native = shown();
+    await tester.pumpWidget(_app(const GlassTextView(placeholder: 'Notes')));
+    expect(shown(), native);
+    await tester.pumpWidget(
+      _app(
+        const GlassTextView(placeholder: 'Notes'),
+        theme: GlassThemeData(styles: [style(themed)]),
+      ),
+    );
+    await tester.settleMotion();
+    expect(shown(), themed);
+    await tester.pumpWidget(
+      _app(
+        GlassTextView(placeholder: 'Notes', style: style(own)),
+        theme: GlassThemeData(styles: [style(themed)]),
+      ),
+    );
+    expect(shown(), own);
   });
 }

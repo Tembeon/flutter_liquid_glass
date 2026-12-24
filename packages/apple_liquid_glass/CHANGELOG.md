@@ -74,6 +74,8 @@ Windows and Linux, with fake glass on the web.
   time pickers, wheels, progress and activity indicators, refresh control.
 - **Forms:** a text field with a `validator` or an `onSaved` is a field of the
   `Form` above, as a `TextFormField` is.
+- `GlassTextView` has a `placeholder`, a `maxLength`, `inputFormatters` and a
+  `contextMenuBuilder`, as a text field does.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
   one.

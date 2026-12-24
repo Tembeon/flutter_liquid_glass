@@ -5938,11 +5938,22 @@ class GlassTextView extends StatefulWidget
     TextEditingController? controller,
     FocusNode? focusNode,
     ScrollController? scrollController,
+    String? placeholder,
+    int? maxLength,
+    TextAlign textAlign = ...,
+    List<TextInputFormatter>? inputFormatters,
+    Widget Function(BuildContext, EditableTextState)? contextMenuBuilder = ...,
     void Function(String)? onChanged,
+    void Function(PointerDownEvent)? onTapOutside,
     TextInputType keyboardType = ...,
     TextCapitalization textCapitalization = ...,
     bool autocorrect = ...,
     bool enableSuggestions = ...,
+    TextInputAction? textInputAction,
+    Brightness? keyboardAppearance,
+    SpellCheckConfiguration? spellCheckConfiguration,
+    UndoHistoryController? undoController,
+    ScrollPhysics? scrollPhysics,
     bool enabled = ...,
     bool readOnly = ...,
     bool autofocus = ...,
@@ -5954,33 +5965,50 @@ class GlassTextView extends StatefulWidget
   })
   final bool autocorrect
   final bool autofocus
+  final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
   final bool enableSuggestions
   final bool enabled
   final FocusNode? focusNode
+  final List<TextInputFormatter>? inputFormatters
+  final Brightness? keyboardAppearance
   final TextInputType keyboardType
+  final int? maxLength
   final void Function(String)? onChanged
+  final void Function(PointerDownEvent)? onTapOutside
+  final String? placeholder
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
+  final ScrollPhysics? scrollPhysics
   final String? semanticLabel
+  final SpellCheckConfiguration? spellCheckConfiguration
   final WidgetStatesController? statesController
   final GlassTextViewStyle? style
+  final TextAlign textAlign
   final TextCapitalization textCapitalization
+  final TextInputAction? textInputAction
+  final UndoHistoryController? undoController
   overrides: createState
 final class GlassTextViewStyle extends GlassStyle<GlassTextViewStyle>
   const GlassTextViewStyle({
     WidgetStateProperty<TextStyle?>? textStyle,
+    WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
     EdgeInsetsGeometry? padding,
+    Color? focusColor,
   })
   GlassTextViewStyle copyWith({
     WidgetStateProperty<TextStyle?>? textStyle,
+    WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
     EdgeInsetsGeometry? padding,
+    Color? focusColor,
   })
   final WidgetStateProperty<Color?>? cursorColor
+  final Color? focusColor
   final EdgeInsetsGeometry? padding
+  final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassTheme extends StatefulWidget

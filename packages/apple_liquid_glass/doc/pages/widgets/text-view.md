@@ -55,7 +55,7 @@ class _TripJournalState() extends State<TripJournal> {
 A `GlassTextView` fills the box you give it, so give it a height: a `SizedBox`, an `Expanded`, a
 page. Straight in a column or a list it is as tall as its text and never scrolls.
 
-It draws no border, no fill and no placeholder. The text stands 8 points inside the top and bottom
+It draws no border and no fill. The text stands 8 points inside the top and bottom
 and 5 inside the sides, and scrolls when there is more of it than fits. A thin indicator shows while
 it moves and for a second after, and a finger held on it scrubs the text. It is the
 [scroll indicator](widgets/scroll-indicator) of a page, and the only one the view draws, on a
@@ -103,33 +103,59 @@ Widget build(BuildContext context) => ListenableBuilder(
 
 ## Ask for a placeholder or a limit
 
-The text view leaves out what a short field needs: a placeholder, `maxLength`, `inputFormatters`, a
-border, an error, `onTapOutside`, `contextMenuBuilder`. When you want one of them, let a text field
-fill a box instead. `expands: true` with `maxLines: null` scrolls the same way, without the
-indicator. Unlike the text view, it fails to lay out where nothing limits its height.
+`placeholder` says what goes here until the first letter, in the place that letter will take. It
+wraps like the text. `maxLength` stops the typing at a number of characters, and `inputFormatters`
+change or refuse what is typed.
 
-*Recording: Text typed into a tall bordered field, with the number of characters left counted down below it.*
+The view counts nothing on screen. A counter is a text of your own that listens to the view's
+`controller`, so it can stand wherever your design has it:
+
+*Recording: Text typed into a tall card, with the number of characters left counted down below it.*
 
 ```dart
-Widget build(BuildContext context) => SizedBox(
-  height: 130,
-  child: ListenableBuilder(
-    listenable: _text,
-    builder: (context, _) => GlassTextField(
-      controller: _text,
-      placeholder: 'Write to Ana...',
-      helperText: '${_limit - _text.text.characters.length} characters left',
-      maxLength: _limit,
-      maxLines: null,
-      expands: true,
-      keyboardType: TextInputType.multiline,
-      style: GlassTextField.styleFrom(
-        borderStyle: GlassTextFieldBorderStyle.roundedRect,
+Widget build(BuildContext context) => Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.end,
+  spacing: 6,
+  children: [
+    DecoratedBox(
+      decoration: BoxDecoration(
+        color: GlassDynamicColor.resolve(
+          GlassColors.tertiarySystemFill,
+          context,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: SizedBox(
+        height: 110,
+        child: GlassTextView(
+          controller: _text,
+          placeholder: 'Write to Ana...',
+          maxLength: _limit,
+          style: const GlassTextViewStyle(padding: EdgeInsets.all(14)),
+        ),
       ),
     ),
-  ),
+    ValueListenableBuilder(
+      valueListenable: _text,
+      builder: (context, value, _) => GlassDefaultTextStyle(
+        role: GlassTextRole.footnote,
+        child: Text('${_limit - value.text.characters.length} left'),
+      ),
+    ),
+  ],
 );
 ```
+
+For a border, a label, an error under the text or a place in a `Form`, let a
+[text field](widgets/text-field) fill a box instead: `expands: true` with `maxLines: null` scrolls
+the same way, without the indicator. Unlike the text view, it fails to lay out where nothing limits
+its height.
+
+## Change its edit menu
+
+`contextMenuBuilder` builds the menu over a selection. Leave it out for the platform's own, or add
+commands to that one as on the [edit menu](widgets/edit-menu) page.
 
 ## Make it yours
 
@@ -214,13 +240,16 @@ Widget build(BuildContext context) {
 }
 ```
 
-`GlassTextViewStyle` holds the text's style, the cursor and the padding. The first two are a
-`WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give null for falls
-through to the theme, then to iOS: body text in the label color, a cursor in the tint.
+`GlassTextViewStyle` holds the text's style, the placeholder's color, the cursor, the padding and the
+keyboard's focus ring. The first three are a `WidgetStateProperty` over `focused`, `hovered` and
+`disabled`; a state you give null for falls through to the theme, then to iOS: body text in the
+label color, a cursor in the tint.
 
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of the text: the theme's body style, 17 points regular, in the label of `GlassTheme.colorsOf`, by default.
+- `placeholderColor`: `WidgetStateProperty<Color?>?`. The color of `GlassTextView.placeholder`; by default UIKit's placeholderText at standard contrast, whatever the contrast, as a text field's.
 - `cursorColor`: `WidgetStateProperty<Color?>?`. The color of the text cursor, of the selection's grabbers, and at a fifth of its alpha (0.35 in dark) of the selection; by default the tint's, UIKit's legacy blues with the default system tint (`GlassTheme.caretColorOf`).
 - `padding`: `EdgeInsetsGeometry?`. The space between the view's edges and its text; by default 8 at the top and the bottom and 5 at the sides.
+- `focusColor`: `Color?`. The ring around the view focused from the keyboard; null derives it from systemBlue as every control's, and a transparent color draws none.
 
 There is no builder, because there is no look to replace. Whatever you put behind the view shows
 through it. To draw along with the text, as the ruled paper does, build on `RawGlassTextField` with
@@ -228,8 +257,8 @@ through it. To draw along with the text, as the ruled paper does, build on `RawG
 
 ## Accessibility
 
-- **Screen reader.** It reads as an editable text of several lines. Nothing on it says what it is
-  for, so give a `semanticLabel`.
+- **Screen reader.** It reads as an editable text of several lines, with the placeholder as its
+  hint. Nothing on it says what it is for, so give a `semanticLabel`.
 - **Text size.** The text grows with the reader's setting, without a cap, and the box stays as you
   sized it.
 - **Keys.** Tab moves in and out; it types no tab. Focus from a keyboard draws a ring around the
@@ -252,11 +281,22 @@ testWidgets('a note is kept', (tester) async {
 - `controller`: `TextEditingController?`. The text, or null for the view's own.
 - `focusNode`: `FocusNode?`. The view's focus node, or null for its own.
 - `scrollController`: `ScrollController?`. The controller of the text's scroll, which the scroll indicator follows, or null for the view's own.
+- `placeholder`: `String?`. What the empty view shows, and what accessibility reads after its value; null for nothing.
+- `maxLength`: `int?`. The most characters the user can type, or null for any number.
+- `textAlign`: `TextAlign`, by default `TextAlign.start`. How the text and the placeholder align in the view.
+- `inputFormatters`: `List<TextInputFormatter>?`. What the view passes its text through as the user edits it.
+- `contextMenuBuilder`: `EditableTextContextMenuBuilder?`. Builds the edit menu of the view's selection: by default `GlassEditMenu.editableText`, the platform's own menu.
 - `onChanged`: `ValueChanged<String>?`. Called with the text as the user edits it.
+- `onTapOutside`: `TapRegionCallback?`. Called for a pointer down outside the view while it has the focus; null gives up the focus where the platform does.
 - `keyboardType`: `TextInputType`, by default `TextInputType.multiline`. The keyboard the view raises: multiline by default.
 - `textCapitalization`: `TextCapitalization`, by default `TextCapitalization.sentences`. What the keyboard capitalizes: sentences by default.
 - `autocorrect`: `bool`, by default `true`. Whether the keyboard corrects spelling.
 - `enableSuggestions`: `bool`, by default `true`. Whether the keyboard suggests words.
+- `textInputAction`: `TextInputAction?`. The keyboard's action key, or null for the one that starts a new line.
+- `keyboardAppearance`: `Brightness?`. The keyboard's brightness, or null for the traits'; the view keeps its own look.
+- `spellCheckConfiguration`: `SpellCheckConfiguration?`. How the view checks its spelling, or null for none.
+- `undoController`: `UndoHistoryController?`. The undo and redo history of the text, or null for the view's own.
+- `scrollPhysics`: `ScrollPhysics?`. How the text scrolls, or null for the platform's.
 - `enabled`: `bool`, by default `true`. Whether the view takes input.
 - `readOnly`: `bool`, by default `false`. Whether the text can be selected and copied but not edited.
 - `autofocus`: `bool`, by default `false`. Whether the view takes focus when it first appears.
