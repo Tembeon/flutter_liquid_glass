@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -86,22 +87,18 @@ base class TapInteraction({
           return const InteractionUpdate(verdict: .claimed);
         }
         _taps = 0;
-        _tap(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == down?.pointer:
         _down = null;
         _taps = 0;
         return const InteractionUpdate(fails: true);
       case ActivateInput():
-        _tap(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;
     }
-  }
-
-  void _tap(double t) {
-    if (onTap case final call?) tellApp('onTap', () => call(t));
   }
 
   @override

@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
-import 'package:apple_liquid_glass/src/motion/input/interaction.dart'
-    show tellApp;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
@@ -214,6 +213,16 @@ abstract class InputTarget(
     _scheduleDue();
   }
 
+  /// Hands the session [input], an end the host makes as it builds or goes, and
+  /// answers it through [tellApp], at the time it is stamped with; the session
+  /// is the one the target has now, whatever interactions it is given since.
+  void hearLater(InteractionInput input) {
+    final (clock, session) = (this.clock, this.session);
+    tellApp(
+      () => clock.input(input.time, () => answer(session.handle(input))),
+    );
+  }
+
   bool _pressed = false;
   bool _dragged = false;
 
@@ -238,9 +247,8 @@ abstract class InputTarget(
   /// ([InteractionEvent.source]): a key or an assistive action plays none.
   void play(InteractionEvent event) {
     if (!mounted || event.source != InputSource.pointer) return;
-    MotionHaptic? haptic;
-    tellApp('feedback', () => haptic = feedback(event));
-    if (haptic case final haptic?) playHaptic(context, haptic, clock: clock);
+    final haptic = askApp(() => feedback(event), otherwise: null);
+    if (haptic != null) playHaptic(context, haptic, clock: clock);
   }
 
   /// Hands the session an input that is no touch (a key, an accessibility
@@ -300,14 +308,8 @@ abstract class InputTarget(
     line.drop(this, PointerCancelReason.disabled);
     if (!_hovering) return;
     _hovering = false;
-    final time = clock.now;
-    clock.input(
-      time,
-      () => answer(
-        session.handle(
-          PointerHoverInput(time: time, position: Offset.zero, inside: false),
-        ),
-      ),
+    hearLater(
+      PointerHoverInput(time: clock.now, position: Offset.zero, inside: false),
     );
   }
 
@@ -471,8 +473,10 @@ abstract class InputTarget(
 
   double? _scheduled;
   VoidCallback? _cancelDue;
+  bool _disposed = false;
 
   void _scheduleDue() {
+    if (_disposed) return;
     final due = session.nextDue;
     if (due == _scheduled) return;
     _cancelDue?.call();
@@ -492,6 +496,7 @@ abstract class InputTarget(
   void dispose() {
     _adjustRange?.removeListener(describedChanged);
     line.drop(this, PointerCancelReason.platform);
+    _disposed = true;
     _cancelDue?.call();
     _cancelDue = null;
   }

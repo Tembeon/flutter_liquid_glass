@@ -11,7 +11,6 @@ import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/input.dart'
@@ -434,29 +433,10 @@ class _InputRegionState() extends State<InputRegion> {
       before: _found.isEmpty ? _shown : {..._shown, ..._found},
       shown: shown,
     );
-    if (_onlyLetsGo(shown)) {
-      final scheduler = SchedulerBinding.instance;
-      if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-        // After the frame: a region given other interactions loses its press
-        // while the frame builds, when no listener may rebuild.
-        scheduler.addPostFrameCallback((_) {
-          if (mounted) _publish();
-        });
-        return;
-      }
-    }
     _shown = shown;
     _found = const {};
     if (!setEquals(_states.value, states)) _states.value = states;
   }
-
-  // Whether [shown] differs from what the region shows by a press that ended.
-  bool _onlyLetsGo(Set<WidgetState> shown) =>
-      shown.length < _shown.length &&
-      _shown.containsAll(shown) &&
-      _shown.difference(shown).every(_ofPress.contains);
-
-  static const _ofPress = {WidgetState.pressed, WidgetState.dragged};
 
   MouseCursor get _cursor => _target.cursor(widget.mouseCursor, _states.value);
 

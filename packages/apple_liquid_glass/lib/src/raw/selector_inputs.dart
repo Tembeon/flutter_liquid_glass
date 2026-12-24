@@ -28,7 +28,8 @@ final class _SelectorInput(final _RawGlassSelectorState _owner)
   int? get _pointer => _following;
   set _pointer(int? pointer) {
     _following = pointer;
-    active.value = pointer != null;
+    // A selector removed under the finger hears of the end once it is gone.
+    if (_owner.mounted) active.value = pointer != null;
   }
 
   @override

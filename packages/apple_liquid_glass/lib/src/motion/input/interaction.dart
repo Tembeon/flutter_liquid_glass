@@ -1,7 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show reportMotionError;
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_values.dart';

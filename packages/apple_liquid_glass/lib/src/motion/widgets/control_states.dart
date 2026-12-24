@@ -1,7 +1,7 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// The states a control shows: what it says of itself ([declared]), disabled
@@ -122,7 +122,6 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
   // either is, so each write is no news to the other.
   WidgetStatesController? _given;
   Set<WidgetState> _same = const {};
-  bool _waits = false;
 
   /// The controller supplied by the widget, or null to allocate an internal
   /// one.
@@ -167,20 +166,13 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
     };
   }
 
+  // What listens on the app's controller may be a widget that cannot build in
+  // the build that changes the control, whose own look has the change already.
   void _changed() {
     if (_given == null) return;
-    final scheduler = SchedulerBinding.instance;
-    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
-      _tell();
-    } else if (!_waits) {
-      _waits = true;
-      // After the frame: what listens on the app's controller may be a widget
-      // that cannot build in it. The control's own look has the change already.
-      scheduler.addPostFrameCallback((_) {
-        _waits = false;
-        if (mounted && _own != null) _tell();
-      });
-    }
+    tellApp(() {
+      if (mounted && _own != null) _tell();
+    });
   }
 
   void _tell() {
@@ -207,16 +199,15 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
   /// An `InputRegion` does it for its own controller. A control whose parts
   /// are zones calls it as it goes, for a controller the app gave a part.
   ///
-  /// It writes after the frame, so what outlives the control may rebuild on
-  /// it, and leaves alone a controller that was disposed with the control.
+  /// It writes once the tree has dropped the control, so what outlives it may
+  /// rebuild on it, and leaves alone a controller disposed with the control.
   static void release(
     WidgetStatesController controller, {
     required Set<WidgetState> shown,
   }) {
     final input = shown.intersection(InputTarget.inputOwned);
     if (input.isEmpty) return;
-    // After the frame: the tree is locked while it drops the control.
-    SchedulerBinding.instance.addPostFrameCallback((_) {
+    tellApp(() {
       if (_isDisposed(controller)) return;
       final kept = {
         for (final shown in (_holds[controller] ?? const {}).values) ...shown(),

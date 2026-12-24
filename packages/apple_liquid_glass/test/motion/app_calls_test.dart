@@ -182,6 +182,21 @@ void main() {
     expect(errors.first.context.toString(), "while calling an app's callback");
   });
 
+  testWidgets('the app is asked at once, in a build too, and an app that '
+      'throws gives the answer it is asked with', (tester) async {
+    final answers = <int>[];
+    await tester.pumpWidget(
+      _Ends(
+        onBuild: () => answers.addAll([
+          askApp(() => 1, otherwise: 0),
+          askApp(() => throw StateError('the app'), otherwise: 0),
+        ]),
+      ),
+    );
+    expect(answers, [1, 0]);
+    expect(tester.takeException(), isStateError);
+  });
+
   testWidgets('what ends in one view is heard once every view has built', (
     tester,
   ) async {

@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -56,12 +57,12 @@ final class CommandInteraction({
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case ActivateInput() when onActivate != null:
-        tellApp('onActivate', () => onActivate!(input));
+        tellApp(() => onActivate!(input));
         return InteractionUpdate.activated(input);
       case AdjustInput() when onAdjust != null:
-        tellApp('onAdjust', () => onAdjust!(input));
+        tellApp(() => onAdjust!(input));
       case DismissInput() when onDismiss != null:
-        tellApp('onDismiss', () => onDismiss!(input));
+        tellApp(() => onDismiss!(input));
       default:
     }
     return InteractionUpdate.none;

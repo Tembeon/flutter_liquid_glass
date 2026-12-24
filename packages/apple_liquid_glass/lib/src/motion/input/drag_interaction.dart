@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -175,10 +176,6 @@ base class DragInteraction({
     return delta * ((distance - _slop) / distance);
   }
 
-  static void _tell<T>(String name, ValueChanged<T>? callback, T value) {
-    if (callback != null) tellApp(name, () => callback(value));
-  }
-
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
@@ -214,11 +211,11 @@ base class DragInteraction({
           if (travel == Offset.zero) return InteractionUpdate.none;
           _started = true;
           _startSlop = _slop;
-          _tell('onStart', onStart, details);
+          tellApp(() => onStart?.call(details));
           final holds = axis == null || !_scrollAxes.contains(axis);
           return InteractionUpdate(verdict: holds ? .recognized : .none);
         }
-        _tell('onUpdate', onUpdate, details);
+        tellApp(() => onUpdate?.call(details));
         return InteractionUpdate.none;
       case PointerUpInput() when input.pointer == _pointer:
         final started = _started;
@@ -227,24 +224,21 @@ base class DragInteraction({
         if (!started) return const InteractionUpdate(fails: true);
         final local = _mirror.map(input);
         final at = _at(local.position, local.globalPosition);
-        _tell(
-          'onEnd',
-          onEnd,
-          DragInteractionDetails(
-            time: input.time,
-            translation: _travel(at),
-            velocity: _along(global ? local.globalVelocity : local.velocity),
-            heldStill: input.heldStill,
-            startPosition: _origin,
-            position: at,
-          ),
+        final details = DragInteractionDetails(
+          time: input.time,
+          translation: _travel(at),
+          velocity: _along(global ? local.globalVelocity : local.velocity),
+          heldStill: input.heldStill,
+          startPosition: _origin,
+          position: at,
         );
+        tellApp(() => onEnd?.call(details));
         return InteractionUpdate.none;
       case PointerCancelInput() when input.pointer == _pointer:
         final started = _started;
         _pointer = null;
         _started = false;
-        if (started) _tell('onCancel', onCancel, input.time);
+        if (started) tellApp(() => onCancel?.call(input.time));
         return const InteractionUpdate(fails: true);
       default:
         return InteractionUpdate.none;

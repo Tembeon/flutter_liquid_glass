@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/animation/frame_cadence.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/motion/input/port.dart';
@@ -13,7 +14,6 @@ import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 // Where a touch began, which decides how its later events reach the line.
@@ -242,18 +242,6 @@ abstract class PointerLine<P extends InputTarget>() {
   // repeats, opens or is picked where no one sees it.
   void _shownChanged() {
     if (_shown!.value.enabled || !touched) return;
-    final scheduler = SchedulerBinding.instance;
-    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      // After the frame: the mode goes off as its widget builds, where an app
-      // that hears of the cancel may not rebuild.
-      scheduler.addPostFrameCallback((_) => _endHidden());
-    } else {
-      _endHidden();
-    }
-  }
-
-  void _endHidden() {
-    if (_shown?.value.enabled ?? true) return;
     final targets = <InputTarget>{};
     for (final touch in _touches.values.toList()) {
       // A finger between two parts has none to end, and comes onto no more.
@@ -782,9 +770,13 @@ abstract class PointerLine<P extends InputTarget>() {
     part?.answer(part.session.lost(time, pointer));
   }
 
-  /// Ends every touch [target] is on, for it alone: it hears a cancel for
-  /// [reason], and the box leaves the arena for a touch nothing else
-  /// competes for.
+  /// Ends every touch [target] is on, for it alone: the box leaves the arena
+  /// for a touch nothing else competes for, and the target hears a cancel for
+  /// [reason], stamped now.
+  ///
+  /// A host drops a target as it builds or goes, and the target's interactions
+  /// are the app's, or tell the app: they hear it through [tellApp], never
+  /// while the tree is built.
   void drop(InputTarget target, PointerCancelReason reason) {
     for (final touch in _touches.values.toList()) {
       if (identical(touch.base, target)) {
@@ -804,13 +796,11 @@ abstract class PointerLine<P extends InputTarget>() {
           _touches.remove(touch.pointer);
         }
       }
-      target.answer(
-        target.session.handle(
-          PointerCancelInput(
-            time: clock.now,
-            pointer: touch.pointer,
-            reason: reason,
-          ),
+      target.hearLater(
+        PointerCancelInput(
+          time: clock.now,
+          pointer: touch.pointer,
+          reason: reason,
         ),
       );
     }

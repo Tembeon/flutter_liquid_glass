@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -42,20 +43,16 @@ base class SecondaryClickInteraction({
   bool accepts(PointerDownInput down) =>
       _pointer == null && down.buttons & kSecondaryButton != 0;
 
-  void _click(double t, Offset position) {
-    if (onClick case final call?) tellApp('onClick', () => call(t, position));
-  }
-
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput():
         if (!accepts(input)) return InteractionUpdate.none;
         _pointer = input.pointer;
-        _click(input.time, input.position);
+        tellApp(() => onClick?.call(input.time, input.position));
         return const InteractionUpdate(verdict: .recognized);
       case ContextMenuInput():
-        _click(input.time, input.position);
+        tellApp(() => onClick?.call(input.time, input.position));
         return InteractionUpdate.none;
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
           when pointer == _pointer:

@@ -12,22 +12,6 @@ extension InteractionInternal on Interaction {
       !down.isTrackpadPan || takes.contains(InputKind.trackpadPan);
 }
 
-/// Calls the app from an interaction: what [callback] throws is reported as
-/// the error of [name] and ends there, as Flutter's recognizers do
-/// (`GestureRecognizer.invokeCallback`).
-///
-/// The interaction answers its input as if the callback had returned, so a
-/// long press whose callback throws still takes the touch from the tap beside
-/// it.
-@internal
-void tellApp(String name, VoidCallback callback) {
-  try {
-    callback();
-  } on Object catch (exception, stack) {
-    reportMotionError(exception, stack, 'while calling $name');
-  }
-}
-
 /// The earlier of two due times, either of which may be none.
 @internal
 double? earliestDue(double? a, double? b) =>

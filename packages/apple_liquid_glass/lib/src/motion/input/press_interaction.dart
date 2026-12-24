@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -49,9 +50,7 @@ base class PressInteraction({
   void _highlight(bool on, double t) {
     if (on == _inside) return;
     _inside = on;
-    if (onHighlightChanged case final call?) {
-      tellApp('onHighlightChanged', () => call(t, highlighted: on));
-    }
+    tellApp(() => onHighlightChanged?.call(t, highlighted: on));
   }
 
   @override
@@ -81,21 +80,17 @@ base class PressInteraction({
         final inside = _inside;
         _end(input.time);
         if (!inside) return const InteractionUpdate(fails: true);
-        _tap(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == _pointer:
         _end(input.time);
         return const InteractionUpdate(fails: true);
       case ActivateInput():
-        _tap(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;
     }
-  }
-
-  void _tap(double t) {
-    if (onTap case final call?) tellApp('onTap', () => call(t));
   }
 
   void _end(double t) {

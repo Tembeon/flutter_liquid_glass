@@ -46,9 +46,17 @@ void _tellWaiting() {
   }
 }
 
-void _make(VoidCallback call) {
+void _make(VoidCallback call) => askApp(call, otherwise: null);
+
+/// Asks the app something, at once: what [ask] returns, or [otherwise] where
+/// it throws, which is reported as [tellApp] reports it.
+///
+/// For what the package cannot go on without: the answer of an app's
+/// interaction, the haptic it picks.
+@internal
+T askApp<T>(T Function() ask, {required T otherwise}) {
   try {
-    call();
+    return ask();
   } on Object catch (exception, stack) {
     FlutterError.reportError(
       FlutterErrorDetails(
@@ -58,6 +66,7 @@ void _make(VoidCallback call) {
         context: ErrorDescription("while calling an app's callback"),
       ),
     );
+    return otherwise;
   }
 }
 

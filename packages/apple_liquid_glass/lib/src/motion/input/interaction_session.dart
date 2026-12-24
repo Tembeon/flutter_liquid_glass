@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show reportMotionError;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -261,27 +260,14 @@ final class InteractionSession(List<Interaction> interactions) {
     return output;
   }
 
-  // Interactions run the app's callbacks. One that throws is reported here, as
-  // `ChangeNotifier` does for its listeners, and leaves the input to the other
-  // interactions and to the session, which otherwise would follow a touch that
-  // has lifted and take no other.
-  InteractionUpdate _hear(Interaction by, InteractionInput input) {
-    try {
-      return by.handle(input);
-    } on Object catch (exception, stack) {
-      reportMotionError(exception, stack, 'while handling an input');
-      return InteractionUpdate.none;
-    }
-  }
+  // One that throws leaves the input to the other interactions and to the
+  // session, which otherwise would follow a touch that has lifted and take no
+  // other.
+  InteractionUpdate _hear(Interaction by, InteractionInput input) =>
+      askApp(() => by.handle(input), otherwise: InteractionUpdate.none);
 
-  InteractionUpdate _react(Interaction by, double time) {
-    try {
-      return by.advance(time);
-    } on Object catch (exception, stack) {
-      reportMotionError(exception, stack, 'while running a timed reaction');
-      return InteractionUpdate.none;
-    }
-  }
+  InteractionUpdate _react(Interaction by, double time) =>
+      askApp(() => by.advance(time), otherwise: InteractionUpdate.none);
 
   SessionOutput _deliver(SessionOutput before, InteractionInput input) {
     var output = before;

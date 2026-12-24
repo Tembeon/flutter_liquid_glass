@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -97,7 +98,7 @@ base class DwellInteraction({
     final due = _due;
     if (due == null || time < due) return InteractionUpdate.none;
     _due = null;
-    if (onDwell case final call?) tellApp('onDwell', () => call(due));
+    tellApp(() => onDwell?.call(due));
     return InteractionUpdate.none;
   }
 }

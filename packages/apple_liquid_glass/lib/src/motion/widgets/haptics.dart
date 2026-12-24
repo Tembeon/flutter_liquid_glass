@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -256,22 +257,14 @@ void playHaptic(
   }
   // An app's player that throws ends no touch: a haptic plays in the middle
   // of one.
-  try {
-    player.play(haptic, intensity: intensity);
-  } on Object catch (exception, stack) {
-    reportMotionError(exception, stack, 'while playing a haptic');
-  }
+  tellApp(() => player.play(haptic, intensity: intensity));
 }
 
 /// Readies the haptics of the control at [context] as a finger lands on
 /// it, unless a scope there turns haptics off.
 @internal
 void touchBeganHaptics(BuildContext context) {
-  try {
-    _playerAt(context)?.touchBegan();
-  } on Object catch (exception, stack) {
-    reportMotionError(exception, stack, 'while a haptic player heard a touch');
-  }
+  if (_playerAt(context) case final player?) tellApp(player.touchBegan);
 }
 
 // The player at [context], or null where a scope turns haptics off.

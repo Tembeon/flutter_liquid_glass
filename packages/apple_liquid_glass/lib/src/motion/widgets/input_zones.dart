@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
     show notifyGuarded;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
@@ -243,8 +244,12 @@ base class InputZonesController<T extends Object>() extends ChangeNotifier {
     });
   }
 
+  // A look may outlive its zone, as one of an item on its way out does: it
+  // hears the zone lose what a finger or the mouse held of it.
   void _forget(_InputZonesState<T> host, T zone) {
-    if (identical(host, _host)) _states.remove(zone);
+    if (!identical(host, _host)) return;
+    final states = _states.remove(zone);
+    if (states?.any(InputTarget.inputOwned.contains) ?? false) _tell(zone);
   }
 
   void _focus(_InputZonesState<T> host, T zone, {required bool focused}) {
@@ -257,20 +262,15 @@ base class InputZonesController<T extends Object>() extends ChangeNotifier {
 
   // Tells the controller's listeners, and those of [zone]'s states.
   void _tell(T? zone) {
-    final scheduler = SchedulerBinding.instance;
-    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      // After the frame: a zone that leaves, or whose interactions change,
-      // loses its press or its focus while the frame builds, when no
-      // listener may rebuild.
-      scheduler.addPostFrameCallback((_) {
-        if (!_disposed) _tell(zone);
-      });
-      return;
-    }
-    notifyListeners();
-    if (_zoneListeners[zone] case final listeners?) {
-      notifyGuarded(listeners, "while notifying of a zone's states");
-    }
+    // A zone that leaves loses its focus while the frame builds, when no
+    // listener may rebuild.
+    tellApp(() {
+      if (_disposed) return;
+      notifyListeners();
+      if (_zoneListeners[zone] case final listeners?) {
+        notifyGuarded(listeners, "while notifying of a zone's states");
+      }
+    });
   }
 }
 

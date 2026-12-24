@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -128,22 +129,22 @@ base class LongPressInteraction({
       case PointerUpInput() when input.pointer == down?.pointer:
         if (_recognized) {
           _reset();
-          _tell('onCommit', onCommit, input.time);
+          tellApp(() => onCommit?.call(input.time));
           return InteractionUpdate.none;
         }
         if (!_armed) return _fail(input.time);
         final recognized = _recognize(input.time);
         _reset();
-        _tell('onCommit', onCommit, input.time);
+        tellApp(() => onCommit?.call(input.time));
         return recognized;
       case PointerCancelInput() when input.pointer == down?.pointer:
         if (!_recognized) return _fail(input.time);
         _reset();
-        _tell('onCancel', onCancel, input.time);
+        tellApp(() => onCancel?.call(input.time));
         return const InteractionUpdate(fails: true);
       case LongPressInput() when down == null:
-        _tell('onStart', onStart, input.time);
-        _tell('onCommit', onCommit, input.time);
+        tellApp(() => onStart?.call(input.time));
+        tellApp(() => onCommit?.call(input.time));
         return InteractionUpdate(
           events: [LongPressStartEvent(time: input.time, source: input.source)],
         );
@@ -159,7 +160,7 @@ base class LongPressInteraction({
     if (armDue != null && time >= armDue) {
       _armDue = null;
       _armed = true;
-      _tell('onArmed', onArmed, armDue);
+      tellApp(() => onArmed?.call(armDue));
       update = InteractionUpdate(
         verdict: .claimed,
         events: [LongPressArmEvent(time: armDue)],
@@ -170,19 +171,11 @@ base class LongPressInteraction({
     return update.then(_recognize(due));
   }
 
-  static void _tell(
-    String name,
-    void Function(double t)? callback,
-    double t,
-  ) {
-    if (callback != null) tellApp(name, () => callback(t));
-  }
-
   InteractionUpdate _recognize(double t) {
     _due = null;
     _armDue = null;
     _recognized = true;
-    _tell('onStart', onStart, t);
+    tellApp(() => onStart?.call(t));
     return InteractionUpdate(
       verdict: .recognized,
       events: [LongPressStartEvent(time: t, source: InputSource.pointer)],
@@ -191,7 +184,7 @@ base class LongPressInteraction({
 
   InteractionUpdate _fail(double t) {
     _reset();
-    _tell('onFail', onFail, t);
+    tellApp(() => onFail?.call(t));
     return const InteractionUpdate(fails: true);
   }
 
