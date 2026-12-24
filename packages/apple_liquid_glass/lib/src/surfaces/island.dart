@@ -1580,7 +1580,10 @@ class _GlassContainerState()
 
   // Whether a record holds what this one does. Where a container with no
   // islands stands holds nothing a change finds: the first island that
-  // comes in finds it stood elsewhere and marks its frame.
+  // comes in finds it stood elsewhere and marks its frame. So does the next
+  // frame of a container carried whole once its turn to resolve was over, as
+  // by a page that what a deeper host resolved moved: it stands elsewhere
+  // than the resolve read.
   bool _keeps(
     Map<_GlassIslandState, Rect> before,
     Map<_GlassIslandState, Rect> laidOut,
@@ -1596,7 +1599,9 @@ class _GlassContainerState()
           (entry) => same(_laidOut[entry.key], entry.value),
         ) &&
         (before.isEmpty ||
-            same(stood?.rect, _stood?.rect) && stood?.size == _stood?.size);
+            stood?.size == _stood?.size &&
+                (same(stood?.rect, _stood?.rect) ||
+                    !same(stood?.rect, _seenHost?.standing)));
   }
 
   // Whether each union's body stands over its members where they stand

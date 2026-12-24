@@ -161,6 +161,53 @@ class _RenderLateShift(final ValueListenable<double> _shift)
   }
 }
 
+// Draws its child [shift] points aside, which [_Mover] writes.
+class const _Aside({
+  required final ValueNotifier<double> shift,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAside(shift);
+}
+
+class _RenderAside(final ValueNotifier<double> _shift) extends RenderProxyBox {
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(_shift.value, 0, 0, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      super.paint(context, offset.translate(_shift.value, 0));
+}
+
+// Writes what [to] says into [shift] in the frame's resolve phase, as what a
+// deeper host resolves moves the page around it.
+class const _Mover({
+  required final ValueNotifier<double> shift,
+  required final ValueListenable<double> to,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMover(shift, to);
+}
+
+class _RenderMover(
+  final ValueNotifier<double> _shift,
+  final ValueListenable<double> _to,
+) extends RenderBox with MotionResolveHost {
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+
+  @override
+  bool get resolvesEveryFrame => _shift.value != _to.value;
+
+  @override
+  void resolve() => _shift.value = _to.value;
+}
+
 void main() {
   testWidgets('a frame at rest records nothing and reads where each island '
       'is once, still or with a list scrolling under the islands', (
@@ -727,4 +774,45 @@ void main() {
       }
     });
   }
+
+  testWidgets('a container carried whole after it resolved is found where it '
+      'stands by the next frame', (tester) async {
+    final shift = ValueNotifier<double>(0);
+    addTearDown(shift.dispose);
+    final to = ValueNotifier<double>(0);
+    addTearDown(to.dispose);
+    // Deeper than the container, whose turn to resolve comes first.
+    Widget deeper(Widget child) => Iterable<int>.generate(40).fold(
+      child,
+      (inner, _) => Padding(padding: EdgeInsets.zero, child: inner),
+    );
+
+    await tester.pumpWidget(
+      _app(
+        _Aside(
+          shift: shift,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassContainer(child: _island('a')),
+              deeper(_Mover(shift: shift, to: to)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final stood = _drawnOf(tester, 'a');
+    to.value = -40;
+    tester.binding.scheduleFrame();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(shift.value, -40);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(
+      _drawnOf(tester, 'a'),
+      rectMoreOrLessEquals(stood.shift(const Offset(-40, 0)), epsilon: 1e-6),
+    );
+  });
 }
