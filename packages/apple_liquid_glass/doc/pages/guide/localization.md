@@ -281,6 +281,8 @@ translating: for the person who hears it, it is the whole button.
 - `reorderLabel`: `String`. A list row's reorder control in editing.
 - `moveUpLabel`: `String`. The action that moves a list row one place up.
 - `moveDownLabel`: `String`. The action that moves a list row one place down.
+- `pickedUpLabel`: `String`. What is said as a thing is picked up without a finger.
+- `putBackLabel`: `String`. What is said as a picked up thing goes back where it was.
 - `firstDayOfWeek`: `int`. The weekday a calendar's week starts on, as a [`DateTime`](https://api.flutter.dev/flutter/dart-core/DateTime-class.html) weekday, as UIKit takes it from the locale's calendar (`firstWeekday`); Flutter's `MaterialLocalizations.firstDayOfWeekIndex`.
 - `showSidebarLabel`: `String`. The label of a split view's button that shows its sidebar.
 - `hideSidebarLabel`: `String`. The label of a split view's button that hides its sidebar.

@@ -1,7 +1,7 @@
 ---
 title: Layouts that animate
 words: AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, reorder grid, stagger, grid, kanban, drag and drop
-names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
+names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeave, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
 ---
 
 # Layouts that animate
@@ -479,9 +479,10 @@ you draw it yourself, and the layout then adds no transform of its own. That is 
 stretches from a square to a row without being laid out in between: its `GlassSurface` takes the
 moving rect as its frame. The gallery shows it in [Grid to list](gallery/grid-to-list).
 
-`MotionLayout.leavingOf` tells a widget that its child has been removed and is on the way out. If
-your own exit takes longer than the layout's, hold the child with `MotionLayout.holdLeaveOf` and call
-what it returns when you are done.
+`MotionLayout.leavingOf` tells a widget that its child has been removed and is on the way out, and the
+`leave` of its `LayoutItem` the animation it goes on, so that your own exit can keep step with what
+closes up behind it. If yours takes longer than the layout's, hold the child with
+`MotionLayout.holdLeaveOf` and call what it returns when you are done.
 
 ## Read the motion
 
@@ -535,6 +536,7 @@ Set values from it, not state: a build has already happened in this frame.
 - `onLayout`: `ValueChanged<LayoutChange>?`. Called with each change of layout, after the planner planned it, in the frame's resolve phase before paint: it must not rebuild; what it marks for layout is laid out again in that frame.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.model`. Where a child takes touches while it slides: by default where layout put it, as UIKit hit-tests a view's model layer during an animation.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads a child while it slides: by default once it rests, where it rests.
+- `still`: `Set<Object>`, by default `const {}`. The keys of the children that a change puts in their places at once, whatever the planner says, such as those a finger carries.
 - `raised`: `Object?`. The key of the child drawn above the others, as one lifted under a finger, or null to draw them as the layout does.
 
 ### SliverMotionList
@@ -548,6 +550,7 @@ Set values from it, not state: a build has already happened in this frame.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads a child while it slides: by default once it rests, where it rests.
 - `raised`: `Object?`. The id of the row drawn above the others, or null to draw them in order.
 - `lowered`: `Set<Object>`, by default `const {}`. The ids of the rows drawn below the others.
+- `still`: `Set<Object>`, by default `const {}`. The ids of the rows that a change puts in their places at once, whatever the planner says, such as those a finger carries.
 
 ### MotionSize
 
@@ -560,6 +563,7 @@ Set values from it, not state: a build has already happened in this frame.
 - LayoutEntering: An item that arrived in a change, or came back while it left.
 - LayoutEntry: One item of a `LayoutChange`: it arrived (`LayoutEntering`), stayed (`LayoutStaying`) or left (`LayoutLeaving`).
 - LayoutItem: Where an item of a `LayoutMotion` is drawn: the rect its animations have in the layout's coordinates, and the pose its presence gives it.
+- LayoutLeave: What an item leaves a `LayoutMotion` on: the animation its plan gave it and the seconds it waits first.
 - LayoutLeaving: An item that left in a change.
 - LayoutMotion: The motion of a keyed layout, pure: feed it layouts at explicit times and read where each item is drawn.
 - LayoutPlan: How one item of a change animates.

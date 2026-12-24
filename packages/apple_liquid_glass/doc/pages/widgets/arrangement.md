@@ -132,10 +132,7 @@ Widget build(BuildContext context) => GlassArrangement(
     ),
   ),
   primary: Canvas(_warmth),
-  secondary: Navigator(
-    onGenerateRoute: (settings) =>
-        GlassPageRoute<void>(builder: (context) => Inspector(_warmth)),
-  ),
+  secondary: Inspector(_warmth),
 );
 ```
 
@@ -156,11 +153,18 @@ where they disagree.
 
 ### Give a child a bar
 
-The pages of a navigator share one bar, as wide as the navigator, and it shows the buttons of one
-`GlassNavigationBar` for each page. In a child of an arrangement those buttons therefore go to the ends
-of the whole screen, away from their title. Put a `Navigator` around the child and the bar stands over
-that part alone, as in the inspector above. A [split view](widgets/split-view) gives both its
-columns bars of their own.
+Give each child a `GlassPageScaffold` with a `GlassNavigationBar`, or a `GlassToolbar`, as you would a
+page. Side by side or stacked, each bar stands over its own child, with its title and its buttons. The
+first of them has the back button where the arrangement is a page pushed on another.
+
+A child alone in a compact window has the page to itself, and its bar is the page's: push a page and the
+buttons turn into those of the next one. As the window changes the bars go over with their children, in
+the same frame.
+
+To push pages inside one child, put a `Navigator` around it: they stay over that part and share a bar
+there.
+
+In an overlay both children fill the page and share its one bar, so give a bar to one of them.
 
 ## One over the other
 

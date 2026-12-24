@@ -1,7 +1,7 @@
 ---
 title: List
 words: ListTile, ListView, CupertinoListTile, CupertinoListSection, ExpansionTile, settings list, group by date, sections, accordion, expandable list
-names: GlassListAccessory, GlassListAccessoryDisplay, GlassListBackground, GlassListContextMenu, GlassListEditing, GlassListEditingDetails, GlassListLayout, GlassListRow, GlassListRowAnimation, GlassListRowBody, GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListRowBuilder, GlassListRowDetails, GlassListRowMark, GlassListSection, GlassListSelection, GlassListSelectionController, GlassListStyle, GlassSliverListSection, GlassSwitchRow, GlassTextFieldRow, RawGlassList, RawGlassListRow, RawGlassReorderHandle
+names: GlassListAccessory, GlassListAccessoryDisplay, GlassListBackground, GlassListContextMenu, GlassListDrag, GlassListEditing, GlassListEditingDetails, GlassListLayout, GlassListRow, GlassListRowAnimation, GlassListRowBody, GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListRowBuilder, GlassListRowDetails, GlassListRowMark, GlassListSection, GlassListSelection, GlassListSelectionController, GlassListStyle, GlassSliverListSection, GlassSwitchRow, GlassTextFieldRow, RawGlassList, RawGlassListRow, RawGlassReorderHandle
 ---
 
 # List
@@ -875,6 +875,7 @@ testWidgets('the stove opens', (tester) async {
 - `rowAnimation`: `GlassListRowAnimation`, by default `GlassListRowAnimation.automatic`. How rows animate as they come, go and move, with `ids`.
 - `outlineLevelOf`: `int? Function(Object id)?`. The outline level of the row of an id, with `ids`; see `GlassSliverListSection.outlineLevelOf`.
 - `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when the user drags a row from `fromIndex` to `toIndex`; the rows need `ids`.
+- `drag`: `GlassListDrag<Object>?`. Lets the rows be picked up and dropped, here and in other sections; the rows need `ids`.
 - `header`: `Widget?`. The label above the card, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html): 17 points semibold in the secondary color unless it sets its own style.
 - `footer`: `Widget?`. The label below the card, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html): 13 points in the secondary color unless it sets its own style.
 - `showsSeparators`: `bool`, by default `true`. Whether the rows draw the separators between them (UIKit `showsSeparators`, SwiftUI `listRowSeparator`); a row can say otherwise for itself (`GlassListRow.showsSeparator`).
@@ -891,6 +892,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - `rowAnimation`: `GlassListRowAnimation`, by default `GlassListRowAnimation.automatic`. How a deleted row leaves and an inserted one arrives when `ids` change inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row moves on UIKit's table spring (critically damped, 0.3) whatever spring the change came with. With `GlassListRowAnimation.automatic` the rows an outline row opens or closes move on the 0.25 of its chevron.
 - `outlineLevelOf`: `int? Function(Object id)?`. The outline level of the row of an id, as a UIKit section snapshot holds its hierarchy: 0 for a top row, one more for each level down, -1 for a row that heads the section without being a level of it (a `GlassListRow.header`), null for a row that takes no part in the outline. Needs `ids`.
 - `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when a row dragged by its reorder control is dropped somewhere else, with the index it had and the index it takes once moved; null for rows that do not reorder.
+- `drag`: `GlassListDrag<Object>?`. Lets the rows be picked up, by a hold or with a mouse, and dropped into this section and into others; null for rows that stay in their section.
 - `header`: `Widget?`. The label above the card; see `GlassListSection.header`.
 - `footer`: `Widget?`. The label below the card; see `GlassListSection.footer`.
 - `showsSeparators`: `bool`, by default `true`. Whether the rows draw the separators between them.
@@ -970,6 +972,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - GlassListAccessoryDisplay: When a `GlassListAccessory` shows.
 - GlassListBackground: The page behind an inset grouped list.
 - GlassListContextMenu: Context menus over the list rows below it by their ids, as SwiftUI's context menus over a list's selection.
+- GlassListDrag: Lets the rows of a list be picked up and dropped into it and into the other lists that take a `T`, by a hold, by a mouse, by the keyboard and by a screen reader: the `RawGlassList.drag` of a list, the `drag` of a `GlassListSection` and of a `GlassSliverListSection`.
 - GlassListEditing: Puts the list rows below it into editing, as UIKit's `isEditing` on a table and SwiftUI's `editMode` do.
 - GlassListEditingDetails: What a `GlassListEditing` tells the rows below it: whether they are in editing, and which of them are selected, by id.
 - GlassListLayout: How a list section lays out its rows, as UIKit's table styles do.

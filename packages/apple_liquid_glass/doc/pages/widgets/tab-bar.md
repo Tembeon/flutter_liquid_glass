@@ -1,7 +1,7 @@
 ---
 title: Tab bar
 words: NavigationBar, BottomNavigationBar, CupertinoTabBar, bottom bar
-names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination
+names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination, GlassTabDrop
 ---
 
 # Tab bar
@@ -831,6 +831,7 @@ testWidgets('the search finds a place', (tester) async {
 - `id`: `String?`. What tells the tab apart across changes of the destinations, or null to tell it by its position.
 - `atSidebarEnd`: `bool`, by default `false`. Whether a tab sidebar stands the tab's row at its end, below the others, as an account tab stands; a tab bar keeps the tabs' order.
 - `prominent`: `bool`, by default `false`. Whether a tab bar draws the tab in a glass circle of its own at the trailing side instead of among the others, as UIKit's `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points across, where a search tab's circle stands.
+- `drop`: `GlassTabDrop<Object>?`. What the tab does with a thing dropped on it, on all of the tab in a bar and on the whole row in a sidebar; null for a tab that takes none.
 
 ### GlassTabBarSearch
 
@@ -861,3 +862,4 @@ testWidgets('the search finds a place', (tester) async {
 - GlassTabBarTrailingBuilder: Builds the circle of a `GlassTabBarCustomTrailing`.
 - GlassTabBarTrailingDetails: Live geometry and motion state given to a `GlassTabBarCustomTrailing`.
 - GlassTabDestination: One tab of a `GlassTabBar`, or a row of a `GlassTabSidebar`.
+- GlassTabDrop: Takes the things of a drag that are dropped on a tab (`GlassTabDestination.drop`), such as a photo on the tab of an album.

@@ -128,6 +128,9 @@ The finger can go on from there: slide onto a row and lift to choose it. Lift on
 everything stays open. Pull the open view and it follows a few points. A tap outside, a tap on the
 view, Escape or Back closes.
 
+If the view can be [dragged](motion/drag-and-drop), as an item of a `SliverMotionDragList` can, a finger that
+goes on takes it along and the menu closes. Lift first, then tap a row.
+
 The menu stands 16 points below the view, or above it where there is no room below. A view near an
 edge moves in until all of it fits. The timing and the lift are measured on an iPhone 16 Pro.
 

@@ -383,6 +383,9 @@ GlassListAccessory.custom(
 `GlassListRowMark.delete`, `GlassListRowMark.multiselect` and the other marks draw the stock controls
 in a row of your own. They take no touch, so give them one.
 
+To move rows from one section to another, without editing, give the sections a
+[`GlassListDrag`](motion/drag-and-drop).
+
 To reorder things that are not list rows, take `RawGlassList` and put a `RawGlassReorderHandle` into
 each:
 
@@ -513,6 +516,9 @@ testWidgets('a song leaves the queue', (tester) async {
 - `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds the row of an id.
 - `planner`: `LayoutPlanner`, by default `const ListRowPlanner()`. How a change of the rows animates.
 - `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when a dragged row is dropped somewhere else, with the index it had and the index it takes once moved; null for a list whose rows do not reorder.
+- `drag`: `GlassListDrag<Object>?`. Lets rows be picked up and dropped into this list and others; null for rows that stay in their list.
+- `dragRadius`: `BorderRadius?`. The corners of a row in the hand of a `drag`, or null for a row that has a look of its own: with them it lies on a platter with a shadow.
+- `cardBuilder`: `Widget Function(BuildContext context, ValueListenable<bool> parted, Widget rows)?`. Puts something around the sliver of the rows of a list with a `drag`, such as the card they stand on, given whether a drag parts them (`MotionDragRows.parted`).
 
 ### RawGlassReorderHandle
 
