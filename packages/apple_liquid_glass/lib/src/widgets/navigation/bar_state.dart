@@ -25,39 +25,6 @@ final class _Change(
   final bool searchTurn = false,
 }) extends _Step {}
 
-// A page's toolbar search as its bar lays it out.
-final class _PageSearch() {
-  // The page's lift its navigation bar rises out of the search's way by
-  // (PageLift.searchingOf), or null.
-  ValueNotifier<double>? searching;
-
-  // What assistive technology reads for the close button, or null for the
-  // localized "Close".
-  String? closeLabel;
-
-  // Ends the search, as the close button does; the field's slot sets it.
-  VoidCallback? end;
-
-  // The search item's controller, which says whether the search is open
-  // while no slot hosts the field.
-  GlassSearchController? controller;
-
-  // The State of the field's slot while one is built: its motion then says
-  // where the search stands.
-  State? slot;
-
-  // Whether the bar lays the page out focused: the field and its close
-  // button above the keyboard, the other items gone.
-  bool focused = false;
-
-  // How high the keyboard stands under the focused layout.
-  double keyboard = 0;
-
-  // Whether the field stands away from its rest, or is on its way: from
-  // the turn to the focus until it has come back.
-  bool away = false;
-}
-
 // What a page's bar has no room for (_Bar._overflows).
 typedef _Overflow = ({
   List<Object> items,
@@ -1153,9 +1120,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }) {
     final search = page._search;
     if (search == null || search.focused == focused) return;
-    search.focused = focused;
-    search.keyboard = keyboard;
-    if (focused) search.away = true;
+    search.stand = focused
+        ? _SearchFocused(keyboard)
+        : const _SearchReturning();
     _raised();
     if (identical(page, host._shown)) {
       enqueue(
@@ -1170,21 +1137,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// the field and its close button move with it at once, on their way.
   void searchKeyboard(GlassPageBarLink page, double keyboard) {
     final search = page._search;
-    if (search == null || !search.focused || search.keyboard == keyboard) {
-      return;
+    if (search == null) return;
+    if (search.stand
+        case _SearchFocused(
+          keyboard: final was,
+        )
+        when was != keyboard) {
+      search.stand = _SearchFocused(keyboard);
+      if (page._layouts[kind] == null ||
+          _items == null ||
+          changes.isNotEmpty ||
+          !identical(page, host._shown)) {
+        rebuild();
+        return;
+      }
+      _go(_Carried(Offset(0, was - keyboard)));
+      page._layouts[kind] = islandLayout;
+      publish();
     }
-    final offset = Offset(0, search.keyboard - keyboard);
-    search.keyboard = keyboard;
-    if (page._layouts[kind] == null ||
-        _items == null ||
-        changes.isNotEmpty ||
-        !identical(page, host._shown)) {
-      rebuild();
-      return;
-    }
-    _go(_Carried(offset));
-    page._layouts[kind] = islandLayout;
-    publish();
   }
 
   /// [page]'s search, while no slot hosts its field, stands as its
@@ -1199,10 +1169,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (search == null || search.slot != null) return;
     final open = search.controller?.isOpen ?? false;
     search
-      ..focused = open
-      ..away = open
-      ..keyboard = 0
-      ..searching?.value = open ? 1 : 0;
+      ..stand = open ? const _SearchFocused(0) : const _SearchAtRest()
+      ..lift = open ? 1 : 0;
   }
 
   /// [page]'s search field left the bar, its search closed: the page
@@ -1211,11 +1179,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final search = page._search;
     if (search == null) return;
     search.end = null;
-    if (!search.focused && !search.away) return;
-    search
-      ..focused = false
-      ..away = false
-      ..keyboard = 0;
+    if (search.stand is _SearchAtRest) return;
+    search.stand = const _SearchAtRest();
     _raised();
     if (identical(page, host._shown)) {
       enqueue(_Change(page, host._now, null));
@@ -1227,8 +1192,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// [page]'s search field is back where it rests.
   void searchReturned(GlassPageBarLink page) {
     final search = page._search;
-    if (search == null || search.focused || !search.away) return;
-    search.away = false;
+    if (search?.stand is! _SearchReturning) return;
+    search!.stand = const _SearchAtRest();
     _raised();
   }
 
@@ -1237,7 +1202,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   void _raised() {
     final away = host
         ._measured(this)
-        .any((page) => page._search?.away ?? false);
+        .any(
+          (page) => switch (page._search?.stand) {
+            null || _SearchAtRest() => false,
+            _SearchFocused() || _SearchReturning() => true,
+          },
+        );
     final raise = away
         ? math.max<double>(0, reach - metrics.capsuleHeight - bottomInset)
         : 0.0;
@@ -1298,13 +1268,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
     final search = _navigation ? null : page._search;
-    final focused = search?.focused ?? false;
-    final side = inset ?? (focused ? _focusedInset : sideInset);
-    final rowTop =
-        top ??
-        (focused
-            ? bottomInset - search!.keyboard - SearchTuning.keyboardGap
-            : 0.0);
+    final (standsIn, standsAt) = switch (search?.stand) {
+      _SearchFocused(:final keyboard) => (
+        _focusedInset,
+        bottomInset - keyboard - SearchTuning.keyboardGap,
+      ),
+      null || _SearchAtRest() || _SearchReturning() => (sideInset, 0.0),
+    };
+    final side = inset ?? standsIn;
+    final rowTop = top ?? standsAt;
     // A title item's capsule is as wide as [title] at least.
     var title = metrics.titleItemMinWidth;
     List<GlassBarCapsuleSpec> specs(List<List<(Object, _Button)>> run) => [

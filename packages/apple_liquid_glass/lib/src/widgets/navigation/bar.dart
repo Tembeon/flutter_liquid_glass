@@ -379,8 +379,9 @@ final class GlassBarClient(
           _toolbarDeclarer: final by,
         )
         when identical(by, declarer)) {
-      search.searching?.value = 0;
-      search.searching = null;
+      search
+        ..lift = 0
+        ..searching = null;
     }
     if (_standalone case final host?) host.detach(host.standaloneLink);
   }
@@ -1061,7 +1062,7 @@ final class GlassBarHost {
   // The page's toolbar has no search any more: the navigation bar it raised
   // out of its way stands back at once.
   void _dropSearch(GlassPageBarLink link) {
-    link._search?.searching?.value = 0;
+    link._search?.lift = 0;
     link._search = null;
   }
 
