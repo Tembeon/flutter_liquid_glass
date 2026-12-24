@@ -118,60 +118,72 @@ class _BrandHomeState() extends State<BrandHome> {
       child: ListView(
         children: [
           if (brand.picture case final picture?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: AspectRatio(
-                aspectRatio: 1.05,
-                child: Image(
-                  image: picture,
-                  fit: BoxFit.cover,
-                  color: const Color(0xFF808080),
-                  colorBlendMode: BlendMode.saturation,
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                // In a wide window it is a banner, with the figure in view.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 440),
+                  child: AspectRatio(
+                    aspectRatio: 1.05,
+                    child: Image(
+                      image: picture,
+                      fit: BoxFit.cover,
+                      color: const Color(0xFF808080),
+                      colorBlendMode: BlendMode.saturation,
+                    ),
+                  ),
                 ),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                GlassDefaultTextStyle(
-                  role: GlassTextRole.subheadline,
-                  child: Text(brand.figureNote),
-                ),
-                GlassDefaultTextStyle(
-                  role: GlassTextRole.extraLargeTitle,
-                  child: Text(brand.figure),
-                ),
-                const SizedBox(height: 10),
-                GlassSegmentedControl<int>(
-                  value: _span,
-                  onChanged: (span) => setState(() => _span = span),
-                  segments: [
-                    for (final (i, span) in brand.spans.indexed)
-                      GlassSegment(value: i, label: Text(span)),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  spacing: 10,
-                  children: [
-                    Expanded(
-                      child: GlassButton.prominent(
-                        onPressed: _open,
-                        child: Text(brand.action),
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  GlassDefaultTextStyle(
+                    role: GlassTextRole.subheadline,
+                    child: Text(brand.figureNote),
+                  ),
+                  GlassDefaultTextStyle(
+                    role: GlassTextRole.extraLargeTitle,
+                    child: Text(brand.figure),
+                  ),
+                  const SizedBox(height: 10),
+                  GlassSegmentedControl<int>(
+                    value: _span,
+                    onChanged: (span) => setState(() => _span = span),
+                    segments: [
+                      for (final (i, span) in brand.spans.indexed)
+                        GlassSegment(value: i, label: Text(span)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    spacing: 10,
+                    children: [
+                      Expanded(
+                        child: GlassButton.prominent(
+                          onPressed: _open,
+                          child: Text(brand.action),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: GlassButton(
-                        onPressed: () {},
-                        child: Text(brand.otherAction),
+                      Expanded(
+                        child: GlassButton(
+                          onPressed: () {},
+                          child: Text(brand.otherAction),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           GlassListSection(
@@ -271,11 +283,15 @@ class const BrandDetail({required final Brand brand, super.key})
             layout: brand.layout,
             children: [for (final item in brand.items.take(3)) _row(item)],
           ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: GlassButton.prominent(
-              onPressed: () => Navigator.pop(context),
-              child: Text(brand.action),
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: GlassButton.prominent(
+                onPressed: () => Navigator.pop(context),
+                child: Text(brand.action),
+              ),
             ),
           ),
         ],
@@ -418,18 +434,22 @@ class _BrandFormState() extends State<BrandForm> {
       navigationBar: GlassNavigationBar(largeTitle: Text(brand.tabs[2].$2)),
       child: ListView(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
-            child: Column(
-              spacing: 12,
-              children: [
-                GlassTextField(labelText: 'Name', placeholder: 'Ada Marsh'),
-                GlassTextField(
-                  labelText: 'Mail',
-                  placeholder: 'ada@example.com',
-                  errorText: 'This address has no @',
-                ),
-              ],
+          const SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
+              child: Column(
+                spacing: 12,
+                children: [
+                  GlassTextField(labelText: 'Name', placeholder: 'Ada Marsh'),
+                  GlassTextField(
+                    labelText: 'Mail',
+                    placeholder: 'ada@example.com',
+                    errorText: 'This address has no @',
+                  ),
+                ],
+              ),
             ),
           ),
           GlassListSection(
@@ -490,9 +510,13 @@ class _BrandFormState() extends State<BrandForm> {
               const GlassListRow(title: Text('Disabled'), enabled: false),
             ],
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: GlassProgressView(value: 0.4, semanticLabel: 'Done'),
+          const SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: GlassProgressView(value: 0.4, semanticLabel: 'Done'),
+            ),
           ),
         ],
       ),

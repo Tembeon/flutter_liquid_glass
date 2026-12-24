@@ -20,10 +20,16 @@ void main() {
     required bool dark,
     required bool highContrast,
     required double textScale,
+    bool inWindow = false,
   }) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
+    if (inWindow) {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+    } else {
+      tester.view.physicalSize = const Size(402, 874) * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
+    }
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       WidgetsApp(
@@ -50,6 +56,29 @@ void main() {
   }
 
   for (final brand in brands) {
+    testWidgets('${brand.name} shows its figure and its buttons beside the '
+        'sidebar of a wide window, not under it', (tester) async {
+      await pumpBrand(
+        tester,
+        brand,
+        dark: false,
+        highContrast: false,
+        textScale: 1,
+        inWindow: true,
+      );
+      final beside = MediaQuery.paddingOf(
+        tester.element(find.byType(GlassListSection).first),
+      ).left;
+      expect(beside, greaterThan(200));
+      for (final text in [brand.figure, brand.figureNote, brand.action]) {
+        expect(
+          tester.getRect(find.text(text, skipOffstage: false).first).left,
+          greaterThanOrEqualTo(beside),
+          reason: text,
+        );
+      }
+    });
+
     for (final (dark, highContrast, textScale) in [
       (false, false, 1.0),
       (true, false, 1.0),
