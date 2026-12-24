@@ -7,6 +7,7 @@ part of 'tab_bar.dart';
 class const _SearchCircle({
   required final ValueListenable<double> q,
   required final ValueListenable<double> placeholder,
+  required final ValueListenable<double> placeholderScale,
   required final Color glyph,
   // The field the circle turns into, or null for a plain one. A tab bar without
   // a search compiles this too: a field made here would put the text input in
@@ -46,6 +47,8 @@ class const _SearchCircle({
             id: 1,
             child: MotionTransition(
               opacity: placeholder,
+              scale: placeholderScale,
+              alignment: rtl ? Alignment.centerRight : Alignment.centerLeft,
               child: ClipRect(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -119,3 +122,15 @@ class _CircleLayout({
 /// The text sizes the search circle's field keeps while it has no focus:
 /// Large to Extra Extra Large, as the field UIKit hosts in the tab bar.
 const _restingTextScale = (min: 1.0, max: 21 / 17);
+
+/// How much larger the open field's text is at [context] than the circle's.
+double _fieldTextOver(BuildContext context) {
+  double at({required double max, double? min}) => GlassTextScale.of(
+    context,
+    min: min,
+    max: max,
+    role: GlassTextRole.body,
+  ).inRow.scaler.scale(GlassTextRole.body.size);
+  return at(max: SearchFieldTuning.maxTextScale) /
+      at(min: _restingTextScale.min, max: _restingTextScale.max);
+}
