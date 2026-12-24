@@ -351,4 +351,25 @@ void main() {
     expect(scroll.offset, 0);
     expect(_starts(tester, AxisDirection.up), {38: 0.0, 39: 20.0});
   });
+
+  for (final direction in AxisDirection.values) {
+    testWidgets('rows put after the last of a list shorter than its view take '
+        'touches where they show while the end of the list is on its way, '
+        '${direction.name}', (tester) async {
+      final host = GlobalKey<_ListState>();
+      await tester.pumpWidget(
+        _List(key: host, ids: const [0, 1], direction: direction),
+      );
+      withSpring(_spring, () => host.currentState!.change([0, 1, 2, 3]));
+      await tester.pump();
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(frame);
+        for (final id in [1, 2, 3]) {
+          await tester.tapAt(tester.getCenter(find.byKey(ValueKey(id))));
+        }
+        expect(host.currentState!.taps, [1, 2, 3], reason: 'frame $i');
+        host.currentState!.taps.clear();
+      }
+    });
+  }
 }

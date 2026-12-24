@@ -867,6 +867,12 @@ class _RenderSliverHost(
     return SliverGeometry(
       scrollExtent: length,
       paintExtent: shown,
+      // Rows past the end on its way to them show, and take touches there.
+      hitTestExtent: calculatePaintOffset(
+        constraints,
+        from: 0,
+        to: math.max(length, _length),
+      ),
       maxPaintExtent: length,
       cacheExtent: calculateCacheOffset(constraints, from: 0, to: length),
       hasVisualOverflow: true,
