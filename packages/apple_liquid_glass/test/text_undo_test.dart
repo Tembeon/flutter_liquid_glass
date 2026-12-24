@@ -114,8 +114,9 @@ void main() {
         };
         Future<void> press({bool shift = false}) async {
           await tester.sendKeyDownEvent(command);
-          if (shift)
+          if (shift) {
             await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          }
           await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
           if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
           await tester.sendKeyUpEvent(command);
