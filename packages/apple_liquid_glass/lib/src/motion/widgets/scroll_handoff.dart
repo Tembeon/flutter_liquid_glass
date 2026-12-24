@@ -109,8 +109,10 @@ base class ScrollHandoffController(
   /// as the app scrolls the scroll view or takes it away under the finger, in
   /// [DragInteraction.onCancel], or in [DragInteraction.onEnd] too where [drag]
   /// has none.
-  factory drag(DragInteraction drag, {bool Function()? isAway}) =>
-      ScrollHandoffController(_DragHandoff(drag, isAway));
+  factory ScrollHandoffController.drag(
+    DragInteraction drag, {
+    bool Function()? isAway,
+  }) => ScrollHandoffController(_DragHandoff(drag, isAway));
 
   bool _disposed = false;
 
