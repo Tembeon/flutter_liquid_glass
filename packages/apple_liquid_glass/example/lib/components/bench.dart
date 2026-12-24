@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
@@ -414,16 +412,6 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
     identifier: 'below the stage',
   );
 
-  // Half the window, or up to the band where that is less, as on a small
-  // phone: the sheet then stands below the control and dims nothing.
-  late final _half = GlassSheetDetent.custom(
-    (context) => math.min(
-      context.resolvedValueOf(GlassSheetDetent.medium) ?? double.infinity,
-      context.maximum - widget.stageHeight,
-    ),
-    identifier: 'half',
-  );
-
   void _reset() {
     setState(() {
       _level = widget.levels.first;
@@ -476,11 +464,14 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
     ),
   );
 
-  // Whether the stage's band reaches past the top half of the window, where
-  // a sheet at the medium detent would cover it.
+  // How far above the window's middle a sheet at the medium detent reaches.
+  static const double _mediumRise = 24;
+
+  // Whether the stage's band reaches past where a sheet at the medium detent
+  // starts, which would cover it.
   bool _standsTall(BuildContext context) =>
       MediaQuery.paddingOf(context).top + widget.stageHeight >
-      MediaQuery.sizeOf(context).height / 2;
+      MediaQuery.sizeOf(context).height / 2 - _mediumRise;
 
   Route<void> _sheet(BuildContext context) => glassSheetRoute<void>(
     context: context,
@@ -490,10 +481,10 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
       // The bar's 44 point buttons in the middle of the capsule, 16 points
       // clear above and below, its corners concentric with theirs.
       const GlassSheetDetent.height(16 + 44 + 16),
-      if (!_standsTall(context)) _half,
+      if (!_standsTall(context)) GlassSheetDetent.medium,
       _belowStage,
     ],
-    initialDetent: _standsTall(context) ? _belowStage : _half,
+    initialDetent: _standsTall(context) ? _belowStage : GlassSheetDetent.medium,
     largestUndimmedDetent: _belowStage,
     showDragHandle: true,
     isDismissible: false,
