@@ -67,6 +67,7 @@ class const _Page(final _Kind kind, {super.key}) extends StatefulWidget {
 class _PageState() extends State<_Page> {
   final controller = TextEditingController(text: 'some words to begin with');
   final focus = FocusNode();
+  final undo = UndoHistoryController();
   bool enabled = true;
   bool readOnly = false;
   bool shown = true;
@@ -86,6 +87,7 @@ class _PageState() extends State<_Page> {
   void dispose() {
     controller.dispose();
     given?.dispose();
+    undo.dispose();
     focus.dispose();
     super.dispose();
   }
@@ -117,6 +119,7 @@ class _PageState() extends State<_Page> {
                   clearButtonMode: GlassClearButtonMode.whileEditing,
                   controller: text,
                   focusNode: focus,
+                  undoController: undo,
                   enabled: enabled,
                   readOnly: readOnly,
                 ),
@@ -124,6 +127,7 @@ class _PageState() extends State<_Page> {
                   key: ValueKey(key),
                   controller: text,
                   focusNode: focus,
+                  undoController: undo,
                   enabled: enabled,
                   readOnly: readOnly,
                 ),
@@ -133,6 +137,7 @@ class _PageState() extends State<_Page> {
                   maxLength: most,
                   controller: text,
                   focusNode: focus,
+                  undoController: undo,
                   enabled: enabled,
                   readOnly: readOnly,
                 ),
@@ -187,7 +192,7 @@ Future<void> _walk(WidgetTester tester, _Kind kind, int seed) async {
     final state = page.currentState!;
     final controller = state.text;
     final field = find.byType(EditableText);
-    switch (random.nextInt(24)) {
+    switch (random.nextInt(25)) {
       case 0 || 1 || 2 || 3 when fingers.length < most && state.shown:
         final rect = tester.getRect(field);
         // On the text, or on a handle that hangs below it.
@@ -328,6 +333,11 @@ Future<void> _walk(WidgetTester tester, _Kind kind, int seed) async {
       case 23:
         state.change(() => state.obscured = !state.obscured);
         log.add('obscured ${state.obscured}');
+      case 24:
+        final back = random.nextInt(3) > 0;
+        await tester.pump(const Duration(milliseconds: 600));
+        back ? state.undo.undo() : state.undo.redo();
+        log.add(back ? 'undo' : 'redo');
       case 17 when random.nextInt(3) == 0:
         state.change(() {
           state.key++;
@@ -343,10 +353,17 @@ Future<void> _walk(WidgetTester tester, _Kind kind, int seed) async {
   }
   log.add('all lets go');
   await frames(60);
+  if (page.currentState!.shown) {
+    final text = tester.state<EditableTextState>(find.byType(EditableText));
+    expect(text.renderEditable.floatingCursorOn, isFalse, reason: 'at rest');
+    expect(find.byType(GlassTextLoupe), findsNothing);
+  }
   FocusManager.instance.primaryFocus?.unfocus();
   await frames(60);
   await tester.settleMotion();
   expect(tester.takeException(), isNull);
+  expect(find.byType(GlassEditMenu), findsNothing);
+  expect(tester.testTextInput.hasAnyClients, isFalse);
 }
 
 void main() {

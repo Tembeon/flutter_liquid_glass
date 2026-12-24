@@ -200,10 +200,10 @@ mixin GlassEditable<T extends StatefulWidget>
     _heardText = text..addListener(_textChanged);
     _hideReplaced();
     if (!focusNode.hasFocus || text.selection.isValid) return;
-    // Flutter puts the caret of a text that takes the focus at its end, and
-    // leaves one that has it without a caret under a new controller, as an app
-    // gives in `onChanged`: a drag over it throws on macOS. After the frame:
-    // the app hears its controller, and builds.
+    // After the frame: the app hears its controller, and builds. Flutter puts
+    // the caret of a text that takes the focus at its end, and leaves one that
+    // has it without a caret under a new controller, as an app gives in
+    // `onChanged`: a drag over it throws on macOS.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !identical(controller, text)) return;
       if (!focusNode.hasFocus || text.selection.isValid) return;
