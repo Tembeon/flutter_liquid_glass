@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart' show sheetMotion;
 import 'support/device_time.dart';
 
 // A source that a finger pulls open (GlassZoomSource.pullToOpen): the route is
@@ -560,6 +561,64 @@ void main() {
     expect(_pageRect(tester), _screen);
     expect(source.isHidden, isTrue);
   });
+
+  for (final (name, child) in [
+    ('a row', null),
+    (
+      'a glass button',
+      const SizedBox.expand(
+        child: GlassButton(onPressed: null, child: Text('Filters')),
+      ),
+    ),
+  ]) {
+    testWidgets('a sheet is pulled open out of $name, back and out again, and '
+        'lands at its detent', (tester) async {
+      final (:source, :navigator) = await _show(
+        tester,
+        child: child,
+        onOpen: (source) => glassSheetRoute<void>(
+          context: tester.element(_miniBar),
+          source: source,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          builder: (_) => const SizedBox.expand(key: _page),
+        ),
+      );
+      final mini = tester.getRect(_miniBar);
+      final finger = await _Finger.down(tester, mini.center);
+      await finger.drag(const Offset(0, -110));
+      await tester.pumpMotionFrames(30);
+      final motion = sheetMotion(tester);
+      expect(motion.presence, PresenceStatus.opening);
+      expect(
+        motion.zoom!.rect.top,
+        moreOrLessEquals(mini.top - 100, epsilon: 1),
+      );
+      expect(motion.dimming, inExclusiveRange(0.1, 0.9));
+      await finger.drag(const Offset(0, 100));
+      await tester.pumpMotionFrames(30);
+      expect(motion.zoom!.rect.width, moreOrLessEquals(mini.width, epsilon: 1));
+      expect(motion.dimming, lessThan(0.02));
+      await finger.drag(const Offset(0, -200));
+      await finger.up();
+      await tester.settleMotion();
+      expect(motion.presence, PresenceStatus.shown);
+      expect(motion.zoom, isNull);
+      expect(motion.height, motion.heights.first);
+      expect(source.isHidden, isTrue);
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+      expect(find.byKey(_page), findsNothing);
+      expect(source.isHidden, isFalse);
+      // A short pull takes it back.
+      final short = await _Finger.down(tester, mini.center);
+      await short.drag(const Offset(0, -80));
+      await tester.pumpMotionFrames(10);
+      await short.up();
+      await tester.settleMotion();
+      expect(find.byKey(_page), findsNothing);
+      expect(source.isHidden, isFalse);
+    });
+  }
 
   testWidgets('a page that slides in opens by itself as the pull begins', (
     tester,

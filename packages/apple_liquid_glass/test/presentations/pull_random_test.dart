@@ -27,6 +27,7 @@ const _page = Key('page');
 enum _Kind() {
   page,
   fullScreen,
+  sheet,
 }
 
 class _Run(final WidgetTester tester, int seed) {
@@ -63,6 +64,11 @@ class _Run(final WidgetTester tester, int seed) {
     return route = switch (one(_Kind.values)) {
       _Kind.page => GlassPageRoute<void>(source: source, builder: page),
       _Kind.fullScreen => glassFullScreenRoute<void>(
+        source: source,
+        builder: page,
+      ),
+      _Kind.sheet => glassSheetRoute<void>(
+        context: navigator.currentContext!,
         source: source,
         builder: page,
       ),
@@ -184,7 +190,7 @@ class _Run(final WidgetTester tester, int seed) {
       active ? findsOneWidget : findsNothing,
       reason: '$log',
     );
-    if (active && route!.isCurrent) {
+    if (active && route!.isCurrent && route is PageRoute) {
       expect(
         tester.getRect(find.byKey(_page)),
         Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio),

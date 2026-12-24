@@ -13,12 +13,13 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
+import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
-import 'package:flutter/painting.dart' show EdgeInsets;
+import 'package:flutter/painting.dart' show AxisDirection, EdgeInsets;
 import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
-    show Projection, Sourced;
+    show Projection, PulledOpen, Sourced;
 
 part 'package:apple_liquid_glass/src/motion_laws/sheet_geometry.dart';
 
@@ -141,6 +142,11 @@ final class const SheetZoom({
 /// sliding sheet would stand. Under Reduce Motion it slides and the source
 /// stays in place.
 ///
+/// A finger that pulls the source opens the sheet as it opens a zoomed page
+/// ([PulledOpen]): the container keeps under it from the source, out of glass
+/// as out of a card, and a release sends it on to its detent or back. Under
+/// Reduce Motion the sheet slides in by itself as the pull begins.
+///
 /// Measured: the docking, the press swell and drag stretch of a floating sheet
 /// and the release (sheets passport, "Spec - laws" and "Spec - release, checked
 /// on every drag recording"); the zoom's springs and its drag law (sheets
@@ -155,7 +161,8 @@ final class const SheetZoom({
 ///  * `GlassSheetDetent`, the heights it rests at.
 ///  * [SheetEvent], what the motion tells its host.
 ///  * `GlassSheet`, the widget that runs it.
-final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
+final class SheetMotion extends Motion
+    with Presented, PredictiveBack, Sourced, PulledOpen {
   /// Creates a motion with the given detent [heights] (ascending), resting
   /// hidden below the screen until [present].
   ///
@@ -434,6 +441,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // Whether the scrub's next move tracks the finger: from its second move,
   // or from its first where the sheet followed the finger already.
   bool _scrubTracks = false;
+  // The way a finger pulls the sheet out of its source, null while none does,
+  // how far it has gone, and where the source stood as it began.
+  AxisDirection? _pull;
+  double _pulledBy = 0;
+  Rect? _pullSource;
 
   Rect get _sourceRect => _source!.rect.shift(-origin);
 
@@ -456,7 +468,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   bool get _zoomDraws => switch (_zooming) {
     _ZoomPhase.none => false,
     _ZoomPhase.opening =>
-      !_zoom.restsAt(now) ||
+      _pull != null ||
+          !_zoom.restsAt(now) ||
           !_laid.restsAt(now) ||
           !_zoomDim.restsAt(now) ||
           (_liquid &&
@@ -658,7 +671,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _offset.snap(t, 0);
     _drift.snap(t, 0);
     if (_zooming == _ZoomPhase.none) {
-      _glass = _glassSource?.call();
+      _glass = _pull == null ? _glassSource?.call() : null;
       _laid.snap(t, _height.valueAt(t));
       _zoom.snap(t, _liquid ? _dropOf(_glassRect) : _sourceRect);
       _zoomDim.snap(t, 0);
@@ -693,6 +706,85 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     }
     _zoomTo(t, _zoomLanding);
     _zoomDim.retarget(t, 1, spring: ZoomTuning.zoomIn);
+    if (_pull != null) _followPull(t);
+  }
+
+  @override
+  bool pullStarted(double t, AxisDirection direction) {
+    if (traits.reduceMotion || isLaidOut) return false;
+    advance(t);
+    _pull = direction;
+    _pulledBy = 0;
+    _pullSource = null;
+    _scrubTracks = false;
+    changed();
+    return true;
+  }
+
+  @override
+  bool get isPulled => _pull != null;
+
+  /// The finger that pulls the sheet open has gone [travel] at [t]: from its
+  /// first layout on the zoom heads for the frame it holds on
+  /// [ZoomTuning.dragSpring], and the source's look and the dimming come with
+  /// it.
+  @override
+  void pullMoved(double t, double travel) {
+    advance(t);
+    if (_pull == null) return;
+    _pulledBy = travel;
+    if (_zooming == _ZoomPhase.opening) _followPull(t);
+  }
+
+  ZoomPull get _pullLaw {
+    final source = _pullSource ??= _sourceRect;
+    return ZoomPull(
+      source: source,
+      target: isLaidOut ? _zoomLanding : source,
+      direction: _pull!,
+    );
+  }
+
+  void _followPull(double t) {
+    final law = _pullLaw;
+    const follow = ZoomTuning.dragSpring;
+    final tracking = _scrubTracks;
+    _scrubTracks = true;
+    _zoomAnimation = const RectAnimation.all(follow);
+    _zoomSheet = law.target;
+    _zoom.retarget(
+      t,
+      law.frameAt(_pulledBy),
+      animation: _zoomAnimation,
+      tracking: tracking,
+    );
+    _look.retarget(
+      t,
+      ZoomPull.lookAt(_pulledBy),
+      spring: follow,
+      tracking: tracking,
+    );
+    _zoomDim.retarget(
+      t,
+      law.shareAt(_pulledBy),
+      spring: follow,
+      tracking: tracking,
+    );
+  }
+
+  @override
+  bool pullOpens(double velocity) =>
+      _pull != null && (_source == null || _pullLaw.opens(_pulledBy, velocity));
+
+  @override
+  void pullEnded(double t) {
+    advance(t);
+    if (_pull == null) return;
+    _pull = null;
+    changed();
+    if (_zooming != _ZoomPhase.opening) return;
+    _endScrub(t);
+    _look.retarget(t, 0, spring: ZoomTuning.returnSpring);
   }
 
   // The zoom in heads to where the sheet rests, from where it is; the
@@ -941,6 +1033,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   @override
   bool get holds =>
       _dragFrom != null ||
+      _pull != null ||
       (_liquid && _zooming != _ZoomPhase.none && !_fusions.endedAt(now));
 
   /// The unscaled height.
@@ -1356,6 +1449,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     if (!isLaidOut) return false;
     final back = _backVelocity;
     _backVelocity = null;
+    if (_pull != null) {
+      _pull = null;
+      // It goes back as from under a drag.
+      if (_zooming == _ZoomPhase.opening) _zooming = _ZoomPhase.scrubbing;
+    }
     if (back != null) {
       dismiss(t, velocity: back);
       return true;
@@ -1383,6 +1481,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _zoomIn(t);
       return;
     }
+    // With no source to grow out of it comes in by itself.
+    _pull = null;
     final hidden = hiddenOffset;
     if (hidden > 0) {
       _drift.snap(t, (_offset.valueAt(t) / hidden).clamp(0.0, 1.0));
@@ -1512,6 +1612,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       );
     }
     if (opening) _zoomTo(t, _zoomLanding);
+    if (_pull != null && opening) {
+      _pullSource = null;
+      _followPull(t);
+    }
     if (changed) _events.add(SheetDetentChanged(index, byUser: byUser));
   }
 
@@ -1568,6 +1672,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// top edge when null.
   void dragStart(double t, double y, {Offset? at}) {
     advance(t);
+    if (_pull != null) return;
     _grip = null;
     if (at != null && isLaidOut) {
       final shown = visibleRect(_layout!.size.height);

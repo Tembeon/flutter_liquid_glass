@@ -116,9 +116,9 @@ Windows and Linux, with fake glass on the web.
 - **A page a finger pulls open:** `GlassZoomSource.onOpen` makes the source a
   button that opens a page, on a tap, a key or for a screen reader, and
   `pullToOpen` lets a finger pull the page out of it, turn back and let go, as
-  a drag closes it. `PulledOpen` is what a presented motion of your own takes
-  the finger by, and `keepTouch` lets a touch go on through the push of any
-  route.
+  a drag closes it; a sheet or a full-screen page likewise. `PulledOpen` is
+  what a presented motion of your own takes the finger by, and `keepTouch` lets
+  a touch go on through the push of any route.
 - **Parts a source shares with its page:** a `Matched` in a `GlassZoomSource`
   and one of the same identity in the page, the full-screen page or the sheet
   that zooms out of it are one part, which goes with the zoom, under a finger
