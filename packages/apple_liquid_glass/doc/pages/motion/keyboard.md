@@ -1,7 +1,7 @@
 ---
 title: Keys, commands and zones
 words: keyboard shortcuts, Shortcuts, FocusNode
-names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyboardUse, ScopeCommands, TypeSelectFocus
+names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyShortcut, KeyboardUse, ScopeCommands, TypeSelectFocus
 ---
 
 # Keys, commands and zones
@@ -115,6 +115,11 @@ sets `FocusManager.highlightStrategy` decides it for all.
 Read it in a widget of your own while you listen to `KeyboardUse.changes`. It keeps count only while
 somebody listens, as every region does. `KeyboardUse.isShortcut` says whether Control, Alt or Meta is
 held.
+
+`KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click does to a selection with
+the keys held now: Shift takes all up to it, and Command, or Control outside of Apple's platforms, adds one.
+A [list selection](widgets/list-editing#select-with-a-mouse-and-keys) reads them; read them for a grid of
+your own.
 
 ```dart
 ListenableBuilder(
@@ -266,8 +271,11 @@ Widget build(BuildContext context) => ScopeCommands(
 second part is what `Shortcuts` alone misses: a page that has just opened has focused nothing, and its
 keys do nothing.
 
-It steps aside for text. While a field has the focus every key goes on to the field. A key whose action is
-disabled goes on as well.
+A text field keeps the keys it types and edits with: letters, Return, Delete, Escape, the arrows, and
+shortcuts such as Command-A and Command-Z (Control outside of Apple's platforms). The page still answers the
+others while somebody types, so Command-K opens your palette from the search field and F5 reloads. For a
+command that would take people away from what they are typing, set `answersInText` to false: the field then
+keeps every key. A key whose action is disabled goes on as well.
 
 `InputCommands` is for one part of the page. Its keys work while the focus is inside that part and are
 silent otherwise. An action you leave in but disable stops the key here, as in Flutter, so leave out what
@@ -285,6 +293,39 @@ InputCommands(
   child: const PlantList(),
 )
 ```
+
+### One shortcut everywhere
+
+A shortcut is bound in one place and written in two or three: the menu, the tooltip, a list of commands. And
+it is Command on a Mac and Control elsewhere. `KeyShortcut` is one constant for all of it:
+
+```dart
+const palette = KeyShortcut(LogicalKeyboardKey.keyK, command: true);
+
+Widget page(BuildContext context) => ScopeCommands(
+  shortcuts: const {palette: OpenPaletteIntent()},
+  actions: {
+    OpenPaletteIntent: CallbackAction<OpenPaletteIntent>(
+      onInvoke: (_) => openPalette(context),
+    ),
+  },
+  child: GlassTooltip(
+    message: 'Commands',
+    shortcut: Text(palette.label),
+    child: paletteButton,
+  ),
+);
+```
+
+`command` asks for Command on iOS and macOS and for Control on every other system. `label` is how the platform
+writes the keys: ⇧⌘K, or Ctrl+Shift+K. It is a `ShortcutActivator`, so it goes into Flutter's `Shortcuts` as
+well. A [menu item](widgets/menu#give-an-item-keys) and a
+[bar button](widgets/bar-items#say-its-name-and-its-keys) take one and answer it themselves.
+
+- `command`: `bool`, by default `false`. Whether the platform's own shortcut key is held: Command on iOS and macOS, Control elsewhere.
+- `shift`: `bool`, by default `false`. Whether Shift is held.
+- `alt`: `bool`, by default `false`. Whether Option, or Alt, is held.
+- `includeRepeats`: `bool`, by default `false`. Whether a key that is held on answers again.
 
 ## States without zones
 
@@ -331,6 +372,7 @@ with `ControlStates.release`.
 - InputZoneStops: Where Tab stops among the zones of an `InputZones` host.
 - InputZones: Gives each of the interactive `zones` a control paints inside `child` what an `InputRegion` gives a box: touch, mouse, focus, keys, semantics, states and haptics, while the zones move every frame.
 - InputZonesController: The states of an `InputZones` host's zones, and its focus.
+- KeyShortcut: A key with its modifiers, bound and written as each platform does: one constant for the key an app listens to, the hint in its menu and the one in its tooltip.
 - KeyboardUse: Whether the keyboard is what the person uses now: a key went down since the last pointer did.
 - ScopeCommands: Commands that answer keys while the focus is anywhere in the focus scope around them, the scope's own node included, such as a page's key to go back.
 - TypeSelectFocus: The focus of a control that selects by typing, for as long as none of its parts has it: a menu a finger opened, before the keys enter it.

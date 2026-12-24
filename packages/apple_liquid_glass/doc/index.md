@@ -70,7 +70,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 ## Widgets: Lists
 
 - [widgets/list](pages/widgets/list.md): List. Sections of rows on rounded cards, in full width or plain, from a settings page to a library of thousands of rows.
-- [widgets/list-editing](pages/widgets/list-editing.md): Editing, moving and selecting rows. An editing mode for lists. Rows show a minus, a plus, a ring to select or a grip to drag, and move as the data changes.
+- [widgets/list-editing](pages/widgets/list-editing.md): Editing, moving and selecting rows. An editing mode for lists, with a minus, a plus, a ring or a grip on each row, and a selection by mouse and keys as on a desktop.
 - [widgets/swipe-actions](pages/widgets/swipe-actions.md): Swipe actions. Buttons behind a row that a sideways swipe uncovers. A longer swipe runs the first one.
 - [widgets/section-index](pages/widgets/section-index.md): Section index. The strip of letters at the edge of a long list. A touch jumps to a section and a slide runs through them, with a tick for each.
 - [widgets/refresh](pages/widgets/refresh.md): Pull to refresh. The spinner a pull uncovers above a list. Eight ticks appear under the finger, turn while your future runs, and the content closes over them.
@@ -211,6 +211,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/filter-chips](pages/gallery/filter-chips.md): Filter chips. A row of filters under the bar that narrows the list below. One chip opens a menu, the others are on or off, and one clears them all.
 - [gallery/inbox](pages/gallery/inbox.md): Inbox. A list of conversations with swipe actions on both sides, under a grid of pinned ones that a held finger drags into another order.
 - [gallery/board](pages/gallery/board.md): Board. A board of columns whose cards are carried from one into the other, and into a glass bin that swells under them.
+- [gallery/triage](pages/gallery/triage.md): Triage. A mail window for a mouse and a keyboard. Letters are selected as in any desktop list, and go into folders by a key, a menu or a drag.
 - [gallery/photo-viewer](pages/gallery/photo-viewer.md): Photo viewer. A grid whose photos open to the whole screen. Swipe to the next one, pinch or tap twice to zoom, and throw it down to send it back into the grid.
 - [gallery/pull-up-player](pages/gallery/pull-up-player.md): A player to pull up. A mini player that a finger pulls open over the whole app, or a tap. The cover goes along to its place, the lyrics follow the song, and a flick down puts it away.
 - [gallery/poured-page](pages/gallery/poured-page.md): A page poured from its button. An app with no round corner and no iOS page. A cut plate of glass grows into its page under a finger, on the app's own spring, and is pulled back into its place.

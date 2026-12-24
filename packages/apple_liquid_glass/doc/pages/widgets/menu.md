@@ -195,6 +195,33 @@ the order carries meaning, such as text sizes from small to large.
 - `priority`: The first entry sits next to the button or the preview: a menu that opens upward reverses its entries.
 - `fixed`: The entries keep their order whichever way the menu opens.
 
+## Give an item keys
+
+`shortcut` is the [`KeyShortcut`](motion/keyboard#one-shortcut-everywhere) that does the same as the row:
+
+```dart
+GlassMenuItem(
+  title: 'Archive',
+  shortcut: const KeyShortcut(LogicalKeyboardKey.keyE, command: true),
+  onPressed: archive,
+)
+```
+
+On macOS, Windows and Linux the row shows it at its end, ⌘E or Ctrl+E, and its title wraps before it. On iOS
+and Android, whose menus show no keys, a screen reader still reads them.
+
+The menu also answers the keys, so don't bind them once more:
+
+- While it is open, they run the item and close the menu, as a click does.
+- A `GlassMenuAnchor`'s keys and those of a bar button's menu work while the menu is closed too, wherever the
+  focus is in the page.
+- Those of a [menu for every row](widgets/list#give-every-row-a-menu) around a
+  [`GlassListSelection`](widgets/list-editing#select-with-a-mouse-and-keys) act on the selected rows, while the
+  list has the focus.
+- A single `GlassContextMenu` answers only while it is open. Two photos on a page would want the same keys.
+
+An item that is disabled or hidden answers nothing.
+
 ## Show what is on
 
 An item's `state` draws a check or a dash before its title. As soon as one row has a mark, all rows
@@ -723,8 +750,8 @@ Draw on top of the stock parts or in their place:
 - `GlassMenuHighlight` is the plate.
 
 `GlassMenuItem` can be extended, and the row builder gets your entry back in `details.entry`. That is
-how the demo above carries a key for each item. A menu draws no key hints of its own and doesn't bind
-them either: `CallbackShortcuts` does that in the demo.
+how the demo above carries the keys of each item and draws them in small type. For keys in the platform's
+way, an item's [`shortcut`](#give-an-item-keys) is enough.
 
 - `entry`: `GlassMenuEntry`. The entry the row draws: a `GlassMenuItem` or a `GlassSubmenu`.
 - `element`: `MenuPlaced`. The row as the menu laid it out: its kind (a row or a palette, small or medium cell), its frame and the columns of its mark, glyph and title from the leading edge.
@@ -825,7 +852,8 @@ and `open` and `close` have no effect.
   trailing edge opens a submenu, the other one or Escape goes back, and Escape closes the menu. Typing
   the first letters of a title jumps to it. In a menu that a finger or the mouse opened, the down arrow
   enters at the first row and the up arrow at the last.
-- **Mouse.** Hovering highlights a row. A submenu opens on a click. A click beside the menu closes it, with
+- **Mouse.** Hovering highlights a row. A submenu opens on a click, and on macOS, Windows and Linux also
+  once the mouse has been on its row for a quarter of a second. A click beside the menu closes it, with
   either button; a right click on its rows does nothing.
 - **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
   less 16 points a side, and its rows leave out their icons to give the titles the room.
@@ -891,6 +919,7 @@ out of. The bars set them for you.
 - `keepsMenuOpen`: `bool`, by default `false`. Whether the menu stays open after the row is chosen.
 - `state`: `GlassMenuItemState`, by default `GlassMenuItemState.off`. The selection mark.
 - `onPressed`: `VoidCallback?`. Called when the row is chosen; before the menu starts closing.
+- `shortcut`: `KeyShortcut?`. The keys that do the same as the row, or null for none.
 - `onHighlightChanged`: `ValueChanged<bool>?`. Called when the row gains or loses the highlight under a finger or the keyboard.
 - `statesController`: `WidgetStatesController?`. The row's states as it shows while its card is on top, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, and disabled while it cannot be chosen.
 - `focusNode`: `FocusNode?`. The node the row takes focus with while its card is on top; null for one of the menu's own.

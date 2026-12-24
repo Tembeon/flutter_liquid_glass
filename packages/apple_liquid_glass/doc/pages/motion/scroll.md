@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -347,6 +347,28 @@ final page = physics.targetPage(
 );
 ```
 
+## Jump across thousands of rows
+
+Flutter's `SliverList` lays out every row between where the scroll was and where it goes. By hand that is a
+few rows a frame. By a jump from the first to the last of 5,000 it is all of them, and the app stands still
+for seconds. `SliverJumpList` takes the same delegate or builder and starts anew at the row that should stand
+there, by the mean height of the rows it has:
+
+```dart
+CustomScrollView(
+  controller: scroll,
+  slivers: [
+    SliverJumpList.builder(
+      itemCount: entries.length,
+      itemBuilder: (context, index) => EntryRow(entries[index]),
+    ),
+  ],
+)
+```
+
+`GlassSliverListSection`, `SliverMotionList` and `RawGlassList` do so already. Where all rows have one height,
+Flutter's `SliverFixedExtentList` knows each place exactly.
+
 ## Scroll by whole pixels
 
 Flutter moves a list by fractions of a pixel, and iOS by whole ones. Glass cares: on a card that scrolls along
@@ -397,6 +419,7 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - ScrollHandoffController: The controller of a scroll view whose drags move what lies around it: one finger pulls the container, and on the way back scrolls the content.
 - ScrollStep: Result of a single `ScrollDeceleration.step`.
 - ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
+- SliverJumpList: A [`SliverList`](https://api.flutter.dev/flutter/widgets/SliverList-class.html) that a jump across thousands of rows does not lay out all of.
 - WholePixelScrollPhysics: Scroll physics that move the content by whole device pixels, on the physics they stand over.
 - followsMotion: Whether what is built at `context` follows its motion: false under a muted `TickerMode`, where a host stops hearing its motion so that nothing it shows keeps the clock stepping, and reads it again when the ticker runs again.
 - scrollOffsetOf: How far the scroll views `node` is in have scrolled their content from its start, `node` itself included where it is one, up to `ancestor` (left out) or the view when null.

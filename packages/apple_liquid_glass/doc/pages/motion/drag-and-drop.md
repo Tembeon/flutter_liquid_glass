@@ -364,7 +364,10 @@ built, which a test of the package holds.
 - **Keys.** Space picks up the thing that has the focus. Where the focus is on a button inside it, that
   button keeps Space, and Shift+Space picks up. The arrows move it place by place and into the next list, Tab
   and Shift+Tab go from place to place, Space or Enter drops, Escape gives up. The focus goes along. An app
-  changes the first keys with `Shortcuts` for `MotionPickUpIntent`.
+  changes the first keys with `Shortcuts` for `MotionPickUpIntent`. In a
+  [list to select in](widgets/list-editing#select-with-a-mouse-and-keys) the things are no Tab stops, and
+  Space picks up the row the list's keys are at, with what `carries` adds. A list of your own that takes the
+  keys for its rows does the same with `MotionDragScope.takesFocus`.
 - **Screen readers** offer an action for each place that has a `label`, takes the thing and can be reached:
   "Move to Done", or "Copy to Done". The items of a list also have "Move up" and "Move down". Give every place a
   label, and nobody needs a finger to use your board.

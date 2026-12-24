@@ -105,10 +105,29 @@ Most entries are a `GlassBarItem`. Give it an `icon` or a `label`, an `onPressed
 `semanticLabel` when there is only an icon. It makes a `GlassBarButton`, which is the type you name where you
 take one apart, such as in a builder of your own.
 
-- `selected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
+- `isSelected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
 - `badge` puts a `GlassBadge` on the corner of the glyph.
 - `tint` colors one glyph or label. On a selected or prominent item it colors the capsule.
 - `onPressed: null` disables the button, unless it has a menu to open.
+
+## Say its name and its keys
+
+On a desktop people rest the mouse on an icon to learn what it does, and look there for the keys. An item is
+no widget, so a `GlassTooltip` can't stand around it; it takes both itself:
+
+```dart
+GlassBarItem(
+  icon: const Icon(CupertinoIcons.archivebox),
+  tooltip: 'Archive',
+  shortcut: const KeyShortcut(LogicalKeyboardKey.keyE, command: true),
+  onPressed: archive,
+)
+```
+
+- `tooltip` is the hint under the button, and its name for a screen reader where it has no other.
+- `shortcut` is a [`KeyShortcut`](motion/keyboard#one-shortcut-everywhere). The hint shows it, and it presses
+  the button while the focus is anywhere in the page, also when the button has moved into the menu behind the
+  ellipsis. Don't bind it again. With a `shortcut` alone the hint says the button's title.
 
 ## Share a capsule or not
 
@@ -561,7 +580,9 @@ for the menu to close. `find.glassBarItem` finds an item by either.
 - `icon`: `Widget?`. The icon, drawn at the bar's icon size and color.
 - `label`: `Widget?`. The label, drawn in the bar's text style; shown when there is no `icon`.
 - `onPressed`: `VoidCallback?`. Called on a tap; null disables the button.
-- `semanticLabel`: `String?`. What screen readers announce; the label's text by default.
+- `semanticLabel`: `String?`. What screen readers announce; the label's text by default, else `tooltip`.
+- `tooltip`: `String?`. What the hint under the button says while a mouse rests on it, as a `GlassTooltip`'s, which can't stand around an item; null for no hint, but with a `shortcut`, whose hint says the button's title.
+- `shortcut`: `KeyShortcut?`. The keys that press the button, or null for none.
 - `menuChildren`: `List<GlassMenuEntry>?`. The menu of this button: a tap opens it, or a hold when `onPressed` takes the tap.
 - `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How `menuChildren` order when the menu opens upward, as from a toolbar (UIKit `preferredMenuElementOrder`).
 - `isSelected`: `bool`, by default `false`. Whether the button shows selected (UIKit `isSelected`): its glyph in white, or the color that reads on the tint, on a capsule of the tint 7 points past the glyph at each side and 35.33 tall. Screen readers hear it.

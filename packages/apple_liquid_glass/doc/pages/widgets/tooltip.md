@@ -56,7 +56,10 @@ Wrap a control in `GlassTooltip` and give it a `message`. That names a button th
 glyph, for the eye and for a screen reader, so the button needs no `semanticLabel` of its own.
 
 `shortcut` follows the message in a quieter color. Write the keys there. The tooltip shows them and
-binds nothing, so the shortcut itself is your app's.
+binds nothing, so the shortcut itself is your app's. A [`KeyShortcut`](motion/keyboard#one-shortcut-everywhere)
+is written by its `label` as the platform writes it: `shortcut: Text(archive.label)`.
+
+The buttons of a [bar](widgets/bar-items#say-its-name-and-its-keys) take a `tooltip` of their own.
 
 The hint shows half a second after a mouse comes onto the child, whether it rests there or moves on
 it. It leaves at once when the mouse leaves or presses, and after a press it waits until the mouse has
@@ -415,7 +418,7 @@ sizes and the place are the package's: nothing here is measured on iOS.
 
 - `message`: `String`. What the hint says, and what screen readers read as the tooltip of `child`.
 - `child`: `Widget`. What the hint names.
-- `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, in the style's `GlassTooltipStyle.shortcutColor`, the secondary label by default; null for none. It follows the message of every region `configurationAt` gives.
+- `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, in the style's `GlassTooltipStyle.shortcutColor`, the secondary label by default; null for none. It follows the message of every region `configurationAt` gives without a shortcut of its own.
 - `enabled`: `bool`, by default `true`. Whether a resting mouse shows the hint; screen readers read `message` either way.
 - `style`: `GlassTooltipStyle?`. The look, over the theme's and the tooltip's defaults.
 - `configurationAt`: `GlassTooltipConfiguration? Function(Offset position)?`. The hint for the region of `child` at a mouse's position, in `child`'s own box, or null for no hint there; with no function the hint says `message` for the whole of `child`.
