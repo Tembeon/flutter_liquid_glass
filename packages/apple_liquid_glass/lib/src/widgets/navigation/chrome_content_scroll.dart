@@ -314,13 +314,20 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       AxisDirection.up => (below, above),
       AxisDirection.left || AxisDirection.right => (0.0, 0.0),
     };
-    // Where the focused part touches the bar before it, and the one after it:
-    // between the two offsets it is clear of both.
+    // Where the focused part touches the bar after it, and the one before it:
+    // between the two offsets it is clear of both, or, taller than the room
+    // between the bars, fills it.
     final first = viewport.getOffsetToReveal(focused, 1).offset + after;
     final last = viewport.getOffsetToReveal(focused, 0).offset - before;
-    final to = math
-        .min(math.max(position.pixels, first), last)
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    final to = clampDouble(
+      clampDouble(
+        position.pixels,
+        math.min(first, last),
+        math.max(first, last),
+      ),
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
     if (to != position.pixels) position.jumpTo(to);
   }
 

@@ -98,4 +98,47 @@ void main() {
     await tester.settleMotion();
     expect(list.pixels, 80);
   });
+
+  testWidgets('a part taller than the room between the bars that fills it '
+      'scrolls nothing as it takes the focus', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(title: Text('Page')),
+          child: GlassContentScroll(
+            child: ListView(
+              children: [
+                const SizedBox(height: 300),
+                Focus(focusNode: focus, child: const SizedBox(height: 1600)),
+                const SizedBox(height: 900),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    final list = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    final bar = tester.getRect(find.byType(GlassNavigationBar)).bottom;
+    focus.unfocus();
+    list.jumpTo(900);
+    await tester.pump();
+    focus.requestFocus();
+    await tester.pump();
+    expect(list.pixels, 900);
+
+    // Below the room, it comes in by its start.
+    focus.unfocus();
+    list.jumpTo(0);
+    await tester.pump();
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.rect.top, closeTo(bar, 0.01));
+  });
 }
