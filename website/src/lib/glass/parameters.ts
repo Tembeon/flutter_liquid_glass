@@ -36,7 +36,7 @@ export const kinds = {
 } satisfies Record<GlassSettings['kind'], string>;
 
 export const shapeNames = {
-  capsule: 'LiquidRoundedSuperellipse.capsule',
+  capsule: 'LiquidShape.capsule',
   superellipse: 'LiquidRoundedSuperellipse',
   rectangle: 'LiquidRoundedRectangle',
   oval: 'LiquidOval',
