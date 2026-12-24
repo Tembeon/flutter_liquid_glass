@@ -119,4 +119,38 @@ void main() {
       }),
     );
   }
+
+  testWidgets('a field edited as its focus node goes to a disabled field goes '
+      'on under the node it is given', (tester) async {
+    final text = TextEditingController(text: 'Hello');
+    addTearDown(text.dispose);
+    final nodes = [for (var i = 0; i < 2; i++) FocusNode()];
+    for (final node in nodes) {
+      addTearDown(node.dispose);
+    }
+    Widget two(FocusNode first, FocusNode second) => _app(
+      Column(
+        children: [
+          SizedBox(
+            height: 50,
+            child: GlassTextField(controller: text, focusNode: first),
+          ),
+          SizedBox(
+            height: 50,
+            child: GlassTextField(focusNode: second, enabled: false),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(two(nodes[0], nodes[1]));
+    nodes[0].requestFocus();
+    await tester.pump();
+    await tester.pumpWidget(two(nodes[1], nodes[0]));
+    await tester.pump();
+    expect(nodes[1].hasFocus, isTrue);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    tester.testTextInput.enterText('typed');
+    await tester.pump();
+    expect(text.text, 'typed');
+  });
 }
