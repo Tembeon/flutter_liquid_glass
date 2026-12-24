@@ -442,4 +442,54 @@ void main() {
       ]);
     });
   }
+
+  testWidgets('a scroll view of one box counts as a list does, whichever way '
+      'it scrolls', (tester) async {
+    for (final direction in AxisDirection.values) {
+      final axis = axisDirectionToAxis(direction);
+      final reverse = axisDirectionIsReversed(direction);
+      for (final list in [true, false]) {
+        final controller = ScrollController();
+        final content = SizedBox(
+          key: const Key('content'),
+          width: axis == Axis.horizontal ? 900 : 100,
+          height: axis == Axis.vertical ? 1000 : 100,
+        );
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: list
+                ? ListView(
+                    key: UniqueKey(),
+                    controller: controller,
+                    scrollDirection: axis,
+                    reverse: reverse,
+                    children: [content],
+                  )
+                : SingleChildScrollView(
+                    key: UniqueKey(),
+                    controller: controller,
+                    scrollDirection: axis,
+                    reverse: reverse,
+                    child: content,
+                  ),
+          ),
+        );
+        final node = tester.renderObject(find.byKey(const Key('content')));
+        final sign = reverse ? -1.0 : 1.0;
+        for (final pixels in [0.0, 70.0, 40.0]) {
+          controller.jumpTo(pixels);
+          await tester.pump();
+          expect(
+            scrollOffsetOf(node),
+            axis == Axis.vertical
+                ? Offset(0, sign * pixels)
+                : Offset(sign * pixels, 0),
+            reason: '$direction, ${list ? 'a list' : 'a box'}',
+          );
+        }
+        controller.dispose();
+      }
+    }
+  });
 }

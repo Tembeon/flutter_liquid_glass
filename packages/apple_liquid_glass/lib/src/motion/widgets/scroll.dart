@@ -298,8 +298,9 @@ final class MotionScroll({
 /// in the frame it scrolls, as a `Matched` flight does.
 ///
 /// Counts the scroll views built on [RenderViewportBase], such as
-/// [ListView], [GridView], [PageView] and [CustomScrollView], and takes no
-/// rotation or scale between them into account.
+/// [ListView], [GridView], [PageView] and [CustomScrollView], and those of one
+/// box, as a [SingleChildScrollView], and takes no rotation or scale between
+/// them into account.
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
   var scrolled = Offset.zero;
   for (
@@ -307,7 +308,10 @@ Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
     above != null && !identical(above, ancestor);
     above = above.parent
   ) {
-    if (above is! RenderViewportBase) continue;
+    if (above is! RenderViewportBase) {
+      if (above is RenderAbstractViewport) scrolled += _boxScrolled(above);
+      continue;
+    }
     final offset = above.offset;
     final pixels = offset.hasPixels ? offset.pixels : 0.0;
     scrolled += switch (above.axisDirection) {
@@ -318,4 +322,31 @@ Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
     };
   }
   return scrolled;
+}
+
+// How far a scroll view of one box has scrolled it from its start. Its viewport
+// is private to Flutter: it tells which way it scrolls by how far it would for
+// one point in the box and the next, and how far it has by where it paints it.
+Offset _boxScrolled(RenderAbstractViewport viewport) {
+  if (viewport is! RenderBox ||
+      viewport is! RenderObjectWithChildMixin<RenderBox>) {
+    return Offset.zero;
+  }
+  final view = viewport as RenderBox;
+  final box = (viewport as RenderObjectWithChildMixin<RenderBox>).child;
+  if (box == null || !box.hasSize || !view.hasSize) return Offset.zero;
+  final transform = Matrix4.identity();
+  viewport.applyPaintTransform(box, transform);
+  final at = MatrixUtils.getAsTranslation(transform);
+  if (at == null) return Offset.zero;
+  double shows(double x, double y) => viewport
+      .getOffsetToReveal(box, 0, rect: Rect.fromLTWH(x, y, 0, 0))
+      .offset;
+  final origin = shows(0, 0);
+  // From the far end of the box in a view that starts there.
+  final (across, down) = (shows(1, 0) < origin, shows(0, 1) < origin);
+  return Offset(
+    across ? view.size.width - box.size.width - at.dx : -at.dx,
+    down ? view.size.height - box.size.height - at.dy : -at.dy,
+  );
 }
