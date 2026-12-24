@@ -266,10 +266,14 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     if (!open) {
       _field.unfocus();
       // The query clears after the frame that closed the search, as the
-      // field turns back.
-      _motion.afterFrame(_now, () {
-        if (mounted && !_motion.isOpen) widget.search.controller.clear();
-      });
+      // field turns back; under a page, once the motion comes to that frame,
+      // which may be as a build or a layout shows it again.
+      _motion.afterFrame(
+        _now,
+        () => tellApp(() {
+          if (mounted && !_motion.isOpen) widget.search.controller.clear();
+        }),
+      );
     }
   }
 

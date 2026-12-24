@@ -4,6 +4,8 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/island.dart'
+    show debugCheckIslandRecords;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,4 +114,64 @@ void main() {
       });
     }
   }
+
+  testWidgets("a tab bar's search that opened and closed under a page clears "
+      'its text without an error once it shows, or the keyboard goes', (
+    tester,
+  ) async {
+    // A container out of sight resolves nothing: a search that opens there lays
+    // its islands out in a frame that marks no change.
+    debugCheckIslandRecords = false;
+    addTearDown(() => debugCheckIslandRecords = true);
+    GlassTestWindows.iPhone.apply(tester);
+    for (final keyboardGoes in [false, true]) {
+      final navigator = GlobalKey<NavigatorState>();
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: GlassTabScaffold(
+            search: GlassTabBarSearch(controller: search),
+            searchBuilder: (_) => const SizedBox(),
+            tabs: [
+              GlassTab(
+                id: 'One',
+                icon: const SizedBox.square(dimension: 24),
+                label: const Text('One'),
+                builder: (_) => const SizedBox(),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => const SizedBox()),
+        ),
+      );
+      tester.setGlassKeyboardInset(336);
+      await tester.settleMotion();
+      search
+        ..openView()
+        ..text = 'glass';
+      await tester.pumpMotionFrames(9);
+      search.closeView();
+      await tester.pumpMotionFrames(9);
+      expect(tester.takeException(), isNull);
+      if (keyboardGoes) {
+        tester.setGlassKeyboardInset(0);
+        await tester.pumpMotionFrames(2);
+        expect(tester.takeException(), isNull);
+      }
+      navigator.currentState!.pop();
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull);
+      tester.setGlassKeyboardInset(0);
+      await tester.settleMotion();
+      expect(search.text, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 }
