@@ -459,7 +459,7 @@ final class const GlassTraitsOverrideData({
 /// it, and so does this door: brightness, contrast, Bold Text and On/Off
 /// Labels go to `MediaQuery`, so Flutter's own widgets and an app's
 /// `liquid_glass_renderer` glass follow them; Reduce Motion and Prefer
-/// Cross-Fade go to `MotionTraitsOverride`; the Liquid Glass
+/// Cross-Fade go to `MotionTraitsOverride`; Reduce Motion, the Liquid Glass
 /// slider, Reduce Transparency and the system's wish for less resource use
 /// go to the renderer's `LiquidGlassTheme` too, below a `GlassScope`; the
 /// interface level and the settings Flutter does not report stay here. A
