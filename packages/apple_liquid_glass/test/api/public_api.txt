@@ -6436,11 +6436,15 @@ class GlassZoomSource extends StatefulWidget
     required Widget child,
     BorderRadiusGeometry borderRadius = ...,
     bool preview = ...,
+    Route<Object?> Function()? onOpen,
+    AxisDirection? pullToOpen,
     Key? key,
   })
   final BorderRadiusGeometry borderRadius
   final Widget child
+  final Route<Object?> Function()? onOpen
   final bool preview
+  final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState
 enum KeyframeMode
@@ -6753,6 +6757,7 @@ final class MotionSource
   final String? debugLabel
   SourceGeometry? get geometry
   bool get isHidden
+  PulledOpen? pullOpen(AxisDirection direction, void Function() present)
   overrides: toString
 class MotionSourceBox extends SingleChildRenderObjectWidget
   const MotionSourceBox({
@@ -9075,6 +9080,12 @@ final class ProjectionExit
   bool passes(double landing, double velocity)
   final double threshold
   overrides: ==, hashCode, toString
+base mixin PulledOpen on Presented
+  abstract bool get isPulled
+  abstract void pullEnded(double t)
+  abstract void pullMoved(double t, double travel)
+  abstract bool pullOpens(double velocity)
+  abstract bool pullStarted(double t, AxisDirection direction)
 final class PulseSymbolEffect extends SymbolEffect
   const PulseSymbolEffect({double minOpacity = ...})
   final double minOpacity
@@ -9431,6 +9442,7 @@ class WholePixelScrollPhysics extends ScrollPhysics
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 bool followsMotion(BuildContext context)
+void keepTouch(BuildContext context, int pointer)
 TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
 Future<T?> showPresentation<T>(
@@ -9498,6 +9510,7 @@ class PresentedProgress (see package:apple_liquid_glass/motion.dart)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ProjectionDirection (see package:apple_liquid_glass/motion.dart)
 class ProjectionExit (see package:apple_liquid_glass/motion.dart)
+mixin PulledOpen (see package:apple_liquid_glass/motion.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class Ramp (see package:apple_liquid_glass/motion.dart)
 class RectAnimation (see package:apple_liquid_glass/motion.dart)
@@ -9593,6 +9606,7 @@ class PresentationPortalController (see package:apple_liquid_glass/motion.dart)
 class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin PresentationRouteMixin (see package:apple_liquid_glass/motion.dart)
 mixin Presented (see package:apple_liquid_glass/motion.dart)
+function keepTouch (see package:apple_liquid_glass/motion.dart)
 function showPresentation (see package:apple_liquid_glass/motion.dart)
 
 # package:apple_liquid_glass/motion/testing.dart
@@ -9720,6 +9734,7 @@ class MotionVisibility (see package:apple_liquid_glass/motion.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/motion.dart)
 class NumericTextTransition (see package:apple_liquid_glass/motion.dart)
 class PressReach (see package:apple_liquid_glass/foundation.dart)
+mixin PulledOpen (see package:apple_liquid_glass/motion.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class RectAnimation (see package:apple_liquid_glass/motion.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
@@ -10993,6 +11008,7 @@ final class ProgressMotion extends Motion
   double get travel
   set travel(double value)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin PulledOpen (see package:apple_liquid_glass/motion.dart)
 class RectAnimation (see package:apple_liquid_glass/motion.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 final class RefreshMotion extends Motion
@@ -11225,7 +11241,7 @@ final class SheetLayout
   })
   final GlassSizeClass verticalSizeClass
   overrides: ==, hashCode, toString
-final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
+final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, PulledOpen
   SheetMotion({
     required List<double> heights,
     required double width,
@@ -11329,7 +11345,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   Rect visibleRect(double containerHeight)
   double width
   SheetZoom? get zoom
-  overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, sourceMoved
+  overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, isPulled, leave, needsFullFrameRate, open, presence, pullEnded, pullMoved, pullOpens, pullStarted, sourceMoved
 final class SheetRecede
   const SheetRecede({required double scale, required Offset shift})
   final double scale
@@ -11743,7 +11759,7 @@ final class TouchGlowMotion extends Motion
   static const double washOffset
   double washOpacity(double t)
   double get washPeak
-final class ZoomPageMotion extends PageMotion with Sourced
+final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   ZoomPageMotion({Rect page = ..., bool commits = ..., MotionClock? clock})
   bool? allowsDrag(Offset delta, {TextDirection textDirection = ...})
   final bool commits
@@ -11780,7 +11796,7 @@ final class ZoomPageMotion extends PageMotion with Sourced
   Rect get source
   void stay(double t)
   bool get takesDrag
-  overrides: awaitsStart, didAdvance, hidesSource, holds, isShown, leave, open, presence, progress, recede, showInPlace, sourceMoved, start
+  overrides: awaitsStart, didAdvance, hidesSource, holds, isPulled, isShown, leave, open, presence, progress, pullEnded, pullMoved, pullOpens, pullStarted, recede, showInPlace, sourceMoved, start
 final class ZoomPlacement
   const ZoomPlacement({required double scale, required Offset shift})
   final double scale
@@ -12028,8 +12044,10 @@ final class GlassSelectorItemDetails
   const GlassSelectorItemDetails({
     required int index,
     required Set<WidgetState> states,
+    ValueListenable<double> lensShare = ...,
   })
   final int index
+  final ValueListenable<double> lensShare
   final Set<WidgetState> states
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)

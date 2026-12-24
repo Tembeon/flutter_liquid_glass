@@ -1314,6 +1314,50 @@ final Map<String, Map<String, _Change>> _written = {
       style: on ? const GlassListStyle() : null,
     ),
   },
+  'GlassLoupe, child': {
+    'zoom': ({required on}) => on
+        ? GlassLoupe(
+            at: heldOffset,
+            open: heldHalf,
+            child: _child,
+            zoom: 1,
+          )
+        : GlassLoupe(
+            at: heldOffset,
+            open: heldHalf,
+            child: _child,
+          ),
+    'size': ({required on}) => on
+        ? GlassLoupe(
+            at: heldOffset,
+            open: heldHalf,
+            child: _child,
+            size: const Size(80, 60),
+          )
+        : GlassLoupe(
+            at: heldOffset,
+            open: heldHalf,
+            child: _child,
+          ),
+    'lift': ({required on}) => on
+        ? GlassLoupe(
+            at: heldOffset,
+            open: heldHalf,
+            child: _child,
+            lift: 1,
+          )
+        : GlassLoupe(
+            at: heldOffset,
+            open: heldHalf,
+            child: _child,
+          ),
+    'shape': ({required on}) => GlassLoupe(
+      at: heldOffset,
+      open: heldHalf,
+      child: _child,
+      shape: on ? const LiquidOval() : null,
+    ),
+  },
   'GlassMaterialScope.opaque, child': {
     'color': ({required on}) => GlassMaterialScope.opaque(
       child: _child,
