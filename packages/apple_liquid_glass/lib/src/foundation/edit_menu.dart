@@ -122,9 +122,31 @@ class const PlatformEditMenu.editableText({
 class _PlatformEditMenuState() extends State<PlatformEditMenu> {
   SystemEditMenuSession? _session;
 
+  // The menu that holds UIKit's, and whether this one let a frame pass for it.
+  static _PlatformEditMenuState? _uikit;
+  bool _waited = false;
+
+  // Whether another menu held UIKit's as this one is built in its place, as a
+  // field shows its menu anew: it goes as the frame ends, and Flutter asserts
+  // where two are up at once. This one takes it in the next frame.
+  bool _waitsForUIKit() {
+    final open = _uikit;
+    if (open == null || identical(open, this) || _waited) {
+      _uikit = this;
+      return false;
+    }
+    _waited = true;
+    // After the frame: the menu before this one has left the tree by then.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+    return true;
+  }
+
   @override
   void dispose() {
     _session?.close();
+    if (identical(_uikit, this)) _uikit = null;
     super.dispose();
   }
 
@@ -133,6 +155,7 @@ class _PlatformEditMenuState() extends State<PlatformEditMenu> {
     final editable = widget.editableTextState;
     final buttons = widget.buttonItems;
     if (SystemContextMenu.isSupportedByField(editable)) {
+      if (_waitsForUIKit()) return const SizedBox.shrink();
       return SystemContextMenu.editableText(
         editableTextState: editable,
         items: buttons == null

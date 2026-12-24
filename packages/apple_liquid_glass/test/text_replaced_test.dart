@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -96,6 +97,47 @@ void main() {
       }, variant: const TargetPlatformVariant({.iOS, .android}));
     }
   }
+
+  testWidgets("a menu built in another's place takes UIKit's from it", (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: _long);
+    addTearDown(controller.dispose);
+    Widget app(int menu) => _app(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassTextField(controller: controller),
+          if (menu > 0)
+            Builder(
+              key: ValueKey(menu),
+              builder: (context) => PlatformEditMenu.editableText(
+                editableTextState: tester.state(find.byType(EditableText)),
+              ),
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(app(0));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(EditableText));
+    controller.selection = const TextSelection(
+      baseOffset: 8,
+      extentOffset: 13,
+    );
+    await tester.pumpAndSettle();
+    for (final menu in [1, 2, 3]) {
+      controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: 6 * menu,
+      );
+      await tester.pumpWidget(app(menu));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SystemContextMenu), findsOneWidget);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('text the app adds after the selection leaves the edit menu '
       'open', (tester) async {
