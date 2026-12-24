@@ -155,6 +155,9 @@ final class SiteAsk {
   /// buttons, lies beside its glass. Empty where it paints all of [drawn].
   final List<Rect> parts;
 
+  /// What it paints, part by part: its [parts], or all of [drawn].
+  List<Rect> get painted => parts.isEmpty ? [drawn] : parts;
+
   /// Whether it paints in [rect].
   bool paintsIn(Rect rect) =>
       meets(drawn, rect) &&
@@ -171,7 +174,7 @@ final class SiteAsk {
   /// Whether it paints where [other] does, inside [clip] if given.
   bool paintsWhere(SiteAsk other, {Rect? clip}) {
     if (!other.paintsIn(drawn)) return false;
-    for (final part in parts.isEmpty ? [drawn] : parts) {
+    for (final part in painted) {
       final shown = clip == null ? part : part.intersect(clip);
       if (!shown.isEmpty && other.paintsIn(shown)) return true;
     }

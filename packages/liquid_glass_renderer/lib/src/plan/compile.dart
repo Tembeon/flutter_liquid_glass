@@ -250,14 +250,16 @@ String _note(
 }
 
 // Whether the glass of [read] cuts its filter's quad to itself: glass far
-// apart leaves more of the quad dead than the policy lets it. A band's read
-// draws its whole quad.
+// apart, or shapes far apart in one layer, leave more of the quad dead than
+// the policy lets them. A band's read draws its whole quad.
 bool _clipsToGlass(GlassRead read, PlanPolicy policy) {
-  if (read.members.length < 2 || read.lead.isBand) return false;
+  if (!read.hasGaps || read.lead.isBand) return false;
   double area(Rect rect) => rect.width * rect.height;
   var glass = 0.0;
   for (final member in read.members) {
-    glass += area(member.ask.drawn);
+    for (final part in member.ask.painted) {
+      glass += area(part);
+    }
   }
   return area(read.drawn) > glass * policy.clipDeadRatio;
 }

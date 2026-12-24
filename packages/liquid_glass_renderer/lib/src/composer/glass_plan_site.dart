@@ -783,7 +783,9 @@ final class GlassPainter implements ReadPainter {
     final path = ui.Path();
     void add(Rect rect) => path.addRect(rect.scaled(dpr));
     for (final member in read.members) {
-      add(member.ask.drawn.inflate(PlanPolicy.clipApron / dpr));
+      for (final part in member.ask.painted) {
+        add(part.inflate(PlanPolicy.clipApron / dpr));
+      }
     }
     final (topLeft, bottomRight) = ImpellerLayers.pinsOf(copyLayer, dpr);
     add(topLeft);
@@ -811,7 +813,7 @@ final class GlassPainter implements ReadPainter {
       toCanvas,
       copyLayer,
       if (clip != null) ...[
-        for (final member in read.members) member.ask.drawn,
+        for (final member in read.members) ...member.ask.painted,
       ],
       for (final (picture, offset) in under) ...[picture, offset],
     ];
