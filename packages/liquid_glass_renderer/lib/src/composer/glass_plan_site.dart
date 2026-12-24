@@ -23,6 +23,7 @@ import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
+import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
@@ -616,9 +617,16 @@ final class GlassPainter implements ReadPainter {
       ),
     };
     final (screenToGlass, backdropBounds) = _readMapping(read, frame, drawn);
-    final mirror = switch (covers ?? read.inFrame?.covers) {
-      final now? => placed(now),
-      null => null,
+    // Glass over an image mirrors where its copy in the frame ends, as the
+    // image was drawn: that end lies on the copy's pixels, which glass that
+    // rode along since crosses, and its picture and the glass finished would
+    // be drawn again for each ([ScreenAsDrawn]).
+    final mirror = switch (drawn) {
+      null => covers,
+      _ when read.inFrame == null => null,
+      final drawn => steadyRect(
+        CornerPlace.inFrame(read.layout.movedBy(-drawn.pixels)).covers,
+      ),
     };
     final within = mirror == null
         ? null
