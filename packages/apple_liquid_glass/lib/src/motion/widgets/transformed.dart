@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/motion/animation/rect.dart';
 import 'package:apple_liquid_glass/src/motion/animation/source_geometry.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show RectVelocity;
@@ -25,7 +26,11 @@ extension SourceGeometryTransform on SourceGeometry {
     borderRadius: borderRadius,
     velocity: velocity.transformed(transform),
   );
+}
 
+/// The way back from the screen that the motion widgets take themselves.
+@internal
+extension SourceGeometryInPlane on SourceGeometry {
   /// This geometry, on the screen, in the coordinates of [box]'s plane, or null
   /// where the box shows as a line.
   ///
