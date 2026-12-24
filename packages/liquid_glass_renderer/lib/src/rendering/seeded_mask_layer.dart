@@ -2,9 +2,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
-import 'package:liquid_glass_renderer/src/rendering/reads_apart.dart';
+import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 
 /// One fade of a [LiquidGlassSeededMaskLayer]: its shader, placed at the top
 /// left of its rect, erases what the layer holds inside the rect as far as
@@ -143,7 +144,7 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
     }
     final (:pushed, :outermost) = pushHeldClips(builder, _held);
     final clip = builder.pushClipRect(_seedClip);
-    pushSeededPass(builder);
+    builder.pushBackdropFilter(passSeedFilter);
     addChildrenToScene(builder);
     builder
       ..addPicture(Offset.zero, _erase ??= _recordErase())

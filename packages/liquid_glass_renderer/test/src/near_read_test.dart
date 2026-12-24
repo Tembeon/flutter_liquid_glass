@@ -2,9 +2,11 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/color_backdrop_filter.dart';
-import 'package:liquid_glass_renderer/src/rendering/near_backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
 const _size = Size(160, 100);
 const _clip = Rect.fromLTWH(50, 35, 60, 30);
@@ -19,6 +21,8 @@ class _EngineLayer extends Fake implements ui.BackdropFilterEngineLayer {
   @override
   void dispose() {}
 }
+
+class _UnaskedPath extends Fake implements Path {}
 
 /// Notes the backdrop reads a layer adds.
 class _Scene extends Fake implements ui.SceneBuilder {
@@ -125,6 +129,31 @@ void main() {
     debugReadsNear = true;
     final own = ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4);
     expect(_reads(own), [(own, BlendMode.plus)]);
+  });
+
+  testWidgets("a search for annotations asks no glass's outline", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const LiquidGlassTheme(
+        data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: Center(
+          child: LiquidGlassLayer(
+            child: LiquidGlass(
+              shape: LiquidRoundedSuperellipse(radius: 20),
+              child: SizedBox(width: 100, height: 60),
+            ),
+          ),
+        ),
+      ),
+    );
+    final clip =
+        tester.layers.whereType<NearBackdropFilterLayer>().single.parent!
+            as ClipPathLayer;
+    final outline = clip.clipPath;
+    clip.clipPath = _UnaskedPath();
+    expect(clip.find<Object>(Offset.zero), isNull);
+    clip.clipPath = outline;
   });
 
   testWidgets(

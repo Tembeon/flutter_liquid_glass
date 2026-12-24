@@ -11,6 +11,12 @@ import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
+/// Whether every read takes a backdrop of its own, whatever `BackdropKey` it
+/// has: on the web, whose engine drops the key. A frame's plan then decides
+/// nothing, as no copy is read there either.
+@internal
+bool debugReadsApart = kIsWeb;
+
 /// Whether full glass draws in this process: loading ([FullGlassPending]),
 /// ready to draw ([FullGlassReady]), or not drawn ([FullGlassUnavailable]).
 @internal

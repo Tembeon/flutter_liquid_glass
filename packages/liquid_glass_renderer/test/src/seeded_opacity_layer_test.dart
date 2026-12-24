@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:liquid_glass_renderer/src/rendering/seeded_opacity_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 
 // The pixels are Skia's, which the web draws with, so the test that compares
 // them runs only under `flutter test --no-enable-impeller

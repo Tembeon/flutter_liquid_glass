@@ -10,9 +10,9 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
-import 'package:liquid_glass_renderer/src/rendering/reads_apart.dart';
-import 'package:liquid_glass_renderer/src/rendering/seeded_opacity_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 
 const _glass = LiquidGlassLayer(
   child: LiquidGlass(

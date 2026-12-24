@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/color_backdrop_filter.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
@@ -13,7 +14,6 @@ import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
-import 'package:liquid_glass_renderer/src/rendering/near_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 
 /// A backdrop filter of [effect] over [clip].
@@ -628,4 +628,28 @@ final class _FilterSite implements FrameSite {
 
   @override
   void endFrame() {}
+}
+
+/// A [BackdropFilterLayer] that reads no more of the backdrop than its clip
+/// and its blur take where the engine would read all of it ([NearRead]).
+@internal
+class NearBackdropFilterLayer extends BackdropFilterLayer {
+  /// Creates the layer.
+  NearBackdropFilterLayer();
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    final near = nearReadOf(filter!);
+    if (near == null) return super.addToScene(builder);
+    final (:read, :color) = near;
+    engineLayer = builder.pushBackdropFilter(read, blendMode: blendMode);
+    if (color != null) {
+      // In place of what was read: over it, a backdrop part transparent
+      // would show twice.
+      builder.pushBackdropFilter(color, blendMode: BlendMode.src);
+    }
+    addChildrenToScene(builder);
+    if (color != null) builder.pop();
+    builder.pop();
+  }
 }

@@ -312,8 +312,8 @@ FormNode _nodeOf(Layer layer) {
       return ShiftNode(layer);
     case LiquidGlassSeededMaskLayer():
       return SeedMaskNode(layer);
-    case NativeClipLayer():
-      return ClipNode(layer);
+    case NativeClipLayer() || ReadClipLayer():
+      return ClipNode(layer as ContainerLayer);
     case PlatformViewLayer():
       return VolatileNode(layer, VolatileKind.platformView);
     case BackdropFilterLayer():

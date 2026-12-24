@@ -15,7 +15,6 @@ import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
-import 'package:liquid_glass_renderer/src/rendering/reads_apart.dart';
 import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 
 /// The frame's composer: the planner ([GlassPlanner]) that plans one view's
