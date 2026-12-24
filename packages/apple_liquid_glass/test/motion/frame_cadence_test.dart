@@ -348,7 +348,13 @@ void main() {
         dispatcher.onDrawFrame!();
       }
 
-      FrameCadence.instance.start();
+      // What moved with no start, on a screen without a scope, holds none of
+      // the frames after one.
+      FrameCadence.instance
+        ..hold()
+        ..moved(2 * FrameCadence.fullSpeed)
+        ..touched()
+        ..start();
       var started = true;
       addTearDown(() {
         if (started) FrameCadence.instance.stop();

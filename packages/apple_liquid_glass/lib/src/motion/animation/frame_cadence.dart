@@ -56,9 +56,10 @@ final class FrameCadence._() {
 
   /// Starts deciding the app's frames, until a [stop] of this start; the
   /// first one decides from the end of the coming frame, when the binding's
-  /// frame callbacks are in place.
+  /// frame callbacks are in place. What moved while no start lasted counts
+  /// for none of its frames.
   void start() {
-    _starts++;
+    if (_starts++ == 0) _policy.forgetMovement();
     if (_binding != null) return;
     final binding = SchedulerBinding.instance;
     // After the frame: the binding's own frame callbacks are in place then.
@@ -201,6 +202,15 @@ final class CadencePolicy() {
 
   /// The next vsync draws, whatever it follows.
   void drawNext() => _next = true;
+
+  /// Nothing moves, as far as the next vsyncs go; what the device showed of its
+  /// frames stays known.
+  void forgetMovement() {
+    _fast = 0;
+    _held = 0;
+    _slow = 0;
+    _next = false;
+  }
 
   /// Whether the vsync at [vsync] draws.
   bool draws(Duration vsync) {
