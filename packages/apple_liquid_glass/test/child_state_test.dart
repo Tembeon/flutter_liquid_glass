@@ -997,7 +997,7 @@ void main() {
     ].join(', ');
     Widget in_(Widget host, String name) => switch (host) {
       _ when '${host.runtimeType}'.split('<').first == name => host,
-      GlassContainer(:final child?) => in_(child, name),
+      GlassContainer(:final child) => in_(child, name),
       GlassPageScaffold(:final navigationBar?) => in_(navigationBar, name),
       CustomScrollView(:final slivers) => in_(slivers.first, name),
       _ => host,

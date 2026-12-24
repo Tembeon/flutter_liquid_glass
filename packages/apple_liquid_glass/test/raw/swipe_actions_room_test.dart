@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/motion.dart' show Spring;
 import 'package:apple_liquid_glass/motion_laws.dart' show SwipeActionsMotion;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
