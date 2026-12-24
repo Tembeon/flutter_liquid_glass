@@ -205,6 +205,68 @@ void main() {
     },
   );
 
+  testWidgets('a screen reader finds the close button only while the search '
+      'is open', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    final scroll = ScrollController();
+    addTearDown(search.dispose);
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(_app(search, scroll));
+    await tester.settleMotion();
+    final close = find.semantics.byLabel('Close');
+    expect(close, findsNothing);
+    search.openView();
+    await tester.settleMotion();
+    expect(close, findsOne);
+    search.closeView();
+    await tester.settleMotion();
+    expect(close, findsNothing);
+  });
+
+  testWidgets('the field folds away wherever the text size stands it', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    final scroll = ScrollController();
+    addTearDown(search.dispose);
+    addTearDown(scroll.dispose);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (var scale = 0.8; scale < 1.4; scale += 0.05) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) => MediaQuery.fromView(
+            view: View.of(context),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: GlassTestScope(
+                child: GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    largeTitle: const Text('Notes'),
+                    searchField: GlassSearchField(controller: search),
+                  ),
+                  child: GlassContentScroll(
+                    child: ListView(
+                      controller: scroll,
+                      children: const [SizedBox(height: 3000)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var to = 0.0; to < 60; to += 4) {
+        scroll.jumpTo(to);
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'text $scale at $to');
+      }
+    }
+  });
+
   testWidgets('the close button stands at its place from the start and rises '
       'with the field', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

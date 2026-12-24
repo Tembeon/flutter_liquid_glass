@@ -243,6 +243,8 @@ class _RenderStackedLayout({
     super.dispose();
   }
 
+  static const double _closeShownFrom = 0.001;
+
   double get _shown => shown.value.clamp(0.0, 1.0);
 
   // How far the field has folded, 0 to its height; a presented field does
@@ -282,6 +284,18 @@ class _RenderStackedLayout({
     final close = childAfter(field)!;
     field.layout(BoxConstraints.tight(_field.size));
     close.layout(BoxConstraints.tight(_close.size));
+    _closeShows = _shown > _closeShownFrom;
+  }
+
+  // Semantics read the close button where it is painted, as of the layout
+  // that marks them.
+  bool _closeShows = false;
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    final field = firstChild!;
+    visitor(field);
+    if (_closeShows) visitor(childAfter(field)!);
   }
 
   @override
@@ -325,7 +339,8 @@ class _RenderStackedLayout({
       rest.left,
       rest.top,
       rest.width,
-      rest.height - fold,
+      // The place of the field rounds its height off by less than a point.
+      math.max(0, rest.height - fold),
     );
     final capsule = RRect.fromRectAndRadius(
       body,
@@ -381,7 +396,7 @@ class _RenderStackedLayout({
       }
     }
     final present = _shown;
-    if (present <= 0.001) {
+    if (present <= _closeShownFrom) {
       _closeLayer.layer = null;
       return;
     }
