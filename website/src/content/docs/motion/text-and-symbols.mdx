@@ -27,8 +27,8 @@ The width slides along, and so does everything laid out around it.
 
 The digits roll up when the number grows and down when it shrinks. To find out, the widget reads all
 digits of a text as one number, with the first `.` among them as its decimal point. That goes wrong
-for a clock that strikes one: `12:59` is 1259, `1:00` is 100, and the text rolls down. Set `roll`
-yourself there:
+for a clock that strikes one: `12:59` is 1259, `1:00` is 100, and the text rolls down. So it does where
+a language groups with a point, `999` to `1.000`. Set `roll` yourself there:
 
 <Values of="NumericRollDirection" />
 

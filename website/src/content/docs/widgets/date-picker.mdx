@@ -209,8 +209,8 @@ GlassApp(
 )
 ```
 
-These are the members the date pickers read. If your app has `intl`, let its `DateFormat` answer for
-the first three rows.
+These are the members the date pickers read. If your app has `intl`, let it answer for the dates, the
+times and the digits, as in [Localization](/guide/localization/#dates-times-and-numbers).
 
 | Members | Where they show |
 | --- | --- |
@@ -219,6 +219,8 @@ the first three rows.
 | `compactDate`, `compactNumericDate`, `compactTime` | the labels |
 | `firstDayOfWeek` | the first column; the picker's own `firstDayOfWeek` goes over it |
 | `anteMeridiemAbbreviation`, `postMeridiemAbbreviation` | the AM/PM wheel, 12-hour labels |
+| `formatDigits` | the numbers of the days, hours and minutes |
+| `yearName` | the wheel of years |
 | `countDownHoursUnit`, `countDownMinutesUnit` | the units of a duration |
 | `dayLabel`, `compactDatePickerLabel`, `compactDatePickerHint` | what a screen reader says for a day and a label |
 | `previousMonthLabel`, `nextMonthLabel`, `showYearPickerLabel`, `hideYearPickerLabel` | the arrows and the title |

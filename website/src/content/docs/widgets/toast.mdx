@@ -35,9 +35,10 @@ dismisses it.
 - `icon` stands before the text in the label's color. An icon with a color of its own keeps it. Pass
   a color of `GlassColors` through `resolveFrom(context)`: an `Icon` can't draw it unresolved, and
   asserts in debug.
-- `action` stands at the end. A `GlassToastAction` with an `onPressed` is a plain button that dismisses the
-  toast and then calls you. For another look give it a widget of your own: keep it without glass, since a
-  glass button on glass looks like a second toast, and dismiss the toast from it.
+- `action` stands at the end, or under the text where it would leave the text less than half the room.
+  A `GlassToastAction` with an `onPressed` is a plain button that dismisses the toast and then calls
+  you. For another look give it a widget of your own: keep it without glass, since a glass button on
+  glass looks like a second toast, and dismiss the toast from it.
 
 The toast belongs to the toaster and not to the page that showed it. A page can show one and pop in
 the same tap, and the toast stays.
