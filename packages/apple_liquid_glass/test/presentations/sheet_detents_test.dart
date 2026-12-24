@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,6 +94,33 @@ void main() {
     expect(controller.detent, const GlassSheetDetent.height(150));
     expect(controller.largestUndimmedDetent, isNull);
     expect(picked, isEmpty);
+  });
+
+  testWidgets('setDetents to fewer detents tells a screen reader the detent '
+      'the sheet moves to', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    const low = GlassSheetDetent.height(200);
+    await _present(
+      tester,
+      detents: const [low, GlassSheetDetent.medium, GlassSheetDetent.large],
+      initialDetent: GlassSheetDetent.large,
+      controller: controller,
+    );
+    SemanticsNode dragHandle() =>
+        tester.getSemantics(find.bySemanticsLabel('Sheet grabber'));
+    expect(dragHandle().value, 'Large');
+    expect(dragHandle().decreasedValue, 'Medium');
+
+    final heard = <GlassSheetDetent>[];
+    controller.addListener(() => heard.add(controller.detent));
+    controller.setDetents(const [low, GlassSheetDetent.medium]);
+    expect(heard, const [GlassSheetDetent.medium]);
+    await tester.settleMotion();
+    expect(dragHandle().value, 'Medium');
+    expect(dragHandle().increasedValue, isEmpty);
+    expect(dragHandle().decreasedValue, isNotEmpty);
   });
 
   testWidgets('a bare vertical list in a sheet moves the sheet at its top', (
