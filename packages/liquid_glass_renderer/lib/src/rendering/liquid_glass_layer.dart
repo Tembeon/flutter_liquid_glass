@@ -9,7 +9,6 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
@@ -744,15 +743,16 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   bool _remap() {
     // Scaled to nothing, it draws nothing: the last mapping holds.
-    final toPass = shaderCoordinateTransform;
-    final toGlass = invertPlane(toPass);
+    final toGlass = layerSeenAt(
+      shaderCoordinateTransform,
+      _filterMaterialBounds,
+    );
     if (toGlass == null) return false;
     final backdropBounds = backdropSampleBounds;
     final mapping = MatteMapping.of(
       toGlass,
       devicePixelRatio: devicePixelRatio,
       backdropBounds: backdropBounds,
-      center: MatrixUtils.transformPoint(toPass, _materialCenter),
     );
     final changed = mapping != _backdropMapping;
     _backdropMapping = mapping;

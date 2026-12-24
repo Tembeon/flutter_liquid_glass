@@ -36,6 +36,50 @@ Matrix4 filterPassTransform(
   return transform;
 }
 
+/// The flat transform from a point of the screen to the point of the layer
+/// seen there, for a layer [toScreen] places that draws in [bounds], or null
+/// where it is seen edge-on or scaled to nothing.
+///
+/// NEAR: the final shader maps its fragments flat, so glass seen in
+/// perspective is drawn as the flat glass that lies nearest to its four
+/// corners: in its place and as large, with sides that stay parallel.
+@internal
+Matrix4? layerSeenAt(Matrix4 toScreen, Rect? bounds) {
+  final at = toScreen.storage;
+  final perspective = at[3] != 0 || at[7] != 0;
+  if (perspective && bounds != null && !bounds.isEmpty) {
+    final corners = [
+      bounds.topLeft,
+      bounds.topRight,
+      bounds.bottomLeft,
+      bounds.bottomRight,
+    ];
+    // A corner behind the eye is seen nowhere.
+    if (corners.every((c) => at[3] * c.dx + at[7] * c.dy + at[15] > 0)) {
+      final [topLeft, topRight, bottomLeft, bottomRight] = [
+        for (final corner in corners)
+          MatrixUtils.transformPoint(toScreen, corner),
+      ];
+      final x =
+          (topRight + bottomRight - topLeft - bottomLeft) / (2 * bounds.width);
+      final y =
+          (bottomLeft + bottomRight - topLeft - topRight) / (2 * bounds.height);
+      final center = (topLeft + topRight + bottomLeft + bottomRight) / 4;
+      final origin = center - x * bounds.center.dx - y * bounds.center.dy;
+      return Matrix4.tryInvert(
+        Matrix4.identity()
+          ..setEntry(0, 0, x.dx)
+          ..setEntry(1, 0, x.dy)
+          ..setEntry(0, 1, y.dx)
+          ..setEntry(1, 1, y.dy)
+          ..setEntry(0, 3, origin.dx)
+          ..setEntry(1, 3, origin.dy),
+      );
+    }
+  }
+  return invertPlane(toScreen);
+}
+
 /// Where on the screen, in logical pixels, the pass begins that a backdrop
 /// read of [layer] runs in: at the corner of the screen, or of the pass the
 /// nearest layer above that draws its children in one opens.
