@@ -1283,23 +1283,44 @@ extension GlassTester on WidgetTester {
   ///
   /// The page is the topmost of the innermost navigator on screen, a
   /// column's in a split view. The finger touches 4 points in from its
-  /// leading edge, halfway down, and jumps past the swipe's slop
-  /// (`NavigationPopMotion.edgeHysteresis`) in one move, so the page follows
-  /// it from where it touched, then slides on in small steps and holds
-  /// still.
+  /// leading edge, halfway down, or beside a sidebar that floats over that
+  /// edge, and jumps past the swipe's slop
+  /// (`NavigationPopMotion.edgeHysteresis`, or `contentHysteresis` away from
+  /// the edge) in one move, then slides on in small steps and holds still.
+  /// It fails where no page follows: on the first page, and on one whose
+  /// `PopScope` refuses to pop.
   Future<TestGesture> startGlassPageBackSwipe(double progress) async {
     final navigator = find.byType(Navigator).last;
+    final pages = state<NavigatorState>(navigator);
     final page = getRect(navigator);
     final rtl = Directionality.of(element(navigator)) == TextDirection.rtl;
     final inward = rtl ? -1.0 : 1.0;
-    final touch = Offset(rtl ? page.right - 4 : page.left + 4, page.center.dy);
-    final travel = progress * page.width;
-    final jump = math.min(travel, NavigationPopMotion.edgeHysteresis + 1);
+    final edge = Offset(rtl ? page.right - 4 : page.left + 4, page.center.dy);
+    // A sidebar floats over the page's edge on an iPad: the swipe starts
+    // beside it.
+    final top = _topRoute(pages);
+    final touch =
+        [
+          for (var into = 0.0; into < page.width / 2; into += 8)
+            edge + Offset(inward * into, 0),
+        ].firstWhere(
+          (point) => switch (_elementAt(point)) {
+            final over? => ModalRoute.of(over) == top,
+            null => false,
+          },
+          orElse: () => edge,
+        );
+    var travel = progress * page.width;
+    var jump = math.min(travel, NavigationPopMotion.edgeHysteresis + 1);
+    if (touch != edge) {
+      // Away from the edge the page follows from where the swipe begins.
+      jump = NavigationPopMotion.contentHysteresis;
+      travel += jump;
+    }
     final gesture = await startGesture(touch);
     await pump(glassPumpStep);
     await gesture.moveBy(Offset(inward * jump, 0));
     await pump(glassPumpStep);
-    final pages = state<NavigatorState>(navigator);
     if (jump < travel && !pages.userGestureInProgress) {
       final why = _whyNoSwipe(pages, touch);
       await gesture.up();
@@ -2397,24 +2418,28 @@ extension on WidgetTester {
     return top;
   }
 
-  // Why a swipe from [touch] moves no page of [pages].
-  String _whyNoSwipe(NavigatorState pages, Offset touch) {
+  Route<Object?>? _topRoute(NavigatorState pages) {
     Route<Object?>? top;
     pages.popUntil((route) {
       top = route;
       return true;
     });
-    final route = top;
+    return top;
+  }
+
+  // Why a swipe from [touch] moves no page of [pages].
+  String _whyNoSwipe(NavigatorState pages, Offset touch) {
+    final route = _topRoute(pages);
     if (route == null || route.isFirst) {
       return 'it is the first page of its navigator, with none under it.';
-    }
-    if (route.popDisposition == RoutePopDisposition.doNotPop) {
-      return 'a PopScope on it refuses to pop, which turns the swipe off, as '
-          'on iOS.';
     }
     if (route is! GlassPageRoute) {
       return 'it is a ${route.runtimeType}, and only a GlassPageRoute takes '
           'the swipe.';
+    }
+    if (!route.canDismiss(DismissTrigger.interaction)) {
+      return 'a PopScope on it refuses to pop, which turns the swipe off, as '
+          'on iOS.';
     }
     return 'something else takes the touch at its leading edge, $touch: '
         '${_widgetsAt(touch)}.';

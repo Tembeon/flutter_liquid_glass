@@ -661,6 +661,59 @@ void main() {
     });
   });
 
+  testWidgets('a page swipes back beside a sidebar that floats over its edge', (
+    tester,
+  ) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    for (final direction in TextDirection.values) {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: ValueKey(direction),
+          textDirection: direction,
+          home: GlassTabScaffold(
+            tabs: [
+              GlassTab(
+                id: 'inbox',
+                icon: const SizedBox.square(dimension: 24),
+                label: const Text('Inbox'),
+                builder: (context) => Center(
+                  key: navigator,
+                  child: GlassButton(
+                    onPressed: () => Navigator.of(context).push(
+                      GlassPageRoute<void>(builder: (context) => _page('Mail')),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+              ..._tabs().skip(1),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      Future<void> open() async {
+        await tester.tap(find.text('Open'));
+        await tester.settleMotion();
+        expect(find.text('Mail page'), findsOneWidget);
+      }
+
+      await open();
+      final rest = tester.getTopLeft(find.text('Mail page')).dx;
+      final finger = await tester.startGlassPageBackSwipe(0.3);
+      final width = GlassTestWindows.iPadFull.size.width;
+      expect(
+        (tester.getTopLeft(find.text('Mail page')).dx - rest).abs(),
+        moreOrLessEquals(width * 0.3, epsilon: 1),
+      );
+      await finger.cancel();
+      await tester.settleMotion();
+      await tester.swipeGlassPageBack();
+      expect(find.text('Mail page'), findsNothing, reason: direction.name);
+    }
+  });
+
   testWidgets('swipeGlassPageBack fails on a page no finger swipes back, and '
       'says why', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
