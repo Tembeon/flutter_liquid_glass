@@ -65,6 +65,15 @@ void reportMotionError(Object exception, StackTrace stack, String context) =>
       ),
     );
 
+/// Makes the stopwatch the binding's clock counts a wait with where the
+/// engine clock does not follow the frames.
+///
+/// A plain one counts real time. The widgets library, which reaches Flutter's
+/// gesture binding, puts that binding's here (`SamplingClock.stopwatch`): a
+/// test fakes it, as it fakes the frames.
+@internal
+Stopwatch Function() waitStopwatch = Stopwatch.new;
+
 /// Owns motion time and the frame: the one ordered step in which every
 /// value of the app advances.
 ///
@@ -676,6 +685,7 @@ final class _BindingClock() extends MotionClock {
     pointerClockOffset: _pointerClockOffset,
     dilation: () => timeDilation,
     frameRate: () => frameRate,
+    stopwatch: () => waitStopwatch(),
   );
   bool _running = false;
   bool _phasesQueued = false;

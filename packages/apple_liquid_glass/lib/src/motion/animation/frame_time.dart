@@ -10,8 +10,9 @@ import 'package:meta/meta.dart';
 /// engine clock, as on a device: input stamped and changes made meanwhile
 /// get the time an uninterrupted clock would give them, and so does the
 /// frame that ends the wait, so a finger held still keeps its time. Under a
-/// test's fake frame clock, which the engine clock does not follow, the time
-/// stands still while the clock sleeps.
+/// test's fake frame clock, which the engine clock does not follow, a
+/// stopwatch the test fakes too counts a doze, and the time stands still
+/// while the clock sleeps.
 ///
 /// Input events are stamped at their own time stamp, moved onto the frame
 /// clock by the pointer clock offset: UIKit's measured delays count from
@@ -26,22 +27,24 @@ import 'package:meta/meta.dart';
 /// taken as happening one frame after its delivery. When the frame time
 /// stamps and the engine clock disagree by more than [maxFrameLead] (a
 /// test's fake frame clock), an event gets the latest frame's time while
-/// the clock runs, and the first frame after a wake continues from the
-/// latest stamp itself.
+/// the clock runs and the time a change gets while it dozes, and the first
+/// frame after a wake continues from the latest stamp itself.
 ///
 /// It reads no scheduler: the stamps arrive as arguments, the engine clock,
-/// the pointer clock offset, `timeDilation` and the frame rate through the
-/// functions it is given.
+/// the pointer clock offset, `timeDilation`, the frame rate and a stopwatch
+/// through the functions it is given.
 @internal
 final class FrameTime({
   required final Duration Function() _engineNow,
   required final Duration Function() _pointerClockOffset,
   required final double Function() _dilation,
   required final double Function() _frameRate,
+  required final Stopwatch Function() _stopwatch,
 }) {
   /// Creates the time map of a clock that reads the engine clock with
   /// `engineNow`, the pointer clock offset with `pointerClockOffset`,
-  /// `timeDilation` with `dilation` and its frame rate with `frameRate`.
+  /// `timeDilation` with `dilation` and its frame rate with `frameRate`, and
+  /// counts a doze the engine clock does not follow with a `stopwatch`.
   this;
 
   /// The largest distance, in seconds, between a frame's time stamp and
@@ -67,6 +70,7 @@ final class FrameTime({
   Duration? _dozeStamp;
   Duration? _dozeSystemStamp;
   double _dozeTime = 0;
+  Stopwatch? _dozeWatch;
 
   /// The time of the latest frame, or of the latest input stamped while
   /// the clock sleeps, in seconds.
@@ -105,6 +109,7 @@ final class FrameTime({
       _base = micros / 1e6 - seconds;
       _dozeStamp = null;
       _dozeSystemStamp = null;
+      _dozeWatch = null;
     }
     if (_base + seconds < _time) _base = _time - seconds;
     _tickTime = _base + seconds;
@@ -120,13 +125,15 @@ final class FrameTime({
   double read({Duration? frameStamp}) {
     final dozed = _dozeSystemStamp;
     final dozedFrame = _dozeStamp;
-    if (dozed != null && dozedFrame != null && _stampsAgree) {
+    if (dozed != null && dozedFrame != null) {
       // In a frame the clock sits out, a change made now shows in that frame,
       // so it takes that frame's time; the clock's next frame counts on from
       // it.
       final t = frameStamp == null
           ? _dozeTime +
-                (_engineNow() - dozed).inMicroseconds / 1e6 / _dilation()
+                (_dozeWatch?.elapsed ?? _engineNow() - dozed).inMicroseconds /
+                    1e6 /
+                    _dilation()
           : _dozeTime + (frameStamp - dozedFrame).inMicroseconds / 1e6;
       if (t > _time) return t;
     }
@@ -145,7 +152,7 @@ final class FrameTime({
     final now = _engineNow();
     if (_ticking) {
       final tick = _tickStamp;
-      if (!_stampsAgree || tick == null) return _time;
+      if (!_stampsAgree || tick == null) return read();
       final since = (_occurred(timeStamp, now) - tick).inMicroseconds / 1e6;
       if (since < -maxEventAge) return _time;
       return _tickTime + since / _dilation();
@@ -172,6 +179,7 @@ final class FrameTime({
     _dozeStamp = _advanced;
     _dozeSystemStamp = _tickStamp;
     _dozeTime = _time;
+    _dozeWatch = _stampsAgree ? null : (_stopwatch()..start());
   }
 
   /// The clock asks for no more frames; it stops instead of dozing under a
@@ -197,6 +205,7 @@ final class FrameTime({
     _advanced = null;
     _dozeStamp = null;
     _dozeSystemStamp = null;
+    _dozeWatch = null;
     _base = _time;
     _ticking = false;
     origin = null;

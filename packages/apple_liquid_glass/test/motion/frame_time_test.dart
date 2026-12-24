@@ -13,7 +13,21 @@ class _Engine() {
     pointerClockOffset: () => offset,
     dilation: () => dilation,
     frameRate: () => 60,
+    stopwatch: () => _Watch(() => tested),
   );
+
+  /// The time a test fakes, which a doze under a fake frame clock counts.
+  Duration tested = Duration.zero;
+}
+
+class _Watch(final Duration Function() _now) extends Fake implements Stopwatch {
+  late Duration _from;
+
+  @override
+  void start() => _from = _now();
+
+  @override
+  Duration get elapsed => _now() - _from;
 }
 
 void main() {
@@ -71,6 +85,31 @@ void main() {
     frames.advance(woken, woken);
     expect(frames.time, closeTo(dozedAt + 0.5, 1e-4));
     engine.now = woken + const Duration(seconds: 1);
+    expect(frames.read(), frames.time);
+  });
+
+  test('a doze under a fake frame clock runs on the time the test fakes, for '
+      'a change, an input and the frame that ends it', () {
+    final engine = _Engine();
+    final frames = engine.frames();
+    for (var i = 0; i < 3; i++) {
+      final stamp = _us(i * frame);
+      frames.advance(stamp, stamp);
+      engine.now = stamp + const Duration(seconds: 10);
+    }
+    final dozedAt = frames.time;
+    final last = _us(2 * frame);
+    frames.dozed();
+    engine
+      ..tested = const Duration(seconds: 3)
+      ..now = const Duration(minutes: 1);
+    expect(frames.read(), closeTo(dozedAt + 3, 1e-6));
+    expect(frames.stamp(Duration.zero), closeTo(dozedAt + 3, 1e-6));
+    final inFrame = last + const Duration(seconds: 3);
+    expect(frames.read(frameStamp: inFrame), closeTo(dozedAt + 3, 1e-6));
+    frames.advance(inFrame, inFrame);
+    expect(frames.time, closeTo(dozedAt + 3, 1e-4));
+    engine.tested = const Duration(seconds: 9);
     expect(frames.read(), frames.time);
   });
 

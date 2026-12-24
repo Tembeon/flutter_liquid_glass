@@ -1,9 +1,12 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
+    show waitStopwatch;
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/inherited_theme_chain.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show Motion;
@@ -384,9 +387,14 @@ class const MotionClockScope({
   ///
   /// It makes no dependency, so a state may read it in `initState` and in
   /// its listeners.
-  static MotionClock of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<MotionClockScope>()?.clock ??
-      MotionClock.instance;
+  static MotionClock of(BuildContext context) {
+    waitStopwatch = _samplingStopwatch;
+    return context.getInheritedWidgetOfExactType<MotionClockScope>()?.clock ??
+        MotionClock.instance;
+  }
+
+  static Stopwatch _samplingStopwatch() =>
+      GestureBinding.instance.samplingClock.stopwatch();
 
   @override
   Widget wrap(BuildContext context, Widget child) =>
