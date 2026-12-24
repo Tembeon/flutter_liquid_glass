@@ -1623,6 +1623,51 @@ void main() {
     await tester.settleMotion();
     expect(ends, [value]);
   });
+
+  testWidgets('a glide caught and let go of within a frame ends at the value '
+      'the app heard last', (tester) async {
+    var value = 0.2;
+    final heard = <double>[];
+    final ended = <double>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: StatefulBuilder(
+            builder: (context, setState) => SizedBox(
+              width: 300,
+              child: GlassSlider(
+                value: value,
+                onChanged: (next) {
+                  heard.add(next);
+                  setState(() => value = next);
+                },
+                onChangeEnd: ended.add,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final slider = tester.getRect(find.byType(GlassSlider));
+    final finger = await tester.startGesture(
+      Offset(slider.left + 0.2 * slider.width, slider.center.dy),
+    );
+    var at = Duration.zero;
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+      at += glassPumpStep;
+      await finger.moveBy(const Offset(12, 0), timeStamp: at);
+    }
+    // The app has heard of the last move, and has not been built since.
+    await finger.up(timeStamp: at);
+    expect(ended, isEmpty, reason: 'it glides');
+    final caught = await tester.startGesture(
+      Offset(slider.left + heard.last * slider.width, slider.center.dy),
+    );
+    await caught.up();
+    expect(ended, [heard.last]);
+    await tester.settleMotion();
+  });
 }
 
 class const _Focused() extends StatefulWidget {

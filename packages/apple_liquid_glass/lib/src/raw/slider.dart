@@ -371,6 +371,10 @@ class _RawGlassSliderState()
   Object? _visualKey;
   Set<WidgetState>? _visualStates;
   double? _reported;
+
+  // The value the app heard last, which its next build brings back.
+  double get _value => _reported ?? widget.value;
+
   // Where the widget's value sat, 0 to 1, when the slider last returned
   // to it.
   late double _given;
@@ -385,7 +389,7 @@ class _RawGlassSliderState()
   // A glide has no finger left to end it; a finger's touch ends by itself.
   @override
   void dispose() {
-    if (!_input.pressed) _end(_reported ?? widget.value);
+    if (!_input.pressed) _end(_value);
     super.dispose();
   }
 
@@ -490,7 +494,7 @@ class _RawGlassSliderState()
   void _start() {
     if (_changing) return;
     _changing = true;
-    final value = widget.value;
+    final value = _value;
     tellApp(() => widget.onChangeStart?.call(value));
   }
 
@@ -509,7 +513,7 @@ class _RawGlassSliderState()
   void _endUnlessGliding() {
     _standDisabled();
     if (_drivenBy(_motion)) return;
-    _ended(widget.value);
+    _ended(_value);
   }
 
   double _stepFrom(double from, int delta) {
