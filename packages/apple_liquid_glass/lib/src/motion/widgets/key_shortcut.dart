@@ -17,17 +17,13 @@ import 'package:flutter/widgets.dart';
 /// once.
 ///
 /// ```dart
-/// const palette = KeyShortcut(LogicalKeyboardKey.keyK, command: true);
+/// static const _print = KeyShortcut(LogicalKeyboardKey.keyP, command: true);
 ///
-/// ScopeCommands(
-///   shortcuts: const {palette: OpenPaletteIntent()},
-///   actions: {OpenPaletteIntent: openPalette},
-///   child: GlassTooltip(
-///     message: 'Commands',
-///     shortcut: Text(palette.label),
-///     child: paletteButton,
-///   ),
-/// )
+/// @override
+/// Widget build(BuildContext context) => CallbackShortcuts(
+///   bindings: {_print: () => debugPrint('print')},
+///   child: Text('Print ${_print.label}'),
+/// );
 /// ```
 ///
 /// See also:

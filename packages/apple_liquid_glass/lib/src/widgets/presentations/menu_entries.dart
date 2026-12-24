@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
+
 /// One element of a menu: a row, an option, a section, a submenu, a
 /// divider, a deferred group or a free-form row.
 ///

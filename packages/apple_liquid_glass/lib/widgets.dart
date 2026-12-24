@@ -245,7 +245,8 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassBarItemStyle,
         GlassBarSearchItem,
         GlassBarSpacer,
-        GlassSearchController;
+        GlassSearchController,
+        KeyShortcut;
 export 'src/widgets/navigation/chrome.dart'
     show
         GlassBarEdge,
@@ -392,7 +393,8 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuSelection,
         GlassMenuWidget,
         GlassPopUpItem,
-        GlassSubmenu;
+        GlassSubmenu,
+        KeyShortcut;
 export 'src/widgets/presentations/menu_parts.dart'
     show
         GlassMenuCheckmark,

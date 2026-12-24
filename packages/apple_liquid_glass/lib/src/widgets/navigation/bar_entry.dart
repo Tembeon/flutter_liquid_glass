@@ -1,9 +1,10 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 
 export 'package:apple_liquid_glass/raw.dart' show GlassSearchController;
 

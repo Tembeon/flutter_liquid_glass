@@ -40,23 +40,28 @@ part of 'list.dart';
 /// a [GlassListEditing] that is editing follow the editing instead.
 ///
 /// ```dart
-/// GlassListSelection<String>(
+/// static const _plants = ['Fern', 'Fig', 'Jade'];
+///
+/// final selection = GlassListSelectionController<String>();
+///
+/// @override
+/// Widget build(BuildContext context) => GlassListSelection<String>(
 ///   controller: selection,
-///   ids: plants,
+///   ids: _plants,
 ///   labelOf: (plant) => plant,
 ///   onPrimaryAction: (chosen) => debugPrint('open $chosen'),
 ///   child: CustomScrollView(
 ///     slivers: [
 ///       GlassSliverListSection(
 ///         layout: GlassListLayout.plain,
-///         ids: plants,
-///         itemCount: plants.length,
+///         ids: _plants,
+///         itemCount: _plants.length,
 ///         itemBuilder: (context, index) =>
-///             GlassListRow(title: Text(plants[index])),
+///             GlassListRow(title: Text(_plants[index])),
 ///       ),
 ///     ],
 ///   ),
-/// )
+/// );
 /// ```
 ///
 /// Fidelity. Not measured: the keys and the clicks are those of each
