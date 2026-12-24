@@ -130,14 +130,24 @@ class _RenderCard({
     super.dispose();
   }
 
+  // The size the page was laid out at last, zero before: what is in it may ask
+  // where it stands while it lays out alone, as a text field does, when a
+  // render object may not read its parent's size, or before the page is laid
+  // out, as a focused field in a split view's column that stacks under another.
+  Size _laidOut = Size.zero;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _laidOut = size;
+  }
+
   // On the device's pixels, where a page draws as it does at rest and its
-  // glass moves along with it. A page that comes in under an opaque one, as
-  // a split view's column that stacks under another, is not laid out, and a
-  // field that has the focus in it asks where it stands all the same.
+  // glass moves along with it.
   double get _shift {
     final p = _presence?.value;
-    if (p == null || !hasSize) return 0;
-    final width = size.width;
+    if (p == null) return 0;
+    final width = _laidOut.width;
     final aside = width - (_underneathKeeps * width).round();
     final shift = top ? (1 - p) * width : -aside * p.clamp(0.0, 1.0);
     return onDevicePixels(_rtl ? -shift : shift, _pixels);
@@ -152,7 +162,7 @@ class _RenderCard({
   double get _scale {
     final r = _recede?.value ?? 0;
     if (r <= 0) return 1;
-    final width = size.width;
+    final width = _laidOut.width;
     final full = width <= 0
         ? 1.0
         : math.max(_recedeFloor, (width - _recedeInset) / width);
@@ -161,7 +171,7 @@ class _RenderCard({
 
   Matrix4 get _receded {
     final s = _scale;
-    final c = size.center(Offset.zero);
+    final c = _laidOut.center(Offset.zero);
     return Matrix4.identity()
       ..translateByDouble(c.dx * (1 - s), c.dy * (1 - s), 0, 1)
       ..scaleByDouble(s, s, 1, 1);
@@ -169,9 +179,6 @@ class _RenderCard({
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    // A page that moved under an opaque one with its navigator is not laid
-    // out until it shows, and stands nowhere; what is in it may still ask.
-    if (!hasSize) return;
     if (_scale != 1) {
       transform.multiply(_receded);
     } else if (!_fading) {

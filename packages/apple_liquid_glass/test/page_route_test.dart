@@ -157,6 +157,27 @@ final _tracking = [
 double _x(WidgetTester tester, String text) =>
     tester.getCenter(find.text(text)).dx;
 
+/// Reads where it stands as it lays out, as a text field whose text or edit
+/// menu changes does.
+class const _Standing(final int turn, final ValueSetter<Offset> stands)
+    extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderStanding(stands);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderStanding renderObject) =>
+      renderObject.markNeedsLayout();
+}
+
+class _RenderStanding(final ValueSetter<Offset> _stands) extends RenderBox {
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    _stands(localToGlobal(Offset.zero));
+  }
+}
+
 void main() {
   testWidgets('semantics read a page where it stands once the pages over it '
       'are popped', (tester) async {
@@ -722,6 +743,62 @@ void main() {
     expect(globalRect(tester, tester.getSemantics(home)), stands);
     semantics.dispose();
   });
+
+  for (final (name, zooms, above) in [
+    ('the page below a sliding one', false, false),
+    ('a sliding page', false, true),
+    ('the page below a zooming one', true, false),
+    ('a zooming page', true, true),
+  ]) {
+    testWidgets('what lays out on $name finds where it stands', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final turn = ValueNotifier(0);
+      addTearDown(turn.dispose);
+      final source = MotionSource();
+      var stands = Offset.zero;
+      final standing = SizedBox.square(
+        dimension: 100,
+        child: ValueListenableBuilder(
+          valueListenable: turn,
+          builder: (_, turn, _) => _Standing(turn, (at) => stands = at),
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          navigator,
+          home: Column(
+            children: [
+              GlassZoomSource(
+                source: source,
+                child: const SizedBox.square(dimension: 100),
+              ),
+              if (!above) standing,
+            ],
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: zooms ? source : null,
+            builder: (_) => Center(child: above ? standing : null),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        turn.value++;
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.takeException(), isNull);
+        expect(
+          stands,
+          offsetMoreOrLessEquals(tester.getTopLeft(find.byType(_Standing))),
+        );
+      }
+      await tester.settleMotion();
+    });
+  }
 
   for (final goes in ['the page', 'the navigator']) {
     testWidgets('a page added under one that is still coming in may go before '
