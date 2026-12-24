@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
@@ -153,7 +155,8 @@ class const RawGlassDatePicker({
   /// The first column of the calendar, as a [DateTime] weekday.
   final int firstDayOfWeek = DateTime.sunday,
 
-  /// The day to show as today; null for the current day.
+  /// The day to show as today; null for the current day, which moves on at
+  /// midnight.
   final DateTime? today,
 
   /// The picker's focus node, which has focus while any of its parts does;
@@ -357,6 +360,7 @@ class _RawGlassDatePickerState()
   void initState() {
     super.initState();
     _reported = _month;
+    _followDay();
     _motion.onTurn = _turned;
     _swipePastHalf.addListener(_swipeMoved);
     _swipeDone.addListener(_swipeMoved);
@@ -402,6 +406,7 @@ class _RawGlassDatePickerState()
   @override
   void didUpdateWidget(RawGlassDatePicker oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if ((widget.today == null) != (oldWidget.today == null)) _followDay();
     final value = _shown;
     final month = DateTime(value.year, value.month);
     final before = oldWidget._bounds.clamp(oldWidget.value);
@@ -437,6 +442,8 @@ class _RawGlassDatePickerState()
 
   @override
   void dispose() {
+    _midnight?.cancel();
+    _wallTime.dispose();
     _cancelDays?.call();
     _cancelFocus?.call();
     _motion.onTurn = null;
@@ -613,7 +620,26 @@ class _RawGlassDatePickerState()
     return _month;
   }
 
-  DateTime get _today => dateOnly(widget.today ?? DateTime.now());
+  DateTime get _today => dateOnly(widget.today ?? _wallTime.now);
+
+  late final _wallTime = WallTime(onResumed: _dayMayPass);
+  Timer? _midnight;
+
+  // Builds the calendar again when the day it shows as today ends.
+  void _followDay() {
+    _midnight?.cancel();
+    _midnight = null;
+    if (widget.today != null) return;
+    final now = _wallTime.now;
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _midnight = Timer(next.difference(now), _dayMayPass);
+  }
+
+  // The device may have slept past midnight, and its time may have been set.
+  void _dayMayPass() {
+    _followDay();
+    if (widget.today == null) setState(() {});
+  }
 
   List<Interaction> _pressOf(DateTime day) => _presses.putIfAbsent(
     day,

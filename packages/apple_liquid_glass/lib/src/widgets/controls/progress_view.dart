@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -263,12 +264,21 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
   late final _shownFraction = _motion.select((m) => m.fraction.valueAt(m.now));
   late final _shownOpacity = _motion.select((m) => m.opacity.valueAt(m.now));
 
-  // The wall time and the motion time when it was made: a timer's now is
-  // that wall time moved on by the motion clock, so a driven clock moves it.
-  late final (DateTime, double) _made = (DateTime.now(), _clock.now);
+  // A wall time and the motion time it was read at, when the view was made or
+  // the app last came back: a timer's now is that wall time moved on by the
+  // motion clock, so a driven clock moves it.
+  late (DateTime, double) _read = (_wallTime.now, _clock.now);
+  late final _wallTime = WallTime(onResumed: _resumed);
+
+  // The motion clock may have stood still while the device slept.
+  void _resumed() {
+    if (widget.start == null) return;
+    _read = (_wallTime.now, _clock.now);
+    _runTimer(_motion);
+  }
 
   DateTime get _now {
-    final (wall, time) = _made;
+    final (wall, time) = _read;
     final passed = (_clock.now - time) * Duration.microsecondsPerSecond;
     return wall.add(Duration(microseconds: passed.round()));
   }
@@ -307,6 +317,12 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
       widget.countsDown ? 0 : 1,
       left.clamp(0, double.infinity),
     );
+  }
+
+  @override
+  void dispose() {
+    _wallTime.dispose();
+    super.dispose();
   }
 
   @override
