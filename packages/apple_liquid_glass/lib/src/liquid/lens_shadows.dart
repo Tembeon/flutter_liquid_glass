@@ -108,12 +108,16 @@ abstract final class GlassLensShadowLaw() {
   /// How much of the inner shadow's opacity shows where the lens's outline
   /// moved down by [innerDrop] is [depth] inside (negative outside), with an
   /// edge of [sigma].
+  @pragma('vm:prefer-inline')
   static double innerAt(double depth, {double sigma = sigma}) =>
       _phi(-depth / sigma);
 }
 
 // The standard normal distribution function, by Abramowitz and Stegun's
-// formula 7.1.26 for the error function (error under 1.5e-7).
+// formula 7.1.26 for the error function (error under 1.5e-7). Inlined, as is
+// [_depthIn]: a lens that grows asks them at some thousand points a frame,
+// and a double that crosses a call is boxed.
+@pragma('vm:prefer-inline')
 double _phi(double x) {
   final z = x.abs() / math.sqrt2;
   final t = 1 / (1 + 0.3275911 * z);
@@ -127,15 +131,23 @@ double _phi(double x) {
   return x >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
 }
 
-// How deep the point [x], [y] lies inside a box of [size] at the origin with
-// circular corners of [radius]; negative outside.
-double _depthIn(Size size, double radius, double x, double y) {
-  final qx = (x - size.width / 2).abs() - size.width / 2 + radius;
-  final qy = (y - size.height / 2).abs() - size.height / 2 + radius;
-  final outX = math.max<double>(qx, 0);
-  final outY = math.max<double>(qy, 0);
-  final outside = math.sqrt(outX * outX + outY * outY);
-  return radius - outside - math.min<double>(math.max(qx, qy), 0);
+// How deep the point [x], [y] lies inside a box [halfWidth] and [halfHeight]
+// from its middle to its edges, at the origin, with circular corners of
+// [radius]; negative outside.
+@pragma('vm:prefer-inline')
+double _depthIn(
+  double halfWidth,
+  double halfHeight,
+  double radius,
+  double x,
+  double y,
+) {
+  final qx = (x - halfWidth).abs() - halfWidth + radius;
+  final qy = (y - halfHeight).abs() - halfHeight + radius;
+  // Past both centers of a corner it is a distance, else the nearer edge's.
+  if (qx <= 0) return qy <= 0 ? radius - (qx > qy ? qx : qy) : radius - qy;
+  if (qy <= 0) return radius - qx;
+  return radius - math.sqrt(qx * qx + qy * qy);
 }
 
 /// Draws the shadows of the lifted lens [details] describes over its glass
@@ -329,10 +341,13 @@ class RenderGlassLensShadows({
           final inside = math.max<double>(depth, 0);
           final bent = bend == null ? 0.0 : bend.shownDepth(inside) - inside;
           final LiquidGlassOutlineRings(:x, :y, :normalX, :normalY) = ring;
+          final halfWidth = box.width / 2;
+          final halfHeight = box.height / 2;
           for (var c = 0; c < shares.length; c++) {
             shares[c] = GlassLensShadowLaw.innerAt(
               _depthIn(
-                box,
+                halfWidth,
+                halfHeight,
                 radius,
                 x[c] - normalX[c] * bent,
                 y[c] - normalY[c] * bent - drop,
@@ -412,15 +427,16 @@ final class _Shade._(
     final rings = depths.length;
     final positions = Float32List(columns * rings * 2);
     final colors = Int32List(columns * rings);
+    final LiquidGlassOutlineRings(:x, :y) = outline;
     var vertex = 0;
     for (final depth in depths) {
       outline.moveTo(depth);
       shade(outline, depth, shares);
       for (var c = 0; c < columns; c++, vertex++) {
-        positions[vertex * 2] = outline.x[c];
-        positions[vertex * 2 + 1] = outline.y[c];
-        final alpha = clampDouble(shares[c] * opacity, 0, 1);
-        colors[vertex] = (alpha * 255).round() << 24;
+        positions[vertex * 2] = x[c];
+        positions[vertex * 2 + 1] = y[c];
+        // A share of an opacity lies between 0 and 1.
+        colors[vertex] = (shares[c] * opacity * 255 + 0.5).toInt() << 24;
       }
     }
     return _Shade._(

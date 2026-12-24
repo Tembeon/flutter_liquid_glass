@@ -142,6 +142,7 @@ final class LiquidGlassOutlineRings {
     // depth, whose corners lie on the diagonals.
     final along = math.min(depth, radius);
     final past = math.max<double>(depth - radius, 0);
+    final LiquidGlassOutlineRings(:x, :y, :normalX, :normalY) = this;
     for (var c = 0; c < columns; c++) {
       x[c] = _edgeX[c] - normalX[c] * along - _miterX[c] * past;
       y[c] = _edgeY[c] - normalY[c] * along - _miterY[c] * past;
@@ -150,7 +151,32 @@ final class LiquidGlassOutlineRings {
 
   /// The triangles between [rings] rings whose points follow each other,
   /// ring by ring and [columns] to a ring.
+  ///
+  /// They depend on the two counts alone, which hold while a lens grows by
+  /// less than a column: read them, and write nothing into them.
   Uint16List indices(int rings) {
+    for (final last in _lastIndices) {
+      if (last.columns == columns && last.rings == rings) return last.indices;
+    }
+    final indices = _indicesOf(columns, rings);
+    _lastIndices[_nextIndices] = (
+      columns: columns,
+      rings: rings,
+      indices: indices,
+    );
+    _nextIndices = (_nextIndices + 1) % _lastIndices.length;
+    return indices;
+  }
+
+  // The triangles of the last few meshes: a lens draws a ring, an inner shade
+  // and its bent content in turn.
+  static final _lastIndices = List.filled(
+    4,
+    (columns: 0, rings: 0, indices: Uint16List(0)),
+  );
+  static int _nextIndices = 0;
+
+  static Uint16List _indicesOf(int columns, int rings) {
     final indices = Uint16List(columns * (rings - 1) * 6);
     var next = 0;
     for (var ring = 0; ring < rings - 1; ring++) {
