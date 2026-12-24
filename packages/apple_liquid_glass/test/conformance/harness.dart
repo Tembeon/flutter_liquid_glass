@@ -618,22 +618,14 @@ List<String> readSemantics(WidgetTester tester) {
   return lines;
 }
 
-/// How [changed], given in place of [first] to a widget that is on screen,
-/// differs from [changed] built there at once: what a widget captured once
-/// stays old, as an app's developer sees after a hot reload.
-///
-/// It changes at rest, back in one frame longer than the motion, then back and
-/// forth in the middle of the motion, to [first] again, and is reloaded there. [reach] brings each fresh screen to
-/// the state it is held in, as an open menu. With [mustShow] a change that
-/// shows nothing is told too, as it proves nothing. Needs semantics on.
-Future<List<String>> unlikeNew(
-  WidgetTester tester,
-  Widget first,
-  Widget changed, {
-  Future<void> Function()? reach,
-  bool mustShow = false,
-}) async {
-  Future<void> show(Widget child) => tester.pumpWidget(
+// A widget alone on the phone, brought to the state it is looked at in.
+final class _Screen(
+  final WidgetTester _tester,
+  final Future<void> Function()? _reach,
+) {
+  final wrong = <String>[];
+
+  Future<void> show(Widget child) => _tester.pumpWidget(
     RepaintBoundary(
       key: _screenKey,
       child: WidgetsApp(
@@ -650,78 +642,127 @@ Future<List<String>> unlikeNew(
       ),
     ),
   );
+
   // An entry that spins never rests, and a field's caret blinks on.
   Future<void> rest() async {
     for (var i = 0; i < entryFrames * 4; i++) {
-      await tester.pump(glassPumpStep);
+      await _tester.pump(glassPumpStep);
       if (i > entryFrames ~/ 2 &&
           MotionClock.instance.isSettled &&
-          !tester.binding.hasScheduledFrame) {
+          !_tester.binding.hasScheduledFrame) {
         return;
       }
     }
   }
 
-  Future<(Uint8List, List<String>)> seen() async =>
-      (await screenshot(tester), readSemantics(tester));
-  Future<void> mount(Widget child) async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+  Future<_Seen> seen() async =>
+      (await screenshot(_tester), readSemantics(_tester));
+
+  // [child] built anew, as it rests there.
+  Future<_Seen> mount(Widget child) async {
+    await _tester.pumpWidget(const SizedBox());
+    await _tester.pump(const Duration(seconds: 1));
     await show(child);
     await rest();
-    if (reach == null) return;
-    await reach();
-    await rest();
+    if (_reach case final reach?) {
+      await reach();
+      await rest();
+    }
+    return seen();
   }
 
-  final wrong = <String>[];
-  void compare(
-    String when,
-    (Uint8List, List<String>) is_,
-    (Uint8List, List<String>) as,
-  ) {
-    if (_difference(is_.$1, as.$1) case final difference?) {
+  // Tells where two differ, or that a change that must show does not.
+  void compare(String when, _Seen now, _Seen expected) {
+    if (_difference(now.$1, expected.$1) case final difference?) {
       wrong.add('$when: $difference');
     }
-    if (!listEquals(is_.$2, as.$2)) {
+    if (!listEquals(now.$2, expected.$2)) {
+      List<String> only(_Seen a, _Seen b) => [
+        for (final line in a.$2)
+          if (!b.$2.contains(line)) line,
+      ];
       wrong.add(
-        '$when: semantics '
-        '${is_.$2.where((line) => !as.$2.contains(line)).toList()} for '
-        '${as.$2.where((line) => !is_.$2.contains(line)).toList()}',
+        '$when: semantics ${only(now, expected)} for ${only(expected, now)}',
       );
     }
   }
 
-  await mount(changed);
-  final newChanged = await seen();
-  await mount(first);
-  final newFirst = await seen();
-  if (mustShow &&
-      !differs(newFirst.$1, newChanged.$1) &&
-      listEquals(newFirst.$2, newChanged.$2)) {
-    wrong.add('shows nothing');
+  void mustDiffer(_Seen a, _Seen b) {
+    if (!differs(a.$1, b.$1) && listEquals(a.$2, b.$2)) {
+      wrong.add('shows nothing');
+    }
   }
-  await show(changed);
-  await rest();
-  compare('changed', await seen(), newChanged);
+}
+
+typedef _Seen = (Uint8List, List<String>);
+
+/// How [changed], given in place of [first] to a widget that is on screen,
+/// differs from [changed] built there at once: what a widget captured once
+/// stays old, as an app's developer sees after a hot reload.
+///
+/// It changes at rest, back in one frame longer than the motion, then back and
+/// forth in the middle of the motion, to [first] again, and is reloaded there.
+/// [reach] brings each fresh screen to the state it is held in, as an open
+/// menu. With [mustShow] a change that shows nothing is told too, as it proves
+/// nothing. Needs semantics on.
+Future<List<String>> unlikeNew(
+  WidgetTester tester,
+  Widget first,
+  Widget changed, {
+  Future<void> Function()? reach,
+  bool mustShow = false,
+}) async {
+  final screen = _Screen(tester, reach);
+  final newChanged = await screen.mount(changed);
+  final newFirst = await screen.mount(first);
+  if (mustShow) screen.mustDiffer(newFirst, newChanged);
+  await screen.show(changed);
+  await screen.rest();
+  screen.compare('changed', await screen.seen(), newChanged);
   // As after a reload of much code: the motion is over in its first frame.
-  await show(first);
+  await screen.show(first);
   await tester.pump(const Duration(seconds: 5));
-  await rest();
-  compare('changed back in one long frame', await seen(), newFirst);
-  await show(changed);
-  await rest();
+  await screen.rest();
+  screen.compare(
+    'changed back in one long frame',
+    await screen.seen(),
+    newFirst,
+  );
+  await screen.show(changed);
+  await screen.rest();
   for (final child in [first, changed]) {
-    await show(child);
+    await screen.show(child);
     await tester.pumpMotionFrames(4);
   }
-  await show(first);
-  await rest();
-  final back = await seen();
-  compare('changed back in the middle of the motion', back, newFirst);
+  await screen.show(first);
+  await screen.rest();
+  final back = await screen.seen();
+  screen.compare('changed back in the middle of the motion', back, newFirst);
   await hotReload(tester);
-  compare('reloaded', await seen(), back);
-  return wrong;
+  screen.compare('reloaded', await screen.seen(), back);
+  return screen.wrong;
+}
+
+/// How [child] differs from itself built anew once [edit] has changed what the
+/// functions it was given do, which stay equal, and the app is hot reloaded: a
+/// widget that kept what a builder made shows the old code.
+Future<List<String>> editedUnlikeNew(
+  WidgetTester tester,
+  Widget child,
+  void Function({required bool on}) edit, {
+  Future<void> Function()? reach,
+}) async {
+  final screen = _Screen(tester, reach);
+  edit(on: true);
+  final newEdited = await screen.mount(child);
+  edit(on: false);
+  screen.mustDiffer(await screen.mount(child), newEdited);
+  edit(on: true);
+  await hotReload(tester);
+  await screen.rest();
+  screen.compare('reloaded', await screen.seen(), newEdited);
+  edit(on: false);
+  return screen.wrong;
 }
 
 // How many pixels of two screenshots of a [phone] differ, by how much at most

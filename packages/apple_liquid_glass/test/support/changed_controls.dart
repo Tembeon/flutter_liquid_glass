@@ -1113,3 +1113,309 @@ final Map<String, ChangedControl> changedControls = {
     unseen: {'style'},
   ),
 };
+
+/// Sets what the code of [editedBuilders] says, as an app's developer edits
+/// the body of a function.
+void editBuilders({required bool on}) => _edited = on;
+
+bool _edited = false;
+
+Widget _code([Object? _, Object? _, Object? _]) => Text(
+  _edited ? 'new' : 'old',
+  style: TextStyle(fontSize: 14, color: _edited ? _red : _blue),
+);
+const _blue = Color(0xFF0000FF);
+String _says(Object _, [Object? _]) => _edited ? 'new' : 'old';
+bool _open(DateTime day) => _edited ? day.day < 9 : day.day.isOdd;
+List<GlassMenuEntry> _entries([Object? _, Object? _]) => [
+  GlassMenuItem(title: _edited ? 'New entry' : 'Entry', onPressed: _nothing),
+];
+
+Widget _themed(GlassStyle<Object> style, Widget child) => GlassTheme(
+  data: GlassThemeData(styles: [style]),
+  child: child,
+);
+
+Future<void> _hover(WidgetTester tester, Finder target) async {
+  final mouse = await _movedMouse(tester);
+  await mouse.moveTo(tester.getCenter(target));
+  await tester.pump(const Duration(seconds: 2));
+}
+
+Widget _presents(void Function(BuildContext context) show) => Builder(
+  builder: (context) =>
+      GlassButton(onPressed: () => show(context), child: const Text('Show')),
+);
+
+Future<void> _show(WidgetTester tester) => tester.tap(find.text('Show'));
+
+/// A widget for each builder an app gives, all of them functions that stay
+/// equal while what they do changes, and what brings the widget to where the
+/// builder shows.
+final Map<String, (Widget, Future<void> Function(WidgetTester)?)>
+editedBuilders = {
+  'GlassActivityIndicatorStyle.builder': (
+    const GlassActivityIndicator(
+      style: GlassActivityIndicatorStyle(builder: _code),
+    ),
+    null,
+  ),
+  'GlassButtonStyle.builder': (
+    _themed(
+      const GlassButtonStyle(builder: _code),
+      const GlassButton(onPressed: _nothing, child: Text('x')),
+    ),
+    null,
+  ),
+  'GlassSwitchStyle.builder': (
+    _themed(const GlassSwitchStyle(builder: _code), _switch()),
+    null,
+  ),
+  'GlassSliderStyle.builder': (
+    _themed(const GlassSliderStyle(builder: _code), _slider()),
+    null,
+  ),
+  'GlassSlider.semanticFormatterCallback': (_slider(formatter: _says), null),
+  'GlassStepperStyle.builder': (
+    _themed(const GlassStepperStyle(builder: _code), _stepper()),
+    null,
+  ),
+  'GlassStepper.semanticFormatterCallback': (_stepper(formatter: _says), null),
+  'GlassSegmentedStyle.builder': (
+    _themed(const GlassSegmentedStyle(builder: _code), _segments()),
+    null,
+  ),
+  'GlassPageControlStyle.builder': (
+    _themed(const GlassPageControlStyle(builder: _code), _pageControl()),
+    null,
+  ),
+  'GlassPageControl.semanticFormatterCallback': (
+    _pageControl(formatter: _says),
+    null,
+  ),
+  'GlassProgressViewStyle.builder': (
+    _themed(const GlassProgressViewStyle(builder: _code), _progress()),
+    null,
+  ),
+  'GlassTabBarStyle.builder': (
+    _themed(const GlassTabBarStyle(builder: _code), _tabs()),
+    null,
+  ),
+  'GlassTabBarCustomTrailing.builder': (
+    _tabs(
+      trailing: const GlassTabBarCustomTrailing(_code),
+    ),
+    null,
+  ),
+  'GlassSearchFieldStyle.builder': (
+    _themed(const GlassSearchFieldStyle(builder: _code), _search()),
+    null,
+  ),
+  'GlassTextFieldStyle.builder': (
+    _themed(const GlassTextFieldStyle(builder: _code), _field()),
+    null,
+  ),
+  'GlassPickerColumn.itemBuilder': (
+    _wide(
+      const GlassPicker(
+        columns: [
+          GlassPickerColumn.builder(
+            itemCount: 5,
+            value: 2,
+            itemBuilder: _code,
+            rowLabel: _says,
+            onChanged: _nothing,
+          ),
+        ],
+      ),
+    ),
+    null,
+  ),
+  'GlassPickerStyle.bandBuilder': (
+    _themed(const GlassPickerStyle(bandBuilder: _code), _picker()),
+    null,
+  ),
+  for (final (name, style) in const [
+    ('dayBuilder', GlassDatePickerStyle(dayBuilder: _code)),
+    ('titleBuilder', GlassDatePickerStyle(titleBuilder: _code)),
+    ('arrowBuilder', GlassDatePickerStyle(arrowBuilder: _code)),
+    ('weekdayBuilder', GlassDatePickerStyle(weekdayBuilder: _code)),
+  ]) ...{
+    'GlassDatePickerStyle.$name': (_themed(style, _date()), null),
+    'GlassDatePickerStyle.$name, open': (
+      _themed(style, _compact(mode: GlassDatePickerMode.date)),
+      (tester) => tester.tap(find.byType(GlassCompactDatePicker)),
+    ),
+  },
+  'GlassDatePickerStyle.labelBuilder': (
+    _themed(const GlassDatePickerStyle(labelBuilder: _code), _compact()),
+    null,
+  ),
+  'GlassDatePickerStyle.monthYearBuilder': (
+    _themed(const GlassDatePickerStyle(monthYearBuilder: _code), _date()),
+    (tester) => tester.tap(find.text('October 2026')),
+  ),
+  'GlassDatePicker.selectableDayPredicate': (_date(selectable: _open), null),
+  'GlassListStyle.builder': (
+    _themed(
+      const GlassListStyle(builder: _code),
+      GlassListSection(
+        ids: const [1],
+        children: const [GlassListRow(title: Text('x'), onPressed: _nothing)],
+      ),
+    ),
+    null,
+  ),
+  'GlassSliverListSection.itemBuilder': (
+    CustomScrollView(
+      slivers: [
+        GlassSliverListSection(
+          itemCount: 3,
+          itemBuilder: (context, index) => GlassListRow(title: _code()),
+        ),
+      ],
+    ),
+    null,
+  ),
+  'GlassListContextMenu.menuBuilder, open': (
+    GlassListContextMenu<int>(
+      menuBuilder: _entries,
+      child: GlassListSection(
+        ids: const [1],
+        children: const [GlassListRow(title: Text('Row'))],
+      ),
+    ),
+    (tester) => tester.longPress(find.text('Row')),
+  ),
+  'GlassNavigationBar.itemBuilder': (_bar(builder: _code), null),
+  'GlassToolbar.itemBuilder': (_toolbar(builder: _code), null),
+  'GlassBarItemStyle.builder': (
+    _themed(
+      const GlassNavigationBarStyle(
+        itemStyle: GlassBarItemStyle(builder: _code),
+      ),
+      _bar(),
+    ),
+    null,
+  ),
+  'GlassMenuStyle.rowBuilder': (
+    _themed(const GlassMenuStyle(rowBuilder: _code), _menu()),
+    (tester) => tester.tap(find.text('Menu')),
+  ),
+  'GlassMenuStyle.headerBuilder': (
+    _themed(
+      const GlassMenuStyle(headerBuilder: _code),
+      _menu(
+        children: const [
+          GlassMenuSection(title: 'Section', children: _menuItems),
+        ],
+      ),
+    ),
+    (tester) => tester.tap(find.text('Menu')),
+  ),
+  'GlassMenuWidget.builder': (
+    _menu(
+      children: const [
+        ..._menuItems,
+        GlassMenuWidget(builder: _code),
+      ],
+    ),
+    (tester) => tester.tap(find.text('Menu')),
+  ),
+  'GlassMenuAnchor.builder': (
+    const GlassMenuAnchor(menuChildren: _menuItems, builder: _code),
+    null,
+  ),
+  'GlassContextMenu.previewBuilder': (
+    const GlassContextMenu(
+      menuChildren: _menuItems,
+      previewBuilder: _code,
+      child: SizedBox(width: 120, height: 80, child: Text('Hold')),
+    ),
+    (tester) => tester.longPress(find.text('Hold')),
+  ),
+  'GlassPopUpButton.builder': (_popUp(builder: _code), null),
+  'GlassPageView.itemBuilder': (
+    const GlassPageView.builder(itemCount: 3, itemBuilder: _code),
+    null,
+  ),
+  'GlassSectionIndexStyle.titleBuilder': (
+    _themed(
+      const GlassSectionIndexStyle(titleBuilder: _code),
+      const GlassSectionIndex(titles: ['A', 'B', 'C'], child: _box),
+    ),
+    null,
+  ),
+  'GlassSwipeActionsStyle.builder': (
+    _themed(const GlassSwipeActionsStyle(builder: _code), _swipe()),
+    (tester) => tester.drag(find.byKey(_row), const Offset(-200, 0)),
+  ),
+  'GlassTab.builder': (
+    const GlassTabScaffold(
+      tabs: [
+        GlassTab(
+          id: 'a',
+          icon: Text('A'),
+          label: Text('Tab A'),
+          builder: _code,
+        ),
+        GlassTab(
+          id: 'b',
+          icon: Text('B'),
+          label: Text('Tab B'),
+          builder: _code,
+        ),
+      ],
+    ),
+    null,
+  ),
+  'GlassTooltipStyle.builder': (
+    _themed(const GlassTooltipStyle(builder: _code), _tooltip()),
+    (tester) => _hover(tester, find.text('Here')),
+  ),
+  'GlassAlertStyle.builder': (
+    _presents(
+      (context) => showGlassAlert<int>(
+        context: context,
+        title: const Text('Title'),
+        actions: const [GlassAlertAction(value: 1, child: Text('OK'))],
+        style: const GlassAlertStyle(builder: _code),
+      ),
+    ),
+    _show,
+  ),
+  'showGlassSheet.builder': (
+    _presents(
+      (context) => showGlassSheet<void>(context: context, builder: _code),
+    ),
+    _show,
+  ),
+  for (final (name, style) in const [
+    ('backgroundBuilder', GlassSheetStyle(backgroundBuilder: _code)),
+    ('dragHandleBuilder', GlassSheetStyle(dragHandleBuilder: _code)),
+  ])
+    'GlassSheetStyle.$name': (
+      _presents(
+        (context) => showGlassSheet<void>(
+          context: context,
+          showDragHandle: true,
+          style: style,
+          builder: (_) => _box,
+        ),
+      ),
+      _show,
+    ),
+  'showGlassFullScreen.builder': (
+    _presents(
+      (context) => showGlassFullScreen<void>(context: context, builder: _code),
+    ),
+    _show,
+  ),
+  'GlassPageRoute.builder': (
+    _presents(
+      (context) =>
+          Navigator.of(context).push(GlassPageRoute<void>(builder: _code)),
+    ),
+    _show,
+  ),
+};
