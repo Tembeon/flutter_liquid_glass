@@ -837,6 +837,14 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     if (leaving != (_stand is _Gone)) leaving ? _leave() : _return();
   }
 
+  // Its lines are free in the frame it goes in, which has painted by the time
+  // it is disposed of: a repaint asked for then waits for another frame.
+  @override
+  void deactivate() {
+    _tellSwiped(false);
+    super.deactivate();
+  }
+
   @override
   void dispose() {
     widget.controller?._detach(this);
@@ -845,7 +853,6 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _swiped.removeRenderListener(_tellSwiped);
     _follow(null);
     _hearLift(null);
-    _tellSwiped(false);
     _zones.dispose();
     _unstretched.dispose();
     _compact.trailing.dispose();

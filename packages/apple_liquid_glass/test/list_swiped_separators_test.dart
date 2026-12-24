@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +18,27 @@ List<String> _separated(WidgetTester tester, List<String> ids) => [
     ).isNotEmpty)
       id,
 ];
+
+/// Whether the screen shows a separator below the row [id].
+Future<bool> _lineBelow(WidgetTester tester, String id) async {
+  final row = tester.getRect(
+    find.ancestor(of: find.text(id), matching: find.byType(GlassListRow)),
+  );
+  final ratio = tester.view.devicePixelRatio;
+  final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+  final shown = <int>{};
+  await tester.runAsync(() async {
+    final image = await layer.toImage(
+      Rect.fromLTWH(row.center.dx * ratio, row.bottom * ratio - 4, 1, 6),
+    );
+    final pixels = (await image.toByteData())!;
+    image.dispose();
+    for (var y = 0; y < 6; y++) {
+      shown.add(pixels.getUint8(y * 4));
+    }
+  });
+  return shown.length > 1;
+}
 
 void main() {
   testWidgets('a row that moves to another section while it is open takes its '
@@ -178,6 +200,41 @@ void main() {
       await tester.settleMotion();
       expect(find.text('b'), findsNothing);
       expect(_separated(tester, ids.value), ['a', 'c']);
+    });
+
+    testWidgets('the line above a row of a $where section that a full swipe '
+        'deletes is back once the row has gone', (tester) async {
+      final ids = ValueNotifier(['a', 'b', 'c', 'd']);
+      addTearDown(ids.dispose);
+      await tester.pumpWidget(
+        ValueListenableBuilder(
+          valueListenable: ids,
+          builder: (context, shown, _) => list(
+            shown,
+            onDelete: (id) => withSpring(
+              const Spring.response(0.5),
+              () => ids.value = [
+                for (final other in ids.value)
+                  if (other != id) other,
+              ],
+            ),
+          ),
+        ),
+      );
+      final row = tester.getRect(
+        find.ancestor(of: find.text('b'), matching: find.byType(GlassListRow)),
+      );
+      await tester.timedDragFrom(
+        row.centerRight - const Offset(20, 0),
+        Offset(40 - row.width, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.settleMotion();
+      expect(ids.value, ['a', 'c', 'd']);
+      expect(find.text('b'), findsNothing);
+      // As the screen has it, with no frame asked for since.
+      expect(await _lineBelow(tester, 'c'), isTrue);
+      expect(await _lineBelow(tester, 'a'), isTrue);
     });
   }
 }
