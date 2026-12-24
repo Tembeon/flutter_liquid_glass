@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
@@ -293,10 +294,16 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
         if (drawn.glow != null) drawn,
     ];
     if (lit.isEmpty) return (inShader: DrawnGlows.none, painted: const []);
-    final slots = min(_glowSlots, lit.length);
+    final fenced = <FrameShape>[];
+    final painted = <FrameShape>[];
+    final slots = _glowSlots;
+    for (final drawn in lit) {
+      (fenced.length < slots && !_glowsOverOthers(drawn) ? fenced : painted)
+          .add(drawn);
+    }
     return (
       inShader: DrawnGlows.of([
-        for (final drawn in lit.take(slots))
+        for (final drawn in fenced)
           (
             glow: drawn.glow!,
             toLayer: drawn.toLayer,
@@ -305,7 +312,23 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
             visibility: drawn.shape.appearance.visibility,
           ),
       ], devicePixelRatio: devicePixelRatio),
-      painted: lit.sublist(slots),
+      painted: painted,
+    );
+  }
+
+  // Whether the final shader would light other glass with the glow of [lit]: it
+  // fences a path's to the path's box, which other shapes, and what they fuse
+  // with it, may lie in.
+  bool _glowsOverOthers(FrameShape lit) {
+    if (lit.body == null) return false;
+    Rect boxOf(FrameShape drawn) => MatrixUtils.transformRect(
+      drawn.toLayer,
+      drawn.shape.renderObject.drawnBounds,
+    );
+    final CommittedGeometry(:source, :cache) = lit.committed;
+    final box = boxOf(lit).inflate(source.isContainer ? cache.blend : 0);
+    return frameShapes.drawn.any(
+      (other) => !identical(other, lit) && meets(box, boxOf(other)),
     );
   }
 
