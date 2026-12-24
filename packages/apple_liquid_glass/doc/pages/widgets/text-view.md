@@ -187,7 +187,8 @@ What a note, a mail or a code field needs beyond typing is Flutter's own, and th
   range in `value.composing` underlined while `withComposing` is true, or somebody who writes Japanese doesn't see
   what the keyboard still converts.
 - **Undo and redo.** Give the view an `UndoHistoryController`. It is a `ValueListenable` of `canUndo` and `canRedo`
-  for two buttons, and its `undo` and `redo` do what the keys do. Typing within half a second is one step. On iOS
+  for two buttons, and its `undo` and `redo` do what the keys do. They bring back what the view had as it was, whatever
+  your `inputFormatters` would make of it. Typing within half a second is one step. On iOS
   the system's undo gestures, such as a three-finger swipe, reach it too.
 - **Find.** Color the matches in `buildTextSpan` and call `notifyListeners` when the current one changes. Then bring
   it into view:
@@ -359,6 +360,13 @@ testWidgets('a note is kept', (tester) async {
 - `smartQuotesType`: `SmartQuotesType?`. Whether the keyboard turns straight quotes into curly ones, or null for yes; a view for code turns it off.
 - `spellCheckConfiguration`: `SpellCheckConfiguration?`. How the view checks its spelling, or null for none.
 - `undoController`: `UndoHistoryController?`. The undo and redo history of the text, or null for the view's own.
+- `maxLengthEnforcement`: `MaxLengthEnforcement?`. How `maxLength` holds what an input method composes, or null for the platform's way: most let the composing run over and cut it as it ends.
+- `contentInsertionConfiguration`: `ContentInsertionConfiguration?`. Takes the pictures the user puts in from the keyboard on Android, as a chat does, or null for a view of text alone.
+- `enableIMEPersonalizedLearning`: `bool`, by default `true`. Whether the keyboard may learn from what is typed; false for what it should not suggest later, on Android.
+- `hintLocales`: `List<Locale>?`. The languages the keyboard should offer first, or null for the user's.
+- `enableInteractiveSelection`: `bool`, by default `true`. Whether a gesture or a key selects text and an edit menu shows for it; false leaves the caret and typing.
+- `showCursor`: `bool?`. Whether the caret shows while the view has the focus, or null for yes unless it is `readOnly`: an app with a keypad of its own shows it in a read-only view.
+- `scrollPadding`: `EdgeInsets`, by default `const EdgeInsets.all(20)`. The room around the caret that a scroll view brings into view with it.
 - `selectionControls`: `TextSelectionControls?`. The handles of a selection, or null for UIKit's on a touch platform and none elsewhere.
 - `cursorWidth`: `double`, by default `2`. The width of the cursor.
 - `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for iOS's 1 point; [`Radius.zero`](https://api.flutter.dev/flutter/dart-ui/Radius/zero-constant.html) squares them.

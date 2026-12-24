@@ -135,7 +135,30 @@ off for anything that isn't prose, or an email address starts with a capital.
 | Password | `obscureText: true`, `autofillHints: [AutofillHints.password]` |
 
 `maxLength` stops typing and pasting at that many characters; text you set through the controller can
-be longer. It shows no counter; put one in `helperText`.
+be longer. It shows no counter; put one in `helperText`. To let people type past the end and say so, as
+a post with a limit does, set `maxLengthEnforcement: MaxLengthEnforcement.none` and an `errorText`.
+
+A few settings are for one kind of field, and each field of the package takes them:
+
+- **A chat.** `contentInsertionConfiguration` takes the pictures and stickers a keyboard on Android offers.
+- **A card number, a private search.** `enableIMEPersonalizedLearning: false` asks a keyboard on Android to
+  remember nothing of it.
+- **A word in another language.** `hintLocales` names the languages the keyboard offers first.
+- **A keypad of your own.** `readOnly: true` keeps the system's keyboard away, and `showCursor: true` shows the
+  caret all the same. Your keys edit the text through the controller.
+- **A code drawn in tiles.** `enableInteractiveSelection: false` leaves the caret and typing, with no selection, loupe
+  or edit menu.
+
+```dart
+GlassTextField(
+  placeholder: 'Message',
+  contentInsertionConfiguration: ContentInsertionConfiguration(
+    onContentInserted: (content) => debugPrint('Send ${content.uri}'),
+  ),
+)
+```
+
+`scrollPadding` is how much room a page leaves around the caret as it scrolls it into view.
 
 Misspelled words are not marked by default. On iOS and Android, where Flutter has a service for it,
 pass a `SpellCheckConfiguration`. It needs a `misspelledTextStyle`, or Flutter's assert stops you.
@@ -512,6 +535,14 @@ testWidgets('a short code is refused', (tester) async {
 - `smartQuotesType`: `SmartQuotesType?`. Whether the keyboard turns straight quotes into curly ones, or null for yes unless the text is obscured.
 - `spellCheckConfiguration`: `SpellCheckConfiguration?`. How the field checks its spelling, or null for none.
 - `undoController`: `UndoHistoryController?`. The undo and redo history of the text, or null for the field's own.
+- `obscuringCharacter`: `String`, by default `'•'`. The character each one shows as under `obscureText`: a dot by default.
+- `maxLengthEnforcement`: `MaxLengthEnforcement?`. How `maxLength` holds what an input method composes, or null for the platform's way: most let the composing run over and cut it as it ends.
+- `contentInsertionConfiguration`: `ContentInsertionConfiguration?`. Takes the pictures the user puts in from the keyboard on Android, as a chat does, or null for a field of text alone.
+- `enableIMEPersonalizedLearning`: `bool`, by default `true`. Whether the keyboard may learn from what is typed; false for what it should not suggest later, on Android.
+- `hintLocales`: `List<Locale>?`. The languages the keyboard should offer first, or null for the user's.
+- `enableInteractiveSelection`: `bool`, by default `true`. Whether a gesture or a key selects text and an edit menu shows for it; false leaves the caret and typing.
+- `showCursor`: `bool?`. Whether the caret shows while the field has the focus, or null for yes unless it is `readOnly`: an app with a keypad of its own shows it in a read-only field.
+- `scrollPadding`: `EdgeInsets`, by default `const EdgeInsets.all(20)`. The room around the caret that a scroll view brings into view with it.
 - `selectionControls`: `TextSelectionControls?`. The handles of a selection, or null for UIKit's on a touch platform and none elsewhere.
 - `cursorWidth`: `double`, by default `2`. The width of the cursor.
 - `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for iOS's 1 point; [`Radius.zero`](https://api.flutter.dev/flutter/dart-ui/Radius/zero-constant.html) squares them.

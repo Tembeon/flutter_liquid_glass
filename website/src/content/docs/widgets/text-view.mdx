@@ -93,7 +93,8 @@ What a note, a mail or a code field needs beyond typing is Flutter's own, and th
   range in `value.composing` underlined while `withComposing` is true, or somebody who writes Japanese doesn't see
   what the keyboard still converts.
 - **Undo and redo.** Give the view an `UndoHistoryController`. It is a `ValueListenable` of `canUndo` and `canRedo`
-  for two buttons, and its `undo` and `redo` do what the keys do. Typing within half a second is one step. On iOS
+  for two buttons, and its `undo` and `redo` do what the keys do. They bring back what the view had as it was, whatever
+  your `inputFormatters` would make of it. Typing within half a second is one step. On iOS
   the system's undo gestures, such as a three-finger swipe, reach it too.
 - **Find.** Color the matches in `buildTextSpan` and call `notifyListeners` when the current one changes. Then bring
   it into view:

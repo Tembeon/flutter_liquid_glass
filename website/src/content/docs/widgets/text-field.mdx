@@ -91,7 +91,30 @@ off for anything that isn't prose, or an email address starts with a capital.
 | Password | `obscureText: true`, `autofillHints: [AutofillHints.password]` |
 
 `maxLength` stops typing and pasting at that many characters; text you set through the controller can
-be longer. It shows no counter; put one in `helperText`.
+be longer. It shows no counter; put one in `helperText`. To let people type past the end and say so, as
+a post with a limit does, set `maxLengthEnforcement: MaxLengthEnforcement.none` and an `errorText`.
+
+A few settings are for one kind of field, and each field of the package takes them:
+
+- **A chat.** `contentInsertionConfiguration` takes the pictures and stickers a keyboard on Android offers.
+- **A card number, a private search.** `enableIMEPersonalizedLearning: false` asks a keyboard on Android to
+  remember nothing of it.
+- **A word in another language.** `hintLocales` names the languages the keyboard offers first.
+- **A keypad of your own.** `readOnly: true` keeps the system's keyboard away, and `showCursor: true` shows the
+  caret all the same. Your keys edit the text through the controller.
+- **A code drawn in tiles.** `enableInteractiveSelection: false` leaves the caret and typing, with no selection, loupe
+  or edit menu.
+
+```dart
+GlassTextField(
+  placeholder: 'Message',
+  contentInsertionConfiguration: ContentInsertionConfiguration(
+    onContentInserted: (content) => debugPrint('Send ${content.uri}'),
+  ),
+)
+```
+
+`scrollPadding` is how much room a page leaves around the caret as it scrolls it into view.
 
 Misspelled words are not marked by default. On iOS and Android, where Flutter has a service for it,
 pass a `SpellCheckConfiguration`. It needs a `misspelledTextStyle`, or Flutter's assert stops you.
