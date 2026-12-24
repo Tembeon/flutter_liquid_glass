@@ -75,7 +75,6 @@ The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
 - **Shapes by dot shorthand:** `shape: const .roundedSuperellipse(radius: 24)`,
   `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
   parameter takes a `LiquidShape`.
-  `LiquidGlassBentContent.paint` bends content by its rim (`shape`).
 - **`LiquidGlassField.fromPath`:** glass of any closed outline.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
   draw iOS 27's Reduce Transparency look.

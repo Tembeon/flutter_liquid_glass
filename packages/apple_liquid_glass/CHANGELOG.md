@@ -8,12 +8,20 @@ Windows and Linux, with fake glass on the web.
 
 ### Breaking changes
 
-- `package:apple_liquid_glass/apple_liquid_glass.dart` no longer exports
-  all of `liquid_glass_renderer`, only the renderer's names its own API
-  takes, such as the shapes. Import
-  `package:liquid_glass_renderer/liquid_glass_renderer.dart` for the
-  renderer's widgets, or build glass with `GlassSurface`, which follows the
-  app's renderer.
+`1.0.0-dev.3` was one line: an export of `liquid_glass_renderer`.
+
+- `package:apple_liquid_glass/apple_liquid_glass.dart` now has the widgets, and
+  only those names of the renderer its own API takes, such as the shapes. For
+  the renderer's widgets, depend on `liquid_glass_renderer` and import
+  `package:liquid_glass_renderer/liquid_glass_renderer.dart`, or build glass
+  with `GlassSurface`, which follows the app's renderer.
+- The renderer has breaking changes of its own. Its changelog has them, and the
+  section "Upgrading from 1.0.0-dev.2 or dev.3" of its README what to do.
+- Built on the `liquid_glass_renderer` beta; requires Flutter 3.47 and
+  Dart 3.13.
+
+### If you took the package from Git before
+
 - `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
@@ -51,8 +59,6 @@ Windows and Linux, with fake glass on the web.
   `ListEditMotion.progress` and the like are a `double` in place of a
   `MotionValue`. Read them without `.value`, and follow one with
   `motion.select((m) => m.side)`.
-- Built on the `liquid_glass_renderer` beta; requires Flutter 3.47 and
-  Dart 3.13.
 
 ### New
 
@@ -113,8 +119,6 @@ Windows and Linux, with fake glass on the web.
 - **A presentation a finger can catch:** with `Presentation.catchable` the
   content of one of your own takes touches on its way out too, and
   `PresentedProgress.hold` and `release` move it under a finger.
-- A page that zooms out of its source can be dragged back before it has come to
-  rest.
 - **A loupe over a chart, a map or a photo:** `GlassLoupe` enlarges the spot a
   finger is on, wherever the page has scrolled to.
 - **A label that follows the lens:** `GlassSelectorItemDetails.lensShare` tells an
@@ -155,9 +159,6 @@ Windows and Linux, with fake glass on the web.
 - **Lists that come in one after another:** `LayoutPlanner.flip` takes
   `appears`, for the children a `MotionLayout` or a `SliverMotionList` starts
   with, and `stagger`, the time between two that enter.
-- **A test's clock is right between frames:** time passes for motion that rests
-  too, as on a device, so a finger that moves a value by hand has its own speed
-  at the release without `Motion.holds`.
 - **Motion without an end** says so: `MotionPart.isEndless`, true by itself for
   what repeats forever. The actions of `apple_liquid_glass_test` do not wait
   for it, so a test drives a screen with a spinner or typing dots.
