@@ -18,7 +18,7 @@ class ColorsScene extends StatelessWidget {
     (
       label: 'Plain',
       offset: Offset(-50, -50),
-      glyph: Color(0xFF000000),
+      glyph: CupertinoColors.label,
       tint: null,
     ),
     (
@@ -62,7 +62,10 @@ class ColorsScene extends StatelessWidget {
                   child: Text(
                     swatch.label,
                     style: TextStyle(
-                      color: swatch.glyph,
+                      color: CupertinoDynamicColor.resolve(
+                        swatch.glyph,
+                        context,
+                      ),
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),

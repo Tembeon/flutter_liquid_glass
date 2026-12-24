@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer_example/playground/inspector/inspector.dar
 import 'package:liquid_glass_renderer_example/playground/inspector/material_sections.dart';
 import 'package:liquid_glass_renderer_example/playground/playground_state.dart';
 import 'package:liquid_glass_renderer_example/playground/presets.dart';
+import 'package:liquid_glass_renderer_example/playground/scenes/colors_scene.dart';
 import 'package:liquid_glass_renderer_example/playground/scenes/draggable_glass.dart';
 
 void main() {
@@ -83,6 +84,27 @@ void main() {
       );
       expect(reset.sliderPosition, 0.5);
     });
+  });
+
+  testWidgets('the label of plain glass reads in both appearances', (
+    tester,
+  ) async {
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(
+        CupertinoApp(
+          theme: CupertinoThemeData(brightness: brightness),
+          home: LiquidGlassLayer(
+            child: ColorsScene(blend: ValueNotifier(0)),
+          ),
+        ),
+      );
+      final ink = tester.widget<Text>(find.text('Plain')).style!.color!;
+      expect(
+        ink.computeLuminance(),
+        brightness == Brightness.dark ? 1 : 0,
+        reason: '$brightness',
+      );
+    }
   });
 
   test('settingsSource lists only fields that differ from the defaults', () {
