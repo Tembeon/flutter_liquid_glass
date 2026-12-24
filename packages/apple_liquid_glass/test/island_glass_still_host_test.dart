@@ -118,7 +118,6 @@ void main() {
     tester,
   ) async {
     final view = CapturingView(tester, logicalSize: _size, pixelRatio: _dpr);
-    addTearDown(view.reset);
 
     // How far the first island moves in each frame after the container
     // changes to [islands], against the frame before, once it rests.

@@ -187,7 +187,9 @@ final class CapturingView extends TestFlutterView {
          display: tester.view.display,
        ) {
     this.physicalSize = physicalSize;
+    // The display's, so the tester's view has it too until it is reset.
     this.devicePixelRatio = devicePixelRatio;
+    addTearDown(reset);
     addTearDown(() => _last?.dispose());
   }
 

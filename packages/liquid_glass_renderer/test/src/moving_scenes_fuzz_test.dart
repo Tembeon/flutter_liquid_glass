@@ -422,6 +422,8 @@ final class _View extends TestFlutterView {
         display: tester.view.display,
       ) {
     drawAt(devicePixelRatio);
+    // The ratio is the display's, so the tester's view has it too.
+    addTearDown(reset);
   }
 
   void drawAt(double devicePixelRatio) {

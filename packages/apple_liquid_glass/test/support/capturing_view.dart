@@ -52,7 +52,9 @@ final class CapturingView(
         display: _tester.view.display,
       ) {
     physicalSize = logicalSize * pixelRatio;
+    // The display's, so the tester's view has it too until it is reset.
     devicePixelRatio = pixelRatio;
+    addTearDown(reset);
     addTearDown(release);
   }
 
