@@ -115,6 +115,8 @@ class _GreenhousePageState() extends State<GreenhousePage> {
         action: GlassButton.plain(
           onPressed: () {
             toast.dismiss();
+            // The toast outlives the page.
+            if (!mounted) return;
             setState(() => _log.remove(entry));
             withSpring(Spring.smooth, () => _level.target = before);
           },

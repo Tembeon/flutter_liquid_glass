@@ -51,6 +51,18 @@ void main() {
     }
   });
 
+  testWidgets('Undo once the page is closed does nothing', (tester) async {
+    await open(tester);
+    await pour(tester);
+    expect(find.text('Undo'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(GreenhousePage))).pop();
+    await frames(tester, 40);
+    expect(find.byType(GreenhousePage), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await frames(tester, 30);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('its card and its actions fit a narrow column', (tester) async {
     // A catalog beside a page, with text at 1.35 and a phone's side insets.
     final settings = await launchGallery(tester);
