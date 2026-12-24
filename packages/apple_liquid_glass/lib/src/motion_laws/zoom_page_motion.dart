@@ -595,7 +595,10 @@ final class ZoomPageMotion({
   // the push, once that end is known: a delayed part's is not until it
   // starts.
   void _queueLeave() {
-    if (!_leavesAfterPush || !_started || isScheduled(#leaveAfterPush)) {
+    if (!_leavesAfterPush ||
+        !_started ||
+        isScheduled(#leaveAfterPush) ||
+        isScheduled(#delayedPart)) {
       return;
     }
     var end = double.negativeInfinity;
@@ -603,7 +606,13 @@ final class ZoomPageMotion({
       // Read, a part takes the delayed change that came due.
       part.valueAt(now);
       final rest = part.restTime();
-      if (rest == null) return;
+      if (rest == null) {
+        // At that time, whether or not a frame is drawn there.
+        if (part.dueAfter(now) case final due? when due > now) {
+          at(due, (_) => _queueLeave(), slot: #delayedPart);
+        }
+        return;
+      }
       end = math.max(end, rest);
     }
     at(end, _leaveIfQueued, slot: #leaveAfterPush);

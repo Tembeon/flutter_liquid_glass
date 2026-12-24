@@ -632,6 +632,31 @@ void main() {
     );
   }, framed: true);
 
+  test('a zooming page popped before its push began leaves as the push ends, '
+      'also where no frame is drawn on the way', () {
+    ZoomPageMotion popped() =>
+        ZoomPageMotion(
+            page: Offset.zero & const Size(402, 874),
+            clock: ManualMotionClock(),
+          )
+          ..sourceMoved(
+            0,
+            const SourceGeometry(rect: Rect.fromLTWH(20, 200, 170, 120)),
+          )
+          ..open(0)
+          ..leave(0.01)
+          ..start(0.02);
+    final drawn = popped();
+    var gone = 0.02;
+    while (drawn.presence != PresenceStatus.hidden) {
+      drawn.advance(gone += 1 / 120);
+    }
+    expect(gone, inInclusiveRange(1, 3));
+    final away = popped()..advance(gone + 0.1);
+    expect(away.presence, PresenceStatus.hidden);
+    expect(away.progress, closeTo(0, 1e-3));
+  });
+
   _settlesOnItsState('a menu with submenus', (clock, random) {
     final source = Rect.fromCenter(
       center: const Offset(201, 150),
