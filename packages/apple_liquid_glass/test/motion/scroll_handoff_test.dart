@@ -65,6 +65,31 @@ Future<TestGesture> _move(
   return moving;
 }
 
+/// A list that disposes of its controller as it goes, as an app's page does.
+class const _Owns(final ScrollController controller) extends StatefulWidget {
+  @override
+  State<_Owns> createState() => _OwnsState();
+}
+
+class _OwnsState() extends State<_Owns> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: ListView.builder(
+      controller: widget.controller,
+      itemExtent: 50,
+      itemCount: 40,
+      itemBuilder: (context, i) => const SizedBox.expand(),
+    ),
+  );
+}
+
 void main() {
   testWidgets('a pull past the start of the content moves the drag, and the '
       'content scrolls once the finger is back where the pull began', (
@@ -203,5 +228,100 @@ void main() {
         expect(told, hasLength(ended));
       }
     }
+  });
+
+  testWidgets('a pull whose list the app scrolls in a build ends as that frame '
+      'does, where the app may set its state', (tester) async {
+    final told = <String>[];
+    late StateSetter setState;
+    late StateSetter rebuildList;
+    var jumps = false;
+    final scroll = ScrollHandoffController.drag(
+      DragInteraction(
+        onStart: (_) => told.add('start'),
+        onCancel: (_) => setState(() => told.add('cancel')),
+      ),
+    );
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            StatefulBuilder(
+              builder: (context, set) {
+                setState = set;
+                return const SizedBox();
+              },
+            ),
+            Expanded(
+              child: StatefulBuilder(
+                builder: (context, set) {
+                  rebuildList = set;
+                  if (jumps) scroll.jumpTo(100);
+                  jumps = false;
+                  return ListView.builder(
+                    controller: scroll,
+                    itemExtent: 50,
+                    itemCount: 40,
+                    itemBuilder: (context, i) => const SizedBox.expand(),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final finger = await _move(tester, const [Offset(0, 20), Offset(0, 30)]);
+    rebuildList(() => jumps = true);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(told, ['start', 'cancel']);
+    await finger.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(told, ['start', 'cancel']);
+  });
+
+  testWidgets('a pull whose list goes with the state that made its controller '
+      'tells its cancel', (tester) async {
+    final told = <(String, Offset)>[];
+    final scroll = ScrollHandoffController.drag(
+      _drag(told, hearsCancel: true),
+    );
+    await tester.pumpWidget(_Owns(scroll));
+    final finger = await _move(tester, const [Offset(0, 20), Offset(0, 30)]);
+    expect(told.last, ('by', const Offset(0, 50)));
+    await tester.pumpWidget(const SizedBox());
+    expect(told.last, ('cancel', Offset.zero));
+    await finger.up();
+  });
+
+  testWidgets('a pull whose start throws goes on, and ends', (tester) async {
+    final told = <String>[];
+    final scroll = ScrollHandoffController.drag(
+      DragInteraction(
+        onStart: (_) => throw StateError('the app'),
+        onUpdate: (_) => told.add('by'),
+        onEnd: (_) => told.add('end'),
+      ),
+    );
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ListView.builder(
+          controller: scroll,
+          itemExtent: 50,
+          itemCount: 40,
+          itemBuilder: (context, i) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    final finger = await _move(tester, const [Offset(0, 20), Offset(0, 30)]);
+    expect(tester.takeException(), isStateError);
+    await finger.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(told, ['by', 'by', 'end']);
   });
 }

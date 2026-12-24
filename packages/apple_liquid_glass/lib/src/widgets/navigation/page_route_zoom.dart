@@ -792,6 +792,7 @@ final class _ZoomHandoff(final _ZoomState _zoom) extends ScrollHandoff {
   void release(double velocity) {
     if (!holds) return;
     holds = false;
+    if (!_zoom.mounted) return;
     final finger = _zoom._finger;
     if (finger.lifted case final velocity?) {
       _zoom._released(finger.time, velocity: velocity);

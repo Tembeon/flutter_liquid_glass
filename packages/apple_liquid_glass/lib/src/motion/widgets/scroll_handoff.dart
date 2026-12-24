@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/widgets.dart';
@@ -47,7 +48,8 @@ abstract base class ScrollHandoff() {
   /// the app scrolled the scroll view under it, or took it away.
   ///
   /// It is a [release] at no speed unless overridden, as by a container that a
-  /// release can close: no finger let go of it.
+  /// release can close: no finger let go of it. Where the container goes with
+  /// the scroll view, it hears so once it has gone.
   void cancel() => release(0);
 
   /// Whether a scroll view whose content fits still takes drags, to hand
@@ -114,23 +116,6 @@ base class ScrollHandoffController(
     bool Function()? isAway,
   }) => ScrollHandoffController(_DragHandoff(drag, isAway));
 
-  bool _disposed = false;
-
-  // A scroll view that goes under the finger lets the container go.
-  void _dropped() {
-    // After the frame: the tree is locked while it drops the scroll view, and
-    // what hears of the end may rebuild it.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed) handoff.cancel();
-    });
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-
   @override
   ScrollPosition createScrollPosition(
     ScrollPhysics physics,
@@ -182,7 +167,7 @@ final class _DragHandoff(
     if (_travel + delta > 0 || _away) return true;
     if (_travel > 0) {
       _travel = 0;
-      drag.onUpdate?.call(_details());
+      _moved();
     }
     return false;
   }
@@ -191,11 +176,17 @@ final class _DragHandoff(
   bool dragBy(double delta) {
     if (!_started) {
       _started = true;
-      drag.onStart?.call(_details());
+      final details = _details();
+      tellApp(() => drag.onStart?.call(details));
     }
     _travel += delta;
-    drag.onUpdate?.call(_details());
+    _moved();
     return true;
+  }
+
+  void _moved() {
+    final details = _details();
+    tellApp(() => drag.onUpdate?.call(details));
   }
 
   @override
@@ -291,7 +282,7 @@ class _HandoffPosition({
   void beginActivity(ScrollActivity? newActivity) {
     if (_holds) {
       _holds = false;
-      handoff.cancel();
+      tellApp(handoff.cancel);
     }
     super.beginActivity(newActivity);
   }
@@ -299,12 +290,12 @@ class _HandoffPosition({
   void _letGo(double velocity) {
     if (!_holds) return;
     _holds = false;
-    handoff.release(velocity);
+    tellApp(() => handoff.release(velocity));
   }
 
   @override
   void dispose() {
-    if (_holds) controller._dropped();
+    if (_holds) tellApp(handoff.cancel);
     super.dispose();
   }
 }

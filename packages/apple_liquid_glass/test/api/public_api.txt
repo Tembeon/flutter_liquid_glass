@@ -9072,7 +9072,7 @@ base class ScrollHandoffController extends ScrollController
   })
   ScrollHandoffController(ScrollHandoff handoff)
   final ScrollHandoff handoff
-  overrides: createScrollPosition, dispose
+  overrides: createScrollPosition
 final class ScrollStep
   const ScrollStep({
     required double offset,
