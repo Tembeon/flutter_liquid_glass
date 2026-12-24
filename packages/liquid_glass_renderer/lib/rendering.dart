@@ -12,8 +12,8 @@
 /// color, and tells the composer that nothing below it shows there, so glass
 /// over it moves along with it as it was drawn.
 /// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
-/// and `debugPlansImagesAsFrames` has a test's image of the whole view draw glass
-/// as the frame does.
+/// and `debugPlansImagesAsFrames` has a test's image of the whole view draw
+/// glass as the frame does.
 ///
 /// Where no composer is installed, every glass and every backdrop filter
 /// layer reads its own backdrop, as a `BackdropFilter` does. The backdrop
