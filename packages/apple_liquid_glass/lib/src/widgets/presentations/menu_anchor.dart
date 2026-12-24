@@ -567,6 +567,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final motion = _motion;
     if (motion == null) return;
     _command((motion, t) => motion.close(t), at: math.max(_now, motion.now));
+    // The presentation hears its motion once a frame, so one opened again and
+    // closed within a frame leaves without its word.
+    _portal.dismiss(DismissTrigger.programmatic);
   }
 
   Offset _local(Offset global) {

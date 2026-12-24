@@ -184,6 +184,60 @@ void main() {
     }
   });
 
+  testWidgets('a menu opened again on its way out, in the frame its room '
+      'changes, leaves at once', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var below = 0;
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Stack(
+          children: [
+            Align(
+              alignment: const Alignment(0, -0.6),
+              child: GlassPopUpButton<int>(
+                value: 1,
+                controller: controller,
+                onChanged: (_) {},
+                menuChildren: const [
+                  GlassPopUpItem(value: 1, title: 'One'),
+                  GlassPopUpItem(value: 2, title: 'Two'),
+                ],
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => below++,
+                child: const SizedBox(
+                  key: Key('below'),
+                  width: 200,
+                  height: 60,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    controller.close();
+    await tester.pump(glassPumpStep);
+    tester.view.physicalSize = const Size(600, 874) * 3;
+    await tester.pump(glassPumpStep);
+    await tester.tap(find.byType(GlassButton).first);
+    await tester.pump(glassPumpStep);
+    expect(tester.takeException(), isNull);
+    expect(controller.isOpen, isFalse);
+    await tester.tap(find.byKey(const Key('below')));
+    expect(below, 1, reason: 'a menu on its way out takes no touch');
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(menuLayerMotion(tester), isNull);
+  });
+
   testWidgets('a change of the text size lays the open menu out again on its '
       'resize springs and keeps its highlight', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
