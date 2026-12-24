@@ -121,8 +121,8 @@ class const GlassPopUpButton<T>({
   /// Called when the menu has gone.
   final VoidCallback? onClose,
 
-  /// What the menu is called for screen readers, or null for
-  /// `GlassLocalizations.menuLabel`.
+  /// What the menu is called for screen readers; null takes the button's
+  /// own `semanticLabel`, or `GlassLocalizations.menuLabel` where it has none.
   final String? semanticLabel,
 
   /// The states of the button, which [builder] is given to hand to its
