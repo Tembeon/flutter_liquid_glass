@@ -137,6 +137,10 @@ final class const FlatGlassLook({
   /// The fill of the body.
   required final Color fill,
 
+  /// The fill of the same body with no tint, from which a tint comes in and
+  /// into which it goes ([fillUnder]), or null where [fill] is it.
+  final Color? untinted,
+
   /// The hairline along the outline, or null for none.
   final Color? rim,
 
@@ -190,6 +194,9 @@ final class const FlatGlassLook({
             tint ?? _platter,
             traits,
           ),
+          untinted: tint == null
+              ? null
+              : GlassDynamicColor.resolveWith(_platter, traits),
           restingShadow: lens.restingShadow,
           liftRim: GlassDynamicColor.resolveWith(_liftRim, traits),
           underGlass: underGlass,
@@ -200,6 +207,9 @@ final class const FlatGlassLook({
             tint ?? GlassColors.systemFill,
             traits,
           ),
+          untinted: tint == null
+              ? null
+              : GlassDynamicColor.resolveWith(GlassColors.systemFill, traits),
         );
       case GlassRole.control || GlassRole.panel || GlassRole.bar:
         final floating = role != GlassRole.bar;
@@ -215,6 +225,7 @@ final class const FlatGlassLook({
             : null;
         return FlatGlassLook(
           fill: backing == null ? fill : Color.alphaBlend(fill, backing),
+          untinted: tint == null ? null : own,
           backing: backing,
           rim: tint != null
               ? _tintedRim
@@ -249,6 +260,23 @@ final class const FlatGlassLook({
     darkColor: Color(0x40000000),
   );
 
+  /// The fill under [tint], a frame's ([GlassFrame.tint]), or [fill] with
+  /// none.
+  ///
+  /// A tint that comes or goes does so by its alpha, against the glass's own
+  /// where it has one: the body turns from its untinted fill to the tint, or
+  /// back, and does not thin out with it.
+  Color fillUnder(Color? tint) {
+    if (tint == null) return fill;
+    final full = untinted == null ? 1.0 : fill.a;
+    if (tint.a >= full) return tint;
+    return Color.lerp(
+      untinted ?? fill,
+      tint.withValues(alpha: full),
+      tint.a / full,
+    )!;
+  }
+
   /// The share of its opacity a lens's fill keeps at [lift]: all at rest, a
   /// fifth fully lifted.
   static double liftedOpacity(double lift) => 1 - 0.8 * lift.clamp(0.0, 1.0);
@@ -257,6 +285,7 @@ final class const FlatGlassLook({
   bool operator ==(Object other) =>
       other is FlatGlassLook &&
       other.fill == fill &&
+      other.untinted == untinted &&
       other.rim == rim &&
       other.shadow == shadow &&
       other.restingShadow == restingShadow &&
@@ -267,6 +296,7 @@ final class const FlatGlassLook({
   @override
   int get hashCode => Object.hash(
     fill,
+    untinted,
     rim,
     shadow,
     restingShadow,
@@ -417,7 +447,11 @@ class RenderFlatGlass({
     final tint = frame.tint;
     final lerped = tint == null
         ? _look.fill
-        : Color.lerp(_look.fill, tint, frame.drawnTintAmount)!;
+        : Color.lerp(
+            _look.fill,
+            _look.fillUnder(tint),
+            frame.drawnTintAmount,
+          )!;
     final backing = _look.backing;
     final color = backing == null ? lerped : Color.alphaBlend(lerped, backing);
     final liftRim = _look.liftRim;

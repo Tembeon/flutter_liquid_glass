@@ -424,4 +424,37 @@ void main() {
       expect(probe.take(), isEmpty, reason: '$next');
     }
   });
+
+  testWidgets('a tint comes to flat glass, turns and goes with the body there '
+      'all the way', (tester) async {
+    final tint = ValueNotifier<Color?>(null);
+    addTearDown(tint.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: tint,
+              builder: (_, tint, _) => GlassIsland(
+                id: 'one',
+                glass: Glass.regular(tint: tint),
+                child: const SizedBox(width: 60, height: 48),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final next in const [
+      Color(0xFF0088FF),
+      Color(0xFFFF3B30),
+      null,
+      Color(0x800088FF),
+    ]) {
+      tint.value = next;
+      await _frames(tester, probe, 60);
+      expect(probe.take(), isEmpty, reason: '$next');
+    }
+  });
 }
