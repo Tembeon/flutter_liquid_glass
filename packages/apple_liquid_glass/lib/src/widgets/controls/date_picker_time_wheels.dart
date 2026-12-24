@@ -207,9 +207,12 @@ class _TimeWheelsState()
     );
     return DefaultTextStyle(
       style: look.labelStyle(context, GlassTextScale.fixed(context)),
-      child: SizedBox.fromSize(
-        size: DatePickerMotion.timeSize,
-        child: AbsorbPointer(absorbing: !_enabled, child: wheels),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox.fromSize(
+          size: DatePickerMotion.timeSize,
+          child: AbsorbPointer(absorbing: !_enabled, child: wheels),
+        ),
       ),
     );
   }

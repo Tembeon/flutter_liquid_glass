@@ -23,6 +23,9 @@ part of 'date_picker.dart';
 /// )
 /// ```
 ///
+/// They have one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the size, the columns, the
 /// units, the band 9 points in from either side and the rules for zero and
 /// for values set from code (date picker passport, "Recheck: count-down
@@ -212,57 +215,60 @@ class _CountDownState()
       statesController: widget.statesController,
       builder: (context, parts) => DefaultTextStyle(
         style: look.labelStyle(context, fixed),
-        child: SizedBox.fromSize(
-          size: GlassCountDownPicker._size,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: GlassWheelFrame(
-                  bandColor: wheelLook.bandColor!,
-                  bandHeight: _MonthYearMetrics.band,
-                  bandInset: _WheelMetrics.bandInset,
-                  fade: geometry.fade,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      column(
-                        start: 0,
-                        end: _CountDownMetrics.minutesStart,
-                        digitsEnd: _CountDownMetrics.hoursEnd,
-                        count: 24,
-                        looping: false,
-                        value: _hours,
-                        text: loc.formatDigits,
-                        label: loc.hourLabel,
-                        onRowChanged: (row, laps) =>
-                            setState(() => _hours = row),
-                        part: parts[0],
-                      ),
-                      column(
-                        start: _CountDownMetrics.minutesStart,
-                        end: _CountDownMetrics.minutesColumnEnd,
-                        digitsEnd: _CountDownMetrics.minutesEnd,
-                        count: 60 ~/ _step,
-                        looping: true,
-                        value: _minutes ~/ _step,
-                        text: (int i) => loc.formatDigits(i * _step),
-                        label: loc.minuteLabel,
-                        onRowChanged: (row, laps) =>
-                            setState(() => _minutes = row * _step),
-                        part: parts[1],
-                      ),
-                    ],
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox.fromSize(
+            size: GlassCountDownPicker._size,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: GlassWheelFrame(
+                    bandColor: wheelLook.bandColor!,
+                    bandHeight: _MonthYearMetrics.band,
+                    bandInset: _WheelMetrics.bandInset,
+                    fade: geometry.fade,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        column(
+                          start: 0,
+                          end: _CountDownMetrics.minutesStart,
+                          digitsEnd: _CountDownMetrics.hoursEnd,
+                          count: 24,
+                          looping: false,
+                          value: _hours,
+                          text: loc.formatDigits,
+                          label: loc.hourLabel,
+                          onRowChanged: (row, laps) =>
+                              setState(() => _hours = row),
+                          part: parts[0],
+                        ),
+                        column(
+                          start: _CountDownMetrics.minutesStart,
+                          end: _CountDownMetrics.minutesColumnEnd,
+                          digitsEnd: _CountDownMetrics.minutesEnd,
+                          count: 60 ~/ _step,
+                          looping: true,
+                          value: _minutes ~/ _step,
+                          text: (int i) => loc.formatDigits(i * _step),
+                          label: loc.minuteLabel,
+                          onRowChanged: (row, laps) =>
+                              setState(() => _minutes = row * _step),
+                          part: parts[1],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              units(
-                _CountDownMetrics.hoursUnit,
-                loc.countDownHoursUnit(_hours),
-              ),
-              units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
-            ],
+                units(
+                  _CountDownMetrics.hoursUnit,
+                  loc.countDownHoursUnit(_hours),
+                ),
+                units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
+              ],
+            ),
           ),
         ),
       ),

@@ -21,6 +21,9 @@ part of 'date_picker.dart';
 /// )
 /// ```
 ///
+/// They have one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured on iOS 27: the wheels, their rows and their fade in the
 /// calendar's overlay, with a month column of 133 points (date picker passport,
 /// "Spec - month and year wheels" and "Recheck"). They stand alone in that
@@ -94,9 +97,12 @@ class const GlassMonthYearPicker({
     );
     return DefaultTextStyle(
       style: look.labelStyle(context, GlassTextScale.fixed(context)),
-      child: SizedBox.fromSize(
-        size: _size,
-        child: wheels,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox.fromSize(
+          size: _size,
+          child: wheels,
+        ),
       ),
     );
   }

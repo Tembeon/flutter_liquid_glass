@@ -80,6 +80,9 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// read it: a build that resolves the same look, with the same days to pick,
 /// builds no day again.
 ///
+/// It has one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured: the 0.25 s of the title's chevron (date picker passport,
 /// "Spec - month and year wheels"), today's disc of the accent at 12 percent
 /// and the look of a day that cannot be picked (calendar passport,
@@ -309,6 +312,9 @@ class const GlassDatePicker({
 ///   onChanged: (picked) => setState(() => time = picked),
 /// )
 /// ```
+///
+/// They have one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
 ///
 /// Fidelity. Measured on iOS 27: the 232 by 204 wheels (date picker passport,
 /// "Spec - overlay"). Not measured: the order right to left, where the wheel

@@ -85,6 +85,9 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// that changes none of them, such as one with a new [selectableDayPredicate]
 /// that allows the same days, keeps the days it built.
 ///
+/// It has one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured on the iOS 27 simulator: the 320 by 332 layout and the
 /// six week month (date picker passport, "Spec - overlay" and "Spec -
 /// calendar"), and the accessibility sizes' header, arrows and one-letter
@@ -1065,34 +1068,37 @@ class _RawGlassDatePickerState()
         statesController: widget.statesController,
         parts: _parts,
         states: _partStates,
-        child: SizedBox.fromSize(
-          size: DatePickerCalendarMotion.calendarSize,
-          child: Stack(
-            children: [
-              Positioned.fill(child: calendar),
-              PositionedDirectional(
-                start: _Metrics.wheelsStart,
-                top: _Metrics.wheelsTop,
-                width: _Metrics.wheelsWidth,
-                height: _Metrics.wheelsHeight,
-                child: ListenableBuilder(
-                  listenable: _yearsVisible,
-                  builder: (context, child) {
-                    if (!years && !_yearsVisible.value) {
-                      return const SizedBox.shrink();
-                    }
-                    return IgnorePointer(
-                      ignoring: !years,
-                      child: ExcludeSemantics(
-                        excluding: !years,
-                        child: _faded(_wheelsOpacity, child!),
-                      ),
-                    );
-                  },
-                  child: wheels,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox.fromSize(
+            size: DatePickerCalendarMotion.calendarSize,
+            child: Stack(
+              children: [
+                Positioned.fill(child: calendar),
+                PositionedDirectional(
+                  start: _Metrics.wheelsStart,
+                  top: _Metrics.wheelsTop,
+                  width: _Metrics.wheelsWidth,
+                  height: _Metrics.wheelsHeight,
+                  child: ListenableBuilder(
+                    listenable: _yearsVisible,
+                    builder: (context, child) {
+                      if (!years && !_yearsVisible.value) {
+                        return const SizedBox.shrink();
+                      }
+                      return IgnorePointer(
+                        ignoring: !years,
+                        child: ExcludeSemantics(
+                          excluding: !years,
+                          child: _faded(_wheelsOpacity, child!),
+                        ),
+                      );
+                    },
+                    child: wheels,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
