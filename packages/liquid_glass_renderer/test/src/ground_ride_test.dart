@@ -399,6 +399,16 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
   // Long enough that the smaller glass is finished too.
   final still = List.filled(80, const _Look());
 
+  // The frames of [still] a reference draws: glass drawn anew in every frame
+  // shows the same from its fifth at rest on, so the last stands for the rest.
+  const restDrawn = 8;
+
+  // Where the look of [index] lies in a reference that drew [restDrawn] frames
+  // of [still] and every look after them.
+  int inReference(int index) => index < restDrawn
+      ? index
+      : max(restDrawn - 1, index - still.length + restDrawn);
+
   for (final (on, page) in [
     ('glass', _plainPage),
     ('glass over glass', _nestedPage),
@@ -470,7 +480,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
         final reference = await drawn(
           tester,
           [
-            for (final look in looks)
+            for (final look in looks.skip(still.length - restDrawn))
               _Look(
                 x: look.x,
                 color: look.color,
@@ -486,7 +496,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
         final frames = await drawn(tester, looks, page: page);
         final apart = [
           for (final (index, frame) in frames.indexed)
-            largestDifference(frame, reference[index]),
+            largestDifference(frame, reference[inReference(index)]),
         ];
         // NEAR: Metal's finished glass, as in finished_glass_test.dart.
         expect(
@@ -522,7 +532,8 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
     final reference = await drawn(
       tester,
       [
-        for (final (index, look) in looks.indexed)
+        for (final (index, look)
+            in looks.skip(still.length - restDrawn).indexed)
           _Look(y: look.y, mark: look.mark, fresh: index),
       ],
       finishedShare: 0,
@@ -531,7 +542,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
     );
     final apart = [
       for (final (index, frame) in frames.indexed)
-        largestDifference(frame, reference[index]),
+        largestDifference(frame, reference[inReference(index)]),
     ];
     // NEAR: as glass whose page changes under it, above.
     expect(
