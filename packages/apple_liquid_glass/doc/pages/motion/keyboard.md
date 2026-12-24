@@ -323,7 +323,7 @@ with `ControlStates.release`.
 - AdjustRange: Which ways an adjustable value can move now: a value at its maximum cannot increase, one at its minimum cannot decrease.
 - AdjustValueIntent: Asks the focused region to step its value, through `defaultShortcuts` or an app's own keys, on a slider, a stepper or a page control.
 - ContextMenuIntent: Asks the focused control for its context menu, through `defaultShortcuts` or an app's own keys.
-- ControlStates: Holds a control's [`WidgetState`](https://api.flutter.dev/flutter/widgets/WidgetState.html) set in one [`WidgetStatesController`](https://api.flutter.dev/flutter/widgets/WidgetStatesController-class.html): the one the control's widget gives (`statesController`) or one of the state's own.
+- ControlStates: Holds a control's [`WidgetState`](https://api.flutter.dev/flutter/widgets/WidgetState.html) set in one [`WidgetStatesController`](https://api.flutter.dev/flutter/widgets/WidgetStatesController-class.html) of the state's own (`widgetStates`), in step with the one the control's widget gives (`statesController`), if any.
 - InputCommands: The commands of a part of the screen while the focus is in it, such as a shell's key to show its sidebar.
 - InputZone: One interactive part of a control that paints many parts in one render object: a bar item, an alert action, a segment, a menu row, a day.
 - InputZoneArrows: How the arrow keys move focus among the zones of an `InputZones`.

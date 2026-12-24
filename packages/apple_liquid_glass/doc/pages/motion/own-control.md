@@ -113,7 +113,7 @@ final class KnobMotion(final int _start) extends Motion {
     isHeld = false;
     final lands = Projection.fast.landing(_turn.valueAt(t), speed);
     _turn
-      ..setVelocity(t, speed)
+      ..setVelocity(t, speed * _band.slopeAt(_raw))
       ..retarget(t, _stepAt(lands), spring: Spring.bouncy);
     _press.retarget(t, 0, spring: Spring.smooth);
   }
@@ -577,7 +577,7 @@ final class KnobMotion(final int _start) extends Motion {
     isHeld = false;
     final lands = Projection.fast.landing(_turn.valueAt(t), speed);
     _turn
-      ..setVelocity(t, speed)
+      ..setVelocity(t, speed * _band.slopeAt(_raw))
       ..retarget(t, _stepAt(lands), spring: Spring.bouncy);
     _press.retarget(t, 0, spring: Spring.smooth);
   }
@@ -599,7 +599,8 @@ final class KnobMotion(final int _start) extends Motion {
   way back inverts the band, so it does not jump under the finger.
 - `Projection.fast` finds where the turn was heading. A short flick goes a step further than the finger
   did.
-- `setVelocity` before `retarget` makes the spring leave at the speed of the finger.
+- `setVelocity` before `retarget` makes the spring leave at the speed of the finger, or out on the band
+  at the share of it the knob moves with there, `_band.slopeAt`.
 - `isHeld`, `step` and `turnTo` wait for step 4.
 
 It takes the volume it starts at, so the state makes it with `KnobMotion(3)`. A finger reports its speed

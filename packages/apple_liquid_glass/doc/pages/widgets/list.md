@@ -435,7 +435,7 @@ the string itself. A change outside `withSpring` jumps to the new rows.
 - `right`: The row slides off to the right edge, or in from it, and fades.
 - `left`: The row slides off to the left edge, or in from it, and fades.
 - `top`: A deleted row slides up one row with the rows below it, which cover it; an inserted one slides down from one row up.
-- `bottom`: A deleted row stays and the rows below slide up over it, or fades where no row is below it, as the last; an inserted one slides up from one row down.
+- `bottom`: A deleted row stays and the rows below slide up over it, or slides up under the row above where none is below it, as the last; an inserted one slides up from one row down.
 - `middle`: The row moves half a row up and fades, or comes from half a row up and fades in.
 - `none`: The row goes or comes at once; the others still move.
 

@@ -490,7 +490,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `id`: `String`. What tells the tab apart: its selection, its pages, its list, what restoration brings back and the saved layout go by it, as UIKit's `UITab.identifier`. The ids of a scaffold's tabs differ.
 - `icon`: `Widget`. The tab's glyph, 24 points by default.
 - `label`: `Widget`. The tab's title.
-- `builder`: `WidgetBuilder`. Builds the tab's root page.
+- `builder`: `WidgetBuilder`. Builds the tab's root page, the first time the tab is selected and again with each new widget the app gives the scaffold.
 - `detailPlaceholderBuilder`: `WidgetBuilder?`. Builds what the detail column shows while nothing is pushed on the root, or null for a tab that is one stack at every width.
 - `showsListButton`: `bool`, by default `true`. Whether the list column beside the pages has its button, the split view's sidebar button, which hides and shows it (`GlassSplitView.showsSidebarButton`).
 - `onReselected`: `VoidCallback?`. Called when the user selects the tab already selected, from its bar or its sidebar row, as an app scrolls the tab's page to its top; null pops the tab's stack to its root page, as UIKit does.
