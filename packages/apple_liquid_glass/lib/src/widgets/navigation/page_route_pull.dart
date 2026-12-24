@@ -126,17 +126,10 @@ final class _Pulled(final Route<Object?> _route, final PulledOpen? _motion) {
   }
 
   // A cancelled touch chose nothing: the page goes back where it came from, as
-  // a page that a cancelled drag held does.
+  // a page that a cancelled drag held does. The source may have left the tree
+  // under the finger, and the navigator takes no pop while the tree is locked.
   void cancelled() {
-    if (_held == null) return;
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      // After the frame: the source leaves the tree under the finger, and the
-      // navigator takes no pop while the tree is locked.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _closes());
-      return;
-    }
-    _closes();
+    if (_held != null) tellApp(_closes);
   }
 
   void _opens(double t) {
