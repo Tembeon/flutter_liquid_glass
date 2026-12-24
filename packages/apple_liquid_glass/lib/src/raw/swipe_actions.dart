@@ -634,6 +634,24 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   List<GlassSwipeAction> _actionsOf({required bool leading}) =>
       leading ? widget.leading : widget.trailing;
 
+  // The actions drawn: those of the row, or on the side it still stands off
+  // its place by, once its app took them away, those it had there. They take no
+  // input any more.
+  late List<GlassSwipeAction> _trailing = widget.trailing;
+  late List<GlassSwipeAction> _leading = widget.leading;
+
+  void _draw({bool all = false}) {
+    final value = all ? 0 : _offset.value;
+    if (value >= 0 || widget.trailing.isNotEmpty) _trailing = widget.trailing;
+    if (value <= 0 || widget.leading.isNotEmpty) _leading = widget.leading;
+  }
+
+  // Whether the row stands off its place by a side its app gives no actions.
+  bool get _bare {
+    final value = _offset.value;
+    return value != 0 && _actionsOf(leading: value > 0).isEmpty;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -647,10 +665,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       oldWidget.controller?._detach(this);
       widget.controller?._hold(this);
     }
-    if (_side case final side?
-        when _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
-      _close();
-    }
+    _draw();
+    if (_bare) _close();
   }
 
   @override
@@ -743,9 +759,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _openTo(GlassSwipeSide side) {
-    if (_pending ||
-        _place == _Place.gone ||
-        _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
+    if (_taken || _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
       return;
     }
     _place = _Place.open;
@@ -756,6 +770,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   void _start(DragInteractionDetails details) {
     if (_taken) return;
+    if (_bare) setState(() => _draw(all: true));
     _place = _Place.dragged;
     _group?.opened(this);
     _motion.grab(details.time);
@@ -871,7 +886,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   // A row its full swipe swept off stays there for the app to remove; any
   // other closes.
   void _perform(GlassSwipeAction action) {
-    _place == _Place.swept ? _closed() : _close();
+    _place == _Place.swept && !_bare ? _closed() : _close();
     _acted = true;
     // After the frame: a row that left in it left as this action's answer, a
     // flag reset.
@@ -915,8 +930,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   @override
   Widget build(BuildContext context) {
     final rtl = context.isRightToLeft;
-    final trailing = widget.trailing;
-    final leading = widget.leading;
+    final trailing = _trailing;
+    final leading = _leading;
     _motion
       ..trailingFullSwipe = widget.trailingFullSwipe
       ..leadingFullSwipe = widget.leadingFullSwipe
@@ -928,8 +943,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       child: widget.actionBuilder(
         context,
         GlassSwipeActionDetails(
-          action: _actionsOf(leading: leading)[i],
-          actions: _actionsOf(leading: leading),
+          action: (leading ? _leading : _trailing)[i],
+          actions: leading ? _leading : _trailing,
           index: i,
           side: leading ? GlassSwipeSide.leading : GlassSwipeSide.trailing,
           states: _zones.states((index: i, leading: leading)),
@@ -967,7 +982,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           interactions: _pressOf((index: i, leading: leading)),
           semantics: SemanticsProperties(label: action.title, button: true),
         );
-    final actions = [...trailing, ...leading];
+    final actions = [...widget.trailing, ...widget.leading];
     // The row's region neither activates nor adjusts, so the actions'
     // zones inside it keep their Space and Enter. A row with no actions
     // takes no swipe, focus or action, as UIKit's table view leaves a row
@@ -980,8 +995,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         statesController: widget.statesController,
         child: InputZones<_ActionId>(
           zones: [
-            for (final (i, action) in trailing.indexed) zone(i, action, false),
-            for (final (i, action) in leading.indexed) zone(i, action, true),
+            for (final (i, action) in widget.trailing.indexed)
+              zone(i, action, false),
+            for (final (i, action) in widget.leading.indexed)
+              zone(i, action, true),
           ],
           frameOf: _frameOf,
           frames: _strip,
