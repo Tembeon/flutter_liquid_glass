@@ -304,6 +304,15 @@ class Card extends Object {
     expect('$err', contains('styleFrom'));
   });
 
+  test('a member asked for without its type is found', () {
+    expect(command.run(['api', 'dragGlassZoomClosed']), 0);
+    expect('$out', contains('dragGlassZoomClosed is a member of GlassTester'));
+    expect('$out', contains('Future<void> dragGlassZoomClosed('));
+    expect('$err', isEmpty);
+    expect(command.run(['api', 'styleFrom']), 1);
+    expect('$err', contains('GlassButton.styleFrom'));
+  });
+
   test('a page, a name and a question need no command', () {
     expect(command.run(['widgets/switch']), 0);
     expect('$out', startsWith('# Switch'));

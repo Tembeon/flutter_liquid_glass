@@ -200,7 +200,16 @@ class DocsCommand({
     final [name, ...members] = word.split('.');
     final found = api.find(name);
     if (found == null) {
-      _complain(name);
+      final owners = [
+        if (members.isEmpty)
+          for (final type in api.all)
+            if (api.membersOf(type).any((member) => member.name == name)) type,
+      ];
+      if (owners case [final owner]) {
+        out.writeln('$name is a member of ${owner.name}.');
+        return _describeMember(owner, name, isShort: isShort);
+      }
+      _complain(name, owners);
       return _notFound;
     }
     if (members.isNotEmpty) {
@@ -253,7 +262,7 @@ class DocsCommand({
     return _found;
   }
 
-  void _complain(String name) {
+  void _complain(String name, List<PublicName> owners) {
     final elsewhere = pages.about(name);
     if (elsewhere != null) {
       err.writeln(
@@ -263,6 +272,13 @@ class DocsCommand({
       return;
     }
     err.writeln('No library of these packages has the name $name.');
+    if (owners.isNotEmpty) {
+      final some = [for (final owner in owners.take(8)) '${owner.name}.$name'];
+      err.writeln(
+        'These types have a member of that name: ${some.join(', ')}.',
+      );
+      return;
+    }
     final standing = pages.standingFor(name);
     if (standing.isEmpty) {
       final near = nearest(name, api.names).take(5);
