@@ -4,6 +4,7 @@
 // the bar draws is its GlassContainer's, held by bar_glass_record_test.
 import 'dart:ui';
 
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
@@ -389,6 +390,38 @@ void main() {
       }
       expect(motion.capsules.where((c) => !c.leaving), hasLength(3));
     });
+
+    for (final next in [BarTransition.standard, BarTransition.crossFade]) {
+      test('an item that leaves while a cross-fade still draws it where it '
+          'was goes from there, as ${next.inPlace ? 'another cross-fade' : 'a '
+                    "replacement"} takes it', () {
+        final motion = BarItemMotion()
+          ..traits = const MotionTraits(reduceMotion: true);
+        GlassBarCapsuleLayout one(double cx, String item) =>
+            _capsule(item, trailing, cx, 48, 24, [item], anonymous: false);
+        motion.setLayout(0, [one(112, 'item')]);
+        motion.setLayout(1, [
+          one(350, 'item'),
+        ], transition: BarTransition.crossFade);
+        motion.advance(1.05);
+        final was = motion.itemFrame('item')!;
+        expect(was.center.dx, 112);
+        // The capsule goes on with another item in it.
+        motion.setLayout(1.05, [
+          _capsule('item', trailing, 350, 48, 24, ['other'], anonymous: false),
+        ], transition: next);
+        var last = was.presence;
+        for (var t = 1.05; t < 1.6; t += 1 / 60) {
+          motion.advance(t);
+          final frame = motion.itemFrame('item');
+          if (frame == null || frame.presence < 0.01) break;
+          expect(frame.center.dx, 112, reason: '$t');
+          expect(frame.presence, inInclusiveRange(last - 0.1, last + 1e-6));
+          last = frame.presence;
+        }
+        expect(last, lessThan(0.15));
+      });
+    }
 
     test('a group with an id keeps it, the others pair by place', () {
       final motion = BarItemMotion(spec: BarTransition.navigation);

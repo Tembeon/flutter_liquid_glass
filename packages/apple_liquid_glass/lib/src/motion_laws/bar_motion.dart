@@ -21,7 +21,9 @@ final class _Capsule(
   bool carries = false;
 }
 
-typedef _Cross = ({BarItemFrame was, double from, bool dips});
+// [moves] is whether the change has the item elsewhere than it was drawn, where
+// it fades out, and [dips] whether it then fades in there.
+typedef _Cross = ({BarItemFrame was, double from, bool moves, bool dips});
 
 final class _Planner(
   final Map<Object, LayoutPlan> Function(LayoutChange change) _plan,
@@ -542,16 +544,13 @@ final class BarItemMotion({
           ),
         );
       }
-      if ((now.presence - was.presence).abs() < 1e-3 &&
-          (now.center - was.center).distance < MotionRest.length) {
-        continue;
-      }
+      final moves = (now.center - was.center).distance >= MotionRest.length;
+      if ((now.presence - was.presence).abs() < 1e-3 && !moves) continue;
       _crosses[id] = (
         was: was,
         from: _capsules.presence(capsule).clamp(0.0, 1.0),
-        dips:
-            _spec.inPlace &&
-            (now.center - was.center).distance >= MotionRest.length,
+        moves: moves,
+        dips: _spec.inPlace && moves && !_items.isLeaving(id),
       );
     }
   }
@@ -922,8 +921,15 @@ final class BarItemMotion({
       }
       // One that stands stays as the glass under it changes; one that moves
       // fades out where it was, then in where it goes.
-      if (_crosses[id] case (:final was, :final from, :final dips)?) {
+      if (_crosses[id]
+          case (
+                :final was,
+                :final from,
+                :final moves,
+                :final dips,
+              )?) {
         final here = q.clamp(0.0, 1.0);
+        if (leaving && moves) center = was.center;
         if (_capsules.isLeaving(capsule)) {
           presence = from <= 0 ? 0 : was.presence * here / from;
         } else {
