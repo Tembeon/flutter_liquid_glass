@@ -6,6 +6,7 @@ import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:meta/meta.dart';
@@ -37,13 +38,14 @@ typedef HeldClip = ({
 @internal
 List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   List<HeldClip>? held;
-  for (var above = from; above != null; above = above.parent) {
+  var below = layer;
+  for (var above = from; above != null; below = above, above = above.parent) {
     if (opensPass(above)) break;
     final (clip, behavior) = clipOfLayer(above);
     if (behavior == Clip.none) continue;
     final shape = shapeOfLayerClip(clip);
     if (shape == null || shape is RectClip) continue;
-    final toClip = layerToAncestorNow(layer, above);
+    final toClip = layerToAncestorNow(layer, below);
     final toLayer = invertPlane(toClip);
     if (toLayer == null) continue;
     (held ??= []).add((
@@ -88,5 +90,9 @@ bool opensPass(ContainerLayer layer) => switch (layer) {
   ShaderMaskLayer _ ||
   BackdropFilterLayer _ => true,
   LiquidGlassBackdropFilterLayer(:final drawsInOwnPass) => drawsInOwnPass,
-  _ => clipOfLayer(layer).$2 == Clip.antiAliasWithSaveLayer,
+  _ => switch (layerEffectsOf(layer)) {
+    (:final alpha, :final blurSigma, transform: _, clip: _) =>
+      blurSigma > 0 || (alpha ?? 255) != 255,
+    null => clipOfLayer(layer).$2 == Clip.antiAliasWithSaveLayer,
+  },
 };

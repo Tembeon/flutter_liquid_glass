@@ -32,6 +32,10 @@ final _passes = <String, Widget Function(Widget child)>{
     child: child,
   ),
   'an opacity': (child) => Opacity(opacity: 0.8, child: child),
+  "an app's layer that fades": (child) => AppLayered(alpha: 204, child: child),
+  "an app's layer that clips and fades": (child) =>
+      AppLayered(radius: 8, alpha: 204, child: child),
+  "an app's layer that blurs": (child) => AppLayered(blur: 1, child: child),
   'a seeded mask': (child) => SeededMasked(
     fades: [
       LiquidGlassMaskFade(
@@ -100,6 +104,7 @@ void main() {
     testWidgets('glass ${grounded ? 'on a ground' : 'alone'} in $name '
         '${clipped ? 'in a clip ' : ''}draws where it lies', (tester) async {
       useView(tester, _view);
+      registerAppLayer();
       Future<List<int>> glassUnder(Offset corner) async {
         await tester.pumpWidget(
           scene(pass, corner, grounded: grounded, clipped: clipped),

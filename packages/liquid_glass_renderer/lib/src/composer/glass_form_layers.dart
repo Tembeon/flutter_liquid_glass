@@ -645,7 +645,7 @@ final class EffectsNode extends OpenNode with _Matrix {
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final effects = underlayEffectsOf(layer)!;
+    final effects = layerEffectsOf(layer)!;
     out.transform(effects.transform);
     final builder = out.builder;
     if (effects.clip case final rounded?) {
@@ -672,7 +672,7 @@ final class EffectsNode extends OpenNode with _Matrix {
 
   @override
   bool updateWorld(FormWorld outside) {
-    final effects = underlayEffectsOf(layer)!;
+    final effects = layerEffectsOf(layer)!;
     _hidden = effects.alpha == 0;
     final token = (effects.clip, effects.alpha, effects.blurSigma);
     if (_token != token) edited = true;

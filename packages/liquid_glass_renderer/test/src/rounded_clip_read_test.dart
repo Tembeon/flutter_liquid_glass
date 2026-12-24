@@ -22,11 +22,16 @@ void main() => runRoundedClipReadTests(SubmittedSceneBinding());
 /// fills the corners.
 void runRoundedClipReadTests(SubmittedSceneCapture binding) {
   for (final copies in [false, true]) {
-    for (final reader in _Reader.values) {
+    for (final (reader, registered) in [
+      for (final reader in _Reader.values)
+        for (final registered in [false, true]) (reader, registered),
+    ]) {
       testWidgets(
-        '${reader.description} in a rounded sheet over a scroll view keeps '
-        'to its corners (copies=$copies)',
+        '${reader.description} in a rounded sheet '
+        "${registered ? "that an app's layer clips " : ''}over a scroll view "
+        'keeps to its corners (copies=$copies)',
         (tester) async {
+          registerAppLayer();
           await tester.runAsync(precacheLiquidGlass);
           final oldSize = (binding.captureWidth, binding.captureHeight);
           tester.view
@@ -46,7 +51,7 @@ void runRoundedClipReadTests(SubmittedSceneCapture binding) {
           debugLiquidGlassReadsCopies = copies;
 
           Future<Uint8List> capture(_Reader? reader) async {
-            await tester.pumpWidget(_scene(reader));
+            await tester.pumpWidget(_scene(reader, registered: registered));
             await tester.pump();
             final pixels = await binding.nextFramePixels(tester);
             await tester.pumpWidget(const SizedBox());
@@ -133,43 +138,48 @@ const _corners = [
   Offset(44, 64),
 ];
 
-Widget _scene(_Reader? reader) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: Stack(
+Widget _scene(_Reader? reader, {required bool registered}) {
+  final sheet = Stack(
+    fit: StackFit.expand,
     children: [
-      Positioned.fill(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var row = 0; row < 30; row++)
-              Expanded(
-                child: ColoredBox(
-                  color: row.isEven
-                      ? const Color(0xFF101010)
-                      : const Color(0xFFF0F0F0),
-                ),
-              ),
-          ],
-        ),
+      const ClipRect(
+        child: CustomPaint(painter: _Spot(), child: SizedBox.expand()),
       ),
-      Positioned.fromRect(
-        rect: _sheet,
-        child: ClipRRect(
-          borderRadius: const BorderRadius.all(Radius.circular(30)),
-          child: Stack(
-            fit: StackFit.expand,
+      ?reader?.widget,
+    ],
+  );
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const ClipRect(
-                child: CustomPaint(painter: _Spot(), child: SizedBox.expand()),
-              ),
-              ?reader?.widget,
+              for (var row = 0; row < 30; row++)
+                Expanded(
+                  child: ColoredBox(
+                    color: row.isEven
+                        ? const Color(0xFF101010)
+                        : const Color(0xFFF0F0F0),
+                  ),
+                ),
             ],
           ),
         ),
-      ),
-    ],
-  ),
-);
+        Positioned.fromRect(
+          rect: _sheet,
+          child: registered
+              ? AppLayered(radius: 30, child: sheet)
+              : ClipRRect(
+                  borderRadius: const BorderRadius.all(Radius.circular(30)),
+                  child: sheet,
+                ),
+        ),
+      ],
+    ),
+  );
+}
 
 class _Spot extends CustomPainter {
   const _Spot();

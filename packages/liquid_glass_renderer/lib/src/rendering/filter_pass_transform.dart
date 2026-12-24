@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
 import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
@@ -156,6 +157,8 @@ Offset passOriginIn(ContainerLayer pass, double devicePixelRatio) {
   return Offset(math.max(corner.dx, 0), math.max(corner.dy, 0));
 }
 
+// Where [layer] cuts the pass it opens or what it holds, in its own
+// coordinates.
 Rect? _clipBoundsOf(ContainerLayer layer) {
   if (layer is LiquidGlassBackdropFilterLayer) {
     return layer.drawsInOwnPass ? layer.clip : null;
@@ -166,5 +169,10 @@ Rect? _clipBoundsOf(ContainerLayer layer) {
     return layer.fades.isEmpty ? null : layer.seedClip;
   }
   final (shape, behavior) = clipOfLayer(layer);
-  return behavior == Clip.none ? null : shapeOfLayerClip(shape)?.bounds;
+  final bounds = behavior == Clip.none ? null : shapeOfLayerClip(shape)?.bounds;
+  if (bounds == null) return null;
+  final effects = layerEffectsOf(layer);
+  return effects == null
+      ? bounds
+      : MatrixUtils.transformRect(effects.transform, bounds);
 }

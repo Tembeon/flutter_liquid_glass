@@ -3,6 +3,7 @@ import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 
 Rect? _approximateClip(RenderObject ancestor, RenderObject child) =>
@@ -81,7 +82,8 @@ Rect? paintClipOfAncestor(RenderObject ancestor, RenderObject child) =>
 /// The clip [layer] adds around its children as the layer holds it (a
 /// [Rect], [RRect], [RSuperellipse], [Path] or [ClipShape]), with the
 /// behavior it adds it with, or `(null, Clip.none)` for a layer that does
-/// not clip: the one list of the clip layers glass knows.
+/// not clip: the one list of the clip layers glass knows. It lies in the
+/// coordinates of the layer's children.
 (Object?, Clip) clipOfLayer(Layer layer) => switch (layer) {
   ClipRectLayer(:final clipRect, :final clipBehavior) => (
     clipRect,
@@ -103,7 +105,10 @@ Rect? paintClipOfAncestor(RenderObject ancestor, RenderObject child) =>
     enabled ? shape : null,
     clipBehavior,
   ),
-  _ => (null, Clip.none),
+  _ => switch (layerEffectsOf(layer)?.clip) {
+    final rounded? => (rounded, Clip.antiAlias),
+    null => (null, Clip.none),
+  },
 };
 
 /// The shape of a clip as [clipOfLayer] gives it, or null for none.

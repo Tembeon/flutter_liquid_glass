@@ -331,7 +331,7 @@ FormNode _nodeOf(Layer layer) {
   if (layer is! ContainerLayer) {
     return VolatileNode(layer, VolatileKind.unknownLayer);
   }
-  return underlayEffectsOf(layer) != null
+  return layerEffectsOf(layer) != null
       ? EffectsNode(layer)
       : ForeignNode(layer);
 }

@@ -316,6 +316,106 @@ final class _RenderSeededMasked extends RenderProxyBox {
   }
 }
 
+/// Its child in a layer of an app's own that moves, clips, fades and blurs what
+/// it holds, of a type [registerAppLayer] teaches the renderer.
+final class AppLayered extends SingleChildRenderObjectWidget {
+  /// Creates the child in its layer.
+  const AppLayered({
+    this.radius,
+    this.alpha,
+    this.blur = 0,
+    super.child,
+    super.key,
+  });
+
+  /// The radius of the clip to the child's bounds, or null for no clip.
+  final double? radius;
+
+  /// The opacity, 0 to 255, or null for none.
+  final int? alpha;
+
+  /// The sigma of the blur; zero for none.
+  final double blur;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderAppLayered(this);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderAppLayered)
+      ..widget = this
+      ..markNeedsPaint();
+  }
+}
+
+/// Registers the layer of [AppLayered] until the test is over.
+void registerAppLayer() {
+  LiquidGlassUnderlay.registerLayer<_AppLayer>(
+    (layer) => LiquidGlassUnderlayEffects(
+      transform: Matrix4.translationValues(layer.offset.dx, layer.offset.dy, 0),
+      clip: layer.clip,
+      alpha: layer.alpha,
+      blurSigma: layer.blur,
+    ),
+  );
+  addTearDown(LiquidGlassUnderlay.unregisterLayer<_AppLayer>);
+}
+
+final class _AppLayer extends OffsetLayer {
+  RRect? clip;
+  int? alpha;
+  double blur = 0;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    builder.pushOffset(offset.dx, offset.dy);
+    var pushed = 1;
+    if (clip case final clip?) {
+      builder.pushClipRRect(clip);
+      pushed++;
+    }
+    if (alpha case final alpha?) {
+      builder.pushOpacity(alpha);
+      pushed++;
+    }
+    if (blur > 0) {
+      builder.pushImageFilter(ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur));
+      pushed++;
+    }
+    addChildrenToScene(builder);
+    for (var i = 0; i < pushed; i++) {
+      builder.pop();
+    }
+  }
+}
+
+final class _RenderAppLayered extends RenderProxyBox {
+  _RenderAppLayered(this.widget);
+
+  AppLayered widget;
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final added = (layer as _AppLayer?) ?? _AppLayer();
+    layer = added
+      ..offset = offset
+      ..clip = switch (widget.radius) {
+        final radius? => RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(radius),
+        ),
+        null => null,
+      }
+      ..alpha = widget.alpha
+      ..blur = widget.blur;
+    context.pushLayer(added, super.paint, Offset.zero);
+  }
+}
+
 /// [rgba], channels 0 to 255, through the 5 x 4 [matrix] of
 /// `ColorFilter.matrix`, whose fifth column adds 0 to 255; unclamped.
 List<double> throughColorMatrix(List<double> matrix, List<num> rgba) => [

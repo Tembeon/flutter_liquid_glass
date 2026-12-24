@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 
 import 'generated_layers.dart';
@@ -255,9 +256,9 @@ void main() {
       LiquidGlassUnderlay.registerLayer<_Blurred>(
         (layer) => LiquidGlassUnderlayEffects(transform: Matrix4.identity()),
       );
-      expect(underlayEffectsOf(_Blurred(1)), isNotNull);
+      expect(layerEffectsOf(_Blurred(1)), isNotNull);
       LiquidGlassUnderlay.unregisterLayer<_Blurred>();
-      expect(underlayEffectsOf(_Blurred(1)), isNull);
+      expect(layerEffectsOf(_Blurred(1)), isNull);
     });
 
     test('a blur of a known width spreads what it holds only so far', () {

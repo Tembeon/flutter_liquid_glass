@@ -145,10 +145,11 @@ Matrix4 layerToScreenNow(Layer layer, double devicePixelRatio) {
   );
 }
 
-/// The transform from [layer]'s coordinates to those of [ancestor], one of
-/// the layers above it, as each layer between them adds itself this frame.
+/// The transform from [layer]'s coordinates to those of [ancestor], [layer]
+/// itself or one of the layers above it, as each layer between them adds itself
+/// this frame.
 @internal
-Matrix4 layerToAncestorNow(Layer layer, ContainerLayer ancestor) {
+Matrix4 layerToAncestorNow(Layer layer, Layer ancestor) {
   final chain = <Layer>[];
   for (Layer? node = layer; node != null; node = node.parent) {
     chain.add(node);

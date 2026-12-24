@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
 
 /// Lets glass inside a fractional `Opacity` or `FadeTransition` read what
 /// lies under the fade.
@@ -78,7 +79,8 @@ class OpacityPassSeed {
   /// Seeds iff a layer between the owner's and the nearest enclosing glass or
   /// backdrop filter of the app's has a fractional opacity and none is fully
   /// transparent, whatever pushed it: an opacity widget, a sliver's, or a
-  /// render object's own [PaintingContext.pushOpacity].
+  /// render object's own [PaintingContext.pushOpacity], or a layer of a type
+  /// registered as one that fades ([layerEffectsOf]).
   ///
   /// Where the glass reads its backdrop in a pass it does not seed, it has the
   /// pass begin where [passOriginAt] says it does.
@@ -96,7 +98,11 @@ class OpacityPassSeed {
       above != null && above is! BackdropFilterLayer;
       above = above.parent
     ) {
-      if (above case OpacityLayer(:final alpha?) when alpha < 255) {
+      final alpha = switch (above) {
+        OpacityLayer(:final alpha) => alpha,
+        _ => layerEffectsOf(above)?.alpha,
+      };
+      if (alpha != null && alpha < 255) {
         if (alpha == 0) {
           blocked = true;
           break;
