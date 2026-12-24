@@ -46,7 +46,9 @@ import 'package:flutter/widgets.dart';
 /// scroll edge reach the bar's top, so a list scrolls clear of the bar; the
 /// keyboard leaves the content's view insets, and what rides on the
 /// keyboard inside the content sees none ([GlassKeyboard.heightOf] is
-/// zero). The bar reads after the content.
+/// zero). The bar reads after the content, and a click on it is none outside
+/// the text that has the focus, so a button of it formats a selection on a
+/// desktop too.
 ///
 /// In a [GlassPageScaffold], set `resizeToAvoidBottomInset` to false: a page
 /// that ends its content at the keyboard follows the keyboard's height in
@@ -90,7 +92,7 @@ class const GlassKeyboardBar({
           data: media.removePadding(removeTop: true, removeBottom: true),
           height: 0,
           restHeight: 0,
-          child: bar,
+          child: TextFieldTapRegion(child: bar),
         ),
       ),
       content: (context, room) => clearOfBar(
