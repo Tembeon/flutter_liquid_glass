@@ -286,9 +286,9 @@ class _RawGlassListState() extends State<RawGlassList> {
     (m) => m.isSettled,
   );
 
-  // Rows that arrived in the change that runs, and those that left with the
-  // end of the list: drawn below the others, so a row coming down from one row
-  // up slides out from under its neighbour, and the last one goes back there.
+  // Rows that arrived in the change that runs, and those that left: drawn below
+  // the others, so a row coming down from one row up slides out from under its
+  // neighbour, and one that goes up with the end of the list goes back there.
   Set<Object> _under = const {};
 
   Object? _held;
@@ -312,6 +312,21 @@ class _RawGlassListState() extends State<RawGlassList> {
   // The app's own row of each id as it was last built. From the moment an id
   // leaves the list its row stays as it was: the app knows the id no more.
   final Map<Object, Widget> _built = {};
+
+  // The outline levels the rows that leave had while they were there, for the
+  // same reason.
+  final Map<Object, int> _levelsGone = {};
+
+  // The planner given, which knows the levels of the rows that leave.
+  LayoutPlanner get _planner => switch (widget.planner) {
+    ListRowPlanner(:final rowAnimation, :final levelOf?)
+        when _levelsGone.isNotEmpty =>
+      ListRowPlanner(
+        rowAnimation: rowAnimation,
+        levelOf: (id) => _levelsGone[id] ?? levelOf(id),
+      ),
+    final planner => planner,
+  };
 
   Widget _buildRow(BuildContext context, Object id) => _present.contains(id)
       ? _built[id] = widget.itemBuilder(context, id)
@@ -354,19 +369,22 @@ class _RawGlassListState() extends State<RawGlassList> {
   @override
   void didUpdateWidget(RawGlassList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _rows.clear();
     final old = _ids;
     final same = listEquals(old, widget.ids);
     if (!same) {
       _ids = List.of(widget.ids);
       final before = old.toSet();
       final now = widget.ids.toSet();
+      _levelsGone.removeWhere((id, _) => now.contains(id));
+      for (final id in old) {
+        if (now.contains(id)) continue;
+        if (_rows[id]?.level case final level?) _levelsGone[id] = level;
+      }
       final under = [
         for (final id in widget.ids)
           if (!before.contains(id)) id,
-        if (!now.contains(old.lastOrNull))
-          for (final id in old)
-            if (!now.contains(id)) id,
+        for (final id in old)
+          if (!now.contains(id)) id,
       ];
       if (under.isNotEmpty) {
         _under = {..._under, ...under};
@@ -374,7 +392,8 @@ class _RawGlassListState() extends State<RawGlassList> {
         _motion.clock.schedulePublish(_endUnder);
       }
     }
-    _motion.planner = widget.planner;
+    _rows.clear();
+    _motion.planner = _planner;
     if (_held != null && (!same || widget.onReorderItem == null)) {
       _cancel(_motion.clock.now);
     }
@@ -654,10 +673,11 @@ class _RawGlassListState() extends State<RawGlassList> {
       bool gone(Object id) => !_present.contains(id) && !_motion.contains(id);
       _built.removeWhere((id, _) => gone(id));
       _ends.removeWhere((id, _) => gone(id));
+      _levelsGone.removeWhere((id, _) => gone(id));
     }
     final count = _position.length;
     final raised = _held ?? _landing;
-    final levelOf = switch (widget.planner) {
+    final levelOf = switch (_planner) {
       final ListRowPlanner planner => planner.levelOf,
       _ => null,
     };

@@ -81,6 +81,39 @@ class _GardenState() extends State<_Garden> {
   );
 }
 
+// Knows the levels of the rows it shows alone, as an app that walks its open
+// branches does.
+class const _Branches() extends StatefulWidget {
+  @override
+  State<_Branches> createState() => _BranchesState();
+}
+
+class _BranchesState() extends State<_Branches> {
+  bool expanded = true;
+
+  void toggle() => withSpring(
+    const Spring.response(0.5),
+    () => setState(() => expanded = !expanded),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final levels = {
+      'Birds': 0,
+      if (expanded) ...{'Owls': 1, 'Barn owl': 2, 'Tawny owl': 2, 'Swift': 1},
+      'Mosses': 0,
+    };
+    return GlassListSection(
+      ids: [...levels.keys],
+      outlineLevelOf: (id) => levels[id],
+      children: [
+        for (final id in levels.keys)
+          GlassListRow(key: ValueKey(id), title: Text(id)),
+      ],
+    );
+  }
+}
+
 Rect _drawn(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
@@ -153,6 +186,26 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Fern'), findsNothing);
     expect(_drawn(tester, 'Tools').top, moreOrLessEquals(tools));
+  });
+
+  testWidgets('a branch that collapses goes under its row, not over it, where '
+      'the app knows the levels of the rows it shows alone', (tester) async {
+    await tester.pumpWidget(listHost(const _Branches()));
+    final parent = _drawn(tester, 'Birds');
+    tester.state<_BranchesState>(find.byType(_Branches)).toggle();
+    await tester.pump();
+    var under = 0;
+    while (find.text('Tawny owl').evaluate().isNotEmpty) {
+      if (_drawn(tester, 'Tawny owl').top < parent.bottom - 1) {
+        under++;
+        expect(
+          _mask(tester, 'Tawny owl')?.top,
+          moreOrLessEquals(parent.bottom),
+        );
+      }
+      await tester.pump(glassPumpStep);
+    }
+    expect(under, greaterThan(3));
   });
 
   testWidgets("a section's own row animation, and indented rows under a row "

@@ -520,6 +520,28 @@ void main() {
     expect(find.text('c'), findsNothing);
   });
 
+  testWidgets('rows deleted out of the middle go up under the rows that stay, '
+      'not over them', (tester) async {
+    await tester.pumpWidget(
+      const _Notes(notes: ['a', 'b', 'c', 'd', 'e']),
+    );
+    final list = tester.state<_NotesState>(find.byType(_Notes));
+    final kept = tester.getRect(find.byKey(const ValueKey('a')));
+    withSpring(_spring, () => list.change(['a', 'e']));
+    var met = 0;
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(glassPumpStep);
+      for (final note in ['b', 'c', 'd']) {
+        final row = find.byKey(ValueKey(note));
+        if (row.evaluate().isEmpty) continue;
+        if (tester.getRect(row).top > kept.bottom - 1) continue;
+        met++;
+        expect(paintIndex(tester, note), lessThan(paintIndex(tester, 'a')));
+      }
+    }
+    expect(met, greaterThan(5));
+  });
+
   for (final (deleted, left) in const [
     ('the last two', ['a', 'b']),
     ('the last and one above', ['b', 'c']),
