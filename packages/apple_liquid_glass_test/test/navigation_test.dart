@@ -661,6 +661,44 @@ void main() {
     });
   });
 
+  testWidgets('swipeGlassPageBack fails on a page no finger swipes back, and '
+      'says why', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: _page('Notes')),
+    );
+    const start = 'The page on top does not follow a swipe back: ';
+    await expectLater(
+      () => tester.swipeGlassPageBack(),
+      throwsGlassFailure('${start}it is the first page'),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (context) => PopScope(canPop: false, child: _page('Draft')),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      () => tester.startGlassPageBackSwipe(0.4),
+      throwsGlassFailure('${start}a PopScope on it refuses to pop'),
+    );
+    expect(find.text('Draft page'), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    unawaited(
+      navigator.currentState!.push(
+        PageRouteBuilder<void>(pageBuilder: (context, _, _) => _page('Info')),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      () => tester.swipeGlassPageBack(),
+      throwsGlassFailure('${start}it is a PageRouteBuilder<void>'),
+    );
+  });
+
   testWidgets('find.glassBarItem finds a bar item by its key, and '
       'tapGlassBarItem taps it', (tester) async {
     var shared = 0;

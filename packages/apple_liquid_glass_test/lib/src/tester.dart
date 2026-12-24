@@ -1299,6 +1299,13 @@ extension GlassTester on WidgetTester {
     await pump(glassPumpStep);
     await gesture.moveBy(Offset(inward * jump, 0));
     await pump(glassPumpStep);
+    final pages = state<NavigatorState>(navigator);
+    if (jump < travel && !pages.userGestureInProgress) {
+      final why = _whyNoSwipe(pages, touch);
+      await gesture.up();
+      await settleMotion();
+      throw FlutterError('The page on top does not follow a swipe back: $why');
+    }
     await _slide(
       gesture,
       touch + Offset(inward * jump, 0),
@@ -2360,6 +2367,29 @@ extension on WidgetTester {
       throw FlutterError('A finger does not reach the sheet at $top: $over');
     }
     return top;
+  }
+
+  // Why a swipe from [touch] moves no page of [pages].
+  String _whyNoSwipe(NavigatorState pages, Offset touch) {
+    Route<Object?>? top;
+    pages.popUntil((route) {
+      top = route;
+      return true;
+    });
+    final route = top;
+    if (route == null || route.isFirst) {
+      return 'it is the first page of its navigator, with none under it.';
+    }
+    if (route.popDisposition == RoutePopDisposition.doNotPop) {
+      return 'a PopScope on it refuses to pop, which turns the swipe off, as '
+          'on iOS.';
+    }
+    if (route is! GlassPageRoute) {
+      return 'it is a ${route.runtimeType}, and only a GlassPageRoute takes '
+          'the swipe.';
+    }
+    return 'something else takes the touch at its leading edge, $touch: '
+        '${_widgetsAt(touch)}.';
   }
 
   // The frame on screen of the sheet [inSheet] lies in: the node under
