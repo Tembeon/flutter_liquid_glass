@@ -76,6 +76,40 @@ void main() {
     expect(find.text('Page'), findsNothing);
   });
 
+  testWidgets('a sheet removed under a back gesture leaves the one on it at '
+      'rest', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final home = GlobalKey();
+    final content = GlobalKey();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: SizedBox.expand(key: home),
+      ),
+    );
+    final below = glassSheetRoute<void>(
+      context: home.currentContext!,
+      builder: (_) => SizedBox.expand(key: content),
+    );
+    unawaited(navigator.currentState!.push(below));
+    await tester.settleMotion();
+    await backTo(tester, 0.3);
+    unawaited(
+      navigator.currentState!.push(
+        glassSheetRoute<void>(
+          context: content.currentContext!,
+          builder: (_) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpMotionFrames(60);
+    navigator.currentState!.removeRoute(below);
+    await tester.settleMotion();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(navigator.currentState!.userGestureInProgress, isFalse);
+  });
+
   testWidgets('a cancelled predictive back returns the page', (tester) async {
     final page = await open(tester);
     final rest = left(tester);

@@ -556,6 +556,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   @override
   void dispose() {
+    // A route removed under a back gesture hears no end of it, and what still
+    // follows its motion, as a sheet that stood on it, would wait for one.
+    _endBack(commits: false);
     _cancelReturn?.call();
     _settle?.dispose();
     _finish();
