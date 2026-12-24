@@ -86,6 +86,28 @@ void main() {
     expect(unit.textScaler.scale(17), 17);
   });
 
+  testWidgets('a screen reader stops at the two wheels and at no unit', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        GlassCountDownPicker(
+          value: const Duration(hours: 1, minutes: 30),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(
+      [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          (node.label, node.value),
+      ],
+      [('Hour', '1'), ('Minute', '30')],
+    );
+    semantics.dispose();
+  });
+
   testWidgets('the units stand beside the numbers, "hour" for one and '
       '"hours" for more, and a wheel at rest reports the duration', (
     tester,

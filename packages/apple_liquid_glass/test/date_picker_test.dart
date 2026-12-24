@@ -294,6 +294,22 @@ void main() {
       expect(find.text('October 2026'), findsNothing);
     });
 
+    testWidgets('its open overlay is a dialog with the name of the picker', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, onChanged: (_) {});
+      await tester.tap(find.text('Oct 3, 2026'));
+      await settlePicker(tester);
+      final dialog = find.semantics
+          .byPredicate((node) => node.role == SemanticsRole.dialog)
+          .evaluate()
+          .single;
+      expect(dialog.label, 'Date');
+      expect(dialog.flagsCollection.namesRoute, isTrue);
+      semantics.dispose();
+    });
+
     testWidgets('a tap on the label while it closes opens a new overlay', (
       tester,
     ) async {

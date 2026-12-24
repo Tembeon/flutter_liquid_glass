@@ -191,11 +191,14 @@ class _CountDownState()
       start: start,
       top: _CountDownMetrics.unitTop,
       child: IgnorePointer(
-        child: Text(
-          text,
-          style: unit,
-          maxLines: 1,
-          textScaler: fixed.scaler,
+        // The wheels say what they count.
+        child: ExcludeSemantics(
+          child: Text(
+            text,
+            style: unit,
+            maxLines: 1,
+            textScaler: fixed.scaler,
+          ),
         ),
       ),
     );
