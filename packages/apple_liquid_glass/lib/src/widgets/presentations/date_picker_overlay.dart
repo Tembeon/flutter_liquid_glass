@@ -151,9 +151,9 @@ class _OverlayViewState() extends State<_OverlayView> {
   }
 
   void _reconcile() {
-    if (!mounted) return;
-    if (widget.config.value case final config?) _config = config;
-    // A picker that is gone takes no value either.
+    final config = widget.config.value;
+    if (!mounted || config == null) return;
+    _config = config;
     if (!_enabled) {
       _close(DismissTrigger.programmatic);
       return;
