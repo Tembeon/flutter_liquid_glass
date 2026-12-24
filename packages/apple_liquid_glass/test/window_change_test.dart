@@ -334,6 +334,9 @@ final List<_Scene> _scenes = [
       showGlassActionSheet(
         context: stage.context,
         anchor: GlassAnchor.source(stage.source),
+        // A popover where the window has room for one: held to a side as those
+        // above.
+        permittedArrowDirections: const {GlassPopoverArrowDirection.down},
         actions: [
           for (var i = 0; i < 4; i++) GlassAlertAction(child: Text('Act $i')),
         ],
