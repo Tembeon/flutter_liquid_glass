@@ -863,6 +863,10 @@ final Map<String, Map<String, _Change>> _written = {
       title: _child,
       enabled: on,
     ),
+    'destructive': ({required on}) => GlassListRow(
+      title: _child,
+      destructive: on,
+    ),
     'selected': ({required on}) => GlassListRow(
       title: _child,
       selected: on,
@@ -939,6 +943,11 @@ final Map<String, Map<String, _Change>> _written = {
       title: heldOther,
       subtitle: _child,
       enabled: on,
+    ),
+    'destructive': ({required on}) => GlassListRow(
+      title: heldOther,
+      subtitle: _child,
+      destructive: on,
     ),
     'selected': ({required on}) => GlassListRow(
       title: heldOther,
@@ -1027,6 +1036,11 @@ final Map<String, Map<String, _Change>> _written = {
       detail: _child,
       enabled: on,
     ),
+    'destructive': ({required on}) => GlassListRow(
+      title: heldOther,
+      detail: _child,
+      destructive: on,
+    ),
     'selected': ({required on}) => GlassListRow(
       title: heldOther,
       detail: _child,
@@ -1113,6 +1127,11 @@ final Map<String, Map<String, _Change>> _written = {
       title: heldOther,
       leading: _child,
       enabled: on,
+    ),
+    'destructive': ({required on}) => GlassListRow(
+      title: heldOther,
+      leading: _child,
+      destructive: on,
     ),
     'selected': ({required on}) => GlassListRow(
       title: heldOther,
@@ -3455,6 +3474,138 @@ final Map<String, Map<String, _Change>> _written = {
       style: on ? const GlassSwipeActionsStyle() : null,
     ),
   },
+  'GlassSwitchRow, title': {
+    'subtitle': ({required on}) => GlassSwitchRow(
+      title: _child,
+      value: true,
+      onChanged: (_) {},
+      subtitle: on ? heldOther : null,
+    ),
+    'leading': ({required on}) => GlassSwitchRow(
+      title: _child,
+      value: true,
+      onChanged: (_) {},
+      leading: on ? heldOther : null,
+    ),
+    'showsSeparator': ({required on}) => GlassSwitchRow(
+      title: _child,
+      value: true,
+      onChanged: (_) {},
+      showsSeparator: on ? true : null,
+    ),
+    'style': ({required on}) => GlassSwitchRow(
+      title: _child,
+      value: true,
+      onChanged: (_) {},
+      style: on ? const GlassListStyle() : null,
+    ),
+    'statesController': ({required on}) => GlassSwitchRow(
+      title: _child,
+      value: true,
+      onChanged: (_) {},
+      statesController: on ? heldStates : null,
+    ),
+    'focusNode': ({required on}) => GlassSwitchRow(
+      title: _child,
+      value: true,
+      onChanged: (_) {},
+      focusNode: on ? heldFocus : null,
+    ),
+    'autofocus': ({required on}) => GlassSwitchRow(
+      title: _child,
+      value: true,
+      onChanged: (_) {},
+      autofocus: on,
+    ),
+  },
+  'GlassSwitchRow, subtitle': {
+    'leading': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      subtitle: _child,
+      leading: on ? heldOther : null,
+    ),
+    'showsSeparator': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      subtitle: _child,
+      showsSeparator: on ? true : null,
+    ),
+    'style': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      subtitle: _child,
+      style: on ? const GlassListStyle() : null,
+    ),
+    'statesController': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      subtitle: _child,
+      statesController: on ? heldStates : null,
+    ),
+    'focusNode': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      subtitle: _child,
+      focusNode: on ? heldFocus : null,
+    ),
+    'autofocus': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      subtitle: _child,
+      autofocus: on,
+    ),
+  },
+  'GlassSwitchRow, leading': {
+    'subtitle': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      subtitle: on ? heldOther : null,
+      leading: _child,
+    ),
+    'showsSeparator': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      leading: _child,
+      showsSeparator: on ? true : null,
+    ),
+    'style': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      leading: _child,
+      style: on ? const GlassListStyle() : null,
+    ),
+    'statesController': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      leading: _child,
+      statesController: on ? heldStates : null,
+    ),
+    'focusNode': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      leading: _child,
+      focusNode: on ? heldFocus : null,
+    ),
+    'autofocus': ({required on}) => GlassSwitchRow(
+      title: heldOther,
+      value: true,
+      onChanged: (_) {},
+      leading: _child,
+      autofocus: on,
+    ),
+  },
   'GlassTabBar, bottomAccessory': {
     'style': ({required on}) => GlassTabBar(
       destinations: heldDestinations,
@@ -3850,6 +4001,10 @@ final Map<String, Map<String, _Change>> _written = {
       controller: on ? heldText : null,
       prefix: _child,
     ),
+    'autovalidateMode': ({required on}) => GlassTextField(
+      autovalidateMode: on ? AutovalidateMode.always : null,
+      prefix: _child,
+    ),
     'focusNode': ({required on}) => GlassTextField(
       focusNode: on ? heldFocus : null,
       prefix: _child,
@@ -4032,6 +4187,10 @@ final Map<String, Map<String, _Change>> _written = {
   'GlassTextField, suffix': {
     'controller': ({required on}) => GlassTextField(
       controller: on ? heldText : null,
+      suffix: _child,
+    ),
+    'autovalidateMode': ({required on}) => GlassTextField(
+      autovalidateMode: on ? AutovalidateMode.always : null,
       suffix: _child,
     ),
     'focusNode': ({required on}) => GlassTextField(
@@ -4388,6 +4547,23 @@ final Map<String, Map<String, _Change>> _written = {
       defaultPlayer: on ? const FlutterHapticPlayer() : null,
     ),
   },
+  'MotionIdle, child': {
+    'active': ({required on}) => MotionIdle(
+      keyframes: heldKeyframes,
+      active: on,
+      child: _child,
+    ),
+    'alignment': ({required on}) => on
+        ? MotionIdle(
+            keyframes: heldKeyframes,
+            alignment: Alignment.topLeft,
+            child: _child,
+          )
+        : MotionIdle(
+            keyframes: heldKeyframes,
+            child: _child,
+          ),
+  },
   'MotionLayout, children': {
     'onLayout': ({required on}) => MotionLayout(
       layoutBuilder: (_, children) => Column(children: children),
@@ -4408,6 +4584,157 @@ final Map<String, Map<String, _Change>> _written = {
           ? MotionSemanticsPolicy.values.last
           : MotionSemanticsPolicy.values.first,
     ),
+    'raised': ({required on}) => MotionLayout(
+      layoutBuilder: (_, children) => Column(children: children),
+      children: const [_child],
+      raised: on ? 'other' : null,
+    ),
+  },
+  'MotionPosed, child': {
+    'from': ({required on}) => MotionPosed(
+      pose: const MotionPose(opacity: 0.5),
+      from: on ? const MotionPose(opacity: 0.5) : null,
+      child: _child,
+    ),
+    'animation': ({required on}) => on
+        ? MotionPosed(
+            pose: const MotionPose(opacity: 0.5),
+            animation: Spring.smooth,
+            child: _child,
+          )
+        : MotionPosed(
+            pose: const MotionPose(opacity: 0.5),
+            child: _child,
+          ),
+    'delay': ({required on}) => on
+        ? MotionPosed(
+            pose: const MotionPose(opacity: 0.5),
+            delay: 1,
+            child: _child,
+          )
+        : MotionPosed(
+            pose: const MotionPose(opacity: 0.5),
+            child: _child,
+          ),
+    'alignment': ({required on}) => on
+        ? MotionPosed(
+            pose: const MotionPose(opacity: 0.5),
+            alignment: Alignment.topLeft,
+            child: _child,
+          )
+        : MotionPosed(
+            pose: const MotionPose(opacity: 0.5),
+            child: _child,
+          ),
+    'hitPolicy': ({required on}) => MotionPosed(
+      pose: const MotionPose(opacity: 0.5),
+      hitPolicy: on
+          ? MotionHitPolicy.values.last
+          : MotionHitPolicy.values.first,
+      child: _child,
+    ),
+    'semanticsPolicy': ({required on}) => MotionPosed(
+      pose: const MotionPose(opacity: 0.5),
+      semanticsPolicy: on
+          ? MotionSemanticsPolicy.values.last
+          : MotionSemanticsPolicy.values.first,
+      child: _child,
+    ),
+  },
+  'MotionReaction.keyframes, child': {
+    'when': ({required on}) => MotionReaction.keyframes(
+      trigger: 0,
+      keyframes: heldKeyframes,
+      when: on ? (_, _) => true : null,
+      child: _child,
+    ),
+    'haptic': ({required on}) => MotionReaction.keyframes(
+      trigger: 0,
+      keyframes: heldKeyframes,
+      haptic: on ? MotionHaptic.values.last : null,
+      child: _child,
+    ),
+    'alignment': ({required on}) => on
+        ? MotionReaction.keyframes(
+            trigger: 0,
+            keyframes: heldKeyframes,
+            alignment: Alignment.topLeft,
+            child: _child,
+          )
+        : MotionReaction.keyframes(
+            trigger: 0,
+            keyframes: heldKeyframes,
+            child: _child,
+          ),
+  },
+  'MotionReaction, child': {
+    'when': ({required on}) => MotionReaction(
+      trigger: 0,
+      effect: const BounceSymbolEffect(),
+      when: on ? (_, _) => true : null,
+      child: _child,
+    ),
+    'haptic': ({required on}) => MotionReaction(
+      trigger: 0,
+      effect: const BounceSymbolEffect(),
+      haptic: on ? MotionHaptic.values.last : null,
+      child: _child,
+    ),
+    'alignment': ({required on}) => on
+        ? MotionReaction(
+            trigger: 0,
+            effect: const BounceSymbolEffect(),
+            alignment: Alignment.topLeft,
+            child: _child,
+          )
+        : MotionReaction(
+            trigger: 0,
+            effect: const BounceSymbolEffect(),
+            child: _child,
+          ),
+  },
+  'MotionScrollPosed, child': {
+    'axis': ({required on}) => MotionScrollPosed(
+      poseAt: (_) => MotionPose.identity,
+      axis: on ? Axis.values.last : null,
+      child: _child,
+    ),
+    'alignment': ({required on}) => on
+        ? MotionScrollPosed(
+            poseAt: (_) => MotionPose.identity,
+            alignment: Alignment.topLeft,
+            child: _child,
+          )
+        : MotionScrollPosed(
+            poseAt: (_) => MotionPose.identity,
+            child: _child,
+          ),
+  },
+  'MotionSize, child': {
+    'animation': ({required on}) => on
+        ? MotionSize(
+            animation: Spring.smooth,
+            child: _child,
+          )
+        : MotionSize(
+            child: _child,
+          ),
+    'alignment': ({required on}) => on
+        ? MotionSize(
+            alignment: Alignment.topLeft,
+            child: _child,
+          )
+        : MotionSize(
+            child: _child,
+          ),
+    'clipBehavior': ({required on}) => on
+        ? MotionSize(
+            clipBehavior: Clip.hardEdge,
+            child: _child,
+          )
+        : MotionSize(
+            child: _child,
+          ),
   },
   'MotionSourceBox, child': {
     'borderRadius': ({required on}) => on
@@ -4507,6 +4834,44 @@ final Map<String, Map<String, _Change>> _written = {
       semanticsPolicy: on
           ? MotionSemanticsPolicy.values.last
           : MotionSemanticsPolicy.values.first,
+      child: _child,
+    ),
+  },
+  'MotionValueBuilder, child': {
+    'from': ({required on}) => MotionValueBuilder(
+      value: 1.0,
+      builder: (_, _, child) => child!,
+      from: on ? 0.5 : null,
+      child: _child,
+    ),
+    'animation': ({required on}) => on
+        ? MotionValueBuilder(
+            value: 1.0,
+            builder: (_, _, child) => child!,
+            animation: Spring.smooth,
+            child: _child,
+          )
+        : MotionValueBuilder(
+            value: 1.0,
+            builder: (_, _, child) => child!,
+            child: _child,
+          ),
+    'delay': ({required on}) => on
+        ? MotionValueBuilder(
+            value: 1.0,
+            builder: (_, _, child) => child!,
+            delay: 1,
+            child: _child,
+          )
+        : MotionValueBuilder(
+            value: 1.0,
+            builder: (_, _, child) => child!,
+            child: _child,
+          ),
+    'converter': ({required on}) => MotionValueBuilder(
+      value: 1.0,
+      builder: (_, _, child) => child!,
+      converter: on ? MotionConverter.opacity : null,
       child: _child,
     ),
   },

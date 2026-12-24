@@ -5,6 +5,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -793,16 +794,20 @@ class const GlassToast({
               children: [
                 if (icon != null) ...[icon, SizedBox(width: metrics.iconGap)],
                 Flexible(
-                  child: action == null
-                      ? text
-                      : _TextAndAction(
-                          gap: metrics.actionGap,
-                          textDirection: Directionality.of(context),
-                          children: [
-                            text,
-                            GlassToastAction(child: action),
-                          ],
-                        ),
+                  // The action comes and goes beside the text.
+                  child: KeptChild(
+                    around: (text) => action == null
+                        ? text
+                        : _TextAndAction(
+                            gap: metrics.actionGap,
+                            textDirection: Directionality.of(context),
+                            children: [
+                              text,
+                              GlassToastAction(child: action),
+                            ],
+                          ),
+                    child: text,
+                  ),
                 ),
               ],
             ),

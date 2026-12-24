@@ -588,6 +588,13 @@ final heldSplit = GlassSplitViewController();
 final heldRefresh = GlassRefreshController();
 final heldSelection = GlassListSelectionController<Object>();
 final heldNamespace = MotionNamespace();
+const heldKeyframes = MotionKeyframes<MotionPose>(
+  duration: 1,
+  stops: [
+    KeyframeStop(0, MotionPose.identity),
+    KeyframeStop(1, MotionPose.identity),
+  ],
+);
 final heldSource = MotionSource();
 final heldFrame = _frame;
 final heldStates = WidgetStatesController();
@@ -600,6 +607,7 @@ final heldControls = EmptyTextSelectionControls();
 /// shows none, and why: a widget alone where that is so of all of them.
 const Map<String, String> _another = {
   'GlassAlert.form': 'one for the life of an alert',
+  'GlassButton.awaitsOnPressed': 'one way to be pressed for its life',
   'GlassContainer.slot': 'only the package makes one',
   'GlassContextMenu.previewBuilder': 'shown while the menu is open',
   'GlassListRow.child': 'it stands in place of the titles',
@@ -631,6 +639,10 @@ const Map<String, String> _another = {
   'GlassTabScaffold.sidebarTopBackground':
       'held as the topBackground of GlassTabSidebar',
   'GlassTextField.expands': 'given with no line counts',
+  'GlassTextField.initialValue': 'a field of a form is one for its life',
+  'GlassTextField.onSaved': 'a field of a form is one for its life',
+  'GlassTextField.validator': 'a field of a form is one for its life',
+  'GlassToastAction.onPressed': 'without one the child is the whole action',
   'GlassTooltip.shortcut': 'shown while the tooltip is',
   'GlassWheelFrame': "a part of a wheel's look",
   'LiquidLensContent': 'the child alone',
@@ -665,6 +677,11 @@ const Map<String, String> _given = {
   'GlassSlider.min': '-1',
   'GlassSliverListSection.ids!': "const ['a']",
   'GlassSliverRefreshControl.onRefresh!': '() async {}',
+  'MotionReaction.trigger!': '0',
+  'MotionValueBuilder.builder!': '(_, _, child) => child!',
+  'MotionValueBuilder.converter': 'MotionConverter.opacity',
+  'MotionValueBuilder.from': '0.5',
+  'MotionValueBuilder.value!': '1.0',
   'RawGlassSwipeActions.actionBuilder!': '(_, _) => heldOther',
 };
 
