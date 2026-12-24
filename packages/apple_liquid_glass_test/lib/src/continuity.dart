@@ -276,6 +276,12 @@ final class GlassContinuityProbe(
         final next = item.next;
         if (at + 1 < _frames.length) {
           near(item, next, _frames[at + 1].time);
+          // One that goes out of view next goes there as its scroll view does.
+          final after = _frames[at + 1];
+          if (after.scrolled[item.scroller] case final by?
+              when i < 4 && next == null) {
+            around = math.max(around, by / math.max(after.time, 1));
+          }
           if (at + 2 < _frames.length && !_frames[at + 2].cut) {
             near(next, next?.next, _frames[at + 2].time);
           }

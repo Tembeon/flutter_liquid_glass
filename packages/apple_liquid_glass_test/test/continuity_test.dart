@@ -323,6 +323,37 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
+  testWidgets('leaves alone the row a scroll takes out of view, '
+      'and names it where the scroll view jumps', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ListView(
+          controller: scroll,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+          itemExtent: 40,
+          children: [for (var i = 0; i < 60; i++) Text('row $i')],
+        ),
+      ),
+    );
+    Future<Set<String>> way(List<double> course) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final to in course) {
+        scroll.jumpTo(to);
+        await probe.pump(1);
+      }
+      return {
+        for (final jump in probe.takeJumps())
+          if (jump.widget.startsWith('"row 1"')) jump.value,
+      };
+    }
+
+    expect(await way([0, 0, 0, 17, 95, 168]), isEmpty);
+    expect(await way([0, 0, 0, 17, 17, 17]), {'top', 'bottom'});
+  });
+
   testWidgets("holds a bar's title that is cut to less room by the side its "
       'words start at', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
