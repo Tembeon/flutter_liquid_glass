@@ -414,6 +414,17 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   @nonVirtual
   bool get finishedWhenPopped => false;
 
+  // Flutter's asserts that the route has built, which the one that Back meets
+  // in the frame of its push has not: no callback can be in it yet.
+  @Deprecated('Use popDisposition instead, as Flutter says of its own.')
+  @override
+  Future<RoutePopDisposition> willPop() async {
+    if (subtreeContext == null) {
+      return isFirst ? RoutePopDisposition.bubble : RoutePopDisposition.pop;
+    }
+    return super.willPop();
+  }
+
   // While presented, Back reaches the gate through onPopInvokedWithResult
   // instead of popping the route under the Navigator's own check.
   @override
