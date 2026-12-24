@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
@@ -1206,7 +1207,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   void _removed(Page<Object?> page) {
     if (widget.secondaryPages case final pages?
         when page is GlassPage<Object?> && pages.contains(page)) {
-      widget.onDidRemoveSecondaryPage!(page);
+      // In the middle of the stack's pop, which would leave the navigator
+      // locked if an app's error broke it off.
+      runAfterBuild(() => widget.onDidRemoveSecondaryPage!(page));
     }
   }
 
@@ -1214,7 +1217,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final pages = widget.secondaryPages;
     if (pages == null) return;
     for (final page in pages.reversed.toList()) {
-      widget.onDidRemoveSecondaryPage!(page);
+      runAfterBuild(() => widget.onDidRemoveSecondaryPage!(page));
     }
   }
 

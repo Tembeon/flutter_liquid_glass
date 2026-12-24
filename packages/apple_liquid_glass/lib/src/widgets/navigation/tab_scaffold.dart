@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
@@ -586,7 +587,7 @@ class _GlassTabScaffoldState()
     final tab = _tabOf(id);
     if (tab?.pages case final pages?) {
       for (var i = pages.length - 1; i >= depth; i--) {
-        tab!.onDidRemovePage!(pages[i]);
+        runAfterBuild(() => tab!.onDidRemovePage!(pages[i]));
       }
       return;
     }
@@ -781,7 +782,9 @@ class _GlassTabScaffoldState()
     );
     void removed(Page<Object?> page) {
       if (tab.onDidRemovePage case final heard?) {
-        heard(page as GlassPage<Object?>);
+        // In the middle of the stack's pop, which would leave the navigator
+        // locked if an app's error broke it off.
+        runAfterBuild(() => heard(page as GlassPage<Object?>));
       } else if (entries.indexOf(page as GlassPage<Object?>) case final at
           when at >= 0) {
         _popTo(id, at);
