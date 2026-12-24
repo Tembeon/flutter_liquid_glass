@@ -148,4 +148,29 @@ void main() {
     await tester.pump();
     expect(other.value, isNot(contains(WidgetState.pressed)));
   });
+
+  testWidgets("an app's own selected stays on its controller after a control "
+      'that said the same of itself has left it', (tester) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    Widget app(int key, {required bool selected}) => GlassTestApp(
+      home: GlassButton(
+        key: ValueKey(key),
+        isSelected: selected,
+        statesController: states,
+        onPressed: () {},
+        child: const Text('Go'),
+      ),
+    );
+    await tester.pumpWidget(app(0, selected: true));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app(1, selected: false));
+    await tester.pump();
+    expect(states.value, isEmpty, reason: 'what the first said of itself');
+    states.update(WidgetState.selected, true);
+    await tester.pump();
+    await tester.pumpWidget(app(2, selected: false));
+    await tester.pump();
+    expect(states.value, {WidgetState.selected});
+  });
 }

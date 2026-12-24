@@ -71,7 +71,15 @@ void holdStates(
   WidgetStatesController controller,
   Object holder,
   Set<WidgetState> Function() shown,
-) => (_holds[controller] ??= Map.identity())[holder] = shown;
+) {
+  (_holds[controller] ??= Map.identity())[holder] = shown;
+  if (_left[controller] == null) return;
+  // After the frame: all that come in it have to know what was left. The next
+  // to come finds it taken off, and what stands there then is the app's.
+  SchedulerBinding.instance.addPostFrameCallback(
+    (_) => _left[controller] = null,
+  );
+}
 
 /// Ends the [holdStates] of [holder].
 @internal
