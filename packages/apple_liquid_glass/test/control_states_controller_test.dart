@@ -1,0 +1,151 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// Shows what [states] holds, rebuilt by a listener as an app's widget is.
+class const _Beside(final WidgetStatesController states)
+    extends StatefulWidget {
+  @override
+  State<_Beside> createState() => _BesideState();
+}
+
+class _BesideState() extends State<_Beside> {
+  void _changed() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    widget.states.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.states.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(_named(widget.states.value));
+}
+
+String _named(Set<WidgetState> states) =>
+    'on: ${([for (final state in states) state.toString()]..sort()).join(' ')}';
+
+void main() {
+  void change(int? value) {}
+  final controls = <String, Widget Function(bool on, WidgetStatesController)>{
+    'a switch turned on': (on, states) =>
+        GlassSwitch(value: on, statesController: states, onChanged: (_) {}),
+    'a toggle turned on': (on, states) => GlassButton(
+      isSelected: on,
+      statesController: states,
+      onPressed: () {},
+      child: const Text('Go'),
+    ),
+    'a button enabled': (on, states) => GlassButton(
+      statesController: states,
+      onPressed: on ? () {} : null,
+      child: const Text('Go'),
+    ),
+    'a segmented control enabled': (on, states) => GlassSegmentedControl<int>(
+      groupValue: 0,
+      statesController: states,
+      onChanged: on ? change : null,
+      segments: const [
+        GlassSegment(value: 0, label: Text('Day')),
+        GlassSegment(value: 1, label: Text('Week')),
+      ],
+    ),
+    'a slider enabled': (on, states) => GlassSlider(
+      value: 0.5,
+      statesController: states,
+      onChanged: on ? (_) {} : null,
+    ),
+    'a stepper enabled': (on, states) => GlassStepper(
+      value: 1,
+      statesController: states,
+      onChanged: on ? (_) {} : null,
+    ),
+    'a field enabled': (on, states) =>
+        GlassTextField(enabled: on, statesController: states),
+  };
+  for (final MapEntry(key: name, value: control) in controls.entries) {
+    for (final first in [true, false]) {
+      testWidgets('$name in a build tells the widget '
+          '${first ? 'before' : 'after'} it that listens', (tester) async {
+        final states = WidgetStatesController();
+        final on = ValueNotifier(false);
+        addTearDown(states.dispose);
+        addTearDown(on.dispose);
+        final beside = _Beside(states);
+        final built = ValueListenableBuilder(
+          valueListenable: on,
+          builder: (context, on, _) => control(on, states),
+        );
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: Column(children: first ? [beside, built] : [built, beside]),
+          ),
+        );
+        await tester.pump();
+        expect(find.text(_named(states.value)), findsOneWidget);
+        final before = states.value;
+        on.value = true;
+        await tester.pump();
+        expect(states.value, isNot(before));
+        await tester.pump();
+        expect(find.text(_named(states.value)), findsOneWidget);
+      });
+    }
+  }
+
+  testWidgets('a button shows its own look in the build that changes it, and '
+      "an app's own state stays on its controller", (tester) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    // An app that answers a state with one of its own, as it hears it.
+    states.addListener(
+      () => states.update(
+        WidgetState.error,
+        states.value.contains(WidgetState.selected),
+      ),
+    );
+    final looks = <Set<WidgetState>>[];
+    Widget app({required bool selected, WidgetStatesController? on}) =>
+        GlassTestApp(
+          home: RawGlassButton(
+            isSelected: selected,
+            statesController: on ?? states,
+            onPressed: () {},
+            builder: (context, details) {
+              looks.add(details.states);
+              return details.label;
+            },
+            child: const Text('Go'),
+          ),
+        );
+    await tester.pumpWidget(app(selected: false));
+    looks.clear();
+    await tester.pumpWidget(app(selected: true));
+    expect(looks.first, {WidgetState.selected});
+    expect(states.value, {WidgetState.selected, WidgetState.error});
+    await tester.pump();
+    expect(looks.last, {WidgetState.selected, WidgetState.error});
+
+    final other = WidgetStatesController({WidgetState.scrolledUnder});
+    addTearDown(other.dispose);
+    await tester.pumpWidget(app(selected: true, on: other));
+    expect(other.value, {WidgetState.scrolledUnder, WidgetState.selected});
+    expect(looks.last, {WidgetState.scrolledUnder, WidgetState.selected});
+
+    final finger = await tester.startGesture(tester.getCenter(find.text('Go')));
+    await tester.pump(glassPumpStep);
+    expect(other.value, contains(WidgetState.pressed));
+    expect(looks.last, contains(WidgetState.pressed));
+    await tester.pumpWidget(const SizedBox());
+    await finger.up();
+    await tester.pump();
+    expect(other.value, isNot(contains(WidgetState.pressed)));
+  });
+}

@@ -56,14 +56,18 @@ Set<WidgetState> replaceShown(
   ...shown,
 };
 
-/// Holds a control's [WidgetState] set in one [WidgetStatesController]: the
-/// one the control's widget gives ([statesController]) or one of the state's
-/// own.
+/// Holds a control's [WidgetState] set in one [WidgetStatesController] of the
+/// state's own ([widgetStates]), in step with the one the control's widget
+/// gives ([statesController]), if any.
 ///
 /// The control's `InputRegion` writes the control's states there: the control
 /// says its facts to the region (`enabled`, `states`, `isFocused`) and builds
 /// its look as the region's child through [withStates], which reads them. A
 /// state an app keeps on a controller it gives (selected, error) stays.
+///
+/// What the control says of itself changes as it builds. Its look shows it in
+/// that build; the app's controller has it once the frame is over, as what
+/// listens there may be a widget that cannot build again in it.
 ///
 /// See also:
 ///
@@ -73,13 +77,74 @@ Set<WidgetState> replaceShown(
 mixin ControlStates<T extends StatefulWidget> on State<T> {
   WidgetStatesController? _own;
 
+  // The app's controller, and what the two last held alike: written before
+  // either is, so each write is no news to the other.
+  WidgetStatesController? _given;
+  Set<WidgetState> _same = const {};
+  bool _waits = false;
+
   /// The controller supplied by the widget, or null to allocate an internal
   /// one.
   WidgetStatesController? get statesController;
 
   /// The resolved [WidgetStatesController] for this control.
-  WidgetStatesController get widgetStates =>
-      statesController ?? (_own ??= WidgetStatesController());
+  WidgetStatesController get widgetStates => _own ??= _join();
+
+  WidgetStatesController _join() {
+    final given = _given = statesController;
+    given?.addListener(_heard);
+    _same = {...?given?.value};
+    return WidgetStatesController({..._same})..addListener(_changed);
+  }
+
+  // The region finds a new controller, as it would the app's: what it wrote on
+  // the last stays there, and the new one starts with what the app has on it.
+  void _part() {
+    _given?.removeListener(_heard);
+    _own?.dispose();
+    _own = null;
+  }
+
+  // [states] with what the control changed since the two were the same.
+  Set<WidgetState> _changedIn(Set<WidgetState> states) {
+    final own = _own!.value;
+    return {
+      ...states.difference(_same.difference(own)),
+      ...own.difference(_same),
+    };
+  }
+
+  void _changed() {
+    if (_given == null) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _tell();
+    } else if (!_waits) {
+      _waits = true;
+      // After the frame: what listens on the app's controller may be a widget
+      // that cannot build in it. The control's own look has the change already.
+      scheduler.addPostFrameCallback((_) {
+        _waits = false;
+        if (mounted && _own != null) _tell();
+      });
+    }
+  }
+
+  void _tell() {
+    final given = _given;
+    if (given == null || _isDisposed(given)) return;
+    final states = _changedIn(given.value);
+    _same = {..._own!.value};
+    if (!setEquals(states, given.value)) given.value = states;
+  }
+
+  // The app wrote on its controller.
+  void _heard() {
+    final given = _given!.value;
+    final states = _changedIn(given);
+    _same = {...given};
+    if (!setEquals(states, _own!.value)) _own!.value = states;
+  }
 
   /// Takes off [controller] what a control that leaves the tree has [shown]
   /// there of its input: pressed, dragged, hovered and focused. Nothing of it
@@ -128,6 +193,7 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
   @override
   void didUpdateWidget(covariant T oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_own != null && !identical(statesController, _given)) _part();
     assert(() {
       DebugRebuilds.built(this);
       return true;
@@ -136,7 +202,10 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
 
   @override
   void dispose() {
-    _own?.dispose();
+    if (_given case final given?) {
+      release(given, shown: {...?_own?.value});
+    }
+    _part();
     super.dispose();
   }
 }

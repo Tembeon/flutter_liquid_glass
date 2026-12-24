@@ -935,6 +935,7 @@ const _motionBans = [
     bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
       'lib/src/motion/widgets/follow.dart',
+      'lib/src/motion/widgets/control_states.dart',
       'lib/src/motion/widgets/input_region.dart',
       'lib/src/motion/widgets/input_target.dart',
       'lib/src/motion/widgets/input_zones.dart',
