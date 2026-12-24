@@ -1099,4 +1099,159 @@ void main() {
       }
     }
   });
+
+  testWidgets("a bar's title over a subtitle that is cut goes to its new "
+      'middle as the buttons take the room', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final extra = ValueNotifier(false);
+    addTearDown(extra.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: extra,
+          builder: (context, extra, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Chat'),
+              subtitle: const Text('A subtitle as wide'),
+              trailing: [
+                for (final name in ['One', if (extra) 'More'])
+                  GlassBarItem(
+                    key: ValueKey(name),
+                    label: Text(name),
+                    onPressed: () {},
+                  ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final shows in [true, false]) {
+      extra.value = shows;
+      await _frames(tester, probe, 60);
+      expect(
+        probe.take().where((jump) => jump.item.startsWith('"Chat"')),
+        isEmpty,
+      );
+    }
+  });
+
+  testWidgets("the search tab's word grows into the text of the field it turns "
+      'into at a larger text size', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          search: GlassTabBarSearch(controller: search),
+          searchBuilder: (_) => const SizedBox.expand(),
+          tabs: [
+            for (final id in ['A', 'B'])
+              GlassTab(
+                id: id,
+                icon: const SizedBox.square(dimension: 20),
+                label: Text(id),
+                builder: (_) => const SizedBox.expand(),
+              ),
+          ],
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final change in [search.openView, search.closeView]) {
+      change();
+      await _frames(tester, probe, 90);
+      expect(
+        probe.take().where((jump) => jump.item.startsWith('"Search"')),
+        isEmpty,
+      );
+    }
+  });
+
+  group('a page zoomed out of a row', () {
+    late MotionSource source;
+    late GlobalKey<NavigatorState> navigator;
+    late ValueNotifier<double> width;
+
+    Future<ContinuityProbe> open(WidgetTester tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      source = MotionSource();
+      navigator = GlobalKey<NavigatorState>();
+      width = ValueNotifier(160);
+      addTearDown(width.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: GlassPageScaffold(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 100),
+                const Text('row above'),
+                GlassZoomSource(
+                  source: source,
+                  child: ValueListenableBuilder(
+                    valueListenable: width,
+                    builder: (context, width, child) =>
+                        SizedBox(width: width, height: 90, child: child),
+                    child: const ColoredBox(
+                      color: Color(0xFF204060),
+                      child: Text('a longer photo'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: source,
+            builder: (_) => const ColoredBox(
+              color: Color(0xFF604020),
+              child: Center(child: Text('zoomed')),
+            ),
+          ),
+        ),
+      );
+      return _atRest(tester);
+    }
+
+    testWidgets('shows the page below until it is back from a finger that let '
+        'it go', (tester) async {
+      final probe = await open(tester);
+      final finger = await tester.startGesture(const Offset(200, 300));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(0, 6));
+        await tester.pump(glassPumpStep);
+        probe.sample(glassPumpStep, driven: 6);
+      }
+      expect(probe.drawn.join(), contains('"row above"'));
+      await finger.up();
+      await _frames(tester, probe, 4);
+      expect(probe.drawn.join(), contains('"row above"'));
+      await _frames(tester, probe, 90);
+      expect(probe.take(), isEmpty);
+      expect(navigator.currentState!.canPop(), isTrue);
+      expect(navigator.currentState!.userGestureInProgress, isFalse);
+      expect(probe.drawn.join(), isNot(contains('"row above"')));
+    });
+
+    testWidgets('goes back into the row at the size the row has got '
+        'meanwhile, its text as large as there', (tester) async {
+      final probe = await open(tester);
+      width.value = 240;
+      await _frames(tester, probe, 10);
+      navigator.currentState!.pop();
+      await _frames(tester, probe, 90);
+      expect(probe.take(), isEmpty);
+    });
+  });
 }

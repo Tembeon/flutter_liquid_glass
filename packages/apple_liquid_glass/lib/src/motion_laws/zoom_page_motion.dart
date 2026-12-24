@@ -11,7 +11,6 @@ import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show AxisDirection;
-import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
 
@@ -297,6 +296,19 @@ final class ZoomPageMotion({
   final Offset _origin;
   Size _size;
   bool _shown = false;
+
+  /// Called when a page a finger let go of has come back to full screen, or
+  /// leaves before it did: the interaction the finger began ends, and the page
+  /// below no longer shows.
+  VoidCallback? onReturned;
+  bool _returning = false;
+
+  void _endReturn() {
+    if (!_returning) return;
+    _returning = false;
+    onReturned?.call();
+  }
+
   bool _started = false;
   bool _leavesAfterPush = false;
   // Under Reduce Motion the page fades in place, without a finger.
@@ -598,7 +610,10 @@ final class ZoomPageMotion({
   }
 
   @override
-  void didAdvance(double t) => _queueLeave();
+  void didAdvance(double t) {
+    _queueLeave();
+    if (_returning && isSettled) _endReturn();
+  }
 
   /// Zooms back into the source from time [t].
   ///
@@ -632,6 +647,7 @@ final class ZoomPageMotion({
     _shown = false;
     _started = true;
     _left = true;
+    _endReturn();
     if (_inPlace && !held) {
       _fade.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
       return true;
@@ -671,6 +687,7 @@ final class ZoomPageMotion({
   /// once [dragUpdate] carries it past [ZoomPageTuning.panSlop].
   void dragStart(double t, Offset position) {
     advance(t);
+    _returning = false;
     _dragFrom = position;
     _finger = position;
     _began = false;
@@ -855,6 +872,7 @@ final class ZoomPageMotion({
     _pinch = null;
     _edgeFrom = null;
     _zoomTo(t, _page, ZoomTuning.returnSpring);
+    _returning = true;
   }
 
   void _zoomTo(double t, Rect to, Spring spring, {Spring? height}) {

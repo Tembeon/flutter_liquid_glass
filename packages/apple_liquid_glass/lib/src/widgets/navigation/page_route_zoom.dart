@@ -42,10 +42,19 @@ class _ZoomState() extends State<_Zoom> {
   PresentationRouteMixin<Object?> get route => host.route;
   ZoomPageMotion get motion => widget.motion;
 
+  ValueListenable<TickerModeData>? _ticking;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _resize();
+    motion.onReturned = route.endInteraction;
+    final ticking = TickerMode.getValuesNotifier(context);
+    if (!identical(ticking, _ticking)) {
+      _ticking?.removeListener(_tickingChanged);
+      _ticking = ticking..addListener(_tickingChanged);
+      _tickingChanged();
+    }
     if (_begun) return;
     _begun = true;
     // A page added without a push, as a navigator's first, stands in place.
@@ -59,6 +68,8 @@ class _ZoomState() extends State<_Zoom> {
   @override
   void dispose() {
     _cancelStart?.call();
+    _ticking?.removeListener(_tickingChanged);
+    motion.onReturned = null;
     _scroll.dispose();
     super.dispose();
   }
@@ -95,9 +106,9 @@ class _ZoomState() extends State<_Zoom> {
 
   // The finger lifted moving at [velocity], or a pinch ended with none.
   void _released(double t, {Offset velocity = Offset.zero}) {
-    final dismisses = motion.dragEnd(t, velocity: velocity);
+    // One that returns shows the page below until it has ([motion.onReturned]).
+    if (!motion.dragEnd(t, velocity: velocity)) return;
     route.endInteraction();
-    if (!dismisses) return;
     if (!route.isCurrent) {
       // A page pushed over this one under the finger keeps it below.
       motion.stay(t);
@@ -106,13 +117,18 @@ class _ZoomState() extends State<_Zoom> {
     host.released?.call(t);
     route.dismiss(DismissTrigger.interaction);
     // A PopScope vetoed the pop: the page returns.
-    if (motion.isDragging) motion.stay(t);
+    if (motion.isDragging) {
+      motion.stay(t);
+      route.beginInteraction();
+    }
   }
 
   // A cancelled touch chose nothing: the page returns wherever it stands.
-  void _cancelled(double t) {
-    motion.stay(t);
-    route.endInteraction();
+  void _cancelled(double t) => motion.stay(t);
+
+  // Out of sight it would never come back to rest.
+  void _tickingChanged() {
+    if (!_ticking!.value.enabled && !motion.isDragging) route.endInteraction();
   }
 
   @override
@@ -126,6 +142,7 @@ class _ZoomState() extends State<_Zoom> {
       child: _ZoomBox(
         pose: _pose,
         lookSize: _lookSize,
+        source: host.source,
         page: size,
         dimColor:
             host.dimmingColor() ??
@@ -178,6 +195,7 @@ typedef _ZoomPose = ({
 class const _ZoomBox({
   required final ValueListenable<_ZoomPose> pose,
   required final ValueListenable<Size> lookSize,
+  required final MotionSource source,
   required final Size page,
   required final Color dimColor,
   required final Color coverColor,
@@ -187,6 +205,7 @@ class const _ZoomBox({
   _RenderZoom createRenderObject(BuildContext context) => _RenderZoom(
     pose: pose,
     lookSize: lookSize,
+    source: source,
     page: page,
     dimColor: dimColor,
     coverColor: coverColor,
@@ -195,6 +214,7 @@ class const _ZoomBox({
   @override
   void updateRenderObject(BuildContext context, _RenderZoom renderObject) {
     renderObject.pose = pose;
+    renderObject.source = source;
     renderObject.lookSize = lookSize;
     renderObject.page = page;
     renderObject.dimColor = dimColor;
@@ -212,6 +232,7 @@ class _ZoomParentData() extends ContainerBoxParentData<RenderBox> {}
 class _RenderZoom({
   required var ValueListenable<_ZoomPose> _pose,
   required var ValueListenable<Size> _lookSize,
+  required var MotionSource source,
   required var Size _page,
   required var Color _dimColor,
   required var Color _coverColor,
@@ -221,6 +242,7 @@ class _RenderZoom({
         RenderMotionFollowMixin {
   this {
     _hear();
+    _readSource();
   }
 
   final _clip = LayerHandle<ClipRRectLayer>();
@@ -277,8 +299,15 @@ class _RenderZoom({
   void _sourceResized() {
     final look = _look;
     if (look != null && _fits(look)) return;
+    _readSource();
     markNeedsLayout();
   }
+
+  // The size the source is laid out at, read as the source is told: a layout
+  // may not ask another box where it is.
+  Size _ownSize = Size.zero;
+
+  void _readSource() => _ownSize = _lookSize.value / _scaleOf(source);
 
   // The look as last laid out, and the size it was laid out at.
   RenderBox? _laidLook;
@@ -324,10 +353,12 @@ class _RenderZoom({
     firstChild?.layout(BoxConstraints.tight(_page));
     final look = _look;
     if (look != null && !_fits(look)) {
-      final source = _lookSize.value;
-      look.layout(BoxConstraints.tight(source));
+      // At the source's own size, not at the one a page that scales it shows it
+      // at: its text would break elsewhere, and be as much larger once the
+      // page is back.
+      look.layout(BoxConstraints.tight(_ownSize));
       _laidLook = look;
-      _laidLookSize = source;
+      _laidLookSize = _ownSize;
     }
   }
 
