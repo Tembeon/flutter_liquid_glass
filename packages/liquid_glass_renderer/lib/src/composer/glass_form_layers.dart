@@ -274,7 +274,7 @@ final class FilterNode extends OpenNode {
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
         !identical(_chainFilter, filter)) {
-      _chain = StateChain(outside.state, filter);
+      _chain = StateChain(outside.state, filter, filters: true);
       _chainParent = outside.state;
       _chainFilter = filter;
     }
@@ -688,6 +688,7 @@ final class EffectsNode extends OpenNode with _Matrix {
               outside.state,
               token,
               fades: (effects.alpha ?? 255) < 255,
+              filters: effects.blurSigma > 0,
             )
           : outside.state;
       _chainParent = outside.state;

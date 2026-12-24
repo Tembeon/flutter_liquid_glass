@@ -473,13 +473,16 @@ enum ReadLimit {
 /// identity first.
 final class StateChain {
   /// Adds [token] under [parent], an opacity short of whole where [fades],
-  /// a clip or nothing at all where it [keepsOpaque] what is.
+  /// an image filter where [filters], a clip or nothing at all where it
+  /// [keepsOpaque] what is.
   StateChain(
     this.parent,
     this.token, {
     bool fades = false,
+    bool filters = false,
     bool keepsOpaque = false,
   }) : fades = fades || (parent?.fades ?? false),
+       filters = filters || (parent?.filters ?? false),
        keepsOpaque = keepsOpaque && (parent?.keepsOpaque ?? true);
 
   /// The state outside every layer.
@@ -493,6 +496,9 @@ final class StateChain {
 
   /// Whether an opacity short of whole lies among these links.
   final bool fades;
+
+  /// Whether an image filter lies among these links.
+  final bool filters;
 
   /// Whether what is opaque stays opaque under these links, inside their
   /// clips: they add nothing else.
