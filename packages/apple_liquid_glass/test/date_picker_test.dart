@@ -252,6 +252,24 @@ void main() {
       );
     }
 
+    testWidgets('under Bold Text the label draws bold', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(boldText: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pump(tester, onChanged: (_) {});
+      final label = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text('Oct 3, 2026'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is LeafRenderObjectWidget,
+          ),
+        ),
+      );
+      expect(label.text.style!.fontWeight, FontWeight.bold);
+    });
+
     testWidgets('a style colors the label and its open accent', (
       tester,
     ) async {
