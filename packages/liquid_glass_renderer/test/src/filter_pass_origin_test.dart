@@ -106,6 +106,13 @@ void main() {
       useView(tester, _view);
       registerAppLayer();
       Future<List<int>> glassUnder(Offset corner) async {
+        // flutter_tester keeps what its last image drew in the targets of the
+        // next, which a pass inside it reads: an image of nothing first draws
+        // each as a fresh process does, whatever ran before it.
+        await tester.pumpWidget(
+          const RepaintBoundary(key: _boundary, child: SizedBox.expand()),
+        );
+        await boundaryPixels(tester, find.byKey(_boundary));
         await tester.pumpWidget(
           scene(pass, corner, grounded: grounded, clipped: clipped),
         );
