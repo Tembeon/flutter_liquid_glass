@@ -568,13 +568,10 @@ class const _PosedUnder({
 class _PosedUnderState() extends State<_PosedUnder> {
   late final _over = MotionSignal(_posing(), clock: widget.clock);
   late MotionSelection<MotionPose> _pose;
-  // The pivot of the latest one, which stays until another comes.
-  AlignmentGeometry _alignment = Alignment.center;
 
   @override
   void initState() {
     super.initState();
-    _alignment = _over.value.lastOrNull?._transition!.alignment ?? _alignment;
     widget.covers.addListener(_covered);
   }
 
@@ -583,16 +580,7 @@ class _PosedUnderState() extends State<_PosedUnder> {
       if (page._transition != null) page,
   ];
 
-  void _covered() {
-    final before = _over.value;
-    final posing = _posing();
-    _over.write(widget.clock.now, posing);
-    final latest = posing.lastOrNull;
-    // One that goes changes none: it may go as the tree is taken down.
-    if (latest == null || before.contains(latest)) return;
-    final alignment = latest._transition!.alignment;
-    if (alignment != _alignment) setState(() => _alignment = alignment);
-  }
+  void _covered() => _over.write(widget.clock.now, _posing());
 
   @override
   void didChangeDependencies() {
@@ -607,10 +595,28 @@ class _PosedUnderState() extends State<_PosedUnder> {
     var pose = MotionPose.identity;
     var share = 1.0;
     for (final page in _over.value.reversed) {
-      pose = pose.compose(_poseUnder(page, direction, share));
+      final under = _poseUnder(page, direction, share);
+      pose = pose.compose(
+        _aboutCenter(under, page._transition!.alignment.resolve(direction)),
+      );
       share *= 1 - page._progress.value.clamp(0.0, 1.0);
     }
     return pose;
+  }
+
+  // The page's, zero before its first layout.
+  Size _size = Size.zero;
+
+  // [pose] about [pivot] as one about the center, where poses with pivots of
+  // their own add up.
+  MotionPose _aboutCenter(MotionPose pose, Alignment pivot) {
+    if (pose.scale == 1 && pose.rotation == 0) return pose;
+    final from = pivot.alongSize(_size) - _size.center(Offset.zero);
+    final turned = Offset.fromDirection(
+      from.direction + pose.rotation,
+      from.distance * pose.scale,
+    );
+    return pose.compose(MotionPose(offset: from - turned));
   }
 
   @override
@@ -620,8 +626,14 @@ class _PosedUnderState() extends State<_PosedUnder> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _InPose(pose: _pose, alignment: _alignment, child: widget.child);
+  Widget build(BuildContext context) => _InPose(
+    pose: _pose,
+    alignment: Alignment.center,
+    child: MotionMeasure(
+      onSize: (_, size) => _size = size,
+      child: widget.child,
+    ),
+  );
 }
 
 /// A page as [pose] has it, cut to the display's corners while it moves, where

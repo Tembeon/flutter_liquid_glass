@@ -195,6 +195,48 @@ void main() {
     });
   }
 
+  testWidgets('a page that comes in by a transition with a pivot of its own '
+      'while one leaves takes the page below from where it is', (tester) async {
+    await _pump(tester);
+    const pivots = [Alignment.topLeft, Alignment.bottomRight];
+    final [first, second] = [
+      for (final alignment in pivots)
+        _style(
+          ContentTransition.pose(
+            insert: const MotionPose(offsetFraction: Offset(0, 1)),
+            remove: const MotionPose(scale: 0.5, rotation: 0.5),
+            alignment: alignment,
+          ),
+          open: _even,
+          close: _even,
+        ),
+    ];
+    _push(first);
+    await _run(tester, 1.1);
+    Offset corner([Offset at = Offset.zero]) => tester
+        .renderObject<RenderBox>(
+          find.byKey(const ValueKey('home'), skipOffstage: false),
+        )
+        .localToGlobal(at);
+    expect(corner(), offsetMoreOrLessEquals(Offset.zero, epsilon: 0.01));
+    _navigator.currentState!.pop();
+    await _run(tester, 0.4);
+
+    var at = corner();
+    _push(second);
+    await tester.pump(glassPumpStep);
+    for (var i = 0; i < 60; i++) {
+      final now = corner();
+      expect((now - at).distance, lessThan(30));
+      at = now;
+      await tester.pump(glassPumpStep);
+    }
+    await _run(tester, 0.6);
+    // Turned about its last corner alone.
+    final last = _size.bottomRight(Offset.zero);
+    expect(corner(last), offsetMoreOrLessEquals(last, epsilon: 0.01));
+  });
+
   for (final above in [true, false]) {
     testWidgets('what lays out on ${above ? 'a page' : 'the page below one'} '
         'with a transition finds where it stands', (tester) async {
