@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
+import 'package:apple_liquid_glass_test/src/frame_work.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -51,7 +52,8 @@ extension GlassTester on WidgetTester {
   /// that waits up to `kDoubleTapTimeout` to tell itself from a double tap.
   /// A longer stay, such as a toast's, is not waited out.
   ///
-  /// It fails past [timeout], as a motion that never rests is a bug; a
+  /// It fails past [timeout] and names what its last frames built and
+  /// painted, as a motion that never rests is a bug; a
   /// screen that moves forever on purpose, as an activity indicator does,
   /// is stepped through with [pumpMotionFrames] instead. It also fails when
   /// motion that has not rested runs on a `ManualMotionClock`, which its
@@ -64,16 +66,17 @@ extension GlassTester on WidgetTester {
     Duration quiet = const Duration(milliseconds: 400),
     Duration timeout = const Duration(seconds: 10),
   }) async {
+    assert(step > Duration.zero, 'time stands still in steps of $step');
     var elapsed = Duration.zero;
     var still = Duration.zero;
     var frames = 0;
     var asked = 0;
     while (still < quiet) {
       if (elapsed > timeout) {
+        final work = await watchFrameWork(() => pumpMotionFrames(12));
         throw FlutterError(
-          'The motion did not settle within $timeout: a spring or loop keeps '
-          'asking for frames, or a future the widget waits on, such as a '
-          "refresh's, does not complete.",
+          'The motion did not settle within $timeout: '
+          '${_whatMoves(work)}',
         );
       }
       final wasBusy =
@@ -2199,6 +2202,27 @@ extension on WidgetTester {
       }
     }
     return null;
+  }
+
+  // What still moves after a wait for it ran out, as its last frames, [work],
+  // show it.
+  String _whatMoves(GlassFrameWork work) {
+    final indicators = find.byType(GlassActivityIndicator).evaluate().length;
+    if (indicators > 0) {
+      return 'the screen shows ${indicators == 1 ? 'a' : indicators} '
+          'GlassActivityIndicator, which turns for as long as it shows. '
+          'Complete what the screen waits for, or step it with '
+          'pumpMotionFrames.\n$work';
+    }
+    if (work.rebuiltFrom.isNotEmpty || work.repainted.isNotEmpty) {
+      return 'something moves on without an end. The last $work';
+    }
+    return MotionClock.instance.isSettled
+        ? 'frames are asked for that build and paint nothing: an animation '
+              'runs whose value nothing on screen shows, such as an '
+              'AnimationController without a listener.'
+        : 'a motion waits out a delay longer than that, or moves something '
+              'that does not paint. A longer timeout waits it out.';
   }
 
   // An app's localizations stand below its root: its navigator reads them.
