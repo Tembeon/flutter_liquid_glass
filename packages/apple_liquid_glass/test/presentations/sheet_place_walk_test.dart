@@ -84,8 +84,11 @@ final class _Sheet(
         .motion;
     String n(double value) => (value + 0.0).toStringAsFixed(1);
     final at = tester.getRect(find.byKey(content, skipOffstage: false));
+    final drawn = controller.rect.value!;
     return [
       '$name: ${controller.detent}',
+      'drawn at '
+          '${[drawn.left, drawn.top, drawn.right, drawn.bottom].map(n)}',
       'at ${[at.left, at.top, at.right, at.bottom].map(n)}',
       'heights ${motion.heights.map(n)}, ${n(motion.height)} high',
       'dock ${n(motion.dock)}, fill ${n(motion.fill)}',

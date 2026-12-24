@@ -677,10 +677,10 @@ base class GlassSheetController() extends ChangeNotifier {
     sheet._detent.addListener(notifyListeners);
   }
 
-  void _drawnAt(_SheetViewState sheet, double t, ValueGetter<Rect> rect) {
+  void _drawnAt(_SheetViewState sheet, double t, ValueGetter<Rect?> rect) {
     if (!identical(_sheet, sheet)) return;
     final drawn = rect();
-    if (_rect.value != drawn) _rect.write(t, drawn);
+    if (drawn != null && _rect.value != drawn) _rect.write(t, drawn);
   }
 
   void _detach(_SheetViewState sheet) {
