@@ -1501,9 +1501,7 @@ void main() {
     await tester.pump();
     expectLeavingContentOver(tester, leaving);
     await tester.pumpAndSettle();
-    for (final painter in tester.renderObjectList(leavingContents)) {
-      expect(painter, paintsNothing);
-    }
+    expect(leavingContents, findsNothing);
   });
 
   testWidgets('the content of an island that leaves from the end of its '

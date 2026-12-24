@@ -223,7 +223,7 @@ void main() {
       final standard = GlassIslandMotion(
         shape: LiquidShape.capsule,
       )..react(0, box: _boxOf(tester, 'ab').size, anchor: Offset.zero);
-      for (var i = 1; i <= 12; i++) {
+      for (var i = 1; i <= 24; i++) {
         await tester.pump(glassPumpStep);
         final t = i * 0.016;
         final p = springProgress(toolbar.spring, t);

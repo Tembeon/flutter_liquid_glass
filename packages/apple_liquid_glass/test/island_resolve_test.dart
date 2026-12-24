@@ -166,15 +166,18 @@ void main() {
     _scene(tester).change(const [a]);
     await tester.pump();
     expect(_ghosts(tester), hasLength(2));
-    await tester.pumpMotionFrames(40);
-    for (final ghost in _ghosts(tester)) {
+    await tester.pumpMotionFrames(15);
+    final shrunk = _ghosts(tester);
+    expect(shrunk, hasLength(2));
+    for (final ghost in shrunk) {
       expect(
         (ghost.rect!.center - a.rect.center).distance,
         lessThan(10),
       );
-      expect(ghost.rect!.width, lessThan(40));
+      expect(ghost.rect!.width, lessThan(20));
     }
     await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
   });
 
   testWidgets('a partner reacts once to the islands that grow out of it in '

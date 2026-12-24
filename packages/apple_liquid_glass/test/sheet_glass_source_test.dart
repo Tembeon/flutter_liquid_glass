@@ -451,9 +451,7 @@ void _cases() {
       await tester.pump();
       expect(sheetMotion(tester).liquid, isNull);
       expect(sheetMotion(tester).zoom, isNotNull);
-      if (find.byKey(const ValueKey('liquid')).evaluate().isNotEmpty) {
-        expect(_glass(tester), (own: true, liquid: false));
-      }
+      expect(find.byKey(const ValueKey('liquid')), findsNothing);
       await tester.settleMotion();
       Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
       await tester.settleMotion();
