@@ -60,14 +60,32 @@ Widget _scene(Widget inner, Widget outer) => Directionality(
   ),
 );
 
+// A light page, dark from [from] on.
+class _TurnsDark extends CustomPainter {
+  const _TurnsDark(this.from);
+
+  final double from;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas
+    ..drawRect(Offset.zero & size, Paint()..color = const Color(0xFFFFFFFF))
+    ..drawRect(
+      Rect.fromLTRB(from, 0, size.width, size.height),
+      Paint()..color = const Color(0xFF103080),
+    );
+
+  @override
+  bool shouldRepaint(_TurnsDark old) => old.from != from;
+}
+
 Widget _frost(double sigma) => LiquidGlassBackdropFilter(
   effect: LiquidGlassFilterEffect.frost(sigma: sigma),
   child: const SizedBox.expand(),
 );
 
-const _glass = RawGlassLayer(
-  settings: GlassOptics(blur: 6),
-  child: RawGlass(
+Widget _glass(double blur) => RawGlassLayer(
+  settings: GlassOptics(blur: blur),
+  child: const RawGlass(
     shape: LiquidRoundedSuperellipse(radius: 12),
     child: SizedBox.expand(),
   ),
@@ -102,13 +120,13 @@ void main() {
   for (final (name, dpr, share, inner, outer) in [
     ('a frost under a frost', 1.5, 2, _frost(6), _frost(4)),
     ('a frost under a frost', 3.0, 4, _frost(6), _frost(4)),
-    ('a frost under glass', 3.0, 4, _frost(6), _glass),
+    ('a frost under glass', 3.0, 4, _frost(6), _glass(6)),
     (
       'a scroll edge under glass',
       3.0,
       4,
       const HostedBand(_band, paintsOverAt: 3),
-      _glass,
+      _glass(6),
     ),
   ]) {
     testWidgets('$name drawn at $share x $share device pixels a pixel shows '
@@ -140,6 +158,60 @@ void main() {
       expect(largestDifference(inFrame, without), greaterThan(20));
       // The copy in the frame leaves the frost to sparse taps, 11 levels from
       // the image's at 4 x 4 device pixels a pixel.
+      expect(largestDifference(image, inFrame), lessThanOrEqualTo(12));
+    }, skip: skipProperGlassTests);
+  }
+
+  // A coarse copy holds the page past the clip its frost lies under, and a
+  // frost drawn into it reads it there. Glass over it holds it frosted by
+  // taps, which stopped at the clip: the frost lost the dark past it.
+  for (final (sigma, share, right, from) in [
+    (8.0, 8, 109.0, 109.0),
+    (14.0, 16, 111.0, 113.0),
+  ]) {
+    testWidgets('a frost of $sigma under a clip and glass reads the page past '
+        'the clip in the frame as in an image', (tester) async {
+      final view = CapturingView(
+        tester,
+        physicalSize: _view * 3,
+        devicePixelRatio: 3,
+      );
+      late GlassPlan plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
+
+      Future<Uint8List> drawn(ReadForce source) async {
+        debugGlassPolicy = PlanPolicy(forceSource: (_, _) => source);
+        await tester.pumpWidget(
+          View(
+            key: ValueKey(source),
+            view: view,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(painter: _TurnsDark(from)),
+                    ),
+                  ),
+                  Positioned.fromRect(
+                    rect: Rect.fromLTRB(50, 40, right, 130),
+                    child: ClipRect(child: _frost(sigma)),
+                  ),
+                  Positioned.fromRect(rect: _outer, child: _glass(2)),
+                ],
+              ),
+            ),
+          ),
+          wrapWithView: false,
+        );
+        expect(plan.reads.first.layout.share, share);
+        return view.bytes(tester);
+      }
+
+      final image = await drawn(ReadForce.image);
+      final inFrame = await drawn(ReadForce.scene);
+      expect(plan.reads.last.nested, hasLength(1));
       expect(largestDifference(image, inFrame), lessThanOrEqualTo(12));
     }, skip: skipProperGlassTests);
   }

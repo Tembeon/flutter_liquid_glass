@@ -646,6 +646,13 @@ final class CornerPlace extends CopyPlace {
   /// [size] is in the screen's device pixels, as the layer's coordinates are;
   /// the shader counts the target's pixels, [targetShare] times fewer.
   /// [dissolve] is in the screen's logical rows.
+  ///
+  /// The frost's taps reach all the copy holds, as those of a frost drawn
+  /// into the copy do ([inPlace]): past the clip that cuts the layer too,
+  /// where a coarse copy goes on in the layer's corner. Held to the clip, a
+  /// frost under glass lost what the page shows past it, 46 levels off its
+  /// image (nested_frost_test). A copy read once shows nothing past the
+  /// layer's end, as its image does ([ImagePlace.frostSampling]).
   FrostSampling? frostSampling(
     Rect shown,
     double tap, {
@@ -654,18 +661,19 @@ final class CornerPlace extends CopyPlace {
   }) {
     final fragments = fragmentsOf(shown);
     if (fragments == null) return null;
-    final at = this.at;
-    final footprint = _copyBoxPixels;
-    final end = (device.rect.bottomRight - zero) / fragmentsPerTexel.toDouble();
     final pixels = 1 / targetShare;
+    final held = copyRect;
+    final end = tap > 0
+        ? held.bottomRight
+        : (device.rect.bottomRight - zero) / fragmentsPerTexel.toDouble();
     return FrostSampling(
       size: size * pixels,
       bounds: CopyPlace._readable(
         Rect.fromLTRB(
-          max(at.dx, inset.dx),
-          max(at.dy, inset.dy),
-          min(at.dx + footprint.width, end.dx),
-          min(at.dy + footprint.height, end.dy),
+          held.left,
+          held.top,
+          min(held.right, end.dx),
+          min(held.bottom, end.dy),
         ).scaled(pixels),
       ),
       frost: tap / share,
