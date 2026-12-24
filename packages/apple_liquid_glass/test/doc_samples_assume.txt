@@ -120,6 +120,9 @@ late double grab;
 late double finger;
 late double velocity;
 late MotionValue<double> knob;
+late MotionValue<double> value;
+late RubberBand band;
+late DragInteractionDetails input;
 
 # lib/src/motion/animation/simulation.dart
 class GlideSimulation extends Simulation {
