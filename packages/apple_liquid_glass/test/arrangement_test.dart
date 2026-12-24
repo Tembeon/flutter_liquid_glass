@@ -142,6 +142,59 @@ void main() {
     expect(find.text('detail 1'), findsOneWidget, reason: 'kept its state');
   });
 
+  for (final axis in Axis.values) {
+    testWidgets('a ${axis.name} split gives a child that asks for its own size '
+        'that size, the secondary at the end too', (tester) async {
+      await _pose(tester);
+      final horizontal = axis == Axis.horizontal;
+      const own = GlassDimensionRange(preferred: GlassDimension.intrinsic);
+      const asks = GlassSplitProperties(width: own, height: own);
+      Future<(Rect, Rect)> laidOut(GlassArrangementLayout layout) async {
+        await tester.pumpWidget(
+          _window(
+            layout,
+            width: horizontal ? GlassSizeClass.regular : GlassSizeClass.compact,
+            primary: const SizedBox(
+              key: ValueKey('primary'),
+              width: 310,
+              height: 220,
+            ),
+            secondary: const SizedBox(
+              key: ValueKey('secondary'),
+              width: 270,
+              height: 130,
+            ),
+          ),
+        );
+        return (
+          tester.getRect(find.byKey(const ValueKey('primary'))),
+          tester.getRect(find.byKey(const ValueKey('secondary'))),
+        );
+      }
+
+      final (lead, rest) = await laidOut(
+        GlassArrangementLayout.split(axes: {axis}, primary: asks),
+      );
+      expect(
+        lead.size,
+        horizontal ? const Size(310, 700) : const Size(1000, 220),
+      );
+      expect(rest.bottomRight, _within.bottomRight(Offset.zero));
+      expect(
+        rest.topLeft,
+        horizontal ? const Offset(310, 0) : const Offset(0, 220),
+      );
+      final (_, trail) = await laidOut(
+        GlassArrangementLayout.split(axes: {axis}, secondary: asks),
+      );
+      expect(
+        trail.size,
+        horizontal ? const Size(270, 700) : const Size(1000, 130),
+      );
+      expect(trail.bottomRight, _within.bottomRight(Offset.zero));
+    });
+  }
+
   testWidgets('an overlay puts the primary over the secondary', (tester) async {
     tester.view.physicalSize = const Size(1000, 400);
     tester.view.devicePixelRatio = 1;

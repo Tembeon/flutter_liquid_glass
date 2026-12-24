@@ -1254,6 +1254,49 @@ void main() {
     });
   });
 
+  testWidgets('the time wheels follow what bounds the value they stand on', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(402, 874));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Future<(int, int)> shown({
+      DateTime? minimum,
+      DateTime? maximum,
+      int interval = 1,
+    }) async {
+      await tester.pumpWidget(
+        _App(
+          home: Center(
+            child: GlassTimePicker(
+              value: DateTime(2026, 10, 3, 15, 41),
+              minimumDate: minimum,
+              maximumDate: maximum,
+              minuteInterval: interval,
+              use24HourFormat: true,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final [hour, minute] = [
+        for (final wheel in tester.widgetList<ListWheelScrollView>(
+          find.byType(ListWheelScrollView),
+        ))
+          (wheel.controller! as FixedExtentScrollController).selectedItem,
+      ];
+      return (hour % 24, minute % (60 ~/ interval) * interval);
+    }
+
+    expect(await shown(), (15, 41));
+    expect(await shown(maximum: DateTime(2026, 10, 3, 14, 20)), (14, 20));
+    expect(await shown(), (15, 41));
+    expect(await shown(minimum: DateTime(2026, 10, 3, 16, 5)), (16, 5));
+    expect(await shown(), (15, 41));
+    expect(await shown(interval: 15), (15, 30));
+    expect(await shown(), (15, 41));
+  });
+
   testWidgets('the time wheels turn back to the value an app keeps when the '
       'time they show is out of bounds', (tester) async {
     await tester.binding.setSurfaceSize(const Size(402, 874));

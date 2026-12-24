@@ -211,6 +211,19 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a value whose total alone changes goes to its new share', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 30, total: 120)),
+    );
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 30, total: 60)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(_bar, _fill(150));
+  });
+
   testWidgets('a value of a total fills that share of the bar', (
     tester,
   ) async {

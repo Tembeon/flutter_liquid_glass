@@ -162,6 +162,33 @@ void main() {
     expect(picked, [const Duration(minutes: 5)]);
   });
 
+  testWidgets('a count of another interval stands on the value floored to it', (
+    tester,
+  ) async {
+    Future<int> shownAt(int interval) async {
+      await tester.pumpWidget(
+        _app(
+          GlassCountDownPicker(
+            value: const Duration(hours: 1, minutes: 50),
+            minuteInterval: interval,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      final wheel = tester.widget<ListWheelScrollView>(
+        find.byType(ListWheelScrollView).last,
+      );
+      final row =
+          (wheel.controller! as FixedExtentScrollController).selectedItem;
+      return row % (60 ~/ interval) * interval;
+    }
+
+    expect(await shownAt(5), 50);
+    expect(await shownAt(15), 45);
+    expect(await shownAt(10), 50);
+  });
+
   testWidgets('a drag on a unit turns the wheel of its column', (
     tester,
   ) async {

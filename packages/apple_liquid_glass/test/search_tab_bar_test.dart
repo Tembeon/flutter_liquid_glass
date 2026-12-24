@@ -549,32 +549,35 @@ void main() {
     expect(body.bottom, lessThan(874 - 28 - 20), reason: 'the body with it');
   });
 
-  testWidgets('the tab circle closes the search and clears the query', (
-    tester,
-  ) async {
-    GlassTestWindows.iPhone.apply(tester);
-    final search = GlassSearchController();
-    addTearDown(search.dispose);
-    await tester.pumpWidget(_app(search));
-    await tester.tap(find.bySemanticsLabel('Search'));
-    await tester.settleMotion();
-    FocusManager.instance.primaryFocus?.unfocus();
-    search.text = 'tea';
-    await tester.settleMotion();
-    await tester.tapAt(const Offset(28 + 24, 874 - 28 - 24));
-    await tester.pump();
-    expect(search.isOpen, isFalse);
-    await tester.pump(glassPumpStep);
-    expect(search.text, isEmpty);
-    await tester.settleMotion();
-    expect(find.byType(GlassSearchField), findsNothing);
-    expect(find.text('Page 0'), findsOneWidget);
-    final bar = tester.getRect(find.byType(RawGlassSelector));
-    expect(bar.left, 21);
-    await tester.tap(find.text('Library'));
-    await tester.settleMotion();
-    expect(find.text('Page 1'), findsOneWidget);
-  });
+  for (final direction in TextDirection.values) {
+    testWidgets('the tab circle closes the search and clears the query '
+        '(${direction.name})', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      double at(double x) => direction == TextDirection.ltr ? x : 402 - x;
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(_app(search, direction: direction));
+      await tester.tap(find.bySemanticsLabel('Search'));
+      await tester.settleMotion();
+      FocusManager.instance.primaryFocus?.unfocus();
+      search.text = 'tea';
+      await tester.settleMotion();
+      expect(tabBarBody(tester).center.dx, closeTo(at(28 + 24), 0.01));
+      await tester.tapAt(Offset(at(28 + 24), 874 - 28 - 24));
+      await tester.pump();
+      expect(search.isOpen, isFalse);
+      await tester.pump(glassPumpStep);
+      expect(search.text, isEmpty);
+      await tester.settleMotion();
+      expect(find.byType(GlassSearchField), findsNothing);
+      expect(find.text('Page 0'), findsOneWidget);
+      final bar = tester.getRect(find.byType(RawGlassSelector));
+      expect(at(direction == TextDirection.ltr ? bar.left : bar.right), 21);
+      await tester.tap(find.text('Library'));
+      await tester.settleMotion();
+      expect(find.text('Page 1'), findsOneWidget);
+    });
+  }
 
   for (final comes in [true, false]) {
     testWidgets('an accessory that ${comes ? 'comes' : 'goes'} while the '
