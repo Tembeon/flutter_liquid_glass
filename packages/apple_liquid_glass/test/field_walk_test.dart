@@ -259,6 +259,53 @@ void main() {
     },
   );
 
+  testWidgets('a field in a small list inside the page shows whole in it', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final form = _Form();
+    const inner = Key('inner');
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(title: Text('Form')),
+          toolbar: _toolbar,
+          child: GlassContentScroll(
+            child: ListView(
+              children: [
+                const SizedBox(height: 200),
+                SizedBox(
+                  key: inner,
+                  height: 90,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < _count; i++)
+                          Padding(
+                            padding: const EdgeInsets.all(30),
+                            child: form.field(i),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final box = tester.getRect(find.byKey(inner));
+    for (final i in [3, 5, 4, 2, 7, 6, 1]) {
+      form.nodes[i].requestFocus();
+      await tester.pumpAndSettle();
+      final field = form.nodes[i].rect;
+      expect(field.top, greaterThanOrEqualTo(box.top), reason: '$i');
+      expect(field.bottom, lessThanOrEqualTo(box.bottom), reason: '$i');
+    }
+  });
+
   testWidgets('what is typed in a field scrolled under a bar brings it out', (
     tester,
   ) async {

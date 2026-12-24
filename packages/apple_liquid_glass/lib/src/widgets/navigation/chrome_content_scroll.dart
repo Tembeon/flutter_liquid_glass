@@ -709,18 +709,31 @@ final class const _IndicatorBehavior(
     ScrollableDetails details,
   ) {
     final controller = details.controller;
-    if (!shows ||
-        controller == null ||
+    if (controller == null ||
         axisDirectionToAxis(details.direction) != Axis.vertical) {
       return child;
     }
-    if (context.getInheritedWidgetOfExactType<_IndicatorShown>() != null) {
+    if (context.getInheritedWidgetOfExactType<_InVerticalScroll>() != null) {
+      // The bars lie over the scroll view around it.
+      final inner = RevealInsets(insets: EdgeInsets.zero, child: child);
+      if (!shows) return inner;
       return GlassScrollIndicator(
         controller: controller,
         flashTrigger: flashTrigger,
-        child: child,
+        child: inner,
       );
     }
+    final outer = _InVerticalScroll(
+      child: switch ((onLeft, context)) {
+        (
+          final onLeft?,
+          StatefulElement(state: final ScrollableState scrollable),
+        ) =>
+          _Followable(scrollable: scrollable, onLeft: onLeft, child: child),
+        _ => child,
+      },
+    );
+    if (!shows) return outer;
     final padding = MediaQuery.paddingOf(context);
     return GlassScrollIndicator(
       controller: controller,
@@ -730,16 +743,7 @@ final class const _IndicatorBehavior(
       ),
       displayCorners: displayCornersOf(context),
       flashTrigger: flashTrigger,
-      child: _IndicatorShown(
-        child: switch ((onLeft, context)) {
-          (
-            final onLeft?,
-            StatefulElement(state: final ScrollableState scrollable),
-          ) =>
-            _Followable(scrollable: scrollable, onLeft: onLeft, child: child),
-          _ => child,
-        },
-      ),
+      child: outer,
     );
   }
 
@@ -810,11 +814,11 @@ class _FollowableState() extends State<_Followable> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Marks the scroll views inside one that shows an indicator over the page.
-final class const _IndicatorShown({required super.child})
+/// Marks the scroll views inside a vertical one, which lies under the bars.
+final class const _InVerticalScroll({required super.child})
     extends InheritedWidget {
   @override
-  bool updateShouldNotify(_IndicatorShown oldWidget) => false;
+  bool updateShouldNotify(_InVerticalScroll oldWidget) => false;
 }
 
 /// Scroll physics that settle a large title out of or fully under the
