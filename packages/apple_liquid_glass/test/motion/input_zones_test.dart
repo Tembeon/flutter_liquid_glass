@@ -1257,6 +1257,12 @@ void main() {
     await tester.pumpWidget(host(['a']));
     expect(b.debugViewCount, 0);
     expect(a.debugViewCount, 1);
+
+    // One held on, as a popover's anchor holds it, shows its zone again.
+    await tester.pumpWidget(host(['a', 'c']));
+    expect(c.geometry?.rect, motion.rectOf('c'));
+    expect(zones.sourceOf('c'), same(c));
+    expect(b.debugViewCount, 0);
   });
 
   group('semantics', () {

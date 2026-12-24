@@ -124,9 +124,10 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   ///
   /// Pass it as the presentation's `source`.
   ///
-  /// The same source is answered for a zone while the host holds the zone or
-  /// a presentation leases its source. Its geometry is the zone's frame
-  /// where the host paints it now, in global coordinates
+  /// The same source is answered for a zone while the host holds the zone, a
+  /// presentation leases its source or anything else keeps it, as a popover
+  /// open at a zone that is gone for a while does. Its geometry is the zone's
+  /// frame where the host paints it now, in global coordinates
   /// (`InputZones.frameOf`, read again in every frame the presentation
   /// shows), and null while no host holds the controller or the zone is
   /// not painted. While a presentation leases it, [MotionSource.isHidden]
@@ -137,7 +138,7 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     final source = _ZoneSource<T>(
       this,
       zone,
-      source: MotionSource(debugLabel: 'zone $zone'),
+      source: _leftSourceOf(zone) ?? MotionSource(debugLabel: 'zone $zone'),
     );
     if (_boxAttached) source.join();
     return source;
@@ -147,6 +148,21 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   /// the control paints the zone hidden: false for a zone no source was
   /// asked for, without making one.
   bool isSourceHidden(T zone) => _sources[zone]?.source.isHidden ?? false;
+
+  // The sources of zones that went, and the zone of each: kept by whoever
+  // still holds one, and shown again where its zone is back.
+  final _left = <WeakReference<MotionSource>>[];
+  final _zoneOfLeft = Expando<T>();
+
+  MotionSource? _leftSourceOf(T zone) {
+    for (final left in _left) {
+      if (left.target case final source? when _zoneOfLeft[source] == zone) {
+        _left.remove(left);
+        return source;
+      }
+    }
+    return null;
+  }
 
   // The zones' sources show while the host's box is attached.
   bool _boxAttached = false;
@@ -210,13 +226,25 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
 
   // Lets go of the sources of the zones [host] holds no more, but for one a
   // presentation leases: it lands in the zone, which may be back by then. An
-  // id may hold much, as a bar's holds its page.
+  // id may hold much, as a bar's holds its page. A source held elsewhere shows
+  // its zone again once that is back.
   void _dropSources(_InputZonesState<T> host) {
-    if (_sources.isEmpty || !identical(host, _host)) return;
+    if (_sources.isEmpty && _left.isEmpty || !identical(host, _host)) return;
     final zones = {for (final zone in host.widget.zones) zone.id};
+    for (final left in [..._left]) {
+      final source = left.target;
+      if (source == null) {
+        _left.remove(left);
+      } else if (_zoneOfLeft[source] case final zone?
+          when zones.contains(zone)) {
+        sourceOf(zone);
+      }
+    }
     _sources.removeWhere((zone, view) {
       if (zones.contains(zone) || view.source.isHidden) return false;
       view.leave();
+      _left.add(WeakReference(view.source));
+      _zoneOfLeft[view.source] = zone;
       return true;
     });
   }
