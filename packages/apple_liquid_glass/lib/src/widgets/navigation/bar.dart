@@ -51,6 +51,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/bar_runs.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_search.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_stand.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_title.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 
 /// The share of an interactive pop's progress the navigation bar's capsules
@@ -226,11 +227,6 @@ final class const GlassBarDeclaration({
   this;
 }
 
-/// Where a page's inline title may sit in the bar's row, from the page's
-/// final layout.
-@internal
-typedef GlassTitleRoom = ({double start, double end});
-
 /// One page's end of its navigator's shared bar.
 ///
 /// The route creates it when it installs and drops it when it disposes (a
@@ -272,93 +268,15 @@ final class GlassPageBarLink._(
   // How its navigation bar stands out of the way, as that bar has it.
   GlassBarAside? _aside;
 
-  /// The room of the page's inline title in its final layout.
-  final ValueNotifier<GlassTitleRoom?> titleRoom = ValueNotifier(null);
-
-  /// How far to the side of its place in [titleRoom] the inline title draws:
-  /// where a change of the bar's items gives it another place, it goes there
-  /// as their capsules do. A title that says something else stands in its place
-  /// at once. NEAR, ours: iOS's own way of the title is not measured.
-  late final titleShift = MotionValue<double>(
-    0,
-    clock: _navigationBar.motion.clock,
-  );
-
-  // Where the title's line last started, from the side its words are read from;
-  // what it says and since when; the change that moves it, until it is laid out
-  // again; and how far it is then to go, which the bar's resolve phase starts.
-  ({double at, TextDirection from})? _titleStart;
-  String? _titleSaid;
-  double? _titleSaidAt;
-  BarTransition? _titleMoves;
-  double _titleAway = 0;
-
-  /// The title's line starts [at] in the bar's row, in its layout: its left
-  /// side, or its right where it is read [from] there, as a title cut to its
-  /// room or whole again keeps the side it starts at.
-  void titleStands(double at, {required TextDirection from}) {
-    final was = _titleStart?.from == from ? _titleStart?.at : null;
-    _titleStart = (at: at, from: from);
-    // Its words change in a layout before the one that gives it the new room.
-    if (_declaration?.title case final says when says != _titleSaid) {
-      _titleSaid = says;
-      _titleSaidAt = host._now;
-    }
-    if (was == null ||
-        _titleMoves == null ||
-        _titleSaidAt == host._now ||
-        was == at) {
-      return;
-    }
-    _titleAway += was - at;
-    _navigationBar._items?.scheduleResolve();
-  }
+  /// The page's inline title in the bar's row.
+  late final inlineTitle = GlassInlineTitle._(this);
 
   _Bar get _navigationBar => host._bars[GlassBarKind.navigation]!;
-
-  void _moveTitle() {
-    final spec = _titleMoves;
-    if (_titleAway == 0 || spec == null) return;
-    final now = host._now;
-    titleShift
-      ..shift(0, _titleAway)
-      ..animate(
-        now,
-        0,
-        animation: spec.frameAnimation.resolve(
-          reduceMotion: _navigationBar.motion.traits.reduceMotion,
-        ),
-        delay: spec.frameDelay,
-      );
-    _titleAway = 0;
-    _titleMoves = null;
-  }
-
-  /// The page's inline title as the bar's row lays it out, which the bar
-  /// asks for its width with room to spare; null while none is attached.
-  RenderBox? titleBox;
 
   /// Runs [callback] in the navigation bar's resolve phase of this frame
   /// ([_Bar.runInResolve]).
   void runInResolve(VoidCallback callback) =>
       _navigationBar.runInResolve(callback);
-
-  // Where the bar reads the page's title, among its own items, while it
-  // draws the page's; and the title's node, which is told as that changes.
-  RenderObject? _titlePlace;
-  RenderObject? _titleNode;
-
-  // [place] takes the page's title into the bar's reading order, or lets it
-  // go with null.
-  void _placeTitle(RenderObject? place) {
-    if (identical(place, _titlePlace)) return;
-    _titlePlace = place;
-    _titleNode?.markNeedsSemanticsUpdate();
-  }
-
-  /// Tells the navigation bar that [titleBox] may have changed its width,
-  /// so it lays the page's bar out again in this frame.
-  void titleChanged() => host._titleChanged(this);
 
   /// Whether a glass page lies below this one in its navigator, so that
   /// its navigation bar gets a back button.
@@ -606,7 +524,7 @@ final class GlassBarHost {
     }
     _drop(link);
     if (identical(_swiped, link)) _unswipe();
-    link.titleRoom.dispose();
+    link.inlineTitle._room.dispose();
     if (--_attached == 0) _dispose();
   }
 

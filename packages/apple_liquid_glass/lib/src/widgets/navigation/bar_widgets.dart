@@ -666,18 +666,19 @@ class _RenderTitlePlace(var GlassPageBarLink _link) extends RenderBox {
     if (identical(value, _link)) return;
     if (attached) _leave();
     _link = value;
-    if (attached) value._placeTitle(this);
+    if (attached) value.inlineTitle._placeAt(this);
     markNeedsSemanticsUpdate();
   }
 
   void _leave() {
-    if (identical(_link._titlePlace, this)) _link._placeTitle(null);
+    final title = _link.inlineTitle;
+    if (identical(title._place, this)) title._placeAt(null);
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _link._placeTitle(this);
+    _link.inlineTitle._placeAt(this);
   }
 
   @override
@@ -695,7 +696,7 @@ class _RenderTitlePlace(var GlassPageBarLink _link) extends RenderBox {
   // Never empty, as an empty node is dropped, and the title with it.
   @override
   Rect get semanticBounds {
-    final room = _link.titleRoom.value ?? (start: 0, end: size.width);
+    final room = _link.inlineTitle.room.value ?? (start: 0, end: size.width);
     return Rect.fromLTRB(
       room.start,
       0,
@@ -741,18 +742,19 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
     if (identical(value, _link)) return;
     if (attached) _leave();
     _link = value;
-    if (attached) value._titleNode = this;
+    if (attached) value.inlineTitle._node = this;
     markNeedsSemanticsUpdate();
   }
 
   void _leave() {
-    if (identical(_link._titleNode, this)) _link._titleNode = null;
+    final title = _link.inlineTitle;
+    if (identical(title._node, this)) title._node = null;
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _link._titleNode = this;
+    _link.inlineTitle._node = this;
     // The bar may have moved in the frame that moves this one, and its place
     // changed while nobody was here to hear of it.
     markNeedsSemanticsUpdate();
@@ -768,7 +770,9 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
     config.isSemanticBoundary = true;
-    if (_link._titlePlace != null) config.traversalChildIdentifier = _link;
+    if (_link.inlineTitle._place != null) {
+      config.traversalChildIdentifier = _link;
+    }
   }
 }
 

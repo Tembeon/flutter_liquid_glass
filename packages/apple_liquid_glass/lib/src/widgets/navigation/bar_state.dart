@@ -690,16 +690,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// Gives the pages the title rooms the latest layout computed.
   void giveRooms() {
     for (final page in host._pages) {
-      page._moveTitle();
+      page.inlineTitle._go();
     }
     final rooms = pendingRooms;
     pendingRooms = const [];
     for (final (page, room, moves) in rooms) {
       if (!host._pages.contains(page)) continue;
-      page
-        .._titleMoves = moves
-        ..titleRoom.value = room;
-      page._titlePlace?.markNeedsSemanticsUpdate();
+      page.inlineTitle._give(room, on: moves);
     }
   }
 
@@ -794,7 +791,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
       if (_navigation) {
         final room = _titleRoomOf(_overflows[page], layout);
-        if (page.titleRoom.value != room) {
+        if (page.inlineTitle.room.value != room) {
           final spec = resized
               ? null
               : changes
@@ -1412,7 +1409,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           : !declaration.titled
           ? 0.0
           : titleMenu
-          ? page.titleBox?.getMaxIntrinsicWidth(double.infinity) ?? 0
+          ? page.inlineTitle.box?.getMaxIntrinsicWidth(double.infinity) ?? 0
           : glassBarTitleMinWidth;
       final overflow = overflowGlassNavigationBar(
         fixed: specs(sides.fixed),

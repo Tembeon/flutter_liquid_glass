@@ -35,14 +35,14 @@ class _TitleLayout(
   /// does, rather than centered.
   final bool leading = false,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: link.titleRoom);
+  this : super(relayout: link.inlineTitle.room);
 
   ({double left, double right}) _boxIn(Size size) =>
       (left: covered.left, right: size.width - covered.right);
 
   GlassTitleRoom _roomIn(Size size) {
     final bandLeft = sides.left - inset;
-    final room = link.titleRoom.value;
+    final room = link.inlineTitle.room.value;
     if (room == null) {
       return (start: sides.left, end: size.width - sides.right);
     }
@@ -62,7 +62,7 @@ class _TitleLayout(
   Offset getPositionForChild(Size size, Size childSize) {
     final place = _placeOf(size, childSize);
     final inset = line?.inset ?? 0;
-    link.titleStands(switch (direction) {
+    link.inlineTitle.stands(switch (direction) {
       TextDirection.ltr => place.dx + inset,
       TextDirection.rtl => place.dx + childSize.width - inset,
     }, from: direction);
@@ -183,23 +183,25 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
     if (identical(value, _link)) return;
     if (attached) _release();
     _link = value;
-    if (attached) value?.titleBox = this;
+    if (attached) value?.inlineTitle.box = this;
   }
 
   void _release() {
-    if (identical(_link?.titleBox, this)) _link?.titleBox = null;
+    if (identical(_link?.inlineTitle.box, this)) _link?.inlineTitle.box = null;
   }
 
   @override
   void markNeedsLayout() {
     super.markNeedsLayout();
-    if (identical(_link?.titleBox, this)) _link?.titleChanged();
+    if (identical(_link?.inlineTitle.box, this)) {
+      _link?.inlineTitle.changed();
+    }
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _link?.titleBox = this;
+    _link?.inlineTitle.box = this;
   }
 
   @override

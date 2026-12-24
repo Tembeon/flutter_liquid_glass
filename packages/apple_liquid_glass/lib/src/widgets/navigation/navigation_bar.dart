@@ -1047,7 +1047,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           if (inBar != null)
             MotionTransition(
               opacity: _itemsShown,
-              translateX: link.titleShift,
+              translateX: link.inlineTitle.shift,
               child: CustomSingleChildLayout(
                 delegate: _TitleLayout(
                   link,
@@ -1069,7 +1069,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
               motion: _title,
               child: MotionTransition(
                 opacity: _itemsShown,
-                translateX: link.titleShift,
+                translateX: link.inlineTitle.shift,
                 child: CustomSingleChildLayout(
                   delegate: _TitleLayout(
                     link,
