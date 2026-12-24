@@ -158,6 +158,10 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     if (structure.top != _built.top) {
       _keys.cardChanged(structure.top);
       _hover.cardChanged();
+    } else {
+      final was = _built.layouts[_built.top];
+      final now = structure.layouts[structure.top];
+      if (!identical(was, now)) _keys.cardRelaid(was, now);
     }
     _scroll.cover(structure.layouts.length);
     _built = structure;

@@ -15,6 +15,9 @@ final class _CardStack(final MenuMotion _motion) {
   /// The open cards, oldest first.
   List<_Card> get all => _cards;
 
+  /// How many cards are open.
+  int get length => _cards.length;
+
   bool get isEmpty => _cards.isEmpty;
 
   bool get isNotEmpty => _cards.isNotEmpty;
@@ -225,17 +228,14 @@ final class _CardStack(final MenuMotion _motion) {
     final shown = _motion.cards[card];
     final rowLocal = source.rect.center.dy - scrollOf(card);
     final rowCenter = shown.rect.top + rowLocal;
-    final from = Rect.fromCenter(
-      center: Offset(_motion.menuWidth / 2, rowCenter),
-      width: tuning.cardStartWidth,
-      height: source.rect.height,
-    );
     final progress = _motion._ownCardProgress(spring);
     progress.retarget(t, 1);
     final opened = _Card(
       layout: layout,
       source: index,
-      from: from,
+      target: source,
+      among: _motion._stack.layoutOf(card).targets.length,
+      from: _fromRow(source, rowCenter),
       top: _clampTop(
         shown.rect.top +
             (rowLocal - tuning.cardLead) * (card == 0 ? 1 : tuning.parentScale),
@@ -247,6 +247,14 @@ final class _CardStack(final MenuMotion _motion) {
     _cards.add(opened);
     return true;
   }
+
+  // The frame a card out of the row [source] grows from, its row's center
+  // [center] down the menu's content.
+  Rect _fromRow(MenuTarget source, double center) => Rect.fromCenter(
+    center: Offset(_motion.menuWidth / 2, center),
+    width: _tuning.cardStartWidth,
+    height: source.rect.height,
+  );
 
   /// Sends the top card back into its row at time [t]; answers the index
   /// of the card that takes over, or null when no card is on top.
@@ -267,9 +275,12 @@ final class _CardStack(final MenuMotion _motion) {
     for (var i = 0; i < _cards.length; i++) {
       final card = _cards[i];
       final parent = i == 0 ? _motion._root : _cards[i - 1].layout;
-      final source = card.source < parent.targets.length
-          ? parent.targets[card.source]
-          : null;
+      final targets = parent.targets;
+      // A submenu given another title in its place is the one it was.
+      final at =
+          _motion._indexOf(parent, card.target, card.source) ??
+          (targets.length == card.among ? card.source : null);
+      final source = at == null ? null : targets[at];
       final layout = source == null || source.kind != .submenu
           ? null
           : _motion.submenuLayout?.call(source);
@@ -277,7 +288,17 @@ final class _CardStack(final MenuMotion _motion) {
         drop(i);
         return i;
       }
-      card.layout = layout;
+      card
+        ..layout = layout
+        ..source = at!
+        ..target = source!
+        ..among = targets.length
+        ..from = _fromRow(
+          source,
+          (i == 0 ? 0 : _cards[i - 1].top) +
+              source.rect.center.dy -
+              scrollOf(i),
+        );
       card.top = _clampTop(card.top, layout.height);
       card.scroll = math.min(card.scroll, _scrollRoom(layout));
     }
@@ -308,10 +329,16 @@ class _Card({
   required var MenuLayout layout,
 
   /// The index of the target in the card below that opened this one.
-  required final int source,
+  required var int source,
+
+  /// That target, as the card below was last laid out.
+  required var MenuTarget target,
+
+  /// How many targets the card below had then.
+  required var int among,
 
   /// The frame the card grows out of, in content coordinates.
-  required final Rect from,
+  required var Rect from,
 
   /// The top of the open card, in content coordinates.
   required var double top,

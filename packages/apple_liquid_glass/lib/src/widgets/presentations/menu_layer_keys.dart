@@ -96,6 +96,17 @@ class MenuLayerKeys(
     ids.swap(focused, target);
   }
 
+  /// The top card, laid out as [was], is now laid out as [now]: the focus stays
+  /// on its row where that moved.
+  void cardRelaid(MenuLayout was, MenuLayout now) {
+    final focused = zones.focusedZone;
+    if (focused == null) return;
+    final index = ids.targetOf(focused);
+    if (index >= was.targets.length) return;
+    final to = _layer.motion.indexOf(now, was.targets[index], index);
+    if (to != null && to != index) ids.swap(focused, to);
+  }
+
   /// Chooses [index] of the top card at [at], now when null; [pending] is
   /// where the focus moves when that changes the card, or null to leave it.
   void choose(int index, {int? pending, double? at}) {

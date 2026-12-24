@@ -126,6 +126,17 @@ class MenuContent({
     }
   }
 
+  /// Whether [now] is the row [was], given anew by a build: an option of the
+  /// same value, or an item or a submenu of the same title.
+  static bool sameRow(Object? was, Object? now) => switch ((was, now)) {
+    (final MenuOptionRow was, final MenuOptionRow now) =>
+      was.option.value == now.option.value,
+    (final GlassMenuItem was, final GlassMenuItem now) =>
+      was.title == now.title,
+    (final GlassSubmenu was, final GlassSubmenu now) => was.title == now.title,
+    _ => identical(was, now),
+  };
+
   // The item told last that the highlight is on it.
   GlassMenuItem? _lit;
 
@@ -144,11 +155,11 @@ class MenuContent({
   }
 
   /// The highlight stands on [now], where the entries may have changed under
-  /// it: tells of another row there as [highlight] does, but not of the same
-  /// one, by its title, that a build gave anew.
+  /// it: tells of another row there as [highlight] does, but not of the
+  /// [sameRow].
   void relight(MenuTarget? now) {
     final entry = now?.entry;
-    if (entry is GlassMenuItem && entry.title == _lit?.title) {
+    if (entry is GlassMenuItem && sameRow(_lit, entry)) {
       _lit = entry;
     } else {
       highlight(now);

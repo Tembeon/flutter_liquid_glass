@@ -267,6 +267,96 @@ void main() {
     expect(menuLayerMotion(tester), isNull);
   });
 
+  group('a row that comes in above, in the frame after a touch or a key,', () {
+    late List<String> ran;
+    GlassMenuItem item(String title) =>
+        GlassMenuItem(title: title, onPressed: () => ran.add(title));
+    setUp(() => ran = []);
+
+    testWidgets('leaves the choice with the row that was chosen', (
+      tester,
+    ) async {
+      final rows = await open(tester, GlassMenuController(), [
+        item('Copy'),
+        item('Delete'),
+        item('Share'),
+      ]);
+      await tester.tap(find.text('Share'));
+      rows.value = [item('New'), item('Copy'), item('Delete'), item('Share')];
+      await tester.settleMotion();
+      expect(ran, ['Share']);
+    });
+
+    testWidgets('lets a chosen row that has gone act all the same', (
+      tester,
+    ) async {
+      final rows = await open(tester, GlassMenuController(), [
+        item('Copy'),
+        item('Share'),
+      ]);
+      await tester.tap(find.text('Copy'));
+      rows.value = [item('Share')];
+      await tester.settleMotion();
+      expect(ran, ['Copy']);
+    });
+
+    testWidgets('leaves the focus on its row', (tester) async {
+      final rows = await open(tester, GlassMenuController(), [
+        item('Copy'),
+        item('Share'),
+        item('Delete'),
+      ]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.settleMotion();
+      rows.value = [item('New'), item('Copy'), item('Share'), item('Delete')];
+      await tester.settleMotion();
+      expect(menuLayerMotion(tester)!.highlighted, 2);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.settleMotion();
+      expect(ran, ['Share']);
+    });
+
+    testWidgets('leaves an open card on its submenu, which goes back to where '
+        'its row stands', (tester) async {
+      final one = GlassSubmenu(title: 'One', children: [item('In one')]);
+      final two = GlassSubmenu(title: 'Two', children: [item('In two')]);
+      final rows = await open(tester, GlassMenuController(), [one, two]);
+      await tester.tap(find.text('Two'));
+      await tester.settleMotion();
+      rows.value = [item('New'), one, two];
+      await tester.settleMotion();
+      expect(find.text('In two'), findsOneWidget);
+      expect(find.text('In one'), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      final motion = menuLayerMotion(tester)!;
+      final row = motion.layout.targets[2].rect;
+      var last = motion.cards.last;
+      while (motion.cards.length > 1) {
+        last = motion.cards.last;
+        await tester.pump(glassPumpStep);
+      }
+      expect(last.rect.center.dy, closeTo(row.center.dy, 2));
+
+      rows.value = [
+        item('New'),
+        one,
+        GlassSubmenu(title: 'Second', children: [item('In two')]),
+      ];
+      await tester.settleMotion();
+      await tester.tap(find.text('Second'));
+      await tester.settleMotion();
+      rows.value = [item('New'), one, two];
+      await tester.settleMotion();
+      expect(
+        find.text('In two'),
+        findsOneWidget,
+        reason: 'given another title in its place',
+      );
+    });
+  });
+
   testWidgets('the "More" menu of a toolbar stays open with no row, as every '
       'item it holds turns into one without a row', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

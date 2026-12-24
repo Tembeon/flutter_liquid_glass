@@ -278,6 +278,10 @@ final class MenuMotion._({
 
   late MenuLayout _root;
   bool _reversed = false;
+
+  // Whether two entries of targets are the same row, one of them given anew.
+  bool Function(Object? was, Object? now) _sameEntry = (was, now) => was == now;
+
   late final _CardStack _stack = _CardStack(this);
   Ramp _cardFade = const Ramp(from: 1);
   double _resizeTo = 0;
@@ -532,13 +536,22 @@ final class MenuMotion._({
   /// height applies at once. A change in the same direction while a
   /// resize waits for its delay joins it: the resize takes the latest
   /// height, so content that changes every frame still resizes the menu.
-  /// Open cards are laid out again from the targets that opened them; a
-  /// card whose target is gone closes.
+  /// Open cards are laid out again from the targets that opened them, found
+  /// by their entries where they stand now; a card whose target is gone
+  /// closes.
   void updateLayout(double t, {bool animate = true}) {
     _take(t);
+    // The highlight stays under a finger, else on its row.
+    final lit = _pointer == null || isAboutToClose
+        ? _targetOf(_highlightCard, _highlighted)
+        : null;
     _root = _build(reversed: _reversed);
     if (_stack.relayout() != null) _setHighlight(null, 0);
     _frameMemo = null;
+    if ((lit, _highlighted) case (final lit?, final index?)) {
+      final now = _indexOf(_stack.layoutOf(_highlightCard), lit, index);
+      if (now != null) _highlighted = now;
+    }
     if (_highlighted != null) {
       final targets = _stack.layoutOf(_highlightCard).targets;
       if (_highlighted! >= targets.length) _setHighlight(null, 0);
@@ -1659,6 +1672,17 @@ extension MenuMotionInternal on MenuMotion {
   /// The index in [cards] of the card that takes the highlight and the
   /// choice: the newest one that is not on its way back.
   int get topCard => _stack.top;
+
+  /// Tells the motion which entries of its targets are the same row where a
+  /// change of the layout gave them anew; equal ones unless told.
+  set sameEntry(bool Function(Object? was, Object? now) same) =>
+      _sameEntry = same;
+
+  /// Where [target], which was the target [index] of a layout, stands in
+  /// [layout] that took its place: at [index] where that is still the same row,
+  /// else at the first that is; null where none is.
+  int? indexOf(MenuLayout layout, MenuTarget target, int index) =>
+      _indexOf(layout, target, index);
 
   /// The target [MenuMotion.highlighted] names, or null for none.
   MenuTarget? get highlightedTarget => _targetOf(_highlightCard, _highlighted);
