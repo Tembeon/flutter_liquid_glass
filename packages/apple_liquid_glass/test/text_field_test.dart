@@ -1,4 +1,4 @@
-import 'dart:ui' show ColorSpace, Tristate;
+import 'dart:ui' show ColorSpace, SemanticsFlag, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
@@ -823,6 +823,52 @@ void main() {
       ),
       findsOne,
     );
+    semantics.dispose();
+  });
+
+  testWidgets('screen readers read a field apart from the texts beside it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    for (final (name, field) in [
+      ('field', const GlassTextField(semanticLabel: 'Email')),
+      (
+        'disabled field',
+        const GlassTextField(semanticLabel: 'Email', enabled: false),
+      ),
+      ('search field', const GlassSearchField(semanticLabel: 'Email')),
+      (
+        'text view',
+        const SizedBox(
+          height: 80,
+          child: GlassTextView(semanticLabel: 'Email'),
+        ),
+      ),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          Column(
+            key: ValueKey(name),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Account'),
+              field,
+              const Text('Never shared'),
+            ],
+          ),
+        ),
+      );
+      final node = find.semantics
+          .byFlag(SemanticsFlag.isTextField)
+          .evaluate()
+          .single;
+      expect(node.label, 'Email', reason: name);
+      expect(
+        node.rect.size,
+        tester.getSize(find.byWidget(field)),
+        reason: name,
+      );
+    }
     semantics.dispose();
   });
 

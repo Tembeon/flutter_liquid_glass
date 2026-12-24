@@ -624,7 +624,11 @@ class _RawGlassSearchFieldState()
     );
     return MotionScope(
       motion: _press,
-      child: TextFieldTapRegion(child: field),
+      // A node of its own, as a text field's.
+      child: Semantics(
+        container: true,
+        child: TextFieldTapRegion(child: field),
+      ),
     );
   }
 }

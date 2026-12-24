@@ -508,8 +508,7 @@ final class _RegionTarget(final _InputRegionState state) extends InputTarget {
   FocusNode get focusNode => state._focus;
 
   @override
-  bool get saysDisabled =>
-      state.widget.focusNode != null || state.widget.semantics != null;
+  bool get saysDisabled => state.widget.semantics != null;
 
   @override
   bool get focusable => enabled;

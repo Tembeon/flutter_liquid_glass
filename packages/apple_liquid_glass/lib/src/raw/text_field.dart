@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart' show SemanticsProperties;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -587,31 +586,36 @@ class _RawGlassTextFieldState()
   }
 
   @override
-  Widget build(BuildContext context) => TextFieldTapRegion(
-    child: InputRegion(
-      interactions: _interactions,
-      enabled: widget.enabled,
-      // With a direction to read in, one node of all [builder] draws: a label
-      // over the field names it, and a helper is read with it.
-      semantics: SemanticsProperties(textDirection: Directionality.of(context)),
-      states: widget.states,
-      isFocused: focusNode.hasFocus,
-      statesController: widgetStates,
-      focusNode: _regionFocus,
-      mouseCursor:
-          widget.mouseCursor ??
-          (widget.enabled ? SystemMouseCursors.text : SystemMouseCursors.basic),
-      child: withStates(
-        (context, states) => widget.builder(
-          context,
-          GlassTextFieldDetails._(
-            _text,
-            states: states,
-            statesListenable: widgetStates,
-            controller: controller,
-            maxLines: widget.maxLines,
-            textAlign: widget.textAlign,
-            clear: widget.enabled && !widget.readOnly ? _clear : null,
+  Widget build(BuildContext context) => Semantics(
+    // One node of all the builder draws, and of nothing beside it: a label over
+    // the field names it and a helper is read with it, while a text beside the
+    // field would else join it, and the page around both read as the field.
+    container: true,
+    child: TextFieldTapRegion(
+      child: InputRegion(
+        interactions: _interactions,
+        enabled: widget.enabled,
+        states: widget.states,
+        isFocused: focusNode.hasFocus,
+        statesController: widgetStates,
+        focusNode: _regionFocus,
+        mouseCursor:
+            widget.mouseCursor ??
+            (widget.enabled
+                ? SystemMouseCursors.text
+                : SystemMouseCursors.basic),
+        child: withStates(
+          (context, states) => widget.builder(
+            context,
+            GlassTextFieldDetails._(
+              _text,
+              states: states,
+              statesListenable: widgetStates,
+              controller: controller,
+              maxLines: widget.maxLines,
+              textAlign: widget.textAlign,
+              clear: widget.enabled && !widget.readOnly ? _clear : null,
+            ),
           ),
         ),
       ),

@@ -394,8 +394,8 @@ abstract class InputTarget(
     InputKind.dismiss,
   };
 
-  /// Whether the target speaks for what it holds, as a field does for its
-  /// text, though it only watches it.
+  /// Whether the target speaks for what it holds though it only watches it. A
+  /// field's does not: the text says itself whether it takes input.
   bool get saysDisabled => true;
 
   /// Writes what the target can do into its semantics node: enabled,
