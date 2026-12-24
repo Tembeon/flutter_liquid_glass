@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
-    show MeasuredPathShape;
+    show MeasuredPathShape, PathShapeBody;
 import 'package:liquid_glass_renderer/src/rendering/live_paint_size.dart';
 
 /// Clips its child to [shape] with Impeller's specialized clip layers for
@@ -55,12 +55,32 @@ class OptimizedClip extends StatelessWidget {
         clipBehavior: clipBehavior,
         child: child,
       ),
-      LiquidPathShape() => ClipPath(
-        clipper: ShapeBorderClipper(shape: shape),
+      final LiquidPathShape shape => ClipPath(
+        clipper: _OutlineClipper(shape),
         clipBehavior: clipBehavior,
         child: child,
       ),
     };
+  }
+}
+
+/// Clips to the outline of [shape], and again once a hot reload has it
+/// measured anew: its function stays equal as its code changes.
+class _OutlineClipper extends CustomClipper<Path> {
+  _OutlineClipper(this.shape);
+
+  final LiquidPathShape shape;
+  PathShapeBody? _clipped;
+
+  @override
+  Path getClip(Size size) => (_clipped = shape.bodyIn(size)).path;
+
+  @override
+  bool shouldReclip(_OutlineClipper oldClipper) {
+    if (oldClipper.shape != shape) return true;
+    final before = oldClipper._clipped;
+    if (before == null) return false;
+    return !identical(_clipped = shape.bodyIn(before.size), before);
   }
 }
 

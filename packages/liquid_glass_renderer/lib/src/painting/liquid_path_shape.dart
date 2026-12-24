@@ -226,8 +226,15 @@ final class PathShapeBody {
 extension MeasuredPathShape on LiquidPathShape {
   // The bodies of each outline, the newest last. Glass that rests holds its
   // own size, glass that changes size a few of the latest.
-  static final Expando<List<PathShapeBody>> _bodies = Expando();
+  static Expando<List<PathShapeBody>> _bodies = Expando();
   static const int _kept = 4;
+
+  /// Forgets every outline measured so far: a hot reload changes what a
+  /// [LiquidPathShape.pathOf] draws, and not the function.
+  static void debugForget() {
+    _bodies = Expando();
+    _MatchedOutlines._latest.clear();
+  }
 
   /// The outline in a box of [size], the same one for equal sizes.
   PathShapeBody bodyIn(Size size) {

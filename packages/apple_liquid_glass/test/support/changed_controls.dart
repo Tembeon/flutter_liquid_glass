@@ -1125,6 +1125,12 @@ Widget _code([Object? _, Object? _, Object? _]) => Text(
   style: TextStyle(fontSize: 14, color: _edited ? _red : _blue),
 );
 const _blue = Color(0xFF0000FF);
+const _wideBox = SizedBox(width: 200, height: 120);
+Path _outline(Size size) => Path()
+  ..moveTo(size.width / 2, 0)
+  ..lineTo(size.width, size.height)
+  ..lineTo(0, size.height * (_edited ? 0.4 : 1))
+  ..close();
 String _says(Object _, [Object? _]) => _edited ? 'new' : 'old';
 bool _open(DateTime day) => _edited ? day.day < 9 : day.day.isOdd;
 List<GlassMenuEntry> _entries([Object? _, Object? _]) => [
@@ -1287,6 +1293,43 @@ editedBuilders = {
     ),
     (tester) => tester.longPress(find.text('Row')),
   ),
+  for (final (name, widget) in const [
+    (
+      'GlassSurface.outline',
+      GlassSurface(shape: LiquidPathShape(_outline), child: _wideBox),
+    ),
+    (
+      'GlassSurface.interactive',
+      GlassSurface.interactive(
+        shape: LiquidPathShape(_outline),
+        child: _wideBox,
+      ),
+    ),
+    (
+      'GlassClip',
+      GlassClip(
+        shape: LiquidPathShape(_outline),
+        child: ColoredBox(color: _red, child: _wideBox),
+      ),
+    ),
+    (
+      'GlassButtonStyle.shape',
+      GlassButton(
+        onPressed: _nothing,
+        style: GlassButtonStyle(shape: LiquidPathShape(_outline)),
+        child: _wideBox,
+      ),
+    ),
+    (
+      'GlassHighlightPaint',
+      GlassHighlightPaint.held(
+        heldStates: {WidgetState.hovered},
+        shape: LiquidPathShape(_outline),
+        child: _wideBox,
+      ),
+    ),
+  ])
+    'LiquidPathShape in $name': (widget, null),
   'GlassNavigationBar.itemBuilder': (_bar(builder: _code), null),
   'GlassToolbar.itemBuilder': (_toolbar(builder: _code), null),
   'GlassBarItemStyle.builder': (

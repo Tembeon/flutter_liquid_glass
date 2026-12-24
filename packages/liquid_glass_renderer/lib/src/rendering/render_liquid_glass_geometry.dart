@@ -207,6 +207,13 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
     _renderLink?.markDirty();
   }
 
+  @override
+  void reassemble() {
+    MeasuredPathShape.debugForget();
+    markGeometryToRebuild();
+    super.reassemble();
+  }
+
   Matrix4? _lastTransformToLayer;
 
   /// Whether the last [pollRelativeTransforms] read a follower's last frame

@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show MeasuredPathShape;
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
 
 import 'path_outlines.dart';
@@ -120,6 +122,51 @@ void main() {
     final kind = fake ? 'fake glass' : 'full glass';
 
     group('in $kind', () {
+      testWidgets('an outline whose code changed shows after a hot reload', (
+        tester,
+      ) async {
+        useView(tester, _view);
+        var edited = false;
+        Path outline(Size size) => (edited ? starPath : bubblePath)(size);
+        final shape = LiquidPathShape(outline);
+        Widget page(Key key) => KeyedSubtree(
+          key: key,
+          child: _page(
+            _layer([
+              Positioned.fromRect(
+                rect: const Rect.fromLTWH(40, 30, 200, 150),
+                child: LiquidGlass(
+                  shape: shape,
+                  clipBehavior: Clip.antiAlias,
+                  child: const ColoredBox(
+                    color: Color(0x80FF0000),
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ]),
+            fake: fake,
+          ),
+        );
+        const shown = Key('shown');
+        final before = await pumpViewImage(tester, page(shown));
+        edited = true;
+        tester.binding.buildOwner!.reassemble(tester.binding.rootElement!);
+        for (final view in tester.binding.renderViews) {
+          view.reassemble();
+        }
+        final reloaded = await pumpViewImage(tester, page(shown));
+        MeasuredPathShape.debugForget();
+        final anew = await pumpViewImage(tester, page(const Key('anew')));
+        int apart(RgbaImage a, RgbaImage b) => [
+          for (var y = 0; y < a.height; y++)
+            for (var x = 0; x < a.width; x++)
+              if (_differs(a, b, x, y)) 1,
+        ].length;
+        expect(apart(before, anew), greaterThan(1000));
+        expect(apart(reloaded, anew), 0);
+      });
+
       testWidgets('glass fills the outline and nothing else', (tester) async {
         useView(tester, _view);
         final bare = await pumpViewImage(

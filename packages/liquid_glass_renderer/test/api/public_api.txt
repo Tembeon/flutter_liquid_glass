@@ -567,7 +567,7 @@ class LiquidGlassTheme extends InheritedTheme
     Key? key,
   })
   static LiquidGlassThemeData of(BuildContext context)
-  overrides: debugFillProperties, updateShouldNotify, wrap
+  overrides: createElement, debugFillProperties, updateShouldNotify, wrap
 final class LiquidGlassThemeData with Diagnosticable
   const LiquidGlassThemeData({
     Brightness? brightness,

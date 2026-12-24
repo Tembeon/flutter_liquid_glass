@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_theme_data.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show MeasuredPathShape;
 
 /// The system state glass below draws under, and where it draws fake glass:
 /// the appearance, Increase Contrast, the Liquid Glass slider, Reduce
@@ -127,9 +129,24 @@ class LiquidGlassTheme extends InheritedTheme {
   bool updateShouldNotify(LiquidGlassTheme oldWidget) => oldWidget.data != data;
 
   @override
+  InheritedElement createElement() => _LiquidGlassThemeElement(this);
+
+  @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     data.debugFillProperties(properties);
+  }
+}
+
+// Shapes are drawn without glass under it too, by the widgets that build on
+// the renderer, so a hot reload is heard here as well as by the glass.
+class _LiquidGlassThemeElement extends InheritedElement {
+  _LiquidGlassThemeElement(super.widget);
+
+  @override
+  void reassemble() {
+    MeasuredPathShape.debugForget();
+    super.reassemble();
   }
 }
 

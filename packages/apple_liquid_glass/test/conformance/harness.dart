@@ -753,15 +753,18 @@ Future<List<String>> editedUnlikeNew(
   Future<void> Function()? reach,
 }) async {
   final screen = _Screen(tester, reach);
-  edit(on: true);
-  final newEdited = await screen.mount(child);
-  edit(on: false);
-  screen.mustDiffer(await screen.mount(child), newEdited);
+  final before = await screen.mount(child);
   edit(on: true);
   await hotReload(tester);
   await screen.rest();
-  screen.compare('reloaded', await screen.seen(), newEdited);
+  final reloaded = await screen.seen();
+  final newEdited = await screen.mount(child);
+  screen
+    ..mustDiffer(before, newEdited)
+    ..compare('reloaded', reloaded, newEdited);
   edit(on: false);
+  // What is kept beyond the widget goes with the reload too.
+  await hotReload(tester);
   return screen.wrong;
 }
 

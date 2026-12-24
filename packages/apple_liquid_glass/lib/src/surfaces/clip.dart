@@ -55,12 +55,53 @@ class GlassClip extends StatelessWidget {
       child: child,
     ),
     LiquidOval() => ClipOval(child: child),
-    final LiquidPathShape shape => ClipPath(
+    final LiquidPathShape shape => _PathClip(
       clipper: ShapeBorderClipper(shape: shape),
       child: child,
     ),
-    null => ClipPath(clipper: GlassFrameClipper(frame!), child: child),
+    null => _PathClip(clipper: GlassFrameClipper(frame!), child: child),
   };
+}
+
+// Clips to what the code of a [LiquidPathShape] draws, and to what it draws
+// after a hot reload: the function stays equal, and an equal clipper clips no
+// more.
+class const _PathClip({
+  required final CustomClipper<Path> clipper,
+  required final Widget? child,
+}) extends StatefulWidget {
+  @override
+  State<_PathClip> createState() => _PathClipState();
+}
+
+class _PathClipState() extends State<_PathClip> {
+  int _reloads = 0;
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    _reloads++;
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipPath(
+    clipper: _reloads == 0
+        ? widget.clipper
+        : _ReloadedClipper(widget.clipper, _reloads),
+    child: widget.child,
+  );
+}
+
+class _ReloadedClipper(final CustomClipper<Path> clipper, final int reloads)
+    extends CustomClipper<Path> {
+  this : super(reclip: clipper);
+
+  @override
+  Path getClip(Size size) => clipper.getClip(size);
+
+  @override
+  bool shouldReclip(_ReloadedClipper oldClipper) =>
+      oldClipper.reloads != reloads || clipper.shouldReclip(oldClipper.clipper);
 }
 
 /// Clips to the body [frame] draws in the clipped box, and clips again
