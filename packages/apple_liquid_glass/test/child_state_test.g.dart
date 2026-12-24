@@ -785,6 +785,21 @@ final Map<String, Map<String, _Change>> _written = {
             bar: _child,
             child: heldOther,
           ),
+    'panel': ({required on}) => GlassKeyboardBar(
+      bar: _child,
+      child: heldOther,
+      panel: on ? heldOther : null,
+    ),
+    'panelHeight': ({required on}) => GlassKeyboardBar(
+      bar: _child,
+      child: heldOther,
+      panelHeight: on ? 1 : null,
+    ),
+    'onPanelDismissed': ({required on}) => GlassKeyboardBar(
+      bar: _child,
+      child: heldOther,
+      onPanelDismissed: on ? () {} : null,
+    ),
   },
   'GlassKeyboardBar, child': {
     'gap': ({required on}) => on
@@ -797,6 +812,47 @@ final Map<String, Map<String, _Change>> _written = {
             bar: heldOther,
             child: _child,
           ),
+    'panel': ({required on}) => GlassKeyboardBar(
+      bar: heldOther,
+      child: _child,
+      panel: on ? heldOther : null,
+    ),
+    'panelHeight': ({required on}) => GlassKeyboardBar(
+      bar: heldOther,
+      child: _child,
+      panelHeight: on ? 1 : null,
+    ),
+    'onPanelDismissed': ({required on}) => GlassKeyboardBar(
+      bar: heldOther,
+      child: _child,
+      onPanelDismissed: on ? () {} : null,
+    ),
+  },
+  'GlassKeyboardBar, panel': {
+    'gap': ({required on}) => on
+        ? GlassKeyboardBar(
+            bar: heldOther,
+            child: heldOther,
+            gap: 1,
+            panel: _child,
+          )
+        : GlassKeyboardBar(
+            bar: heldOther,
+            child: heldOther,
+            panel: _child,
+          ),
+    'panelHeight': ({required on}) => GlassKeyboardBar(
+      bar: heldOther,
+      child: heldOther,
+      panel: _child,
+      panelHeight: on ? 1 : null,
+    ),
+    'onPanelDismissed': ({required on}) => GlassKeyboardBar(
+      bar: heldOther,
+      child: heldOther,
+      panel: _child,
+      onPanelDismissed: on ? () {} : null,
+    ),
   },
   'GlassKeyboardInsets, child': {
     'data': ({required on}) => GlassKeyboardInsets(

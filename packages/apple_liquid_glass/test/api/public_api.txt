@@ -2150,11 +2150,17 @@ class GlassKeyboardBar extends StatelessWidget
     required Widget bar,
     required Widget child,
     double gap = ...,
+    Widget? panel,
+    double? panelHeight,
+    void Function()? onPanelDismissed,
     Key? key,
   })
   final Widget bar
   final Widget child
   final double gap
+  final void Function()? onPanelDismissed
+  final Widget? panel
+  final double? panelHeight
   overrides: build, debugFillProperties
 enum GlassKeyboardDismissBehavior
   manual,

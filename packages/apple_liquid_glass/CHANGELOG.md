@@ -123,6 +123,9 @@ Windows and Linux, with fake glass on the web.
 - `GlassTextView` takes what a text field does of the keyboard, the cursor and
   the edit menu, with a `placeholder` and a `maxLength`: `onSubmitted` hears a
   `textInputAction`, and a view for code turns the smart quotes and dashes off.
+- `GlassKeyboardBar.panel` takes the place of the keyboard, for styles or
+  stickers, and gives it back: the bar stays where it stands, and the text keeps
+  its focus and its caret.
 - A popover can point at the text of a field and let the user type on:
   `GlassAnchor.text` takes the field's focus node and a range, or its caret, and
   `showGlassPopover(takesFocus: false)` leaves the focus and the keyboard where

@@ -587,6 +587,21 @@ List<Task> today = [];
 List<Task> later = [];
 void setState(VoidCallback fn) => fn();
 
+# lib/src/widgets/navigation/chrome_keyboard_bar.dart
+late bool styling;
+late Widget page;
+void setState(VoidCallback fn) => fn();
+
+class StylesPanel extends _AppPage {
+  const StylesPanel();
+}
+
+class FormatBar extends _AppPage {
+  const FormatBar({required this.onStyles});
+
+  final VoidCallback onStyles;
+}
+
 # lib/src/raw/anchor.dart
 late BuildContext context;
 late FocusNode noteFocus;
