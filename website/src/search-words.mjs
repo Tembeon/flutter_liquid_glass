@@ -79,7 +79,7 @@ export const searchWords = {
   'motion/layout': ['resize a tile', 'widget grid', 'AnimatedSize', 'AnimatedContainer', 'AnimatedList', 'ReorderableListView', 'drag to reorder', 'reorder grid', 'stagger', 'grid', 'kanban', 'drag and drop'],
   'motion/transitions': ['AnimatedSwitcher', 'AnimatedOpacity', 'AnimatedScale', 'AnimatedSlide', 'AnimatedRotation', 'FadeTransition', 'skeleton', 'shimmer', 'shake', 'marquee', 'running text', 'scrolling text', 'ticker'],
   'motion/follow': ['snap', 'FrictionSimulation', 'FixedExtentScrollPhysics', 'targetContentOffset', 'momentum'],
-  'motion/scroll': ['parallax', 'carousel', 'CarouselView', 'collapsing header', 'scroll animation'],
+  'motion/scroll': ['snap to item', 'snapping list', 'scrollTargetBehavior', 'viewAligned', 'parallax', 'carousel', 'CarouselView', 'collapsing header', 'scroll animation'],
   'motion/matched': ['Hero', 'shared element'],
   'motion/text-and-symbols': ['icon morph', 'swap icon', 'AnimatedIcon', 'AnimatedSwitcher', 'contentTransition', 'counter', 'number animation', 'animated number'],
   'motion/springs': ['SpringSimulation', 'SpringDescription', 'curve', 'bounce'],

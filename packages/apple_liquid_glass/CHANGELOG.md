@@ -200,6 +200,8 @@ Windows and Linux, with fake glass on the web.
 - **A throw that ends on a stop:** `ScrollDeceleration.glide` carries a dial, a
   ruler or a row of cards to the stop an app picks, at the throw's own speed
   and on its own curve.
+- **A list that rests on an item:** `SnapScrollPhysics` lets a throw run past as
+  many items as it would in any list, and ends it on one.
 - **On a sheet's edge:** `GlassSheetController.rect` is where the sheet is
   drawn in each frame, so a page's own controls ride on it.
   `pageDragsMoveSheet: false` keeps the sheet where it is under a drag that

@@ -9946,6 +9946,15 @@ class SliverMotionList extends StatefulWidget
   final MotionSemanticsPolicy semanticsPolicy
   final Set<Object> still
   overrides: createState, debugFillProperties
+class SnapScrollPhysics extends ScrollPhysics
+  const SnapScrollPhysics({
+    required double extent,
+    ScrollDeceleration deceleration = ...,
+    ScrollPhysics? parent,
+  })
+  final ScrollDeceleration deceleration
+  final double extent
+  overrides: ==, allowImplicitScrolling, allowUserScrolling, applyTo, createBallisticSimulation, hashCode, toString
 final class SourceGeometry
   const SourceGeometry({
     required Rect rect,
@@ -10413,6 +10422,7 @@ class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
 class SliverJumpList (see package:apple_liquid_glass/motion.dart)
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/motion.dart)
+class SnapScrollPhysics (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/motion.dart)
 class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)

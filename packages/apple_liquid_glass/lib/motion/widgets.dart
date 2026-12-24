@@ -32,7 +32,8 @@
 /// `MotionSymbol`, which plays a symbol's effects; `MotionVisibility`,
 /// which shows and hides; `VisibleTickerMode`, which stops an endless
 /// animation while it is off the screen, `WholePixelScrollPhysics`, which
-/// scrolls so that glass moves along as it was drawn, and
+/// scrolls so that glass moves along as it was drawn, `SnapScrollPhysics`,
+/// which rests on an item, and
 /// `debugWarnWastedFrames`, the hints a debug build prints about frames no one
 /// sees; `MotionHitPolicy` and
 /// `MotionSemanticsPolicy`, where a moving box takes touches and how it is
@@ -176,6 +177,8 @@ export '../src/motion/widgets/scroll_posed.dart'
 export '../src/motion/widgets/size.dart' show MotionSize;
 export '../src/motion/widgets/sliver_jump_list.dart' show SliverJumpList;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
+export '../src/motion/widgets/snap_scroll_physics.dart'
+    show SnapScrollPhysics;
 export '../src/motion/widgets/source.dart'
     show MotionSource, MotionSourceBox, MotionSourceView, PulledOpen;
 export '../src/motion/widgets/transformed.dart'

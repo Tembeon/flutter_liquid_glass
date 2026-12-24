@@ -295,6 +295,27 @@ CustomScrollView(
 `GlassSliverListSection`, `SliverMotionList` and `RawGlassList` do so already. Where all rows have one height,
 Flutter's `SliverFixedExtentList` knows each place exactly.
 
+## Rest on an item
+
+A `PageView` turns one page at a throw. In a strip of days, photos or cards a hard throw should pass many, slow down
+as a list does, and still come to rest with one in its place:
+
+<Demo
+  id="motion_scroll/week"
+  region="look"
+  alt="A strip of days slides under a lens of clear glass that stands still. A throw sends a dozen past; they slow down and one comes to rest in the lens, larger than the others. A throw back does the same."
+/>
+
+`SnapScrollPhysics` takes the distance from one item to the next. The throw goes as far as it would without it, give
+or take half an item. The offset at rest is a whole number of extents, so the padding decides where an item stands: in
+the middle of the view here, at its start with none. `MotionScroll.glideTarget` knows the item from the glide's second
+step.
+
+- It answers a throw. The way past an end and back is still that of the physics it stands over, the platform's own
+  unless you give a `parent`.
+- A mouse wheel that turns by less than half an item goes back to where it was. Give a strip on a desktop arrow keys
+  or buttons too.
+
 ## Scroll by whole pixels
 
 Flutter moves a list by fractions of a pixel, and iOS by whole ones. Glass cares: on a card that scrolls along

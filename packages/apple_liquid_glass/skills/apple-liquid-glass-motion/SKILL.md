@@ -103,7 +103,8 @@ several widgets draw it.
   `atan2` yourself.
 - A throw that should rest on a stop (a dial, a ruler, a row of cards) lands on
   the one nearest `Projection.normal.landing(place, velocity)`, inside
-  `withAnimation(ScrollDeceleration.normal.glide(), ...)` and not a spring.
+  `withAnimation(ScrollDeceleration.normal.glide(), ...)` and not a spring. A
+  scroll view does it with `SnapScrollPhysics(extent: ...)`.
 - An enlarged spot of a chart, a map or a photo under a finger is `GlassLoupe`.
 - An overlay of your own that a finger pulls, throws and catches again is a
   `PresentedProgress` with `hold` and `release`, in a `Presentation` that is

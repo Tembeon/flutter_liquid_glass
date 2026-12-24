@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
-words: parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
+words: snap to item, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -369,6 +369,23 @@ CustomScrollView(
 `GlassSliverListSection`, `SliverMotionList` and `RawGlassList` do so already. Where all rows have one height,
 Flutter's `SliverFixedExtentList` knows each place exactly.
 
+## Rest on an item
+
+A `PageView` turns one page at a throw. In a strip of days, photos or cards a hard throw should pass many, slow down
+as a list does, and still come to rest with one in its place:
+
+*Recording: A strip of days slides under a lens of clear glass that stands still. A throw sends a dozen past; they slow down and one comes to rest in the lens, larger than the others. A throw back does the same.*
+
+`SnapScrollPhysics` takes the distance from one item to the next. The throw goes as far as it would without it, give
+or take half an item. The offset at rest is a whole number of extents, so the padding decides where an item stands: in
+the middle of the view here, at its start with none. `MotionScroll.glideTarget` knows the item from the glide's second
+step.
+
+- It answers a throw. The way past an end and back is still that of the physics it stands over, the platform's own
+  unless you give a `parent`.
+- A mouse wheel that turns by less than half an item goes back to where it was. Give a strip on a desktop arrow keys
+  or buttons too.
+
 ## Scroll by whole pixels
 
 Flutter moves a list by fractions of a pixel, and iOS by whole ones. Glass cares: on a card that scrolls along
@@ -420,6 +437,7 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - ScrollStep: Result of a single `ScrollDeceleration.step`.
 - ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
 - SliverJumpList: A [`SliverList`](https://api.flutter.dev/flutter/widgets/SliverList-class.html) that a jump across thousands of rows does not lay out all of.
+- SnapScrollPhysics: Scroll physics that let a scroll run out as any list does, and rest with an item in its place: a week of days under a lens that stands still, a strip of photos, a row of cards.
 - WholePixelScrollPhysics: Scroll physics that move the content by whole device pixels, on the physics they stand over.
 - followsMotion: Whether what is built at `context` follows its motion: false under a muted `TickerMode`, where a host stops hearing its motion so that nothing it shows keeps the clock stepping, and reads it again when the ticker runs again.
 - scrollOffsetOf: How far the scroll views `node` is in have scrolled their content from its start, `node` itself included where it is one, up to `ancestor` (left out) or the view when null.

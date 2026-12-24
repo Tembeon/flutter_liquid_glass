@@ -830,6 +830,7 @@ SliverJumpList
 SliverMotionDragList
 SliverMotionList
 SmallLensMotion
+SnapScrollPhysics
 SourceGeometry
 SourceGeometryTransform
 Sourced

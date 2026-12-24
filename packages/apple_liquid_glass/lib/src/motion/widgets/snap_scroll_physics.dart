@@ -1,0 +1,122 @@
+import 'package:apple_liquid_glass/src/motion/animation/projection.dart';
+import 'package:apple_liquid_glass/src/motion/animation/scroll_physics.dart';
+import 'package:flutter/widgets.dart';
+
+/// Scroll physics that let a scroll run out as any list does, and rest with an
+/// item in its place: a week of days under a lens that stands still, a strip of
+/// photos, a row of cards.
+///
+/// UIKit: `scrollViewWillEndDragging(_:withVelocity:targetContentOffset:)`,
+/// with the target rounded to an item. SwiftUI: `scrollTargetBehavior` with
+/// `viewAligned`. Flutter: [PageScrollPhysics], which turns one page at a
+/// throw.
+///
+/// ```dart
+/// ListView.builder(
+///   scrollDirection: Axis.horizontal,
+///   physics: const SnapScrollPhysics(extent: 56),
+///   padding: EdgeInsets.symmetric(horizontal: (width - 56) / 2),
+///   itemExtent: 56,
+///   itemBuilder: (context, day) => DayLabel(day),
+/// )
+/// ```
+///
+/// A throw goes as far as it would in a list, a little further or less so that
+/// it ends on an item, on the curve of a list's own glide ([ScrollGlide]). One
+/// that is let go at rest, or comes to rest between two after a mouse wheel,
+/// goes to the nearer. The ends of the content are places to rest too.
+///
+/// An item rests where the scroll offset is a whole number of [extent]s. With
+/// the padding above that is the middle of the view, and with none its start.
+///
+/// See also:
+///
+///  * `GlassPageScrollPhysics`, which turns a page at a time.
+///  * `MotionScrollPosed`, which gives an item the look of its place on the
+///    way.
+///  * [ScrollDeceleration.glide], the same for something that is no scroll
+///    view.
+class const SnapScrollPhysics({
+  /// How far apart the items rest, in logical pixels: an item and the gap
+  /// after it.
+  required final double extent,
+
+  /// How a throw slows down.
+  final ScrollDeceleration deceleration = ScrollDeceleration.normal,
+  super.parent,
+}) extends ScrollPhysics {
+  /// Creates physics that rest every [extent].
+  this : assert(extent > 0, 'items rest some way apart');
+
+  @override
+  SnapScrollPhysics applyTo(ScrollPhysics? ancestor) => SnapScrollPhysics(
+    extent: extent,
+    deceleration: deceleration,
+    parent: buildParent(ancestor),
+  );
+
+  @override
+  bool get allowUserScrolling => parent?.allowUserScrolling ?? true;
+
+  @override
+  bool get allowImplicitScrolling => parent?.allowImplicitScrolling ?? true;
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    // Past an end the scroll view's own way home applies.
+    if (position.outOfRange) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final ScrollMetrics(:pixels, :minScrollExtent, :maxScrollExtent) = position;
+    final lands = Projection(
+      lookahead: deceleration.projectionTime,
+    ).landing(pixels, velocity).clamp(minScrollExtent, maxScrollExtent);
+    var stop = (lands / extent).roundToDouble() * extent;
+    // The end is as good a place as an item, where it is nearer.
+    if (stop > maxScrollExtent ||
+        maxScrollExtent - lands < (stop - lands).abs()) {
+      stop = maxScrollExtent;
+    }
+    if (stop < minScrollExtent) stop = minScrollExtent;
+    if ((stop - pixels).abs() < toleranceFor(position).distance) return null;
+    return _EndsAt(
+      stop,
+      deceleration.glide().simulate(pixels, stop, velocity),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other.runtimeType == runtimeType &&
+      other is SnapScrollPhysics &&
+      other.extent == extent &&
+      other.deceleration == deceleration &&
+      other.parent == parent;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, extent, deceleration, parent);
+
+  @override
+  String toString() => switch (parent) {
+    null => 'SnapScrollPhysics($extent)',
+    final parent => 'SnapScrollPhysics($extent) -> $parent',
+  };
+}
+
+// A scroll view stays where the last frame of a simulation puts it, and a glide
+// is done a little before its stop.
+class _EndsAt(final double stop, final Simulation glide) extends Simulation {
+  this : super(tolerance: glide.tolerance);
+
+  @override
+  double x(double time) => glide.isDone(time) ? stop : glide.x(time);
+
+  @override
+  double dx(double time) => glide.isDone(time) ? 0 : glide.dx(time);
+
+  @override
+  bool isDone(double time) => glide.isDone(time);
+}
