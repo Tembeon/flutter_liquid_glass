@@ -245,6 +245,77 @@ void main() {
     _expectRest(tester);
   });
 
+  for (final list in [false, true]) {
+    testWidgets(
+      'a ${list ? 'list' : 'target'} that goes as a thing flies there '
+      'leaves it fading where it is',
+      (tester) async {
+        late StateSetter change;
+        var shows = true;
+        var items = const ['x'];
+        await tester.pumpWidget(
+          _app(
+            StatefulBuilder(
+              builder: (context, setState) {
+                change = setState;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    MotionDragSource<String>(item: 'a', child: _tile('a')),
+                    const SizedBox(height: 200),
+                    if (shows && list)
+                      Expanded(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverMotionDragList<String>(
+                              items: items,
+                              itemBuilder: (context, item) => _tile(item),
+                              onDrop: (drop) =>
+                                  setState(() => items = drop.into(items)),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (shows)
+                      MotionDropTarget<String>(
+                        onDrop: (_) {},
+                        child: _tile('target', width: 400),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+        final finger = await _lift(tester, 'a');
+        await _carry(
+          tester,
+          finger,
+          const Offset(50, 30),
+          Offset(20, list ? 500 : 290),
+        );
+        await finger.up();
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(_frame);
+        }
+        final motion = _places(tester).running.single.lead.motion;
+        final before = motion.frame.valueAt(motion.now).center;
+        change(() => shows = false);
+        await tester.pump(_frame);
+        await tester.pump(_frame);
+        expect((motion.frame.target.center - before).distance, lessThan(60));
+        var last = 1.0;
+        while (_places(tester).running.isNotEmpty) {
+          last = motion.presence.value;
+          await tester.pump(_frame);
+        }
+        expect(last, lessThan(0.05), reason: 'it goes from sight, not at once');
+        await tester.pumpAndSettle(_frame);
+        _expectRest(tester);
+      },
+    );
+  }
+
   testWidgets('a place that lets a thing in as it is lifted and no more as it '
       'is dropped sends it home', (tester) async {
     var open = true;

@@ -1184,7 +1184,11 @@ final class DragSession._({
       if (identical(site, _site)) {
         _site = null;
         for (final item in carried) {
-          if (item.way == .place || item.way == .into) item.way = .gone;
+          if (item.way != .place && item.way != .into) continue;
+          // It fades where it is on its way there.
+          item
+            ..way = .gone
+            ..target = null;
         }
       }
       // After the frame: one that went to another view closes its gap there.
