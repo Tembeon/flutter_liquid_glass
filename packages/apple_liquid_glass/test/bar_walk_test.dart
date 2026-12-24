@@ -42,7 +42,7 @@ final class _State(final math.Random random) {
     for (final name in ([..._names]..shuffle(random)).take(
       random.nextInt(most + 1),
     ))
-      random.nextInt(4) == 0 ? name.toUpperCase() : name,
+      if (random.nextInt(4) == 0) name.toUpperCase() else name,
   ];
 
   String change() {
@@ -58,7 +58,7 @@ final class _State(final math.Random random) {
         return 'a keyboard of $keyboard';
       case < 8:
         open = !open;
-        return open ? 'the search opens' : 'the search closes';
+        return 'the search open: $open';
       case 8:
         rtl = !rtl;
         return 'right to left: $rtl';
@@ -144,7 +144,7 @@ void main() {
     for (var i = 0; i < _seeds; i++) _from + i,
     ..._found,
   }) {
-    testWidgets('random walk $seed of a page\'s bars rests as bars built '
+    testWidgets("random walk $seed of a page's bars rests as bars built "
         'there', (tester) async {
       final state = _State(math.Random(seed));
       final controller = GlassSearchController();

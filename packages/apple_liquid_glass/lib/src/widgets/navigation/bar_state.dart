@@ -1,5 +1,16 @@
 part of 'bar.dart';
 
+// What takes the bar from where it stands to where it stands next
+// ([_Bar._go]).
+sealed class _Step() {}
+
+// The bar is [by] wider: every capsule goes with its end of the bar at once,
+// and a change in the same layout starts from there.
+final class _Widened(final double by) extends _Step {}
+
+// The capsules of the shown layout go [by] at once, on their way.
+final class _Carried(final Offset by) extends _Step {}
+
 // A change of the bar waiting for the layout it heads to.
 final class _Change(
   // The page whose layout the bar heads to; null is an empty bar.
@@ -12,7 +23,7 @@ final class _Change(
   // The page's search turned: what comes in place comes from where it
   // would stand in the configuration the search leaves.
   final bool searchTurn = false,
-}) {}
+}) extends _Step {}
 
 // A page's toolbar search as its bar lays it out.
 final class _PageSearch() {
@@ -747,7 +758,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // out again in this frame.
     pendingRooms = rooms;
     _worn = look;
-    if (wider != 0) _widened(wider);
+    if (wider != 0) _go(_Widened(wider));
     final pending = List.of(changes);
     changes.clear();
     final slide = _navigation ? host._slideRule : null;
@@ -755,65 +766,57 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       // A sliding bar stands on the layout of the page that has one, and
       // on the shown page's once it stops.
       _slid = slide != null;
-      final layout = (slide?.shows ?? host._shown)?._layouts[kind] ?? const [];
-      motion.setLayout(host._now, layout, animated: false);
-      _islandsHeadTo(layout, null, host._now);
+      _go(_Change(slide?.shows ?? host._shown, host._now, null));
       publish();
       return;
     }
-    for (final change in pending) {
-      final page = change.page;
-      final target = page?._layouts[kind] ?? const <GlassBarCapsuleLayout>[];
-      if (change.fromEmpty) {
-        motion.setLayout(change.time, const [], animated: false);
-      }
-      final from = change.searchTurn && page != null
-          ? _searchOrigins(page)
-          : const <GlassBarCapsuleLayout>[];
-      motion.setLayout(
-        change.time,
-        target,
-        animated: change.spec != null,
-        transition: change.spec,
-        from: from,
-      );
-      _islandsHeadTo(
-        target,
-        change.fromEmpty ? null : change.spec,
-        change.time,
-        from: from,
-      );
-    }
+    pending.forEach(_go);
     final layout = host._shown?._layouts[kind] ?? const [];
     final moved = stood != null && !listEquals(stood, layout);
     if (pending.isEmpty && (resized || moved)) {
       // An item that changes its width during a change heads to its new place
       // on the change's own springs, as all the others go on to theirs.
       final spec = resized || motion.isSettled ? null : motion.spec;
-      motion.setLayout(
-        host._now,
-        layout,
-        animated: spec != null,
-        transition: spec,
-      );
-      _islandsHeadTo(layout, spec, host._now);
+      _go(_Change(host._shown, host._now, spec));
     }
     if (_navigation && host._swiped != null) host._drift();
     _raised();
     publish();
   }
 
-  // The bar is [by] wider: every capsule goes with its end of the bar at once,
-  // its items and its glass, and a change in the same layout starts from
-  // there.
-  void _widened(double by) {
-    motion.shiftSegments(host._now, (segment) => _withEnd(segment, by));
-    islandLayout = [
-      for (final capsule in islandLayout)
-        _movedBy(capsule, _withEnd(capsule.segment, by)),
-    ];
-    islandSlices = _slicesIn(islandLayout);
-    _islandsWidened += by;
+  // Takes the bar's items and the glass under them on [step] together: the
+  // only writer of where the bar stands, its motion's layout and the
+  // islands'.
+  void _go(_Step step) {
+    final layout = switch (step) {
+      _Change(:final page) => page?._layouts[kind] ?? const [],
+      _Widened(:final by) => [
+        for (final capsule in islandLayout)
+          _movedBy(capsule, _withEnd(capsule.segment, by)),
+      ],
+      _Carried(:final by) => [
+        for (final capsule in islandLayout) _movedBy(capsule, by),
+      ],
+    };
+    final before = islandLayout;
+    final slicesBefore = islandSlices;
+    islandLayout = layout;
+    islandSlices = {
+      for (final capsule in layout)
+        for (final (item, slice) in _slicesOf(capsule)) item: slice,
+    };
+    switch (step) {
+      case _Change():
+        _change(step, layout, before, slicesBefore);
+      case _Widened(:final by):
+        motion.shiftSegments(host._now, (segment) => _withEnd(segment, by));
+        _islandsWidened += by;
+        _rebuildIslands();
+      case _Carried(:final by):
+        motion.shiftItems(host._now, islandSlices.keys, by);
+        islandsCarry += by;
+        _rebuildIslands();
+    }
   }
 
   // How far a capsule of [segment] goes as the bar gets [by] wider.
@@ -841,12 +844,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           union is _CapsuleUnion ? _withEnd(union.segment, by) : Offset.zero,
     );
   }
-
-  // Each item's slice of its capsule in [layout].
-  static Map<Object, Rect> _slicesIn(List<GlassBarCapsuleLayout> layout) => {
-    for (final capsule in layout)
-      for (final (item, slice) in _slicesOf(capsule)) item: slice,
-  };
 
   /// Runs the changes of the bar's islands on the bar's transitions, and
   /// nothing else of the frame on them.
@@ -931,34 +928,45 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// layouts have included, and no glass moves between them.
   int islandsEpoch = 0;
 
-  // The islands head to [layout] on the change [spec] times from [time],
-  // or at once with none. A change that moves no island cuts what it does
-  // change, a capsule's tint as its button turns on or off, as the bar's
-  // capsules did. One that no item survives starts when a group that comes
-  // or goes in place does, the others when a capsule's frame moves (bars
-  // passport, "Spec - per-segment transitions").
-  void _islandsHeadTo(
+  // The items and the islands head to [layout] on [change], or stand there at
+  // once with no spec; the islands stood in [before], at [slicesBefore]. A
+  // change that moves no island cuts what it does change, a capsule's tint
+  // as its button turns on or off, as the bar's capsules did. One that no
+  // item survives starts when a group that comes or goes in place does, the
+  // others when a capsule's frame moves (bars passport, "Spec - per-segment
+  // transitions").
+  void _change(
+    _Change change,
     List<GlassBarCapsuleLayout> layout,
-    BarTransition? spec,
-    double time, {
-    List<GlassBarCapsuleLayout> from = const [],
-  }) {
-    final was = {for (final capsule in islandLayout) capsule.id};
-    final slices = _slicesIn(layout);
+    List<GlassBarCapsuleLayout> before,
+    Map<Object, Rect> slicesBefore,
+  ) {
+    final _Change(:page, :time, :fromEmpty) = change;
+    final from = change.searchTurn && page != null
+        ? _searchOrigins(page)
+        : const <GlassBarCapsuleLayout>[];
+    if (fromEmpty) motion.setLayout(time, const [], animated: false);
+    motion.setLayout(
+      time,
+      layout,
+      animated: change.spec != null,
+      transition: change.spec,
+      from: from,
+    );
+    final spec = fromEmpty ? null : change.spec;
     final moves =
-        !mapEquals(slices, islandSlices) ||
+        !mapEquals(islandSlices, slicesBefore) ||
         !listEquals(
           [for (final capsule in layout) capsule.id],
-          [for (final capsule in islandLayout) capsule.id],
+          [for (final capsule in before) capsule.id],
         );
-    final survives = islandSlices.keys.any(slices.containsKey);
-    islandLayout = layout;
-    islandSlices = slices;
     if (spec == null || !moves && !spec.inPlace) {
       _islandsCut();
       return;
     }
     if (spec.inPlace) islandsEpoch++;
+    final was = {for (final capsule in before) capsule.id};
+    final survives = slicesBefore.keys.any(islandSlices.containsKey);
     // A capsule that comes in comes from its place in [from], as its items
     // do ([BarItemMotion.setLayout]).
     final row = Offset(0, rowTop);
@@ -1029,24 +1037,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final offset = Offset(0, search.keyboard - keyboard);
     search.keyboard = keyboard;
-    final layout = page._layouts[kind];
-    if (layout == null ||
+    if (page._layouts[kind] == null ||
         _items == null ||
         changes.isNotEmpty ||
         !identical(page, host._shown)) {
       rebuild();
       return;
     }
-    final moved = [for (final capsule in layout) _movedBy(capsule, offset)];
-    page._layouts[kind] = moved;
-    motion.shiftItems(host._now, [
-      for (final capsule in layout)
-        for (final item in capsule.items) item.id,
-    ], offset);
-    islandsCarry += offset;
-    islandLayout = moved;
-    islandSlices = _slicesIn(moved);
-    _rebuildIslands();
+    _go(_Carried(offset));
+    page._layouts[kind] = islandLayout;
     publish();
   }
 
