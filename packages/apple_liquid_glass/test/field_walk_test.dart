@@ -90,9 +90,15 @@ void main() {
     form.nodes.first.requestFocus();
     await tester.pump();
     for (final next in [1, 2]) {
+      final left = form.texts[next - 1]
+        ..value = const TextEditingValue(
+          text: 'Text',
+          composing: TextRange(start: 0, end: 4),
+        );
       await tester.testTextInput.receiveAction(TextInputAction.next);
       await tester.pump();
       expect(form.focused, next);
+      expect(left.value.composing, TextRange.empty);
       expect(tester.testTextInput.isVisible, isTrue);
     }
     await tester.pumpWidget(page(TextInputAction.previous));

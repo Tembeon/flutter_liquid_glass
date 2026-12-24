@@ -277,6 +277,14 @@ void main() {
           (tester.getTopLeft(find.text('row')).dx -
                   tester.getTopLeft(find.byType(RawGlassSwipeActions)).dx)
               .abs();
+      // The row hears each finger as its first.
+      final before = await tester.startGesture(at(270));
+      await before.moveTo(at(230));
+      await tester.pump(glassPumpStep);
+      await before.up();
+      await tester.settleMotion();
+      expect(moved(), 0);
+
       final finger = await tester.startGesture(at(270));
       for (var x = 260.0; x >= 60; x -= 10) {
         await finger.moveTo(at(x));

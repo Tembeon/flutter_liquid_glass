@@ -60,6 +60,11 @@ void main() {
       await tester.pump();
       expect(today, {tomorrow});
       await tester.expectFramesRest();
+      today.clear();
+      await tester.binding.delayed(const Duration(days: 1));
+      await tester.pump();
+      final after = DateTime(tomorrow.year, tomorrow.month, tomorrow.day + 1);
+      expect(today, after.month == tomorrow.month ? {after} : isEmpty);
     });
 
     testWidgets('moves it on as the app comes back after midnight', (

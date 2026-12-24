@@ -153,6 +153,41 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a list row a screen reader reads carries the actions its menu '
+      'has now', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    Future<List<String?>> actionsOf(List<String> titles) async {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContextMenu(
+              menuChildren: [
+                for (final title in titles)
+                  GlassMenuItem(title: title, onPressed: () {}),
+              ],
+              child: GlassListSection(
+                children: [
+                  GlassListRow(title: const Text('Fern'), onPressed: () {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final data = tester.getSemantics(find.text('Fern')).getSemanticsData();
+      return [
+        for (final id in data.customSemanticsActionIds ?? const <int>[])
+          CustomSemanticsAction.getAction(id)!.label,
+      ];
+    }
+
+    expect(await actionsOf(['Water']), ['Water']);
+    expect(await actionsOf(['Water', 'Prune']), ['Water', 'Prune']);
+    expect(await actionsOf([]), isEmpty);
+    semantics.dispose();
+  });
+
   testWidgets("screen readers find the menu's items on the held widget as "
       'custom actions that run them without opening the menu', (
     tester,
