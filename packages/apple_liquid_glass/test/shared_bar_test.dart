@@ -447,6 +447,58 @@ void main() {
     expect(_barUnions(tester), [const Rect.fromLTRB(16, 62, 60, 106)]);
   });
 
+  testWidgets('an item that joins a bar as its page is popped off one without '
+      'a bar leaves with it, though the page under goes too', (tester) async {
+    const size = Size(320, 700);
+    const GlassTestWindow('narrow', size: size).apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final large = ValueNotifier(false);
+    addTearDown(large.dispose);
+    await tester.pumpWidget(_app(navigator, const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        context: navigator.currentState!.overlay!.context,
+        builder: (_) => const Text('sheet'),
+      ),
+    );
+    await tester.settleMotion();
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          // An inline title with a menu leaves the last item no room, which
+          // then stands in the overflow menu.
+          builder: (_) => ValueListenableBuilder(
+            valueListenable: large,
+            builder: (_, large, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: large ? null : const Text('A page'),
+                largeTitle: large ? const Text('A page') : null,
+                titleMenu: large
+                    ? null
+                    : [GlassMenuItem(title: 'Move', onPressed: () {})],
+                leading: [
+                  GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+                ],
+                trailing: [
+                  GlassBarItem(label: const Text('Done'), onPressed: () {}),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    large.value = true;
+    await tester.pumpMotionFrames(2);
+    navigator.currentState!.pop();
+    await tester.pumpMotionFrames(6);
+    navigator.currentState!.pop();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a page without a bar slides the whole bar a width aside with '
       'it, out on its push and in on its pop; a page with one over it brings '
       'its bar in from the other side', (tester) async {
