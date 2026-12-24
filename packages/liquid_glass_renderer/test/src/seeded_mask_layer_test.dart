@@ -4,7 +4,6 @@
 
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -39,57 +38,6 @@ Color _stripeColor(int index) => Color.fromARGB(
 );
 
 Color _backdropAt(double y) => _stripeColor(y ~/ _stripe);
-
-final class _Masked extends SingleChildRenderObjectWidget {
-  const _Masked({required this.fades, super.child});
-
-  final List<LiquidGlassMaskFade> fades;
-
-  @override
-  _RenderMasked createRenderObject(BuildContext context) =>
-      _RenderMasked(fades);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMasked renderObject) {
-    renderObject.fades = fades;
-  }
-}
-
-final class _RenderMasked extends RenderProxyBox {
-  _RenderMasked(this._fades);
-
-  List<LiquidGlassMaskFade> _fades;
-  List<LiquidGlassMaskFade> get fades => _fades;
-  set fades(List<LiquidGlassMaskFade> value) {
-    _fades = value;
-    markNeedsPaint();
-  }
-
-  final _layer = LayerHandle<LiquidGlassSeededMaskLayer>();
-
-  @override
-  bool get alwaysNeedsCompositing => true;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final layer = (_layer.layer ??= LiquidGlassSeededMaskLayer())
-      ..fades = [
-        for (final fade in _fades)
-          LiquidGlassMaskFade(
-            rect: fade.rect.shift(offset),
-            shader: fade.shader,
-          ),
-      ]
-      ..seedClip = offset & size;
-    context.pushLayer(layer, super.paint, offset);
-  }
-
-  @override
-  void dispose() {
-    _layer.layer = null;
-    super.dispose();
-  }
-}
 
 // Erases all of what the mask holds in [_fade].
 final _erase = [
@@ -191,7 +139,7 @@ Widget _scene(
       _stripes(),
       ClipRRect(
         borderRadius: BorderRadius.circular(30),
-        child: _Masked(
+        child: SeededMasked(
           fades: fades ?? _erase,
           child: ListView(
             controller: controller,
@@ -449,7 +397,7 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
               fit: StackFit.expand,
               children: [
                 _stripes(),
-                _Masked(fades: _erase, child: _stripes()),
+                SeededMasked(fades: _erase, child: _stripes()),
                 Positioned(
                   left: 40,
                   top: 120,

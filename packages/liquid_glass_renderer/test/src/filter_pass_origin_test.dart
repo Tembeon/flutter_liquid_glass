@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
@@ -31,6 +32,17 @@ final _passes = <String, Widget Function(Widget child)>{
     child: child,
   ),
   'an opacity': (child) => Opacity(opacity: 0.8, child: child),
+  'a seeded mask': (child) => SeededMasked(
+    fades: [
+      LiquidGlassMaskFade(
+        rect: const Rect.fromLTWH(0, 0, 300, 4),
+        shader: const LinearGradient(
+          colors: [Color(0xFF000000), Color(0xFF000000)],
+        ).createShader(const Rect.fromLTWH(0, 0, 300, 4)),
+      ),
+    ],
+    child: child,
+  ),
   // flutter_tester loses samples of a backdrop read inside another's pass,
   // other ones each time it runs. Metal does not.
   if (!runningUnderFlutterTest)
@@ -48,46 +60,49 @@ void main() {
     Widget Function(Widget) pass,
     Offset corner, {
     required bool grounded,
-  }) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: RepaintBoundary(
-      key: _boundary,
-      child: Stack(
+    required bool clipped,
+  }) {
+    final panel = pass(
+      Stack(
         children: [
-          const Positioned.fill(child: ColoredBox(color: Color(0xFF204080))),
-          Positioned.fromRect(
-            rect: Rect.fromPoints(corner, const Offset(280, 180)),
-            child: ClipRect(
-              child: pass(
-                Stack(
-                  children: [
-                    if (grounded)
-                      const Positioned.fill(
-                        child: ColoredBox(color: Color(0xFFF0C040)),
-                      ),
-                    glassButton(100 - corner.dx, 100 - corner.dy),
-                  ],
-                ),
-              ),
+          if (grounded)
+            const Positioned.fill(
+              child: ColoredBox(color: Color(0xFFF0C040)),
             ),
-          ),
+          glassButton(100 - corner.dx, 100 - corner.dy),
         ],
       ),
-    ),
-  );
+    );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: RepaintBoundary(
+        key: _boundary,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: ColoredBox(color: Color(0xFF204080))),
+            Positioned.fromRect(
+              rect: Rect.fromPoints(corner, const Offset(280, 180)),
+              child: clipped ? ClipRect(child: panel) : panel,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   // The engine begins a pass at what is drawn in it: glass alone in one has
   // nothing at the corner of what clips it.
-  for (final (name, pass, grounded) in [
+  for (final (name, pass, grounded, clipped) in [
     for (final MapEntry(key: name, value: pass) in _passes.entries)
-      for (final grounded in [true, false]) (name, pass, grounded),
+      for (final grounded in [true, false])
+        for (final clipped in [true, false]) (name, pass, grounded, clipped),
   ]) {
-    testWidgets('glass ${grounded ? 'on a ground' : 'alone'} in $name draws '
-        'where it lies', (tester) async {
+    testWidgets('glass ${grounded ? 'on a ground' : 'alone'} in $name '
+        '${clipped ? 'in a clip ' : ''}draws where it lies', (tester) async {
       useView(tester, _view);
       Future<List<int>> glassUnder(Offset corner) async {
         await tester.pumpWidget(
-          scene(pass, corner, grounded: grounded),
+          scene(pass, corner, grounded: grounded, clipped: clipped),
         );
         await tester.pump();
         final all = await boundaryPixels(tester, find.byKey(_boundary));

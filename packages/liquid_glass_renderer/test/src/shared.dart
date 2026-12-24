@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_rendere
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -259,6 +260,61 @@ Widget glassButton(double left, double top) => Positioned(
     ),
   ),
 );
+
+/// Its child in a [LiquidGlassSeededMaskLayer] of [fades], which lie in the
+/// coordinates of the child, seeded inside its bounds.
+final class SeededMasked extends SingleChildRenderObjectWidget {
+  /// Creates the masked child.
+  const SeededMasked({required this.fades, super.child, super.key});
+
+  /// What the mask erases.
+  final List<LiquidGlassMaskFade> fades;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSeededMasked(fades);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderSeededMasked).fades = fades;
+  }
+}
+
+final class _RenderSeededMasked extends RenderProxyBox {
+  _RenderSeededMasked(this._fades);
+
+  List<LiquidGlassMaskFade> _fades;
+  List<LiquidGlassMaskFade> get fades => _fades;
+  set fades(List<LiquidGlassMaskFade> value) {
+    _fades = value;
+    markNeedsPaint();
+  }
+
+  final _layer = LayerHandle<LiquidGlassSeededMaskLayer>();
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final layer = (_layer.layer ??= LiquidGlassSeededMaskLayer())
+      ..fades = [
+        for (final fade in _fades)
+          LiquidGlassMaskFade(
+            rect: fade.rect.shift(offset),
+            shader: fade.shader,
+          ),
+      ]
+      ..seedClip = offset & size;
+    context.pushLayer(layer, super.paint, offset);
+  }
+
+  @override
+  void dispose() {
+    _layer.layer = null;
+    super.dispose();
+  }
+}
 
 /// [rgba], channels 0 to 255, through the 5 x 4 [matrix] of
 /// `ColorFilter.matrix`, whose fifth column adds 0 to 255; unclamped.
