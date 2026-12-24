@@ -321,6 +321,12 @@ Windows and Linux, with fake glass on the web.
 - `GlassBarItemStyle.builder` draws the buttons of every bar from the theme.
 - `GlassListRowAnimation.pose` brings a list's rows in and out by poses of your
   own, one after another with a `stagger`, and those it starts with too.
+  Its `animation` is the spring or curve the rows and all below them move on.
+- `GlassSwipeActionsStyle.motion` has the springs a swiped row and its actions
+  move on, and a `stagger` that brings the actions in one after another.
+  `GlassSwipeActionDetails.shown` tells a builder how much of its action shows.
+- `GlassMenuMetrics.cornerRadius` is the radius of an open menu and its submenus'
+  cards, 0 for square ones.
 - `GlassColorScheme.dimming`: what lies over the page behind sheets, alerts and
   context menus, once; the `dimmingColor` of a sheet's, an alert's, a menu's or a
   popover's style is one presentation's own. `Presentation.dimBuilder` draws the
