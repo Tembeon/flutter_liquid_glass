@@ -3743,6 +3743,7 @@ class GlassScrollIndicator extends StatefulWidget
     GlassScrollIndicatorShade shade = ...,
     ValueListenable<double>? luma,
     ValueListenable<Object?>? flashTrigger,
+    GlassScrollIndicatorStyle? style,
     Key? key,
   })
   final Axis axis
@@ -3753,11 +3754,27 @@ class GlassScrollIndicator extends StatefulWidget
   final EdgeInsets insets
   final ValueListenable<double>? luma
   final GlassScrollIndicatorShade shade
+  final GlassScrollIndicatorStyle? style
   overrides: createState
 enum GlassScrollIndicatorShade
   automatic,
   dark,
   light,
+final class GlassScrollIndicatorStyle extends GlassStyle<GlassScrollIndicatorStyle>
+  const GlassScrollIndicatorStyle({
+    Color? color,
+    double? thickness,
+    double? heldThickness,
+  })
+  final Color? color
+  GlassScrollIndicatorStyle copyWith({
+    Color? color,
+    double? thickness,
+    double? heldThickness,
+  })
+  final double? heldThickness
+  final double? thickness
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 base class GlassSearchController extends TextEditingController
   GlassSearchController({String? text})
   void closeView()
@@ -7091,6 +7108,7 @@ class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowM
   set axis(Axis value)
   Brightness get brightness
   set brightness(Brightness value)
+  Color? get color
   ScrollController get controller
   set controller(ScrollController value)
   BorderRadius get displayCorners
@@ -7110,6 +7128,7 @@ class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowM
   set shade(GlassScrollIndicatorShade value)
   TextDirection get textDirection
   set textDirection(TextDirection value)
+  double get thickness
   Rect? get thumb
   overrides: attach, paint
 mixin RenderMotionFollowMixin on RenderObject
@@ -13363,6 +13382,7 @@ enum GlassScrollEdgeEffect (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassScrollEdgeEffects (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollIndicatorShade (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassScrollIndicatorStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

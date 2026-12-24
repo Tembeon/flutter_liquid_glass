@@ -316,6 +316,7 @@ GlassScrollEdgeEffects
 GlassScrollEdgeMask
 GlassScrollIndicator
 GlassScrollIndicatorShade
+GlassScrollIndicatorStyle
 GlassSearchController
 GlassSearchField
 GlassSearchFieldBuilder

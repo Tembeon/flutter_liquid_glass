@@ -524,4 +524,122 @@ void main() {
     expect(presence().value, 1);
     await gesture.up();
   });
+
+  testWidgets("an indicator's color and thickness are its own, then the "
+      "theme's, on a page and in a text view too, then iOS's", (tester) async {
+    const themed = GlassScrollIndicatorStyle(
+      color: GlassDynamicColor.withBrightness(
+        color: Color(0xFF00AA00),
+        darkColor: Color(0xFF00FF00),
+      ),
+      thickness: 6,
+    );
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget own({
+      GlassScrollIndicatorStyle? style,
+      GlassScrollIndicatorShade shade = GlassScrollIndicatorShade.automatic,
+    }) => GlassScrollIndicator(
+      controller: scroll,
+      style: style,
+      shade: shade,
+      child: ScrollConfiguration(
+        behavior: const ScrollBehavior().copyWith(scrollbars: false),
+        child: _rows(controller: scroll),
+      ),
+    );
+    final notes = TextEditingController(text: 'Line\n' * 200);
+    addTearDown(notes.dispose);
+
+    Future<(Color?, double)> shown(
+      Widget child, {
+      GlassScrollIndicatorStyle? theme = themed,
+    }) async {
+      await tester.pumpWidget(
+        _app(
+          GlassTheme(
+            data: GlassThemeData(styles: [?theme]),
+            child: child,
+          ),
+        ),
+      );
+      final indicator = _indicator(tester);
+      final color = indicator.color;
+      return (
+        color == null ? null : GlassDynamicColor.plain(color),
+        indicator.thumb?.width ?? indicator.thickness,
+      );
+    }
+
+    expect(await shown(_page(), theme: null), (null, 3));
+    const green = Color(0xFF00AA00);
+    expect(await shown(_page()), (green, 6));
+    expect(await shown(GlassTextView(controller: notes)), (green, 6));
+    expect(await shown(own()), (green, 6));
+    const red = Color(0xFFAA0000);
+    expect(
+      await shown(own(style: const GlassScrollIndicatorStyle(color: red))),
+      (red, 6),
+    );
+    expect(
+      await shown(own(shade: GlassScrollIndicatorShade.light)),
+      (null, 6),
+    );
+    expect(
+      await shown(
+        own(
+          style: const GlassScrollIndicatorStyle(color: red),
+          shade: GlassScrollIndicatorShade.light,
+        ),
+      ),
+      (red, 6),
+    );
+  });
+
+  testWidgets('a styled indicator draws in its color and swells to its own '
+      'thickness under a finger, along the trailing edge', (tester) async {
+    for (final direction in TextDirection.values) {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _app(
+          Directionality(
+            key: ValueKey(direction),
+            textDirection: direction,
+            child: GlassScrollIndicator(
+              controller: scroll,
+              style: const GlassScrollIndicatorStyle(
+                color: Color(0xFFAA0000),
+                thickness: 5,
+                heldThickness: 12,
+              ),
+              child: ScrollConfiguration(
+                behavior: const ScrollBehavior().copyWith(scrollbars: false),
+                child: _rows(controller: scroll),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await _wait(tester, 0.6);
+      final indicator = _indicator(tester);
+      expect(indicator, paints..rrect(color: const Color(0xFFAA0000)));
+      final thumb = indicator.thumb!;
+      expect(thumb.width, 5);
+      expect(
+        direction == TextDirection.ltr
+            ? indicator.size.width - thumb.right
+            : thumb.left,
+        3,
+      );
+      final finger = await tester.startGesture(
+        indicator.localToGlobal(thumb.center),
+      );
+      await _wait(tester, 0.5);
+      expect(indicator.thumb!.width, moreOrLessEquals(12, epsilon: 0.1));
+      await finger.up();
+      await _wait(tester, 3);
+    }
+  });
 }

@@ -226,6 +226,8 @@ Windows and Linux, with fake glass on the web.
   they wear, `ContentTransition.pose` among them. A page (`GlassPageStyle`) moves
   the one below along, and a swipe still takes it back.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
+- `GlassScrollIndicatorStyle` colors the scroll indicators of an app and sets how
+  thick they are, at rest and under a finger.
 - `GlassBarItemStyle.builder` draws the buttons of every bar from the theme.
 - `GlassListRowAnimation.pose` brings a list's rows in and out by poses of your
   own, one after another with a `stagger`, and those it starts with too.

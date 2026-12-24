@@ -141,6 +141,7 @@ export 'src/widgets/controls/scroll_indicator.dart'
     show
         GlassScrollIndicator,
         GlassScrollIndicatorShade,
+        GlassScrollIndicatorStyle,
         RenderGlassScrollIndicator,
         RenderMotionFollowMixin,
         ScrollIndicatorMotion;

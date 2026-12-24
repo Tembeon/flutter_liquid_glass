@@ -332,6 +332,7 @@ or of the `show` function. A dash means the level isn't there.
 | `GlassListSection`, `GlassListRow`<br />`GlassListStyle` | `builder`: `GlassListRowBody` | `RawGlassList`, `RawGlassListRow`, `RawGlassReorderHandle` |
 | `GlassSwipeActions`<br />`GlassSwipeActionsStyle` | `builder`: `GlassSwipeActionButton` | `RawGlassSwipeActions` |
 | `GlassSectionIndex`<br />`GlassSectionIndexStyle` | - | `RawGlassSectionIndex` |
+| `GlassScrollIndicator`<br />`GlassScrollIndicatorStyle` | - | - |
 | `GlassSliverRefreshControl`<br />`GlassRefreshControlStyle` | `builder` | `RawGlassSliverRefreshControl` |
 
 ### Bars

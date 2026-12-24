@@ -1,7 +1,7 @@
 ---
 title: Scroll indicator
 words: Scrollbar, CupertinoScrollbar
-names: GlassScrollIndicator, GlassScrollIndicatorShade, RenderGlassScrollIndicator
+names: GlassScrollIndicator, GlassScrollIndicatorShade, GlassScrollIndicatorStyle, RenderGlassScrollIndicator
 ---
 
 # Scroll indicator
@@ -167,8 +167,32 @@ Widget build(BuildContext context) => GlassScrollIndicator(
 
 It is a `ValueListenable`, so a new value repaints and builds nothing.
 
-**Its shape is fixed** Thickness, margins and times have no style. To draw another bar, read the position from the
-`ScrollController` you already have.
+## Color it and make it thicker
+
+A `GlassScrollIndicatorStyle` in the theme reaches the indicators of every page and text view. Give one
+indicator its own with `style`:
+
+*Recording: A page of field notes scrolls beside a thick orange bar. A finger holds the bar, which swells, and drags the page along.*
+
+```dart
+static const _theme = GlassThemeData(
+  styles: [
+    GlassScrollIndicatorStyle(
+      color: Color(0xE6FF6A3D),
+      thickness: 6,
+      heldThickness: 12,
+    ),
+  ],
+);
+```
+
+- `color`: `Color?`. The indicator, its alpha included; by default iOS's black at 0.35, white at 0.5 in dark, or what `GlassScrollIndicator.shade` and `GlassScrollIndicator.luma` say.
+- `thickness`: `double?`. How thick the indicator is at rest; 3 points by default (`ScrollIndicatorMotion.restingThickness`).
+- `heldThickness`: `double?`. How thick it grows under a finger that holds it; 8 points by default (`ScrollIndicatorMotion.expandedThickness`), and no less than `thickness`.
+
+The bar keeps its margin of 3 points and its round ends. An indicator with a `shade` or a `luma` of its
+own keeps that under the theme's color. The times and the margin have no style: to draw another bar, read
+the position from the `ScrollController` you already have.
 
 ## Read or draw it yourself
 
@@ -210,7 +234,9 @@ testWidgets('the notes scroll', (tester) async {
 - `shade`: `GlassScrollIndicatorShade`, by default `GlassScrollIndicatorShade.automatic`. Standard indicator shade when `luma` is null.
 - `luma`: `ValueListenable<double>?`. Optional backdrop luma (`0...1`); when non-null, drives UIKit's continuous luma-reactive color law instead of `shade`.
 - `flashTrigger`: `ValueListenable<Object?>?`. A value that flashes the indicator each time it changes, as SwiftUI's `scrollIndicatorsFlash(trigger:)` does: it fades in, shows for a moment and fades out, as UIKit's `flashScrollIndicators()` does, when the content does not fit.
+- `style`: `GlassScrollIndicatorStyle?`. The look, over the theme's and iOS's.
 
 - GlassScrollIndicator: iOS 27's scroll indicator over the scroll view `child`: hidden at rest, it fades in as the content scrolls and out a second after it stops, and a finger held on it while it shows grabs it and scrubs the content.
 - GlassScrollIndicatorShade: The shade of a scroll indicator (UIKit's `UIScrollView.IndicatorStyle`).
+- GlassScrollIndicatorStyle: The look of a `GlassScrollIndicator`; a null field leaves it to the theme's style, then iOS's.
 - RenderGlassScrollIndicator: Render object for `GlassScrollIndicator`: the scroll view as its child, the indicator painted over it.

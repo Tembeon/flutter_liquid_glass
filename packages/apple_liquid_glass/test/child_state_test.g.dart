@@ -2365,6 +2365,11 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       flashTrigger: on ? heldHalf : null,
     ),
+    'style': ({required on}) => GlassScrollIndicator(
+      controller: heldScroll,
+      child: _child,
+      style: on ? const GlassScrollIndicatorStyle() : null,
+    ),
   },
   'GlassSectionIndex, child': {
     'onSelected': ({required on}) => GlassSectionIndex(

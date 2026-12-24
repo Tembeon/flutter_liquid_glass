@@ -3,8 +3,8 @@ title: Scroll indicator
 description: The thin bar that shows where you are in a page. It appears while content scrolls, and a finger that holds it drags the page along.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '~/components/Demo.astro';
+import Fields from '~/components/Fields.astro';
 import Values from '~/components/Values.astro';
 import Params from '~/components/Params.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
@@ -100,10 +100,22 @@ from 0 to 1. The bar takes a gray that stands out against it, and `shade` no lon
 
 It is a `ValueListenable`, so a new value repaints and builds nothing.
 
-<Aside type="tip" title="Its shape is fixed">
-Thickness, margins and times have no style. To draw another bar, read the position from the
-`ScrollController` you already have.
-</Aside>
+## Color it and make it thicker
+
+A `GlassScrollIndicatorStyle` in the theme reaches the indicators of every page and text view. Give one
+indicator its own with `style`:
+
+<Demo
+  id="scroll_indicator/style"
+  region="look"
+  alt="A page of field notes scrolls beside a thick orange bar. A finger holds the bar, which swells, and drags the page along."
+/>
+
+<Fields of="GlassScrollIndicatorStyle" />
+
+The bar keeps its margin of 3 points and its round ends. An indicator with a `shade` or a `luma` of its
+own keeps that under the theme's color. The times and the margin have no style: to draw another bar, read
+the position from the `ScrollController` you already have.
 
 ## Read or draw it yourself
 
