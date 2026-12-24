@@ -91,6 +91,8 @@ InputRegion(
         offset.velocity = details.velocity;
         withSpring(Spring.bouncy, () => offset.target = Offset.zero);
       },
+      onCancel: (_) =>
+          withSpring(Spring.smooth, () => offset.target = Offset.zero),
     ),
   ],
   child: MotionTransition(offset: offset, child: card),
