@@ -536,7 +536,10 @@ final class MatchEntry(
       departed = null;
       _endRefusal();
       owner = next;
-      for (final changed in [?previous, ?next]) {
+      // With no owner nobody was hidden: the first one takes the identity from
+      // each that came in with it.
+      final lost = previous == null ? participants.where(hides) : [previous];
+      for (final changed in [...lost, ?next]) {
         changed.ownerChanged();
       }
       // SwiftUI's matching refuses a match under Prefer Cross-Fade

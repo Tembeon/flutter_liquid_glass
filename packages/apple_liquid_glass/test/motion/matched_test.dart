@@ -1595,6 +1595,28 @@ void main() {
     await tester.pump(frame);
     expect(described(_matched(tester, _b)), contains('flies'));
   });
+
+  testWidgets('of two that come in with one identity, the one that does not '
+      'get it hears so', (tester) async {
+    // It showed until the owner was decided, and what draws the identity for
+    // it, as a union of islands does, has to let go of it.
+    final lost = _Draws();
+    final took = _Draws();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Matched(id: #card, participant: lost, child: _box(_a, 40)),
+            Matched(id: #card, participant: took, child: _box(_b, 40)),
+          ],
+        ),
+      ),
+    );
+    expect(lost.membership?.hidden, isTrue);
+    expect(took.membership?.hidden, isFalse);
+    expect((lost.changes, took.changes), (1, 1));
+  });
 }
 
 class const _CountLayouts({required final VoidCallback onLayout, super.child})
@@ -1626,6 +1648,7 @@ final class _Draws() extends MatchedParticipant {
   final List<SourceGeometry?> heard = [];
   final List<(SourceGeometry, RectAnimation?)> departures = [];
   int takes = 0;
+  int changes = 0;
   SourceGeometry? appear;
 
   @override
@@ -1647,6 +1670,12 @@ final class _Draws() extends MatchedParticipant {
 
   @override
   void taken() => takes++;
+
+  @override
+  void ownerChanged() {
+    super.ownerChanged();
+    changes++;
+  }
 }
 
 final class _Bare() extends MatchParticipant {
