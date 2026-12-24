@@ -3068,6 +3068,39 @@ void main() {
     await tester.settleMotion();
     expect(sheetRect(tester), rectMoreOrLessEquals(medium, epsilon: 0.5));
   });
+
+  testWidgets('a fold that half opens under a dragged sheet keeps its content '
+      'and the finger', (tester) async {
+    GlassTestWindows.duoInner.apply(tester);
+    final made = <_KeptState>[];
+    await _present(tester, (_) => _Kept(made: made, key: sheetContentKey));
+    final content = made.single;
+    final motion = sheetMotion(tester);
+    final finger = await tester.startGesture(sheetRect(tester).center);
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 8));
+      await tester.pump(glassPumpStep);
+    }
+    expect(motion.isDragging, isTrue);
+
+    for (final window in [
+      GlassTestWindows.duoInnerHalfOpen,
+      GlassTestWindows.duoInner,
+      GlassTestWindows.duoInnerHalfOpen,
+    ]) {
+      window.apply(tester);
+      await tester.pump(glassPumpStep);
+      expect(made, [content], reason: '$window');
+      expect(motion.isDragging, isTrue, reason: '$window');
+    }
+
+    await finger.up();
+    await tester.settleMotion();
+    expect(motion.isDragging, isFalse);
+    expect(sheetRect(tester).right, lessThan(475.5));
+    expect(motion.height, moreOrLessEquals(motion.heights[0]));
+    expect(motion.offset, moreOrLessEquals(0));
+  });
 }
 
 class _Painted() extends CustomPainter {
@@ -3078,4 +3111,21 @@ class _Painted() extends CustomPainter {
 
   @override
   bool shouldRepaint(_Painted old) => false;
+}
+
+class const _Kept({required final List<_KeptState> made, super.key})
+    extends StatefulWidget {
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState() extends State<_Kept> {
+  @override
+  void initState() {
+    super.initState();
+    widget.made.add(this);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
