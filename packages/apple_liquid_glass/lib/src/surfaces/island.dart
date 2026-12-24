@@ -683,7 +683,7 @@ final class _UnionSlot(final _GlassContainerState _container, var Glass glass) {
     final host = _container._host;
     final bounds = motion.boundsAt(_container._clock.now);
     if (host == null || !host.attached || bounds == null) return null;
-    final toHost = Matrix4.tryInvert(host.getTransformTo(null));
+    final toHost = _fromScreen(host);
     if (toHost == null) return null;
     final body = GlassIslandLaw.unionRect(shape, bounds);
     return (
@@ -4143,7 +4143,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   (Matrix4, Size)? _place() {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    final toBox = Matrix4.tryInvert(box.getTransformTo(null));
+    final toBox = _fromScreen(box);
     return toBox == null ? null : (toBox, box.size);
   }
 
@@ -5012,6 +5012,13 @@ final class _IslandPress(final GlassIslandController _controller)
   void cancel(PointerCancelInput input) =>
       _bodies.remove(input.pointer)?.cancel(input);
 }
+
+// From the screen to [box]'s plane, as a hit test takes a touch there: on a
+// turned card the way back of the whole transform ends off the plane. Null
+// where [box] shows as a line.
+Matrix4? _fromScreen(RenderBox box) => Matrix4.tryInvert(
+  PointerEvent.removePerspectiveTransform(box.getTransformTo(null)),
+);
 
 // The press of one body, which every region that touches the body feeds:
 // it follows one pointer at a time, FollowInteraction's rule where regions
