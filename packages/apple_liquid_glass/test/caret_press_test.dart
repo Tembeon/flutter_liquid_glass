@@ -449,7 +449,8 @@ void main() {
 
   testWidgets(
     "a hold on a Mac's field moves the caret under a floating cursor, which "
-    'goes as the finger lifts, the touch is taken or the field is disabled',
+    'goes as the finger lifts, the touch is taken or the field loses the '
+    'focus or is disabled',
     (tester) async {
       final controller = TextEditingController(text: 'Hello wide world');
       addTearDown(controller.dispose);
@@ -458,6 +459,13 @@ void main() {
       for (final end in <Future<void> Function(TestGesture)>[
         (finger) => finger.up(),
         (finger) => finger.cancel(),
+        (finger) async {
+          FocusManager.instance.primaryFocus!.unfocus();
+          await tester.pump();
+          await finger.moveBy(const Offset(20, 0));
+          await tester.pump(const Duration(milliseconds: 500));
+          await finger.up();
+        },
         (finger) async {
           await tester.pumpWidget(app(enabled: false));
           await tester.pump(const Duration(milliseconds: 500));

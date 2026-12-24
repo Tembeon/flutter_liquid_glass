@@ -800,6 +800,10 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   @override
   void onSingleLongTapMoveUpdate(LongPressMoveUpdateDetails details) {
     if (renderEditable.readOnly != _longOnReadOnly) return;
+    // The hold lost its caret, with the focus or its field's input.
+    if (_movesCaret && !renderEditable.readOnly && !_owner._caret.isHeld) {
+      return;
+    }
     super.onSingleLongTapMoveUpdate(details);
   }
 
