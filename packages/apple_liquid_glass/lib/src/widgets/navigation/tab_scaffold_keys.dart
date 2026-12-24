@@ -5,12 +5,21 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 // A navigator asks its scope for the focus as it adds a page, whatever
 // holds it: while a control outside the scope holds it, such as a sidebar
 // row the keyboard selects tabs with, the tab built for it leaves it there.
-class _TabFocus(String debugLabel) extends FocusScopeNode {
+class _TabFocus(
+  String debugLabel,
+
+  /// Called when what is in it takes the focus while the tab is hidden.
+  final VoidCallback onTakenHidden,
+) extends FocusScopeNode {
   this
     : super(
         debugLabel: debugLabel,
         traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
-      );
+      ) {
+    addListener(() {
+      if (!canRequestFocus && hasFocus) onTakenHidden();
+    });
+  }
 
   @override
   void requestFocus([FocusNode? node]) {

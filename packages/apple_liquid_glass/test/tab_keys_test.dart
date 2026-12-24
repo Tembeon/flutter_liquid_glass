@@ -391,6 +391,21 @@ void main() {
     );
   });
 
+  testWidgets('what asks for the focus in a hidden tab does not get it', (
+    tester,
+  ) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    final hidden = Focus.of(tester.element(find.text('One page')));
+    controller.selectedTab = 'two';
+    await tester.settleMotion();
+    // As a menu that closes gives the focus back to where it opened from.
+    hidden.requestFocus();
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
+  });
+
   testWidgets('Tab from the search field goes to the search page, not to the '
       'tab hidden under it', (tester) async {
     final controller = GlassTabController();

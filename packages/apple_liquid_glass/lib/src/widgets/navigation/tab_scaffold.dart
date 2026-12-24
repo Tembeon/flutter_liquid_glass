@@ -403,7 +403,10 @@ class _GlassTabScaffoldState()
   final _identified = Expando<List<GlassPage<Object?>>>();
   final _content = GlobalKey(debugLabel: 'GlassTabScaffold tabs');
   bool? _beside;
-  final _searchFocus = _TabFocus('GlassTabScaffold search');
+  late final _searchFocus = _TabFocus(
+    'GlassTabScaffold search',
+    _focusTakenHidden,
+  );
   bool _searchBuilt = false;
   bool _searching = false;
   (int, bool)? _shown;
@@ -668,8 +671,16 @@ class _GlassTabScaffoldState()
     }
   }
 
-  _TabFocus _focusOf(String id) =>
-      _focus[id] ??= _TabFocus('GlassTabScaffold tab $id');
+  _TabFocus _focusOf(String id) => _focus[id] ??= _TabFocus(
+    'GlassTabScaffold tab $id',
+    _focusTakenHidden,
+  );
+
+  // Something in a hidden tab took the focus by itself, as a menu that closes
+  // gives it back to where it opened from: it goes on to the tab shown.
+  void _focusTakenHidden() {
+    if (mounted) _focusOfShown()?.take();
+  }
 
   T _keyOf<T extends GlobalKey>(
     Map<String, T> keys,
