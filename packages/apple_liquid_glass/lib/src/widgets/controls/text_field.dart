@@ -423,7 +423,8 @@ class const GlassTextField({
   /// The width of the cursor.
   final double cursorWidth = 2,
 
-  /// The radius of the cursor's corners, or null for square ones.
+  /// The radius of the cursor's corners, or null for iOS's 1 point;
+  /// [Radius.zero] squares them.
   final Radius? cursorRadius,
 
   /// The cursor over the field, or null for the text cursor, and the arrow

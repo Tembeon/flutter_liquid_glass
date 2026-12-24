@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
+import 'package:apple_liquid_glass/src/raw/caret_fade.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -95,6 +96,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   late final _loupeMagnifier = TextMagnifierConfiguration(
     magnifierBuilder: _raiseLoupe,
   );
+  late final _caretFade = CaretFade(blinks: _caretBlinks);
+  bool _blinksHere = false;
   final _loupePortal = OverlayPortalController();
   final _text = GlobalKey();
   GlassTextLoupeBuilder? _loupeBuilder;
@@ -127,6 +130,18 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   late final Interaction fingers = _fingers;
   final _fingers = _Fingers();
   final _gesturesKey = GlobalKey();
+
+  bool _caretBlinks() =>
+      _blinksHere &&
+      focusNode.hasFocus &&
+      controller.selection.isValid &&
+      controller.selection.isCollapsed;
+
+  void _drawCaretFade() {
+    if (_editableKey.currentState case final text?) {
+      _caretFade.attach(text.renderEditable);
+    }
+  }
 
   bool _onText(Offset global) {
     final box = _editableKey.currentContext?.findRenderObject();
@@ -307,6 +322,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   }
 
   void _textChanged() {
+    _caretFade.changed();
     final run = _handleRun;
     _hideReplaced();
     if (_handleRun != run) setState(() {});
@@ -400,8 +416,12 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     final focus = focusNode;
     final last = _listened;
     if (identical(focus, last)) return;
-    last?.removeListener(focusChanged);
-    _listened = focus..addListener(focusChanged);
+    last
+      ?..removeListener(focusChanged)
+      ..removeListener(_caretFade.check);
+    _listened = focus
+      ..addListener(focusChanged)
+      ..addListener(_caretFade.check);
     if (last != null && last.hasFocus) _handFocus(last);
   }
 
@@ -543,7 +563,10 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     _heardText?.removeListener(_textChanged);
     _loupeInfo?.removeListener(_moveLoupe);
     if (_hearsLoupe) _loupeShown.removeListener(_loupeShownChanged);
-    _listened?.removeListener(focusChanged);
+    _listened
+      ?..removeListener(focusChanged)
+      ..removeListener(_caretFade.check);
+    _caretFade.dispose();
     _ownController?.dispose();
     _ownFocus?.dispose();
     super.dispose();
@@ -563,6 +586,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   /// platform shows and others do not; give controls that compare equal at
   /// every build, as Flutter's own are, since new ones rebuild the selection
   /// overlay and close the loupe with it.
+  ///
+  /// The caret is [cursorWidth] wide with corners of [cursorRadius], 1 by
+  /// default, and blinks in iOS's steps ([CaretFade]).
   ///
   /// The keyboard takes [keyboardAppearance], or else the traits'
   /// brightness; [maxLength] adds a formatter that keeps that many
@@ -638,6 +664,10 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     // text fields take it.
     final followsReader = editable && !touch;
     _hearText();
+    _blinksHere = editable && !readOnly && followsMotion(context);
+    _caretFade
+      ..color = cursorColor
+      ..check();
     final controls = !editable || !overlay
         ? null
         : selectionControls ??
@@ -671,7 +701,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
           ? const Color(0x00000000)
           : backgroundCursorColor ?? cursorColor,
       cursorWidth: cursorWidth,
-      cursorRadius: cursorRadius,
+      cursorRadius: cursorRadius ?? const Radius.circular(_caretRadius),
       selectionColor:
           selectionColor ?? GlassColors.selectionFor(cursorColor, context),
       keyboardType: keyboardType,
@@ -730,6 +760,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       room: textAlign._leansFromLeft(Directionality.of(context))
           ? _caretGap + cursorWidth
           : 0,
+      onLaidOut: _drawCaretFade,
       child: text,
     );
     // The gestures under a finger go on where the caret press comes or goes.
@@ -776,6 +807,9 @@ final _oneLine = FilteringTextInputFormatter.deny(
 // What a RenderEditable leaves between its text and the caret after it.
 const double _caretGap = 1;
 
+// Measured on the iOS 27.2 simulator (text field passport, "Caret").
+const double _caretRadius = 1;
+
 extension on TextAlign {
   // Whether what is left over of a line lies on its left, all or half of it.
   bool _leansFromLeft(TextDirection direction) => switch (this) {
@@ -790,21 +824,27 @@ extension on TextAlign {
 /// right side: Flutter keeps the caret's room free at the right of every
 /// line, so text that ends there or stands centered would lie that much, or
 /// half of it, to the left of the placeholder and the label it lines up with.
+///
+/// It tells [onLaidOut] once the text is laid out, before it paints.
 class const _CaretRoom({
   required final double room,
+  required final VoidCallback onLaidOut,
   required Widget super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderCaretRoom(room);
+      _RenderCaretRoom(room, onLaidOut);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCaretRoom renderObject) {
-    renderObject.room = room;
+    renderObject
+      ..room = room
+      ..onLaidOut = onLaidOut;
   }
 }
 
-class _RenderCaretRoom(var double _room) extends RenderProxyBox {
+class _RenderCaretRoom(var double _room, var VoidCallback onLaidOut)
+    extends RenderProxyBox {
   double get room => _room;
   set room(double value) {
     if (value == _room) return;
@@ -850,6 +890,7 @@ class _RenderCaretRoom(var double _room) extends RenderProxyBox {
   void performLayout() {
     child!.layout(_wider(constraints), parentUsesSize: true);
     size = _without(constraints, child!.size);
+    onLaidOut();
   }
 }
 
