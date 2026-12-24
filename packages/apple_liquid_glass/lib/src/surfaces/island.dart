@@ -2744,9 +2744,7 @@ class _GlassContainerState()
     Map<_GlassIslandState, (_UnionSlot, Rect)> was,
     Set<_UnionSlot> handed,
   ) {
-    if (!_settled || members.keys.any((member) => member._motion.flies)) {
-      return false;
-    }
+    if (!_settled) return false;
     // A member whose glass turned clear or regular takes its new body at once.
     if (was.values.any(
       (stood) => stood.$1.glass.isClear != slot.glass.isClear,

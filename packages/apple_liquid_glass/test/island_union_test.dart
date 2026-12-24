@@ -1201,6 +1201,42 @@ void main() {
     }
   });
 
+  testWidgets('a union that forms as one of its islands still grows out of its '
+      'neighbour draws from the first of them', (tester) async {
+    await tester.pumpWidget(
+      const _Bar(
+        capsules: [
+          ('one', ['a', 'b']),
+        ],
+      ),
+    );
+    final bar = _bar(tester)
+      ..showUnions(const {'a': null, 'b': null, 'c': null});
+    await tester.settleMotion();
+    withGlassContainerAnimation(
+      () => bar.show(const [
+        ('one', ['a', 'b', 'c']),
+      ]),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    final stood = tester
+        .probeGlassContainer()
+        .island(find.byKey(const ValueKey('a')))!
+        .rect;
+    withGlassContainerAnimation(() => bar.showUnions(const {}));
+    await tester.pump(glassPumpStep);
+    final union = tester.probeGlassContainer().unions.single;
+    expect(union.opacity, 1);
+    expect(union.rect, rectMoreOrLessEquals(stood, epsilon: 1));
+    await tester.settleMotion();
+    expect(
+      tester.probeGlassContainer().unions.single.rect.width,
+      moreOrLessEquals(3 * _item),
+    );
+  });
+
   testWidgets('content that comes in with its union in a still page is read '
       'once the page moves again', (tester) async {
     final semantics = tester.ensureSemantics();
