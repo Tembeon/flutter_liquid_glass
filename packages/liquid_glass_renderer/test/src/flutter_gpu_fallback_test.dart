@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'dart:ui' as ui;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
@@ -10,6 +11,13 @@ import 'package:material_ui/material_ui.dart';
 const _expectFlutterGpuFallback = bool.fromEnvironment(
   'EXPECT_FLUTTER_GPU_FALLBACK',
 );
+
+// What the two modes without full glass name: `flutter test` draws with Skia
+// where Impeller is off, and has no Flutter GPU where Impeller alone is on.
+// `melos run test-without-impeller` runs both.
+final _whyNoFullGlass = ui.ImageFilter.isShaderFilterSupported
+    ? 'Flutter GPU is off: run the test with --enable-flutter-gpu.'
+    : 'Impeller is off, and full glass draws with it alone.';
 
 void main() {
   test('each platform has its own switch for Flutter GPU', () {
@@ -45,9 +53,10 @@ void main() {
   });
 
   test(
-    'the support says that Flutter GPU is off, and what turns it on',
+    'the support says why there is no full glass, and reports no error, which '
+    'would fail the test',
+    skip: !_expectFlutterGpuFallback,
     () async {
-      if (!_expectFlutterGpuFallback) return;
       final reported = <FlutterErrorDetails>[];
       final report = FlutterError.onError;
       FlutterError.onError = reported.add;
@@ -57,24 +66,22 @@ void main() {
       debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
       final support = await precacheLiquidGlass();
 
-      final how = flutterGpuSwitch(defaultTargetPlatform);
       expect(
         support,
         isA<LiquidGlassUnavailableSupport>().having(
           (support) => support.reason,
           'reason',
-          allOf(startsWith('Flutter GPU is off.'), endsWith(how)),
+          _whyNoFullGlass,
         ),
       );
-      expect(reported.map((details) => '$details'), [contains('fake glass')]);
+      expect(reported, isEmpty);
     },
   );
 
   testWidgets(
-    'draws fake glass and logs when Flutter GPU is unavailable',
+    'draws fake glass and logs when full glass is unavailable',
+    skip: !_expectFlutterGpuFallback,
     (tester) async {
-      if (!_expectFlutterGpuFallback) return;
-
       final messages = <String>[];
       final previousDebugPrint = debugPrint;
       debugPrint = (message, {wrapWidth}) {

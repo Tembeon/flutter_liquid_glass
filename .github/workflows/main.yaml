@@ -7,7 +7,7 @@ name: CI
 # | tier | workflow     | runs                                        | proves                                                                                             |
 # |------|--------------|---------------------------------------------|----------------------------------------------------------------------------------------------------|
 # | 2    | main.yaml    | every push to main and every PR             | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the agent skills, the tests, generated code, web builds |
-# | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47, latest stable and (weekly) beta, coverage, the renderer without the composer, the OpenGL ES tour, the renderer's macOS device tests |
+# | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47, latest stable and (weekly) beta, coverage, the renderer without the composer, the tests without Impeller, the OpenGL ES tour, the renderer's macOS device tests |
 # | 4    | goldens.yaml | every push to main, `goldens` label         | goldens and the macOS pixel tests on macOS 27, the renderer without the composer there             |
 #
 # What waits: a runtime difference on 3.47 or latest stable waits for tier 3

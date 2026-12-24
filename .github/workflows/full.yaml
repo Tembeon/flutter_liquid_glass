@@ -167,6 +167,33 @@ jobs:
       - name: Run the renderer's tests without the composer
         run: melos run test-without-composer
 
+  without_impeller:
+    name: Without Impeller
+    # What every other run skips: the renderer where Impeller or Flutter GPU
+    # is off, the pixels Skia draws on the web, and the test kit under a
+    # plain `flutter test`, as apps run it.
+    needs: plan
+    if: needs.plan.outputs.nightly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Set up Melos
+        uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
+
+      - name: Run the tests without Impeller
+        run: melos run test-without-impeller
+
   gles_device:
     name: OpenGL ES Device Tour
     # The gallery's tour on the Linux desktop engine, which draws with

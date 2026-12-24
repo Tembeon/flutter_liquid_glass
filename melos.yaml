@@ -150,6 +150,10 @@ scripts:
       scope: liquid_glass_renderer
     description: Run the renderer's tests with no composer installed.
 
+  test-without-impeller:
+    run: bash "$MELOS_ROOT_PATH/tool/ci/test_without_impeller.sh"
+    description: Run the tests of glass without Flutter GPU, of the pixels Skia draws, and the test kit's on Skia, as apps run it.
+
   update-goldens:select:
     # Exit 79 means the package has no tests matching the golden tag.
     run: >-
