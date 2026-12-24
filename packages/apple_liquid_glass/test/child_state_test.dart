@@ -419,6 +419,20 @@ final Map<String, _Change> _parts = {
     ),
     child: _other,
   ),
+  'GlassNavigationBar, a subtitle': ({required on}) => GlassPageScaffold(
+    navigationBar: GlassNavigationBar(
+      title: _child,
+      subtitle: on ? _other : null,
+    ),
+    child: _other,
+  ),
+  'GlassNavigationBar, a title menu': ({required on}) => GlassPageScaffold(
+    navigationBar: GlassNavigationBar(
+      title: _child,
+      titleMenu: on ? _menu : null,
+    ),
+    child: _other,
+  ),
   'GlassToolbar, an item before': ({required on}) => GlassPageScaffold(
     toolbar: GlassToolbar(
       items: [

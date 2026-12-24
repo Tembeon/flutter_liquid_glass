@@ -717,6 +717,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     );
   }
 
+  // The title's line, which a subtitle or a menu wraps another way.
+  final _titleLine = GlobalKey();
+
   Widget _titleBlock(
     Widget title,
     GlassNavigationBarStyle look,
@@ -732,6 +735,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
               title,
               GlassTextRole.headline,
               _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
+              key: _titleLine,
             )
           : _subtitled(title, subtitle, look, color, context),
     );
@@ -762,8 +766,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     BuildContext context,
     Widget child,
     GlassTextRole role,
-    TextStyle style,
-  ) {
+    TextStyle style, {
+    Key? key,
+  }) {
     final scale = GlassTextScale.of(
       context,
       max: glassBarMaxTextScale,
@@ -771,6 +776,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     ).inRow;
     return scale.apply(
       DefaultTextStyle(
+        key: key,
         style: scale.resolve(
           GlassTheme.textStyleOf(context, role).merge(style),
         ),
@@ -798,6 +804,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           _Metrics.subtitledTitle
               .merge(look.titleTextStyle)
               .copyWith(color: color),
+          key: _titleLine,
         ),
         _line(
           context,
