@@ -624,6 +624,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     clock: _clock,
   );
 
+  late final _aside = GlassBarAside(opacity: _itemsShown, rise: _rowRise);
+
   @override
   void initState() {
     super.initState();
@@ -633,7 +635,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _bar.resolve(context, fade: _itemsShown);
+    _bar.resolve(context, aside: _aside);
     final place = GlassBarPlace.maybeOf(context);
     if (!identical(place?.row, _place?.row)) _place?.row.leaves(this);
     _place = place;
@@ -703,7 +705,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   @override
   void deactivate() {
-    _bar.withdraw(fade: _itemsShown);
+    _bar.withdraw(aside: _aside);
     _place?.row.leaves(this);
     // Before a bar that comes in its place lifts the page for itself.
     _pageLift?.value = 0;
@@ -714,10 +716,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   void dispose() {
     _searching?.removeListener(_searched);
-    if (_bar.link case final link?) {
-      link.host.dropFade(link, _itemsShown);
-      link.host.risenBy(link, null);
-    }
+    if (_bar.link case final link?) link.host.dropAside(link, _aside);
     _rowRise.dispose();
     _fieldLift.dispose();
     _bar.dispose();
@@ -1014,10 +1013,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         ),
         by: this,
       );
-      link.host.fadedBy(link, _itemsShown);
-      link.host.risenBy(link, _rowRise);
+      link.host.standsAside(link, _aside);
     } else {
-      _bar.withdraw(fade: _itemsShown);
+      _bar.withdraw(aside: _aside);
     }
     final standalone = _bar.standalone;
     final (top: rowTop, :sides) = BarRoom.navigationRowOf(context);

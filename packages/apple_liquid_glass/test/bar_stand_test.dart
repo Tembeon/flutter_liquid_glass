@@ -1,6 +1,8 @@
 // Where the navigation bar stands while something has it out of its place: a
 // search over it, or a page that has no bar. Whatever changes on the way, it
 // goes on from where it is drawn.
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -55,9 +57,31 @@ void main() {
   });
   tearDown(() => search.dispose());
 
+  // Where [name]'s item stands.
+  Offset at(WidgetTester tester, String name) =>
+      tester.getTopLeft(find.byKey(ValueKey('icon $name')));
+
   Future<void> show(WidgetTester tester, Widget home) => tester.pumpWidget(
     GlassTestApp(navigatorKey: navigator, home: home),
   );
+
+  void push(Widget page) => unawaited(
+    navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
+  );
+
+  testWidgets("a bar put in another's place rises out of the way of the "
+      "toolbar's search as that did", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await show(tester, _page('Mail', key: const Key('one'), search: search));
+    await tester.settleMotion();
+    final rest = at(tester, 'Mail').dy;
+    await show(tester, _page('Mail', key: const Key('two'), search: search));
+    await tester.settleMotion();
+    search.openView();
+    await tester.settleMotion();
+    expect(at(tester, 'Mail').dy, lessThan(rest - 50));
+    expect(_shown(tester, 'Mail'), 0);
+  });
 
   testWidgets('its items fade in from where a search let go of on its way had '
       'them', (tester) async {
@@ -75,5 +99,83 @@ void main() {
     }
     await tester.settleMotion();
     expect(_shown(tester, 'Mail'), 1);
+  });
+
+  testWidgets('it goes out of the way of a search opened under a page as that '
+      'page pops', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await show(tester, _page('Mail', search: search));
+    push(_page('Letter'));
+    await tester.settleMotion();
+    search.openView();
+    await tester.settleMotion();
+    final rest = at(tester, 'Letter').dy;
+    navigator.currentState!.pop();
+    await tester.pumpMotionFrames(4);
+    expect(at(tester, 'Mail').dy, moreOrLessEquals(rest, epsilon: 12));
+    expect(_shown(tester, 'Mail'), greaterThan(0.5));
+    await tester.settleMotion();
+    expect(_shown(tester, 'Mail'), 0);
+  });
+
+  // Where the bar's first item stands in each frame of pages that come and go
+  // before the ones under them have come to rest: every page has the same item.
+  for (final (what, pages, pops) in [
+    ('a page over one whose bar slides in', [false, true, true], 0),
+    ('a pop to a page without one as it came over one with', [true, true], 2),
+  ]) {
+    testWidgets('it slides on from where it is as $what', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      Widget page({required bool bar}) => GlassPageScaffold(
+        navigationBar: bar ? GlassNavigationBar(leading: [_icon('Add')]) : null,
+        child: const SizedBox.expand(),
+      );
+      await show(tester, page(bar: pops == 0 && pages.first));
+      if (pops > 0) {
+        push(page(bar: true));
+        await tester.settleMotion();
+      }
+      var was = double.nan;
+      final steps = <double>[];
+      Future<void> frames(int count) async {
+        for (var i = 0; i < count; i++) {
+          await tester.pump(glassPumpStep);
+          final icon = find.byKey(const ValueKey('icon Add'));
+          final now = icon.evaluate().isEmpty
+              ? double.nan
+              : at(tester, 'Add').dx;
+          if (!(now - was).isNaN && was < 402) steps.add((now - was).abs());
+          was = now;
+        }
+      }
+
+      for (final bar in pages.skip(1)) {
+        push(page(bar: bar));
+        await frames(6);
+      }
+      if (pops > 0) {
+        navigator.currentState!.popUntil((route) => route.isFirst);
+      }
+      await frames(60);
+      expect(steps, isNotEmpty);
+      expect(steps.reduce((a, b) => a > b ? a : b), lessThan(60));
+    });
+  }
+
+  testWidgets('a bar its page gives up during a search leaves unseen', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await show(tester, _page('Mail', search: search));
+    await tester.settleMotion();
+    search.openView();
+    await tester.settleMotion();
+    await show(tester, _page('Mail', bar: false, search: search));
+    for (var i = 0; i < 20; i++) {
+      final icon = find.byKey(const ValueKey('icon Mail'));
+      if (icon.evaluate().isEmpty) break;
+      expect(_shown(tester, 'Mail'), 0);
+      await tester.pump(glassPumpStep);
+    }
   });
 }

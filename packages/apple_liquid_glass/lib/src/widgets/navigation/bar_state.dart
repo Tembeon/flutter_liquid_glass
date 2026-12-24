@@ -152,7 +152,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // Only the navigation bar fades for a stacked search.
   ValueListenable<double>? get fade =>
-      kind == GlassBarKind.navigation ? host._fade : null;
+      kind == GlassBarKind.navigation ? host._stand.opacity : null;
 
   late final MotionSelection<Object?> _steps = motion.select<Object?>(
     (_) => null,
@@ -230,7 +230,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     for (final change in changes.reversed) {
       if (_lookOf(change.page) case final look?) return look;
     }
-    final slide = _navigation ? host._slideRule : null;
+    final slide = _navigation ? host._stand.rule : null;
     return _lookOf(slide?.shows ?? host._shown) ?? _worn;
   }
 
@@ -819,12 +819,30 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final pending = hidden && waiting.isNotEmpty
         ? [_Change(waiting.last.page, host._now, null)]
         : waiting;
-    final slide = _navigation ? host._slideRule : null;
-    if (slide != null || _slid) {
-      // A sliding bar stands on the layout of the page that has one, and
-      // on the shown page's once it stops.
-      _slid = slide != null;
-      _go(_Change(slide?.shows ?? host._shown, host._now, null));
+    final stand = _navigation ? host._stand : null;
+    final slides = stand?.rule != null;
+    if (stand != null && (slides || _slid)) {
+      // A sliding bar stands on the layout of the page that has one, and on the
+      // shown page's once it stops: at once where none was in the window or the
+      // app put another page there, on the change under way where one goes on.
+      _slid = slides;
+      final page = stand.page;
+      if (resized || !stand.seen) {
+        _go(_Change(page, host._now, null));
+      } else if (!listEquals(page?._layouts[kind] ?? const [], islandLayout)) {
+        final change = waiting
+            .where(
+              (change) =>
+                  identical(change.page, page) ||
+                  identical(change.page, _stands),
+            )
+            .lastOrNull;
+        final spec = change == null && identical(page, _stands)
+            ? BarTransition.standard
+            : change?.spec;
+        _go(_Change(page, host._now, spec));
+      }
+      stand.laidOut();
       publish();
       return;
     }
@@ -842,6 +860,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     if (_navigation && host._swiped != null) host._drift();
     _raised();
+    stand?.laidOut();
     publish();
   }
 
@@ -870,6 +889,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // only writer of where the bar stands, its motion's layout and the
   // islands'.
   void _go(_Step step) {
+    if (step case _Change(:final page)) _stands = page;
     final layout = switch (step) {
       _Change(:final page) => page?._layouts[kind] ?? const [],
       _Widened(:final by) => [
@@ -900,6 +920,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         _rebuildIslands();
     }
   }
+
+  // The page whose layout the bar heads to or stands on.
+  GlassPageBarLink? _stands;
 
   // How far a capsule of [segment] goes as the bar gets [by] wider.
   Offset _withEnd(Object? segment, double by) => Offset(
@@ -1181,7 +1204,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     search
       ..focused = open
       ..away = open
-      ..keyboard = 0;
+      ..keyboard = 0
+      ..searching?.value = open ? 1 : 0;
   }
 
   /// [page]'s search field left the bar, its search closed: the page

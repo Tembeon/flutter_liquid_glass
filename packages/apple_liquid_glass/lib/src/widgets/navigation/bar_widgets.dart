@@ -351,8 +351,7 @@ class const GlassBarView({
             right: row.right - BarRoom.navigationInsetOf(context),
             height: GlassNavigationBar.heightOf(context),
             child: _Aside(
-              slide: host.slide,
-              rise: host.rise,
+              shift: host._stand.shift,
               child: _Band(bar: navigation),
             ),
           ),
@@ -804,52 +803,42 @@ class _RenderMarkedBuilder()
   }
 }
 
-// The navigation bar a width aside by [slide] while a page that hides it
-// comes or goes, and [rise] points above its place while the toolbar's
-// search has it out of the way.
+// The navigation bar where it is drawn ([_BarStand.shift]).
 class const _Aside({
-  required final ValueListenable<double> slide,
-  required final ValueListenable<double> rise,
+  required final ValueListenable<_BarShift> shift,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderAside createRenderObject(BuildContext context) =>
-      _RenderAside(slide, rise, rtl: context.isRightToLeft);
+      _RenderAside(shift, rtl: context.isRightToLeft);
 
   @override
   void updateRenderObject(BuildContext context, _RenderAside renderObject) {
-    renderObject.slide = slide;
-    renderObject.rise = rise;
+    renderObject.shift = shift;
     renderObject.rtl = context.isRightToLeft;
   }
 }
 
 class _RenderAside(
-  var ValueListenable<double> _slide,
-  var ValueListenable<double> _rise, {
+  var ValueListenable<_BarShift> _by, {
   required var bool _rtl,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
     _hear();
   }
 
-  void _hear() => motionFollow.hear([
-    (_slide, markNeedsPaint),
-    (_rise, markNeedsPaint),
-  ]);
+  void _hear() => motionFollow.hear([(_by, _shifted)]);
 
-  ValueListenable<double> get rise => _rise;
-  set rise(ValueListenable<double> value) {
-    if (identical(value, _rise)) return;
-    _rise = value;
-    _hear();
+  // Assistive technology is told where the bar is once it is back in place.
+  void _shifted() {
     markNeedsPaint();
+    if (_by.value == (slide: 0.0, rise: 0.0)) markNeedsSemanticsUpdate();
   }
 
-  ValueListenable<double> get slide => _slide;
-  set slide(ValueListenable<double> value) {
-    if (identical(value, _slide)) return;
-    _slide = value;
+  ValueListenable<_BarShift> get shift => _by;
+  set shift(ValueListenable<_BarShift> value) {
+    if (identical(value, _by)) return;
+    _by = value;
     _hear();
     markNeedsPaint();
   }
@@ -863,8 +852,10 @@ class _RenderAside(
 
   final _offset = LayerHandle<OffsetLayer>();
 
-  Offset get _shift =>
-      Offset(_slide.value * size.width * (_rtl ? -1 : 1), _rise.value);
+  Offset get _shift {
+    final (:slide, :rise) = _by.value;
+    return Offset(slide * size.width * (_rtl ? -1 : 1), rise);
+  }
 
   @override
   void dispose() {

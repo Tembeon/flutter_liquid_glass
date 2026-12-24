@@ -383,7 +383,7 @@ extension _BarRuns on _Bar {
     measuredIds = {for (final page in pages) ...idsOf(page)};
     // The page whose bar slides without being the one shown is on its way
     // out, or still under a finger: its bar takes no input.
-    final slides = _navigation ? host._slideRule?.shows : null;
+    final slides = _navigation ? host._stand.rule?.shows : null;
     reachableIds = slides == null || identical(slides, host._shown)
         ? measuredIds
         : {

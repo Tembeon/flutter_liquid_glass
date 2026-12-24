@@ -49,6 +49,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_render.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_runs.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_search.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_stand.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 
@@ -268,8 +269,8 @@ final class GlassPageBarLink._(
 
   // Whether the page is there to stay, not leaving nor put away by another.
   bool get _stays => !_leaves && (route?.isActive ?? true);
-  ValueListenable<double>? _fade;
-  ValueListenable<double>? _rise;
+  // How its navigation bar stands out of the way, as that bar has it.
+  GlassBarAside? _aside;
 
   /// The room of the page's inline title in its final layout.
   final ValueNotifier<GlassTitleRoom?> titleRoom = ValueNotifier(null);
@@ -421,13 +422,11 @@ final class GlassBarClient(
   /// Finds the page's link, and the own host when there is none.
   ///
   /// A bar that stands while its part of the page comes to have bars of its own
-  /// takes what it declared from the page's at once, with [fade].
-  void resolve(BuildContext context, {ValueListenable<double>? fade}) {
+  /// takes what it declared from the page's at once, with [aside].
+  void resolve(BuildContext context, {GlassBarAside? aside}) {
     final link = GlassPageBarLink.maybeOf(context);
     if (_link case final old? when !identical(link, old)) {
-      old.host
-        ..withdraw(old, declarer, fade: fade, movedOn: true)
-        ..risenBy(old, null);
+      old.host.withdraw(old, declarer, aside: aside, movedOn: true);
     }
     _link = link;
     if (_link == null) {
@@ -445,9 +444,9 @@ final class GlassBarClient(
   /// A bar that leaves the tree calls it as it deactivates, while the frame
   /// still builds: once it is disposed of, the frame has laid out, and
   /// nothing would ask for the next one.
-  void withdraw({ValueListenable<double>? fade}) {
+  void withdraw({GlassBarAside? aside}) {
     if (_link case final link?) {
-      link.host.withdraw(link, declarer, fade: fade);
+      link.host.withdraw(link, declarer, aside: aside);
     }
   }
 
@@ -543,173 +542,30 @@ final class GlassBarHost {
   // yet among them.
   int _attached = 0;
   GlassPageBarLink? _shown;
-  // The shown page's fade, which the navigation bar's capsules follow.
-  final _fade = ValueNotifier<double>(1);
-  ValueListenable<double>? _following;
-
-  // How far the navigation bar is on its way from the opacity and the rise it
-  // drew at, as the bars last went to another page on a change, to that
-  // page's own: a page with its search open has its bar out of the way, the
-  // one pushed from it has it in place. NEAR, ours: iOS's own way between the
-  // two is not measured.
-  late final _turned = MotionValue<double>(
-    1,
-    converter: MotionConverter.opacity,
-    clock: _clock,
-  )..addListener(_turning);
-  double _fadeFrom = 1;
-  double _riseFrom = 0;
-
-  void _turning() {
-    _faded();
-    _rose();
-  }
+  late final _stand = _BarStand(this);
 
   // The bars go to [link]'s page: on the change [on], or at once with none.
   void _show(GlassPageBarLink? link, {BarTransition? on}) {
-    final (fade, rise) = (_fade.value, _rise.value);
-    final turns =
-        on != null &&
-        (fade != (link?._fade?.value ?? 1) ||
-            rise != (link?._rise?.value ?? 0));
     _shown = link;
-    if (turns) {
-      _fadeFrom = fade;
-      _riseFrom = rise;
-      final bar = _bars[GlassBarKind.navigation]!;
-      _turned
-        ..snap(_now, 0)
-        ..animate(
-          _now,
-          1,
-          animation: on.contentAnimation.resolve(
-            reduceMotion: bar.motion.traits.reduceMotion,
-          ),
-          delay: on.contentDelay,
-        );
-    } else if (_turned.value < 1) {
-      _turned.snap(_now, 1);
-    }
-    _followFade();
-    _followRise();
-    _slid();
+    // Its search may have opened or closed while no page showed it.
+    if (link != null) _bars[GlassBarKind.toolbar]!.standAsControlled(link);
+    _stand.went(on: on);
   }
 
-  /// How far the navigation bar stands above its place, in points: the
-  /// shown page's bar rises out of the way of its toolbar's search.
-  ValueListenable<double> get rise => _rise;
-  final _rise = ValueNotifier<double>(0);
-  ValueListenable<double>? _risingWith;
+  /// Tells how [link]'s page has its navigation bar stand out of the way.
+  void standsAside(GlassPageBarLink link, GlassBarAside aside) =>
+      _setAside(link, aside);
 
-  /// Tells how far [link]'s page's navigation bar rises, up negative.
-  void risenBy(GlassPageBarLink link, ValueListenable<double>? rise) {
-    if (identical(link._rise, rise)) return;
-    link._rise = rise;
-    if (identical(link, _shown)) _followRise();
+  /// Forgets [aside] as how [link]'s page has its bar stand if it still is: the
+  /// bar that told it goes away.
+  void dropAside(GlassPageBarLink link, GlassBarAside aside) {
+    if (identical(link._aside, aside)) _setAside(link, null);
   }
 
-  void _followRise() {
-    final rise = _shown?._rise;
-    if (!identical(rise, _risingWith)) {
-      _risingWith?.removeListener(_rose);
-      _risingWith = rise;
-      rise?.addListener(_rose);
-    }
-    _rose();
-  }
-
-  // On its way, a bar that comes in does so in its place, and one that goes
-  // leaves from where it stands.
-  void _rose() {
-    final to = _risingWith?.value ?? 0;
-    final p = _turned.value;
-    _rise.value = p >= 1 || _fadeFrom <= 0
-        ? to
-        : (_following?.value ?? 1) <= 0
-        ? _riseFrom
-        : lerpDouble(_riseFrom, to, p)!;
-  }
-
-  /// How far the navigation bar stands aside, in its widths toward the
-  /// leading side.
-  ///
-  /// While the topmost page moves over a page that differs from it in having a
-  /// navigation bar, as one that is not a glass page does, or leaves it, the
-  /// bar of the one that has a bar rides with it, a width aside where the other
-  /// has come all the way in, as iOS slides the bar a page hides.
-  ValueListenable<double> get slide => _slide;
-  final _slide = ValueNotifier<double>(0);
-  ValueListenable<double>? _top;
-  GlassPageBarLink? _slideShows;
-
-  void _followTop() {
-    final presence = _painter.value?._presence;
-    if (!identical(presence, _top)) {
-      _top?.removeListener(_slid);
-      _top = presence;
-      presence?.addListener(_slid);
-    }
-    _slid();
-  }
-
-  // The page whose navigation bar shows and how far aside, while the bar
-  // slides; null while it does not. A page on its way out uncovers the page
-  // the bars went to, which is not the one it lies on where the pages between
-  // them leave with it. A page that is not a glass page has no bar here.
-  ({GlassPageBarLink shows, double shift})? get _slideRule {
-    final top = _painter.value;
-    if (top == null || !top._slides) return null;
-    final stands = identical(top, _shown);
-    final below = stands ? top._below : _shown;
-    final overForeign = below == null && top._previous != null;
-    if (below == null && !overForeign) return null;
-    final bare = top._declaration == null;
-    if (bare == (below?._declaration == null)) return null;
-    final p = top._presence?.value ?? 1;
-    if (p >= 1 && stands) return null;
-    return bare ? (shows: below!, shift: -p) : (shows: top, shift: 1 - p);
-  }
-
-  void _slid() {
-    final rule = _slideRule;
-    _slide.value = rule?.shift ?? 0;
-    if (identical(rule?.shows, _slideShows)) return;
-    _slideShows = rule?.shows;
-    _bars[GlassBarKind.navigation]!.rebuild();
-  }
-
-  void _followFade() {
-    final fade = _shown?._fade;
-    if (!identical(fade, _following)) {
-      _following?.removeListener(_faded);
-      _following = fade;
-      fade?.addListener(_faded);
-    }
-    _faded();
-  }
-
-  void _faded() {
-    final to = _following?.value ?? 1;
-    final p = _turned.value;
-    final fade = p >= 1 ? to : lerpDouble(_fadeFrom, to, p.clamp(0.0, 1.0))!;
-    if (fade == _fade.value) return;
-    _fade.value = fade;
-    final bar = _bars[GlassBarKind.navigation]!;
-    if (bar.items != null) bar.publish();
-  }
-
-  /// Tells which opacity [link]'s page's navigation bar fades by while its
-  /// stacked search shows.
-  void fadedBy(GlassPageBarLink link, ValueListenable<double>? fade) {
-    if (identical(link._fade, fade)) return;
-    link._fade = fade;
-    if (identical(link, _shown)) _followFade();
-  }
-
-  /// Forgets [fade] as [link]'s page's fade if it still is: the bar that
-  /// reported it goes away, and the fade with it.
-  void dropFade(GlassPageBarLink link, ValueListenable<double> fade) {
-    if (identical(link._fade, fade)) fadedBy(link, null);
+  void _setAside(GlassPageBarLink link, GlassBarAside? aside) {
+    if (identical(link._aside, aside)) return;
+    link._aside = aside;
+    if (identical(link, _shown)) _stand.follow();
   }
 
   GlassPageBarLink? _swiped;
@@ -757,17 +613,8 @@ final class GlassBarHost {
   // The last page went: the host goes with it, and the navigator's next
   // glass page makes a new one.
   void _dispose() {
-    _following?.removeListener(_faded);
-    _following = null;
-    _turned.removeListener(_turning);
-    _top?.removeListener(_slid);
-    _top = null;
-    _slide.dispose();
-    _risingWith?.removeListener(_rose);
-    _risingWith = null;
-    _rise.dispose();
+    _stand.dispose();
     _painter.dispose();
-    _fade.dispose();
     if (_navigator case final navigator?
         when identical(_hosts[navigator], this)) {
       _hosts[navigator] = null;
@@ -1022,7 +869,7 @@ final class GlassBarHost {
     // A page that another one is on its way to cover keeps its bars.
     if (identical(heir, _shown) || identical(_live, _shown)) return;
     if (_swiped case final swiped?) swipeEnded(swiped);
-    _show(heir);
+    _show(heir, on: _bars[GlassBarKind.navigation]!.pushSpec);
     if (heir == null) return;
     final time = _now;
     for (final bar in _bars.values) {
@@ -1032,7 +879,7 @@ final class GlassBarHost {
 
   void _paintTop() {
     _painter.value = _pages.lastOrNull;
-    _followTop();
+    _stand.follow();
   }
 
   /// Reports that a finger began to drag [link]'s page toward a pop: until
@@ -1148,7 +995,7 @@ final class GlassBarHost {
           previous.look.itemStyle == declaration.look.itemStyle &&
           identical(previous.look.itemBuilder, declaration.look.itemBuilder),
     );
-    if (previous == null) _slid();
+    if (previous == null) _stand.follow();
     if (same) return;
     // A title the page above names its back button after, once it has one: a
     // page that has yet to declare its bar stands as it does.
@@ -1209,9 +1056,9 @@ final class GlassBarHost {
     link._declaredToolbar = true;
   }
 
-  /// Withdraws what [declarer] declared for [link]'s page, and [fade] as its
-  /// fade, if they still stand: its tab was left or it went away, and the
-  /// page's bar empties unless another bar declared since.
+  /// Withdraws what [declarer] declared for [link]'s page, and [aside] as how
+  /// its bar stands, if they still hold: its tab was left or it went away, and
+  /// the page's bar empties unless another bar declared since.
   ///
   /// It happens in the bars' next layout, in this frame, once a bar that shows
   /// now has declared; a declaration of [declarer] before then cancels it. What
@@ -1220,13 +1067,13 @@ final class GlassBarHost {
   void withdraw(
     GlassPageBarLink link,
     Object declarer, {
-    ValueListenable<double>? fade,
+    GlassBarAside? aside,
     bool movedOn = false,
   }) {
     _withdrawals.add((
       link: link,
       declarer: declarer,
-      fade: fade,
+      aside: aside,
       movedOn: movedOn,
     ));
     for (final bar in _bars.values) {
@@ -1238,7 +1085,7 @@ final class GlassBarHost {
     ({
       GlassPageBarLink link,
       Object declarer,
-      ValueListenable<double>? fade,
+      GlassBarAside? aside,
       bool movedOn,
     })
   >
@@ -1255,9 +1102,9 @@ final class GlassBarHost {
     if (_withdrawals.isEmpty) return;
     final pending = List.of(_withdrawals);
     _withdrawals.clear();
-    for (final (:link, :declarer, :fade, :movedOn) in pending) {
+    for (final (:link, :declarer, :aside, :movedOn) in pending) {
       _withdraw(link, declarer, movedOn: movedOn);
-      if (fade != null) dropFade(link, fade);
+      if (aside != null) dropAside(link, aside);
     }
   }
 
@@ -1325,8 +1172,14 @@ final class GlassBarHost {
     } else if (shown && !bar.changes.any((c) => identical(c.page, link))) {
       // The page's first declaration with no change waiting for it (a
       // standalone page, or a bar added after its push was applied): it
-      // stands.
-      bar.enqueue(_Change(link, _now, null));
+      // stands, but where the bar it gave up is still on its way out.
+      bar.enqueue(
+        _Change(
+          link,
+          _now,
+          bar.motion.isSettled ? null : BarTransition.standard,
+        ),
+      );
     } else {
       bar.rebuild();
     }
@@ -1441,7 +1294,7 @@ final class GlassBarHost {
     if (bar.kind == GlassBarKind.navigation) {
       final below = _swiped?._below;
       if (below != null && seen.add(below)) yield below;
-      final slides = _slideRule?.shows;
+      final slides = _stand.rule?.shows;
       if (slides != null && seen.add(slides)) yield slides;
     }
   }
