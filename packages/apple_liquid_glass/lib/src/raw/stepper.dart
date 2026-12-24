@@ -4,7 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
 import 'package:flutter/foundation.dart';
@@ -541,36 +541,29 @@ class _RawGlassStepperState()
   }
 
   void _stepBy(GlassStepperHalf half) {
-    if (widget._custom) {
-      return runAfterBuild(() => _callbackOf(half)?.call());
-    }
+    if (widget._custom) return tellApp(() => _callbackOf(half)?.call());
     _moveTo(_after(half));
   }
 
   void _moveTo(double next) {
     if (next == _value) return;
     if (_touched != null) _touched = next;
-    runAfterBuild(() => widget.onChanged?.call(next));
+    tellApp(() => widget.onChanged?.call(next));
   }
 
   void _pressedTurned(GlassStepperHalf? half) {
-    _pressed = half;
-    runAfterBuild(() {
-      if (mounted) setState(() {});
-    });
+    if (mounted) setState(() => _pressed = half);
   }
 
   void _began() {
     final value = _touched = _value;
-    runAfterBuild(() => widget.onChangeStart?.call(value));
+    tellApp(() => widget.onChangeStart?.call(value));
   }
 
   void _ended() {
     final value = _value;
     _touched = null;
-    runAfterBuild(() {
-      if (mounted) widget.onChangeEnd?.call(value);
-    });
+    tellApp(() => widget.onChangeEnd?.call(value));
   }
 
   void _command(ValueCommand command) {

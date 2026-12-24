@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -114,7 +115,9 @@ class const RawGlassWheel({
   /// A [value] the app gives while the user turns the wheel is what the row
   /// is compared with from then on, and a wheel the user catches on its way
   /// to one ([animated]) reports the row it then rests on. A wheel
-  /// disabled in a turn goes back to its [value] and calls nothing.
+  /// removed in a turn reports the row it had come to where [onRowChanged]
+  /// told of it, and nothing otherwise; one disabled in a turn goes back to its
+  /// [value] and calls nothing.
   required final ValueChanged<int>? onChanged,
 
   /// Builds each row, from 0 to the count less one; it runs when the wheel's
@@ -387,6 +390,8 @@ class _RawGlassWheelState()
 
   @override
   void dispose() {
+    // An app that heard the rows of the turn hears where it ends.
+    if (widget.onRowChanged != null) _endTurn(tellApp);
     _own?.dispose();
     _range.dispose();
     _turning.dispose();
@@ -456,26 +461,31 @@ class _RawGlassWheelState()
     _endAsked = true;
     scheduleMicrotask(() {
       _endAsked = false;
-      final from = _turnFrom;
-      if (!mounted || from == null || _pointers > 0 || _stepTarget != null) {
-        return;
-      }
+      if (!mounted || _pointers > 0 || _stepTarget != null) return;
       final controller = _controller;
       if (controller.hasClients &&
           controller.position.isScrollingNotifier.value) {
         return;
       }
-      _turnFrom = null;
-      _turning.value = false;
-      if (!_turned) return;
-      runOutsideBuild(() => const WheelTurnEnd().dispatch(context));
-      final item = controller.hasClients ? controller.selectedItem : _item;
-      final row = item % _count;
-      // An app's value that is the row under the finger looks like the app's
-      // answer to [RawGlassWheel.onRowChanged], and leaves [from] as it was.
-      if (item == from && row == widget.value) return;
-      notifyChanged(() => widget.onChanged?.call(row));
+      _endTurn(notifyChanged);
     });
+  }
+
+  // The turn is over, or goes with the wheel, on the row it has come to.
+  void _endTurn(void Function(VoidCallback call) tell) {
+    final from = _turnFrom;
+    if (from == null) return;
+    _turnFrom = null;
+    _turning.value = false;
+    if (!_turned) return;
+    runOutsideBuild(() => const WheelTurnEnd().dispatch(context));
+    final controller = _controller;
+    final item = controller.hasClients ? controller.selectedItem : _item;
+    final row = item % _count;
+    // An app's value that is the row under the finger looks like the app's
+    // answer to [RawGlassWheel.onRowChanged], and leaves [from] as it was.
+    if (item == from && row == widget.value) return;
+    tell(() => widget.onChanged?.call(row));
   }
 
   void _selected(int item) {

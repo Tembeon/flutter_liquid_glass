@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/mirror.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart'
     show SliderMotionSteps;
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
@@ -155,12 +156,12 @@ class const RawGlassSlider({
   required final GlassSliderBuilder builder,
 
   /// Called with the value when a finger touches the thumb, and before each
-  /// key or accessibility step; [onChangeEnd] follows unless the
-  /// slider is removed first.
+  /// key or accessibility step; [onChangeEnd] follows.
   final ValueChanged<double>? onChangeStart,
 
   /// Called with the final value when the touch, its drag and its glide
-  /// end, and after each key or accessibility step.
+  /// end, as they do where the slider is disabled or removed, and after each
+  /// key or accessibility step.
   final ValueChanged<double>? onChangeEnd,
 
   /// The value at the track's start.
@@ -379,6 +380,13 @@ class _RawGlassSliderState()
     _given = _unit(widget.value);
   }
 
+  // A glide has no finger left to end it; a finger's touch ends by itself.
+  @override
+  void dispose() {
+    if (!_input.pressed) _end(_reported ?? widget.value);
+    super.dispose();
+  }
+
   @override
   WidgetStatesController? get statesController => widget.statesController;
 
@@ -469,7 +477,7 @@ class _RawGlassSliderState()
           onChanged?.call(_out(value));
         });
       case SliderChangeEnded(:final value):
-        notifyChanged(() => _end(_out(value)));
+        _ended(_out(value));
       case SliderFelt(:final detent):
         (detent ? MotionHaptic.selection : MotionHaptic.lightImpact).play(
           context,
@@ -480,13 +488,18 @@ class _RawGlassSliderState()
   void _start() {
     if (_changing) return;
     _changing = true;
-    runOutsideBuild(() => widget.onChangeStart?.call(widget.value));
+    final value = widget.value;
+    tellApp(() => widget.onChangeStart?.call(value));
   }
+
+  // Gone, the slider has no value to return to, and ends its change alone.
+  void _ended(double value) =>
+      mounted ? notifyChanged(() => _end(value)) : _end(value);
 
   void _end(double value) {
     if (!_changing) return;
     _changing = false;
-    widget.onChangeEnd?.call(value);
+    tellApp(() => widget.onChangeEnd?.call(value));
   }
 
   // A touch that never dragged, or left nothing to glide, raises no
@@ -494,7 +507,7 @@ class _RawGlassSliderState()
   void _endUnlessGliding() {
     _standDisabled();
     if (_drivenBy(_motion)) return;
-    notifyChanged(() => _end(widget.value));
+    _ended(widget.value);
   }
 
   double _stepFrom(double from, int delta) {
@@ -545,7 +558,7 @@ class _RawGlassSliderState()
     if (unit == from) return;
     final value = _out(unit);
     _start();
-    runOutsideBuild(() => widget.onChanged?.call(value));
+    tellApp(() => widget.onChanged?.call(value));
     _end(value);
   }
 

@@ -989,7 +989,7 @@ void main() {
   });
 
   testWidgets('a change raised while the framework builds does not throw '
-      'and reaches the app in the next frame', (tester) async {
+      'and reaches the app as the frame ends', (tester) async {
     var page = 2;
     var raise = false;
     late StateSetter rebuild;
@@ -1031,9 +1031,8 @@ void main() {
     rebuild(() => raise = true);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(page, 2);
-    await tester.pump(glassPumpStep);
     expect(page, 3);
+    await tester.pump(glassPumpStep);
     expect(motion.page, 3);
   });
 

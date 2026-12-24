@@ -155,6 +155,11 @@ Future<void> _holdAndEnd(
     isEmpty,
     reason: 'a callback came while the tree was built, where setState throws',
   );
+  expect(
+    probe.events.where((event) => event == 'end'),
+    hasLength(probe.events.where((event) => event == 'start').length),
+    reason: 'an app that hears a change start hears it end, once',
+  );
   if (probe.states case final states? when end != _End.removed) {
     expect(states, isNot(contains(WidgetState.pressed)));
     expect(states, isNot(contains(WidgetState.dragged)));

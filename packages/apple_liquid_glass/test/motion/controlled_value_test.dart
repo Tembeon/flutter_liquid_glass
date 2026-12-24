@@ -168,7 +168,7 @@ void main() {
   });
 
   testWidgets('an event raised while the framework lays out reaches the app '
-      'in the coming publish phase, where it may rebuild', (tester) async {
+      'as that frame ends, where it may rebuild', (tester) async {
     var value = 1;
     var raise = false;
     late StateSetter rebuild;
@@ -194,10 +194,9 @@ void main() {
     );
     rebuild(() => raise = true);
     await tester.pump();
-    expect(value, 1);
     expect(tester.takeException(), isNull);
-    await tester.pump(frame);
     expect(value, 2);
+    await tester.pump(frame);
     expect(find.text('2'), findsOneWidget);
   });
 }

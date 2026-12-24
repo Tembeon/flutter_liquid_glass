@@ -982,7 +982,7 @@ void main() {
   });
 
   testWidgets('a change raised while the framework builds does not throw '
-      'and reaches the app in the next frame', (tester) async {
+      'and reaches the app as the frame ends', (tester) async {
     final focus = FocusNode();
     addTearDown(focus.dispose);
     final values = <String>[];
@@ -1037,8 +1037,6 @@ void main() {
     rebuild(() => raise = true);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(values, ['b']);
-    await tester.pump(glassPumpStep);
     expect(values, ['b', 'b']);
     expect(value, 'b');
   });

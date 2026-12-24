@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show MotionClockInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
@@ -54,9 +53,10 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   @visibleForOverriding
   void syncFromWidget();
 
-  /// Runs [notify] outside build/layout/paint so the parent callback can
-  /// safely rebuild, then returns to the widget's value in the build that
-  /// follows if the parent did not take the change.
+  /// Runs [notify], which tells the app of a change, outside build, layout and
+  /// paint so the parent callback can safely rebuild, then returns to the
+  /// widget's value in the build that follows if the parent did not take the
+  /// change.
   @protected
   void notifyChanged(VoidCallback notify) => runOutsideBuild(() {
     // Before the app hears it: an app that throws took no change.
@@ -64,11 +64,10 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
     notify();
   });
 
-  /// Runs [callback] immediately when safe, or defers it to the clock's next
-  /// publish phase if Flutter is currently building, laying out, or painting;
-  /// ignored once unmounted.
+  /// Runs [callback] immediately when safe, or as the frame ends if Flutter is
+  /// currently building, laying out, or painting; ignored once unmounted.
   @protected
-  void runOutsideBuild(VoidCallback callback) => valueClock.runOutsideBuild(() {
+  void runOutsideBuild(VoidCallback callback) => tellApp(() {
     if (!mounted) return;
     assert(() {
       DebugRebuilds.told(this);

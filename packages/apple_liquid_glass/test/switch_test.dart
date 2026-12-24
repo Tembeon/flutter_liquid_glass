@@ -635,7 +635,7 @@ void main() {
   });
 
   testWidgets('a change raised while the framework builds does not throw '
-      'and reaches the app in the next frame', (tester) async {
+      'and reaches the app as the frame ends', (tester) async {
     final probe = _Probe();
     var value = false;
     var raise = false;
@@ -677,9 +677,8 @@ void main() {
     rebuild(() => raise = true);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(value, isFalse);
-    await tester.pump(glassPumpStep);
     expect(value, isTrue);
+    await tester.pump(glassPumpStep);
     await tester.settleMotion();
     expect(probe.progress!.value, 1);
   });
