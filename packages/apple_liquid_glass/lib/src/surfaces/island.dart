@@ -2303,6 +2303,12 @@ class _GlassContainerState()
     final stood = {
       for (final slot in {...wasIn.values}) slot: slot.motion.boundsAt(now),
     };
+    // The islands a change took out of the unions it left with no member.
+    final freed = {
+      for (final slot in stood.keys)
+        if (!slot.leaving && !slot.members.any(_islands.contains))
+          slot: _freedOf(slot, was),
+    };
     final handed = <_UnionSlot>{};
     late final appearance = _change().variant.appearance.under(
       _motions.traits,
@@ -2318,7 +2324,10 @@ class _GlassContainerState()
         }
         // A member that comes in the frame that ends the leave hides until
         // the one that left lets go of their identity, after the frame.
-        if (slot.leaving && !slot.members.any(_islands.contains)) gone.add(key);
+        if (!slot.members.any(_islands.contains) &&
+            (slot.leaving || (freed[slot]?.isNotEmpty ?? false))) {
+          gone.add(key);
+        }
         slot.frame.value = const GlassFrame(rect: Rect.zero, opacity: 0);
         continue;
       }
@@ -2444,15 +2453,9 @@ class _GlassContainerState()
       slot.frame.value = slot.motion.frameAt(now, slot.shape);
       _liftMembers(slot, shown, now);
     }
-    // A union the container still has leaves as one body, though others of its
-    // members stay.
-    for (final MapEntry(key: union, value: rect) in stood.entries) {
-      if (rect == null ||
-          handed.contains(union) ||
-          _unions.containsValue(union)) {
-        continue;
-      }
-      _dissolve(union, was[union]!.keys, rect, host);
+    for (final MapEntry(key: union, value: members) in freed.entries) {
+      if (handed.contains(union)) continue;
+      if (stood[union] case final rect?) _dissolve(union, members, rect, host);
     }
     if (gone.isEmpty) return;
     for (final key in gone) {
@@ -2627,23 +2630,30 @@ class _GlassContainerState()
     );
   }
 
-  // The islands of a [union] that stood at [stood] and that the change left
-  // with none each go on with the part of its body beside them, which draws
-  // into their own on the frame's change: the body parts between them, or
-  // goes on whole as the one island it is left to. NEAR, ours: iOS's own way
-  // out of a union that is no more is not measured.
+  // Of the members [union] was [drawn] over last, the islands a change took
+  // out of it into none, which stay in the container with glass of their own.
+  List<_GlassIslandState> _freedOf(_UnionSlot union, _Drawn drawn) => [
+    for (final member in drawn[union]?.keys ?? const <_GlassIslandState>[])
+      if (_islands.contains(member) &&
+          member._union == null &&
+          !member._motion.flies &&
+          _frame.last.had(member))
+        member,
+  ];
+
+  // The islands a [union] that stood at [stood] [freed] as the change left it
+  // with no member each go on with the part of its body beside them, which
+  // draws into their own on the frame's change: the body parts between them,
+  // or goes on whole as the one island it is left to. NEAR, ours: iOS's own
+  // way out of a union that is no more is not measured.
   void _dissolve(
     _UnionSlot union,
-    Iterable<_GlassIslandState> members,
+    List<_GlassIslandState> freed,
     Rect stood,
     _RenderIslandHost host,
   ) {
     final parts = {
-      for (final member in members)
-        if (_islands.contains(member) &&
-            member._union == null &&
-            !member._motion.flies)
-          if (_frame.last.boxOf(member) case final rect?) member: rect,
+      for (final member in freed) member: _frame.last.boxOf(member)!,
     };
     if (parts.isEmpty) return;
     final change = _change();
@@ -3424,8 +3434,9 @@ class _GlassContainerState()
   // In the frame's resolve phase: an island that left with no island of
   // the container taking its identity leaves as the law says, in its slot,
   // or on its own body where its presence owner keeps it built. A member of
-  // a union that keeps others leaves no glass of its own: its content
-  // shrinks into the union. The last members of a union leave as one body,
+  // a union that keeps others, or leaves its body to islands that left it in
+  // the same change ([_dissolve]), leaves no glass of its own: its content
+  // shrinks into theirs. The last members of a union leave as one body,
   // their content with it.
   void _resolveLeaves(
     _RenderIslandHost host,
@@ -3483,7 +3494,8 @@ class _GlassContainerState()
         islands.add(departure);
       } else if (reused(departure)) {
         departure.live?._motion.vanish();
-      } else if (union.members.any(_islands.contains)) {
+      } else if (union.members.any(_islands.contains) ||
+          _freedOf(union, _frame.unions).isNotEmpty) {
         members.add(departure);
       } else {
         (wholes[union] ??= []).add(departure);
@@ -3684,7 +3696,9 @@ class _GlassContainerState()
     for (final departure in members) {
       final union = departure.union!;
       final rest = _boundsOf([
-        for (final member in union.members)
+        for (final member in union.members.followedBy(
+          _freedOf(union, _frame.unions),
+        ))
           if (_islands.contains(member)) ?member._restRect(),
       ]);
       final rect = _memberBox(departure, host, local);
