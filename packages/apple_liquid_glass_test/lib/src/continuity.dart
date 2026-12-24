@@ -259,6 +259,8 @@ final class GlassContinuityProbe(
             )) {
           continue;
         }
+        // An edge past the clip, or the window's, in both frames is not seen.
+        if (i < 4 && item.past(i) && was.past(i)) continue;
         // Where nearly nothing shows on one side, its fade says it all.
         if (i < 4 && !(item.shows && was.shows)) continue;
         final speed = step / math.max(frame.time, 1);
@@ -598,6 +600,14 @@ class _Item({
   }
 
   bool get shows => weight > 0.3;
+
+  /// Whether its side [i], of [channels], lies past its clip.
+  bool past(int i) => switch (i) {
+    0 => values[0] <= clip.left,
+    1 => values[1] <= clip.top,
+    2 => values[2] >= clip.right,
+    _ => values[3] >= clip.bottom,
+  };
 
   /// The side the words it draws end at.
   String get ends => switch (owner) {

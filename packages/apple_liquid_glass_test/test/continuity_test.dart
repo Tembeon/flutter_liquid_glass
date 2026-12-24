@@ -516,6 +516,15 @@ void main() {
     );
     const jumped = Rect.fromLTRB(8, 47, 168, 160);
     expect(await way(const [at, at, at, jumped, jumped, jumped]), ['top']);
+    // The window is 600 points high: a side below it is not seen to move.
+    const low = Rect.fromLTRB(8, 500, 168, 1000);
+    const cut = Rect.fromLTRB(8, 500, 168, 700);
+    const risen = Rect.fromLTRB(8, 500, 168, 540);
+    expect(await way(const [low, low, low, cut, cut, cut]), isEmpty);
+    expect(
+      await way(const [low, low, low, risen, risen, risen]),
+      contains('bottom'),
+    );
   });
 
   testWidgets(
