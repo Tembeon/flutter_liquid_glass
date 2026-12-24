@@ -130,9 +130,20 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
 
   bool get _read => !absent && _alphaOf(drawnOpacity) != 0;
 
+  // Whether the child has semantics of the last time it was read.
+  bool _hasNodes = false;
+
   @override
   void markNeedsSemanticsUpdate() {
     _wasRead = null;
+    // A child that is read no more lets its semantics go. They would keep the
+    // parent they had where a build of the same frame puts another in its
+    // place, as around a row that takes no more taps, and a layout of the child
+    // then sends the framework to the one that has gone, which asserts.
+    if (_hasNodes && !_read) {
+      _hasNodes = false;
+      child?.clearSemantics();
+    }
     super.markNeedsSemanticsUpdate();
   }
 
@@ -187,7 +198,9 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (_wasRead ??= _read) super.visitChildrenForSemantics(visitor);
+    if (!(_wasRead ??= _read)) return;
+    _hasNodes = true;
+    super.visitChildrenForSemantics(visitor);
   }
 
   // Where the child is hit now, or null where it takes no touch; a place

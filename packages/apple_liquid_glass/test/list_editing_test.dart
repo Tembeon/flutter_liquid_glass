@@ -766,6 +766,48 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
   }
+
+  testWidgets('a list that goes back into editing in any frame its marks fade '
+      'out in is read throughout', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final editing = ValueNotifier(false);
+    addTearDown(editing.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: editing,
+          builder: (context, on, _) => GlassListEditing<int>(
+            editing: on,
+            child: GlassListSection(
+              children: [
+                GlassListRow(
+                  title: const Text('Note'),
+                  onPressed: () {},
+                  accessories: [GlassListAccessory.delete(onPressed: () {})],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> turn({required bool on, required int frames}) async {
+      withSpring(Spring.smooth, () => editing.value = on);
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(glassPumpStep);
+        expect(tester.takeException(), isNull);
+      }
+    }
+
+    // The row takes no tap while it is edited: other widgets read it as the
+    // mark's opacity comes to 0.
+    for (var frames = 18; frames < 32; frames++) {
+      await turn(on: true, frames: 60);
+      expect(find.semantics.byLabel('Delete'), findsOne, reason: '$frames');
+      await turn(on: false, frames: frames);
+    }
+    semantics.dispose();
+  });
 }
 
 RenderObject _probeOf(WidgetTester tester, String title) {
