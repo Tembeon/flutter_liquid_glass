@@ -1278,17 +1278,17 @@ final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
 /// finger within [near] of the caret's center that is not the second tap of
 /// a double tap, [delay] otherwise, or while a gesture around the field may
 /// still take the finger, as the hold that grabs a scroll indicator beside the
-/// caret does. A finger that travels more than 8 points first fails it, and so does a release. Recognized, it holds the touch:
-/// within [near] of the caret's rect on a focused field it grabs the caret,
-/// which keeps the finger's offset from then on, so a still press by the
-/// caret, a slow tap among them, leaves it where it was; farther, the caret
-/// follows the finger itself. Either way the caret first hops under the
-/// touch. A press away from the caret or recognized after [delay] plays a
-/// selection haptic. The real caret hides while the floating cursor moves,
-/// and comes back once the floating cursor has glided onto it after the
-/// release; the edit menu shows [menuDelay] after the release. The field's
-/// `onTap` does not hear a press, and a touch on a ranged selection is not
-/// one.
+/// caret does. A finger that travels more than 8 points first fails it, and so
+/// does a release. Recognized, it holds the touch: within [near] of the caret's
+/// rect on a focused field it grabs the caret, which keeps the finger's offset
+/// from then on, so a still press by the caret, a slow tap among them, leaves
+/// it where it was; farther, the caret follows the finger itself. Either way
+/// the caret first hops under the touch. A press away from the caret or
+/// recognized after [delay] plays a selection haptic. The real caret hides
+/// while the floating cursor moves, and comes back once the floating cursor has
+/// glided onto it after the release; the edit menu shows [menuDelay] after the
+/// release. The field's `onTap` does not hear a press, and a touch on a ranged
+/// selection is not one.
 ///
 /// Measured on the iOS 27.2 simulator (text field and text loupe passports).
 /// NEAR: iOS plays its haptic twice, 7 to 31 ms apart, which the throttle of
