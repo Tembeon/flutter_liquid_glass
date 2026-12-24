@@ -224,6 +224,22 @@ Widget build(BuildContext context) => RawGlassSliverRefreshControl(
 );
 ```
 
+The style's `builder` draws something else in place of the ticks. It gets the same details as the raw
+control's, and takes the control's 60 points, or the room above a `title`:
+
+```dart
+GlassSliverRefreshControl(
+  onRefresh: fetch,
+  style: GlassRefreshControlStyle(
+    builder: (context, details) => MotionTransition(
+      opacity: details.reveal,
+      scale: details.reveal,
+      child: const Center(child: FlutterLogo(size: 32)),
+    ),
+  ),
+)
+```
+
 `RawGlassSliverRefreshControl` has the pull, the haptic, the hold and the way back. You give it an
 `extent`, the height it holds open while the work runs, and a `builder` for what stands there:
 

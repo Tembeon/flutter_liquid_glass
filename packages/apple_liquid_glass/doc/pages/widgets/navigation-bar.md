@@ -627,4 +627,4 @@ golden of two bars in between.
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
-- debugIsGlassBarItem: Whether `widget` is what a bar draws the item of `key` (`GlassBarItem.key`) with, the first item of that key on its bar: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
+- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
