@@ -657,8 +657,15 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final group = _OpenRowScope.maybeOf(context);
-    if (!identical(group, _group)) _tellSwiped(false);
-    _group = group;
+    if (!identical(group, _group)) {
+      _tellSwiped(false);
+      _group?.closed(this);
+      _group = group;
+      // A row that moves to another group open is the open one there.
+      if (_place == _Place.dragged || _place == _Place.open) {
+        group?.opened(this);
+      }
+    }
     _at = SwipePlace._of(context);
     _tellSwiped();
     _list = Scrollable.maybeOf(context);

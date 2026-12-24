@@ -209,6 +209,56 @@ void main() {
     expect(heard, [GlassSwipeSide.trailing, null]);
   });
 
+  testWidgets('an open row that moves to another group is the open one there '
+      'and none in the group it left', (tester) async {
+    final keys = {for (final name in 'abcd'.split('')) name: GlobalKey()};
+    final controllers = {for (final name in keys.keys) name: _controller()};
+    Future<void> pump(List<List<String>> groups) => tester.pumpWidget(
+      swipeHost(
+        Column(
+          children: [
+            for (final names in groups)
+              SwipeGroup(
+                child: Column(
+                  children: [
+                    for (final name in names)
+                      KeyedSubtree(
+                        key: keys[name],
+                        child: _row(name, [], controller: controllers[name]),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    Set<String> open() => {
+      for (final MapEntry(key: name, value: controller) in controllers.entries)
+        if (controller.openSide != null) name,
+    };
+    await pump([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+    controllers['b']!.open();
+    controllers['c']!.open();
+    await tester.settleMotion();
+    expect(open(), {'b', 'c'});
+    await pump([
+      ['a'],
+      ['b', 'c', 'd'],
+    ]);
+    await tester.settleMotion();
+    expect(open(), {'b'});
+    controllers['a']!.open();
+    await tester.settleMotion();
+    expect(open(), {'a', 'b'});
+    controllers['d']!.open();
+    await tester.settleMotion();
+    expect(open(), {'a', 'd'});
+  });
+
   testWidgets('right to left, the open side is the logical one', (
     tester,
   ) async {
