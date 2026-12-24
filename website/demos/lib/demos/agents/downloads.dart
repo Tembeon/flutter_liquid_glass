@@ -19,7 +19,6 @@ class _DownloadsPageState() extends State<DownloadsPage> {
       title: const Text('Delete all downloads?'),
       message: Text('This frees $_megabytes MB. Episodes stay in your list.'),
       confirmLabel: const Text('Delete'),
-      cancelLabel: const Text('Cancel'),
       destructive: true,
     );
     if (agreed && mounted) setState(() => _megabytes = 0);

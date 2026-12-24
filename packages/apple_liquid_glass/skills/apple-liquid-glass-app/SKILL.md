@@ -235,7 +235,6 @@ class _PlantsPageState extends State<PlantsPage> {
       context: context,
       title: const Text('Delete every plant?'),
       confirmLabel: const Text('Delete'),
-      cancelLabel: const Text('Cancel'),
       destructive: true,
     );
     if (!agreed || !mounted) return;

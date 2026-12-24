@@ -549,7 +549,6 @@ PresentationRoute<GlassAlertAction> glassAlertRoute({
 ///   title: const Text('Delete this trip?'),
 ///   message: const Text('Its photos stay in your library.'),
 ///   confirmLabel: const Text('Delete'),
-///   cancelLabel: const Text('Cancel'),
 ///   destructive: true,
 /// );
 /// if (agreed) deleteTrip();
@@ -563,6 +562,9 @@ PresentationRoute<GlassAlertAction> glassAlertRoute({
 /// that asks, it is a [showGlassActionSheet] that grows out of it, where a tap
 /// outside takes the place of the cancel button.
 ///
+/// [confirmLabel] says what is done, and [cancelLabel] what the other button
+/// says, [GlassLocalizations.cancelButtonLabel] unless given.
+///
 /// It answers as the `confirm` of a `GlassSwipeAction` and of
 /// `GlassListAccessory.delete` do. A question with more answers, a text field
 /// or an action that starts out disabled is an alert's.
@@ -574,7 +576,7 @@ Future<bool> showGlassConfirmation({
   required BuildContext context,
   required Widget title,
   required Widget confirmLabel,
-  required Widget cancelLabel,
+  Widget? cancelLabel,
   Widget? message,
   bool destructive = false,
   GlassAnchor? anchor,
@@ -587,7 +589,13 @@ Future<bool> showGlassConfirmation({
   final confirm = destructive
       ? GlassAlertAction.destructive(child: confirmLabel)
       : GlassAlertAction(isDefaultAction: true, child: confirmLabel);
-  final actions = [GlassAlertAction.cancel(child: cancelLabel), confirm];
+  final actions = [
+    GlassAlertAction.cancel(
+      child:
+          cancelLabel ?? Text(GlassLocalizations.of(context).cancelButtonLabel),
+    ),
+    confirm,
+  ];
   final chosen = anchor == null
       ? await showGlassAlert(
           context: context,

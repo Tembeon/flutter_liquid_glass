@@ -36,7 +36,6 @@ class _BedsPageState() extends State<BedsPage> {
     title: Text('Remove $bed?'),
     message: const Text('Its watering schedule goes with it.'),
     confirmLabel: const Text('Remove'),
-    cancelLabel: const Text('Cancel'),
     destructive: true,
   );
 

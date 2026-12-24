@@ -113,6 +113,11 @@ abstract base class const GlassLocalizations() {
   /// The label of a button that closes what it sits in.
   String get closeButtonLabel;
 
+  /// The button of a question that leaves everything as it is, which
+  /// `showGlassConfirmation` shows unless it is given another, as
+  /// `CupertinoLocalizations.cancelButtonLabel` is.
+  String get cancelButtonLabel;
+
   /// The label of a search field and of the button that opens one.
   String get searchLabel;
 
@@ -352,6 +357,9 @@ base class const DefaultGlassLocalizations() extends GlassLocalizations {
 
   @override
   String get closeButtonLabel => 'Close';
+
+  @override
+  String get cancelButtonLabel => 'Cancel';
 
   @override
   String get searchLabel => 'Search';

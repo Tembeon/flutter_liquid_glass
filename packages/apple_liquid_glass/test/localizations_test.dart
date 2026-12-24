@@ -142,6 +142,7 @@ void main() {
     const strings = DefaultGlassLocalizations();
     expect(strings.backButtonLabel, 'Back');
     expect(strings.closeButtonLabel, 'Close');
+    expect(strings.cancelButtonLabel, 'Cancel');
     expect(strings.searchLabel, 'Search');
     expect(strings.clearTextLabel, 'Clear text');
     expect(strings.moreInfoLabel, 'More info');

@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -54,6 +55,37 @@ void main() {
       Navigator.of(tester.element(find.text('Delete?'))).pop();
       await tester.settleMotion();
       expect(popped, [false]);
+    });
+
+    testWidgets('says Cancel in the words of the app for its other button, '
+        'unless given one', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      for (final delegate in [null, const _DutchDelegate()]) {
+        await tester.pumpWidget(
+          alertApp(
+            navigator,
+            home: Builder(
+              builder: (context) => Localizations.override(
+                context: context,
+                delegates: [?delegate],
+                child: const Center(child: Text('Home')),
+              ),
+            ),
+          ),
+        );
+        final answer = showGlassConfirmation(
+          context: tester.element(find.text('Home')),
+          title: const Text('Delete?'),
+          confirmLabel: const Text('Delete'),
+        );
+        await tester.settleMotion();
+        await tester.pickGlassAlertAction(
+          delegate == null ? 'Cancel' : 'Annuleer',
+        );
+        expect(await answer, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('answers Return with yes unless it is destructive', (
@@ -1350,4 +1382,21 @@ class _DisposingState() extends State<_Disposing> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+final class const _Dutch() extends DefaultGlassLocalizations {
+  @override
+  String get cancelButtonLabel => 'Annuleer';
+}
+
+class const _DutchDelegate() extends LocalizationsDelegate<GlassLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<GlassLocalizations> load(Locale locale) =>
+      SynchronousFuture(const _Dutch());
+
+  @override
+  bool shouldReload(_DutchDelegate old) => false;
 }

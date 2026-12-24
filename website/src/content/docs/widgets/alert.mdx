@@ -48,7 +48,6 @@ final agreed = await showGlassConfirmation(
   title: const Text('Delete this trip?'),
   message: const Text('Its 48 photos stay in your library.'),
   confirmLabel: const Text('Delete'),
-  cancelLabel: const Text('Cancel'),
   destructive: true,
 );
 if (agreed) deleteTrip();
