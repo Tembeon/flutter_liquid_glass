@@ -446,7 +446,8 @@ final class const GlassAlertTextField({
 ///
 /// Cancelled or closed without a choice, it completes with null, as
 /// `showGlassSheet` and [showGlassPopover] do. `Navigator.pop` with a value
-/// answers with that value.
+/// answers with that value; where no action has one, name its type, as in
+/// `showGlassAlert<String>`.
 ///
 /// UIKit: `UIAlertController` with the alert style. SwiftUI: `alert`.
 /// Flutter: `showCupertinoDialog` with a `CupertinoAlertDialog`.
