@@ -143,7 +143,14 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
         identical(host.painter.value, link)
         ? GlassMovableSubtree(
             key: key,
-            child: GlassBarView(host: host, kind: kind),
+            // Its node lies in the overlay, whose direction is the locale's
+            // and not that of a Directionality around the navigator.
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              textDirection: Directionality.of(context),
+              child: GlassBarView(host: host, kind: kind),
+            ),
           )
         : const SizedBox.shrink();
     // Made here and not in the portals' builders, which run again with any

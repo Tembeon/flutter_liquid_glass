@@ -141,7 +141,8 @@ class _RenderSelectorBox({
     super.describeSemanticsConfiguration(config);
     config.isSemanticBoundary = true;
     config.explicitChildNodes = true;
-    if (_label != null || _tooltip != null) config.textDirection = _direction;
+    // Named or not: its items are read in this direction.
+    config.textDirection = _direction;
     if (_label case final label?) config.label = label;
     if (_tooltip case final tooltip?) config.tooltip = tooltip;
   }

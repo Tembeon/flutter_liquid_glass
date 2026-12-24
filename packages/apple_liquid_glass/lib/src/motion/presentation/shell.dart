@@ -93,6 +93,9 @@ class const PresentationRoot({
       namesRoute: label != null,
       explicitChildNodes: true,
       label: label,
+      // The order of all it holds, where an app's Directionality is not its
+      // locale's.
+      textDirection: Directionality.maybeOf(context),
       role: presentation.semanticsRole,
       onDismiss: allows(DismissTrigger.accessibility)
           ? () => dismiss(DismissTrigger.accessibility)

@@ -136,30 +136,38 @@ void main() {
     WidgetTester tester,
     GlassTestWindow window,
     TextDirection direction,
-    Widget home,
-  ) async {
+    Widget home, {
+    bool byLocale = true,
+  }) async {
     window.apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        localizationsDelegates: [_Direction(direction)],
+        localizationsDelegates: [if (byLocale) _Direction(direction)],
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, page) => GlassTestScope(child: page!),
+        builder: (context, page) => GlassTestScope(
+          child: Directionality(textDirection: direction, child: page!),
+        ),
         home: home,
       ),
     );
     await tester.settleMotion();
   }
 
-  for (final direction in TextDirection.values) {
+  for (final (direction, byLocale) in const [
+    (TextDirection.ltr, true),
+    (TextDirection.rtl, true),
+    (TextDirection.rtl, false),
+  ]) {
+    final by = byLocale ? "the locale's" : "the app's own";
     for (final MapEntry(key: name, value: (window, home, order))
         in shells.entries) {
-      testWidgets('$name reads in its order, ${direction.name}', (
+      testWidgets('$name reads in its order, ${direction.name}, $by', (
         tester,
       ) async {
         final semantics = tester.ensureSemantics();
-        await pump(tester, window, direction, home);
+        await pump(tester, window, direction, home, byLocale: byLocale);
         expect([
           for (final node in tester.semantics.simulatedAccessibilityTraversal())
             if (node.getSemanticsData().label case final label
@@ -171,8 +179,14 @@ void main() {
     }
 
     testWidgets('Tab goes through one column of a split view, then through the '
-        'other, ${direction.name}', (tester) async {
-      await pump(tester, GlassTestWindows.iPadFull, direction, split);
+        'other, ${direction.name}, $by', (tester) async {
+      await pump(
+        tester,
+        GlassTestWindows.iPadFull,
+        direction,
+        split,
+        byLocale: byLocale,
+      );
       // The column of each stop, 1 or 2.
       final middle = tester.getRect(find.text('Head 2'));
       final columns = <int>[];
