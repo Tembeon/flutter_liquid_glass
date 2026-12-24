@@ -405,6 +405,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// [at] (now when null) if it is new.
   MenuMotion _prepare({double? at}) {
     final current = _motion;
+    // A menu that went with its place, short of its close, has closed since.
+    current?.advance(_now);
     if (current != null && current.isPresented) {
       if (current.isClosing) {
         // What changed as it closed left its rows alone until now; one of
@@ -597,7 +599,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   void _openFromCode() {
     if (!mounted || !_enabled || _isOpen || _roomLeft) return;
-    final motion = _motion;
+    final motion = _motion?..advance(_now);
     // A second tap while a tap's opening is pending is the menu's early
     // touch (it may choose a row as the menu shows), not another opening.
     if (motion?.isOpenPending ?? false) return;

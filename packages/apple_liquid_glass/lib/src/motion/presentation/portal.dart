@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart' show followsMotion;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
@@ -79,6 +80,8 @@ final class PresentationPortalController() {
 ///
 /// The content's `PopScope`s are not asked. As on a route, new touches reach
 /// what is below as soon as the presentation leaves, while its close plays on.
+/// It ends at once with its place: where a page covers the portal, or its tab
+/// is left, [Presentation.onDismissed] is called with no close played.
 ///
 /// Unlike a route's, its barrier does not hide what is below from screen
 /// readers: Flutter puts the semantics of an overlay portal's child under
@@ -159,6 +162,7 @@ class _PresentationPortalState()
   void didChangeDependencies() {
     super.didChangeDependencies();
     _session.followScrollable(Scrollable.maybeOf(context)?.position);
+    if (!followsMotion(context)) _placeLeft();
     final route = ModalRoute.of(context);
     if (identical(route, _route)) return;
     _route?.unregisterPopEntry(this);
@@ -210,6 +214,22 @@ class _PresentationPortalState()
       FocusManager.instance.applyFocusChangesIfNeeded();
       if (!_scope.hasFocus) _restore = FocusManager.instance.primaryFocus;
       _scope.requestFocus();
+    });
+  }
+
+  // A page came over the portal's, or its tab was left. The motion takes its
+  // ticks from there, so it would stand on the overlay, taking every touch,
+  // with no way to close: it goes with its place, at once.
+  void _placeLeft() {
+    if (_session.motion == null) return;
+    // After the frame: what hears of the end may rebuild the tree.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _session.motion == null || followsMotion(context)) return;
+      if (!_session.isDismissing) {
+        _canPop.value = true;
+        _session.leave(_session.resultOf(null));
+      }
+      _didLeave();
     });
   }
 
