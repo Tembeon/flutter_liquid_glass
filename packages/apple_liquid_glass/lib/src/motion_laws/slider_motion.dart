@@ -263,6 +263,8 @@ final class SliderMotion({
       _detented = false;
       return;
     }
+    // What a drag gives back when it is taken is a stop too.
+    if (_press case final press?) press.value = _caught(_enabled(press.value));
     final stop = _stopNear(value);
     if (wasStepped && stop == _value) return;
     _programmatic = false;

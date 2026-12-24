@@ -121,6 +121,22 @@ void main() {
     }
   });
 
+  test('a drag another gesture takes from a slider given stops meanwhile puts '
+      'the value back at the stop nearest to where the drag picked it up', () {
+    final slider = _slider(ticks: 0, value: 0.33);
+    final motion = slider.motion;
+    motion.pointerDown(0, motion.thumbCenter);
+    for (var i = 1; i <= 20; i++) {
+      motion.pointerMove(slider.clock.now, 100 + 10.0 * i);
+      _run(slider, 1 / 120);
+    }
+    motion.ticks = 5;
+    motion.pointerCancel(slider.clock.now, revert: true);
+    _run(slider, 2);
+    expect(motion.value, 0.25);
+    expect(motion.position, closeTo(0.25, 1e-9));
+  });
+
   test('neither a drag, a fling nor a tick takes the value past an enabled '
       'bound that lies between two stops', () {
     for (final snaps in [true, false]) {
