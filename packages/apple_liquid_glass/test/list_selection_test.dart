@@ -380,6 +380,64 @@ void main() {
     expect(selection.value, {'Lily'}, reason: 'the list has the keys again');
   });
 
+  testWidgets('a row the keys carry into another list to select in gives that '
+      'list the keys', (tester) async {
+    final (left, right) = (_selection(), _selection());
+    var lists = [
+      ['Fern', 'Fig'],
+      ['Moss'],
+    ];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Row(
+            children: [
+              for (final (at, ids) in lists.indexed)
+                Expanded(
+                  child: GlassListSelection<String>(
+                    controller: at == 0 ? left : right,
+                    ids: ids,
+                    child: CustomScrollView(
+                      slivers: [
+                        GlassSliverListSection(
+                          ids: ids,
+                          itemCount: ids.length,
+                          itemBuilder: (context, i) =>
+                              GlassListRow(title: Text(ids[i])),
+                          drag: GlassListDrag<String>(
+                            onDrop: (drop) => setState(() {
+                              lists = [
+                                for (final (i, ids) in lists.indexed)
+                                  if (i == at)
+                                    drop.into(ids)
+                                  else
+                                    drop.outOf(ids),
+                              ];
+                            }),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await _click(tester, 'Fern');
+    await _press(tester, LogicalKeyboardKey.space);
+    await tester.settleMotion();
+    await _press(tester, LogicalKeyboardKey.tab);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(lists.first, ['Fig']);
+    expect(lists.last, unorderedEquals(['Fern', 'Moss']));
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(left.value, {'Fern'});
+    expect(right.value, {lists.last.first});
+  });
+
   testWidgets('the keys go on where a row was once it has left', (
     tester,
   ) async {

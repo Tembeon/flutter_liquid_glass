@@ -253,7 +253,15 @@ class DragHomeState()
   /// Gives it the focus of a keyboard that dropped it.
   void takeFocus() {
     if (!mounted) return;
-    if (_focus.skipTraversal) {
+    if (!_focus.stops) {
+      // The list around it has the keys for it.
+      for (final node in _focus.ancestors) {
+        if (node is FocusScopeNode) return;
+        if (node.canRequestFocus && !node.skipTraversal) {
+          return node.requestFocus();
+        }
+      }
+    } else if (_focus.skipTraversal) {
       _focus.traversalDescendants.firstOrNull?.requestFocus();
     } else {
       _focus.requestFocus();
