@@ -339,6 +339,27 @@ void main() {
       expect(motion.fullSwipeStretches, isFalse);
     });
 
+    test('a row opened on its way home from a full swipe keeps its first '
+        'action stretched until it stands on its strip', () {
+      final motion = row(402);
+      const side = GlassSwipeSide.leading;
+      commits(motion, 402, share: 1.01, short: 100, side: side);
+      expect(
+        motion.release(clock.now, 0, canPerform: true).release,
+        SwipeRelease.performs,
+      );
+      final from = clock.now + 0.1;
+      motion.advance(from);
+      final strip = motion.stripWidth(side: side);
+      expect(motion.offset, greaterThan(strip + 50));
+      expect(motion.fullSwipeStretches, isTrue);
+      motion.open(from, side: side);
+      for (var t = from; t < from + 3; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.fullSwipeStretches, motion.offset > strip);
+      }
+    });
+
     test('a list no wider than the row needs no width', () {
       final motion = row(402);
       final pull = 0.7 * motion.commitDistance(side: GlassSwipeSide.leading);

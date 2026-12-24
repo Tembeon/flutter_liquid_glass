@@ -357,15 +357,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     );
   }
 
-  double _grab = 0;
-  // What a destructive commit adds to the finger's pull.
-  double _step = 0;
-  bool _committed = false;
-  bool _performing = false;
-  // Whether the row left its list; one that comes back closes under the button
-  // it stretched.
-  bool _leaves = false;
-  bool _held = false;
+  _Phase _phase = const _Free();
 
   /// The width the strip of [side] opens to: its buttons, the gaps between
   /// them and a margin at each end.
@@ -409,7 +401,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }
 
   /// Whether a finger holds the row.
-  bool get held => _held;
+  bool get held => _phase is _Held;
 
   // Past its limit the row resists, on each side apart: a trailing side that
   // destroys on the scroll view's band past the row's width, another on UIKit's
@@ -449,7 +441,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// Whether the swipe has committed and the row stands past the commit, so
   /// that a release now performs a first action.
-  bool get isCommitted => _held && _committed;
+  bool get isCommitted => switch (_phase) {
+    _Held(:final committed) => committed,
+    _Free() => false,
+  };
 
   /// Whether a full swipe stretches the first action of the side the row is
   /// moved toward: from the commit on, also once no finger holds the row,
@@ -459,8 +454,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// the row.
   bool get fullSwipeStretches {
     final value = _offset.valueAt(now);
-    return (_committed || _performing) &&
-        value.abs() > stripWidth(side: _sideAt(value));
+    return _phase.stretched && value.abs() > stripWidth(side: _sideAt(value));
   }
 
   /// A finger takes the row where it is shown at time [t].
@@ -468,12 +462,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     advance(t);
     final value = _offset.valueAt(t);
     _offset.snap(t, value);
-    _grab = _bandInvert(value);
-    _step = 0;
-    _committed = false;
-    _performing = false;
-    _leaves = false;
-    _hold(t);
+    _hold(t, _Held(_bandInvert(value)));
   }
 
   List<MotionValue<double>> _growthOf(GlassSwipeSide side) => switch (side) {
@@ -501,11 +490,15 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   // From time [t] the finger's pull grows the buttons, each from the width
   // it stands at.
-  void _hold(double t) {
-    if (_held) return;
+  void _hold(double t, _Held next) {
+    final from = _phase;
+    if (from is _Held) {
+      _phase = next;
+      return;
+    }
     final shows = _shows(t);
     final value = _offset.valueAt(t);
-    _held = true;
+    _phase = next;
     for (final side in GlassSwipeSide.values) {
       _countGrowth(side);
       final pulls = side == _sideAt(value);
@@ -533,13 +526,14 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   // From time [t] no finger's pull grows the buttons: each keeps the width
   // it stands at.
   void _letGo(double t) {
-    if (!_held) return;
+    final held = _phase;
+    if (held is! _Held) return;
     final value = _offset.valueAt(t);
     final side = _sideAt(value);
     for (final (i, growth) in _growthOf(side).indexed) {
       growth.shift(0, _pulled(i, side: side, pull: value.abs()));
     }
-    _held = false;
+    _phase = _Free(stretched: held.committed);
   }
 
   // How near the far edge of a list [width] wide the finger commits sooner.
@@ -573,14 +567,18 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     double? listWidth,
     double velocity = 0,
   }) {
+    final held = _phase;
+    assert(held is _Held, 'A finger drags a row it took with grab.');
+    if (held is! _Held) return;
     advance(t);
-    final raw = _grab + translation;
-    var position = raw + _step;
+    final raw = held.grab + translation;
+    var step = held.step;
+    var position = raw + step;
     final side = _sideAt(position);
     final fullSwipe = _countOf(side) > 0 && _fullSwipeOf(side);
     var steps = false;
     final commit = commitDistance(side: side);
-    if (fullSwipe && _destroysOf(side) && _step == 0) {
+    if (fullSwipe && _destroysOf(side) && step == 0) {
       final list = listWidth ?? rowWidth;
       final nearEdge =
           touchX != null &&
@@ -597,12 +595,13 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
           : commit;
       if (reach >= from) {
         position = (math.max(reach, commit) + commitStep) * position.sign;
-        _step = position - raw;
+        step = position - raw;
         steps = true;
       }
     }
-    _committed = fullSwipe && position.abs() >= commit;
-    final covers = _committed && side == GlassSwipeSide.leading ? 1.0 : 0.0;
+    final committed = fullSwipe && position.abs() >= commit;
+    _phase = _Held(held.grab, step: step, committed: committed);
+    final covers = committed && side == GlassSwipeSide.leading ? 1.0 : 0.0;
     if (covers != _cover.target) {
       _cover.retarget(t, covers, spring: _coverSpring);
     }
@@ -641,20 +640,21 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     final opens = velocity.abs() > releaseSpeed
         ? (leading ? velocity > 0 : velocity < 0)
         : position.abs() > strip / 2;
-    final release = _committed
+    final release = isCommitted
         ? (canPerform ? SwipeRelease.performs : SwipeRelease.closes)
         : position != 0 && opens
         ? SwipeRelease.opens
         : SwipeRelease.closes;
-    _committed = false;
+    if (_phase case final _Held held) _phase = _Held(held.grab);
     switch (release) {
       case SwipeRelease.performs:
         if (!leading && trailingDestructive) {
           moveTo(t, -rowWidth, velocity: velocity);
+          _phase = const _Free(off: _Off.swept, stretched: true);
         } else {
           performed(t);
+          _phase = const _Free(stretched: true);
         }
-        _performing = true;
       case SwipeRelease.opens:
         _show(t, _sideAt(position));
         final target = leading ? strip : -strip;
@@ -686,7 +686,6 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// control's tap does.
   void open(double t, {GlassSwipeSide side = GlassSwipeSide.trailing}) {
     advance(t);
-    _leaves = false;
     _show(t, side);
     final strip = stripWidth(side: side);
     moveTo(t, side == GlassSwipeSide.leading ? strip : -strip);
@@ -733,9 +732,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }) {
     advance(t);
     _letGo(t);
-    // A row a full swipe swept off that closes after all, put back by its app
-    // or let go of, does so under the action the swipe stretched.
-    if (value != 0) _performing = false;
+    // A row that opens as it comes home from a full swipe keeps its first
+    // action's stretch until it stands on its strip.
+    if (value != 0) _phase = _Free(stretched: fullSwipeStretches);
     if (velocity != 0) _offset.setVelocity(t, velocity);
     _offset.retarget(t, value, spring: _settling, delay: delay);
     if (value == 0) {
@@ -755,7 +754,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     final growths = _growthOf(side);
     if (index >= growths.length) return 0;
     final growth = growths[index].valueAt(now);
-    final share = _held
+    final share = held
         ? _pulled(index, side: side, pull: pull) + growth
         : growth;
     return math.max(0, _roomOf(index, side: side, pull: pull) * share);
@@ -792,7 +791,8 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       stripWidth(side: side) + _lag.valueAt(now);
 
   // Whether the first button of [side] takes all the room past the strip.
-  bool _stretchesOf(GlassSwipeSide side) => _leaves || _fullSwipeOf(side);
+  bool _stretchesOf(GlassSwipeSide side) =>
+      _phase.off == _Off.left || _fullSwipeOf(side);
 
   // The share of its width a finger's [pull] gives button [index] of [side].
   double _pulled(
@@ -819,6 +819,55 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     }
     return (pull - buttons) / (count + 1);
   }
+}
+
+/// Who moves the row, and what of a full swipe its buttons still show.
+@immutable
+sealed class const _Phase() {
+  /// Whether the first action stretches past the others, as long as the row
+  /// stands past its strip.
+  bool get stretched;
+
+  /// How the row last went off its place without a finger.
+  _Off get off;
+}
+
+/// A finger that took the row [grab] points off its place, its band taken out.
+final class const _Held(
+  final double grab, {
+
+  /// What a destructive commit adds to the finger's pull.
+  final double step = 0,
+
+  /// Whether a release now performs the first action.
+  final bool committed = false,
+}) extends _Phase {
+  @override
+  bool get stretched => committed;
+
+  @override
+  _Off get off => _Off.open;
+}
+
+/// No finger holds the row: it stands, or goes where its last call sent it.
+///
+/// On its way home it keeps what it went off with, and closes under the button
+/// that stretched.
+final class const _Free({
+  @override final _Off off = _Off.open,
+  @override final bool stretched = false,
+}) extends _Phase {}
+
+/// How a row goes off its place.
+enum _Off() {
+  /// Open on its strip.
+  open,
+
+  /// Swept off by its full swipe.
+  swept,
+
+  /// Out of its list, its first button over it.
+  left,
 }
 
 /// Package-internal members of [SwipeActionsMotion].
@@ -849,8 +898,7 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
 
   /// Whether the row stands off its place under a finger, or on its way to a
   /// stop off it: a row on its way home is swiped no more.
-  bool get swiped =>
-      _offset.valueAt(now) != 0 && (_held || _offset.target != 0);
+  bool get swiped => _offset.valueAt(now) != 0 && (held || _offset.target != 0);
 
   /// The row stands [width] wide from time [t], and its buttons are whole at
   /// the widths in [trailing] and [leading]. A row open on its buttons settles
@@ -866,7 +914,7 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     leadingButtons = leading;
     GlassSwipeSide.values.forEach(_countGrowth);
     final target = _offset.target;
-    if (_held || target == 0) return;
+    if (held || target == 0) return;
     advance(t);
     final side = _sideAt(target);
     for (final growth in _growthOf(side)) {
@@ -874,10 +922,10 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
         growth.retarget(t, 1, spring: _appearing);
       }
     }
-    final swept = _performing || _leaves;
-    final to = (swept ? width : stripWidth(side: side)) * target.sign;
+    final open = _phase.off == _Off.open;
+    final to = (open ? stripWidth(side: side) : width) * target.sign;
     if (to == target) return;
-    if (swept) {
+    if (!open) {
       _offset.shift(target, to);
     } else {
       _offset.retarget(t, to, spring: _settling);
@@ -893,7 +941,7 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     advance(t);
     final value = _offset.valueAt(t);
     _show(t, _sideAt(value));
-    _leaves = true;
+    _phase = _Free(off: _Off.left, stretched: _phase.stretched);
     _cover.retarget(t, 1, spring: SwipeActionsMotion._coverSpring);
     _offset.retarget(
       t,
