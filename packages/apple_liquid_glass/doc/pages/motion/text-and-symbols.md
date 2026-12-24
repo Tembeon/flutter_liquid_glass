@@ -24,7 +24,8 @@ MotionNumericText(
 
 `MotionNumericText` takes a string. When you build it with another one, it finds what the two have in
 common, keeps that and rolls the rest. A plain `setState` is enough: like everything on this page
-that swaps one thing for another, it has a spring of its own.
+that swaps one thing for another, it has a spring of its own. All of it comes with
+`package:apple_liquid_glass/motion.dart`.
 
 ## Roll a number
 
@@ -57,8 +58,8 @@ ones set out. Inside `withSpring` the roll takes that spring, and `withoutAnimat
 number at once. Under Reduce Motion the digits fade in place.
 
 It draws a single line, without wrapping or an ellipsis, and digits on their way are drawn above and
-below it, over whatever is there. Leave them some room. A number wider than its place is cut off, as a
-balance is at the largest text size: a `FittedBox` with `BoxFit.scaleDown` around it keeps every digit.
+below it, over whatever is there. Leave them some room. A number wider than its place runs on past its end,
+as a balance does at the largest text size: put a `FittedBox` with `BoxFit.scaleDown` around it.
 
 `transition` changes the look of one glyph. `NumericTextTransition.roll` has its `travel`, a share of
 the line height, its `blur` and its `scale`. `NumericTextTransition.fade` stays in place, and a
@@ -88,8 +89,7 @@ final class Flip extends NumericTextTransition {
 ## Swap one thing for another
 
 Wrap an icon, a label or a whole view in a `MotionContentTransition`. When the build passes a
-different child, the old one goes, the new one comes, and the size slides from one to the other. It comes
-with `package:apple_liquid_glass/motion.dart`:
+different child, the old one goes, the new one comes, and the size slides from one to the other:
 
 *Recording: A glass button says Download map, then Downloading, then Saved. Each label blurs into the next and the button changes its width with them.*
 

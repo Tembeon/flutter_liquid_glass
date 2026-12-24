@@ -9,7 +9,7 @@ Add the packages, turn on Flutter GPU for each platform you ship, and load the s
 
 *Recording: The same disc and pill three times over tulips. The first bends the flowers at its edge, the second only blurs them, the third is a plain translucent fill*
 
-The same two widgets with every step done, without Flutter GPU, and without a GlassScope.
+The same two widgets with every step done, without Flutter GPU, and with no GlassApp around them.
 
 Three things have to be in place: the packages, a switch in each platform's folder, and a `GlassApp`
 in `lib/main.dart`. A step you miss does not crash the app. It draws a simpler glass, and the difference
@@ -150,7 +150,7 @@ the project.
 
 ## Load the shaders before the first frame
 
-The app is left. This is a whole `lib/main.dart` for a new one, with your first page in place of
+This is a whole `lib/main.dart` for a new one, with your first page in place of
 `HomePage`. [Your first app](guide/first-app) starts from it:
 
 ```dart title="lib/main.dart"
@@ -220,10 +220,11 @@ dart run apple_liquid_glass:doctor --fix
     <meta-data
         android:name="io.flutter.embedding.android.EnableFlutterGPU"
         android:value="true" />
-[✓] A GlassScope is there.
+[✓] A GlassApp is there, with its scope.
 [✓] The shaders load before the first frame.
 
-1 missing. Each step in full: dart run apple_liquid_glass:docs show guide/install
+1 missing. To turn Flutter GPU on: dart run apple_liquid_glass:doctor --fix
+Each step in full: dart run apple_liquid_glass:docs show guide/install
 ```
 
 It exits with 1 when something is missing, so your CI can ask too. `--fix` turns Flutter GPU on in each

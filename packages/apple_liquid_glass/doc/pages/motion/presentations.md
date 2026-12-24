@@ -235,8 +235,8 @@ icons. `PresentationPortalController.present` opens the bar, or brings it back i
 | Read by a screen reader | As a page of its own | Right after the button |
 
 A portal hides nothing below it, modal or not: the page goes on drawing, and a screen reader still reads it.
-Where the presentation covers the page whole, show it with a route: the page below then stops drawing and leaves the
-screen reader.
+A `PresentationRoute` takes the page away from the screen reader and goes on drawing it. Where yours covers the page
+whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below then stops drawing.
 
 The route takes the presentation and what every Flutter route takes:
 

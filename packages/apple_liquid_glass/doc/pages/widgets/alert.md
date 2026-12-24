@@ -107,7 +107,7 @@ and give it an `anchor` to have it grow out of the button that asked. The `confi
 `isDefaultAction` fills one button with the accent and sets its label semibold. It takes the keyboard
 focus, so Return chooses it.
 
-*Recording: An alert with three stacked buttons: a blue Save, a red Discard changes and Keep drawing. A finger slides down across them, each button lifting under it, and lifts on the last.*
+*Recording: An alert with three stacked buttons: a blue Save, a red Discard changes and Keep drawing. A finger slides down across them, each button changing its shade under it, and lifts on the last.*
 
 ```dart
 void _ask(BuildContext context) => showGlassAlert(
@@ -262,7 +262,7 @@ It shows no cancel button, since a tap beside it cancels and the future gives nu
 
 Without an `anchor` the action sheet stands in the middle of the window, looks like an alert and stacks
 its actions in a column, cancel included. A tap on the dimmed page chooses cancel there too, or closes
-the sheet when there is none. A tap beside an alert does nothing.
+the sheet when there is none.
 
 For commands rather than a decision, a [menu](widgets/menu) is quicker: it opens under the finger.
 

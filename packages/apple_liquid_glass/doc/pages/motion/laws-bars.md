@@ -483,8 +483,8 @@ Nothing here checks that the buttons fit. Ask that first:
 
 Both take `more`, the button that opens the menu, and priorities, one number for each button: the highest leaves
 last. What they return is ready to lay out, with `more` in its place, and `overflowed` lists the ids for your menu.
-A trailing side of a single button never goes into it. In a navigation bar the title gives way too, at a point that
-depends on its kind:
+In a navigation bar a single trailing button does not go into it by itself, and the title gives way too, at a point
+that depends on its kind:
 
 | `GlassBarTitleKind` | When it gives way |
 | --- | --- |
@@ -611,7 +611,7 @@ the opacity of the bar that leaves.
 
 `NavigationPopMotion` answers one question: does the page go back or stay? It predicts where the finger would be 0.35
 seconds after it lets go. The page goes if that is past 187.5 points, or past half the page where that is less. Make
-one for each swipe, feed it positions from the first touch on, and ask:
+one for each swipe, feed it how far the finger has gone from the first touch on, and ask:
 
 ```dart
 final pop = NavigationPopMotion(402);

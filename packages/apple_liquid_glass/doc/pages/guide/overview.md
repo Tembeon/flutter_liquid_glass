@@ -10,9 +10,9 @@ What the packages are, how they stack, which part to use for what, and what your
 `apple_liquid_glass` is iOS 27 for Flutter: the controls, bars, menus and sheets, drawn in glass that
 bends what lies behind it. Its sizes and springs are measured on an iPhone and held by tests.
 
-It runs on iOS, Android, macOS, Windows and Linux. The same widgets draw a [simpler glass](guide/renderers)
-on the web, on Android phones without Vulkan and on iPhones older than the 11. It is a beta that installs from
-Git, for Flutter 3.47.1 or newer, under the Apache License 2.0.
+It runs on iOS, Android, macOS, Windows and Linux. On the web, on Android phones without Vulkan and on
+iPhones older than the 11 the same widgets draw [fake glass](guide/renderers), which blurs what is behind it
+and does not bend it.
 
 *Recording: A page about Lake Louise. A finger drags the lens of a segmented control from Shore to Pass, and the lake bends in the card of glass around it. A menu unfolds from a button in the bar and folds back*
 
@@ -122,7 +122,7 @@ class _LakePageState() extends State<LakePage> {
 
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
-The page in the recording is a hundred lines of ordinary widgets, and none of them is about shaders or animation.
+The page in the recording is a hundred lines of ordinary widgets, none of them about shaders or animation.
 
 ## The packages
 
@@ -157,10 +157,10 @@ changes of look are a style.
 - **Flutter 3.47.1 or newer**, which brings Dart 3.13.
 - **Impeller**, the engine Flutter draws with. It is the default on every platform but the web. Skia,
   the older one, is not supported.
-- **Flutter GPU**, the way into Impeller that the glass needs and that Flutter leaves off. One line for
-  each platform turns it on, and without it you get the simpler glass. It is the easiest step to miss.
+- **Flutter GPU**, the way into Impeller that the glass needs and that Flutter leaves off. A line or two for
+  each platform turn it on, and without them you get fake glass. It is the easiest step to miss.
 - **A real device to look at.** An iPhone, an Android phone or a desktop will do. The iOS Simulator
-  shows the simpler glass.
+  shows fake glass.
 
 [Install](guide/install) has the lines, and [Platforms](guide/platforms) has what each system
 draws and what it cannot do.
@@ -171,8 +171,8 @@ a cheap phone. [Keeping it fast](guide/performance) has the numbers and the habi
 
 ## Where it stands
 
-It is a beta. Everything on this site is built and tested, and what you see in a recording is the code
-beside it. The API may still change before 1.0, so stay on one version until you choose to move.
+It is a beta: the API may still change before 1.0, so stay on one version until you choose to move. What you
+see in a recording is the code beside it.
 
 The version on this site is not on pub.dev yet. An older `apple_liquid_glass` is, without these widgets, so
 `flutter pub add` brings the wrong one: [Install](guide/install) has the lines for Git. All packages are

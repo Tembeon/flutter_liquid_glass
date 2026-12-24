@@ -1825,7 +1825,7 @@ own look you rarely need that, since `GlassSheetStyle` takes the same two builde
 
 Menus, alerts, toasts, tooltips, navigation bars and toolbars have no core. A menu's style takes
 builders for its rows, its header and its highlight, an alert's and a tooltip's take one for the
-panel, a toast shows any widget you return, and a bar places any widget you put on it. Two raw pieces
+panel, a toast shows any widget you give it, and a bar places any widget you put on it. Two raw pieces
 connect your controls to them: a [source](widgets/raw-source), so a menu can grow out of a button you
 drew, and a [tooltip scope](widgets/tooltip#write-another-tooltip), so a tooltip can name it.
 

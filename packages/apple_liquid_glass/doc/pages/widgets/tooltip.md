@@ -362,8 +362,8 @@ class _HintState extends State<Hint> {
 `claims` counts the controls that took the message. While it is above zero your widget says nothing
 itself, or the name would be read twice.
 
-`RawGlassButton`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and `GlassMenuAnchor` take
-the message. A control of yours with its own semantics node does it too, once its state mixes in
+`RawGlassButton`, `RawGlassListRow`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and
+`GlassMenuAnchor` take the message. A control of yours with its own semantics node does it too, once its state mixes in
 `RawTooltipClaim`:
 
 ```dart

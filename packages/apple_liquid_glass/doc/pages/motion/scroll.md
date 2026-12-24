@@ -98,9 +98,8 @@ The selections run in the frame the content moves in, before it paints. A header
 `MotionScrollPhase.byUser` covers the two that a person causes, which is what a bar that shrinks on
 the way down asks for: it shouldn't shrink because the app jumped to a message.
 
-`glideTarget` is where a glide will end, known one frame after the finger leaves and null when nothing
-glides. Decide then whether a header will be open or closed, and let it move along with the content. A
-header that waits for the end of the scroll and corrects itself afterwards always looks late.
+`glideTarget` is where a glide will end, known from the glide's second step and null when nothing glides.
+Decide then whether a header will be open or closed, and let it move along with the content. A header that waits for the end of the scroll and corrects itself afterwards always looks late.
 
 ## Let an item look different by its place
 
@@ -131,8 +130,8 @@ size, be built lazily, and move because a row above them grew. The snapping is `
 
 The `MotionScrollPlace` has two ways to say where the item is:
 
-- `center` measures from the middle of the view: 0 there, -1 at the start and 1 at the end. `away` is the same
-  without the sign, for a look that doesn't care about the side.
+- `center` measures from the middle of the view: 0 there, -1 at the start, 1 at the end and further beyond them.
+  `away` has no sign and stops at 1, for a look that doesn't care about the side.
 - `phase` is 0 for as long as all of the item shows. It runs to -1 as the item leaves over the start, and to 1
   over the end.
 
@@ -321,7 +320,7 @@ An element or a `State` keeps a `MotionFollow` for the same job, and calls its `
 These are the numbers behind a native scroll, for a surface you scroll yourself: a canvas, a map, a
 wheel. All are measured on iOS.
 
-- `ScrollDeceleration` slows a flick down. `ScrollDeceleration.normal` is a list,
+- `ScrollDeceleration` slows a flick down. `ScrollDeceleration.normal` is a list's,
   `ScrollDeceleration.fast` stops sooner. `landingOffset` says where it will stop. `step` advances an
   offset and a speed by the seconds you give it, bounces at the ends unless you turn that off, and
   returns a `ScrollStep`.

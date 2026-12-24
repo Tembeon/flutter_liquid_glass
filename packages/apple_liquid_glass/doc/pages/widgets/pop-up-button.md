@@ -163,9 +163,10 @@ A button of yours may ignore `label` and draw its own content. `style` is the me
 
 ## Accessibility
 
-- **Screen reader.** The button reads the chosen title. `semanticLabel` names the open menu, which is
-  called "Menu" without it. A title alone rarely says what is being chosen. Where no text beside the button does, set the label of
-  the button itself in `builder`, such as "Watering, every week".
+- **Screen reader.** The button reads the chosen title. A title alone rarely says what is being chosen.
+  Where no text beside the button does, set the label of the button itself in `builder`, such as
+  "Watering, every week". The open menu takes that name too, or its own from `semanticLabel`, and is called
+  "Menu" with neither.
 - **Keys.** Space and Enter open the menu, and the keys inside are those of a
   [menu](widgets/menu#accessibility).
 - **Checks.** The chosen option reads as checked.
@@ -191,7 +192,7 @@ testWidgets('watering can be set to daily', (tester) async {
 - `controller`: `GlassMenuController?`. Opens and closes the button's menu from code, or null.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.
-- `semanticLabel`: `String?`. What the menu is called for screen readers, or null for `GlassLocalizations.menuLabel`.
+- `semanticLabel`: `String?`. What the menu is called for screen readers; null takes the button's own `semanticLabel`, or `GlassLocalizations.menuLabel` where it has none.
 - `statesController`: `WidgetStatesController?`. The states of the button, which `builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
 - `focusNode`: `FocusNode?`. The focus node of the button, which `builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
 

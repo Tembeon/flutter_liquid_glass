@@ -147,9 +147,6 @@ A widget that takes all the room it gets, such as a whole page, fills the width 
 528 points on an iPhone 402 points wide. One that takes no room of its own, such as a bare `ColoredBox`, stands at the
 size of the lifted child.
 
-Earlier versions laid the preview out at the size of the lifted child, whatever it asked for. A preview that relied on
-that, such as one in a `SizedBox.expand`, is now a large card. Put it in a `SizedBox` of the size you want.
-
 *Recording: A card with a photo of a mountain lake is held. As it lifts, its caption gains a second line with the height and the water nearby.*
 
 ```dart
@@ -215,8 +212,6 @@ Widget build(BuildContext context) => GlassContextMenu(
 
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
-
-**Note** Without `onPreviewPressed` a tap on the preview closes the menu.
 
 ## Give a whole list one menu
 
@@ -291,8 +286,8 @@ and Space and Enter stay with it. In the open menu the keys are those of a
 - **Screen reader.** Every enabled item with an `onPressed` is offered as a custom action on the view,
   without opening the menu. Items of a submenu read with its name, as in "Sort by, Name". Rows of a
   `GlassMenuDeferred` are not known until the menu opens, so they are left out.
-- **Reduce Motion.** The view keeps its size and its place. The menu still grows out of it, and closes
-  by fading as it slides a little toward the view.
+- **Reduce Motion.** The view doesn't grow under the finger. Its copy still lifts over it with the menu, and
+  the menu closes by fading as it slides a little toward the view.
 - **Large text and right to left.** As in a [menu](widgets/menu#accessibility).
 
 `semanticLabel` names the menu for a screen reader.

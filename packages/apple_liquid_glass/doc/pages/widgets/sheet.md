@@ -392,8 +392,8 @@ The inner navigator changes three things:
 ## Ask before it closes
 
 `isDismissible: false` keeps the sheet up against everything but your code and Android's back. A drag
-down pulls it a little way and it springs back. `onDismissAttempt` tells you someone tried; a pull of a
-few points doesn't count.
+down pulls it a little way and it springs back. `onDismissAttempt` tells you someone tried. A pull shorter
+than about 140 points doesn't count.
 
 *Recording: A drag down on a note's sheet pulls it a little and lets it spring back, and an alert asks whether to discard the note. Discard closes both.*
 

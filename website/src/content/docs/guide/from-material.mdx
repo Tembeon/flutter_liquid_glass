@@ -138,7 +138,7 @@ in a file.
 | `showBottomSheet`, which leaves the page in use | `showGlassSheet` | With a [`largestUndimmedDetent`](/widgets/sheet/#keep-the-page-in-use) |
 | `showDialog` with an `AlertDialog` | [`showGlassAlert`](/widgets/alert/) | An action closes the alert itself, so take the `Navigator.pop` out of its callback. `showGlassConfirmation` asks yes or no and gives a `bool` that is never null |
 | `Dialog.fullscreen` | [`showGlassFullScreen`](/widgets/full-screen/) | |
-| `PopupMenuButton`, `MenuAnchor` | [`GlassMenuAnchor`](/widgets/menu/) | The button turns into the menu. Each `GlassMenuItem` has its own `onPressed`, in place of one `onSelected`. In a bar, `GlassBarItem.menuChildren` is all it takes |
+| `PopupMenuButton`, `MenuAnchor` | [`GlassMenuAnchor`](/widgets/menu/) | The button turns into the menu. Each `GlassMenuItem` has its own `onPressed`, in place of one `onSelected`. In a bar, the `menuChildren` of a `GlassBarItem` are all it takes |
 | `CheckedPopupMenuItem` | `GlassMenuItem` | `checked` is `state` |
 | `DropdownMenu`, `DropdownButton` | [`GlassPopUpButton`](/widgets/pop-up-button/) | The button shows the choice, and the menu checks it |
 | `SnackBar`, `MaterialBanner` | [`showGlassToast`](/widgets/toast/) | It needs a [`GlassToaster`](/guide/existing-app/#put-the-scope-in-the-builder) and no `Scaffold`. It drops in at the top |

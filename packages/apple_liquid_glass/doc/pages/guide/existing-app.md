@@ -142,6 +142,12 @@ Flutter is newer, or the samples here stop at `class const`:
 [A word on the syntax](guide/first-app#a-word-on-the-syntax). For a Material app with go_router, a
 whole `main.dart` stands [below](#with-go_router).
 
+**Is your app still on package:flutter/material.dart, with gen-l10n?** Leave `cupertino_ui` out of `pubspec.yaml`, and take `CupertinoIcons` from
+`package:flutter/cupertino.dart`. `flutter gen-l10n` looks for that name: where it stands without
+`material_ui`, the generated `localizationsDelegates` lose those of Material, and your app throws
+`No MaterialLocalizations found` in every language but English. An app whose imports are
+`material_ui` already names both and has nothing to do. `dart run apple_liquid_glass:doctor` checks it.
+
 ## Put the scope in the builder
 
 `MaterialApp`, `CupertinoApp` and their `.router` forms all have a `builder`, which wraps the
@@ -149,12 +155,10 @@ navigator. The scope goes there:
 
 **MaterialApp**
 
-```dart {2-5}
+```dart {3}
 MaterialApp(
-  builder: (context, child) => DefaultTextStyle(
-    style: const TextStyle(),
-    child: GlassScope(child: GlassToaster(child: child!)),
-  ),
+  builder: (context, child) =>
+      GlassScope(child: GlassToaster(child: child!)),
   theme: materialTheme,
   home: const HomePage(),
 )
@@ -177,10 +181,6 @@ down, the page would be glass and its sheets flat.
 
 `GlassToaster` is where [toasts](widgets/toast) show. Leave it out if you never call
 `showGlassToast`.
-
-The `DefaultTextStyle` is for `MaterialApp`, which draws two yellow lines under text outside a
-`Material`, as a warning. A glass page has no `Material`, so the empty style takes the warning away
-and lets the scope set iOS's text.
 
 Two steps are not about widgets. [Turn on Flutter GPU](guide/install#turn-on-flutter-gpu) in each
 platform's folder, or the glass blurs and never bends. And wait for `precacheGlass` in `main`, as
@@ -214,8 +214,19 @@ Widget scoped(BuildContext context, Widget? child) {
   until you name one.
 
 The scope also sets the style of plain `Text` and the color of plain `Icon`s below it. A Material
-`Scaffold` sets its text again and does not notice, but its bare icons turn black, or white in dark
-mode. If yours had another color, put your `IconTheme` back around the old pages.
+`Scaffold` sets its text again and does not notice, but its bare icons and its `IconButton`s turn black,
+or white in dark mode. One line inside the scope gives them back the color of your theme, on every old
+page at once. The bars, rows and buttons of glass keep theirs:
+
+```dart {3}
+MaterialApp(
+  builder: (context, child) => GlassScope(
+    child: IconTheme(data: Theme.of(context).iconTheme, child: child!),
+  ),
+  theme: materialTheme,
+  home: const HomePage(),
+)
+```
 
 ## Move a page at a time
 
@@ -264,8 +275,72 @@ Route<void>? onGenerateRoute(RouteSettings settings) => switch (settings.name) {
 Glass pages that follow each other share one bar, whose buttons turn into each other as the pages
 change. So move pages in the order people walk through them.
 
-A Material widget needs a `Material` above it, and a glass page has none. If you put a Material
-`TextField` or `ListTile` on one, wrap it in a transparent `Material`.
+A page in a tab of a `GlassTabScaffold` or in a column of a `GlassSplitView` pushes them as well:
+`Navigator.pushNamed` finds the routes of your app and shows the page in that tab. To cover the tab bar,
+push on `Navigator.of(context, rootNavigator: true)`.
+
+## Keep the old body
+
+You can give a page its glass bar today and move what stands in it later. One thing differs:
+the body of a `Scaffold` starts below its `AppBar`, and the content of a `GlassPageScaffold` fills the
+page and runs under the bars. A `ListView` without a `padding` steps clear by itself. Anything else, a
+`SingleChildScrollView` or a `Column`, starts at the top of the window, under the bar, and beside a sidebar
+under that. Put a `SafeArea` around it:
+
+```dart {5}
+GlassPageScaffold(
+  navigationBar: const GlassNavigationBar(title: Text('Accounts')),
+  child: Material(
+    type: MaterialType.transparency,
+    child: SafeArea(child: oldBody),
+  ),
+)
+```
+
+The body then stands as it did under the `AppBar`, and is cut off at the bar as it scrolls. When you
+come back to it, move the `SafeArea` inside the scroll view, right around what scrolls: the content then
+passes under the glass, and a large title folds.
+
+Look for code that asks `MediaQuery` for the window's width, too. Beside a sidebar the page has less room
+than the window. A `LayoutBuilder` inside the `SafeArea` gives what is left.
+
+## Keep Material on a glass page
+
+A Material widget needs a `Material` above it, and a glass page has none: a `TextField` or a `ListTile`
+throws `No Material widget found`. The transparent `Material` above is enough for those, in a glass sheet
+too.
+
+A drawer, a floating action button and a `SnackBar` belong to a `Scaffold`. Keep it, take its `AppBar`
+out, and let the glass page be its body:
+
+```dart
+Scaffold(
+  drawer: const Drawer(child: OldMenu()),
+  body: Builder(
+    builder: (context) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: const Text('Accounts'),
+        leading: [
+          GlassBarItem(
+            icon: const Icon(Icons.menu),
+            semanticLabel: 'Menu',
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ],
+      ),
+      child: oldBody,
+    ),
+  ),
+)
+```
+
+It is a `Material` as well, so its fields and tiles work, and plain `Text` takes Material's style there.
+Without a `Scaffold` of its own a glass page shows no snack bar: `ScaffoldMessenger` finds the old page
+below and shows it there, out of sight. [A toast](widgets/toast) needs no `Scaffold`.
+
+The slots of a `Scaffold` are Material's. A `GlassNavigationBar` as its `appBar` lies under the status bar,
+and a `GlassTabBar` as its `bottomNavigationBar` lies on the home indicator: the first goes into a
+`GlassPageScaffold`, the second into a `GlassFloatingTabBar` around the `Scaffold`.
 
 ## Or a control at a time
 
@@ -321,29 +396,23 @@ and the keyboard of the screen it shows on, under a `GlassScope` of its own.
 - On Android an engine started without its plugins registered has no system edit menu.
 - In an iOS app extension `GlassTraits.prefersReducedResourceUsage` stays off, since UIKit doesn't tell it there.
 
+## Bring your tests along
+
+`pumpAndSettle`, `tap`, `longPress` and `enterText` drive glass pages as they drive old ones. What an old test may
+stumble over:
+
+- **`main` waits now.** A test that calls your `main` has to `await` it, since `runApp` comes after
+  `precacheGlass`. Pumping the app's widget is simpler.
+- **`pageBack`** looks for the buttons of Material and Cupertino. Tap `find.backButton()`, which finds
+  those and the one of a glass page.
+- **`find.byTooltip`** finds no bar item. `find.glassBarItem('Search')` of
+  [`apple_liquid_glass_test`](testing/overview) does, by its `semanticLabel`.
+- **A title is there twice** where a tab and its page share it. Use `selectGlassTab` for the tab.
+
 ## What takes the place of what
 
-| Material | Glass | What changes |
-| --- | --- | --- |
-| `NavigationBar`, `BottomNavigationBar` | [`GlassFloatingTabBar`](widgets/floating-tab-bar) with a `GlassTabBar` | It goes around the pages and floats over them. Two to five tabs |
-| `NavigationRail`, `NavigationDrawer` | [`GlassTabScaffold`](widgets/tab-scaffold) | One widget for the tabs and their pages. A wide window shows the tabs as a sidebar |
-| `Scaffold` with an `AppBar` | [`GlassPageScaffold`](widgets/page-scaffold) with a [`GlassNavigationBar`](widgets/navigation-bar) | `actions` are `trailing`, a list of `GlassBarItem`. The page scrolls under the bar |
-| `MaterialPageRoute`, `MaterialPage` | [`GlassPageRoute`, `GlassPage`](widgets/page-route) | A swipe takes the page back on every platform |
-| `Card` with `ListTile`s | [`GlassListSection`](widgets/list) with `GlassListRow`s | The section draws the card and the lines between rows. `onTap` is `onPressed`, and `trailing` is `accessories`, a list |
-| `showModalBottomSheet` | [`showGlassSheet`](widgets/sheet) | Name the heights it rests at in `detents`. A list in it moves the sheet too, without a `DraggableScrollableSheet` |
-| `showDialog` with an `AlertDialog` | [`showGlassAlert`](widgets/alert) | An action closes the alert itself, so take the `Navigator.pop` out of its callback. `showGlassConfirmation` asks yes or no |
-| `PopupMenuButton` | [`GlassMenuAnchor`](widgets/menu) | The button turns into the menu. Each `GlassMenuItem` has its own `onPressed`, in place of one `onSelected` |
-| `DropdownMenu` | [`GlassPopUpButton`](widgets/pop-up-button) | The button shows the choice, and the menu checks it |
-| `SnackBar` | [`showGlassToast`](widgets/toast) | It needs the `GlassToaster` [above](#put-the-scope-in-the-builder) and no `Scaffold` |
-| `FilledButton`, `TextButton` | [`GlassButton`](widgets/button) | `GlassButton.filled` and `GlassButton.plain` are flat too. `GlassButton.prominent` is glass in your accent |
-| `Switch` | [`GlassSwitch`](widgets/switch) | `SwitchListTile` is `GlassSwitchRow` |
-| `Slider` | [`GlassSlider`](widgets/slider) | `divisions: 4` is `ticks: 5`: you count the stops |
-| `SegmentedButton` | [`GlassSegmentedControl`](widgets/segmented-control) | One choice, so `groupValue` is a value and not a set |
-| `TextField` | [`GlassTextField`](widgets/text-field) | No `InputDecoration`: `placeholder`, `labelText` and `errorText` are parameters |
-| `CircularProgressIndicator` | [`GlassActivityIndicator`, `GlassProgressView`](widgets/progress) | The first one spins, the second one shows a `value` |
-
-`Checkbox` and `Radio` have [no counterpart](guide/from-cupertino#what-has-no-counterpart), since iOS
-has neither. The Material ones go on working beside glass.
+Two pages list the widgets one by one, with what changes in each: [Coming from
+Material](guide/from-material) and [Coming from Cupertino](guide/from-cupertino).
 
 ## With go_router
 
@@ -352,7 +421,7 @@ inside a tab, a sheet, and one page that is still Material. It needs `go_router`
 beside [the packages](guide/install#add-the-packages). If your app still imports
 `package:flutter/material.dart`, keep that line in place of `material_ui`.
 
-```dart title="lib/main.dart" {7,16,60,73-77,90-92}
+```dart title="lib/main.dart" {7,16,60,73-77,87-89}
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -425,13 +494,10 @@ class const GardenApp({super.key}) extends StatelessWidget {
     routerConfig: router,
     builder: (context, child) {
       final theme = Theme.of(context);
-      return DefaultTextStyle(
-        style: const TextStyle(),
-        child: GlassScope(
-          traits: GlassTraitsOverrideData(brightness: theme.brightness),
-          theme: GlassThemeData(primaryColor: theme.colorScheme.primary),
-          child: child!,
-        ),
+      return GlassScope(
+        traits: GlassTraitsOverrideData(brightness: theme.brightness),
+        theme: GlassThemeData(primaryColor: theme.colorScheme.primary),
+        child: child!,
       );
     },
   );
@@ -535,6 +601,6 @@ address, and what comes back after a restart.
 ## When it is all glass
 
 Once no page needs Material or Cupertino, a `GlassApp` can take the place of the old app. The scope, the
-toaster, the wait in `main` and the `DefaultTextStyle` go with it, and `theme` and `traits` move from the
+toaster and the wait in `main` go with it, and `theme` and `traits` move from the
 scope to the app.
 There is no hurry, and nothing breaks if you never do it.

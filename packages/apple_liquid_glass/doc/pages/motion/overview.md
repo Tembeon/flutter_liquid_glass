@@ -268,15 +268,14 @@ library, which you can import beside it or alone:
 import 'package:apple_liquid_glass/motion.dart';
 ```
 
-It is made of four parts, each a library you can also import by itself, and each builds only on those
-above it:
+It has four parts. You can import each by itself, and each builds only on those above it:
 
 | Library | What is in it |
 | --- | --- |
 | `motion/animation.dart` | springs, values, the clock, keyframes, scroll physics; no widgets |
 | `motion/input.dart` | presses, drags, holds and what they report |
 | `motion/widgets.dart` | the widgets that draw values, and `InputRegion` |
-| `motion/presentation.dart` | what opens over a page: sheets, menus, zooms |
+| `motion/presentation.dart` | routes and overlays of your own, with their focus, Escape and back |
 
 `motion/testing.dart` has a clock that you turn by hand. [Testing motion](testing/motion) shows
 it in widget tests.

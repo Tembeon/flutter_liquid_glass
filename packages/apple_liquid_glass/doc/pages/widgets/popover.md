@@ -293,7 +293,7 @@ To change one popover, pass a `GlassPopoverStyle` as its `style`. For every popo
 `GlassThemeData.styles`. What you leave out comes from the theme's popover style, then from iOS.
 
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.
-- `backgroundColor`: `Color?`. The tint of the popover's glass, or null for clear glass (`popoverPresentationController.backgroundColor`); on a phone, where the popover presents as a sheet, the sheet's background.
+- `backgroundColor`: `Color?`. The tint of the popover's glass, or null for untinted glass (`popoverPresentationController.backgroundColor`); on a phone, where the popover presents as a sheet, the sheet's background.
 - `dimmingColor`: `Color?`. What the popover dims the page with at its full strength, alpha included; null for nothing, as iOS's, whatever the theme's `GlassColorScheme.dimming`.
 - `margin`: `EdgeInsetsGeometry?`. How much further in from the screen's sides the popover keeps, past the 10 points it always keeps and the safe area, as UIKit's `popoverLayoutMargins` does; none by default.
 - `backgroundBuilder`: `GlassPopoverBackgroundBuilder?`. Builds what stands under the content and its arrow in place of `GlassPopoverBackground`, which it may keep, such as a speech bubble of the app's own drawn along the details' shape.

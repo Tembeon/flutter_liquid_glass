@@ -56,7 +56,7 @@ Widget page(BuildContext context) => GlassPageScaffold(
     largeTitle: const Text('Plants'),
     searchField: GlassSearchField(controller: query, placeholder: 'Search'),
     trailing: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(Icons.add),
         semanticLabel: 'Add a plant',
         onPressed: () {},
@@ -100,14 +100,14 @@ in a file.
 
 | Material | Glass | What changes |
 | --- | --- | --- |
-| `Scaffold` with an `AppBar` | [`GlassPageScaffold`](widgets/page-scaffold) with a [`GlassNavigationBar`](widgets/navigation-bar) | `actions` are `trailing`, a list of `GlassBarButton`. The page runs under the bar, so [an old body needs a `SafeArea`](guide/existing-app#keep-the-old-body) |
+| `Scaffold` with an `AppBar` | [`GlassPageScaffold`](widgets/page-scaffold) with a [`GlassNavigationBar`](widgets/navigation-bar) | `actions` are `trailing`, a list of `GlassBarItem`. The page runs under the bar, so [an old body needs a `SafeArea`](guide/existing-app#keep-the-old-body) |
 | `SliverAppBar` | `GlassNavigationBar` with a `largeTitle` | It is no sliver: it goes into the scaffold, and your `CustomScrollView` loses its first child |
 | `NavigationBar`, `BottomNavigationBar` | [`GlassTabScaffold`](widgets/tab-scaffold), or [`GlassFloatingTabBar`](widgets/floating-tab-bar) with a `GlassTabBar` | The first keeps a stack of pages for each tab, the second goes around pages your app keeps. Neither goes into `Scaffold.bottomNavigationBar`. Two to five tabs |
 | `NavigationRail` | `GlassTabScaffold` | A wide window shows the tabs as a sidebar by itself, so the breakpoint goes away |
 | `Drawer`, `NavigationDrawer` | `GlassTabScaffold`, [`GlassSplitView`](widgets/split-view) | iOS has no drawer. Up to five places are tabs. More, such as the mailboxes of a mail app, are the list of a split view, which is the first page on a phone |
 | `TabBar` with a `TabBarView` | [`GlassSegmentedControl`](widgets/segmented-control), or tabs | A segmented control as the `title` of the bar switches what one page shows. Places of their own are tabs |
 | `BottomAppBar` | [`GlassToolbar`](widgets/toolbar) | The `toolbar` of the page |
-| `FloatingActionButton` | `GlassBarButton`, `GlassTabBarAction` | A button in the bar, `GlassBarButton.prominent` where it is the point of the page. In an app with tabs it can be [the circle beside them](widgets/tab-bar#put-an-action-beside-the-tabs) |
+| `FloatingActionButton` | `GlassBarItem`, `GlassTabBarAction` | A button in the bar, `GlassBarItem.prominent` where it is the point of the page. In an app with tabs it can be [the circle beside them](widgets/tab-bar#put-an-action-beside-the-tabs) |
 | `SearchBar`, `SearchAnchor`, `SearchDelegate`, a `TextField` in the `AppBar` | [`GlassSearchField`](widgets/search-field) | In `GlassNavigationBar.searchField` it opens and closes by itself, and Back needs no code of yours |
 | `BackButton` | None needed | The bar draws one when the page below is glass. Over an old page, [put your own](guide/existing-app#move-a-page-at-a-time) in `leading` |
 | `PageView` with dots | [`GlassPageView`](widgets/page-view) | It brings the dots |
@@ -135,18 +135,18 @@ in a file.
 | `showBottomSheet`, which leaves the page in use | `showGlassSheet` | With a [`largestUndimmedDetent`](widgets/sheet#keep-the-page-in-use) |
 | `showDialog` with an `AlertDialog` | [`showGlassAlert`](widgets/alert) | An action closes the alert itself, so take the `Navigator.pop` out of its callback. `showGlassConfirmation` asks yes or no and gives a `bool` that is never null |
 | `Dialog.fullscreen` | [`showGlassFullScreen`](widgets/full-screen) | |
-| `PopupMenuButton`, `MenuAnchor` | [`GlassMenuAnchor`](widgets/menu) | The button turns into the menu. Each `GlassMenuItem` has its own `onPressed`, in place of one `onSelected`. In a bar, `GlassBarButton.menuChildren` is all it takes |
+| `PopupMenuButton`, `MenuAnchor` | [`GlassMenuAnchor`](widgets/menu) | The button turns into the menu. Each `GlassMenuItem` has its own `onPressed`, in place of one `onSelected`. In a bar, the `menuChildren` of a `GlassBarItem` are all it takes |
 | `CheckedPopupMenuItem` | `GlassMenuItem` | `checked` is `state` |
 | `DropdownMenu`, `DropdownButton` | [`GlassPopUpButton`](widgets/pop-up-button) | The button shows the choice, and the menu checks it |
 | `SnackBar`, `MaterialBanner` | [`showGlassToast`](widgets/toast) | It needs a [`GlassToaster`](guide/existing-app#put-the-scope-in-the-builder) and no `Scaffold`. It drops in at the top |
-| `Tooltip` | [`GlassTooltip`](widgets/tooltip) | The `tooltip` of an `IconButton` is the `semanticLabel` of a `GlassBarButton` |
+| `Tooltip` | [`GlassTooltip`](widgets/tooltip) | The `tooltip` of an `IconButton` is the `semanticLabel` of a `GlassBarItem` |
 
 ## Controls and text
 
 | Material | Glass | What changes |
 | --- | --- | --- |
 | `FilledButton`, `ElevatedButton`, `TextButton` | [`GlassButton`](widgets/button) | `GlassButton.filled` and `GlassButton.plain` are flat too. `GlassButton.prominent` is glass in your accent |
-| `IconButton` | `GlassButton`, `GlassBarButton` | With an `Icon` as its child, and a `semanticLabel` |
+| `IconButton` | `GlassButton`, `GlassBarItem` | With an `Icon` as its child, and a `semanticLabel` |
 | `Switch` | [`GlassSwitch`](widgets/switch) | |
 | `Slider` | [`GlassSlider`](widgets/slider) | `divisions: 4` is `ticks: 5`: you count the stops |
 | `SegmentedButton`, `ToggleButtons` | `GlassSegmentedControl` | One choice, so `groupValue` is a value and not a set |
