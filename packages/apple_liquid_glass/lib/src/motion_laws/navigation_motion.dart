@@ -388,6 +388,35 @@ extension PageMotionInternal on PageMotion {
       _onDeferredLeave = value;
 }
 
+/// Package-internal members of [PageSlideMotion].
+@internal
+extension PageSlideMotionInternal on PageSlideMotion {
+  /// The page comes back at [t] from where [leaving], the slide it went off by,
+  /// has it: that one is out at once, and this one, opened but not started,
+  /// goes on from its place as a pop turned round does. False where either
+  /// cross-fades, which is not turned around.
+  bool goOnFrom(PageSlideMotion leaving, double t) {
+    leaving.advance(t);
+    advance(t);
+    if (!awaitsStart ||
+        _leavesAfterPush ||
+        crossFades ||
+        leaving._fades ||
+        leaving._shown ||
+        leaving.awaitsStart) {
+      return false;
+    }
+    _started = true;
+    _slide.snap(t, leaving._slide.valueAt(t));
+    _move(t, 1);
+    leaving
+      .._held = false
+      .._slide.snap(t, 0)
+      ..changed();
+    return true;
+  }
+}
+
 /// A page's slide on and off the stack, its cross-fade for Prefer
 /// Cross-Fade Transitions and the finger of its interactive pop.
 ///

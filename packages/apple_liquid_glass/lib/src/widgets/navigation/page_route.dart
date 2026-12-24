@@ -341,6 +341,7 @@ class GlassPageRoute<T>({
       _over = previousRoute is GlassPageRoute ? previousRoute : null;
     }
     if (previousRoute is GlassPageRoute && !givesWay) {
+      if (_presenting) _comesBackOver(previousRoute);
       _below = previousRoute;
       previousRoute._covers.value = [
         for (final cover in previousRoute._covers.value)
@@ -369,6 +370,27 @@ class GlassPageRoute<T>({
       );
     }
   }
+
+  // The one page of its key ([GlassTurningPageKey]) that is put back while the
+  // route it had before is still on its way off [below] goes on from where that
+  // one stands.
+  void _comesBackOver(GlassPageRoute<Object?> below) {
+    final (motion, key) = (_motion, _turningKeyOf(this));
+    if (key == null || motion is! PageSlideMotion) return;
+    for (final cover in below._covers.value.reversed) {
+      if (cover._motion case final PageSlideMotion leaving
+          when _turningKeyOf(cover) == key &&
+              motion.goOnFrom(leaving, motion.clock.now)) {
+        return;
+      }
+    }
+  }
+
+  static GlassTurningPageKey? _turningKeyOf(GlassPageRoute<Object?> route) =>
+      switch (route.settings) {
+        Page(key: final GlassTurningPageKey key) => key,
+        _ => null,
+      };
 
   // Whether a page between this one, on its way out, and [previous] still shows
   // on a way out of its own, as after two pops in a row: that one covers
@@ -1018,6 +1040,15 @@ final class const GlassPage<T>({
 
   @override
   Route<T> createRoute(BuildContext context) => _GlassPageRoute<T>(this);
+}
+
+/// The key of a [GlassPage] whose content its owner moves from route to route:
+/// put back in the list while it is still on its way out, it turns round where
+/// it stands, as a page pushed again, which is another page, does not.
+@internal
+final class const GlassTurningPageKey(super.value) extends ValueKey<Object> {
+  /// The key of the one page [value] stands for.
+  this;
 }
 
 /// A [GlassPage] under another key, for an owner of page lists.

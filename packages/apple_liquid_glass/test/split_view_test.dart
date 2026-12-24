@@ -1903,6 +1903,43 @@ void main() {
     await drag.up();
   });
 
+  testWidgets('a column hidden and shown again in the stack goes on from where '
+      'it stands, in whichever frame', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(402, 820);
+    for (var gap = 1; gap <= 24; gap++) {
+      final controller = GlassSplitViewController();
+      await tester.pumpWidget(
+        GlassApp(
+          home: GlassSplitView(
+            controller: controller,
+            primary: const SizedBox.expand(),
+            secondary: const SizedBox.expand(key: Key('detail')),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double at() => tester.getTopLeft(find.byKey(const Key('detail'))).dx;
+      controller.show(GlassSplitViewColumn.primary);
+      await tester.pumpMotionFrames(gap);
+      final from = at();
+      controller.hide(GlassSplitViewColumn.primary);
+      var last = from;
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(glassPumpStep);
+        // The slide's own fastest frame is 58 points.
+        expect((at() - last).abs(), lessThan(60), reason: 'after $gap frames');
+        if (frame > 0) expect(at(), lessThanOrEqualTo(last));
+        last = at();
+      }
+      await tester.settleMotion();
+      expect(at(), 0);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    }
+  });
+
   testWidgets('a split view pushed as a page has its back button in the bar '
       'that leads, beside its columns and in their stack', (tester) async {
     addTearDown(tester.view.reset);

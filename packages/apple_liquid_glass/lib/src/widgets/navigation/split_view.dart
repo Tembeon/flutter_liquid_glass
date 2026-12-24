@@ -1246,7 +1246,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           ),
           if (secondaryOnTop)
             GlassPage<void>(
-              key: const ValueKey(GlassSplitViewColumn.secondary),
+              key: const GlassTurningPageKey(GlassSplitViewColumn.secondary),
               child: GlassBarSupplement(
                 leading: GlassBarButton(
                   icon: const GlassBackChevron(),
@@ -1273,7 +1273,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             ),
         ],
         onDidRemovePage: (page) {
-          if (page.key == const ValueKey(GlassSplitViewColumn.secondary)) {
+          if (page.key ==
+              const GlassTurningPageKey(GlassSplitViewColumn.secondary)) {
             controller.hide(GlassSplitViewColumn.secondary);
           }
         },
