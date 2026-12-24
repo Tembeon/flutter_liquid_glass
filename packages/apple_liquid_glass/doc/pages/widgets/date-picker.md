@@ -654,7 +654,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassMonthYearPicker
 
-- `value`: `DateTime`. The month shown; its day and time are not read.
+- `value`: `DateTime`. The month shown, moved into `minimumDate` and `maximumDate` by month; its day and time are not read.
 - `onChanged`: `ValueChanged<DateTime>?`. Called with the first day of the month a wheel comes to rest on; null disables the wheels.
 - `minimumDate`: `DateTime?`. The earliest month that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest month that can be picked; null for no limit.
