@@ -40,7 +40,7 @@ abstract final class DragSprings() {
 }
 
 /// Whether a person can get to what is at [context]: neither a page or an alert
-/// over its own, in its navigator or in one around that, nor a tab that does not
+/// over its own, in its navigator or one around that, nor a tab that does not
 /// show keeps it from them.
 @internal
 bool isReachableAt(BuildContext context) {
