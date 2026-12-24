@@ -2015,6 +2015,44 @@ void main() {
     });
   }
 
+  for (final frames in const [4, 12, 26]) {
+    testWidgets('a page opened again $frames frames into its zoom back goes on '
+        'from there', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      final photo = MotionSource();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: Center(
+            child: GlassZoomSource(
+              source: photo,
+              child: const SizedBox.square(
+                dimension: 128,
+                child: ColoredBox(color: Color(0xFF204060)),
+              ),
+            ),
+          ),
+        ),
+      );
+      void open() => unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: photo,
+            builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      open();
+      await _frames(tester, probe, 60);
+      navigator.currentState!.pop();
+      await _frames(tester, probe, frames);
+      open();
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('the content of an island that leaves the union it has just '
       'joined goes on from where it is drawn', (tester) async {
     final row = ValueNotifier((ids: const ['c', 'd'], united: false));

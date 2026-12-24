@@ -14,7 +14,7 @@ import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show ZoomGlass;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
-    show ZoomPageTuning;
+    show ZoomPageMotionInternal, ZoomPageTuning;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
@@ -191,12 +191,19 @@ class GlassPageRoute<T>({
   // its transition for its whole life.
   late final bool _zooms = source?.geometry != null;
 
+  // The zoom that last left each source: one that opens as it still zooms back
+  // goes on from it.
+  static final _zoomOf = Expando<ZoomPageMotion>();
+
+  ZoomPageMotion _zoomOutOf(MotionSource source) =>
+      _zoomOf[source] = ZoomPageMotion(
+        page: _navigatorRect(),
+        commits: zoomSourceOf(source)?.isPreview ?? false,
+        clock: clock,
+      )..landing = _zoomOf[source];
+
   late final PageMotion _motion = _zooms
-      ? ZoomPageMotion(
-          page: _navigatorRect(),
-          commits: zoomSourceOf(source!)?.isPreview ?? false,
-          clock: clock,
-        )
+      ? _zoomOutOf(source!)
       : PageSlideMotion(
           openAnimation: _moves?.open,
           closeAnimation: _moves?.close,

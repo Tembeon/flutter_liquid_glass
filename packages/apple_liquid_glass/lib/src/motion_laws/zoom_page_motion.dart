@@ -299,6 +299,12 @@ final class ZoomPageMotion({
 
   bool _started = false;
   bool _leavesAfterPush = false;
+  // The zoom that may still go back into the same source as this one opens,
+  // whether this one goes on from it, and whether another went on from this
+  // one, which draws nothing since.
+  ZoomPageMotion? _landing;
+  bool _goesOn = false;
+  bool _given = false;
   // Under Reduce Motion the page fades in place, without a finger.
   bool _inPlace = false;
   // Whether the push runs under Reduce Motion: read as it commits, where the
@@ -397,7 +403,7 @@ final class ZoomPageMotion({
     if (_pull != null && _started) {
       _followPull(t);
     } else if (!_started) {
-      _set(t, _source);
+      _goesOn ? _retarget(t, _source) : _set(t, _source);
     } else if (!_shown && !_leavesAfterPush) {
       _retarget(
         t,
@@ -443,10 +449,51 @@ final class ZoomPageMotion({
     _started = _pull != null;
     _closeSource = null;
     changed();
+    _look.snap(t, 1);
+    final landing = _landing;
+    _landing = null;
+    if (landing != null && _takes(landing)) return _takeOver(t, landing);
     _set(t, _source);
     _fade.snap(t, 0);
     _dim.snap(t, 0);
-    _look.snap(t, 1);
+  }
+
+  bool _takes(ZoomPageMotion from) =>
+      !(commits || _reduced || _started) &&
+      !(from._shown || from._inPlace || from._given || from.awaitsStart) &&
+      from._dragFrom == null &&
+      !from.isSettled &&
+      from._origin == _origin &&
+      identical(from.clock, clock);
+
+  // Zooms back as [from] does, from where it is drawn, until [start].
+  void _takeOver(double t, ZoomPageMotion from) {
+    _goesOn = true;
+    from.advance(t);
+    final velocities = [
+      for (final part in from._zoomed) part.velocityAt(t),
+    ];
+    _set(t, from.rect);
+    _fade.snap(t, from._fade.valueAt(t));
+    _dim.snap(t, from._dim.valueAt(t));
+    for (final (i, part) in _zoomed.indexed) {
+      part.setVelocity(t, velocities[i]);
+    }
+    _zoomTo(t, _source, ZoomPageTuning.closeSpring);
+    _fade.retarget(t, 0, spring: ZoomPageTuning.closeFadeSpring);
+    _dim.retarget(t, 0, spring: ZoomPageTuning.closeDimmingSpring);
+    from._give(t);
+  }
+
+  List<MotionValue<double>> get _zoomed => [_cx, _cy, _w, _h, _fade, _dim];
+
+  void _give(double t) {
+    _given = true;
+    _set(t, _source);
+    _look.snap(t, 0);
+    _fade.snap(t, 0);
+    _dim.snap(t, 0);
+    changed();
   }
 
   @override
@@ -1000,9 +1047,10 @@ final class ZoomPageMotion({
   /// The opacity of the page's content.
   double get fade => _fade.valueAt(now).clamp(0.0, 1.0);
 
-  /// The opacity of the source's look: one minus [fade], and its own fade
-  /// while the page commits and on a page a finger opened.
-  double get lookOpacity => _inPlace
+  /// The opacity of the source's look: one minus [fade], its own fade while the
+  /// page commits and on a page a finger opened, and none under Reduce Motion,
+  /// where the source shows itself.
+  double get lookOpacity => _inPlace || _given || _reduced && !_started
       ? 0
       : _committing || _pulled
       ? _look.valueAt(now).clamp(0.0, 1.0)
@@ -1020,4 +1068,12 @@ final class ZoomPageMotion({
   // transition's progress.
   @override
   double get recede => dimming;
+}
+
+/// What a page's route does with its zoom.
+@internal
+extension ZoomPageMotionInternal on ZoomPageMotion {
+  /// The zoom that last left the same source: this one goes on from it as it
+  /// opens, where that still zooms back then.
+  set landing(ZoomPageMotion? value) => _landing = value;
 }
