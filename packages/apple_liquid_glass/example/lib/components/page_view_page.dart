@@ -45,6 +45,8 @@ class _PageViewPageState() extends State<PageViewPage> {
       SizedBox(
         height: 190,
         child: PageView(
+          // The next page shows to the edge of the screen.
+          clipBehavior: Clip.none,
           controller: _pages,
           pageSnapping: !_uikit,
           physics: _uikit ? const GlassPageScrollPhysics() : null,

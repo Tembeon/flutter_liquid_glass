@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/greenhouse/pour_button.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
+import 'package:apple_liquid_glass_example/motion/own_control.dart';
 import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
 import 'package:apple_liquid_glass_example/scenes/lens_page.dart';
 import 'package:apple_liquid_glass_example/scenes/pads_page.dart';
@@ -381,4 +382,22 @@ void main() {
     );
     expect(page.backgroundColor, GlassColors.systemGroupedBackground);
   }, variant: _ios);
+  testWidgets("the buttons of the motion page's own control stand in one line, "
+      'from where the row above them starts', (tester) async {
+    final recording = KnobRecording(KnobMotion());
+    await _open(
+      tester,
+      ListView(children: [OwnControlSection(recording: recording)]),
+    );
+    Rect glassOf(String label) => tester.getRect(
+      find.ancestor(of: find.text(label), matching: find.byType(GlassButton)),
+    );
+    final (pressed, reset) = (glassOf('Pressed 0'), glassOf('Reset'));
+    expect(reset.top, moreOrLessEquals(pressed.top, epsilon: 0.5));
+    expect(reset.bottom, moreOrLessEquals(pressed.bottom, epsilon: 0.5));
+    expect(
+      pressed.left,
+      moreOrLessEquals(tester.getRect(find.text('Night')).left, epsilon: 0.5),
+    );
+  });
 }

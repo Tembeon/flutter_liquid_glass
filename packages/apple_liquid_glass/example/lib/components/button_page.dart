@@ -365,11 +365,11 @@ class _ButtonPageState() extends State<ButtonPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              for (final gray in const [false, true])
+              for (final filled in const [false, true])
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: _roomButton(gray: gray),
+                    child: _roomButton(filled: filled),
                   ),
                 ),
             ],
@@ -467,15 +467,15 @@ class _ButtonPageState() extends State<ButtonPage> {
     ),
   );
 
-  Widget _roomButton({required bool gray}) => GlassPopUpButton<String>(
+  Widget _roomButton({required bool filled}) => GlassPopUpButton<String>(
     value: _place,
     menuChildren: const [
       GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
       GlassPopUpItem(value: 'Bedroom', title: 'Bedroom'),
       GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
     ],
-    builder: gray
-        ? (context, details) => GlassButton.gray(
+    builder: filled
+        ? (context, details) => GlassButton.filled(
             onPressed: details.onPressed,
             child: details.label,
           )

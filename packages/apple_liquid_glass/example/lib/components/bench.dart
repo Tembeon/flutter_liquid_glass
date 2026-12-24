@@ -225,7 +225,7 @@ class const BenchUse(
             Text(
               note,
               style: TextStyle(
-                color: _color(context, GlassColors.secondaryLabel),
+                color: _noteColor(context),
                 fontSize: 15,
                 height: 1.3,
               ),
@@ -280,7 +280,7 @@ class const BenchNote(
               Text(
                 note,
                 style: TextStyle(
-                  color: _color(context, GlassColors.secondaryLabel),
+                  color: _noteColor(context),
                   fontSize: 15,
                   height: 1.3,
                 ),
@@ -288,7 +288,7 @@ class const BenchNote(
               if (action case final action?)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: GlassButton.tinted(
+                  child: GlassButton.filled(
                     onPressed: onAction,
                     style: GlassButton.styleFrom(
                       controlSize: GlassControlSize.small,
@@ -400,6 +400,19 @@ Color _accent(BuildContext context) => GlassDynamicColor.resolve(
   context,
 );
 
+/// The color of the panel's notes. The gray of a secondary label is made for a
+/// page of one color: over a photo, which the panel's glass lets through, it
+/// does not read.
+Color _noteColor(BuildContext context) =>
+    _color(context, GlassColors.label).withValues(alpha: 0.85);
+
+/// Over the panel's glass and under what it says, so that the photo colors it
+/// and no more: the darkest one left even black text at 4.4 to 1.
+const _panelWash = GlassDynamicColor.withBrightness(
+  color: Color(0x80FFFFFF),
+  darkColor: Color(0x80000000),
+);
+
 class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
   late L _level = widget.levels.first;
   bool _xray = false;
@@ -491,12 +504,15 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
     semanticLabel: 'Customize',
     builder: (context) => _Kept(
       on: _BenchScope.of(context)._xray,
-      builder: (context) => GlassPageScaffold(
-        navigationBar: _bar(),
-        child: CustomScrollView(
-          key: BenchPage.panelKey,
-          controller: GlassSheet.scrollControllerOf(context),
-          slivers: const [SliverSafeArea(sliver: _Panel())],
+      builder: (context) => ColoredBox(
+        color: _color(context, _panelWash),
+        child: GlassPageScaffold(
+          navigationBar: _bar(),
+          child: CustomScrollView(
+            key: BenchPage.panelKey,
+            controller: GlassSheet.scrollControllerOf(context),
+            slivers: const [SliverSafeArea(sliver: _Panel())],
+          ),
         ),
       ),
     ),
@@ -1002,7 +1018,7 @@ class const _Secondary(
   Widget build(BuildContext context) => Text(
     text,
     style: TextStyle(
-      color: _color(context, GlassColors.secondaryLabel),
+      color: _noteColor(context),
       fontSize: size,
       height: height,
     ),
@@ -1201,7 +1217,10 @@ class const _LevelCard({
       child: selected
           ? GlassButton.tinted(
               onPressed: onPressed,
-              style: _style,
+              // The accent on its own tint would not read over a photo.
+              style: _style.merge(
+                GlassButton.styleFrom(foregroundColor: GlassColors.label),
+              ),
               semanticLabel: 'Built as $title',
               child: content,
             )
