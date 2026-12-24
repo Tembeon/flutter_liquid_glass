@@ -163,6 +163,11 @@ no long press, so offer what the hold does a second way.
 - `TravelLimit.distance` is a number of points from where the finger landed.
 - `TravelLimit.reach` lets it go anywhere the region's `PressReach` holds a press.
 
+To drag what a finger holds, run one gesture after the other:
+`LongPressInteraction(...).sequenced(DragInteraction(slop: 0, ...))`. The drag hears the rest of the same
+touch, and a finger that moves at once still scrolls the page. [Inbox](/gallery/inbox/#hold-first-then-drag)
+is an example.
+
 ## Rest on it
 
 A `DwellInteraction` fires when a pointer has rested over the region for `duration` seconds, as a menu
