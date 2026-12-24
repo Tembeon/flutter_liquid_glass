@@ -80,10 +80,9 @@ extension _SheetGeometry on SheetMotion {
     if (_toDocked) {
       final span = top - _heightStart;
       if (span <= 1e-6) return 1;
-      return (_dockStart + (1 - _dockStart) * (h - _heightStart) / span).clamp(
-        0.0,
-        1.0,
-      );
+      // From its end, so that a sheet at its largest docks whole: a last bit
+      // short of 1 is not docked, and a sheet stacked on it leaves no band.
+      return (1 - (1 - _dockStart) * (top - h) / span).clamp(0.0, 1.0);
     }
     final span = _heightStart - _heights[_index];
     if (span.abs() <= 1e-6) return 0;

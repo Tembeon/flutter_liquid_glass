@@ -46,6 +46,26 @@ void main() {
     expect(motion.drainEvents(), isEmpty);
   });
 
+  test('a sheet sent to its largest detent from anywhere on its way rests '
+      'docked whole', () {
+    for (var i = 1; i < 400; i++) {
+      final motion = SheetMotion(
+        heights: const [390.7, 778.3],
+        width: 402,
+        initial: 0,
+        dockedIndex: 1,
+        clock: ManualMotionClock(frameRate: 120),
+      )..present(0);
+      motion.animateTo(2, 1);
+      motion.advance(2 + i / 1900);
+      motion.animateTo(2 + i / 1900, 0);
+      motion.advance(2 + i / 1600);
+      motion.animateTo(2 + i / 1600, 1);
+      motion.advance(8);
+      expect(motion.dock, 1, reason: '$i');
+    }
+  });
+
   test('a detent set from code raises a change not by the user', () {
     final motion = _sheet();
     motion.animateTo(2, 1);
