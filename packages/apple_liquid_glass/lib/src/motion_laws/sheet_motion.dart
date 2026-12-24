@@ -559,10 +559,15 @@ final class SheetMotion extends Motion
   // with the entry and the dimming going on from where they were at [t].
   void _keepingShade(double t, void Function() change) {
     if (!isLaidOut) return change();
-    final (was, dimmed) = (entry, dimming);
+    final shade = (entry, dimming);
     change();
-    _lag(t, _entryHeld, was - _lawEntry);
-    _lag(t, _dimHeld, dimmed - _lawDimming);
+    _holdShade(t, shade);
+  }
+
+  // The entry and the dimming go on from [shade] at [t].
+  void _holdShade(double t, (double, double) shade) {
+    _lag(t, _entryHeld, shade.$1 - _lawEntry);
+    _lag(t, _dimHeld, shade.$2 - _lawDimming);
   }
 
   // What [held] keeps back starts at [by] and goes on the sheet's spring.
@@ -867,6 +872,7 @@ final class SheetMotion extends Motion
         layout.copyWith(selected: last.selected) == last) {
       return;
     }
+    final (shade, headed) = ((entry, dimming), _index);
     _layout = layout;
     _fullScreen = layout.fullScreen;
     _attached = layout.edgeAttached;
@@ -926,6 +932,8 @@ final class SheetMotion extends Motion
             )]
           : null,
     );
+    // Another detent, which the keyboard asked for.
+    if (_index != headed) _holdShade(t, shade);
   }
 
   /// Replaces the detent [heights], the container [width] and the [fullHeight]
