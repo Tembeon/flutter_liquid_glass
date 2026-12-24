@@ -160,8 +160,9 @@ class const RawGlassSlider({
   final ValueChanged<double>? onChangeStart,
 
   /// Called with the final value when the touch, its drag and its glide
-  /// end, as they do where the slider is disabled or removed, and after each
-  /// key or accessibility step.
+  /// end, and after each key or accessibility step. They end too as the frame
+  /// that disables or removes the slider does: a state that went with it is no
+  /// longer mounted then.
   final ValueChanged<double>? onChangeEnd,
 
   /// The value at the track's start.

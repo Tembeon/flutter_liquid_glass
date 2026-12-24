@@ -328,7 +328,8 @@ class RawGlassStepper extends StatefulWidget {
   /// Called with the value the touch left when it ends, on the half or off
   /// it, after its steps: one call for a hold however many steps it took, as
   /// UIKit's `valueChanged` comes once at the release when `isContinuous` is
-  /// off.
+  /// off. A stepper disabled or removed under the finger ends the touch as that
+  /// frame ends: a state that went with it is no longer mounted then.
   final ValueChanged<double>? onChangeEnd;
 
   /// The lowest value.

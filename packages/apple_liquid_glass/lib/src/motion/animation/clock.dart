@@ -48,14 +48,13 @@ void guardMotion(VoidCallback body, String context) {
   try {
     body();
   } on Object catch (exception, stack) {
-    reportMotionError(exception, stack, context);
+    _reportMotionError(exception, stack, context);
   }
 }
 
-/// Reports [exception], thrown at [stack], as the error of [context] in
-/// apple_liquid_glass.
-@internal
-void reportMotionError(Object exception, StackTrace stack, String context) =>
+// Reports [exception], thrown at [stack], as the error of [context] in
+// apple_liquid_glass.
+void _reportMotionError(Object exception, StackTrace stack, String context) =>
     FlutterError.reportError(
       FlutterErrorDetails(
         exception: exception,
@@ -355,7 +354,7 @@ sealed class MotionClock() {
         try {
           derived.recompute(widgets: widgets);
         } on Object catch (exception, stack) {
-          reportMotionError(exception, stack, 'while recomputing a value');
+          _reportMotionError(exception, stack, 'while recomputing a value');
         }
         if (!widgets && derived.hasWidgetFollowers) _owedDerived.add(derived);
       }
@@ -441,7 +440,7 @@ sealed class MotionClock() {
     try {
       return value.stepTo(time);
     } on Object catch (exception, stack) {
-      reportMotionError(exception, stack, 'while stepping a motion value');
+      _reportMotionError(exception, stack, 'while stepping a motion value');
       return true;
     }
   }
@@ -883,7 +882,7 @@ final class _BindingClock() extends MotionClock {
     } on Object catch (exception, stack) {
       // A clock that stopped here would stay awake with no frame asked
       // for, and nothing on it would move again.
-      reportMotionError(exception, stack, 'while running a frame');
+      _reportMotionError(exception, stack, 'while running a frame');
       _phasesRan = true;
       _request();
     }
