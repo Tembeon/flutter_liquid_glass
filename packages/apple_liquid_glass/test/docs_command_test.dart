@@ -114,6 +114,37 @@ void main() {
     expect(wrong, isEmpty);
   });
 
+  test('it reads the constructors that leave their type out', () {
+    final type = readDeclarations('''
+class Card extends Object {
+  const new(int at);
+  factory wide(int at, {bool isTall = false}) => Card(at);
+  const factory plain() = _Plain;
+  factory Card.old() => Card(0);
+  new _hidden();
+  int newest(int at) => at;
+}
+''').single;
+    expect(
+      [
+        for (final member in type.members)
+          (member.kind, member.name, member.head),
+      ],
+      [
+        (DeclarationKind.constructor, 'new', 'const Card'),
+        (DeclarationKind.constructor, 'wide', 'factory Card.wide'),
+        (DeclarationKind.constructor, 'plain', 'const factory Card.plain'),
+        (DeclarationKind.constructor, 'old', 'factory Card.old'),
+        (DeclarationKind.constructor, '_hidden', 'Card._hidden'),
+        (DeclarationKind.function, 'newest', 'int newest'),
+      ],
+    );
+    expect(
+      [for (final one in type.members[1].parameters!) one.name],
+      ['at', 'isTall'],
+    );
+  });
+
   test('every page names what the packages have', () {
     expect(command.pages.all, hasLength(greaterThan(100)));
     expect([
