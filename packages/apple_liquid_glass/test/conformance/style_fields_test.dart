@@ -1141,7 +1141,7 @@ final List<_Subject<_Style>> _subjects = [
             GlassToastStyle(subtitleTextStyle: _text(n).copyWith(color: c)),
         'metrics': (c, n) => GlassToastStyle(
           metrics: GlassToastMetrics(
-            radius: n / 5,
+            cornerRadius: n / 5,
             leadingInsetWithIcon: n * 2,
           ),
         ),
@@ -1163,7 +1163,7 @@ final List<_Subject<_Style>> _subjects = [
             GlassTooltipStyle(textStyle: _text(n).copyWith(color: c)),
         'shortcutColor': (c, n) => GlassTooltipStyle(shortcutColor: c),
         'metrics': (c, n) => GlassTooltipStyle(
-          metrics: GlassTooltipMetrics(radius: n / 5, gap: n),
+          metrics: GlassTooltipMetrics(cornerRadius: n / 5, gap: n),
         ),
         'builder': (c, n) => GlassTooltipStyle(builder: (_, _) => _box(c)),
       },

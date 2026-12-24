@@ -169,7 +169,11 @@ void main() {
     await tester.pumpWidget(
       _app(
         const GlassToastStyle(
-          metrics: GlassToastMetrics(radius: 12, maxWidth: 300, margin: 20),
+          metrics: GlassToastMetrics(
+            cornerRadius: 12,
+            maxWidth: 300,
+            margin: 20,
+          ),
         ),
       ),
     );
@@ -198,7 +202,7 @@ void main() {
       const Text('Copied'),
       style: const GlassToastStyle(
         backgroundColor: Color(0x80FF0000),
-        metrics: GlassToastMetrics(radius: 12, margin: 40),
+        metrics: GlassToastMetrics(cornerRadius: 12, margin: 40),
       ),
     );
     await tester.settleMotion();

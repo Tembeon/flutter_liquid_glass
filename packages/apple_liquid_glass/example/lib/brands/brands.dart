@@ -17,7 +17,7 @@ GlassDynamicColor _pair(int light, int dark) =>
 List<GlassStyle<Object>> _corners(double radius) => [
   GlassSheetStyle(cornerRadius: radius),
   GlassAlertStyle(metrics: GlassAlertMetrics(cornerRadius: radius)),
-  GlassToastStyle(metrics: GlassToastMetrics(radius: radius)),
+  GlassToastStyle(metrics: GlassToastMetrics(cornerRadius: radius)),
 ];
 
 /// A calm bank: one green, warm paper, square corners.

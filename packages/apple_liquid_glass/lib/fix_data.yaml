@@ -2217,3 +2217,67 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'minimumSecondaryWidth'
         newName: 'minSecondaryWidth'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassToastMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassToastMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'radius'
+      inClass: 'GlassToastMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTooltipMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassTooltipMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'radius'
+      inClass: 'GlassTooltipMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'cornerRadius'

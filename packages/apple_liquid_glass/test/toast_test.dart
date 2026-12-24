@@ -150,7 +150,7 @@ void main() {
     final rect = _rect(tester, 'Copied');
     expect(rect.top, 50 + _metrics.margin);
     expect(rect.center.dx, 200);
-    expect(rect.height, _metrics.radius * 2);
+    expect(rect.height, _metrics.cornerRadius * 2);
     await tester.pump(GlassToaster.duration);
     expect(toast.isShown, isFalse);
     await _pumpRest(tester);
@@ -333,7 +333,7 @@ void main() {
       ),
     );
     await _pumpRest(tester);
-    expect(_rect(tester, 'Moved to Archive').height, _metrics.radius * 2);
+    expect(_rect(tester, 'Moved to Archive').height, _metrics.cornerRadius * 2);
     await tester.tap(find.text('Undo'));
     await tester.pump();
     expect(log, ['undo']);

@@ -29,7 +29,7 @@ class _ToastPageState() extends State<ToastPage> {
           backgroundColor: Color(0xB3FF8A3D),
           foregroundColor: Color(0xFFFFFFFF),
           titleTextStyle: TextStyle(fontWeight: FontWeight.w700),
-          metrics: GlassToastMetrics(radius: 12),
+          metrics: GlassToastMetrics(cornerRadius: 12),
         )
       : null;
 

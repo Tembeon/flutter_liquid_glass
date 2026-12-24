@@ -136,7 +136,7 @@ void main() {
         theme: const GlassTooltipStyle(
           textStyle: TextStyle(fontWeight: FontWeight.w600),
           shortcutColor: red,
-          metrics: GlassTooltipMetrics(radius: 6),
+          metrics: GlassTooltipMetrics(cornerRadius: 6),
         ),
       ),
     );

@@ -502,7 +502,7 @@ class const _ToastScope({
 final class const GlassToastMetrics({
   /// The radius of the body's corners, 22 by default: half the least height
   /// of a toast, so a toast of one line is a capsule.
-  final double radius = 22,
+  final double cornerRadius = 22,
 
   /// The size of the icon at the default text size, 20 by default; it
   /// grows with the text size setting as the title does.
@@ -545,7 +545,7 @@ final class const GlassToastMetrics({
 
   /// These metrics with the given fields replaced.
   GlassToastMetrics copyWith({
-    double? radius,
+    double? cornerRadius,
     double? iconSize,
     double? iconGap,
     double? actionGap,
@@ -558,7 +558,7 @@ final class const GlassToastMetrics({
     double? gap,
     double? maxWidth,
   }) => GlassToastMetrics(
-    radius: radius ?? this.radius,
+    cornerRadius: cornerRadius ?? this.cornerRadius,
     iconSize: iconSize ?? this.iconSize,
     iconGap: iconGap ?? this.iconGap,
     actionGap: actionGap ?? this.actionGap,
@@ -582,7 +582,7 @@ final class const GlassToastMetrics({
     if (identical(a, b)) return a;
     if (a == null || b == null) return t < 0.5 ? a : b;
     return GlassToastMetrics(
-      radius: lerpDouble(a.radius, b.radius, t)!,
+      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
       iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
       iconGap: lerpDouble(a.iconGap, b.iconGap, t)!,
       actionGap: lerpDouble(a.actionGap, b.actionGap, t)!,
@@ -604,7 +604,7 @@ final class const GlassToastMetrics({
   @override
   bool operator ==(Object other) =>
       other is GlassToastMetrics &&
-      other.radius == radius &&
+      other.cornerRadius == cornerRadius &&
       other.iconSize == iconSize &&
       other.iconGap == iconGap &&
       other.actionGap == actionGap &&
@@ -619,7 +619,7 @@ final class const GlassToastMetrics({
 
   @override
   int get hashCode => Object.hash(
-    radius,
+    cornerRadius,
     iconSize,
     iconGap,
     actionGap,
@@ -637,7 +637,7 @@ final class const GlassToastMetrics({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DoubleProperty('radius', radius))
+      ..add(DoubleProperty('cornerRadius', cornerRadius))
       ..add(DoubleProperty('iconSize', iconSize))
       ..add(DoubleProperty('iconGap', iconGap))
       ..add(DoubleProperty('actionGap', actionGap))
@@ -700,8 +700,8 @@ final class const GlassToastStyle({
 /// and an [action] at its end, on a body of glass.
 ///
 /// The body is a capsule while the toast holds one line and rounds its
-/// corners by its metrics' radius ([GlassToastMetrics.radius]) as its text
-/// wraps. An action that would leave the text less than half the room stands
+/// corners by its metrics' radius ([GlassToastMetrics.cornerRadius]) as its
+/// text wraps. An action that would leave the text less than half the room stands
 /// under it. The title is subheadline semibold and the subtitle footnote in
 /// the secondary label; the icon takes the label color, and an icon of its
 /// own color, such as a red mark for a failure, keeps it. Give [action] a
@@ -779,10 +779,10 @@ class const GlassToast({
       ],
     );
     return GlassSurface(
-      shape: LiquidRoundedSuperellipse(radius: metrics.radius),
+      shape: LiquidRoundedSuperellipse(radius: metrics.cornerRadius),
       glass: Glass.regular(tint: look.backgroundColor),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: 2 * metrics.radius),
+        constraints: BoxConstraints(minHeight: 2 * metrics.cornerRadius),
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(
             icon == null ? metrics.leadingInset : metrics.leadingInsetWithIcon,

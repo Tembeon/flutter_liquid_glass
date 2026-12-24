@@ -82,7 +82,7 @@ final class const GlassTooltipConfiguration(
 /// The geometry of a [GlassTooltip]: its panel and where the panel stands.
 ///
 /// The tooltip places the panel by [gap], [margin] and [maxWidth]; the
-/// default panel draws with [radius], [padding] and [shortcutGap], and a
+/// default panel draws with [cornerRadius], [padding] and [shortcutGap], and a
 /// panel of the app's own ([GlassTooltipStyle.builder]) reads them from its
 /// [GlassTooltipDetails].
 ///
@@ -94,7 +94,7 @@ final class const GlassTooltipConfiguration(
 @immutable
 final class const GlassTooltipMetrics({
   /// The radius of the panel's corners, 10 by default.
-  final double radius = 10,
+  final double cornerRadius = 10,
 
   /// The space around the panel's text, 10 across and 6 down by default.
   final EdgeInsets padding = const EdgeInsets.symmetric(
@@ -120,14 +120,14 @@ final class const GlassTooltipMetrics({
 
   /// These metrics with the given fields replaced.
   GlassTooltipMetrics copyWith({
-    double? radius,
+    double? cornerRadius,
     EdgeInsets? padding,
     double? shortcutGap,
     double? maxWidth,
     double? gap,
     double? margin,
   }) => GlassTooltipMetrics(
-    radius: radius ?? this.radius,
+    cornerRadius: cornerRadius ?? this.cornerRadius,
     padding: padding ?? this.padding,
     shortcutGap: shortcutGap ?? this.shortcutGap,
     maxWidth: maxWidth ?? this.maxWidth,
@@ -145,7 +145,7 @@ final class const GlassTooltipMetrics({
     if (identical(a, b)) return a;
     if (a == null || b == null) return t < 0.5 ? a : b;
     return GlassTooltipMetrics(
-      radius: lerpDouble(a.radius, b.radius, t)!,
+      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
       padding: EdgeInsets.lerp(a.padding, b.padding, t)!,
       shortcutGap: lerpDouble(a.shortcutGap, b.shortcutGap, t)!,
       maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
@@ -157,7 +157,7 @@ final class const GlassTooltipMetrics({
   @override
   bool operator ==(Object other) =>
       other is GlassTooltipMetrics &&
-      other.radius == radius &&
+      other.cornerRadius == cornerRadius &&
       other.padding == padding &&
       other.shortcutGap == shortcutGap &&
       other.maxWidth == maxWidth &&
@@ -166,13 +166,13 @@ final class const GlassTooltipMetrics({
 
   @override
   int get hashCode =>
-      Object.hash(radius, padding, shortcutGap, maxWidth, gap, margin);
+      Object.hash(cornerRadius, padding, shortcutGap, maxWidth, gap, margin);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DoubleProperty('radius', radius))
+      ..add(DoubleProperty('cornerRadius', cornerRadius))
       ..add(DiagnosticsProperty<EdgeInsets>('padding', padding))
       ..add(DoubleProperty('shortcutGap', shortcutGap))
       ..add(DoubleProperty('maxWidth', maxWidth))
@@ -505,7 +505,7 @@ class const _TooltipPanel({
   Widget build(BuildContext context) {
     final GlassTooltipDetails(:message, :shortcut, :metrics) = details;
     return GlassSurface(
-      shape: LiquidRoundedSuperellipse(radius: metrics.radius),
+      shape: LiquidRoundedSuperellipse(radius: metrics.cornerRadius),
       glass: Glass.regular(tint: look.backgroundColor),
       child: Padding(
         padding: metrics.padding,

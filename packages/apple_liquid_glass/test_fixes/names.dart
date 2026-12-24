@@ -54,3 +54,11 @@ const policies = [
 ];
 
 double? narrowest(GlassTabSidebar bar) => bar.minimumWidth;
+
+const toastMetrics = GlassToastMetrics(radius: 16);
+const tooltipMetrics = GlassTooltipMetrics(radius: 6);
+
+List<Object> squarer(GlassToastMetrics toast, GlassTooltipMetrics tooltip) => [
+  toast.copyWith(radius: toast.radius / 2),
+  tooltip.copyWith(radius: tooltip.radius / 2),
+];
