@@ -108,6 +108,12 @@ class const InputRegion({
   /// such as an app's selected or error, stays, as on Flutter's buttons; one
   /// of the region's own that another writer sets is written over at the
   /// next change.
+  ///
+  /// What changes as the region is built, as when it is disabled, is written
+  /// there in that build, where the look below reads it. A listener outside the
+  /// region cannot set its state then: a control that takes a controller from
+  /// its app mixes in `ControlStates`, which tells the app's once the frame is
+  /// over.
   final WidgetStatesController? statesController,
 
   /// What the region's control says of itself, such as selected: never
