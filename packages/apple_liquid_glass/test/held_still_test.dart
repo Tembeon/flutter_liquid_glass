@@ -83,7 +83,7 @@ void main() {
             child: GlassZoomSource(
               source: source,
               pullToOpen: AxisDirection.up,
-              onOpen: () => _page(source),
+              openRoute: () => _page(source),
               child: const SizedBox(
                 width: 300,
                 height: 56,
