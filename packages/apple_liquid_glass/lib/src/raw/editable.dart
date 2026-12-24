@@ -622,6 +622,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       minLines: minLines,
       autofillHints: autofillHints,
       inputFormatters: [
+        if (maxLines == 1) _oneLine,
         ...?inputFormatters,
         if (maxLength case final most?) LengthLimitingTextInputFormatter(most),
       ],
@@ -690,6 +691,13 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     );
   }
 }
+
+// The line breaks text on one line takes besides the line feed, which Flutter
+// leaves out itself: a carriage return would stay in the text unseen, and the
+// text after one of the others lie on a line below the field.
+final _oneLine = FilteringTextInputFormatter.deny(
+  RegExp(r'[\r\v\f\u0085\u2028\u2029]'),
+);
 
 /// The text's selection gestures, which tell the field's `onTap` of the
 /// first tap of a series on the text, as a `TextField`'s do.

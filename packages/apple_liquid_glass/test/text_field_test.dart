@@ -792,6 +792,41 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
+  testWidgets('text pasted into a field of one line stays on it, and into '
+      'one of more keeps its lines', (tester) async {
+    const pasted = 'one\r\ntwo\u2028three\u2029four\vfive\fsix\u0085seven';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.getData' ? {'text': pasted} : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    Future<String> paste(Widget Function(TextEditingController) field) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(field(controller)));
+      await tester.showKeyboard(find.byType(EditableText));
+      await tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .pasteText(SelectionChangedCause.keyboard);
+      await tester.pumpWidget(const SizedBox());
+      return controller.text;
+    }
+
+    const line = 'onetwothreefourfivesixseven';
+    expect(await paste((text) => GlassTextField(controller: text)), line);
+    expect(await paste((text) => GlassSearchField(controller: text)), line);
+    expect(
+      await paste((text) => GlassTextField(controller: text, maxLines: 3)),
+      pasted,
+    );
+  });
+
   testWidgets("a disabled field's text is read only", (tester) async {
     await tester.pumpWidget(_app(const GlassTextField(enabled: false)));
     expect(
