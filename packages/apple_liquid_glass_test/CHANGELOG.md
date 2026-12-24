@@ -16,6 +16,8 @@
   `expectGlassGolden`, a golden of a widget once its glass has loaded and its motion rested;
   `glassPointer`, the pointer the actions use, a finger or a mouse. An action on a control that is
   disabled, covered or scrolled away fails, and says which it is.
+- `raiseGlassKeyboard` and `lowerGlassKeyboard` ease the inset of the view frame by frame, as a device
+  does, so a caret under the keyboard scrolls into view in a test too.
 - `setUpGlassGoldens`: the fonts, glass, clock, window and locale of a file of goldens in one line.
 - `GlassFrameWorkTester` on `WidgetTester`: `expectFramesRest`, which fails a screen that keeps
   drawing with nothing moving on it, and `watchFrameWork`, the widgets built and the layers
