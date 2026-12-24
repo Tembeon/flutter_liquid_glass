@@ -72,7 +72,13 @@ class const LeafGauge({
       size: size,
       child: CustomPaint(
         painter: _LeafPainter(level),
-        child: Center(child: child),
+        // The leaf's belly, clear of its outline.
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: size.width * 0.6),
+            child: child,
+          ),
+        ),
       ),
     ),
   );
@@ -463,6 +469,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
       detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
       showDragHandle: true,
       builder: (context) => GlassPageScaffold(
+        backgroundColor: GlassColors.systemGroupedBackground,
         navigationBar: const GlassNavigationBar(
           automaticallyImplyLeading: false,
           title: Text('Care log'),
@@ -521,12 +528,21 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           minimum: const EdgeInsets.only(bottom: 16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
+            // A phone on its side has no height for the leaf over the
+            // controls: it stands beside them.
+            child: Flex(
+              direction: MediaQuery.sizeOf(context).height < 500
+                  ? Axis.horizontal
+                  : Axis.vertical,
+              crossAxisAlignment: MediaQuery.sizeOf(context).height < 500
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.center,
               children: [
                 Expanded(child: _gauge()),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       _cares(),
                       const SizedBox(height: 14),
@@ -827,7 +843,12 @@ class _GreenhousePageState() extends State<GreenhousePage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(CupertinoIcons.drop_fill, color: _white, size: 20),
+                Icon(
+                  CupertinoIcons.drop_fill,
+                  color: _white,
+                  size: 20,
+                  applyTextScaling: true,
+                ),
                 SizedBox(width: 8),
                 Text('Hold to water', maxLines: 1),
               ],

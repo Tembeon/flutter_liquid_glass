@@ -237,9 +237,9 @@ class _PadsPageState()
             final padding = MediaQuery.paddingOf(context);
             return Padding(
               padding: EdgeInsets.fromLTRB(
-                16,
+                padding.left + 16,
                 padding.top + 12,
-                16,
+                padding.right + 16,
                 padding.bottom + 12,
               ),
               child: Column(

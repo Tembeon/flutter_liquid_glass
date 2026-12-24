@@ -136,8 +136,8 @@ class _LavaPageState() extends State<LavaPage> {
                   child: _jarOf(),
                 ),
                 Positioned(
-                  left: 16,
-                  right: 16,
+                  left: padding.left + 16,
+                  right: padding.right + 16,
                   bottom: padding.bottom + 12,
                   child: _controls(),
                 ),
