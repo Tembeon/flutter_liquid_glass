@@ -757,4 +757,54 @@ void main() {
     expect(first, moreOrLessEquals(width(), epsilon: 1));
     await tester.settleMotion();
   });
+
+  testWidgets('a row lifted by its context menu keeps its label in proportion '
+      'on its way back into a window of another width', (tester) async {
+    for (final (from, to) in [
+      (GlassTestWindows.iPadFull, GlassTestWindows.iPadWindowSmallest),
+      (GlassTestWindows.iPadWindowSmallest, GlassTestWindows.iPadFull),
+    ]) {
+      from.apply(tester);
+      final menu = GlassMenuController();
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            child: ListView(
+              children: [
+                GlassListSection(
+                  children: [
+                    GlassContextMenu(
+                      controller: menu,
+                      menuChildren: [
+                        GlassMenuItem(title: 'Copy', onPressed: () {}),
+                      ],
+                      child: const GlassListRow(title: Text('Note')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      menu.open();
+      await tester.settleMotion();
+      to.apply(tester);
+      for (var i = 0; i < 60; i++) {
+        await tester.pumpMotionFrames(1);
+        final box = tester.renderObject<RenderBox>(find.text('Note').last);
+        final drawn = box.getTransformTo(null).storage;
+        final (across, down) = (drawn[0], drawn[5]);
+        expect(
+          across / down,
+          moreOrLessEquals(1, epsilon: 0.001),
+          reason: 'frame $i: $across by $down',
+        );
+        expect(across, inInclusiveRange(0.9, 1.2), reason: 'frame $i');
+      }
+      await tester.settleMotion();
+      expect(find.text('Note'), findsOneWidget);
+    }
+  });
 }

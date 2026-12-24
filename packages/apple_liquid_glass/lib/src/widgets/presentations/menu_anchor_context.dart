@@ -393,6 +393,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   }
 
   Size _laidOutHeld = Size.zero;
+
+  // The size the held view had as the open preview was placed, which a window
+  // that changes lays out anew under it.
+  Size _liftedHeld = Size.zero;
   bool _inTree = true;
 
   @override
@@ -409,6 +413,30 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   // The size the app's own preview took when it was last laid out.
   Size? _ownPreview;
+
+  // The size the lifted copy lies at in [rect], and how much larger it is
+  // drawn: as the held view where it lands, as the one that was lifted in the
+  // open preview, and in proportion between them.
+  (Size, double) _liftedIn(Rect rect) {
+    final held = _heldSize;
+    final lifted = _liftedHeld;
+    if (held.isEmpty || lifted.isEmpty) return (held, 1);
+    final scale = ui.lerpDouble(
+      _home.width / held.width,
+      _previewRect.width / lifted.width,
+      _motion?.progress ?? 0,
+    )!;
+    // Exactly the view's own size where that did not change, not laid out
+    // again for a rounding in each frame.
+    return (held == lifted || scale <= 0 ? held : rect.size / scale, scale);
+  }
+
+  // How much a hold of [growth] points along its longest side grows the held
+  // view.
+  double _grown(double growth) {
+    final longest = _heldSize.longestSide;
+    return longest <= 0 ? 1 : 1 + growth / longest;
+  }
 
   // How much the hold grew the held view while the menu opens; none once
   // it closes, as the hidden view is by then.
@@ -484,15 +512,17 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   static Size _liftedSize(Size held) =>
       held * GlassContextMenuInternal.previewScale(held);
 
-  MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) =>
-      MenuMotionInternal.attachmentTo(
-        held,
-        preferred: widget.previewBuilder == null
-            ? _liftedSize(held.size)
-            : _ownPreview ?? _liftedSize(held.size),
-        bounds: bounds,
-        padding: padding,
-      );
+  // Lifted from the size it has in its page, which may still grow to it; at
+  // the pointer nothing is.
+  MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) {
+    final lifted = _compactAt == null ? _liftedSize(_heldSize) : Size.zero;
+    return MenuMotionInternal.attachmentTo(
+      held,
+      preferred: widget.previewBuilder == null ? lifted : _ownPreview ?? lifted,
+      bounds: bounds,
+      padding: padding,
+    );
+  }
 
   void _previewLaidOut(double t, Size size) {
     _ownPreview = size;
@@ -542,6 +572,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   void _placePreview(MenuMotion motion) {
     _homeGrowth = 1;
+    _liftedHeld = _heldSize;
     _previewRect = _previewOf(motion);
   }
 
@@ -578,8 +609,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           ? _previewNow()
           : Rect.fromCenter(
               center: size.center(Offset.zero),
-              width: size.width * _growthOf(size),
-              height: size.height * _growthOf(size),
+              width: size.width * _grown(_holdGrowth.growth),
+              height: size.height * _grown(_holdGrowth.growth),
             ),
     );
     if (!MotionDragSource.lift(
@@ -604,8 +635,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     final pointer = _held;
     if (pointer == null || !mounted || !_enabled || _isOpen) return;
     _prepare(at: t);
-    final longest = _heldRect.size.longestSide;
-    _homeGrowth = longest <= 0 ? 1.0 : 1 + growth / longest;
+    _homeGrowth = _grown(growth);
     _openByHold(pointer, t);
   }
 
@@ -641,17 +671,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   }
 
   Matrix4 _growthTransform() {
-    final size = _heldRect.isEmpty
-        ? (context.findRenderObject() as RenderBox?)?.size ?? Size.zero
-        : _heldRect.size;
-    final s = _growthOf(size);
+    final s = _grown(_holdGrowth.growth);
     return Matrix4.diagonal3Values(s, s, 1);
-  }
-
-  // How much larger than its [size] the hold shows the view now.
-  double _growthOf(Size size) {
-    final longest = size.longestSide;
-    return longest <= 0 ? 1.0 : 1 + _holdGrowth.growth / longest;
   }
 
   Rect _previewNow() {
@@ -698,17 +719,13 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     return menuDriven(frames, (_) {
       // Of this frame: a window that changes lays the row out anew under the
       // layer, which does not build for it.
-      final size = _heldSize;
       final rect = _previewNow();
+      final (size, scale) = _liftedIn(rect);
       return menuPlacement(
         rect.topLeft & size,
         Transform(
           alignment: Alignment.topLeft,
-          transform: Matrix4.diagonal3Values(
-            size.width <= 0 ? 1 : rect.width / size.width,
-            size.height <= 0 ? 1 : rect.height / size.height,
-            1,
-          ),
+          transform: Matrix4.diagonal3Values(scale, scale, 1),
         ),
       );
     }, child: _committable(widget.child));
@@ -748,7 +765,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
               onSize: _previewLaidOut,
               child: _PreviewBox(
                 window: _overlayBox!.size,
-                lifted: _liftedSize(_heldRect.size),
+                lifted: _liftedSize(_heldSize),
                 child: _committable(Builder(builder: builder)),
               ),
             ),

@@ -691,7 +691,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final box = context.findRenderObject()! as RenderBox;
     return _sourceIn(
       overlayBox,
-      box.localToGlobal(Offset.zero, ancestor: overlayBox) & box.size,
+      MatrixUtils.transformRect(
+        box.getTransformTo(overlayBox),
+        Offset.zero & box.size,
+      ),
     );
   }
 

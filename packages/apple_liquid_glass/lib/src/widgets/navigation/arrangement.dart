@@ -111,6 +111,18 @@ class const GlassArrangement({
 
   @override
   State<GlassArrangement> createState() => _GlassArrangementState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassArrangementLayout>(
+        'layout',
+        layout,
+        defaultValue: const GlassArrangementLayout.split(),
+      ),
+    );
+  }
 }
 
 class _GlassArrangementState() extends State<GlassArrangement> {
@@ -216,18 +228,6 @@ class _GlassArrangementState() extends State<GlassArrangement> {
         pane(states.primary, widget.primary),
         pane(states.secondary, widget.secondary),
       ],
-    );
-  }
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties.add(
-      DiagnosticsProperty<GlassArrangementLayout>(
-        'layout',
-        layout,
-        defaultValue: const GlassArrangementLayout.split(),
-      ),
     );
   }
 }

@@ -391,20 +391,29 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final given = widget.sourceOf?.call(overlay);
     if (given != null) return given;
     final described = _told.description;
-    final rect = (described == null ? null : _glassIn(box)) ?? box;
     final shape = described?.shape ?? LiquidShape.capsule;
+    // A page on its way may draw the control at another size than it lies at.
+    final size = (context.findRenderObject()! as RenderBox).size;
+    final scale = size.width <= 0 ? 1.0 : box.width / size.width;
+    final glass =
+        (described == null ? null : _glassInControl) ?? Offset.zero & size;
     return MenuSource(
-      rect,
+      Rect.fromLTWH(
+        box.left + glass.left * scale,
+        box.top + glass.top * scale,
+        glass.width * scale,
+        glass.height * scale,
+      ),
       radius: shape == LiquidShape.capsule
           ? null
-          : glassCornerRadii(shape, rect.size).top,
+          : glassCornerRadii(shape, glass.size).top * scale,
     );
   }
 
-  // Where the control's glass is laid out, the control standing at [box]:
-  // without the press the menu gives the control, which the menu draws
-  // itself as it grows out of the glass.
-  Rect? _glassIn(Rect box) {
+  // Where the control's glass is laid out in the control: without the press the
+  // menu gives the control, which the menu draws itself as it grows out of the
+  // glass.
+  Rect? get _glassInControl {
     final control = _control.currentContext?.findRenderObject();
     final glass = _told.glass?.renderObject;
     if (control is! RenderBox ||
@@ -416,7 +425,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     return MatrixUtils.transformRect(
       glass.getTransformTo(control),
       Offset.zero & glass.size,
-    ).shift(box.topLeft);
+    );
   }
 
   @override

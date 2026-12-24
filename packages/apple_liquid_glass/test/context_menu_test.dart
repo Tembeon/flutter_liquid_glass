@@ -125,6 +125,74 @@ void main() {
     await tester.settleMotion();
   });
 
+  testWidgets(
+    'a menu opened while its page still grows takes the view where it '
+    'is drawn, and lands on it',
+    (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      final controller = GlassMenuController();
+      const row = Key('row');
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Navigator(
+            key: navigator,
+            onGenerateRoute: (_) =>
+                GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            style: const GlassPageStyle(
+              motion: GlassPresentationMotionStyle(
+                transition: ContentTransition.scale(scale: 0.2),
+              ),
+            ),
+            builder: (_) => Align(
+              alignment: const Alignment(-0.6, -0.6),
+              child: GlassContextMenu(
+                controller: controller,
+                menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+                child: const SizedBox(key: row, width: 200, height: 80),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpMotionFrames(6);
+      final held = find.byKey(row);
+      Rect drawn(Finder of) {
+        final box = tester.renderObject<RenderBox>(of);
+        return MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        );
+      }
+
+      expect(drawn(held).width, lessThan(180));
+      controller.open();
+      await tester.pump();
+      await tester.pump();
+      expect(held, findsNWidgets(2));
+      // The copy, drawn over the page, starts on the view it was lifted from.
+      expect(
+        drawn(held.last),
+        rectMoreOrLessEquals(drawn(held.first), epsilon: 3),
+      );
+      await tester.settleMotion();
+      // Lifted from the size it has in its page.
+      expect(drawn(held.last).width, moreOrLessEquals(226, epsilon: 0.5));
+      controller.close();
+      var last = Rect.zero;
+      while (held.evaluate().length > 1) {
+        last = drawn(held.last);
+        await tester.pump(glassPumpStep);
+      }
+      expect(last, rectMoreOrLessEquals(drawn(held), epsilon: 1));
+    },
+  );
+
   testWidgets('an emoji in a cell keeps its size where the cell does, at the '
       'largest text size', (tester) async {
     await tester.pumpWidget(
