@@ -87,4 +87,61 @@ void main() {
     expect(ink, isNotNull);
     expect(_read, lessThan(10));
   });
+
+  group('a boundary that holds more than a walk reads', () {
+    late PaintedPast past;
+    Future<Rect?> show(WidgetTester tester, List<Widget> rows) async {
+      await tester.pumpWidget(_page(rows));
+      _read = 0;
+      return past.read();
+    }
+
+    Future<void> showLong(WidgetTester tester) async {
+      await tester.pumpWidget(_page(const []));
+      past = PaintedPast(
+        tester.renderObject(find.byKey(_key)),
+        (object) => object is _RenderRow ? OwnPaint.none : ownPaintOf(object),
+      );
+      final rows = [for (var i = 0; i < 600; i++) const _Row()];
+      expect(await show(tester, rows), isNull);
+      expect(_read, greaterThan(500));
+    }
+
+    const ink = ColoredBox(color: Color(0xFF102030));
+
+    testWidgets('is not walked again as long as it does', (tester) async {
+      await showLong(tester);
+      expect(await show(tester, List.filled(600, const _Row())), isNull);
+      expect(_read, 0);
+      // What repaints or hangs lower holds no fewer.
+      expect(
+        await show(tester, List.filled(600, const _Row(child: ink))),
+        isNull,
+      );
+      expect(_read, 0);
+    });
+
+    testWidgets('is walked again once it holds fewer', (tester) async {
+      await showLong(tester);
+      final past = await show(tester, List.filled(60, const _Row(child: ink)));
+      expect(past?.bottom, 240);
+      expect(_read, greaterThan(50));
+    });
+
+    testWidgets('is walked again once it shows fewer', (tester) async {
+      Widget page({required bool hides}) => Column(
+        children: [
+          const SizedBox(height: 240),
+          const _Row(child: ink),
+          Offstage(
+            offstage: hides,
+            child: Column(children: List.filled(600, const _Row())),
+          ),
+        ],
+      );
+      await showLong(tester);
+      expect(await show(tester, [page(hides: false)]), isNull);
+      expect((await show(tester, [page(hides: true)]))?.bottom, 244);
+    });
+  });
 }

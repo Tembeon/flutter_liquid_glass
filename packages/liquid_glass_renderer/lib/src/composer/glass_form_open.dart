@@ -364,13 +364,15 @@ FormNode? _flutterNodeOf(Layer layer) => switch (layer.runtimeType) {
 
 // A repaint boundary the walk stands in.
 final class _Boundary {
-  _Boundary(this._object, this.world);
+  _Boundary(this._object, this.world)
+    : _painted = PaintedPast(_object, ownPaintOf);
 
   final RenderObject _object;
 
   // What its layer gives its children.
   final FormWorld world;
 
+  final PaintedPast _painted;
   int _pastAt = -1;
   Rect? _past;
 
@@ -387,12 +389,12 @@ final class _Boundary {
     return object == null ? null : _Boundary(object, world);
   }
 
-  // What it paints past its bounds ([paintedPast]), read once in a [frame]
+  // What it paints past its bounds ([PaintedPast]), read once in a [frame]
   // that painted it.
   Rect? pastIn(int frame) {
     if (_pastAt != frame) {
       _pastAt = frame;
-      _past = paintedPast(_object, ownPaintOf);
+      _past = _painted.read();
     }
     return _past;
   }
