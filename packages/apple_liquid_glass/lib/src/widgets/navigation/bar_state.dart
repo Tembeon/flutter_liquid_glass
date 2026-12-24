@@ -639,7 +639,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final rooms = pendingRooms;
     pendingRooms = const [];
     for (final (page, room) in rooms) {
-      if (host._pages.contains(page)) page.titleRoom.value = room;
+      if (!host._pages.contains(page)) continue;
+      page.titleRoom.value = room;
+      page._titlePlace?.markNeedsSemanticsUpdate();
     }
   }
 

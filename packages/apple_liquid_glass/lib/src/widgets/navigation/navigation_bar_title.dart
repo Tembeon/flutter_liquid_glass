@@ -91,8 +91,8 @@ class _TitleLayout(
 /// An inline title in the room the bar gives it, drawn, hit and read
 /// only while it shows there ([glassBarTitleShows]): truncated down to 75
 /// points and then gone for a wider title, down to nothing for a narrower
-/// one. It is read as a heading of its own, so a screen reader reads the
-/// bar's buttons before the page.
+/// one.
+///
 /// Like a label in UIKit, a title takes a hit only where something in it
 /// takes input (a listener, a mouse region, an editable), so a window is
 /// dragged by a title of text as by the rest of the bar.
@@ -207,15 +207,6 @@ class _RenderCrampedTitleDrops() extends RenderProxyBox {
     RenderEditable() => true,
     _ => false,
   };
-
-  @override
-  void describeSemanticsConfiguration(SemanticsConfiguration config) {
-    super.describeSemanticsConfiguration(config);
-    if (_dropped) return;
-    config
-      ..isSemanticBoundary = true
-      ..isHeader = true;
-  }
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {

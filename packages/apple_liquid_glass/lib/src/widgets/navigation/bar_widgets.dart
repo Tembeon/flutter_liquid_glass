@@ -471,7 +471,14 @@ class _BandState() extends State<_Band> {
       final band = Stack(
         clipBehavior: Clip.none,
         fit: StackFit.expand,
-        children: [_islands, items],
+        children: [
+          _islands,
+          items,
+          // The bar builds again as another page's slot takes it.
+          if (bar.host.painter.value case final page?
+              when bar.kind == GlassBarKind.navigation)
+            _TitlePlace(page),
+        ],
       );
       final view = GlassTraitsPlace(
         traits: bar.look?.traits ?? GlassTraits.of(context),
@@ -505,6 +512,131 @@ class _BandState() extends State<_Band> {
       );
     },
   );
+}
+
+// Where a screen reader reads the inline title of [link]'s page: between the
+// bar's leading and trailing items, as the title stands, though the page
+// draws it ([GlassBarTitleNode]).
+class const _TitlePlace(final GlassPageBarLink link)
+    extends LeafRenderObjectWidget {
+  @override
+  _RenderTitlePlace createRenderObject(BuildContext context) =>
+      _RenderTitlePlace(link);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderTitlePlace renderObject,
+  ) => renderObject.link = link;
+}
+
+class _RenderTitlePlace(var GlassPageBarLink _link) extends RenderBox {
+  GlassPageBarLink get link => _link;
+  set link(GlassPageBarLink value) {
+    if (identical(value, _link)) return;
+    if (attached) _leave();
+    _link = value;
+    if (attached) value._placeTitle(this);
+    markNeedsSemanticsUpdate();
+  }
+
+  void _leave() {
+    if (identical(_link._titlePlace, this)) _link._placeTitle(null);
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _link._placeTitle(this);
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  // Never empty, as an empty node is dropped, and the title with it.
+  @override
+  Rect get semanticBounds {
+    final room = _link.titleRoom.value ?? (start: 0, end: size.width);
+    return Rect.fromLTRB(
+      room.start,
+      0,
+      math.max(room.start + 1, room.end),
+      math.max(1, size.height),
+    );
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config
+      ..isSemanticBoundary = true
+      ..traversalParentIdentifier = _link;
+  }
+}
+
+/// The node of the inline title of [link]'s page, which the page draws in
+/// its bar's row: read in the bar's order while the bar shows the page, and
+/// in the page otherwise.
+@internal
+class const GlassBarTitleNode({
+  /// The page's end of its bar.
+  required final GlassPageBarLink link,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Creates the node around the title [child].
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTitleNode(link);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderTitleNode).link = link;
+}
+
+class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
+  GlassPageBarLink get link => _link;
+  set link(GlassPageBarLink value) {
+    if (identical(value, _link)) return;
+    if (attached) _leave();
+    _link = value;
+    if (attached) value._titleNode = this;
+    markNeedsSemanticsUpdate();
+  }
+
+  void _leave() {
+    if (identical(_link._titleNode, this)) _link._titleNode = null;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _link._titleNode = this;
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
+    if (_link._titlePlace != null) config.traversalChildIdentifier = _link;
+  }
 }
 
 // Builds its child in layout as a [LayoutBuilder] does, though only when

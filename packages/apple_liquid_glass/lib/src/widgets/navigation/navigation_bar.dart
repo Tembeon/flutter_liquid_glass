@@ -712,14 +712,17 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     BuildContext context,
   ) {
     final subtitle = widget.subtitle;
-    final block = subtitle == null
-        ? _line(
-            context,
-            title,
-            GlassTextRole.headline,
-            _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
-          )
-        : _subtitled(title, subtitle, look, color, context);
+    final block = Semantics(
+      header: true,
+      child: subtitle == null
+          ? _line(
+              context,
+              title,
+              GlassTextRole.headline,
+              _Metrics.title.merge(look.titleTextStyle).copyWith(color: color),
+            )
+          : _subtitled(title, subtitle, look, color, context),
+    );
     final menu = widget.titleMenu;
     if (menu == null) return block;
     return GlassMenuAnchor(
@@ -918,7 +921,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                   covered: GlassBarInset.of(context),
                   leading: true,
                 ),
-                child: _inBarTitle(inBar, look, color, context),
+                child: GlassBarTitleNode(
+                  link: link,
+                  child: _inBarTitle(inBar, look, color, context),
+                ),
               ),
             )
           else if (title != null && widget.titleItem == null)
@@ -939,9 +945,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     link: link,
                     opensMenu: widget.titleMenu != null,
                     shown: _title.progressListenable,
-                    child: MotionTransition(
-                      pose: _titleLook,
-                      child: _titleBlock(title, look, color, context),
+                    child: GlassBarTitleNode(
+                      link: link,
+                      child: MotionTransition(
+                        pose: _titleLook,
+                        child: _titleBlock(title, look, color, context),
+                      ),
                     ),
                   ),
                 ),

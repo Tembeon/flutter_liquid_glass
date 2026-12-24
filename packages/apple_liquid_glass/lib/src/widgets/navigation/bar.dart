@@ -258,6 +258,19 @@ final class GlassPageBarLink._(
   /// asks for its width with room to spare; null while none is attached.
   RenderBox? titleBox;
 
+  // Where the bar reads the page's title, among its own items, while it
+  // draws the page's; and the title's node, which is told as that changes.
+  RenderObject? _titlePlace;
+  RenderObject? _titleNode;
+
+  // [place] takes the page's title into the bar's reading order, or lets it
+  // go with null.
+  void _placeTitle(RenderObject? place) {
+    if (identical(place, _titlePlace)) return;
+    _titlePlace = place;
+    _titleNode?.markNeedsSemanticsUpdate();
+  }
+
   /// Tells the navigation bar that [titleBox] may have changed its width,
   /// so it lays the page's bar out again in this frame.
   void titleChanged() => host._titleChanged(this);

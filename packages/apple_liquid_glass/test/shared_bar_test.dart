@@ -735,6 +735,86 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the inline title reads between the leading and the trailing '
+      'items, in either direction and as pages come and go', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    GlassBarItem item(String label) =>
+        GlassBarItem(label: Text(label), onPressed: () {});
+    GlassNavigationBar bar({
+      Widget title = const Text('Files'),
+      Widget? largeTitle,
+      bool inBar = false,
+      List<GlassMenuEntry>? menu,
+    }) => GlassNavigationBar(
+      title: inBar ? null : title,
+      largeTitle: largeTitle,
+      largeTitleInBar: inBar,
+      titleMenu: menu,
+      leading: [item('Edit')],
+      trailing: [item('Done')],
+    );
+    Widget page(GlassNavigationBar bar) =>
+        GlassPageScaffold(navigationBar: bar, child: const Text('Page'));
+    final navigator = GlobalKey<NavigatorState>();
+    // Named nodes, and nameless ones that VoiceOver would stop at.
+    List<String> read() => [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        if (node.getSemanticsData() case final data
+            when data.label.isNotEmpty || data.flagsCollection.isHeader)
+          data.label,
+    ];
+    for (final direction in TextDirection.values) {
+      Future<void> show(GlassNavigationBar bar) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          WidgetsApp(
+            color: const Color(0xFF000000),
+            navigatorKey: navigator,
+            localizationsDelegates: [_Reads(direction)],
+            pageRouteBuilder: <T>(settings, builder) =>
+                GlassPageRoute<T>(builder: builder, settings: settings),
+            builder: (context, child) => GlassTestScope(child: child!),
+            home: page(bar),
+          ),
+        );
+        await tester.settleMotion();
+      }
+
+      const files = Text('Files');
+      await show(bar(largeTitle: files));
+      expect(read(), ['Edit', 'Done', 'Files', 'Page'], reason: 'large');
+      await show(bar(largeTitle: files, inBar: true));
+      expect(read(), ['Edit', 'Files', 'Done', 'Page'], reason: 'in the bar');
+      await show(
+        bar(
+          menu: [GlassMenuItem(title: 'Move', onPressed: () {})],
+        ),
+      );
+      expect(read(), ['Edit', 'Files', 'Done', 'Page'], reason: 'with a menu');
+      await show(bar());
+      const inline = ['Edit', 'Files', 'Done', 'Page'];
+      expect(read(), inline, reason: 'inline');
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (context) => page(bar(title: const Text('Note'))),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        expect(read(), ['Edit', 'Note', 'Done', 'Page'], reason: 'frame $i');
+      }
+      await tester.settleMotion();
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+      expect(read(), inline, reason: 'after the pop');
+    }
+    semantics.dispose();
+  });
+
   for (final direction in TextDirection.values) {
     testWidgets('the navigation bar is read before the page and the toolbar '
         'after it, each along its line, ${direction.name}', (tester) async {

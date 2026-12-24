@@ -548,7 +548,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final read = find.bySemanticsLabel(text).evaluate().isNotEmpty;
+      final read = find.semantics.byLabel(text).evaluate().isNotEmpty;
       final layout = find.ancestor(
         of: find.text(text),
         matching: find.byType(CustomSingleChildLayout),
