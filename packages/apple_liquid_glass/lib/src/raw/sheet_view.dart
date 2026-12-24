@@ -632,9 +632,7 @@ class _SheetViewState()
     _laidOut.value = motion.lastLayout;
     // The law keeps its place among the heights, not its detent, when the
     // detents change or one turns inactive or active.
-    if (!(layout.keyboardOverSheet > 0 && !layout.fullScreen) &&
-        !motion.isDragging &&
-        !motion.isDismissing) {
+    if (!layout.raised && !motion.isDragging && !motion.isDismissing) {
       final at = motion.indexOfDetent(shown);
       if (at != motion.index) {
         motion.animateTo(t, at);

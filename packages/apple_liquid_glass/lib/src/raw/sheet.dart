@@ -8,6 +8,8 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
+    show SheetLayoutKeyboard;
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionDrags, SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';

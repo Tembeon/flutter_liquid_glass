@@ -236,6 +236,22 @@ void main() {
       expect(live.height, live.heights[1]);
     });
 
+    test('raises a sheet that turns out of the full screen under it', () {
+      final motion = _shown();
+      final turned = SheetLayout(
+        size: const Size(874, 402),
+        padding: const EdgeInsets.only(bottom: 21),
+        detents: _layout.detents,
+        selected: _layout.selected,
+        stance: const FullScreenSheetStance(),
+        keyboard: 300,
+      );
+      motion
+        ..layout(3, turned)
+        ..layout(5, _layout.copyWith(keyboard: 300));
+      expect(motion.index, 1);
+    });
+
     test('hiding returns the sheet to the selected detent, unreported', () {
       final motion = _shown();
       motion.layout(3, _layout.copyWith(keyboard: 300));

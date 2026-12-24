@@ -417,6 +417,14 @@ final class const SheetLayout({
       'stance: $stance, keyboard: $keyboard)';
 }
 
+/// What a keyboard does to a sheet.
+@internal
+extension SheetLayoutKeyboard on SheetLayout {
+  /// Whether the keyboard raises the sheet to its largest detent: one across
+  /// the full screen stands there already.
+  bool get raised => keyboardOverSheet > 0 && !fullScreen;
+}
+
 /// A sheet's detents as [SheetLayout.resolve] resolves them: their heights,
 /// ascending, and what each height is.
 ///

@@ -1241,7 +1241,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
         spring: keyboardMoved ? keyboardSpring : null,
       );
     }
-    final raised = layout.keyboardOverSheet > 0 && !layout.fullScreen;
+    final raised = layout.raised;
     final resolved = layout.resolve();
     final heights = resolved.heights;
     final order = resolved.order;
@@ -1275,7 +1275,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       heights,
       layout.size.width,
       fullHeight: layout.fullHeight,
-      index: raised == last.keyboardOverSheet > 0 ? null : index,
+      index: raised == last.raised ? null : index,
       keyboardSprings: keyboardMoved && keyboardSprings,
       atOnce: keyboardMoved && !keyboardSprings,
     );
