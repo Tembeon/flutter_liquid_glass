@@ -54,7 +54,8 @@ class const GlassTestApp({
   /// The reading direction of the pages.
   final TextDirection textDirection = TextDirection.ltr,
 
-  /// Wraps every page under the scope and above the navigator.
+  /// Wraps every page under the scope and above the navigator. Its context
+  /// stands under the scope too, as that of `GlassApp.builder` does.
   final TransitionBuilder? builder,
   super.key,
 }) extends StatelessWidget {
@@ -74,12 +75,18 @@ class const GlassTestApp({
       keyboardReader: keyboardReader,
       child: Directionality(
         textDirection: textDirection,
-        child: switch (builder?.call(context, page) ?? page!) {
-          final child when renderer is FlatGlassRenderer => child,
-          final child => GlassRendererScope(renderer: renderer, child: child),
+        child: switch (builder) {
+          null => _drawn(page!),
+          final builder => _drawn(
+            Builder(builder: (context) => builder(context, page)),
+          ),
         },
       ),
     ),
     home: home,
   );
+
+  Widget _drawn(Widget child) => renderer is FlatGlassRenderer
+      ? child
+      : GlassRendererScope(renderer: renderer, child: child);
 }

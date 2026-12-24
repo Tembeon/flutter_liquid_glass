@@ -58,6 +58,34 @@ void main() {
     );
   });
 
+  testWidgets("its builder reads the scope's traits and direction around it, "
+      "as a GlassApp's does", (tester) async {
+    late BuildContext around;
+    await tester.pumpWidget(
+      GlassTestApp(
+        traits: const GlassTraitsOverrideData(brightness: Brightness.dark),
+        textDirection: TextDirection.rtl,
+        builder: (context, page) {
+          around = context;
+          return MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: page!,
+          );
+        },
+        home: const Text('Home'),
+      ),
+    );
+    expect(Directionality.of(around), TextDirection.rtl);
+    final home = tester.element(find.text('Home'));
+    expect(MediaQuery.platformBrightnessOf(home), Brightness.dark);
+    expect(
+      GlassDynamicColor.resolve(GlassColors.systemBackground, home),
+      GlassDynamicColor.resolve(GlassColors.systemBackground, around),
+    );
+  });
+
   test("GlassTestScope is a GlassScope with the root's own defaults that "
       'draws flat', () {
     const scope = GlassTestScope(
