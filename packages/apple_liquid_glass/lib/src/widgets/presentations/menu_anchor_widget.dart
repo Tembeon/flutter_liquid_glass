@@ -83,8 +83,8 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// An open menu closes when the window's size or safe area changes, landing
 /// on the control where it stands then, as Flutter's `MenuAnchor` closes when
 /// the view changes size, and lays itself out again on its resize springs when
-/// the text size or Bold Text changes; a keyboard rising or falling leaves it
-/// open, so a menu opened from a focused field stays open.
+/// the text size, Bold Text or the reading direction changes; a keyboard rising
+/// or falling leaves it open, so a menu opened from a focused field stays open.
 ///
 /// Under Reduce Motion nothing grows or moves: the menu fades in at its frame
 /// while the control fades out where it stands, and the other way as it closes,

@@ -141,6 +141,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       scrolls: root.height > motion.visibleRootHeight + 0.5,
       top: motion.topCard,
       bodySize: content.bodySize,
+      rtl: content.rtl,
     );
   }
 
@@ -416,8 +417,9 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
             ),
             child: IgnorePointer(
               ignoring: !structure.open,
-              child: _KeptTextSize(
+              child: _KeptReading(
                 bodySize: structure.bodySize,
+                rtl: structure.rtl,
                 child: content,
               ),
             ),
@@ -439,10 +441,12 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   }
 }
 
-/// [child] at the text size setting whose body text is [bodySize] tall, where
-/// that is no longer the setting around it.
-class const _KeptTextSize({
+/// [child] at the text size setting whose body text is [bodySize] tall and in
+/// the reading direction it was laid out in, where those are no longer the ones
+/// around it.
+class const _KeptReading({
   required final double bodySize,
+  required final bool rtl,
   required final Widget child,
 }) extends StatelessWidget {
   @override
@@ -453,7 +457,10 @@ class const _KeptTextSize({
     final scale = around.scaler.scale(size) == bodySize
         ? around
         : GlassTextScale.of(context, min: kept, max: kept);
-    return scale.apply(child);
+    return Directionality(
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      child: scale.apply(child),
+    );
   }
 }
 

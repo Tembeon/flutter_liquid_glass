@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -289,6 +290,84 @@ void main() {
       reason: 'the height rides the grow spring',
     );
     expect(stage.highlightOn(0), highlighted);
+  });
+
+  testWidgets('a change of the reading direction lays the open menu and its '
+      'card out as a menu opened in it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final direction = ValueNotifier(TextDirection.ltr);
+    addTearDown(direction.dispose);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: direction,
+        builder: (context, direction, _) => GlassTestApp(
+          textDirection: direction,
+          home: Center(
+            child: GlassMenuAnchor(
+              controller: controller,
+              menuChildren: const [
+                GlassMenuSection(
+                  elementSize: GlassMenuElementSize.medium,
+                  children: [
+                    GlassMenuItem(title: 'Cut'),
+                    GlassMenuItem(title: 'Copy'),
+                  ],
+                ),
+                GlassSubmenu(
+                  title: 'More',
+                  icon: SizedBox.square(key: Key('icon'), dimension: 20),
+                  children: [GlassMenuItem(title: 'Deep')],
+                ),
+              ],
+              child: const SizedBox(width: 90, height: 44),
+            ),
+          ),
+        ),
+      ),
+    );
+    // Where the titles, the glyph and the chevrons show.
+    List<Object> shown() => [
+      for (final title in ['Cut', 'Copy', 'More', 'Deep'])
+        for (final text in find.text(title).evaluate())
+          tester.getRect(find.byElementPredicate((e) => e == text)),
+      tester.getRect(find.byKey(const Key('icon')).last),
+      for (final chevron
+          in find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget is CustomPaint &&
+                    widget.painter is SubmenuChevronPainter,
+              )
+              .evaluate())
+        (chevron.renderObject! as RenderBox).getTransformTo(null).row0,
+    ];
+    Future<void> open() async {
+      controller.open();
+      await tester.settleMotion();
+      await tester.tap(find.text('More'));
+      await tester.settleMotion();
+    }
+
+    await open();
+    final before = shown();
+    direction.value = TextDirection.rtl;
+    await tester.pump(glassPumpStep);
+    expect(shown(), before, reason: 'as it is laid out until it is again');
+    await tester.settleMotion();
+    expect(controller.isOpen, isTrue);
+    final after = shown();
+    controller.close();
+    await tester.settleMotion();
+    await open();
+    expect(after, shown());
+    expect(after, isNot(before));
+
+    // The keys read the new direction too.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.cards, hasLength(1));
   });
 
   testWidgets('text that widens the menu to its room closes it, as a change '

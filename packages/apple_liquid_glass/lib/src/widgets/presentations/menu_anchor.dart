@@ -86,9 +86,11 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   OverlayState? _overlay;
   late GlassMenuStyle _style;
 
-  // What the rows are measured in, the text styles and the metrics, as the
-  // last build found them, and the springs [_motion] was made with.
-  ({TextStyle title, TextStyle subtitle, GlassMenuMetrics metrics})? _measure;
+  // What the rows are laid out in, the text styles, the metrics and the
+  // reading direction, as the last build found them, and the springs [_motion]
+  // was made with.
+  ({TextStyle title, TextStyle subtitle, GlassMenuMetrics metrics, bool rtl})?
+  _measure;
   GlassMenuMotionStyle? _moves;
   int? _pointer;
 
@@ -219,8 +221,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   }
 
   /// Wears [style], the menu's look at this build: an open menu takes its
-  /// colors as they come, and is laid out again where its rows measure
-  /// otherwise.
+  /// colors as they come, and is laid out again where its rows measure or
+  /// read otherwise.
   void _wear(GlassMenuStyle style) {
     _style = style;
     final old = _measure;
@@ -228,11 +230,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       title: style.textStyle!,
       subtitle: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
       metrics: style.metrics!,
+      rtl: context.isRightToLeft,
     );
     if (old == null) return;
     bool relaid(TextStyle a, TextStyle b) =>
         a.compareTo(b) == RenderComparison.layout;
     if (old.metrics != now.metrics ||
+        old.rtl != now.rtl ||
         relaid(old.title, now.title) ||
         relaid(old.subtitle, now.subtitle)) {
       _onEnvironmentChanged(_MenuChange.text);
@@ -385,15 +389,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final overlayBox = overlay.context.findRenderObject()! as RenderBox;
     final source = _sourceNow(overlayBox);
     final padding = _paddingFor(overlayBox, source);
-    _content.rtl = context.isRightToLeft;
-    _content.loadingLabel = GlassLocalizations.of(context).loadingLabel;
-    final measured = _measured(overlayBox.size.width - padding.horizontal);
-    _content
-      ..bodySize = GlassTextScale.of(
-        context,
-      ).scaler.scale(GlassTextRole.body.size)
-      ..texts = measured.texts
-      ..metrics = measured.metrics;
+    _layIn(_measured(overlayBox.size.width - padding.horizontal));
     _content.beginSession();
     final MenuMotion motion;
     // A motion keeps its springs, so a style of others takes a new one, but
@@ -413,10 +409,22 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     return motion;
   }
 
+  // The rows are laid out in [measured], and in the text size, the reading
+  // direction and the language where the source is.
+  void _layIn(_MenuMeasure measured) {
+    _content
+      ..rtl = _measure!.rtl
+      ..loadingLabel = GlassLocalizations.of(context).loadingLabel
+      ..bodySize = GlassTextScale.of(
+        context,
+      ).scaler.scale(GlassTextRole.body.size)
+      ..texts = measured.texts
+      ..metrics = measured.metrics;
+  }
+
   /// What the rows are measured in, as the text size and Bold Text stand
   /// where the source is, in a room [availableWidth] wide.
-  ({({MenuText title, MenuText subtitle}) texts, GlassMenuMetrics metrics})
-  _measured(double availableWidth) {
+  _MenuMeasure _measured(double availableWidth) {
     final title = (
       style: _style.textStyle!,
       scale: GlassTextScale.of(context, role: MenuLook.titleRole),
@@ -453,8 +461,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// next frame, once the source has its new layout: a change of the room
   /// it was laid out in closes it, landing on the source where it stands
   /// then, as Flutter's `RawMenuAnchor` closes when the view changes size;
-  /// a change of the text size, of Bold Text or of the style its rows are
-  /// measured in lays it out again on its resize springs. The keyboard is
+  /// a change of the text size, of Bold Text, of the reading direction or of
+  /// the style its rows are measured in lays it out again on its resize
+  /// springs. The keyboard is
   /// neither: the menu takes the focus from a field it was opened from,
   /// whose keyboard then leaves.
   void _onEnvironmentChanged(_MenuChange change) {
@@ -502,12 +511,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _leaveRoom();
       return;
     }
-    _content
-      ..bodySize = GlassTextScale.of(
-        context,
-      ).scaler.scale(GlassTextRole.body.size)
-      ..texts = measured.texts
-      ..metrics = measured.metrics;
+    _layIn(measured);
     _contentChanged(animate: true);
   }
 
@@ -804,6 +808,12 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   );
 }
 
+/// What a menu's rows are measured in.
+typedef _MenuMeasure = ({
+  ({MenuText title, MenuText subtitle}) texts,
+  GlassMenuMetrics metrics,
+});
+
 /// The room an open menu is laid out in: the overlay's size and the safe
 /// area of its view.
 typedef _MenuRoom = ({Size size, EdgeInsets safeArea});
@@ -813,7 +823,7 @@ enum _MenuChange() {
   /// The room it was laid out in.
   room,
 
-  /// The text size or Bold Text where its source stands, or the style its
-  /// rows are measured in.
+  /// The text size, Bold Text or the reading direction where its source
+  /// stands, or the style its rows are measured in.
   text,
 }
