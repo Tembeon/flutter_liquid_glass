@@ -31,6 +31,50 @@ void _show(WidgetTester tester, Widget title, {GlassToastStyle? style}) =>
     );
 
 void main() {
+  for (final direction in TextDirection.values) {
+    testWidgets("a toast's action stands under its text at the accessibility "
+        'text sizes, where beside it the words would break, '
+        '${direction.name}', (tester) async {
+      for (final (scale, under) in [(1.0, false), (53 / 17, true)]) {
+        toastWindow.apply(tester);
+        motionOnTestClock(tester);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Directionality(textDirection: direction, child: _app()),
+          ),
+        );
+        showGlassToast(
+          context: tester.element(find.byKey(_page)),
+          duration: null,
+          builder: (context, toast) => Directionality(
+            textDirection: direction,
+            child: GlassToast(
+              icon: const SizedBox.square(dimension: 20),
+              title: const Text('Added to list'),
+              action: GlassButton.plain(
+                onPressed: () {},
+                child: const Text('Undo'),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final title = tester.getRect(find.text('Added to list'));
+        final action = tester.getRect(find.byType(GlassButton));
+        final body = tester.getRect(find.byType(GlassToast));
+        expect(action.top >= title.bottom, under, reason: 'at $scale');
+        final end = direction == TextDirection.ltr
+            ? body.right - action.right
+            : action.left - body.left;
+        expect(end, const GlassToastMetrics().actionInset);
+        // Nothing beside the title takes its room but the icon.
+        if (under) expect(title.width, greaterThan(body.width * 0.7));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
   testWidgets('a toast puts an action that leaves its text less than half the '
       'room under it, within the window, right to left too', (tester) async {
     motionOnTestClock(tester);
