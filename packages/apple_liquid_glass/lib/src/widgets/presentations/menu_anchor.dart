@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
@@ -572,7 +573,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (showing == _showing) return;
     _showing = showing;
     if (mounted) setState(() {});
-    _reportShowing(showing);
+    // A menu's touch and rows go on whatever the app makes of it.
+    runAfterBuild(() => _reportShowing(showing));
   }
 
   /// Whether a tap at [at], in the menu layer's box, falls on a preview

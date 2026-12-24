@@ -259,7 +259,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   @override
   void _pressPreview(double t) {
-    widget.onPreviewPressed?.call(_previewSource);
+    runAfterBuild(() => widget.onPreviewPressed?.call(_previewSource));
     if (_previewSource.isHidden) _layerVisible.value = false;
     _close();
   }

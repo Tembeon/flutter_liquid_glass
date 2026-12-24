@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
@@ -783,7 +784,9 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
         : null,
     dismissResult: cancel,
     onDismissed: (action) {
-      if (action == null || action.isEnabled) action?.onPressed?.call();
+      if (action != null && action.isEnabled) {
+        runAfterBuild(() => action.onPressed?.call());
+      }
       onDismissed?.call();
     },
     semanticsLabel:

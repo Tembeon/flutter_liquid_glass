@@ -567,7 +567,8 @@ class _SheetViewState()
           // UIKit reports a detent the user picks, not one set from code.
           if (byUser) {
             _wanted = null;
-            _spec.onDetentChanged?.call(detent);
+            final at = detent;
+            runAfterBuild(() => _spec.onDetentChanged?.call(at));
           }
         case SheetDismissed() || SheetDismissRefused():
           if (!_dismissing) _spec.onDismiss();
