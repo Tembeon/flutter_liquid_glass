@@ -492,13 +492,13 @@ void main() {
               atlas.inwardAt(x + 1, y),
               atlas.inwardAt(x, y + 1),
             ]) {
-              if (!drawn(beside)) continue;
               // A pixel on it lies a pixel deeper at most; where three round
-              // joins add up, half as much again.
-              expect(
-                (beside - here).abs(),
-                lessThan(1.8),
-                reason: 'blend $blend at $x, $y: $shapes',
+              // joins add up, half as much again. The reason is put into words
+              // for a step alone: there are millions of pixels.
+              if (!drawn(beside) || (beside - here).abs() < 1.8) continue;
+              fail(
+                'a step of ${beside - here}, blend $blend at $x, $y: '
+                '$shapes',
               );
             }
           }
