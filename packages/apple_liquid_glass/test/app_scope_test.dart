@@ -124,4 +124,14 @@ void main() {
       expect(style.fontSize, 17);
     },
   );
+
+  testWidgets('every value a scope puts into the widget tree says what it is', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const GlassScope(child: SizedBox()));
+    expect(
+      tester.binding.rootElement!.toStringDeep(),
+      isNot(contains("Instance of '")),
+    );
+  });
 }

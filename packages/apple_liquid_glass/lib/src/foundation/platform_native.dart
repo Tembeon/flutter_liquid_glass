@@ -62,6 +62,9 @@ final class const _NativeHapticPlayer() implements MotionHapticPlayer {
     _attach();
     glass_haptic_play(nativeHapticOf(haptic), intensity);
   }
+
+  @override
+  String toString() => 'the haptics of the system';
 }
 
 /// [haptic] as src/glass_platform.h numbers it.

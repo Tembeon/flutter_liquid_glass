@@ -124,6 +124,9 @@ final class const FlutterHapticPlayer() implements MotionHapticPlayer {
         HapticFeedback.errorNotification().ignore();
     }
   }
+
+  @override
+  String toString() => 'FlutterHapticPlayer()';
 }
 
 /// Turns the haptics of the input regions below it on or off, and gives

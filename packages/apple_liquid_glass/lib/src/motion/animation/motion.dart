@@ -418,6 +418,9 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
     }
     return due;
   }
+
+  @override
+  String toString() => describeIdentity(this);
 }
 
 final class _Reaction(

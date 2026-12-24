@@ -7797,7 +7797,7 @@ base class DwellInteraction extends Interaction
   overrides: accepts, advance, handle, nextDue
 final class FlutterHapticPlayer implements MotionHapticPlayer
   const FlutterHapticPlayer()
-  overrides: play, prepare, touchBegan
+  overrides: play, prepare, toString, touchBegan
 final class FollowInteraction extends Interaction
   FollowInteraction.callbacks({
     void Function(double, Offset)? onMoved,
@@ -8317,7 +8317,7 @@ abstract base class Motion extends MotionPart
   @protected void unschedule(Object slot)
   @protected void unscheduleAll()
   double? get wakeTime
-  overrides: changed, dueAfter, isEndless, restFrom, restTime, restsAt, wakeAt
+  overrides: changed, dueAfter, isEndless, restFrom, restTime, restsAt, toString, wakeAt
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionAnimator
   MotionAnimator({
