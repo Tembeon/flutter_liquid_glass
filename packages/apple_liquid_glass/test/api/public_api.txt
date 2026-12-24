@@ -296,7 +296,7 @@ abstract base class ContentTransition
 base class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
-  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, cancelButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, copiedToLabel, copyToLabel, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveToLabel, moveUpLabel, movedToLabel, nextMonthLabel, pageValue, percentValue, pickedUpLabel, popoverDismissLabel, positionLabel, postMeridiemAbbreviation, previousMonthLabel, putBackLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
+  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, cancelButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, copiedToLabel, copyToLabel, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveToLabel, moveUpLabel, movedToLabel, nextMonthLabel, openLabel, pageValue, percentValue, pickedUpLabel, popoverDismissLabel, positionLabel, postMeridiemAbbreviation, previousMonthLabel, putBackLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
 final class EdgeAttachedSheetStance extends SheetStance
   const EdgeAttachedSheetStance()
   overrides: ==, hashCode, toString
@@ -2658,6 +2658,7 @@ abstract base class GlassLocalizations
   abstract String movedToLabel(String? place)
   abstract String get nextMonthLabel
   static GlassLocalizations of(BuildContext context)
+  abstract String get openLabel
   abstract String pageValue(int page, int count)
   abstract String percentValue(double fraction)
   abstract String get pickedUpLabel

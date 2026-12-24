@@ -22,7 +22,8 @@ part of 'list.dart';
 ///    it stands on, as lists do there.
 ///  * Letters go to the next row whose [labelOf] starts with them, a space
 ///    inside of a name included.
-///  * Return and a double click call [onPrimaryAction].
+///  * Return, a double click and a screen reader's action "Open"
+///    ([GlassLocalizations.openLabel]) call [onPrimaryAction].
 ///  * Space picks up the row the ring stands on where a `MotionDragSource`
 ///    holds it, or a `SliverMotionDragList`, to carry it by keys.
 ///
@@ -92,8 +93,8 @@ class const GlassListSelection<T extends Object>({
   /// id; null for a list that does not answer letters.
   final String Function(T id)? labelOf,
 
-  /// Called with the selection on Return and on a double click; null leaves
-  /// both alone.
+  /// Called with the selection on Return, on a double click and by the action
+  /// "Open" of a screen reader; null leaves them alone.
   final ValueChanged<Set<T>>? onPrimaryAction,
 
   /// Whether more than one row can be selected at a time.
@@ -306,6 +307,17 @@ class _GlassListSelectionState<T extends Object>()
     } else {
       _only(id);
     }
+  }
+
+  /// Whether a row can be opened, which a screen reader does by an action: it
+  /// has no second click.
+  bool get opens => widget.onPrimaryAction != null;
+
+  // A screen reader opens a row.
+  void opened(Object id) {
+    if (id is! T) return;
+    if (!widget.controller.value.contains(id)) _only(id);
+    _act();
   }
 
   // The menu of a row has opened on it.
@@ -604,6 +616,7 @@ class _GlassListSelectionState<T extends Object>()
   Widget _build(BuildContext context) => _SelectionScope(
     selection: this,
     ids: widget.ids,
+    opens: opens,
     child: InputCommands(
       // The keys of the menu's items are of what is selected now, and come
       // before the list's own: a key does what the menu says beside it.
@@ -750,6 +763,7 @@ final _otherKeys = _listKeys(apple: false);
 class const _SelectionScope({
   required final _GlassListSelectionState<Object> selection,
   required final List<Object> ids,
+  required final bool opens,
   required super.child,
 }) extends InheritedWidget {
   static _GlassListSelectionState<Object>? maybeOf(BuildContext context) =>
@@ -759,5 +773,7 @@ class const _SelectionScope({
   // takes they ask as they build.
   @override
   bool updateShouldNotify(_SelectionScope oldWidget) =>
-      selection != oldWidget.selection || !listEquals(ids, oldWidget.ids);
+      selection != oldWidget.selection ||
+      opens != oldWidget.opens ||
+      !listEquals(ids, oldWidget.ids);
 }

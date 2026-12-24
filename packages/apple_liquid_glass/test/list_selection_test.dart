@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart'
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -373,6 +374,53 @@ void main() {
     expect(
       tester.getSemantics(find.text('Jade')).flagsCollection.isSelected,
       Tristate.isTrue,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a screen reader opens a row by an action, with the rest of the '
+      'selection it is in', (tester) async {
+    final selection = _selection();
+    final log = <String>[];
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _Plants(selection: selection, log: log, menus: true),
+      ),
+    );
+    void open(String name) => tester.semantics.customAction(
+      find.semantics.byLabel(name),
+      const CustomSemanticsAction(label: 'Open'),
+    );
+    open('Jade');
+    expect(log, ['open Jade']);
+    expect(selection.value, {'Jade'});
+    selection.value = {'Fern', 'Fig'};
+    await tester.pump();
+    open('Fig');
+    expect(log.last, 'open Fern,Fig');
+
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassListSelection<String>(
+          controller: selection,
+          ids: _names,
+          child: ListView(
+            children: [
+              for (final name in _names)
+                GlassListRow(id: name, title: Text(name)),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester
+          .getSemantics(find.text('Jade'))
+          .getSemanticsData()
+          .customSemanticsActionIds,
+      isEmpty,
+      reason: 'nothing to open it by',
     );
     handle.dispose();
   });

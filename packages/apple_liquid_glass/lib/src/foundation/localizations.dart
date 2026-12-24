@@ -187,6 +187,10 @@ abstract base class const GlassLocalizations() {
   /// A list row's reorder control in editing.
   String get reorderLabel;
 
+  /// The action that opens a list row, with the rest of the selection it is
+  /// in: a screen reader's way to double click.
+  String get openLabel;
+
   /// The action that moves a list row one place up.
   String get moveUpLabel;
 
@@ -427,6 +431,9 @@ base class const DefaultGlassLocalizations() extends GlassLocalizations {
 
   @override
   String get reorderLabel => 'Reorder';
+
+  @override
+  String get openLabel => 'Open';
 
   @override
   String get moveUpLabel => 'Move up';

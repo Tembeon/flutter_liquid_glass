@@ -16,6 +16,7 @@ import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart'
     show GlassListRowAnimationInternal;
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart'
     show GlassTraitsInternal;

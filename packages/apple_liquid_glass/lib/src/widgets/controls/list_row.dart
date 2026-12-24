@@ -654,9 +654,16 @@ class _GlassListRowState() extends State<GlassListRow> {
         acts: onPressed != null,
       ),
     );
-    final held = menus == null
+    var held = menus == null
         ? row
         : _withMenu(context, menus, row, editing: editing, id: id, pick: pick);
+    if (selection != null && selection.opens && widget.enabled) {
+      final open = GlassLocalizations.of(context).openLabel;
+      held = RowActions(
+        actions: {CustomSemanticsAction(label: open): _openFromReader},
+        child: held,
+      );
+    }
     if (delete == null) return held;
     return GlassSwipeActions(
       trailingFullSwipe: false,
@@ -672,6 +679,10 @@ class _GlassListRowState() extends State<GlassListRow> {
       ],
       child: held,
     );
+  }
+
+  void _openFromReader() {
+    if (_pickedId case final id?) _selection?.opened(id);
   }
 
   // A held row acts on the selection it is in, or on itself.
