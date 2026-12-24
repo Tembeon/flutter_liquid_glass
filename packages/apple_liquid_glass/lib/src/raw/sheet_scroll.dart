@@ -45,4 +45,12 @@ final class _SheetHandoff(final _SheetViewState sheet)
     sheet._stamp,
     -velocity * sheet._pullScale,
   );
+
+  @override
+  void cancel() {
+    if (!sheet._pulledBy(_SheetPull.content)) return;
+    final motion = sheet.widget.sheet.motion;
+    motion.dragLost(math.max(sheet._stamp, sheet._frameTime));
+    sheet._deliver();
+  }
 }

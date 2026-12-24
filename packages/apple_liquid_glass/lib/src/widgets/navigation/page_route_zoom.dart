@@ -793,6 +793,10 @@ final class _ZoomHandoff(final _ZoomState _zoom) implements ScrollHandoff {
       _zoom._cancelled(finger.time);
     }
   }
+
+  // A finger that lifted before the scroll view went has let the page go.
+  @override
+  void cancel() => release(0);
 }
 
 // The zoom's dimming and the container's shadow (navigation passport).

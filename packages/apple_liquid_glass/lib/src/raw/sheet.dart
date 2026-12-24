@@ -9,7 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
-    show SheetMotionLiquid;
+    show SheetMotionDrags, SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
 import 'package:flutter/foundation.dart';

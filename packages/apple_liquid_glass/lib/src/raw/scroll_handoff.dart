@@ -23,8 +23,13 @@ abstract interface class ScrollHandoff() {
   bool dragBy(double delta);
 
   /// The drag the container held ended at [velocity], the scroll's, in
-  /// pixels a second: 0 when it was cancelled or let go.
+  /// pixels a second: 0 when it was cancelled or handed back to the content.
   void release(double velocity);
+
+  /// The drag the container held is gone while its finger may still be down:
+  /// the app scrolled the scroll view under it, or took it away. No finger let
+  /// go, so the container does nothing a release decides, such as closing.
+  void cancel();
 
   /// Whether a scroll view whose content fits still takes drags, to hand
   /// them on.
@@ -41,9 +46,9 @@ class ScrollHandoffController(final ScrollHandoff handoff)
   // A scroll view that goes under the finger lets the container go.
   void _dropped() {
     // After the frame: the tree is locked while it drops the scroll view, and
-    // what hears of the release may rebuild it.
+    // what hears of the end may rebuild it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed) handoff.release(0);
+      if (!_disposed) handoff.cancel();
     });
   }
 
@@ -128,7 +133,10 @@ class _HandoffPosition({
   // [goBallistic].
   @override
   void beginActivity(ScrollActivity? newActivity) {
-    _letGo(0);
+    if (_holds) {
+      _holds = false;
+      handoff.cancel();
+    }
     super.beginActivity(newActivity);
   }
 

@@ -1792,12 +1792,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
 
   // The drag is over with no release: the sheet goes from where the finger
   // held it to detent [index].
-  void _dropDrag(double t, int index) {
+  void _dropDrag(double t, int index, {bool byUser = false}) {
     final held = recede;
     _letGo(t);
     _releaseStretch(t);
     _offset.retarget(t, 0, spring: _spring);
-    _transition(t, index, byUser: false);
+    _transition(t, index, byUser: byUser);
     _leaveRecede(held);
   }
 
@@ -1913,6 +1913,24 @@ final class LiquidZoom._({
       .._restingTop = top
       .._restingBottom = bottom;
     return _motion._fusion.silhouette(sheet(top, bottom), drop, fusion);
+  }
+}
+
+/// Package-internal members of [SheetMotion].
+@internal
+extension SheetMotionDrags on SheetMotion {
+  /// What carried the drag is gone while the finger still rests on the sheet,
+  /// as a list the app scrolls or replaces: the sheet goes to the detent
+  /// nearest to where it stands, which the finger picked as a release does,
+  /// and never leaves, as no finger let it go.
+  void dragLost(double t) {
+    advance(t);
+    if (_dragFrom == null) return;
+    final top = _height.valueAt(t) - _offset.valueAt(t);
+    final index = _fullScreen
+        ? _index
+        : _release.stopIndexFor(top, 0, _heights);
+    _dropDrag(t, index, byUser: true);
   }
 }
 

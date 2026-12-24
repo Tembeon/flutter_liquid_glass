@@ -289,6 +289,45 @@ void main() {
       expect(sheetMotion(tester).presence, PresenceStatus.shown);
     });
 
+    for (final (name, take) in <(String, void Function(ValueNotifier<int>))>[
+      ('replaces the list', (list) => list.value = 1),
+      ('takes the list away', (list) => list.value = 2),
+      ('scrolls the list', (list) => list.value = 3),
+    ]) {
+      testWidgets('returns it, wherever it stands, when the app $name under '
+          'the finger', (tester) async {
+        final list = ValueNotifier(0);
+        addTearDown(list.dispose);
+        final finger = await pull(
+          tester,
+          (context) => ValueListenableBuilder(
+            valueListenable: list,
+            builder: (context, shown, _) {
+              if (shown == 3) {
+                GlassSheet.scrollControllerOf(context).jumpTo(100);
+              }
+              return shown == 2
+                  ? const SizedBox.expand()
+                  : KeyedSubtree(key: ValueKey(shown % 3), child: rows());
+            },
+          ),
+          steps: 17,
+        );
+        take(list);
+        await tester.pump(glassPumpStep);
+        await tester.pump(glassPumpStep);
+        expect(sheetMotion(tester).isDragging, isFalse);
+        expect(sheetMotion(tester).isDismissing, isFalse);
+        await finger.moveBy(const Offset(0, 40));
+        await tester.settleMotion();
+        expect(sheetMotion(tester).presence, PresenceStatus.shown);
+        expect(sheetMotion(tester).offset, 0);
+        await finger.up();
+        await tester.settleMotion();
+        expect(sheetMotion(tester).presence, PresenceStatus.shown);
+      });
+    }
+
     testWidgets('lets it go when the list goes under the finger, and says '
         'where it settles', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
