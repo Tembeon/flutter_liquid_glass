@@ -210,7 +210,7 @@ class _StepperPageState() extends State<StepperPage> {
       spacing: 20,
       children: [
         SizedBox(
-          width: 48,
+          width: MediaQuery.textScalerOf(context).scale(48),
           child: MotionNumericText(
             '${_value.round()}',
             style: TextStyle(

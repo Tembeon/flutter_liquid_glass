@@ -1,8 +1,10 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/button_page.dart';
 import 'package:apple_liquid_glass_example/components/page_control_page.dart';
+import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
@@ -126,4 +128,18 @@ void main() {
       ),
     );
   }, variant: _ios);
+
+  testWidgets(
+    'the count beside the stepper has room at the largest text size',
+    (tester) async {
+      await _open(tester, const StepperPage(), textScale: _largest);
+      final count = find.descendant(
+        of: find.byKey(BenchPage.stageKey),
+        matching: find.byType(MotionNumericText),
+      );
+      // A digit of the test's font is as wide as the text is high.
+      expect(tester.getSize(count).width, greaterThanOrEqualTo(34 * _largest));
+    },
+    variant: _ios,
+  );
 }
