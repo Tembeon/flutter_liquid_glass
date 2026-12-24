@@ -23,10 +23,6 @@ class _PoemState() extends State<Poem> {
   void initState() {
     super.initState();
     _scroll.addListener(_readLuma);
-    // The indicator finds the list's scroll position when it is built again.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
   }
 
   @override

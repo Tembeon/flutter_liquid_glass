@@ -40,13 +40,7 @@ Outside a page, wrap a scroll view in a `GlassScrollIndicator` and give both the
 `axis` is the direction the content scrolls. `insets` keeps the ends of the track clear of what covers
 them, and `displayCorners` shortens it where the content reaches a round corner of the display.
 
-Two things that `GlassContentScroll` takes care of are yours here:
-
-- **Build it twice.** The indicator looks for the scroll view when it is built, and the first time
-  there is none yet. Until you build it again it misses a flash, and on the first scroll it shows
-  only once that stops. The demo calls `setState` after its first frame, in `initState`.
-- **Turn off Flutter's scrollbar.** On macOS, Windows and Linux Flutter draws one of its own over the
-  same edge.
+On macOS, Windows and Linux Flutter draws a scrollbar of its own over the same edge. Turn it off:
 
 ```dart
 ScrollConfiguration(

@@ -268,6 +268,31 @@ void main() {
     expect(_indicator(tester).motion.opacity, 0);
   });
 
+  testWidgets("an indicator of an app's own, built once, flashes before the "
+      'content ever scrolled', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final trigger = ValueNotifier(0);
+    addTearDown(trigger.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassScrollIndicator(
+          controller: controller,
+          flashTrigger: trigger,
+          child: _rows(controller: controller),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    trigger.value = 1;
+    await _wait(tester, 0.7);
+    expect(_indicator(tester).motion.opacity, 1);
+    await _wait(tester, 1);
+    expect(_indicator(tester).motion.opacity, 0);
+  });
+
   testWidgets('the track keeps clear of the bars, the home indicator and the '
       'display corners (scroll API passport, "Vertical track")', (
     tester,

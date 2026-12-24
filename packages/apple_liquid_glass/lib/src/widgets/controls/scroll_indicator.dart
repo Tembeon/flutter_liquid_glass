@@ -513,6 +513,9 @@ class RenderGlassScrollIndicator({
     final value = _flashTrigger?.value;
     if (value == _flashed) return;
     _flashed = value;
+    // The scroll view builds after the indicator, and nothing tells of its
+    // position until it scrolls.
+    if (!identical(_positionOf(_controller), _position)) _hear();
     if (_overflows) _motion.flash(_motion.clock.now);
   }
 
