@@ -41,7 +41,10 @@ base class DwellInteraction({
 }) extends Interaction {
   /// Creates a dwell of [duration] seconds that calls [onDwell].
   this
-    : assert(duration >= 0, 'a dwell waits forward'),
+    : assert(
+        duration >= 0,
+        'DwellInteraction.duration is in seconds, 0 or more, not $duration.',
+      ),
       super(role: InteractionRole.content);
 
   int? _pointer;

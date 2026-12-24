@@ -64,7 +64,11 @@ final class Spring extends MotionAnimation {
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : assert(_bounce > -1 && _bounce <= 1, 'bounce must be above -1, to 1'),
+  }) : assert(
+         _bounce > -1 && _bounce <= 1,
+         'Spring.bounce is above -1 and at most 1, not $_bounce: 0 does not '
+         'swing past, 0.3 does a little.',
+       ),
        assert(
          duration <= _longest,
          'A spring takes seconds, and $duration of them are minutes: for '
@@ -87,7 +91,11 @@ final class Spring extends MotionAnimation {
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : assert(_dampingRatio >= 0, 'dampingRatio must be non-negative'),
+  }) : assert(
+         _dampingRatio >= 0,
+         'Spring.response: dampingRatio is 0 or more, not $_dampingRatio: 1 '
+         'does not swing past.',
+       ),
        assert(
          response <= _longest,
          'A spring takes seconds, and $response of them are minutes: for '
@@ -112,9 +120,15 @@ final class Spring extends MotionAnimation {
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : assert(mass > 0, 'mass must be positive'),
-       assert(stiffness > 0, 'stiffness must be positive'),
-       assert(damping >= 0, 'damping must be non-negative'),
+  }) : assert(mass > 0, 'Spring.mass: mass is above 0, not $mass.'),
+       assert(
+         stiffness > 0,
+         'Spring.mass: stiffness is above 0, not $stiffness.',
+       ),
+       assert(
+         damping >= 0,
+         'Spring.mass: damping is 0 or more, not $damping.',
+       ),
        _mass = mass,
        _stiffness = stiffness,
        _damping = damping,
@@ -137,7 +151,11 @@ final class Spring extends MotionAnimation {
     double impulse = 0,
     Spring? reduced,
   }) {
-    assert(dampingRatio > 0, 'dampingRatio must be positive');
+    assert(
+      dampingRatio > 0,
+      'Spring.settling: dampingRatio is above 0, not $dampingRatio: a '
+      'spring with none never settles.',
+    );
     assert(
       duration <= _longest,
       'A spring takes seconds, and $duration of them are minutes: for '

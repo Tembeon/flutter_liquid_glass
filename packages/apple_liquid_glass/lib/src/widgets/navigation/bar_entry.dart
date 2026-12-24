@@ -331,7 +331,10 @@ final class GlassBarButton extends GlassBarItem {
     super.visibilityPriority,
     super.menuRepresentation,
   }) : prominent = false,
-       assert(icon != null || label != null, 'an icon or a label'),
+       assert(
+         icon != null || label != null,
+         'A GlassBarItem needs an icon or a label.',
+       ),
        super._();
 
   /// Creates a button in a capsule of its own, tinted with [tint], else
@@ -356,7 +359,10 @@ final class GlassBarButton extends GlassBarItem {
     super.visibilityPriority,
     super.menuRepresentation,
   }) : prominent = true,
-       assert(icon != null || label != null, 'an icon or a label'),
+       assert(
+         icon != null || label != null,
+         'A GlassBarItem needs an icon or a label.',
+       ),
        super._();
 
   /// The icon, drawn at the bar's icon size and color.

@@ -1,0 +1,237 @@
+Spring(duration: 300)
+  A spring takes seconds, and 300.0 of them are minutes: for milliseconds write 0.3.
+
+Spring(bounce: 2)
+  Spring.bounce is above -1 and at most 1, not 2.0: 0 does not swing past, 0.3 does a little.
+
+Spring.response(dampingRatio: -1)
+  Spring.response: dampingRatio is 0 or more, not -1.0: 1 does not swing past.
+
+Spring.mass(mass: 0)
+  Spring.mass: mass is above 0, not 0.0.
+
+Spring.settling(dampingRatio: 0)
+  Spring.settling: dampingRatio is above 0, not 0.0: a spring with none never settles.
+
+TimingCurve(duration: -1)
+  TimingCurve.duration is in seconds, 0 or more, not -1.0.
+
+KeyframeStop(2, 0)
+  KeyframeStop.time is a part of the sequence, from 0 to 1, not 2.0: for seconds divide by the duration.
+
+MotionKeyframes(duration: 0)
+  MotionKeyframes.duration is in seconds, above 0, not 0.0.
+
+MotionKeyframes(repeatCount: 0)
+  MotionKeyframes.repeatCount is how often the sequence plays, above 0, not 0.0: for ever is double.infinity.
+
+MotionKeyframes(stops: [])
+  MotionKeyframes.stops is empty: give it a KeyframeStop for each value it passes.
+
+MotionPose(blur: -1)
+  MotionPose.blur is a sigma in points, 0 or more, not -1.0.
+
+MotionValue<int>
+  No built-in MotionConverter for int: name the type double, as in MotionValue<double>(0).
+
+MotionValue(double.nan)
+  A value moves between numbers, not NaN.
+
+LayoutPlanner.flip(stagger: -1)
+  LayoutPlanner.flip: stagger is the seconds between two children, 0 or more, not -1.0.
+
+RubberBand(1, 0)
+  RubberBand: min, 1.0, must not be above max, 0.0.
+
+ScrollDeceleration(2)
+  ScrollDeceleration.rate is the part of the speed left after a millisecond, between 0 and 1, not 2.0.
+
+ScrollDeceleration.zoomDuration(0, 1)
+  ScrollDeceleration.zoomDuration takes scales above 0, not 0.0 and 1.0.
+
+PagingPhysics(velocityThreshold: -1)
+  PagingPhysics.velocityThreshold is a speed in points a second, 0 or more, not -1.0.
+
+Projection.stopIndexFor(stops: [])
+  Projection.stopIndexFor was given no stops: name at least one place a release may end at.
+
+SnapScrollPhysics(extent: 0)
+  SnapScrollPhysics.extent is the points from one item to the next, above 0, not 0.0.
+
+SymbolEffectOptions(speed: 0)
+  SymbolEffectOptions.speed is above 0, not 0.0: 2 plays twice as fast.
+
+SymbolEffectRepeat.times(0)
+  SymbolEffectRepeat.times plays at least once, not 0 times.
+
+PulseSymbolEffect(minOpacity: 2)
+  PulseSymbolEffect.minOpacity is an opacity, from 0 to 1, not 2.0.
+
+SymbolEffectMotion.add of a held effect that repeats
+  SymbolEffectMotion.add: ScaleSymbolEffect(direction: SymbolEffectDirection.up) holds until it is removed and does not repeat: leave SymbolEffectOptions.repeat out.
+
+CommandInteraction()
+  A CommandInteraction needs onActivate, onAdjust or onDismiss: with none of them it answers nothing.
+
+DwellInteraction(duration: -1)
+  DwellInteraction.duration is in seconds, 0 or more, not -1.0.
+
+LongPressInteraction(armAfter: 2)
+  LongPressInteraction.armAfter is in seconds, from 0 to its duration, 0.5, not 2.0.
+
+PointInteraction(duration: -1)
+  PointInteraction.duration is in seconds, 0 or more, not -1.0.
+
+TurnInteraction(innerRadius: -1)
+  TurnInteraction.innerRadius is in points, 0 or more, not -1.0.
+
+MotionAnimator.finish while it runs
+  MotionAnimator.finish ends a stopped animator, and this one is active: call stop first.
+
+ColumnFold([])
+  ColumnFold.forms is empty: name each width the column can take.
+
+NavigationPopMotion(0)
+  NavigationPopMotion.width is the width of the page in points, above 0, not 0.0.
+
+PageControlMotion.count = -1
+  PageControlMotion.count is the number of pages, 0 or more, not -1.
+
+GlassFrame(blur: -1)
+  GlassFrame.blur is a sigma in points, 0 or more, not -1.0.
+
+GlassBarColumn(reservedWidth: -1)
+  GlassBarColumn.reservedWidth is a width in points, 0 or more, not -1.0.
+
+GlassWidthRange(preferred: 100)
+  GlassWidthRange: preferred, 100.0, lies between min, 200.0, and max, 400.0.
+
+GlassWidthRange.fraction(300)
+  GlassWidthRange.fraction takes a part of the width, from 0 to 1, not 300.0: for points use GlassWidthRange(preferred: 300.0).
+
+GlassApp.router()
+  GlassApp.router needs a routerConfig, such as a GoRouter, or a routerDelegate.
+
+GlassSlider(min: 1, max: 0)
+  A slider goes from min up to max, and got min: 1.0 and max: 0.0.
+
+GlassStepper(step: 0)
+  GlassStepper.step is above 0, not 0.0: the minus subtracts it.
+
+GlassStepper(min: 5, max: 1)
+  GlassStepper: min, 5.0, must not be above max, 1.0.
+
+GlassProgressView(value: 40)
+  GlassProgressView.value is from 0 to its total, 1.0, not 40.0: for percent pass total: 100.
+
+GlassProgressView(total: 0)
+  GlassProgressView.total is above 0, not 0.0.
+
+GlassTimePicker(minuteInterval: 7)
+  minuteInterval divides an hour: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20 or 30, not 7.
+
+GlassTextField(obscureText: true, maxLines: 3)
+  A GlassTextField with obscureText shows one line: leave maxLines at 1, not 3.
+
+GlassTextField(initialValue:, controller:)
+  A GlassTextField takes initialValue or a controller, not both: give the text to TextEditingController(text: ...).
+
+GlassListRow()
+  A GlassListRow needs a title, or a child in place of its texts.
+
+GlassListRow(indentationLevel: -1)
+  GlassListRow.indentationLevel is 0 or more, not -1.
+
+GlassListSection(ids: one too few)
+  A GlassListSection takes one id for each of its children, and got 1 ids for 2. A row that is always there, such as one that says the list is empty, needs an id too.
+
+GlassListSection(onReorderItem:) without ids
+  onReorderItem needs ids: a row that moves is known by its id, not by its place. Give the section ids, one for each row.
+
+GlassListSection(outlineLevelOf:) without ids
+  outlineLevelOf is asked for the level of an id: give the section ids, one for each row.
+
+GlassLoupe(zoom: 0)
+  GlassLoupe.zoom is above 0, not 0.0: 2 is twice as large.
+
+GlassBarItem()
+  A GlassBarItem needs an icon or a label.
+
+GlassSafeAreaBar(edge: left)
+  GlassSafeAreaBar.edge is AxisDirection.up or AxisDirection.down.
+
+GlassPageView(pageSpacing: -1)
+  GlassPageView.pageSpacing is in points, 0 or more, not -1.0.
+
+GlassZoomSource(pullToOpen:) without openRoute
+  A GlassZoomSource with pullToOpen needs openRoute, which makes the route the finger pulls open.
+
+GlassMenuAnchor()
+  A GlassMenuAnchor needs a child, the button that opens it, or a builder that makes one.
+
+GlassTabScaffold(search:, action:)
+  A GlassTabScaffold has a search or an action, not both: each is the circle beside the tabs.
+
+GlassToaster(maxShown: 0)
+  GlassToaster.maxShown is above 0, not 0.
+
+RawGlassWheel(itemCount: 0)
+  RawGlassWheel.itemCount is above 0, not 0: show something else while there is nothing to choose.
+
+GlassMenuController.open with no menu
+  GlassMenuController.open needs a menu: give the controller to a GlassMenuAnchor, a GlassContextMenu or a GlassPopUpButton first.
+
+GlassSwipeActionsController.open with no row
+  GlassSwipeActionsController.open needs a row: give the controller to a RawGlassSwipeActions or a GlassSwipeActions first.
+
+GlassRefreshController.beginRefreshing with no control
+  GlassRefreshController.beginRefreshing needs a refresh control: give the controller to a GlassSliverRefreshControl. In an initState no control has taken it yet: wait for the first frame, WidgetsBinding.instance.addPostFrameCallback((_) => controller.beginRefreshing()).
+
+showGlassSheet(detents: [])
+  detents must name a height the sheet rests at, such as GlassSheetDetent.medium.
+
+showGlassAlert() in a build
+  showGlassAlert was called while widgets were being built.
+  It pushes a route, which no build, initState or didChangeDependencies can do.
+  Call it from a callback, such as onPressed. To show something as soon as a page opens, wait for the end of the frame: WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) showGlassAlert(...); });
+  The context given was:
+    Builder
+
+GlassSheet.of() outside a sheet
+  GlassSheet.of found no glass sheet.
+  It looks for one above the context it is given, and there is none.
+  Give it the context of a widget inside the sheet: the one showGlassSheet hands to its builder, and not the one it was shown from.
+  The ownership chain of the context given is: "Builder ← Builder ← SlotPage ← _Covered-[GlobalKey# GlassPageRoute page] ← _Card ← ContestScope ← _FocusInheritedScope ← Focus ← _FocusInheritedScope ← Focus ← ⋯"
+
+GlassListSection(ids: two alike)
+  Two rows of a GlassListSection have the same id, a.
+  A row is known by its id, by which it keeps its state and its place as rows come, go and move.
+  Give each of the rows its own id.
+  The rows have: a, a
+
+GlassSegmentedControl(two values alike)
+  Two segments of a GlassSegmentedControl have the same value, 1.
+  A segment stands for its value, which says whether it is selected and what onChanged is told.
+  Give each of the segments its own value.
+  The segments have: 1, 1
+
+GlassTabScaffold(two ids alike)
+  Two tabs of a GlassTabScaffold have the same id, a.
+  A tab is known by its id, under which its pages are kept and a GlassTabController selects it.
+  Give each of the tabs its own id.
+  The tabs have: a, a
+
+GlassListRow(delete and insert)
+  A GlassListRow has GlassListAccessory.delete and GlassListAccessory.insert at once: keep one.
+
+showGlassToast() without a toaster
+  showGlassToast found no GlassToaster.
+  It looks for one above the context it is given, and there is none.
+  Put a GlassToaster above the navigator, in the builder of the app under the GlassScope, or make the app a GlassApp, which has one.
+  The ownership chain of the context given is: "Builder ← MotionDragScope ← DefaultTextStyle ← Builder ← IconTheme ← Builder ← GlassAmbientStyle ← DefaultTextStyle ← Builder ← MediaQuery ← ⋯"
+
+showGlassAlert() with no navigator
+  showGlassAlert found no Navigator.
+  It shows on a Navigator above the context it is given, and there is none.
+  Give the context of a widget on a page of a GlassApp, a MaterialApp or a CupertinoApp.
+  The ownership chain of the context given is: "Builder ← MotionDragScope ← DefaultTextStyle ← Builder ← IconTheme ← Builder ← GlassAmbientStyle ← DefaultTextStyle ← Builder ← MediaQuery ← ⋯"

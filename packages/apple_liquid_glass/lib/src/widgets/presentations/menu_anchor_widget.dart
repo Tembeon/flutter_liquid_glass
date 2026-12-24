@@ -179,7 +179,11 @@ class const GlassMenuAnchor({
   /// Creates an anchor of [menuChildren] around what [builder] builds, or
   /// around [child] without one.
   this
-    : assert(builder != null || child != null, 'Give a builder or a child.'),
+    : assert(
+        builder != null || child != null,
+        'A GlassMenuAnchor needs a child, the button that opens it, or a '
+        'builder that makes one.',
+      ),
       assert(
         sourceLook == null || sourceOf != null,
         'A sourceLook draws what sourceOf grows the menu out of.',

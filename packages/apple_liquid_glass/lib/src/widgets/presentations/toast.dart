@@ -177,7 +177,8 @@ class const GlassToaster({
   super.key,
 }) extends StatefulWidget {
   /// Creates a toaster over [child].
-  this : assert(maxShown > 0, 'maxShown must be positive.');
+  this
+    : assert(maxShown > 0, 'GlassToaster.maxShown is above 0, not $maxShown.');
 
   /// How long a toast shows by default.
   static const Duration duration = Duration(seconds: 5);

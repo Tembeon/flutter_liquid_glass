@@ -251,7 +251,11 @@ class const RawGlassSlider({
   super.key,
 }) extends StatefulWidget {
   /// Creates a slider showing [value] between [min] and [max].
-  this : assert(min < max, 'min must be less than max');
+  this
+    : assert(
+        min < max,
+        'A slider goes from min up to max, and got min: $min and max: $max.',
+      );
 
   static const double _keyboardStep = 0.1;
 

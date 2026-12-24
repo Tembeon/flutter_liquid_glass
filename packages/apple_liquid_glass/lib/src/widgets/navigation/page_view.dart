@@ -74,7 +74,10 @@ class GlassPageView extends StatefulWidget {
     this.backgroundStyle = GlassPageControlBackground.automatic,
     this.semanticLabel,
     super.key,
-  }) : assert(pageSpacing >= 0, 'a spacing of zero or more'),
+  }) : assert(
+         pageSpacing >= 0,
+         'GlassPageView.pageSpacing is in points, 0 or more, not $pageSpacing.',
+       ),
        _itemCount = null,
        _itemBuilder = null;
 
@@ -91,7 +94,10 @@ class GlassPageView extends StatefulWidget {
     this.backgroundStyle = GlassPageControlBackground.automatic,
     this.semanticLabel,
     super.key,
-  }) : assert(pageSpacing >= 0, 'a spacing of zero or more'),
+  }) : assert(
+         pageSpacing >= 0,
+         'GlassPageView.pageSpacing is in points, 0 or more, not $pageSpacing.',
+       ),
        children = null;
 
   /// The pages, or null for pages [GlassPageView.builder] builds.

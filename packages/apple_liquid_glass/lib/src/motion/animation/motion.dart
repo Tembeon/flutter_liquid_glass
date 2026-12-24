@@ -166,7 +166,10 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// a change: the root's selections read the part from now on.
   @protected
   P own<P extends MotionPart>(P part) {
-    assert(part.owner == null, 'A part has one owner.');
+    assert(
+      part.owner == null,
+      'own was given a part another motion owns: make one for each motion.',
+    );
     assert(
       part is! Motion || part._reactions.isEmpty,
       'A motion joins its owner before it schedules a reaction.',
@@ -184,7 +187,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   @protected
   void disown(MotionPart part) {
     final i = _parts.indexOf(part);
-    assert(i >= 0, 'Only an owned part is disowned.');
+    assert(i >= 0, 'disown was given a part this motion does not own.');
     if (i < 0) return;
     _parts.removeAt(i);
     part.owner = null;

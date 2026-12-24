@@ -44,7 +44,12 @@ final class const KeyframeStop<T>(
   ///
   /// When [MotionKeyframes.mode] is [KeyframeMode.linear], [curve] eases the
   /// segment from this stop to the next stop (linear when null).
-  this : assert(time >= 0 && time <= 1, 'stop time must be in 0..1');
+  this
+    : assert(
+        time >= 0 && time <= 1,
+        'KeyframeStop.time is a part of the sequence, from 0 to 1, not $time: '
+        'for seconds divide by the duration.',
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -99,8 +104,15 @@ final class const MotionKeyframes<T>({
 }) {
   /// Creates a keyframe sequence over [duration] seconds per cycle.
   this
-    : assert(duration > 0, 'duration must be positive'),
-      assert(repeatCount > 0, 'repeatCount must be positive');
+    : assert(
+        duration > 0,
+        'MotionKeyframes.duration is in seconds, above 0, not $duration.',
+      ),
+      assert(
+        repeatCount > 0,
+        'MotionKeyframes.repeatCount is how often the sequence plays, '
+        'above 0, not $repeatCount: for ever is double.infinity.',
+      );
 
   /// Total duration across all cycles, or [double.infinity] when repeating
   /// indefinitely.
@@ -155,7 +167,10 @@ final class const MotionKeyframes<T>({
   /// Evaluates the sequence at [elapsed] seconds since start.
   T valueAt(double elapsed) {
     if (stops.isEmpty) {
-      throw StateError('MotionKeyframes requires at least one stop.');
+      throw StateError(
+        'MotionKeyframes.stops is empty: give it a KeyframeStop for each '
+        'value it passes.',
+      );
     }
     if (stops.length == 1) return stops.first.value;
     final u = _progressAt(elapsed);

@@ -104,10 +104,18 @@ final class const GlassFrame({
   this
     : assert(
         outline == null || (rect == null && scaleX == 1 && scaleY == 1),
-        'An outline body is drawn where its path is.',
+        'A GlassFrame with an outline is drawn where its path lies: move '
+        'or scale the path, and leave out rect, scaleX and scaleY.',
       ),
-      assert(blur >= 0, 'A blur has no negative sigma.'),
-      assert(contentBlur >= 0, 'A blur has no negative sigma.');
+      assert(
+        blur >= 0,
+        'GlassFrame.blur is a sigma in points, 0 or more, not $blur.',
+      ),
+      assert(
+        contentBlur >= 0,
+        'GlassFrame.contentBlur is a sigma in points, 0 or more, not '
+        '$contentBlur.',
+      );
 
   /// Below this [lift] a lens or knob draws no glass.
   ///

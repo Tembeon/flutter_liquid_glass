@@ -95,7 +95,11 @@ final class GlassTabLayout {
     this.sidebarMargin = defaultSidebarMargin,
     this.list = GlassSplitViewMode.beside,
     this.listWidth = defaultListWidth,
-  }) : assert(beside || hides, 'a sidebar over the content hides'),
+  }) : assert(
+         beside || hides,
+         'GlassTabLayout.sidebar with beside: false stands over the '
+         'content and has to be able to go: leave hides true.',
+       ),
        placement = GlassTabPlacement.sidebar,
        sidebarBeside = beside,
        sidebarHides = hides,

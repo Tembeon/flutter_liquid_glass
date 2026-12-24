@@ -503,11 +503,13 @@ class const GlassTextField({
   this
     : assert(
         !obscureText || maxLines == 1,
-        'Obscured text shows one line.',
+        'A GlassTextField with obscureText shows one line: leave '
+        'maxLines at 1, not $maxLines.',
       ),
       assert(
         initialValue == null || controller == null,
-        "A controller's text is the text a field starts with.",
+        'A GlassTextField takes initialValue or a controller, not both: '
+        'give the text to TextEditingController(text: ...).',
       );
 
   static Widget _editMenu(BuildContext context, EditableTextState state) =>

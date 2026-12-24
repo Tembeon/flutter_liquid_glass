@@ -313,7 +313,8 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
     assert(
       pages.map((page) => page.key).nonNulls.toSet().length ==
           pages.where((page) => page.key != null).length,
-      "the keys of one tab's pages differ",
+      "Two pages of the tab '$tab' have one key: give each a key that "
+      'names what it shows.',
     );
     if (pages.isEmpty) {
       _stacks.remove(tab);

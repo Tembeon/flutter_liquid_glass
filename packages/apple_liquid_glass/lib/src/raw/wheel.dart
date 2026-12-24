@@ -200,7 +200,11 @@ class const RawGlassWheel({
 }) extends StatefulWidget {
   /// Creates a wheel of [itemCount] rows showing [value].
   this
-    : assert(itemCount > 0, 'A wheel has a row.'),
+    : assert(
+        itemCount > 0,
+        'RawGlassWheel.itemCount is above 0, not $itemCount: show something '
+        'else while there is nothing to choose.',
+      ),
       assert(
         value >= 0 && value < itemCount,
         "A wheel's value is one of its rows, from 0 to one less than their "

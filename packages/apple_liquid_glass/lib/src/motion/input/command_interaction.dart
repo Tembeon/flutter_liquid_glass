@@ -41,8 +41,8 @@ final class CommandInteraction({
   this
     : assert(
         onActivate != null || onAdjust != null || onDismiss != null,
-        'A CommandInteraction answers an activation, a value command, a '
-        'dismissal or several of them.',
+        'A CommandInteraction needs onActivate, onAdjust or onDismiss: '
+        'with none of them it answers nothing.',
       ),
       takes = {
         if (onActivate != null) InputKind.activation,

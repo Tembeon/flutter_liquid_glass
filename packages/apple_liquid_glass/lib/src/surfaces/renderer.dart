@@ -297,7 +297,8 @@ final class const GlassScrollEdgeDetails({
   this
     : assert(
         edge == AxisDirection.up || edge == AxisDirection.down,
-        'Only the top and bottom edges have an effect.',
+        'A scroll edge effect stands at AxisDirection.up or '
+        'AxisDirection.down.',
       );
 
   @override

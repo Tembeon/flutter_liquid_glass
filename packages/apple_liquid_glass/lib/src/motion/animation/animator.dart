@@ -181,7 +181,8 @@ final class MotionAnimator({
   }) {
     assert(
       delayFactor >= 0 && delayFactor < 1,
-      'delayFactor must be in [0, 1)',
+      'MotionAnimator.addAnimation: delayFactor is the part of the time '
+      'to wait, from 0 up to but not 1, not $delayFactor.',
     );
     // `addAnimation(opacity, 1)` infers T as num: give the int literal the
     // double the value holds, as a double context would.
@@ -216,7 +217,10 @@ final class MotionAnimator({
   /// A resumed animator runs its animation on from where the values are.
   void start({double? at, double delay = 0}) {
     if (_state == MotionAnimatorState.stopped) {
-      throw StateError('A stopped MotionAnimator cannot be started.');
+      throw StateError(
+        'MotionAnimator.start on a stopped animator: finish it first, or '
+        'make another.',
+      );
     }
     final now = at ?? _clock.now;
     if (_state == MotionAnimatorState.inactive) {
@@ -244,7 +248,10 @@ final class MotionAnimator({
   /// Throws [StateError] when [isInterruptible] is false.
   void pause({double? at}) {
     if (!isInterruptible) {
-      throw StateError('A non-interruptible MotionAnimator cannot be paused.');
+      throw StateError(
+        'MotionAnimator.pause on an animator made with isInterruptible: '
+        'false.',
+      );
     }
     if (_state != MotionAnimatorState.active || !_isRunning) return;
     _pauseAt(at ?? _clock.now);
@@ -286,7 +293,10 @@ final class MotionAnimator({
     double? at,
   }) {
     if (_state != MotionAnimatorState.active) {
-      throw StateError('continueWith requires an active MotionAnimator.');
+      throw StateError(
+        'MotionAnimator.continueWith goes on with an animator that runs or '
+        'is paused, and this one is ${_state.name}: start it first.',
+      );
     }
     final now = at ?? _clock.now;
     if (_isRunning) {
@@ -320,7 +330,10 @@ final class MotionAnimator({
   /// Throws [StateError] when [isInterruptible] is false.
   void stop({required bool withoutFinishing, double? at}) {
     if (!isInterruptible) {
-      throw StateError('A non-interruptible MotionAnimator cannot be stopped.');
+      throw StateError(
+        'MotionAnimator.stop on an animator made with isInterruptible: '
+        'false.',
+      );
     }
     final now = at ?? _clock.now;
     if (_isRunning) {
@@ -340,7 +353,8 @@ final class MotionAnimator({
   void finish(MotionAnimatorPosition position, {double? at}) {
     if (_state != MotionAnimatorState.stopped) {
       throw StateError(
-        'finish should only be called on a stopped MotionAnimator.',
+        'MotionAnimator.finish ends a stopped animator, and this one is '
+        '${_state.name}: call stop first.',
       );
     }
     _finishAt(at ?? _clock.now, position);

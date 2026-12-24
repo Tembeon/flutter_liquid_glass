@@ -131,8 +131,14 @@ class const GlassWheelFrame({
 }) extends SingleChildRenderObjectWidget {
   /// Frames [child].
   this
-    : assert(bandHeight >= 0, 'bandHeight must not be negative.'),
-      assert(bandInset >= 0, 'bandInset must not be negative.');
+    : assert(
+        bandHeight >= 0,
+        'GlassWheelFrame.bandHeight is in points, 0 or more, not $bandHeight.',
+      ),
+      assert(
+        bandInset >= 0,
+        'GlassWheelFrame.bandInset is in points, 0 or more, not $bandInset.',
+      );
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderWheelFrame(

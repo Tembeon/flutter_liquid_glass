@@ -43,7 +43,11 @@ final class const MotionPose({
   final double blur = 0,
 }) {
   /// Creates a pose; every field defaults to identity.
-  this : assert(blur >= 0, 'blur is a sigma and cannot be negative');
+  this
+    : assert(
+        blur >= 0,
+        'MotionPose.blur is a sigma in points, 0 or more, not $blur.',
+      );
 
   /// The pose [t] of the way from [a] to [b], a null end standing for
   /// [identity]; a field equal at both ends keeps its value.

@@ -61,7 +61,11 @@ final class GlassBarColumn {
   const GlassBarColumn({
     required GlassBarColumnSide this.side,
     required this.reservedWidth,
-  }) : assert(reservedWidth >= 0, 'A column reserves no negative room');
+  }) : assert(
+         reservedWidth >= 0,
+         'GlassBarColumn.reservedWidth is a width in points, 0 or more, not '
+         '$reservedWidth.',
+       );
 
   const GlassBarColumn._none() : side = null, reservedWidth = 0;
 
@@ -131,7 +135,8 @@ final class const GlassWindowControls({
   this
     : assert(
         (left ?? 0) >= 0 && (right ?? 0) >= 0,
-        'Window buttons take no negative room',
+        'GlassWindowControls: left and right are the points the window '
+        'buttons take, 0 or more, not $left and $right.',
       );
 
   /// No window buttons: a phone, a tablet full screen, a desktop window

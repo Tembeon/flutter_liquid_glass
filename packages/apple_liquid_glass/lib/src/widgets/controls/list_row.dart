@@ -220,11 +220,12 @@ class const GlassListRow({
   this
     : assert(
         indentationLevel == null || indentationLevel >= 0,
-        'A level is 0 or more.',
+        'GlassListRow.indentationLevel is 0 or more, not '
+        '$indentationLevel.',
       ),
       assert(
         title != null || child != null,
-        'A row needs a title or a child.',
+        'A GlassListRow needs a title, or a child in place of its texts.',
       );
 
   @override
@@ -506,7 +507,8 @@ class _GlassListRowState() extends State<GlassListRow> {
     final insert = _listed(_AccessoryKind.insert);
     assert(
       delete == null || insert == null,
-      'A row deletes or inserts, not both.',
+      'A GlassListRow has GlassListAccessory.delete and '
+      'GlassListAccessory.insert at once: keep one.',
     );
     final edit = editing == null || !editing.editing
         ? null
@@ -541,7 +543,8 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     assert(
       buttons.length <= 1,
-      'A row shows one info button or outline chevron.',
+      'A GlassListRow shows one info button or outline chevron, and its '
+      'accessories have ${buttons.length}.',
     );
     final button = buttons.firstOrNull;
     assert(
@@ -549,7 +552,8 @@ class _GlassListRowState() extends State<GlassListRow> {
           !shown
               .skip(shown.indexOf(button))
               .any((a) => a._kind == _AccessoryKind.custom),
-      "An app's accessory stands before the info button or outline chevron.",
+      'A GlassListAccessory of your own stands before the info button or '
+      'the outline chevron: put it earlier in accessories.',
     );
     final outline = button?._kind == _AccessoryKind.outlineDisclosure;
     final check = shown.any((a) => a._kind == _AccessoryKind.checkmark);

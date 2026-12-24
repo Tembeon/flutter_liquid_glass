@@ -149,7 +149,8 @@ class GlassApp extends StatefulWidget {
     super.key,
   }) : assert(
          routerConfig != null || routerDelegate != null,
-         'GlassApp.router needs a routerConfig or a routerDelegate.',
+         'GlassApp.router needs a routerConfig, such as a GoRouter, or a '
+         'routerDelegate.',
        ),
        home = null,
        navigatorKey = null,

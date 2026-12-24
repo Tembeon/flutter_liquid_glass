@@ -235,7 +235,8 @@ final class GlassWidthRange {
        _fractional = false,
        assert(
          min <= preferred && preferred <= max,
-         'a preferred width within the range',
+         'GlassWidthRange: preferred, $preferred, lies between min, '
+         '$min, and max, $max.',
        );
 
   /// Creates a range from [min] to [max] that starts at the
@@ -246,8 +247,16 @@ final class GlassWidthRange {
     required this.max,
   }) : _value = fraction,
        _fractional = true,
-       assert(fraction >= 0 && fraction <= 1, 'a fraction of the width'),
-       assert(min <= max, 'a minimum below the maximum');
+       assert(
+         fraction >= 0 && fraction <= 1,
+         'GlassWidthRange.fraction takes a part of the width, from 0 to 1, '
+         'not $fraction: for points use GlassWidthRange(preferred: '
+         '$fraction).',
+       ),
+       assert(
+         min <= max,
+         'GlassWidthRange.fraction: min, $min, must not be above max, $max.',
+       );
 
   /// The narrowest a hand makes it.
   final double min;

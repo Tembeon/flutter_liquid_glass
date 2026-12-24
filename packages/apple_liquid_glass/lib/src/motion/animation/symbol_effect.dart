@@ -34,7 +34,12 @@ final class const SymbolEffectOptions({
   final bool animated = true,
 }) {
   /// Creates symbol effect options.
-  this : assert(speed > 0, 'speed must be positive');
+  this
+    : assert(
+        speed > 0,
+        'SymbolEffectOptions.speed is above 0, not $speed: 2 plays twice as '
+        'fast.',
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -70,7 +75,12 @@ sealed class const SymbolEffectRepeat._() {
 }
 
 final class const _Times(final int count) extends SymbolEffectRepeat {
-  this : assert(count >= 1, 'A repeat plays at least once.'), super._();
+  this
+    : assert(
+        count >= 1,
+        'SymbolEffectRepeat.times plays at least once, not $count times.',
+      ),
+      super._();
 
   @override
   bool operator ==(Object other) => other is _Times && other.count == count;
@@ -475,7 +485,8 @@ final class const PulseSymbolEffect({
   this
     : assert(
         minOpacity >= 0 && minOpacity <= 1,
-        'minOpacity is an opacity, from 0 to 1',
+        'PulseSymbolEffect.minOpacity is an opacity, from 0 to 1, not '
+        '$minOpacity.',
       );
 
   @override
@@ -684,7 +695,11 @@ final class SymbolEffectMotion({super.clock}) extends Motion {
           onComplete: onComplete,
         );
       case _Play.held:
-        assert(options.repeat == null, 'An effect that holds does not repeat.');
+        assert(
+          options.repeat == null,
+          'SymbolEffectMotion.add: $effect holds until it is removed and '
+          'does not repeat: leave SymbolEffectOptions.repeat out.',
+        );
         _running[type]?.interrupt(removed: false);
         final held = _running[type] = _Held(
           effect,

@@ -337,7 +337,8 @@ PopoverPlacement _place({
 }) {
   assert(
     permittedArrowDirections.isNotEmpty,
-    'at least one permitted arrow direction',
+    'permittedArrowDirections is empty: name a side of the anchor the '
+    'popover may stand at, or leave it out for all four.',
   );
   const margin = PopoverMotion.margin;
   final room = Rect.fromLTRB(

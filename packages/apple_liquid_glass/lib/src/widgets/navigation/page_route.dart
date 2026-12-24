@@ -781,7 +781,8 @@ class const GlassZoomSource({
   this
     : assert(
         pullToOpen == null || openRoute != null,
-        'a source that a finger pulls open says what it opens: give openRoute',
+        'A GlassZoomSource with pullToOpen needs openRoute, which makes the '
+        'route the finger pulls open.',
       );
 
   @override

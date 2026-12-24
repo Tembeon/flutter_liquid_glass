@@ -223,7 +223,8 @@ final class GlassAlertAction<T extends Object> {
     this.focusNode,
   }) : assert(
          enabledListenable == null || enabled,
-         'enabledListenable decides; leave enabled true.',
+         'An alert action with an enabledListenable is on and off as it '
+         'says: leave enabled out.',
        ),
        isDestructive = false;
 
@@ -239,7 +240,8 @@ final class GlassAlertAction<T extends Object> {
     this.focusNode,
   }) : assert(
          enabledListenable == null || enabled,
-         'enabledListenable decides; leave enabled true.',
+         'An alert action with an enabledListenable is on and off as it '
+         'says: leave enabled out.',
        ),
        isDestructive = true;
 
@@ -254,7 +256,8 @@ final class GlassAlertAction<T extends Object> {
     this.isDestructive = false,
   }) : assert(
          enabledListenable == null || enabled,
-         'enabledListenable decides; leave enabled true.',
+         'An alert action with an enabledListenable is on and off as it '
+         'says: leave enabled out.',
        ),
        value = null;
 

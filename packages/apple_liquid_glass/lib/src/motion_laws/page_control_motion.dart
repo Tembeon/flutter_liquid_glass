@@ -430,7 +430,11 @@ final class PageControlMotion({
   /// scrub goes on.
   int get count => _widths.length;
   set count(int value) {
-    assert(value >= 0, 'count must not be negative');
+    assert(
+      value >= 0,
+      'PageControlMotion.count is the number of pages, 0 or more, not '
+      '$value.',
+    );
     if (value == count) return;
     final t = now;
     while (_widths.length > value) {

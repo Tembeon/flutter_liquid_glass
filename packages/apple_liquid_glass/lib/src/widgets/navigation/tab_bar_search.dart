@@ -307,7 +307,9 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
             (widget.search.field! as GlassSearchField).controller,
             widget.search.controller,
           ),
-      "A search tab's GlassSearchField takes the tab's controller.",
+      'The GlassSearchField of a GlassTabBarSearch has another '
+      'controller than the search: give both the same '
+      'GlassSearchController.',
     );
     final open = _motion.isOpen;
     final metrics = widget.metrics;

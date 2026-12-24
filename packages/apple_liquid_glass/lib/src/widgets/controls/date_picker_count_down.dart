@@ -74,7 +74,8 @@ class const GlassCountDownPicker({
   this
     : assert(
         minuteInterval >= 1 && minuteInterval <= 30 && 60 % minuteInterval == 0,
-        'minuteInterval must divide 60 and lie in 1 to 30.',
+        'minuteInterval divides an hour: 1, 2, 3, 4, 5, 6, 10, 12, 15, '
+        '20 or 30, not $minuteInterval.',
       );
 
   /// The size of the wheels.

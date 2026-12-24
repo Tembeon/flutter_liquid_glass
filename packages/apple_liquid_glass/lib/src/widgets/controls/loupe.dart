@@ -81,7 +81,11 @@ class const GlassLoupe({
   super.key,
 }) extends StatefulWidget {
   /// Creates a loupe that shows [at] over [child].
-  this : assert(zoom > 0, 'zoom must be positive');
+  this
+    : assert(
+        zoom > 0,
+        'GlassLoupe.zoom is above 0, not $zoom: 2 is twice as large.',
+      );
 
   @override
   State<GlassLoupe> createState() => _GlassLoupeState();

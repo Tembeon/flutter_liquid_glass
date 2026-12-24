@@ -425,7 +425,11 @@ bool glassSheetAlwaysStacks(GlassStackHost below, GlassSheetSizing sizing) =>
 ValueListenable<double> glassSheetGlassOf(BuildContext context) {
   final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
   if (scope == null) {
-    throw FlutterError('glassSheetGlassOf called outside a glass sheet.');
+    throw FlutterError(
+      'glassSheetGlassOf was called with a context that has no glass sheet '
+      'above it: call it from the builder of the sheet, or in a Builder '
+      'inside.',
+    );
   }
   return scope.state._glassShare;
 }

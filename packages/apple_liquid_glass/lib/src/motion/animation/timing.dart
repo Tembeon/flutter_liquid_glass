@@ -33,7 +33,12 @@ final class const TimingCurve({
   @override final MotionAnimation? reduced,
 }) extends MotionAnimation {
   /// Creates a timed curve of [duration] seconds using [curve].
-  this : assert(duration >= 0, 'duration must be non-negative'), super._();
+  this
+    : assert(
+        duration >= 0,
+        'TimingCurve.duration is in seconds, 0 or more, not $duration.',
+      ),
+      super._();
 
   /// UIKit's default ease-in-out curve (`UIView.AnimationCurve.easeInOut`),
   /// the SDK's [Curves.easeInOut].

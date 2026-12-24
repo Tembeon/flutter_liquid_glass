@@ -284,18 +284,29 @@ class const RawGlassTextField({
   this
     : assert(
         !obscureText || maxLines == 1,
-        'Obscured text shows one line.',
+        'A text field with obscureText shows one line: leave maxLines at '
+        '1, not $maxLines.',
       ),
-      assert(maxLines == null || maxLines > 0, 'A field shows a line.'),
+      assert(
+        maxLines == null || maxLines > 0,
+        'maxLines of a text field is above 0, or null to grow with its '
+        'text, not $maxLines.',
+      ),
       assert(
         !expands || (maxLines == null && minLines == null),
-        'Text that fills the field takes no line counts.',
+        'A text field that expands is as tall as its place: pass '
+        'maxLines: null and no minLines.',
       ),
       assert(
         minLines == null || maxLines == null || minLines <= maxLines,
-        'minLines is at most maxLines.',
+        'minLines of a text field, $minLines, must not be above its '
+        'maxLines, $maxLines.',
       ),
-      assert(maxLength == null || maxLength > 0, 'A field holds a character.');
+      assert(
+        maxLength == null || maxLength > 0,
+        'maxLength of a text field is above 0, not $maxLength: leave it '
+        'out for no limit.',
+      );
 
   @override
   State<RawGlassTextField> createState() => _RawGlassTextFieldState();

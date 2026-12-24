@@ -63,7 +63,12 @@ final class const ScrollDeceleration(
   final double rate,
 ) {
   /// Creates a deceleration law with per-millisecond [rate] in `(0, 1)`.
-  this : assert(rate > 0 && rate < 1, 'rate must be strictly between 0 and 1');
+  this
+    : assert(
+        rate > 0 && rate < 1,
+        'ScrollDeceleration.rate is the part of the speed left after a '
+        'millisecond, between 0 and 1, not $rate.',
+      );
 
   /// `UIScrollView.DecelerationRate.normal`; [Projection.normal] lands
   /// [projectionTime] ahead.
@@ -227,7 +232,11 @@ final class const ScrollDeceleration(
   /// Fitted to the iOS 27.2 simulator's animations (scroll API passport,
   /// "Zoom").
   static double zoomDuration(double fromScale, double toScale) {
-    assert(fromScale > 0 && toScale > 0, 'zoom scales must be positive');
+    assert(
+      fromScale > 0 && toScale > 0,
+      'ScrollDeceleration.zoomDuration takes scales above 0, not '
+      '$fromScale and $toScale.',
+    );
     final ratio = fromScale > toScale
         ? fromScale / toScale
         : toScale / fromScale;
@@ -283,7 +292,11 @@ final class const ScrollGlide({
   super.reduced,
 }) extends MotionSimulation {
   /// Creates a glide that slows down as [deceleration] does.
-  this : assert(pointsPerUnit > 0, 'pointsPerUnit must be positive');
+  this
+    : assert(
+        pointsPerUnit > 0,
+        'ScrollGlide.pointsPerUnit is above 0, not $pointsPerUnit.',
+      );
 
   @override
   Simulation simulate(double from, double to, double velocity) =>
@@ -416,7 +429,11 @@ final class const PagingPhysics({
 }) {
   /// Creates paging physics.
   this
-    : assert(velocityThreshold >= 0, 'velocityThreshold must be non-negative');
+    : assert(
+        velocityThreshold >= 0,
+        'PagingPhysics.velocityThreshold is a speed in points a second, 0 or '
+        'more, not $velocityThreshold.',
+      );
 
   /// UIKit's pan velocity threshold to flip a page, in logical pixels per
   /// second (`0.3 pt/ms`).

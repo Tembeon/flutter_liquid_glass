@@ -113,7 +113,12 @@ base class TurnInteraction({
   final void Function(double t)? onCancel,
 }) extends Interaction {
   /// Creates a turn about [center].
-  this : assert(innerRadius >= 0, 'a radius is a length');
+  this
+    : assert(
+        innerRadius >= 0,
+        'TurnInteraction.innerRadius is in points, 0 or more, not '
+        '$innerRadius.',
+      );
 
   int? _pointer;
   Offset _middle = Offset.zero;

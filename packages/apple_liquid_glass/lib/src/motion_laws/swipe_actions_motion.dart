@@ -577,7 +577,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     double velocity = 0,
   }) {
     final held = _phase;
-    assert(held is _Held, 'A finger drags a row it took with grab.');
+    assert(
+      held is _Held,
+      'SwipeActionsMotion.drag before grab: take the row as the finger '
+      'lands, then drag it.',
+    );
     if (held is! _Held) return;
     advance(t);
     final raw = held.grab + translation;

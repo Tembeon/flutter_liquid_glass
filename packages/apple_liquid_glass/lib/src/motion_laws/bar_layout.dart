@@ -900,7 +900,8 @@ GlassBarCapsuleLayout _capsule(
   final buttons = spec.buttons;
   assert(
     !spec.flexible || buttons.length == 1,
-    'A flexible capsule holds one button.',
+    'A GlassBarCapsuleSpec that is flexible holds one button, and got '
+    '${buttons.length}.',
   );
   // A glyph wider than the button widens it unpadded (NEAR: no wider glyph
   // is read).

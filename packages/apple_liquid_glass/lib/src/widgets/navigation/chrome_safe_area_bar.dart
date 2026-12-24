@@ -66,7 +66,7 @@ class const GlassSafeAreaBar({
   this
     : assert(
         edge == AxisDirection.up || edge == AxisDirection.down,
-        'A bar stands at the top or the bottom.',
+        'GlassSafeAreaBar.edge is AxisDirection.up or AxisDirection.down.',
       );
 
   @override

@@ -185,19 +185,23 @@ class const RawGlassSelector({
   this
     : assert(
         itemKeys == null || itemKeys.length == itemCount,
-        'One key per item.',
+        'RawGlassSelector takes one of itemKeys for each item, and got '
+        '${itemKeys.length} for an itemCount of $itemCount.',
       ),
       assert(
         itemLabels == null || itemLabels.length == itemCount,
-        'One label per item.',
+        'RawGlassSelector takes one of itemLabels for each item, and got '
+        '${itemLabels.length} for an itemCount of $itemCount.',
       ),
       assert(
         itemValues == null || itemValues.length == itemCount,
-        'One value per item.',
+        'RawGlassSelector takes one of itemValues for each item, and got '
+        '${itemValues.length} for an itemCount of $itemCount.',
       ),
       assert(
         collapse == null || layout is TabBarSelectorLayout,
-        'A collapse turns a tab bar into a circle.',
+        'RawGlassSelector.collapse turns a tab bar into a circle: give '
+        'it a TabBarSelectorLayout as its layout, or leave collapse out.',
       );
 
   // The app's selection among the items; what the selector shows is its
@@ -802,7 +806,9 @@ class _RawGlassSelectorState()
   Widget buildControl(BuildContext context) {
     assert(
       !_momentary || widget.selectedIndex == null,
-      'A momentary layout shows no selection.',
+      'A RawGlassSelector with SegmentedSelectorLayout.momentary keeps '
+      'nothing selected: leave selectedIndex null, not '
+      '${widget.selectedIndex}.',
     );
     if (!_hasBuilt) {
       _hasBuilt = true;

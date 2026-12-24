@@ -130,8 +130,14 @@ class GlassStepper extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     super.key,
-  }) : assert(min <= max, 'min must not be above max.'),
-       assert(step > 0, 'A step must be above 0: the minus subtracts it.'),
+  }) : assert(
+         min <= max,
+         'GlassStepper: min, $min, must not be above max, $max.',
+       ),
+       assert(
+         step > 0,
+         'GlassStepper.step is above 0, not $step: the minus subtracts it.',
+       ),
        onIncrement = null,
        onDecrement = null,
        _custom = false;

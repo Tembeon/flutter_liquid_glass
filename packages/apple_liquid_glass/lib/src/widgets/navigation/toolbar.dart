@@ -305,7 +305,8 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,
-      'A toolbar holds one search item.',
+      'The items of a GlassToolbar have more than one '
+      'GlassBarItem.search: keep one.',
     );
     assert(
       !items.any(

@@ -702,7 +702,12 @@ final class const _FlipPlanner({
   final double stagger = 0,
   @override final bool appears = false,
 }) extends LayoutPlanner {
-  this : assert(stagger >= 0, 'a stagger is a time and cannot be negative');
+  this
+    : assert(
+        stagger >= 0,
+        'LayoutPlanner.flip: stagger is the seconds between two children, 0 or '
+        'more, not $stagger.',
+      );
 
   static const _fade = MotionPose(opacity: 0);
 

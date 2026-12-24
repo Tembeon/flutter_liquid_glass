@@ -83,9 +83,10 @@ bool debugCheckMounted(BuildContext context, String caller) {
 }
 
 /// Whether a widget below [context] is what [test] asks for, for an error to
-/// say so.
+/// say so; false while widgets are built, when what is below cannot be read.
 @internal
 bool debugHasBelow(BuildContext context, bool Function(Widget widget) test) {
+  if (context.owner?.debugBuilding ?? true) return false;
   var found = false;
   void visit(Element element) {
     if (found) return;

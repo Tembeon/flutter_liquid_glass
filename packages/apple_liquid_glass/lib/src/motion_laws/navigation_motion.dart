@@ -76,7 +76,12 @@ final class NavigationPopMotion(
   final double width,
 ) {
   /// Creates a predictor for a page [width] points wide.
-  this : assert(width > 0, 'a page has a width');
+  this
+    : assert(
+        width > 0,
+        'NavigationPopMotion.width is the width of the page in points, above '
+        '0, not $width.',
+      );
 
   /// The native prediction interval, in seconds.
   static const double predictionTime = 0.35;

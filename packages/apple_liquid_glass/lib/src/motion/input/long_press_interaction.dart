@@ -80,7 +80,8 @@ base class LongPressInteraction({
   this
     : assert(
         armAfter == null || (armAfter >= 0 && armAfter <= duration),
-        'a press arms before it is recognized',
+        'LongPressInteraction.armAfter is in seconds, from 0 to its '
+        'duration, $duration, not $armAfter.',
       );
 
   PointerDownInput? _down;

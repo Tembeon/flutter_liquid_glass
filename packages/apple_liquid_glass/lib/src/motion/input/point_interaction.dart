@@ -114,7 +114,11 @@ base class PointInteraction({
   final void Function(double t)? onCancel,
 }) extends Interaction {
   /// Creates a pointing that starts after [duration].
-  this : assert(duration >= 0, 'a finger rests forward in time');
+  this
+    : assert(
+        duration >= 0,
+        'PointInteraction.duration is in seconds, 0 or more, not $duration.',
+      );
 
   // The fingers that count, two at most, in the order they landed.
   final Map<int, Offset> _fingers = {};

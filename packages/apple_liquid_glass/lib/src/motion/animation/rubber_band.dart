@@ -35,7 +35,8 @@ final class const RubberBand(
 }) {
   /// Creates a band from [min] to [max] that resists over [dimension]
   /// pixels past either end.
-  this : assert(min <= max, 'a band runs from min to max');
+  this
+    : assert(min <= max, 'RubberBand: min, $min, must not be above max, $max.');
 
   /// UIKit's standard rubber-band slope at the edge.
   ///

@@ -51,7 +51,12 @@ class const SnapScrollPhysics({
   super.parent,
 }) extends ScrollPhysics {
   /// Creates physics that rest every [extent].
-  this : assert(extent > 0, 'items rest some way apart');
+  this
+    : assert(
+        extent > 0,
+        'SnapScrollPhysics.extent is the points from one item to the next, '
+        'above 0, not $extent.',
+      );
 
   @override
   SnapScrollPhysics applyTo(ScrollPhysics? ancestor) => SnapScrollPhysics(

@@ -341,7 +341,8 @@ class const GlassTabScaffold({
   this
     : assert(
         search == null || action == null,
-        'A tab scaffold has a search or an action, not both.',
+        'A GlassTabScaffold has a search or an action, not both: each is '
+        'the circle beside the tabs.',
       );
 
   /// The layout the nearest [GlassTabScaffold] chose for its size, as its
@@ -1067,7 +1068,9 @@ class _GlassTabScaffoldState()
             (widget.search!.field! as GlassSearchField).controller,
             widget.search!.controller,
           ),
-      "A tab scaffold's GlassSearchField takes its search's controller.",
+      "The GlassSearchField of a tab scaffold's search has another "
+      'controller than the search: give both the same '
+      'GlassSearchController.',
     );
     final bar = GlassTabBar(
       destinations: widget.tabs,

@@ -147,7 +147,8 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
     assert(
       field is! GlassSearchField ||
           identical(field.controller, item.controller),
-      "A search item's GlassSearchField takes the item's controller.",
+      'The GlassSearchField of a search item has another controller than '
+      'the item: give both the same GlassSearchController.',
     );
     return MotionScope(
       motion: _motion,

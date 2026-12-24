@@ -765,15 +765,18 @@ class const GlassListSection({
       ),
       assert(
         onReorderItem == null || ids != null,
-        'Rows reorder by their ids.',
+        'onReorderItem needs ids: a row that moves is known by its id, '
+        'not by its place. Give the section ids, one for each row.',
       ),
       assert(
         drag == null || ids != null,
-        'Rows are dragged by their ids.',
+        'drag needs ids: a row that is lifted is known by its id, not by '
+        'its place. Give the section ids, one for each row.',
       ),
       assert(
         outlineLevelOf == null || ids != null,
-        'An outline gives the levels of ids.',
+        'outlineLevelOf is asked for the level of an id: give the '
+        'section ids, one for each row.',
       );
 
   /// How far a section's card stands in from the list's edges, past the
@@ -1070,15 +1073,18 @@ class const GlassSliverListSection({
       ),
       assert(
         onReorderItem == null || ids != null,
-        'Rows reorder by their ids.',
+        'onReorderItem needs ids: a row that moves is known by its id, '
+        'not by its place. Give the section ids, one for each row.',
       ),
       assert(
         drag == null || ids != null,
-        'Rows are dragged by their ids.',
+        'drag needs ids: a row that is lifted is known by its id, not by '
+        'its place. Give the section ids, one for each row.',
       ),
       assert(
         outlineLevelOf == null || ids != null,
-        'An outline gives the levels of ids.',
+        'outlineLevelOf is asked for the level of an id: give the '
+        'section ids, one for each row.',
       );
 
   @override

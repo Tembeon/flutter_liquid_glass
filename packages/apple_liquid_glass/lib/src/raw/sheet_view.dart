@@ -288,7 +288,11 @@ class _SheetViewState()
   @override
   void initState() {
     super.initState();
-    assert(_spec.detents.isNotEmpty, 'a sheet rests at a detent');
+    assert(
+      _spec.detents.isNotEmpty,
+      'The detents of a sheet are empty: name a height it rests at, such '
+      'as GlassSheetDetent.medium.',
+    );
     _detent.value = math.max(
       0,
       detents.indexOf(_spec.initialDetent ?? detents[0]),
@@ -376,7 +380,8 @@ class _SheetViewState()
     super.didUpdateWidget(oldWidget);
     assert(
       identical(oldWidget.sheet.motion, widget.sheet.motion),
-      'a sheet keeps its law',
+      'A RawGlassSheet was given another motion: give the sheet the same '
+      'one in every build, or another key.',
     );
     if (oldWidget.sheet.dimmingColor != _spec.dimmingColor) _readDimming();
     _restand();
@@ -454,7 +459,11 @@ class _SheetViewState()
     GlassSheetDetent? selected,
     GlassSheetDetent? largestUndimmedDetent,
   }) {
-    assert(detents.isNotEmpty, 'a sheet rests at a detent');
+    assert(
+      detents.isNotEmpty,
+      'The detents of a sheet are empty: name a height it rests at, such '
+      'as GlassSheetDetent.medium.',
+    );
     if (_dismissing) return;
     // The law tells of its detents by their index in those it has now.
     _deliver();

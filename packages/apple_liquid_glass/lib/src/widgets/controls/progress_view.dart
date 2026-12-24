@@ -152,8 +152,12 @@ class GlassProgressView extends StatefulWidget {
     this.label,
     this.currentValueLabel,
     super.key,
-  }) : assert(total > 0, 'A progress has a total above 0.'),
-       assert(value >= 0 && value <= total, 'A progress is from 0 to total.'),
+  }) : assert(total > 0, 'GlassProgressView.total is above 0, not $total.'),
+       assert(
+         value >= 0 && value <= total,
+         'GlassProgressView.value is from 0 to its total, $total, not '
+         '$value: for percent pass total: 100.',
+       ),
        start = null,
        end = null,
        countsDown = false;
