@@ -22,6 +22,21 @@ void main() {
       }
     });
 
+    test('a delayed change of a value a curve moved comes to rest though '
+        'nothing reads the value', () {
+      final owner = _ClockedOwner();
+      owner.x
+        ..animate(0, 1, animation: const TimingCurve.linear(duration: 0.1))
+        ..retarget(0, 0, spring: spring, delay: 0.5);
+      for (var frame = 0; frame < 300; frame++) {
+        owner.advance(frame / 60);
+        if (owner.isSettled) break;
+      }
+      expect(owner.isSettled, isTrue);
+      expect(owner.now, greaterThan(0.5));
+      expect(owner.x.valueAt(owner.now), closeTo(0, 0.01));
+    });
+
     test('a retarget continues from the current value and velocity', () {
       final value = MotionValue<double>(0);
       value.retarget(0, 10, spring: spring);

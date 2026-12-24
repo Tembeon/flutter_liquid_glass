@@ -316,6 +316,9 @@ final class MotionValue<T>._(
 
   @override
   bool restsAt(double t, [double? tolerance]) {
+    // A change that came due while nothing read the value starts now, or it
+    // would wait for ever and the value never be settled.
+    _applyPending(t);
     if (_composed case final composed?) return !composed.runsAt(t);
     _state(t);
     final within = tolerance ?? restDistance;
