@@ -436,8 +436,8 @@ void main() {
                   corner.isEven ? 30 : 15,
                 ),
         ], true);
-      // A box or an oval, a star that overlaps it, and a disc a pixel from the star and
-      // four from the box.
+      // A box or an oval, a star that overlaps it, and a disc a pixel from the
+      // star and four from the box.
       final bodies = [
         body(star, x: 90, y: 40),
         body(ui.Path()..addOval(const ui.Rect.fromLTWH(0, 0, 40, 40)), x: 74),
