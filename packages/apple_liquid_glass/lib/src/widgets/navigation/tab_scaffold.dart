@@ -502,6 +502,41 @@ typedef _TabContents = ({
   Widget child,
 });
 
+// What the scaffold has of a tab, or of its search, from the first time it is
+// shown until its tab goes.
+class _HeldTab(
+  String name,
+
+  /// Called when what is in it takes the focus while it is hidden.
+  VoidCallback onTakenHidden,
+) {
+  final _TabFocus focus = _TabFocus('GlassTabScaffold $name', onTakenHidden);
+  final GlobalKey rootKey = GlobalKey(debugLabel: name);
+  final GlobalKey<NavigatorState> stackKey = GlobalKey(
+    debugLabel: '$name stack',
+  );
+
+  /// Whether it was ever shown, and so is built.
+  bool built = false;
+
+  /// The root page, or the search's page, as the scaffold's widget builds it:
+  /// the scaffold shows another tab or lays itself out anew around the same
+  /// widgets, so their pages are not built again.
+  Widget? page;
+
+  /// What it holds in its inset, its stack of pages or its split view, and
+  /// what that was made of besides the scaffold's widget: a change of tab
+  /// builds none of them again, neither those it shows and hides nor the
+  /// others.
+  _TabContents? contents;
+
+  /// The scaffold's widget is another one.
+  void renew() {
+    page = null;
+    contents = null;
+  }
+}
+
 class _GlassTabScaffoldState()
     extends State<GlassTabScaffold>
     with RestorationMixin<GlassTabScaffold> {
@@ -523,21 +558,10 @@ class _GlassTabScaffoldState()
     }
   }
 
-  // What a tab holds goes by its id.
   late List<String> _ids;
-  final _built = <String>{};
-  final _focus = <String, _TabFocus>{};
-  final _roots = <String, GlobalKey>{};
-  // The root page of each tab and the search's page as [widget] builds them:
-  // the scaffold shows another tab or lays itself out anew around the same
-  // widgets, so their pages are not built again.
-  final _rootPages = <String, Widget>{};
-  Widget? _searchPage;
-  // What each tab holds in its inset, its stack of pages or its split view,
-  // and what it was made of besides [widget]: a change of tab builds none of
-  // them again, neither those it shows and hides nor the others.
-  final _tabContents = <String, _TabContents>{};
-  final _stacks = <String, GlobalKey<NavigatorState>>{};
+  // What each tab holds, by its id.
+  final _held = <String, _HeldTab>{};
+  late final _heldSearch = _HeldTab('search', _focusTakenHidden);
   // How deep the page of each route stands.
   final _placed = RoutePlaces<int>();
   // The keyed pages a navigator shows for a keyless page the controller
@@ -546,11 +570,6 @@ class _GlassTabScaffoldState()
   final _identified = Expando<List<GlassPage<Object?>>>();
   final _content = GlobalKey(debugLabel: 'GlassTabScaffold tabs');
   bool? _beside;
-  late final _searchFocus = _TabFocus(
-    'GlassTabScaffold search',
-    _focusTakenHidden,
-  );
-  bool _searchBuilt = false;
   bool _searching = false;
   (int, bool)? _shown;
   VoidCallback? _toggle;
@@ -581,9 +600,9 @@ class _GlassTabScaffoldState()
   @override
   void didUpdateWidget(GlassTabScaffold oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _rootPages.clear();
-    _tabContents.clear();
-    _searchPage = null;
+    for (final held in _allHeld) {
+      held.renew();
+    }
     final oldController = oldWidget.controller ?? _own;
     if (!identical(oldController, _controller)) {
       oldController?.removeListener(_changed);
@@ -612,21 +631,16 @@ class _GlassTabScaffoldState()
     final live = ids.toSet();
     _controller._drop(_ids.where((id) => !live.contains(id)));
     _ids = ids;
-    void forget<T>(Map<String, T> held) =>
-        held.removeWhere((id, _) => !live.contains(id));
-    _built.removeWhere((id) => !live.contains(id));
-    forget(_roots);
-    forget(_stacks);
     final gone = [
-      for (final id in _focus.keys.where((id) => !live.contains(id)).toList())
-        _focus.remove(id)!,
+      for (final id in _held.keys.where((id) => !live.contains(id)).toList())
+        _held.remove(id)!,
     ];
     if (gone.isNotEmpty) {
       // After the frame: the scopes of the tabs that went are held by their
       // focus scopes until these unmount in it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        for (final node in gone) {
-          node.dispose();
+        for (final held in gone) {
+          held.focus.dispose();
         }
       });
     }
@@ -638,9 +652,8 @@ class _GlassTabScaffoldState()
     _own?.dispose();
     _restoredTab.dispose();
     widget.search?.controller.removeListener(_searchChanged);
-    _searchFocus.dispose();
-    for (final node in _focus.values) {
-      node.dispose();
+    for (final held in _allHeld) {
+      held.focus.dispose();
     }
     super.dispose();
   }
@@ -727,7 +740,7 @@ class _GlassTabScaffoldState()
   // Pops the routes the app pushed right on the root of the tab [id], unless a
   // page lies above it: whether none does.
   bool _popRoutesOnRoot(String id) {
-    final root = _roots[id]?.currentContext;
+    final root = _held[id]?.rootKey.currentContext;
     final navigator = root == null ? null : Navigator.maybeOf(root);
     if (navigator == null || navigator.widget.pages.length > 1) return false;
     navigator.popUntil((route) => route.isFirst);
@@ -810,8 +823,8 @@ class _GlassTabScaffoldState()
 
   _TabFocus? _focusOfShown() => switch (_shown) {
     null => null,
-    (_, true) => _searchFocus,
-    (final index, _) => index < 0 ? null : _focusOf(_ids[index]),
+    (_, true) => _heldSearch.focus,
+    (final index, _) => index < 0 ? null : _heldOf(_ids[index]).focus,
   };
 
   // Moves the focus left in a tab or the search no longer shown to the tab
@@ -823,8 +836,8 @@ class _GlassTabScaffoldState()
     final shown = _focusOfShown();
     if (shown == null) return;
     final hidden = [
-      for (final node in [..._focus.values, _searchFocus])
-        if (!identical(node, shown)) node,
+      for (final held in _allHeld)
+        if (!identical(held.focus, shown)) held.focus,
     ];
     if (focus != null &&
         hidden.any(
@@ -837,22 +850,16 @@ class _GlassTabScaffoldState()
     }
   }
 
-  _TabFocus _focusOf(String id) => _focus[id] ??= _TabFocus(
-    'GlassTabScaffold tab $id',
-    _focusTakenHidden,
-  );
+  _HeldTab _heldOf(String id) =>
+      _held[id] ??= _HeldTab('tab $id', _focusTakenHidden);
+
+  Iterable<_HeldTab> get _allHeld => [..._held.values, _heldSearch];
 
   // Something in a hidden tab took the focus by itself, as a menu that closes
   // gives it back to where it opened from: it goes on to the tab shown.
   void _focusTakenHidden() {
     if (mounted) _focusOfShown()?.take();
   }
-
-  T _keyOf<T extends GlobalKey>(
-    Map<String, T> keys,
-    String id,
-    T Function() make,
-  ) => keys[id] ??= make();
 
   // Whether the list of the tab at [index] shows beside its pages in
   // [layout] until a hand or code shows or hides it: always without its
@@ -897,15 +904,43 @@ class _GlassTabScaffoldState()
     );
   }
 
-  Widget _tab(
+  // [child], what [held] holds, in the stack of the tabs: where it is not
+  // [shown] it stays as it is, out of sight, and takes no part in anything.
+  Widget _keptTab(
+    _HeldTab held, {
+    required Key key,
+    required bool shown,
+    required double inset,
+    required Widget child,
+  }) => Offstage(
+    key: key,
+    offstage: !shown,
+    child: TickerMode(
+      enabled: shown,
+      child: GlassTabShown(
+        shown: shown,
+        child: GlassHiddenSubtree(
+          hidden: !shown,
+          child: FocusScope(
+            node: held.focus,
+            child: UnseenInsets(
+              child: _TabInset(settled: inset, live: shown, child: child),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _contents(
     int index, {
     required GlassTabLayout layout,
     required double inset,
-    required bool live,
   }) {
     final id = _ids[index];
     final pages = _navigatorPages(widget.tabs[index]);
-    final kept = _tabContents[id];
+    final held = _heldOf(id);
+    final kept = held.contents;
     final contents =
         kept != null &&
             kept.list == layout.list &&
@@ -913,7 +948,7 @@ class _GlassTabScaffoldState()
             kept.inset == inset &&
             listEquals(kept.pages, pages)
         ? kept
-        : _tabContents[id] = (
+        : held.contents = (
             list: layout.list,
             listWidth: layout.listWidth,
             inset: inset,
@@ -921,7 +956,7 @@ class _GlassTabScaffoldState()
             pages: [...pages],
             child: _contentsOf(index, pages, layout: layout, inset: inset),
           );
-    return _TabInset(settled: inset, live: live, child: contents.child);
+    return contents.child;
   }
 
   Widget _contentsOf(
@@ -933,8 +968,9 @@ class _GlassTabScaffoldState()
     final tab = widget.tabs[index];
     final id = _ids[index];
     final controller = _controller;
-    final root = _rootPages[id] ??= GlassMovableSubtree(
-      key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $id')),
+    final held = _heldOf(id);
+    final root = held.page ??= GlassMovableSubtree(
+      key: held.rootKey,
       child: _GlassTabStackScope(
         stack: GlassTabStack._(this, id, 0),
         child: Builder(builder: tab.builder),
@@ -943,7 +979,7 @@ class _GlassTabScaffoldState()
     void removed(Page<Object?> page) {
       // The navigator lacks the page now, and hears of the same pages again
       // where the app puts it back before a frame.
-      _tabContents.remove(id);
+      held.contents = null;
       if (tab.onDidRemovePage case final heard?) {
         // In the middle of the stack's pop, which would leave the navigator
         // locked if an app's error broke it off.
@@ -966,11 +1002,7 @@ class _GlassTabScaffoldState()
         inset: inset,
         child: wrapped(
           GlassNestedNavigator(
-            navigator: _keyOf(
-              _stacks,
-              id,
-              () => GlobalKey<NavigatorState>(debugLabel: 'tab $id stack'),
-            ),
+            navigator: held.stackKey,
             restorationScopeId: 'tab:$id',
             pages: [
               GlassPage<void>(
@@ -1012,8 +1044,8 @@ class _GlassTabScaffoldState()
     final selected = _selectedIndex();
     final searchBuilder = widget.searchBuilder;
     final searching = _searching && searchBuilder != null;
-    if (selected >= 0 && !searching) _built.add(_ids[selected]);
-    if (searching) _searchBuilt = true;
+    if (selected >= 0 && !searching) _heldOf(_ids[selected]).built = true;
+    if (searching) _heldSearch.built = true;
     final shown = (selected, searching);
     if (shown != _shown) {
       final first = _shown == null;
@@ -1065,71 +1097,36 @@ class _GlassTabScaffoldState()
             fit: StackFit.expand,
             children: [
               for (var i = 0; i < count; i++)
-                if (_built.contains(_ids[i]))
-                  Offstage(
+                if (_held[_ids[i]] case final held? when held.built)
+                  _keptTab(
+                    held,
                     key: _TabKey(_ids[i]),
-                    offstage: searching || i != selected,
-                    child: TickerMode(
-                      enabled: !searching && i == selected,
-                      child: GlassTabShown(
-                        shown: !searching && i == selected,
-                        child: GlassHiddenSubtree(
-                          hidden: searching || i != selected,
-                          child: FocusScope(
-                            node: _focusOf(_ids[i]),
-                            child: UnseenInsets(
-                              child: _tab(
-                                i,
-                                layout: layout,
-                                inset: inset,
-                                live: !searching && i == selected,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    shown: !searching && i == selected,
+                    inset: inset,
+                    child: _contents(i, layout: layout, inset: inset),
                   ),
-              if (_searchBuilt && searchBuilder != null)
-                Offstage(
+              if (_heldSearch.built && searchBuilder != null)
+                _keptTab(
+                  _heldSearch,
                   key: const ValueKey('search'),
-                  offstage: !searching,
-                  child: TickerMode(
-                    enabled: searching,
-                    child: GlassTabShown(
-                      shown: searching,
-                      child: GlassHiddenSubtree(
-                        hidden: !searching,
-                        child: FocusScope(
-                          node: _searchFocus,
-                          child: UnseenInsets(
-                            child: _TabInset(
-                              settled: inset,
-                              live: searching,
-                              child: _Beside(
-                                inset: inset,
-                                child: GlassSearchSupplement(
-                                  field: switch (widget.search) {
-                                    final search? when pageSearch =>
-                                      search.field ??
-                                          GlassSearchField(
-                                            controller: search.controller,
-                                          ),
-                                    _ => null,
-                                  },
-                                  // What Tab from the field reaches in results
-                                  // that take no focus, as a tab's page does.
-                                  child: Focus(
-                                    debugLabel: 'GlassTabScaffold search page',
-                                    includeSemantics: false,
-                                    child: _searchPage ??= Builder(
-                                      builder: searchBuilder,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                  shown: searching,
+                  inset: inset,
+                  child: _Beside(
+                    inset: inset,
+                    child: GlassSearchSupplement(
+                      field: switch (widget.search) {
+                        final search? when pageSearch =>
+                          search.field ??
+                              GlassSearchField(controller: search.controller),
+                        _ => null,
+                      },
+                      // What Tab from the field reaches in results that take no
+                      // focus, as a tab's page does.
+                      child: Focus(
+                        debugLabel: 'GlassTabScaffold search page',
+                        includeSemantics: false,
+                        child: _heldSearch.page ??= Builder(
+                          builder: searchBuilder,
                         ),
                       ),
                     ),
