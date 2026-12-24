@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/motion/widgets.dart' show followsMotion;
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
@@ -143,6 +142,7 @@ class _PresentationPortalState()
   );
   late final PresentationSession _session;
   ModalRoute<Object?>? _route;
+  ValueListenable<TickerModeData>? _ticking;
   FocusNode? _restore;
 
   // The overlay the presentation shows on and what it shows there, which
@@ -180,7 +180,12 @@ class _PresentationPortalState()
   void didChangeDependencies() {
     super.didChangeDependencies();
     _session.followScrollable(Scrollable.maybeOf(context)?.position);
-    if (!followsMotion(context)) _placeLeft();
+    final ticking = TickerMode.getValuesNotifier(context);
+    if (!identical(ticking, _ticking)) {
+      _ticking?.removeListener(_placeLeft);
+      _ticking = ticking..addListener(_placeLeft);
+      _placeLeft();
+    }
     final route = ModalRoute.of(context);
     if (identical(route, _route)) return;
     _route?.unregisterPopEntry(this);
@@ -227,6 +232,7 @@ class _PresentationPortalState()
       widget.controller._portal = null;
     }
     _route?.unregisterPopEntry(this);
+    _ticking?.removeListener(_placeLeft);
     if (_session.end()) {
       final presentation = widget.presentation;
       final result = _session.result;
@@ -286,10 +292,12 @@ class _PresentationPortalState()
   // ticks from there, so it would stand on the overlay, taking every touch,
   // with no way to close: it goes with its place, at once.
   void _placeLeft() {
-    if (_session.motion == null) return;
+    if (_session.motion == null || _ticking!.value.enabled) return;
     // After the frame: what hears of the end may rebuild the tree.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _session.motion == null || followsMotion(context)) return;
+      if (!mounted || _session.motion == null || _ticking!.value.enabled) {
+        return;
+      }
       if (!_session.isDismissing) {
         _canPop.value = true;
         _session.leave(_session.resultOf(null));

@@ -23,8 +23,10 @@ class _SlideState() extends State<_Slide> {
   VoidCallback? _cancelStart;
 
   // Whether the page moves: under others, or in a tab left behind, it stands
-  // where it is and would never come back to rest.
-  bool _moves = true;
+  // where it is and would never come back to rest. Heard, not depended on:
+  // nothing the page builds changes with it.
+  ValueListenable<TickerModeData>? _ticking;
+  bool get _moves => _ticking?.value.enabled ?? true;
 
   @override
   void initState() {
@@ -41,13 +43,21 @@ class _SlideState() extends State<_Slide> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _moves = followsMotion(context);
+    final ticking = TickerMode.getValuesNotifier(context);
+    if (identical(ticking, _ticking)) return;
+    _ticking?.removeListener(_tickingChanged);
+    _ticking = ticking..addListener(_tickingChanged);
+    _tickingChanged();
+  }
+
+  void _tickingChanged() {
     if (!_moves && !_input.dragged) route.endInteraction();
   }
 
   @override
   void dispose() {
     _cancelStart?.call();
+    _ticking?.removeListener(_tickingChanged);
     motion.onReturned = null;
     super.dispose();
   }
