@@ -213,8 +213,8 @@ final class GlassFace {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is GlassFace &&
-          listEquals(other.face, face) &&
-          listEquals(other.colorModels, colorModels);
+          sameFloats(other.face, face) &&
+          sameFloats(other.colorModels, colorModels);
 
   @override
   int get hashCode => Object.hash(face[0], face[_refractionAmountAt], blurFade);
@@ -451,9 +451,9 @@ final class ComputedGeometry extends GlassGeometry {
   @override
   bool operator ==(Object other) =>
       other is ComputedGeometry &&
-      listEquals(other.shapeData, shapeData) &&
-      listEquals(other.rseData, rseData) &&
-      listEquals(other.inner, inner);
+      sameFloats(other.shapeData, shapeData) &&
+      sameFloats(other.rseData, rseData) &&
+      sameFloats(other.inner, inner);
 
   @override
   int get hashCode => Object.hash(
@@ -719,7 +719,7 @@ final class CopyReading extends GlassReading {
       other.origin == origin &&
       other.targetShare == targetShare &&
       other.texels == texels &&
-      listEquals(other.copy, copy) &&
+      sameFloats(other.copy, copy) &&
       other.size == size;
 
   @override
@@ -769,7 +769,7 @@ final class BandUniforms {
 
   @override
   bool operator ==(Object other) =>
-      other is BandUniforms && listEquals(other.floats, floats);
+      other is BandUniforms && sameFloats(other.floats, floats);
 
   @override
   int get hashCode => Object.hashAll(floats);

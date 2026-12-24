@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show clampDouble;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
@@ -455,7 +454,7 @@ final class DrawnGlows {
 
   @override
   bool operator ==(Object other) =>
-      other is DrawnGlows && listEquals(other.floats, floats);
+      other is DrawnGlows && sameFloats(other.floats, floats);
 
   @override
   int get hashCode => Object.hashAll(floats);

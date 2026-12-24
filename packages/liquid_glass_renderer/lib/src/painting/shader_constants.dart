@@ -513,6 +513,25 @@ List<double> laneBlock<L extends UniformLane>(
   return block;
 }
 
+/// Whether [a] and [b] hold the same floats: two blocks of lanes are compared
+/// with no float boxed.
+@internal
+bool sameFloats(List<double> a, List<double> b) {
+  if (identical(a, b)) return true;
+  final length = a.length;
+  if (length != b.length) return false;
+  if (a is Float64List && b is Float64List) {
+    for (var i = 0; i < length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+  for (var i = 0; i < length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 /// The floats fake_glass_surface.frag reads after its size.
 @internal
 enum FakeSurfaceLane implements UniformLane {
