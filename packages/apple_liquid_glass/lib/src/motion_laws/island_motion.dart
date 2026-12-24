@@ -1068,6 +1068,7 @@ final class GlassIslandMotion({
       from.topLeft - to.topLeft,
     );
     size = to.size;
+    _partner.boxed(size);
     if (animation == null) {
       _growing = false;
       changed();
@@ -1088,6 +1089,7 @@ final class GlassIslandMotion({
   /// it was.
   void resized(double t, {required Size from, required Size to}) {
     size = to;
+    _partner.boxed(to);
     if (from == to || !_growing || _grown.settledAt(t)) return;
     _grown.shift(Offset.zero & from, Offset.zero & to);
   }
@@ -2109,6 +2111,14 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
   final _kicks = <_PartnerKick>[];
   Size _box = Size.zero;
   GlassBodyPart _body = GlassBodyPart.whole;
+
+  /// The box the body takes its part of is laid out at [box] from now on,
+  /// which may be while the body reacts.
+  void boxed(Size box) {
+    if (box == _box) return;
+    _box = box;
+    if (_pulses.isNotEmpty || _kicks.isNotEmpty) changed();
+  }
 
   /// Swells a body that takes [body] of a box laid out at [box] about
   /// [anchor] ([GlassIslandLaw.pulseAnchor]) and, unless [kick] is zero,

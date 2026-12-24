@@ -41,6 +41,38 @@ Widget _label(double left, {double opacity = 1}) => Directionality(
   ),
 );
 
+/// Islands of [row]'s ids in a row, the one of the id `a` wide or not, on an
+/// implicit animation of the app's.
+Widget _islands(ValueNotifier<({bool wide, List<String> ids})> row) =>
+    GlassTestApp(
+      home: Center(
+        child: GlassContainer(
+          spacing: 16,
+          child: ValueListenableBuilder(
+            valueListenable: row,
+            builder: (context, row, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final id in row.ids)
+                  Padding(
+                    key: ValueKey(id),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: GlassIsland(
+                      id: id,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        width: row.wide && id == 'a' ? 110 : 60,
+                        height: 48,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
 void main() {
   group('the probe', () {
     Future<List<Jump>> run(
@@ -152,42 +184,27 @@ void main() {
 
   testWidgets("an island's glass follows a layout that shrinks or widens it "
       'by itself to the end of the way', (tester) async {
-    final wide = ValueNotifier(true);
-    addTearDown(wide.dispose);
-    await tester.pumpWidget(
-      GlassTestApp(
-        home: Center(
-          child: GlassContainer(
-            spacing: 16,
-            child: ValueListenableBuilder(
-              valueListenable: wide,
-              builder: (context, wide, _) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final id in ['a', 'b', 'c']) ...[
-                    const SizedBox(width: 8),
-                    GlassIsland(
-                      id: id,
-                      child: AnimatedContainer(
-                        key: ValueKey(id),
-                        duration: const Duration(milliseconds: 300),
-                        width: wide && id == 'b' ? 110 : 60,
-                        height: 48,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final row = ValueNotifier((wide: true, ids: ['a', 'b', 'c']));
+    addTearDown(row.dispose);
+    await tester.pumpWidget(_islands(row));
     final probe = await _atRest(tester);
-    for (final next in [false, true]) {
-      wide.value = next;
+    for (final wide in [false, true]) {
+      row.value = (wide: wide, ids: row.value.ids);
       await _frames(tester, probe, 60);
       expect(probe.take(), isEmpty);
     }
+  });
+
+  testWidgets('an island resized while it still swells for a neighbour that '
+      'left swells at the size it has', (tester) async {
+    final row = ValueNotifier((wide: true, ids: ['a', 'b', 'c']));
+    addTearDown(row.dispose);
+    await tester.pumpWidget(_islands(row));
+    final probe = await _atRest(tester);
+    row.value = (wide: true, ids: ['a', 'c']);
+    await _frames(tester, probe, 5);
+    withoutAnimation(() => row.value = (wide: false, ids: ['a', 'c']));
+    await _frames(tester, probe, 60);
+    expect(probe.take(), isEmpty);
   });
 }
