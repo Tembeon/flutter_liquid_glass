@@ -48,7 +48,8 @@ ones set out. Inside `withSpring` the roll takes that spring, and `withoutAnimat
 number at once. Under Reduce Motion the digits fade in place.
 
 It draws a single line, without wrapping or an ellipsis, and digits on their way are drawn above and
-below it, over whatever is there. Leave them some room.
+below it, over whatever is there. Leave them some room. A number wider than its place is cut off, as a
+balance is at the largest text size: a `FittedBox` with `BoxFit.scaleDown` around it keeps every digit.
 
 `transition` changes the look of one glyph. `NumericTextTransition.roll` has its `travel`, a share of
 the line height, its `blur` and its `scale`. `NumericTextTransition.fade` stays in place, and a

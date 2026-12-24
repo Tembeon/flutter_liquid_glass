@@ -108,7 +108,8 @@ way as it is dragged.
 
 Once a drag has started, `onCancel` runs in place of `onEnd` when a scroll view or the system takes the
 finger, or when the region is turned off. Send the value home there too, or it stays where the finger
-left it.
+left it. It also runs as the page goes away under the finger, so leave the `context` alone in there: a haptic
+or a theme read from it throws then.
 
 ## Hold
 
