@@ -183,6 +183,16 @@ class Card extends Object {
     'BottomNavigationBar': 'widgets/tab-bar',
     'undo': 'widgets/toast',
     'tint a shape': 'renderer/color',
+    'swipe to pay': 'gallery/slide-to-pay',
+    'slide to unlock': 'gallery/slide-to-pay',
+    'wallet': 'gallery/slide-to-pay',
+    'fan out cards': 'gallery/slide-to-pay',
+    'line chart': 'gallery/scrub-chart',
+    'form validation': 'widgets/text-field',
+    'number pad': 'widgets/text-field',
+    'multi step form in a sheet': 'widgets/sheet',
+    'brand background': 'guide/theme',
+    'content under the sidebar': 'widgets/tab-scaffold',
   }.entries) {
     test('a search for "$question" leads to $page', () {
       expect(command.run(['search', question]), 0);

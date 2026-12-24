@@ -66,7 +66,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | progress, pull to refresh | `GlassProgressView`, `GlassActivityIndicator`, `GlassSliverRefreshControl` | `widgets/progress`, `widgets/refresh` |
 | glass behind a widget of your own | `GlassSurface` | `glass/surface` |
 | glass that merges, splits, turns into other glass | `GlassContainer` of `GlassIsland`s | `glass/containers` |
-| loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a chart, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
+| loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a chart, a slide to confirm, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
 | a control with your look and iOS behavior | its `style`, then a `Raw*` core | `guide/customization`, `widgets/raw` |
 
 More names, one by one: `guide/from-cupertino` and
@@ -141,7 +141,10 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   one, set `traits: GlassTraitsOverrideData(brightness: ...)` on the app, or
   wrap a part of the app in a `GlassTraitsOverride`.
 - **Window width.** Don't branch on it. `GlassTabScaffold` moves between a tab
-  bar and a sidebar and keeps the pages' state.
+  bar and a sidebar and keeps the pages' state. The page runs on under the
+  sidebar: bars and `GlassListSection`s keep clear of it, anything else in the
+  scroll view or a `GlassSafeAreaBar` needs a `SafeArea(top: false, bottom:
+  false)`.
 - **A tab bar that turns into the page's own controls**, as in Messages: islands
   in a `GlassContainer(slot: GlassTabBar.maybeSlotOf(context))` on a page with
   `hidesTabBar: true`. Without the slot the bar only fades. `gallery/chat` and
