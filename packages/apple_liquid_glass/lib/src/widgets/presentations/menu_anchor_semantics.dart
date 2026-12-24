@@ -3,10 +3,35 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart'
+    show GlassMenuController;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+/// Says that the control of the anchor below with [controller] is read by what
+/// holds the anchor, as a bar's zone reads its item: the anchor then reads its
+/// open menu alone.
+@internal
+class const MenuControlRead({
+  required final GlassMenuController controller,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Whether the anchor of [controller] at [context] leaves its control to
+  /// what holds it.
+  static bool of(BuildContext context, GlassMenuController? controller) =>
+      controller != null &&
+      context
+              .dependOnInheritedWidgetOfExactType<MenuControlRead>()
+              ?.controller ==
+          controller;
+
+  @override
+  bool updateShouldNotify(MenuControlRead oldWidget) =>
+      controller != oldWidget.controller;
+}
 
 /// Merges the control into one node that is expanded while the menu shows,
 /// as large as the anchor's minimum target; the long press that opens the
@@ -14,10 +39,13 @@ import 'package:flutter/widgets.dart';
 ///
 /// The node reads the message of a tooltip around the control as its own,
 /// so a tooltip names the control, not a node above it.
+///
+/// It says nothing where [read] says that something else reads the control.
 @internal
 class const MenuControlSemantics({
   required final bool expanded,
   required final Widget child,
+  final bool read = false,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -30,6 +58,7 @@ class _MenuControlSemanticsState()
   @override
   Widget build(BuildContext context) => _ControlSemantics(
     expanded: widget.expanded,
+    read: widget.read,
     tooltip: tooltip,
     child: widget.child,
   );
@@ -37,6 +66,7 @@ class _MenuControlSemanticsState()
 
 class const _ControlSemantics({
   required final bool expanded,
+  required final bool read,
   required final String? tooltip,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
@@ -44,6 +74,7 @@ class const _ControlSemantics({
   _RenderControlSemantics createRenderObject(BuildContext context) =>
       _RenderControlSemantics(
         expanded: expanded,
+        read: read,
         tooltip: tooltip,
         direction: Directionality.of(context),
       );
@@ -55,6 +86,7 @@ class const _ControlSemantics({
   ) {
     renderObject
       ..expanded = expanded
+      ..read = read
       ..tooltip = tooltip
       ..direction = Directionality.of(context);
   }
@@ -62,6 +94,7 @@ class const _ControlSemantics({
 
 class _RenderControlSemantics({
   required var bool _expanded,
+  required var bool _read,
   required var String? _tooltip,
   required var TextDirection _direction,
 }) extends RenderProxyBox {
@@ -79,6 +112,13 @@ class _RenderControlSemantics({
     markNeedsSemanticsUpdate();
   }
 
+  bool get read => _read;
+  set read(bool value) {
+    if (value == _read) return;
+    _read = value;
+    markNeedsSemanticsUpdate();
+  }
+
   String? get tooltip => _tooltip;
   set tooltip(String? value) {
     if (value == _tooltip) return;
@@ -90,8 +130,14 @@ class _RenderControlSemantics({
   Rect get semanticBounds => glassButtonReach.hitRect(Offset.zero & size);
 
   @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (!_read) super.visitChildrenForSemantics(visitor);
+  }
+
+  @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
+    if (_read) return;
     config.isSemanticBoundary = true;
     config.isMergingSemanticsOfDescendants = true;
     config.isExpanded = _expanded;

@@ -511,7 +511,6 @@ class _RenderBarItems(
 /// An item's source under its menu anchor: its own tap.
 class const _ItemSource({
   required final VoidCallback onPressed,
-  required final String? semanticLabel,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -528,7 +527,6 @@ class _ItemSourceState() extends State<_ItemSource> {
   @override
   Widget build(BuildContext context) => InputRegion(
     interactions: _tap,
-    semantics: SemanticsProperties(label: widget.semanticLabel),
     reach: glassButtonReach,
     child: GlassSource(
       description: const GlassSourceDescription(),
@@ -537,8 +535,8 @@ class _ItemSourceState() extends State<_ItemSource> {
   );
 }
 
-/// Reads its child, a menu and its source, to assistive technology only
-/// while the menu shows: the item's zone speaks for the source otherwise.
+/// Reads its child, the menu of an item, to assistive technology only while
+/// the menu shows; the item's zone reads the item throughout.
 class const _OpenMenuSemantics({
   required final _Bar bar,
   required final Object id,

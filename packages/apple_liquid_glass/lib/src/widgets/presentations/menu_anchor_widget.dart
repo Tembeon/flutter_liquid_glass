@@ -435,6 +435,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     return _host(
       MenuControlSemantics(
         expanded: _showing,
+        read: MenuControlRead.of(context, widget.controller),
         child: InputRegion(
           interactions: [_watch, _hold],
           enabled: enabled,

@@ -148,8 +148,14 @@ void main() {
     expect((near - source).distance, lessThan(12));
     await tester.settleMotion();
     expect(find.text('First'), findsOneWidget);
-    final look = tester.getSemantics(find.bySemanticsLabel('Look').first);
-    expect(look.getSemanticsData().flagsCollection.isExpanded, Tristate.isTrue);
+    // The item, and the menu named by it.
+    expect(
+      [
+        for (final node in find.semantics.byLabel('Look').evaluate())
+          node.getSemanticsData().flagsCollection.isExpanded,
+      ],
+      unorderedEquals([Tristate.isTrue, Tristate.none]),
+    );
   });
 
   testWidgets('each item is one enabled, focusable node with its label; only '

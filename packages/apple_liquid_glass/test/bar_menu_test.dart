@@ -219,6 +219,67 @@ void main() {
     );
   });
 
+  for (final (name, page) in <(String, Widget Function(List<GlassMenuEntry>))>[
+    (
+      'a navigation bar item',
+      (entries) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          trailing: [
+            GlassBarButton(
+              icon: const SizedBox.square(dimension: 22),
+              semanticLabel: 'More',
+              menuChildren: entries,
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
+    (
+      'a toolbar item',
+      (entries) => GlassPageScaffold(
+        toolbar: GlassToolbar(
+          items: [
+            GlassBarItem(
+              icon: const SizedBox.square(dimension: 22),
+              semanticLabel: 'More',
+              menuChildren: entries,
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  ]) {
+    testWidgets('$name reads its name once, its menu open and closed', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(page([GlassMenuItem(title: 'Copy', onPressed: () {})])),
+      );
+      await tester.pump();
+      List<(String, Tristate)> read() => [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          if (node.getSemanticsData() case final data)
+            (data.label, data.flagsCollection.isExpanded),
+      ];
+      expect(read(), [('More', Tristate.isFalse)]);
+      await tester.tapAt(tester.getCenter(find.bySemanticsLabel('More')));
+      await tester.settleMotion();
+      expect(read(), [
+        ('More', Tristate.isTrue),
+        ('Copy', Tristate.none),
+        ('Dismiss menu', Tristate.none),
+      ]);
+      await tester.tapAt(const Offset(200, 400));
+      await tester.settleMotion();
+      expect(read(), [('More', Tristate.isFalse)]);
+      semantics.dispose();
+    });
+  }
+
   testWidgets("a toolbar item's menu opens upward with its first entry "
       'next to the item, or in its order with menuOrder fixed', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

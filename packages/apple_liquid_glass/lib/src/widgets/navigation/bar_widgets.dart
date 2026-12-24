@@ -1042,27 +1042,29 @@ class const _BarItem({
     final menu = action.menu;
     if (menu == null) return _ItemBox(id: id, child: glyph);
     // The menu's source takes the touches; its keys and focus are the
-    // zone's, so it is no stop of its own. Its open menu lies in its
-    // semantics, so they are read while it shows.
+    // zone's, so it is no stop of its own, and the zone reads it. Its open
+    // menu lies in its semantics, so they are read while it shows.
     return _ItemBox(
       id: id,
       child: _OpenMenuSemantics(
         bar: bar,
         id: id,
         child: ExcludeFocusTraversal(
-          child: GlassMenuAnchor(
-            menuChildren: menu,
-            order: action.order,
-            semanticLabel: _BandState._labelOf(item!),
+          child: MenuControlRead(
             controller: bar.inputOf(id).menu,
-            scalesOnPress: false,
-            sourceOf: (overlay) => bar.menuSource(id, overlay),
-            heldSource: zones.sourceOf(id),
-            sourceLook: _capsuleLook(context, id),
-            child: _ItemSource(
-              onPressed: action.onPressed ?? bar.inputOf(id).menu.open,
-              semanticLabel: _BandState._labelOf(item),
-              child: glyph,
+            child: GlassMenuAnchor(
+              menuChildren: menu,
+              order: action.order,
+              semanticLabel: _BandState._labelOf(item!),
+              controller: bar.inputOf(id).menu,
+              scalesOnPress: false,
+              sourceOf: (overlay) => bar.menuSource(id, overlay),
+              heldSource: zones.sourceOf(id),
+              sourceLook: _capsuleLook(context, id),
+              child: _ItemSource(
+                onPressed: action.onPressed ?? bar.inputOf(id).menu.open,
+                child: glyph,
+              ),
             ),
           ),
         ),
