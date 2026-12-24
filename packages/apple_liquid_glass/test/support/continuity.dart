@@ -118,7 +118,8 @@ class ContinuityProbe(final WidgetTester tester) {
         if (name == 'radius' && (from == 0 || to == 0)) continue;
         var step = (to - from).abs();
         // What moves past the edge of its clip shows more of itself.
-        if (name == 'reveal') step -= item.moved;
+        // So does what lies in a scroll view that is resized.
+        if (name == 'reveal') step -= item.moved + item.scrolls;
         if (i < 4) step -= frame.driven;
         if (!(step > still)) continue;
         // Where nearly nothing shows on one side, its fade says it all.
@@ -221,7 +222,11 @@ class _Frame(
       if (had == null) continue;
       if (had.length == made.length) {
         for (var i = 0; i < made.length; i++) {
-          made[i].follow(had[i]);
+          // Another object may go on from where this one was: a body of glass
+          // that leaves in a slot of its own as one comes in its place.
+          if (made[i].apart(had[i]) < 8 || !_takenOver(had[i], made[i])) {
+            made[i].follow(had[i]);
+          }
         }
       } else {
         _pair(made, had, 1000000);
@@ -299,6 +304,15 @@ class _Frame(
       if (had.length == 1) item.follow(had.single);
     }
   }
+
+  bool _takenOver(_Item old, _Item made) => items.any(
+    (item) =>
+        item.owner != made.owner &&
+        item.kind == old.kind &&
+        item.text == old.text &&
+        item.kind == 'fill' &&
+        item.apart(old) < 8,
+  );
 
   static void _pair(List<_Item> made, List<_Item> had, double within) {
     final pairs = [
@@ -389,6 +403,17 @@ class _Item({
       scrolls == 0 &&
       !handed &&
       !other.any((cover) => cover.solid && _part(cover.shown) > 0.6) &&
+      // Glass that comes out of glass, or goes into it, is one body with it.
+      !(kind == 'fill' &&
+          frame.any(
+            (other) =>
+                other.owner != owner &&
+                other.kind == kind &&
+                linked(other) != null &&
+                (other.alpha - alpha).abs() < 0.05 &&
+                other.sameColor(this) &&
+                _part(other.shown.inflate(1)) > 0.99,
+          )) &&
       !frame.any(
         (other) =>
             !identical(other, this) &&
@@ -400,6 +425,11 @@ class _Item({
                       other.kind == kind &&
                       other._beside(this) < 8),
       );
+
+  bool sameColor(_Item other) => [
+    for (var i = values.length - 3; i < values.length; i++)
+      (values[i] - other.values[i]).abs(),
+  ].every((apart) => apart < 0.02);
 
   double _beside(_Item other) =>
       (bounds.topLeft - other.bounds.topLeft).distance +

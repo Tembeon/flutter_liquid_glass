@@ -107,6 +107,18 @@ bool meantToJump(Jump jump, {required bool reduced, required bool pops}) {
       // "A switch each way, as iOS switches the color of a label's text"
       // (`GlassTintDimming`).
       const {'red', 'green', 'blue'}.contains(what) ||
+      // The tint of a prominent button too, "dimmed at 0.8 of its alpha" while
+      // a presentation is over it.
+      of('_Bodies') &&
+          what == 'opacity' &&
+          (jump.from / jump.to - 0.8).abs() < 0.01 ||
+      of('_Bodies') &&
+          what == 'opacity' &&
+          (jump.to / jump.from - 0.8).abs() < 0.01 ||
+      // "The bottom accessory takes its new place at once as the bar minimizes
+      // or expands, as UIKit's does under Prefer Cross-Fade Transitions"
+      // (`TabBarMinimizeMotion.crossFades`).
+      reduced && of('_Accessory') ||
       // "How a badge appears, changes and leaves is not reproduced"
       // (`GlassBadge`).
       item.startsWith('"3"') ||
@@ -114,6 +126,9 @@ bool meantToJump(Jump jump, {required bool reduced, required bool pops}) {
       of('_TabTitle') && jump.how.contains('opacity') ||
       // A title cut to less room or more is other text.
       of('GlassBarTitleNode') && what == 'right' ||
+      // A calendar's title names another month as its page passes the middle,
+      // and its chevron stands behind the name.
+      of('GlassDatePickerTitleLabel') && (what == 'left' || what == 'right') ||
       // Spokes light up one after another, a step at a time.
       of('_RenderSpokes') ||
       // "A page change is instant, as UIKit's is" (`PageControlMotion`).
