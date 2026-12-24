@@ -339,6 +339,9 @@ mixin GlassEditable<T extends StatefulWidget>
   void _showCaret() {
     if (mounted && _stand is! _CaretStands) {
       setState(() => _stand = const _CaretStands());
+      // Flutter's text says whether its selection is in view as it paints, and
+      // not under a floating cursor.
+      _renderEditable?.markNeedsPaint();
     }
   }
 

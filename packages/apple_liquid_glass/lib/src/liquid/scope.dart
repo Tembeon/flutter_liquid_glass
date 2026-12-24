@@ -155,9 +155,13 @@ class const GlassScope({
                   child: GlassTintAdjustmentInternal.window(
                     child: GlassPlaceStyle(
                       decoration: TextDecoration.none,
-                      child: MotionDragScope(
-                        look: const GlassDragLook(),
-                        child: child,
+                      // A text puts its edit menu away while what it stands
+                      // in scrolls, and hears of it from here.
+                      child: ScrollNotificationObserver(
+                        child: MotionDragScope(
+                          look: const GlassDragLook(),
+                          child: child,
+                        ),
                       ),
                     ),
                   ),

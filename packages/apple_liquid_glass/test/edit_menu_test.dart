@@ -350,6 +350,58 @@ void main() {
     expect(open.single.rect.top, moreOrLessEquals(before.top + 60, epsilon: 1));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  for (final (name, open) in <(String, Future<void> Function(WidgetTester))>[
+    ('a double tap', _doubleTap),
+    (
+      'a hold',
+      (tester) async {
+        await tester.longPress(find.byType(EditableText));
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(glassPumpStep);
+        }
+      },
+    ),
+  ]) {
+    testWidgets('the edit menu $name opened goes while the page under it '
+        'scrolls, and is back over its text at the end', (tester) async {
+      final menu = _fakeAndroidMenu();
+      final controller = TextEditingController(text: 'Hello world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            child: GlassContentScroll(
+              child: ListView(
+                children: [
+                  const SizedBox(height: 300),
+                  GlassTextField(controller: controller),
+                  const SizedBox(height: 1500),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await open(tester);
+      final first = menu.shown.single;
+      expect(first.closed, isFalse);
+      final finger = await tester.startGesture(const Offset(400, 500));
+      for (var i = 0; i < 5; i++) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(glassPumpStep);
+      }
+      expect(first.closed, isTrue);
+      expect(menu.shown, hasLength(1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      final field = tester.getRect(find.byType(EditableText));
+      expect(field.top, lessThan(first.rect.top - 50));
+      expect(menu.shown.last.closed, isFalse);
+      expect(menu.shown.last.rect.top, moreOrLessEquals(field.top, epsilon: 1));
+    }, variant: const TargetPlatformVariant({.android, .iOS}));
+  }
+
   testWidgets('on Android the toolbar goes when the selection does, and '
       "Flutter's menu goes when the system closes the toolbar", (
     tester,
