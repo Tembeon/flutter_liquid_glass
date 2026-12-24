@@ -38,9 +38,12 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 | use the exact motion of a switch, sheet or menu | `motion/laws` |
 | test it | `testing/motion` |
 
-The main import has the part most apps need. `InputRegion`, the interactions,
-`Motion` and `Presentation` come from `package:apple_liquid_glass/motion.dart`,
-the `Raw*` cores from `package:apple_liquid_glass/raw.dart`, the test clock from `package:apple_liquid_glass/motion/testing.dart`.
+The main import has the part most apps need. `TimingCurve`, `InputRegion`, the
+interactions, `Motion`, `Presentation`, `Matched`, `MotionDriven`,
+`SliverMotionList`, `MotionContentTransition`, `MotionNumericText` and
+`ScrollHandoffController` come from `package:apple_liquid_glass/motion.dart`,
+the `Raw*` cores from `package:apple_liquid_glass/raw.dart`, the test clock from
+`package:apple_liquid_glass/motion/testing.dart`.
 
 ## Start with the widget that does it
 
@@ -161,6 +164,7 @@ with:
 
 ```dart
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/widgets.dart';
 
 class Puck extends StatefulWidget {
   const Puck({super.key});
@@ -176,9 +180,13 @@ class _PuckState extends State<Puck> {
     onUpdate: (details) => _offset.target = details.translation,
     onEnd: (details) {
       _offset.velocity = details.velocity;
-      withSpring(Spring.bouncy, () => _offset.target = Offset.zero);
+      _home();
     },
+    onCancel: (t) => _home(),
   );
+
+  void _home() =>
+      withSpring(Spring.bouncy, () => _offset.target = Offset.zero);
 
   @override
   Widget build(BuildContext context) => InputRegion(
