@@ -46,6 +46,105 @@ void main() {
     expect(_Id.asked, lessThan(1000), reason: 'an equal list');
   });
 
+  testWidgets('a jump across thousands of rows builds those it lands on', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final built = <int>[];
+    final ids = [for (var i = 0; i < 5000; i++) _Id(i)];
+    // Rows of two heights: where a row stands is an estimate until it shows.
+    double heightOf(int row) => row % 7 == 0 ? 80 : 50;
+    await tester.pumpWidget(
+      listHost(
+        CustomScrollView(
+          controller: controller,
+          slivers: [
+            RawGlassList(
+              ids: ids,
+              itemBuilder: (context, id) {
+                final row = (id as _Id).value;
+                built.add(row);
+                return SizedBox(height: heightOf(row), child: Text('$row'));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    final position = controller.position;
+
+    built.clear();
+    controller.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    controller.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    expect(find.text('4999').hitTestable(), findsOneWidget);
+    expect(built.length, lessThan(200), reason: 'to the end');
+
+    built.clear();
+    controller.jumpTo(position.maxScrollExtent / 2);
+    await tester.pump();
+    expect(built.length, lessThan(200), reason: 'to the middle');
+    expect(built, everyElement(inInclusiveRange(2300, 2700)));
+
+    // On from there the rows follow each other without a gap.
+    final shown = [
+      for (final text in tester.widgetList<Text>(find.byType(Text)))
+        int.parse(text.data!),
+    ];
+    for (final (row, next) in [
+      for (var i = 1; i < shown.length; i++) (shown[i - 1], shown[i]),
+    ]) {
+      expect(next, row + 1);
+      expect(
+        tester.getTopLeft(find.text('$next')).dy -
+            tester.getTopLeft(find.text('$row')).dy,
+        moreOrLessEquals(heightOf(row)),
+      );
+    }
+
+    built.clear();
+    controller.jumpTo(0);
+    await tester.pump();
+    expect(built.length, lessThan(200), reason: 'to the start');
+    expect(tester.getTopLeft(find.text('0')).dy, 0);
+  });
+
+  testWidgets('scrolled back to its start by hand after a jump, a list starts '
+      'with its first row', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final ids = [for (var i = 0; i < 1000; i++) _Id(i)];
+    await tester.pumpWidget(
+      listHost(
+        CustomScrollView(
+          controller: controller,
+          slivers: [
+            RawGlassList(
+              ids: ids,
+              itemBuilder: (context, id) {
+                final row = (id as _Id).value;
+                return SizedBox(
+                  height: row < 200 ? 90 : 40,
+                  child: Text('$row'),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    for (var i = 0; i < 400 && controller.offset > 0; i++) {
+      controller.jumpTo(controller.offset > 300 ? controller.offset - 300 : 0);
+      await tester.pump();
+    }
+    expect(tester.getTopLeft(find.text('0')).dy, 0);
+    expect(tester.getTopLeft(find.text('1')).dy, 90);
+  });
+
   testWidgets('a list the app changes in place shows its rows', (tester) async {
     final ids = [const _Id(0), const _Id(1)];
     await tester.pumpWidget(_rows(ids));
