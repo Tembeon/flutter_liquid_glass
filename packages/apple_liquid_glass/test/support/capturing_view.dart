@@ -161,6 +161,37 @@ Future<RgbaPixels> boundaryPixels(
   }
 }
 
+/// The pixel at [at], in logical pixels, of the [RepaintBoundary] [boundary]
+/// finds, drawn at [pixelRatio]: read from an image of the 140 points around
+/// it, past which no blur of the glass reaches, as one of a whole phone's
+/// screen takes seconds.
+Future<({int r, int g, int b, int a})> boundaryPixelAt(
+  WidgetTester tester,
+  Finder boundary,
+  Offset at, {
+  double pixelRatio = 1,
+}) async {
+  final box = tester.renderObject<RenderRepaintBoundary>(boundary);
+  final around = Rect.fromCenter(
+    center: Offset(at.dx.floorToDouble(), at.dy.floorToDouble()),
+    width: 280,
+    height: 280,
+  ).intersect(Offset.zero & box.size);
+  final image = await imageNextTask(
+    tester,
+    () => (box.debugLayer! as OffsetLayer).toImage(
+      around,
+      pixelRatio: pixelRatio,
+    ),
+  );
+  try {
+    final pixels = await readPixels(tester, image, pixelRatio: pixelRatio);
+    return pixels.at(at - around.topLeft);
+  } finally {
+    image.dispose();
+  }
+}
+
 /// The RGBA bytes of an image, row by row, four bytes a pixel.
 final class RgbaPixels(
   /// The bytes, red, green, blue and alpha of each pixel.
