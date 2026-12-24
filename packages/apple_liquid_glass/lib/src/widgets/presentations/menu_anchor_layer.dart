@@ -71,10 +71,6 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
 
   late final _hoverInput = _HoverInput(onHover: _hovered);
 
-  // The scale of the rows' titles, Bold Text included, as it stands where
-  // the source is: what the host measured them at.
-  GlassTextScale? _text;
-
   @override
   MenuMotion get motion => _host._motion!;
 
@@ -98,16 +94,6 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _zones.addListener(_focusChanged);
     _built = _structure();
     _highlight.refresh();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final text = GlassTextScale.of(context, role: MenuLook.titleRole);
-    if (_text != null && _text != text) {
-      _host._onEnvironmentChanged(_MenuChange.text);
-    }
-    _text = text;
   }
 
   // A host that builds again may have taken rows, or the row of an open card,

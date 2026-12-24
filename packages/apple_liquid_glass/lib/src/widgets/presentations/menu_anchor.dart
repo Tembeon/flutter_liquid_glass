@@ -87,10 +87,16 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   OverlayState? _overlay;
   late GlassMenuStyle _style;
 
-  // What the rows are laid out in, the text styles, the metrics and the
-  // reading direction, as the last build found them, and the springs [_motion]
-  // was made with.
-  ({TextStyle title, TextStyle subtitle, GlassMenuMetrics metrics, bool rtl})?
+  // What the rows are laid out in, the text styles, the titles' scale with
+  // Bold Text, the metrics and the reading direction, as the last build found
+  // them, and the springs [_motion] was made with.
+  ({
+    TextStyle title,
+    TextStyle subtitle,
+    GlassTextScale scale,
+    GlassMenuMetrics metrics,
+    bool rtl,
+  })?
   _measure;
   GlassMenuMotionStyle? _moves;
   int? _pointer;
@@ -230,13 +236,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final now = _measure = (
       title: style.textStyle!,
       subtitle: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
+      scale: GlassTextScale.of(context, role: MenuLook.titleRole),
       metrics: style.metrics!,
       rtl: context.isRightToLeft,
     );
     if (old == null) return;
     bool relaid(TextStyle a, TextStyle b) =>
         a.compareTo(b) == RenderComparison.layout;
-    if (old.metrics != now.metrics ||
+    if (old.scale != now.scale ||
+        old.metrics != now.metrics ||
         old.rtl != now.rtl ||
         relaid(old.title, now.title) ||
         relaid(old.subtitle, now.subtitle)) {
@@ -469,6 +477,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// springs. The keyboard is
   /// neither: the menu takes the focus from a field it was opened from,
   /// whose keyboard then leaves.
+  ///
+  /// A menu a touch is about to open is laid out again at once, unseen.
   void _onEnvironmentChanged(_MenuChange change) {
     if (!_hearsChanges) return;
     if (_change != _MenuChange.room) _change = change;
@@ -492,7 +502,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   // left its room.
   bool get _hearsChanges {
     final motion = _motion;
-    return motion != null && motion.isPresented && !_roomLeft;
+    return motion != null &&
+        (motion.isPresented || motion.isArming) &&
+        !_roomLeft;
   }
 
   void _leaveRoom() {
@@ -507,7 +519,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _measureAgain() {
     final motion = _motion;
     final overlayBox = _overlayBox;
-    if (motion == null || overlayBox == null || !motion.isOpen) return;
+    if (motion == null || overlayBox == null) return;
+    if (motion.isArming) {
+      final source = _sourceNow(overlayBox);
+      final room = _paddingFor(overlayBox, source).horizontal;
+      _layIn(_measured(overlayBox.size.width - room));
+      _placeAgain(motion, overlayBox, source);
+      return;
+    }
+    if (!motion.isOpen) return;
     final padding = _paddingFor(overlayBox, motion.source);
     final measured = _measured(overlayBox.size.width - padding.horizontal);
     if (measured.metrics.width != motion.menuWidth) {
@@ -693,6 +713,14 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         source.radius == current.radius) {
       return;
     }
+    _placeAgain(motion, overlayBox, source);
+  }
+
+  void _placeAgain(
+    MenuMotion motion,
+    RenderBox overlayBox,
+    MenuSource source,
+  ) {
     _relayout(
       motion,
       source,

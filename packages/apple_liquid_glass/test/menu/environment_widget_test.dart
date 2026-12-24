@@ -370,6 +370,66 @@ void main() {
     expect(menuLayerMotion(tester)!.cards, hasLength(1));
   });
 
+  testWidgets('a tap that changes the style, the text size and the direction '
+      'opens the menu laid out in them', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    GlassTestWindows.iPhone.apply(tester);
+    final changed = ValueNotifier(false);
+    addTearDown(changed.dispose);
+    late GlassMenuController menu;
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: changed,
+        builder: (context, on, _) => GlassTestApp(
+          textDirection: on ? TextDirection.rtl : TextDirection.ltr,
+          home: Center(
+            child: GlassMenuAnchor(
+              style: on
+                  ? const GlassMenuStyle(
+                      metrics: GlassMenuMetrics(rowHeight: 60),
+                    )
+                  : null,
+              menuChildren: const [GlassMenuItem(title: 'Copy')],
+              builder: (context, controller, _) {
+                menu = controller;
+                return GlassButton(
+                  onPressed: () {
+                    changed.value = true;
+                    tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+                    controller.open();
+                  },
+                  child: const Text('Menu'),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    (double, double) row() => (
+      menuLayerMotion(tester)!.layout.elements.single.rect.height,
+      tester.getTopLeft(find.text('Copy')).dx,
+    );
+    await tester.tap(find.byType(GlassButton));
+    while (menuLayerMotion(tester) == null) {
+      await tester.pump(glassPumpStep);
+    }
+    final height = menuLayerMotion(tester)!.visibleRootHeight;
+    await tester.settleMotion();
+    final opened = row();
+    expect(
+      menuLayerMotion(tester)!.visibleRootHeight,
+      height,
+      reason: 'laid out before it shows',
+    );
+    menu.close();
+    await tester.settleMotion();
+    menu.open();
+    await tester.settleMotion();
+    expect(opened, row());
+    expect(opened.$1, greaterThan(60));
+  });
+
   testWidgets('text that widens the menu to its room closes it, as a change '
       'of the room', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
