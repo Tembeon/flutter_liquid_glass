@@ -1525,6 +1525,44 @@ void main() {
       );
     });
 
+    testWidgets('a navigation bar whose items change while the search is open '
+        'has them once it closes', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      final label = ValueNotifier('All');
+      addTearDown(label.dispose);
+      await tester.pumpWidget(
+        routed(
+          ValueListenableBuilder(
+            valueListenable: label,
+            builder: (context, label, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                trailing: [GlassBarItem(label: Text(label), onPressed: () {})],
+              ),
+              toolbar: GlassToolbar(
+                items: [GlassBarItem.search(controller: controller)],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final rest = tester.getRect(find.text('All'));
+
+      controller.openView();
+      await tester.settleMotion();
+      label.value = 'New';
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('New'), findsNothing);
+
+      controller.closeView();
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('New'), findsOne);
+      expect(tester.getRect(find.text('New')), rest);
+    });
+
     testWidgets('a push between pages carries the field in the one bar '
         'like any item, and a pop brings it back on its glass', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
