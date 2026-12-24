@@ -216,6 +216,7 @@ final _drawNothing = {
     'MotionScrollPosed',
     'MotionSize',
     'MotionSourceBox',
+    'MotionSpringLoading',
     'MotionTraitsOverride',
     'MotionTransition',
     'MotionValueBuilder',

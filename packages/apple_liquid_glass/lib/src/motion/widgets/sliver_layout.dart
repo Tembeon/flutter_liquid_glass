@@ -356,10 +356,10 @@ class _SliverMotionListState()
       probe.laidOutIndex = probe._listIndex;
     }
     final motion = this.motion;
-    final ghosts = <Object>{};
+    final leaving = <Object>{};
     for (final probe in host.probes) {
       if (!probe.ghost) continue;
-      ghosts.add(probe.id);
+      leaving.add(probe.id);
       if (!probe.hasSize) continue;
       // The list may have another width than the one the row left it at.
       final left = motion.hostLaidOut(probe.id);
@@ -369,7 +369,7 @@ class _SliverMotionListState()
       probe.markNeedsCompositedLayerUpdate();
     }
     for (final id in motion.ids.toList()) {
-      if (!rects.containsKey(id) && !ghosts.contains(id)) motion.forget(id);
+      if (!rects.containsKey(id) && !leaving.contains(id)) motion.forget(id);
     }
     place(host, rects, arrived: _arrived, still: widget.still);
     _arrived = const {};

@@ -420,24 +420,25 @@ class const PickUpKeys({required final Widget child, super.key})
   );
 }
 
-class _PickUp() extends Action<MotionPickUpIntent> {
-  static BuildContext? get _focused =>
-      FocusManager.instance.primaryFocus?.context;
-
-  static DragHomeState? get _home =>
-      _focused?.findAncestorStateOfType<DragHomeState>();
+class _PickUp() extends ContextAction<MotionPickUpIntent> {
+  // The thing [context] is in: that of the focus, where a key asks, or a row
+  // that a list with keys of its own names.
+  static DragHomeState? _homeAt(BuildContext? context) =>
+      (context ?? FocusManager.instance.primaryFocus?.context)
+          ?.findAncestorStateOfType<DragHomeState>();
 
   @override
-  bool isEnabled(MotionPickUpIntent intent) {
-    final home = _home;
+  bool isEnabled(MotionPickUpIntent intent, [BuildContext? context]) {
+    final home = _homeAt(context);
     if (home == null || !home._lifts || home.places.held != null) return false;
     if (!intent.fromWithin) return home._focus.hasPrimaryFocus;
-    return _focused?.findAncestorStateOfType<EditableTextState>() == null;
+    final focus = FocusManager.instance.primaryFocus?.context;
+    return focus?.findAncestorStateOfType<EditableTextState>() == null;
   }
 
   @override
-  Object? invoke(MotionPickUpIntent intent) {
-    if (_home case final home?) DragSession.lift(home)?.takeKeys();
+  Object? invoke(MotionPickUpIntent intent, [BuildContext? context]) {
+    if (_homeAt(context) case final home?) DragSession.lift(home)?.takeKeys();
     return null;
   }
 }

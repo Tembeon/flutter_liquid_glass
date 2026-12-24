@@ -642,9 +642,12 @@ class _PickUpLead(final _GlassListSelectionState<Object> _list)
     final row = _list._leadRow;
     if (row == null) return null;
     final own = Actions.maybeFind<MotionPickUpIntent>(row.context);
-    return own == null || identical(own, this) || !own.isEnabled(_lift)
-        ? null
-        : row.context;
+    final lifts = switch (own) {
+      null => false,
+      ContextAction<MotionPickUpIntent>() => own.isEnabled(_lift, row.context),
+      _ => !identical(own, this) && own.isEnabled(_lift),
+    };
+    return lifts ? row.context : null;
   }
 
   @override
