@@ -573,7 +573,7 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 ### MotionDragRows
 
-- `ids`: `List<Object>`. Every row in the order it shows, the gap of what is held over the list among them: the ids of a `SliverMotionList`.
+- `ids`: `List<Object>`. Every row in the order it shows, the gap of what is held over the list among them: the ids of a `SliverMotionList`. What a drag carries without a picture of it, as most of a long selection, is not among them.
 - `motion`: `LayoutMotion`. The motion the rows are to be laid out by.
 - `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds a row, the same widget as last time where nothing changed.
 - `away`: `Set<Object>`. Those of `ids` that take no room: a drag has them elsewhere.
