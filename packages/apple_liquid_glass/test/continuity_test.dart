@@ -1966,6 +1966,55 @@ void main() {
     }
   });
 
+  for (final (frames, what) in const [
+    (7, 'swollen for a member that came parts from as it is drawn'),
+    (48, 'whose last member is all but there parts with its content in place'),
+  ]) {
+    testWidgets('a union $what', (tester) async {
+      final row = ValueNotifier((ids: 'ac', united: true));
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (_, row, _) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final id in row.ids.split(''))
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.all(4),
+                        child: GlassIsland(
+                          id: id,
+                          union: row.united ? 'one' : null,
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Center(child: Text(id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      withGlassContainerAnimation(() => row.value = (ids: 'acd', united: true));
+      await _frames(tester, probe, frames);
+      withGlassContainerAnimation(
+        () => row.value = (ids: 'bacd', united: false),
+      );
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('the content of an island that leaves the union it has just '
       'joined goes on from where it is drawn', (tester) async {
     final row = ValueNotifier((ids: const ['c', 'd'], united: false));

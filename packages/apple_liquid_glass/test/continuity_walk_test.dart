@@ -15,6 +15,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -56,9 +57,9 @@ const _walked = {
   'a popover': [0],
   'a zoom from a row': [7],
   'controls': [0],
-  'islands': [8, 13],
+  'islands': [8, 13, 71009, 71013],
   'a column of islands': [0, 3, 8, 11],
-  'a layout of islands': [6, 8, 10, 11, 16, 107, 113, 123, 71001],
+  'a layout of islands': [6, 8, 10, 11, 16, 107, 113, 123, 71001, 71008, 71047],
   'a split view': [13],
   'a chat': [10],
   'a form': [0],
@@ -94,7 +95,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // (`GlassIslandMotion.holdsAt`, `GlassIslandMotion.momentumAt`).
         jump.frame < turned &&
             const {'appears', 'opacity', 'blur'}.contains(jump.value) &&
-            jump.widget.contains('_IslandHost') ||
+            jump.widget.contains(RegExp('_IslandHost|GlassIsland')) ||
         // "An inserted row comes down from one row up", "a deleted row stays
         // while the rows below slide over it" (`ListRowPlanner`): with none
         // over them they stand there at once.
@@ -120,7 +121,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // "added or put in place of another" (`GlassBarHost.presented`), and so
         // does a column that Reduce Motion gives another width.
         jump.frame < poppedUntil &&
-            (jump.value == 'appears' ||
+            (const {'appears', 'opacity'}.contains(jump.value) ||
                 jump.value == 'vanishes' && scene.name != 'bars') &&
             (jump.widget.contains('_BarIslands') ||
                 jump.widget.contains('_BarItem') ||
@@ -130,6 +131,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int poppedUntil = 0;
   bool pushed = false;
   Object? top;
+  List<String> _list = const [];
 
   // Until when an island that came back may start over.
   final Map<String, int> _back = {};
@@ -215,6 +217,19 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (this.pushed != pushed || top != this.top) {
       poppedUntil = probe.frame + 4;
     }
+    // Of a list that changes by more than its last page the navigator moves
+    // that one alone (`DefaultTransitionDelegate`): the others stand or are
+    // gone.
+    final list = stage.pages;
+    final (shorter, longer) = list.length < _list.length
+        ? (list, _list)
+        : (_list, list);
+    if (!listEquals(list, _list) &&
+        (longer.length != shorter.length + 1 ||
+            !listEquals(longer.sublist(0, shorter.length), shorter))) {
+      uncut = probe.frame + 3;
+    }
+    _list = list;
     if (stage.reduced && scene.name == 'a resized split view') {
       poppedUntil = probe.frame + 4;
     }
