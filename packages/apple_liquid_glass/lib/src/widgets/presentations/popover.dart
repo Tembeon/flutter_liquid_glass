@@ -141,7 +141,8 @@ final class const GlassPopoverStyle({
 /// With `takesFocus` false beside it the focus stays where it is, so the user
 /// types on while the popover shows: names to complete, at a
 /// `GlassAnchor.text`. The keyboard stays up and has the keys, Escape too, and
-/// a tap in the popover leaves the text its focus. A sheet it adapts to takes
+/// a tap in the popover leaves the text its focus. The page keeps its accent,
+/// which turns gray under any other popover. A sheet it adapts to takes
 /// the focus all the same: pass [GlassPopoverAdaptation.none].
 ///
 /// Where the window is compact, [adaptation] decides per axis what the
@@ -324,6 +325,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
           anchor: opening,
           permitted: permittedArrowDirections,
           canOverlapSource: canOverlapAnchor,
+          takesFocus: takesFocus,
           style: style,
           builder: builder,
         ),
@@ -455,6 +457,7 @@ class const _PopoverView({
   required final GlassAnchor anchor,
   required final Set<GlassPopoverArrowDirection> permitted,
   required final bool canOverlapSource,
+  required final bool takesFocus,
   required final GlassPopoverStyle? style,
   required final WidgetBuilder builder,
 }) extends StatefulWidget {
@@ -516,7 +519,11 @@ class _PopoverViewState() extends State<_PopoverView> {
         ),
       ),
     );
-    return GlassTintDimming(progress: _progress, child: popover);
+    // Where the user types on, the page is not set back: its accent would turn
+    // grey with every name to complete.
+    return widget.takesFocus
+        ? GlassTintDimming(progress: _progress, child: popover)
+        : popover;
   }
 }
 

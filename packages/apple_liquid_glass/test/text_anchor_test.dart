@@ -155,6 +155,21 @@ void main() {
     },
   );
 
+  testWidgets('the page keeps its accent', (
+    tester,
+  ) async {
+    final note = await _open(tester, 'Ask @');
+    note.focus.requestFocus();
+    await tester.settleMotion();
+    Color accent() =>
+        GlassTheme.tintOf(tester.element(find.byType(GlassTextField)));
+    final before = accent();
+    note.complete(const TextRange(start: 4, end: 5));
+    await tester.settleMotion();
+    expect(find.text('Mira'), findsOneWidget);
+    expect(accent(), before);
+  });
+
   testWidgets('a click in it leaves the text its focus on a desktop', (
     tester,
   ) async {
