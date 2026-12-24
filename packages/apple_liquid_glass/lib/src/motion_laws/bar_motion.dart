@@ -48,7 +48,9 @@ final class _Planner(
 /// and a capsule that goes shrinks into it, its items with it. A capsule
 /// with no survivor on its side appears or leaves in place
 /// ([BarCapsuleFrame.apart]), carrying its items' presence and swell. The
-/// items swell with their capsule as its items change.
+/// items swell with their capsule as its items change. Where a bar cross-fades
+/// with its page ([BarTransition.crossFade]) every capsule goes or comes in
+/// place but one nothing changes in, which stays as it is.
 ///
 /// [setDrift] leans the items part of the way toward another layout without
 /// changing the layout itself, as a navigation bar does during an
@@ -97,6 +99,11 @@ final class BarItemMotion({
   Map<Object, Offset> _swapCenters = const {};
   Map<Object, Rect> _froms = const {};
 
+  // How each item both layouts of a cross-fade have was drawn as the change
+  // came, if its capsule comes anew: the item is one, so it cannot fade out
+  // with the old capsule and in with the new one at once.
+  final Map<Object, ({Offset center, double presence})> _crosses = {};
+
   Iterable<_Capsule> get _all => _capsules.ids.cast<_Capsule>();
 
   @override
@@ -106,6 +113,9 @@ final class BarItemMotion({
         c.apart = false;
         c.carries = false;
       }
+    }
+    if (_crosses.isNotEmpty) {
+      _crosses.removeWhere((id, _) => !(_capsuleOf[id]?.apart ?? false));
     }
     final gone = [
       for (final c in _pulses.keys)
@@ -172,6 +182,34 @@ final class BarItemMotion({
     }
     return out;
   }
+
+  // The live capsules a cross-fade to [layout] leaves as they are, with every
+  // item where it stands: neither out nor in fades what does not change.
+  Map<int, _Capsule> _standing(
+    List<GlassBarCapsuleLayout> layout,
+    List<_Capsule> live,
+  ) => {
+    for (final MapEntry(key: k, value: c) in _pair(
+      layout,
+      live,
+      (c) => _capsules.laidOut(c)!,
+    ).entries)
+      if (_same(_capsules.laidOut(c)!, layout[k].rect) &&
+          !_itemsChanged(c, layout[k].items) &&
+          layout[k].items.every(
+            (item) => _same(_items.laidOut(item.id)!, item.rect),
+          ))
+        k: c,
+  };
+
+  static bool _same(Rect a, Rect b) =>
+      (a.topLeft - b.topLeft).distance < MotionRest.length &&
+      (a.bottomRight - b.bottomRight).distance < MotionRest.length;
+
+  /// The items of the capsules the latest change left as they stood, where it
+  /// was one that fades every other in place ([BarTransition.inPlace]).
+  Set<Object> get standing => _stood;
+  Set<Object> _stood = const {};
 
   /// The box of [size] at [center] moved and cut to lie inside [into]:
   /// each axis at most as long as [into]'s, as near [center] as it fits.
@@ -399,11 +437,25 @@ final class BarItemMotion({
       for (final c in _all)
         if (!_capsules.isLeaving(c)) c,
     ];
-    // A bar that crossfades in place continues no capsule: every one goes
-    // and every one comes.
+    // A bar that crossfades in place continues only a capsule that nothing
+    // changes in: every other goes and comes anew.
     final paired = _spec.inPlace
-        ? <int, _Capsule>{}
+        ? _standing(layout, live)
         : _pair(layout, live, (c) => _capsules.laidOut(c)!);
+    _stood = {
+      if (_spec.inPlace)
+        for (final k in paired.keys)
+          for (final item in layout[k].items) item.id,
+    };
+    final crosses = {
+      if (_spec.inPlace)
+        for (final c in layout)
+          for (final item in c.items)
+            if (!_stood.contains(item.id))
+              if (_items.contains(item.id) ? _frameOf(item.id) : null
+                  case final was?)
+                item.id: (center: was.center, presence: was.presence),
+    };
     final leaving = [
       for (final c in _all)
         if (_capsules.isLeaving(c)) c,
@@ -460,6 +512,9 @@ final class BarItemMotion({
         for (final item in c.items) item.id: item.rect,
     }, animation: _spec.contentAnimation);
     _capsuleOf.addAll(_nextCapsuleOf);
+    _crosses
+      ..removeWhere((id, _) => !_stood.contains(id))
+      ..addAll(crosses);
     _layoutOf = const {};
     _nextCapsuleOf = const {};
     _swapCenters = const {};
@@ -693,7 +748,9 @@ final class BarItemMotion({
             ),
           );
         case LayoutEntering() || LayoutStaying():
-          plans[id] = LayoutPlan(animation: animation, delay: delay);
+          plans[id] = _spec.inPlace
+              ? const LayoutPlan()
+              : LayoutPlan(animation: animation, delay: delay);
       }
     }
     return plans;
@@ -826,6 +883,19 @@ final class BarItemMotion({
         scale *= f.dy;
         presence *= q.clamp(0.0, 1.0);
         blur = math.max(blur, _spec.appearBlur * (1 - q));
+      }
+      // One that stands stays as the glass under it changes; one that moves
+      // fades out where it was, then in where it goes.
+      if (_crosses[id] case final was? when riding) {
+        final way = q.clamp(0.0, 1.0);
+        if ((was.center - center).distance < MotionRest.length) {
+          presence = lerpDouble(was.presence, 1, way)!;
+        } else if (way < 0.5) {
+          center = was.center;
+          presence = was.presence * (1 - 2 * way);
+        } else {
+          presence = 2 * way - 1;
+        }
       }
     }
     return BarItemFrame(

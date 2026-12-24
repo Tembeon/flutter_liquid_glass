@@ -172,7 +172,9 @@ class const BarTransition._({
   /// Cross-Fade Transitions: every group fades in place with its items, at
   /// its size and unblurred, on the page's own cross-fade
   /// ([NavigationTuning.crossFade], 0.5 s ease-in-out), so the bar shows at
-  /// the page's opacity.
+  /// the page's opacity. A group both pages have, in the same place with the
+  /// same items, stays as it is, and so does an item that stands in a group
+  /// that changes.
   ///
   /// Measured (states passport, "Prefer Cross-Fade Transitions: what replaces
   /// glass matching": the bar cross-fades with the pages).

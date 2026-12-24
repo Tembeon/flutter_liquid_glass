@@ -244,50 +244,41 @@ void main() {
   });
 
   testWidgets('on a push under Prefer Cross-Fade every capsule fades apart '
-      'where it stands, the ones leaving against the ones coming, and nothing '
-      'moves, swells or blurs; the item both pages have goes with the new '
-      'capsules, so it starts from nothing too', (tester) async {
+      'where it stands and nothing moves, swells or blurs, while the one both '
+      'pages have stays as it is', (tester) async {
     await _push(tester, const MotionTraits(reduceMotion: true));
-    expect(_fused(tester), isEmpty);
-    expect([for (final c in _apart(tester)) c.rect], [_capsule(_compose)]);
-    expect(_glyphs(tester), isEmpty);
+    void expectCompose(String reason) {
+      final stays = _fused(tester).single;
+      expect(stays.rect, _capsule(_compose), reason: reason);
+      expect(stays.opacity, 1, reason: reason);
+      final glyphs = _glyphs(tester);
+      expect(
+        glyphs.where((glyph) => glyph.alpha == null),
+        hasLength(1),
+        reason: reason,
+      );
+    }
+
+    expect(_apart(tester), isEmpty);
+    expectCompose('as the push starts');
 
     for (var i = 1; i <= 20; i++) {
       await tester.pump(glassPumpStep);
       final reason = 'frame $i';
-      expect(_fused(tester), isEmpty, reason: reason);
+      expectCompose(reason);
       final apart = _apart(tester);
       expect(
         [for (final c in apart) c.rect],
-        unorderedEquals([
-          _capsule(_compose),
-          _capsule(_archive),
-          _capsule(_reply),
-          _capsule(_compose),
-        ]),
+        unorderedEquals([_capsule(_archive), _capsule(_reply)]),
         reason: reason,
       );
-      double only(double cx) =>
-          apart.singleWhere((c) => c.rect == _capsule(cx)).opacity;
-      final coming = only(_reply);
-      expect(coming, inExclusiveRange(0, 1), reason: reason);
-      expect(only(_archive), coming, reason: reason);
-      // Two stand at [compose]: the one that leaves and the one that comes.
       expect(
-        [
-          for (final c in apart)
-            if (c.rect == _capsule(_compose)) c.opacity,
-        ],
-        unorderedEquals([coming, moreOrLessEquals(1 - coming, epsilon: 1e-9)]),
+        apart.first.opacity,
+        inExclusiveRange(0, 1),
         reason: reason,
       );
-      final glyphs = _glyphs(tester);
-      expect(glyphs, hasLength(3), reason: reason);
-      expect(
-        [for (final glyph in glyphs) glyph.alpha],
-        everyElement(glyphs.first.alpha),
-        reason: reason,
-      );
+      expect(apart.last.opacity, apart.first.opacity, reason: reason);
+      expect(_glyphs(tester), hasLength(3), reason: reason);
       _expectPlain(tester, reason);
     }
     await tester.pumpAndSettle();

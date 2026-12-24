@@ -964,4 +964,65 @@ void main() {
       expect(probe.take(), isEmpty);
     });
   }
+
+  testWidgets('under Prefer Cross-Fade a button both pages have stays where it '
+      'stands, and one the pushed page has elsewhere fades out and in, also on '
+      'a pop in the middle of the push', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    GlassBarItem item(String name) =>
+        GlassBarItem(key: ValueKey(name), label: Text(name), onPressed: () {});
+    Widget page(List<GlassBarEntry> trailing, List<GlassBarEntry> tools) =>
+        GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Title'),
+            trailing: trailing,
+          ),
+          toolbar: GlassToolbar(items: tools),
+          child: const SizedBox.expand(),
+        );
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        builder: (context, child) =>
+            MotionTraitsOverride(reduceMotion: true, child: child!),
+        home: page(
+          [item('S')],
+          [
+            item('G'),
+            item('M'),
+            const GlassBarSpacer.flexible(),
+            item('A'),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    for (final frames in [60, 14]) {
+      final probe = await _atRest(tester);
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => page(
+              [item('S')],
+              [item('M'), const GlassBarSpacer.flexible(), item('A')],
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < frames; i++) {
+        await _frames(tester, probe, 1);
+        for (final name in ['S', 'A']) {
+          expect(
+            probe.drawn.where((draw) => draw.startsWith('"$name"')),
+            everyElement(contains('opacity 1.00')),
+            reason: '$name in frame $i',
+          );
+        }
+      }
+      navigator.currentState!.pop();
+      await _frames(tester, probe, 60);
+      expect(probe.take(), isEmpty);
+    }
+  });
 }

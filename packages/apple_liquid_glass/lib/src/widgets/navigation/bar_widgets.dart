@@ -813,7 +813,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
             if (!bar.inHeldCapsule(item))
               (
                 capsule,
-                (bar.islandsEpoch, capsule.segment, item),
+                (bar.epochOf(item), capsule.segment, item),
                 item,
                 slice,
                 bar.islandIdentityOf(capsule, item),
@@ -845,7 +845,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                     id: identity,
                     namespace: namespace,
                     union: _CapsuleUnion(
-                      bar.islandsEpoch,
+                      bar.epochIn(capsule),
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
                       capsule.segment,
                     ),

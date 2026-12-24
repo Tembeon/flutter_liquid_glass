@@ -321,14 +321,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// a keyed item alone in its capsule takes its key's in the host's
   /// namespace, so glass of a page under the same id flies into it and out
   /// of it; any other takes one of the bar's own, new with each
-  /// [islandsEpoch], in its container's.
+  /// [epochOf], in its container's.
   (Object, MotionNamespace?) islandIdentityOf(
     GlassBarCapsuleLayout capsule,
     Object item,
   ) => switch (_loneKeyOf(item)) {
     final ValueKey<Object?> key => (key.value ?? key, host.namespace),
     final key? => (key, host.namespace),
-    null => ((islandsEpoch, capsule.segment, item), null),
+    null => ((epochOf(item), capsule.segment, item), null),
   };
 
   /// Whether [item]'s identity draws elsewhere: glass of a page holds the
@@ -959,8 +959,22 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The islands' generation: a change in place gives the bar new islands,
   /// so every island goes and every one comes, the ones of items both
-  /// layouts have included, and no glass moves between them.
+  /// layouts have included, and no glass moves between them. The islands of
+  /// a capsule it changes nothing in keep theirs ([epochOf]).
   int islandsEpoch = 0;
+
+  // The generation of the islands a cross-fade left as they stood.
+  Map<Object, int> _standingEpochs = const {};
+
+  /// The generation of [item]'s island.
+  int epochOf(Object item) => _standingEpochs[item] ?? islandsEpoch;
+
+  /// The generation of [capsule]'s glass: of the item in it that stood longest,
+  /// whose glass one that joins it later shares.
+  int epochIn(GlassBarCapsuleLayout capsule) => capsule.items.fold(
+    islandsEpoch,
+    (epoch, item) => math.min(epoch, epochOf(item.id)),
+  );
 
   // The items and the islands head to [layout] on [change], or stand there at
   // once with no spec; the islands stood in [before], at [slicesBefore]. A
@@ -998,7 +1012,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _islandsCut();
       return;
     }
-    if (spec.inPlace) islandsEpoch++;
+    if (spec.inPlace) {
+      final stand = motion.standing;
+      final before = {for (final item in stand) item: epochOf(item)};
+      islandsEpoch++;
+      _standingEpochs = before;
+    }
     final was = {for (final capsule in before) capsule.id};
     final survives = slicesBefore.keys.any(islandSlices.containsKey);
     // A capsule that comes in comes from its place in [from], as its items
