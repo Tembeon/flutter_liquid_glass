@@ -1270,10 +1270,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         statesController: widget.statesController,
         child: InputZones<_ActionId>(
           zones: [
-            for (final (i, action) in widget.trailing.indexed)
-              zone(i, action, false),
-            for (final (i, action) in widget.leading.indexed)
-              zone(i, action, true),
+            if (_actions != _Actions.unbuilt) ...[
+              for (final (i, action) in widget.trailing.indexed)
+                zone(i, action, false),
+              for (final (i, action) in widget.leading.indexed)
+                zone(i, action, true),
+            ],
           ],
           frameOf: _frameOf,
           frames: _strip,

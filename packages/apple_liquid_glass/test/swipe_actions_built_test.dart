@@ -79,6 +79,35 @@ void main() {
     expect(built, {'a': 2});
   });
 
+  testWidgets('a row that no finger came down on is as many elements with four '
+      'actions as with one', (tester) async {
+    Future<int> elementsWith(int actions) async {
+      await tester.pumpWidget(
+        swipeHost(
+          RawGlassSwipeActions(
+            key: ValueKey(actions),
+            trailing: [
+              for (var i = 0; i < actions; i++)
+                GlassSwipeAction(title: '$i', onPressed: () {}),
+            ],
+            actionBuilder: (context, details) => const SizedBox(width: 74),
+            child: const SizedBox(height: 53),
+          ),
+        ),
+      );
+      var elements = 0;
+      void count(Element element) {
+        elements++;
+        element.visitChildren(count);
+      }
+
+      count(tester.element(find.byType(RawGlassSwipeActions)));
+      return elements;
+    }
+
+    expect(await elementsWith(4), await elementsWith(1));
+  });
+
   testWidgets('a row offers its actions to accessibility before it built one', (
     tester,
   ) async {
