@@ -1422,9 +1422,7 @@ final class DragSession._({
       site.hover(this, lead.motion.frame.valueAt(clock.now).center);
       _isNew = false;
     }
-    focus
-      ..addListener(_focusMoved)
-      ..requestFocus();
+    focus.requestFocus();
   }
 
   bool _hadFocus = false;

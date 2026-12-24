@@ -165,9 +165,8 @@ void main() {
     expect(selection.value, {'Fig', 'Lily'});
   }, variant: const TargetPlatformVariant({.windows, .linux}));
 
-  testWidgets('a row the keys leave is unlit at once, one a click leaves fades', (
-    tester,
-  ) async {
+  testWidgets('a row the keys leave is unlit at once, one a click leaves '
+      'fades', (tester) async {
     final selection = _selection();
     await tester.pumpWidget(GlassTestApp(home: _Plants(selection: selection)));
     double lit(String name) => tester

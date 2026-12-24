@@ -2240,6 +2240,21 @@ class GlassListContextMenu<T extends Object?> extends StatelessWidget
   final void Function(Set<T>)? onPrimaryAction
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
+final class GlassListDrag<T extends Object>
+  const GlassListDrag({
+    required void Function(MotionDrop<T>)? onDrop,
+    String? label,
+    bool Function(List<T>)? accepts,
+    List<T> Function(T)? carries,
+    Set<MotionDragOperation> operations = ...,
+    bool Function(T)? canLift,
+  })
+  final bool Function(List<T>)? accepts
+  final bool Function(T)? canLift
+  final List<T> Function(T)? carries
+  final String? label
+  final void Function(MotionDrop<T>)? onDrop
+  final Set<MotionDragOperation> operations
 class GlassListEditing<T extends Object?> extends StatelessWidget
   const GlassListEditing({
     required bool editing,
@@ -2380,6 +2395,7 @@ class GlassListSection extends StatelessWidget
     GlassListRowAnimation rowAnimation = ...,
     int? Function(Object)? outlineLevelOf,
     void Function(int, int)? onReorderItem,
+    GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
     bool showsSeparators = ...,
@@ -2388,6 +2404,7 @@ class GlassListSection extends StatelessWidget
     Key? key,
   })
   final List<Widget> children
+  final GlassListDrag<Object>? drag
   final Widget? footer
   final Widget? header
   final List<Object>? ids
@@ -2427,6 +2444,27 @@ class GlassListSection extends StatelessWidget
     Widget Function(BuildContext, GlassListRowBodyDetails)? builder,
   })
   overrides: build, debugFillProperties
+class GlassListSelection<T extends Object> extends StatefulWidget
+  const GlassListSelection({
+    required GlassListSelectionController<T> controller,
+    required List<T> ids,
+    required Widget child,
+    String Function(T)? labelOf,
+    void Function(Set<T>)? onPrimaryAction,
+    bool multiple = ...,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    Key? key,
+  })
+  final bool autofocus
+  final Widget child
+  final GlassListSelectionController<T> controller
+  final FocusNode? focusNode
+  final List<T> ids
+  final String Function(T)? labelOf
+  final bool multiple
+  final void Function(Set<T>)? onPrimaryAction
+  overrides: createState, debugFillProperties
 base class GlassListSelectionController<T extends Object?> extends ValueNotifier<Set<T>>
   GlassListSelectionController([Set<T>? selection])
   void clear()
@@ -4579,6 +4617,7 @@ class GlassSliverListSection extends StatelessWidget
     GlassListRowAnimation rowAnimation = ...,
     int? Function(Object)? outlineLevelOf,
     void Function(int, int)? onReorderItem,
+    GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
     bool showsSeparators = ...,
@@ -4586,6 +4625,7 @@ class GlassSliverListSection extends StatelessWidget
     GlassListStyle? style,
     Key? key,
   })
+  final GlassListDrag<Object>? drag
   final Widget? footer
   final Widget? header
   final List<Object>? ids
@@ -6865,6 +6905,7 @@ class MotionDragSource<T extends Object> extends StatefulWidget
     required Offset at,
     Rect? drawn,
   })
+  static ValueListenable<double>? liftOf(BuildContext context)
   static bool lifts(BuildContext context, {required Offset at})
   final Set<MotionDragOperation> operations
   final Widget Function(BuildContext)? preview
@@ -6973,6 +7014,7 @@ class MotionLayout extends StatefulWidget
     void Function(LayoutChange)? onLayout,
     MotionHitPolicy hitPolicy = ...,
     MotionSemanticsPolicy semanticsPolicy = ...,
+    Set<Object> still = ...,
     Object? raised,
     Key? key,
   })
@@ -6988,6 +7030,7 @@ class MotionLayout extends StatefulWidget
   final LayoutPlanner? planner
   final Object? raised
   final MotionSemanticsPolicy semanticsPolicy
+  final Set<Object> still
   overrides: createState, debugFillProperties
 final class MotionNamespace
   MotionNamespace({String? debugLabel})
@@ -7465,6 +7508,8 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
     EdgeInsetsGeometry margin = ...,
     bool Function(T)? canLift,
     LayoutPlanner planner = ...,
+    LayoutMotion? motion,
+    Widget Function(BuildContext, MotionDragRows)? rowsBuilder,
     Key? key,
   })
   final bool Function(List<T>)? accepts
@@ -7475,10 +7520,12 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
   final List<T> items
   final String? label
   final EdgeInsetsGeometry margin
+  final LayoutMotion? motion
   final void Function(MotionDrop<T>)? onDrop
   final Set<MotionDragOperation> operations
   final LayoutPlanner planner
   final Widget Function(BuildContext, T)? previewBuilder
+  final Widget Function(BuildContext, MotionDragRows)? rowsBuilder
   overrides: createState, debugFillProperties
 final class Spring extends MotionAnimation
   const Spring.mass({
@@ -8542,8 +8589,10 @@ final class KeyShortcut implements ShortcutActivator
 abstract final class KeyboardUse
   KeyboardUse()
   static Listenable get changes
+  static bool get extendsSelection
   static bool get inUse
   static bool isShortcut(HardwareKeyboard keyboard)
+  static bool get togglesSelection
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, RenderListenable
@@ -8604,6 +8653,7 @@ final class LayoutMotion extends Motion
     Map<Object, Rect> rects, {
     MotionAnimation? animation,
     Set<Object>? arrived,
+    Set<Object> still = ...,
     double delay = ...,
   })
   void placeItem(double t, Object id, Rect rect, {bool snap = ...})
@@ -8932,6 +8982,23 @@ enum MotionDragNews
   dropped,
   returned,
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+final class MotionDragRows
+  const MotionDragRows({
+    required List<Object> ids,
+    required LayoutMotion motion,
+    required Widget Function(BuildContext, Object) itemBuilder,
+    required Set<Object> away,
+    required Set<Object> still,
+    required Map<Object, Size> guests,
+    required ValueListenable<bool> parted,
+  })
+  final Set<Object> away
+  final Map<Object, Size> guests
+  final List<Object> ids
+  final Widget Function(BuildContext, Object) itemBuilder
+  final LayoutMotion motion
+  final ValueListenable<bool> parted
+  final Set<Object> still
 class MotionDragScope extends InheritedTheme
   const MotionDragScope({
     required MotionDragLook look,
@@ -9736,12 +9803,14 @@ class ScopeCommands extends StatefulWidget
     required Widget child,
     Map<ShortcutActivator, Intent> shortcuts = ...,
     Map<Type, Action<Intent>> actions = ...,
+    bool answersInText = ...,
     Key? key,
   })
   final Map<Type, Action<Intent>> actions
+  final bool answersInText
   final Widget child
   final Map<ShortcutActivator, Intent> shortcuts
-  overrides: createState
+  overrides: createState, debugFillProperties
 final class ScrollDeceleration
   const ScrollDeceleration(double rate)
   static const double edgeSnapDistance
@@ -9759,11 +9828,9 @@ final class ScrollDeceleration
     required double max,
     bool bounces = ...,
   })
-    bool answersInText = ...,
   static const double stopSpeed
   static double zoomDuration(double fromScale, double toScale)
   overrides: ==, hashCode, toString
-  final bool answersInText
 final class ScrollGlide extends MotionSimulation
   const ScrollGlide({
     ScrollDeceleration deceleration = ...,
@@ -9838,6 +9905,7 @@ class SliverMotionList extends StatefulWidget
     MotionSemanticsPolicy semanticsPolicy = ...,
     Object? raised,
     Set<Object> lowered = ...,
+    Set<Object> still = ...,
     Key? key,
   })
   final MotionHitPolicy hitPolicy
@@ -9849,6 +9917,7 @@ class SliverMotionList extends StatefulWidget
   final LayoutPlanner? planner
   final Object? raised
   final MotionSemanticsPolicy semanticsPolicy
+  final Set<Object> still
   overrides: createState, debugFillProperties
 final class SourceGeometry
   const SourceGeometry({
@@ -10211,6 +10280,7 @@ class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragLook (see package:apple_liquid_glass/motion.dart)
 enum MotionDragNews (see package:apple_liquid_glass/motion.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDragRows (see package:apple_liquid_glass/motion.dart)
 class MotionDragScope (see package:apple_liquid_glass/motion.dart)
 class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDriven (see package:apple_liquid_glass/motion.dart)
@@ -12485,6 +12555,7 @@ final class GlassKeyboardGuide extends ChangeNotifier implements ValueListenable
   double get target
   overrides: dispose, value
 class GlassLensContent (see package:apple_liquid_glass/foundation.dart)
+class GlassListDrag (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassListRowBuilder = Widget Function(BuildContext, GlassListRowDetails)
 final class GlassListRowDetails
   const GlassListRowDetails({
@@ -12670,6 +12741,8 @@ final class GlassWheelSelectionDetails
   final ValueListenable<Set<WidgetState>> statesListenable
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
@@ -12749,8 +12822,15 @@ class RawGlassList extends StatefulWidget
     required Widget Function(BuildContext, Object) itemBuilder,
     LayoutPlanner planner = ...,
     void Function(int, int)? onReorderItem,
+    GlassListDrag<Object>? drag,
+    BorderRadius? dragRadius,
+    Widget Function(BuildContext, ValueListenable<bool>, Widget)? cardBuilder,
     Key? key,
   })
+  final Widget Function(BuildContext, ValueListenable<bool>, Widget)? cardBuilder
+  final GlassListDrag<Object>? drag
+  final BorderRadius? dragRadius
+  static Size? guestSizeOf(BuildContext context)
   final List<Object> ids
   final Widget Function(BuildContext, Object) itemBuilder
   static int? levelOf(BuildContext context)
@@ -12769,6 +12849,7 @@ class RawGlassListRow extends StatefulWidget
     bool enabled = ...,
     bool selected = ...,
     bool highlighted = ...,
+    bool? isFocused,
     Widget Function(BuildContext, GlassListRowDetails)? infoBuilder,
     void Function()? onInfoPressed,
     double infoCenterInset = ...,
@@ -12790,6 +12871,7 @@ class RawGlassListRow extends StatefulWidget
   final FocusNode? infoFocusNode
   final String? infoSemanticLabel
   final WidgetStatesController? infoStatesController
+  final bool? isFocused
   final void Function()? onInfoPressed
   final void Function()? onLongPress
   final void Function()? onPressed
@@ -13700,6 +13782,7 @@ class GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart
 enum GlassListAccessoryDisplay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListContextMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListDrag (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListEditing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListEditingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13710,6 +13793,7 @@ typedef GlassListRowBodyBuilder (see package:apple_liquid_glass/apple_liquid_gla
 class GlassListRowBodyDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowMark (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListSelectionController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLoupe (see package:apple_liquid_glass/apple_liquid_glass.dart)
