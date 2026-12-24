@@ -354,8 +354,13 @@ class _InputRegionState() extends State<InputRegion> {
     _publish();
   }
 
-  void _hold(WidgetStatesController states) =>
-      holdStates(states, this, () => _shown);
+  // What controls before this one left on its controller.
+  Set<WidgetState> _found = const {};
+
+  void _hold(WidgetStatesController states) {
+    _found = statesOfControls(states);
+    holdStates(states, this, () => _shown);
+  }
 
   @override
   void didUpdateWidget(InputRegion oldWidget) {
@@ -424,7 +429,11 @@ class _InputRegionState() extends State<InputRegion> {
       isFocused: widget.isFocused,
       navigation: _navigation,
     );
-    final states = replaceShown(_states.value, before: _shown, shown: shown);
+    final states = replaceShown(
+      _states.value,
+      before: _found.isEmpty ? _shown : {..._shown, ..._found},
+      shown: shown,
+    );
     if (_onlyLetsGo(shown)) {
       final scheduler = SchedulerBinding.instance;
       if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
@@ -437,6 +446,7 @@ class _InputRegionState() extends State<InputRegion> {
       }
     }
     _shown = shown;
+    _found = const {};
     if (!setEquals(_states.value, states)) _states.value = states;
   }
 

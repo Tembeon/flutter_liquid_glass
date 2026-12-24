@@ -22,6 +22,7 @@ Widget _region({
 
 class const _Control({
   required final FocusNode focus,
+  final bool on = false,
   final WidgetStatesController? statesController,
   super.key,
 }) extends StatefulWidget {
@@ -38,9 +39,14 @@ class _ControlState() extends State<_Control> with ControlStates {
     interactions: [PressInteraction()],
     focusNode: widget.focus,
     statesController: widgetStates,
+    states: {if (widget.on) WidgetState.selected},
     child: withStates(
       (context, states) => Text(
-        states.contains(WidgetState.focused) ? 'focused' : 'plain',
+        states.contains(WidgetState.focused)
+            ? 'focused'
+            : states.contains(WidgetState.selected)
+            ? 'on'
+            : 'plain',
         textDirection: TextDirection.ltr,
       ),
     ),
@@ -162,6 +168,43 @@ void main() {
     other.requestFocus();
     await tester.pump();
     expect(states.value, {WidgetState.focused});
+  });
+
+  testWidgets('a control in the place of another, or back after it left, says '
+      'of itself only what it says, and leaves what the app put there', (
+    tester,
+  ) async {
+    addTearDown(focus.dispose);
+    states.value = {WidgetState.error};
+    Widget app(int? key, {required bool on}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: key == null
+            ? null
+            : _Control(
+                key: ValueKey(key),
+                focus: focus,
+                on: on,
+                statesController: states,
+              ),
+      ),
+    );
+    Future<void> show(int? key, {required bool on}) async {
+      await tester.pumpWidget(app(key, on: on));
+      if (key != null) {
+        expect(find.text(on ? 'on' : 'plain'), findsOneWidget);
+        await tester.pump();
+        expect(find.text(on ? 'on' : 'plain'), findsOneWidget);
+        expect(states.value, {WidgetState.error, if (on) WidgetState.selected});
+      }
+    }
+
+    await show(1, on: true);
+    await show(2, on: false);
+    await show(3, on: true);
+    await show(null, on: false);
+    await tester.pump();
+    await show(4, on: false);
   });
 
   testWidgets('a zone whose host is rebuilt under a new key still shows the '

@@ -56,13 +56,16 @@ Set<WidgetState> replaceShown(
   ...shown,
 };
 
-// What each control that shows its input on a controller shows there now.
+// What each control on a controller shows there now, and what the last to go
+// left there.
 final _holds = Expando<Map<Object, Set<WidgetState> Function()>>();
+final _left = Expando<Set<WidgetState>>();
 
-/// Says that [holder] writes what its input [shown] on [controller], until
+/// Says that [holder] writes what it [shown] on [controller], until
 /// [letGoOfStates]: a control that leaves the tree takes off only what no
 /// other shows there ([ControlStates.release]), as the one that takes its
-/// place under a new key does with the focus of the same node.
+/// place under a new key does with the focus of the same node, and one that
+/// comes knows the states that are not the app's ([statesOfControls]).
 @internal
 void holdStates(
   WidgetStatesController controller,
@@ -72,8 +75,19 @@ void holdStates(
 
 /// Ends the [holdStates] of [holder].
 @internal
-void letGoOfStates(WidgetStatesController controller, Object holder) =>
-    _holds[controller]?.remove(holder);
+void letGoOfStates(WidgetStatesController controller, Object holder) {
+  final shown = _holds[controller]?.remove(holder);
+  if (shown != null) _left[controller] = shown();
+}
+
+/// What the controls on [controller] show there, those that left included: a
+/// control that comes says all of it anew, or it would keep what another said
+/// of itself, such as selected, for a state of the app's.
+@internal
+Set<WidgetState> statesOfControls(WidgetStatesController controller) => {
+  ...?_left[controller],
+  for (final shown in [...?_holds[controller]?.values]) ...shown(),
+};
 
 /// Holds a control's [WidgetState] set in one [WidgetStatesController] of the
 /// state's own ([widgetStates]), in step with the one the control's widget
@@ -111,12 +125,18 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
 
   WidgetStatesController _join() {
     final given = _given = statesController;
-    if (given != null) {
-      given.addListener(_heard);
-      holdStates(given, this, () => {...?_own?.value});
+    if (given == null) {
+      _same = const {};
+      return WidgetStatesController()..addListener(_changed);
     }
-    _same = {...?given?.value};
-    return WidgetStatesController({..._same})..addListener(_changed);
+    given.addListener(_heard);
+    _same = {...given.value};
+    final own = WidgetStatesController(
+      _same.difference(statesOfControls(given)),
+    )..addListener(_changed);
+    holdStates(given, this, () => statesOfControls(own));
+    if (own.value.length != _same.length) _changed();
+    return own;
   }
 
   // The region finds a new controller, as it would the app's: what it wrote on
