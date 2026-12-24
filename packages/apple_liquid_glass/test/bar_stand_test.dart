@@ -8,6 +8,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/device_time.dart';
+
 GlassBarItem _icon(String name) => GlassBarItem(
   key: ValueKey(name),
   icon: SizedBox.square(key: ValueKey('icon $name'), dimension: 20),
@@ -161,6 +163,56 @@ void main() {
       expect(steps.reduce((a, b) => a > b ? a : b), lessThan(60));
     });
   }
+
+  testWidgets('it slides on from where it is as the page under the finger, or '
+      'the one it uncovers, gives its bar up', (tester) async {
+    final now = pinDeviceTime(tester);
+    GlassTestWindows.iPhone.apply(tester);
+    final bars = ValueNotifier((home: true, top: true));
+    addTearDown(bars.dispose);
+    Widget page(bool Function(({bool home, bool top})) has) =>
+        ValueListenableBuilder(
+          valueListenable: bars,
+          builder: (_, bars, _) => GlassPageScaffold(
+            navigationBar: has(bars)
+                ? GlassNavigationBar(
+                    automaticallyImplyLeading: false,
+                    leading: [_icon('Add')],
+                  )
+                : null,
+            child: const SizedBox.expand(),
+          ),
+        );
+    await show(tester, page((bars) => bars.home));
+    push(page((bars) => bars.top));
+    await tester.settleMotion();
+    for (final without in [
+      (home: false, top: true),
+      (home: true, top: false),
+    ]) {
+      final finger = await tester.startGesture(const Offset(2, 400));
+      var was = at(tester, 'Add').dx;
+      Future<void> move(double by) async {
+        await finger.moveBy(Offset(by, 0), timeStamp: now());
+        await tester.pump(glassPumpStep);
+        final to = at(tester, 'Add').dx;
+        expect((to - was).abs(), lessThan(40), reason: '$without');
+        was = to;
+      }
+
+      for (var i = 0; i < 12; i++) {
+        await move(14);
+      }
+      bars.value = without;
+      for (var i = 0; i < 30; i++) {
+        await move(1);
+      }
+      await finger.cancel(timeStamp: now());
+      await tester.settleMotion();
+      bars.value = (home: true, top: true);
+      await tester.settleMotion();
+    }
+  });
 
   testWidgets('a bar its page gives up during a search leaves unseen', (
     tester,

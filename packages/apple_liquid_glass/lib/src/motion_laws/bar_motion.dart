@@ -427,12 +427,18 @@ final class BarItemMotion({
     _keepDrift(t, commit: false);
   }
 
-  void _keepDrift(double t, {required bool commit}) {
+  // Has what leans go on from where it is drawn; of [staying] items and
+  // capsules, which lean on, none.
+  void _keepDrift(
+    double t, {
+    required bool commit,
+    Set<Object> staying = const {},
+  }) {
     _driftPaired = null;
     if (isDrifting) {
       final riding = <Object, Rect>{
         for (final id in _items.ids)
-          if (!_items.isLeaving(id))
+          if (!_items.isLeaving(id) && !staying.contains(id))
             if (_known[id]?.capsule case final c?)
               if (_driftOf(c) case final d when d != Offset.zero)
                 id: _items.item(id).rect.shift(d),
@@ -442,12 +448,15 @@ final class BarItemMotion({
       }
       for (final MapEntry(key: c, value: to) in _driftTo.entries) {
         if (!_capsules.contains(c) || _capsules.isLeaving(c)) continue;
+        if (staying.contains(c)) continue;
         final drawn = Rect.lerp(_capsules.item(c).rect, to, _drift)!;
         _capsules.placeItem(t, c, drawn, snap: commit);
       }
     }
-    _driftTo = const {};
-    _drift = 0;
+    if (staying.isEmpty) {
+      _driftTo = const {};
+      _drift = 0;
+    }
     changed();
   }
 
@@ -494,12 +503,17 @@ final class BarItemMotion({
   /// A capsule that comes in place travels in from its box in [from], the
   /// capsule of the same id there, its items from theirs, when [from] has
   /// it.
+  ///
+  /// What leans ([setDrift]) sets out from where it is drawn. Where it [leans]
+  /// on, as under a finger that still holds the page, what stays keeps its lean
+  /// on top of its new way, and the next [setDrift] pairs it anew.
   void setLayout(
     double t,
     List<GlassBarCapsuleLayout> layout, {
     bool animated = true,
     BarTransition? transition,
     List<GlassBarCapsuleLayout> from = const [],
+    bool leans = false,
   }) {
     if (transition != null) spec = transition;
     _spec = traits.reduceMotion ? spec.reduced : spec;
@@ -513,7 +527,7 @@ final class BarItemMotion({
       _snap(t, layout);
       return;
     }
-    _keepDrift(t, commit: true);
+    if (!leans) _keepDrift(t, commit: true);
     final live = [
       for (final c in _all)
         if (!_capsules.isLeaving(c)) c,
@@ -573,6 +587,9 @@ final class BarItemMotion({
       for (var k = 0; k < layout.length; k++)
         for (final item in layout[k].items) item.id: resolved[k],
     };
+    if (leans) {
+      _keepDrift(t, commit: true, staying: {...resolved, ...capsuleOf.keys});
+    }
     for (final c in {..._all, ...resolved}) {
       if (!_capsules.contains(c) || _there(_capsules, c)) c.look = _spec;
     }

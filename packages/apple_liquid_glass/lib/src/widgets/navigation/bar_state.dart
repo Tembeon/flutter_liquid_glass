@@ -853,7 +853,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // only writer of where the bar stands, its motion's layout and the
   // islands'.
   void _go(_Step step) {
-    if (step case _Change(:final page)) _stands = page;
+    if (step case _Change(:final page)) {
+      _stands = page;
+      // The glass sets out for where the capsules lean in the new layout.
+      _leaned = const {};
+    }
     final layout = switch (step) {
       _Change(:final page) => page?._layouts[kind] ?? const [],
       _Widened(:final by) => [
@@ -952,7 +956,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// stands, in the bar's coordinates.
   Map<Object, Rect> islandSlices = const {};
 
-  final Set<_RenderLean> _leans = {};
+  final Set<_RenderLean> _leanBoxes = {};
 
   /// How [item]'s island leans with its capsule toward the page below while
   /// a finger drags its page, in the island's coordinates: null while the
@@ -978,18 +982,49 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return null;
   }
 
-  // The capsules lean further, or go home as the finger lifts: each island
-  // paints where it leans, and its container, which reads where its
-  // islands are painted every frame, cuts a lean that follows the finger
-  // and slides the islands home on its spring, unless the change the lift
-  // commits asks for its own.
-  void _leaned({required bool follows}) {
-    if (follows) {
+  // How far each capsule's glass leaned when it was last told of it.
+  Map<Object, Offset> _leaned = const {};
+
+  // The capsules lean further with the finger. Each island paints where it
+  // leans, and its container, which reads where its islands are painted every
+  // frame, takes the glass there at once; glass still on its way in a change of
+  // the bar goes on, as much further as its capsule leans.
+  void _leans() {
+    final was = _leaned;
+    _leaned = {
+      for (final capsule in islandLayout)
+        if (capsule.items.firstOrNull case final item?)
+          capsule.id:
+              motion.leaning(item.id, capsule.rect).center -
+              capsule.rect.center,
+    };
+    if (motion.isSettled) {
       islands.cut();
     } else {
-      islands.animate();
+      final leaned = _leaned;
+      islands.carryUnions(
+        (union) => switch (union) {
+          _CapsuleUnion(:final id) => switch ((was[id], leaned[id])) {
+            (final before?, final now?) => now - before,
+            _ => Offset.zero,
+          },
+          _ => Offset.zero,
+        },
+      );
     }
-    for (final lean in _leans) {
+    _paintLeans();
+  }
+
+  // The finger let go: the container slides the islands home on its spring,
+  // unless the change the lift commits asks for its own.
+  void _leansNoMore() {
+    _leaned = const {};
+    islands.animate();
+    _paintLeans();
+  }
+
+  void _paintLeans() {
+    for (final lean in _leanBoxes) {
       lean.markNeedsPaint();
     }
   }
@@ -1037,6 +1072,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       animated: change.spec != null,
       transition: change.spec,
       from: from,
+      leans: _navigation && host._swiped != null,
     );
     final spec = change.spec;
     if (fromEmpty && spec != null) {

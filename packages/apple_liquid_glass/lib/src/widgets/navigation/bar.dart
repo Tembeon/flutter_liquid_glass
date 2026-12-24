@@ -820,7 +820,7 @@ final class GlassBarHost {
     _unswipe();
     final bar = _bars[GlassBarKind.navigation]!;
     bar.motion.endDrift(_now);
-    bar._leaned(follows: false);
+    bar._leansNoMore();
   }
 
   void _unswipe() {
@@ -836,7 +836,7 @@ final class GlassBarHost {
       _swiped?._below?._layouts[GlassBarKind.navigation],
       glassBarDrift * (1 - presence.value).clamp(0.0, 1.0),
     );
-    bar._leaned(follows: true);
+    bar._leans();
   }
 
   // --- the page's declarations --------------------------------------------
@@ -1042,6 +1042,7 @@ final class GlassBarHost {
         first: movedOn,
         same: false,
       );
+      _stand.follow();
     }
     if (identical(link._toolbarDeclarer, declarer)) {
       link._toolbarDeclarer = null;

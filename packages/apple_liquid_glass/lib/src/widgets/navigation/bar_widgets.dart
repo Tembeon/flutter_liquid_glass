@@ -1035,9 +1035,9 @@ final class _RenderLean(var _Bar _bar, var Object _item)
   _Bar get bar => _bar;
   set bar(_Bar value) {
     if (identical(value, _bar)) return;
-    if (attached) _bar._leans.remove(this);
+    if (attached) _bar._leanBoxes.remove(this);
     _bar = value;
-    if (attached) _bar._leans.add(this);
+    if (attached) _bar._leanBoxes.add(this);
     markNeedsPaint();
   }
 
@@ -1051,12 +1051,12 @@ final class _RenderLean(var _Bar _bar, var Object _item)
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _bar._leans.add(this);
+    _bar._leanBoxes.add(this);
   }
 
   @override
   void detach() {
-    _bar._leans.remove(this);
+    _bar._leanBoxes.remove(this);
     super.detach();
   }
 
