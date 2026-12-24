@@ -958,6 +958,12 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(keyboard.listened, isTrue, reason: 'the outermost scope reads it');
+    // An update that throws leaves its elements behind with nothing to dispose
+    // them, and the tests after this one would still tell them of changes.
+    for (final type in [GlassPlatformScope, MotionPlatformTraits]) {
+      final left = tester.state(find.byType(type)) as WidgetsBindingObserver;
+      addTearDown(() => WidgetsBinding.instance.removeObserver(left));
+    }
     await tester.pumpWidget(
       GlassPlatformScopeInternal.configured(
         keyboardReader: _FakeKeyboard(),
