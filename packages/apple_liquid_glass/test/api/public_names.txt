@@ -823,6 +823,7 @@ SliderEvent
 SliderFelt
 SliderMotion
 SliderTrackEnds
+SliverJumpList
 SliverMotionDragList
 SliverMotionList
 SmallLensMotion

@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/sliver_jump_list.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -428,7 +429,7 @@ class _SliverRowsElement(_SliverRows super.widget)
 }
 
 class _RenderSliverRows({required super.childManager})
-    extends RenderSliverList {
+    extends RenderSliverJumpList {
   /// How far on past the view the rows were laid out for the scroll stands,
   /// while the list is drawn longer than its rows ([_RenderSliverHost]).
   double ahead = 0;
@@ -504,6 +505,9 @@ class _RenderSliverRows({required super.childManager})
   double heldMoved = 0;
 
   @override
+  bool get leaps => held == null;
+
+  @override
   void performLayout() {
     heldMoved = 0;
     if (_holdMoved() case final moved when moved != 0) {
@@ -511,47 +515,7 @@ class _RenderSliverRows({required super.childManager})
       geometry = SliverGeometry(scrollOffsetCorrection: moved);
       return;
     }
-    if (held == null) _leap();
     super.performLayout();
-  }
-
-  // Past this many rows between those laid out and those to show, the list
-  // starts anew where it goes instead of laying out all it passes.
-  static const int _leapsPast = 100;
-
-  // Where the scroll has gone far past the rows laid out, as by a jump to the
-  // list's end, lays out the row that stands there by the mean height of those
-  // it has. [RenderSliverList] lays out every row on its way, seconds of work
-  // in a list of thousands; from the row given here it goes on as from its own,
-  // and corrects the scroll offset at the list's first row if the estimate was
-  // off.
-  void _leap() {
-    final (first, last) = (firstChild, lastChild);
-    if (first == null || last == null) return;
-    final (start, end) = (_placeOf(first).layoutOffset, _placeOf(last));
-    if (start == null || end.layoutOffset == null) return;
-    final stop = end.layoutOffset! + (last.hasSize ? paintExtentOf(last) : 0);
-    final laidOut = end.index! - indexOf(first) + 1;
-    final each = (stop - start) / laidOut;
-    if (each <= 0) return;
-    final from = math.max<double>(
-      0,
-      constraints.scrollOffset + constraints.cacheOrigin,
-    );
-    final to = from + constraints.remainingCacheExtent;
-    final past = from > stop ? from - stop : start - to;
-    if (past / each < _leapsPast) return;
-    // Reckoned from the nearer of the list's start and the rows laid out.
-    final (index, offset) = from < (from - start).abs()
-        ? (0, 0.0)
-        : (indexOf(first), start);
-    final rows = ((from - offset) / each).floor();
-    final row = (index + rows).clamp(0, childManager.childCount - 1);
-    childManager
-      ..didStartLayout()
-      ..setDidUnderflow(false);
-    collectGarbage(childCount, 0);
-    addInitialChild(index: row, layoutOffset: offset + (row - index) * each);
   }
 
   static SliverMultiBoxAdaptorParentData _placeOf(RenderBox row) =>

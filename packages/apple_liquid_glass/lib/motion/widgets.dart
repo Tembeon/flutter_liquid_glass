@@ -171,6 +171,7 @@ export '../src/motion/widgets/scroll_handoff.dart'
 export '../src/motion/widgets/scroll_posed.dart'
     show MotionScrollPlace, MotionScrollPosed;
 export '../src/motion/widgets/size.dart' show MotionSize;
+export '../src/motion/widgets/sliver_jump_list.dart' show SliverJumpList;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/motion/widgets/source.dart'
     show MotionSource, MotionSourceBox, MotionSourceView, PulledOpen;

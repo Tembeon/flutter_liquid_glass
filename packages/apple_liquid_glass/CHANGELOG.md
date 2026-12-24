@@ -114,6 +114,8 @@ Windows and Linux, with fake glass on the web.
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
   the whole list.
+- `SliverJumpList` is a `SliverList` that a jump across thousands of rows does
+  not lay out all of. The lists of the package are too.
 - `KeyShortcut` is a key with its modifiers, Command on Apple's platforms and
   Control elsewhere, to bind and to write: `label` is ⇧⌘K or Ctrl+Shift+K.
 - `GlassMenuItem.shortcut` shows its keys in the row on a desktop, and the menu

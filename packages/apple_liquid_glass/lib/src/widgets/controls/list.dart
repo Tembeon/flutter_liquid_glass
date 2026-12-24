@@ -1222,7 +1222,7 @@ Widget _section(
         key: _rowsKey,
         fill: _cardFill(context, look).$1,
         corners: corners,
-        rows: SliverList.builder(
+        rows: SliverJumpList.builder(
           itemCount: itemCount,
           itemBuilder: piece,
           addRepaintBoundaries: !box,

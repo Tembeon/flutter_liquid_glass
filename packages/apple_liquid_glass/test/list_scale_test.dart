@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,6 +110,41 @@ void main() {
     await tester.pump();
     expect(built.length, lessThan(200), reason: 'to the start');
     expect(tester.getTopLeft(find.text('0')).dy, 0);
+  });
+
+  testWidgets('a section without ids builds what a jump lands on alone', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    var built = 0;
+    await tester.pumpWidget(
+      listHost(
+        CustomScrollView(
+          controller: controller,
+          slivers: [
+            GlassSliverListSection(
+              itemCount: 5000,
+              itemBuilder: (context, index) {
+                built++;
+                return GlassListRow(title: Text('$index'));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    built = 0;
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    expect(find.text('4999').hitTestable(), findsOneWidget);
+    expect(built, lessThan(200));
+    controller.jumpTo(0);
+    await tester.pump();
+    expect(find.text('0').hitTestable(), findsOneWidget);
+    expect(built, lessThan(200));
   });
 
   testWidgets('scrolled back to its start by hand after a jump, a list starts '

@@ -178,6 +178,11 @@ sliver, so it goes into a `CustomScrollView`.
   alt="A library of 5,200 songs flies past under a navigation bar and a toolbar of glass, and back to the top."
 />
 
+Rows may have any height. A jump far away, by the End key, the scroll indicator or your own `jumpTo`, builds
+the rows it lands on and none on the way. Where they stand is an estimate from the rows seen so far, which
+the list puts right on its way back to the first one. Rows of yours without a section scroll the same way in a
+[`SliverJumpList`](/motion/scroll/#jump-across-thousands-of-rows).
+
 In the plain layout the header of a sliver section pins: it stays right under the bar while its rows
 scroll past, and the last row pushes it out. The header of a `GlassListSection` scrolls away with its
 rows in every layout.

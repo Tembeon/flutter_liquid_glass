@@ -273,6 +273,28 @@ final page = physics.targetPage(
 );
 ```
 
+## Jump across thousands of rows
+
+Flutter's `SliverList` lays out every row between where the scroll was and where it goes. By hand that is a
+few rows a frame. By a jump from the first to the last of 5,000 it is all of them, and the app stands still
+for seconds. `SliverJumpList` takes the same delegate or builder and starts anew at the row that should stand
+there, by the mean height of the rows it has:
+
+```dart
+CustomScrollView(
+  controller: scroll,
+  slivers: [
+    SliverJumpList.builder(
+      itemCount: entries.length,
+      itemBuilder: (context, index) => EntryRow(entries[index]),
+    ),
+  ],
+)
+```
+
+`GlassSliverListSection`, `SliverMotionList` and `RawGlassList` do so already. Where all rows have one height,
+Flutter's `SliverFixedExtentList` knows each place exactly.
+
 ## Scroll by whole pixels
 
 Flutter moves a list by fractions of a pixel, and iOS by whole ones. Glass cares: on a card that scrolls along

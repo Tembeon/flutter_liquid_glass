@@ -9896,6 +9896,17 @@ final class SessionOutput
   final List<InteractionEvent> events
   static const SessionOutput none
   final Map<int, GestureDisposition> others
+class SliverJumpList extends SliverList
+  SliverJumpList.builder({
+    required Widget? Function(BuildContext, int) itemBuilder,
+    Key? key,
+    int? itemCount,
+    bool addAutomaticKeepAlives = ...,
+    bool addRepaintBoundaries = ...,
+    bool addSemanticIndexes = ...,
+  })
+  const SliverJumpList({required SliverChildDelegate delegate, Key? key})
+  overrides: createRenderObject
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList extends StatefulWidget
   const SliverMotionList({
@@ -10347,6 +10358,7 @@ class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ScopeCommands (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
+class SliverJumpList (see package:apple_liquid_glass/motion.dart)
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
