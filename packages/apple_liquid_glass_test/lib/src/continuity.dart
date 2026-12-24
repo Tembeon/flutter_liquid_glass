@@ -264,7 +264,10 @@ final class GlassContinuityProbe(
         var (around, known) = (0.0, false);
         void near(_Item? a, _Item? b, double time) {
           if (a == null || b == null) return;
-          final d = (valueOf(b) - valueOf(a)).abs() / math.max(time, 1);
+          // A long frame says how fast it went on the whole, not at its start.
+          final d =
+              (valueOf(b) - valueOf(a)).abs() /
+              (time > 2 ? time / 2 : math.max(time, 1));
           known = true;
           if (d > around) around = d;
         }
@@ -276,8 +279,17 @@ final class GlassContinuityProbe(
         if (at >= 2) near(was.was, was, last.time);
         if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
         final next = item.next;
+        // A body that sets off as it grows may move one edge once: the others
+        // say how it goes on.
+        final setsOff = i < 4 && was.was != null && was.moved < 1;
+        void goesOn(_Item? a, _Item? b, double time) {
+          near(a, b, time);
+          if (!setsOff || a == null || b == null || b.grown < _still) return;
+          around = math.max(around, b.moved / math.max(time, 1));
+        }
+
         if (at + 1 < _frames.length) {
-          near(item, next, _frames[at + 1].time);
+          goesOn(item, next, _frames[at + 1].time);
           // One that goes out of view next goes there as its scroll view does.
           final after = _frames[at + 1];
           if (after.scrolled[item.scroller] case final by?
@@ -285,7 +297,7 @@ final class GlassContinuityProbe(
             around = math.max(around, by / math.max(after.time, 1));
           }
           if (at + 2 < _frames.length && !_frames[at + 2].cut) {
-            near(next, next?.next, _frames[at + 2].time);
+            goesOn(next, next?.next, _frames[at + 2].time);
           }
         }
         // Of what has just come or goes only half of the course is known.
@@ -558,6 +570,14 @@ class _Item({
       ? 0
       : [for (var i = 0; i < 4; i++) (values[i] - was!.values[i]).abs()].reduce(
           math.max,
+        );
+
+  /// How much longer or shorter a side of it is than in the frame before.
+  double get grown => was == null
+      ? 0
+      : math.max(
+          (bounds.width - was!.bounds.width).abs(),
+          (bounds.height - was!.bounds.height).abs(),
         );
 
   /// How far the farthest edge of its clip went from the frame before.

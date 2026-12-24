@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -482,6 +481,57 @@ void main() {
       await way([(0, 0), (0, 0), (0, 0), (0, 60), (0, 60), (0, 60)]),
       containsAll(['left', 'right']),
     );
+  });
+
+  testWidgets('leaves alone the edge of a body that sets off as it grows, and '
+      'names one that jumps', (tester) async {
+    Widget box(Rect rect) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned.fromRect(
+            rect: rect,
+            child: const ColoredBox(color: Color(0xFF204060)),
+          ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way(List<Rect> course) async => [
+      for (final jump in await run(tester, course.map(box).toList()))
+        jump.value,
+    ];
+    const at = Rect.fromLTRB(8, 70, 168, 160);
+    // As a page that zooms out of a row near the top of the screen.
+    expect(
+      await way(const [
+        at,
+        at,
+        at,
+        Rect.fromLTRB(7, 47, 199, 212),
+        Rect.fromLTRB(6, 43, 226, 275),
+        Rect.fromLTRB(5, 43, 253, 345),
+        Rect.fromLTRB(4, 43, 278, 419),
+      ]),
+      isEmpty,
+    );
+    const jumped = Rect.fromLTRB(8, 47, 168, 160);
+    expect(await way(const [at, at, at, jumped, jumped, jumped]), ['top']);
+  });
+
+  testWidgets('leaves alone what sets off before a frame of 100 ms, and names a '
+      'jump before one', (tester) async {
+    Future<Iterable<String>> way(List<double> course) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final (i, left) in course.indexed) {
+        final step = i == 4 ? const Duration(milliseconds: 100) : glassPumpStep;
+        await tester.pumpWidget(_label(left), duration: step);
+        probe.sample(step: step);
+      }
+      return {for (final jump in probe.takeJumps()) jump.value};
+    }
+
+    expect(await way([0, 0, 0, 35, 101, 105, 108]), isEmpty);
+    expect(await way([0, 0, 0, 60, 90, 95, 98]), {'left', 'right'});
   });
 
   testWidgets("holds a bar's title that is cut to less room by the side its "
