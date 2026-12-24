@@ -583,6 +583,54 @@ void main() {
     expect(onBar(), isTrue);
   });
 
+  for (final (where, window) in [
+    ('bar', _phone),
+    ('sidebar', _iPadPro11Landscape),
+  ]) {
+    testWidgets('Tab goes on from the $where to the same control whether the '
+        'tab an arrow selected was built or not', (tester) async {
+      Future<Rect> next({required bool built}) async {
+        final controller = GlassTabController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(const SizedBox());
+        await _pump(tester, controller, window);
+        if (built) {
+          controller.selectedTab = 'two';
+          await tester.settleMotion();
+          controller.selectedTab = 'one';
+          await tester.settleMotion();
+        }
+        final page = find.byType(_Page, skipOffstage: false);
+        Future<void> press(LogicalKeyboardKey key) async {
+          await tester.sendKeyEvent(key);
+          await tester.settleMotion();
+        }
+
+        final arrow = window == _phone
+            ? LogicalKeyboardKey.arrowRight
+            : LogicalKeyboardKey.arrowDown;
+        // The bar, or the row of the first tab.
+        bool onTabs() {
+          final focused = FocusManager.instance.primaryFocus!.rect;
+          return focused.height < 100 &&
+              focused.overlaps(tester.getRect(find.glassTab('one')));
+        }
+
+        for (var i = 0; i < 10 && !onTabs(); i++) {
+          await press(LogicalKeyboardKey.tab);
+        }
+        await press(arrow);
+        expect(controller.selectedTab, 'two');
+        expect(page, findsNWidgets(2));
+        await press(LogicalKeyboardKey.tab);
+        return FocusManager.instance.primaryFocus!.rect;
+      }
+
+      final after = await next(built: true);
+      expect(await next(built: false), after);
+    });
+  }
+
   testWidgets('a tap on the selected tab calls its onReselected instead of '
       'popping its pages', (tester) async {
     final controller = GlassTabController();

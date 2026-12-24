@@ -22,15 +22,28 @@ class _TabFocus(
   @override
   void requestFocus([FocusNode? node]) {
     // A scope that takes no focus itself still hands it on to what is in it.
-    if (node == null && !canRequestFocus) return;
-    final held = FocusManager.instance.primaryFocus;
-    if (node == null &&
-        held != null &&
-        held is! FocusScopeNode &&
-        !held.ancestors.contains(this)) {
-      return;
-    }
+    if (node == null && (!canRequestFocus || _heldOutside != null)) return;
     super.requestFocus(node);
+  }
+
+  // The route of a page added marks itself, and this scope with it, as what
+  // the scopes around it go on from: Tab would leave the control that holds
+  // the focus for what comes after the whole tab.
+  @override
+  void setFirstFocus(FocusScopeNode scope) {
+    final held = _heldOutside;
+    super.setFirstFocus(scope);
+    held?.requestFocus();
+  }
+
+  // The control outside this scope that holds the focus.
+  FocusNode? get _heldOutside {
+    final held = FocusManager.instance.primaryFocus;
+    return held == null ||
+            held is FocusScopeNode ||
+            held.ancestors.contains(this)
+        ? null
+        : held;
   }
 
   // After the scopes in it have handed the focus on, which they do as they
