@@ -22,7 +22,8 @@ class const NotesPage({super.key}) extends StatelessWidget {
       cancelLabel: const Text('Keep'),
       destructive: true,
     );
-    if (agreed && context.mounted) Navigator.of(context).pop();
+    if (!agreed || !context.mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
   }
   // #enddocregion look
 
