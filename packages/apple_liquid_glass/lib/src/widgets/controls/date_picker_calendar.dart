@@ -183,8 +183,6 @@ class const GlassDatePickerDayCell({
   /// Draws the day [details] describes.
   this;
 
-  static const double _accessibleDisc = 44;
-
   @override
   Widget build(BuildContext context) {
     final picked = details.enabled && details.selected;
@@ -202,7 +200,7 @@ class const GlassDatePickerDayCell({
     return _DayCell(
       width: details.size.width,
       disc: GlassTextScale.of(context).isAccessibilitySize
-          ? _accessibleDisc
+          ? accessibleDayDisc
           : math.min(details.size.width, details.size.height),
       fill: disc,
       states: details.statesListenable,

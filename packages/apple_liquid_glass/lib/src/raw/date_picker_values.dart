@@ -95,6 +95,14 @@ DateTime dateOnly(DateTime moment) =>
 
 DateTime _monthOf(DateTime moment) => DateTime(moment.year, moment.month);
 
+/// How wide a day's disc is at the accessibility text sizes, which draw the
+/// day numbers larger: wider than the day's cell, so the calendar clips its
+/// pages as far out.
+///
+/// Measured on the iOS 27.2 simulator at AX3 (calendar passport, "Geometry").
+@internal
+const double accessibleDayDisc = 44;
+
 /// What a [GlassDatePickerDayBuilder] builds one day of the month from.
 ///
 /// See also:
