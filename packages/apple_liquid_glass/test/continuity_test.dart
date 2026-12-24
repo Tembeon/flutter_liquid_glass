@@ -838,6 +838,105 @@ void main() {
     });
   }
 
+  testWidgets(
+    'an island that joins a union as its container grows upward keeps '
+    'its content where it was drawn',
+    (tester) async {
+      final row = ValueNotifier((ids: ['a', 'b'], union: null as String?));
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Align(
+            alignment: Alignment.bottomRight,
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (context, row, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final id in row.ids)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: GlassIsland(
+                          id: id,
+                          union: id == 'new' ? null : row.union,
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Center(child: Text(id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      row.value = (ids: ['new', 'a', 'b'], union: 'u');
+      await _frames(tester, probe, 90);
+      expect(probe.take(), isEmpty);
+    },
+  );
+
+  testWidgets('islands of a list join a union in the change that takes another '
+      'out of the list', (tester) async {
+    final row = ValueNotifier((ids: ['a', 'b', 'c'], union: null as String?));
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            height: 60,
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (context, row, _) => ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final id in row.ids)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: GlassIsland(
+                          id: id,
+                          union: row.union,
+                          child: SizedBox(width: 60, child: Text(id)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    row.value = (ids: ['b', 'c'], union: 'u');
+    await _frames(tester, probe, 60);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester
+          .probeGlassContainer(
+            find
+                .ancestor(
+                  of: find.byType(ListView),
+                  matching: find.byType(GlassContainer),
+                )
+                .first,
+          )
+          .unions,
+      hasLength(1),
+    );
+  });
+
   testWidgets('under Prefer Cross-Fade a button both pages have stays where it '
       'stands, and one the pushed page has elsewhere fades out and in, also on '
       'a pop in the middle of the push', (tester) async {

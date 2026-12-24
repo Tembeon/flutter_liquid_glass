@@ -2046,7 +2046,7 @@ class _GlassContainerState()
   }
 
   // The content of each island the frame put in a union or took out of one, as
-  // it was drawn there, its rect in the container.
+  // it was drawn there, its rect in the box the island had in the last frame.
   final _handed = <_GlassIslandState, GlassFrame>{};
 
   // Content that was drawn by a union's law or on its island's own glass goes
@@ -2059,13 +2059,18 @@ class _GlassContainerState()
     final change = _change();
     for (final MapEntry(key: island, value: drawn) in handed.entries) {
       if (!_islands.contains(island)) continue;
+      final stood = _frame.last.boxOf(island);
       final box = island._rectIn(host);
-      if (box == null) continue;
+      if (stood == null || box == null) continue;
       island._motion
         ..size = box.size
         ..carryContent(
           _clock.now,
-          drawn.copyWith(rect: drawn.rect!.shift(_carriedNow - box.topLeft)),
+          drawn.copyWith(
+            rect: drawn.rect!.shift(
+              stood.topLeft + _carriedNow - box.topLeft,
+            ),
+          ),
           stands: island._union == null,
           animation: change.animation?.center,
           delay: change.wait,
@@ -4617,39 +4622,46 @@ class _GlassIslandState() extends State<GlassIsland> {
   // since the island split off a union, until both rest.
   bool _contentStands = false;
 
+  // The frames the content is drawn through, the outermost first.
+  List<GlassFrame> get _contentFrames => _isMember
+      ? [_memberFrame.value]
+      : _contentStands
+      ? [_standingContent.value]
+      : widget.carriesChild
+      ? [_drawn.value, _bodyContent.value]
+      : _stands
+      ? [_standing.value]
+      : [_overFrame.value];
+
   // The island joins a union or leaves one in this build: its container's
-  // resolve has the content go on from how it was drawn.
+  // resolve has the content go on from how it was drawn. The build reads that
+  // from the last frame alone: a list that takes this very change in has its
+  // rows laid out nowhere.
   void _handContent() {
     final container = _container;
-    final host = container?._host;
-    final content = _content.box;
+    final size = _motion.size;
     if (container == null ||
-        host == null ||
-        content == null ||
-        !content.attached ||
-        !content.hasSize ||
+        size.isEmpty ||
         !container._frame.last.had(this) ||
         !container._islands.contains(this)) {
       _contentStands = false;
       return;
     }
-    final frames = _isMember
-        ? [_memberFrame.value]
-        : _contentStands
-        ? [_standingContent.value]
-        : [_drawn.value, _bodyContent.value];
-    final drawn = MatrixUtils.transformRect(
-      content.getTransformTo(host),
-      Offset.zero & content.size,
-    );
+    final frames = _contentFrames;
+    var drawn = Offset.zero & size;
+    for (final frame in frames.reversed) {
+      if (GlassBody.of(frame, size).childToBox case final toBox?) {
+        drawn = MatrixUtils.transformRect(toBox, drawn);
+      }
+    }
     container._handed[this] = GlassFrame(
       rect: Rect.fromCenter(
         center: drawn.center,
-        width: content.size.width,
-        height: content.size.height,
+        width: size.width,
+        height: size.height,
       ),
-      scaleX: content.size.width > 0 ? drawn.width / content.size.width : 1,
-      scaleY: content.size.height > 0 ? drawn.height / content.size.height : 1,
+      scaleX: drawn.width / size.width,
+      scaleY: drawn.height / size.height,
       opacity: frames.fold(1, (all, frame) => all * frame.opacity),
       contentBlur: frames.fold(
         0,
