@@ -572,7 +572,7 @@ class _GlassTabScaffoldState()
     } else if (tab.onReselected case final reselect?) {
       reselect();
     } else {
-      _popTo(tab.id, 0);
+      _popToRoot(tab.id);
     }
   }
 
@@ -611,6 +611,18 @@ class _GlassTabScaffoldState()
     if (pages.length > depth) {
       _controller.setPages(id, pages.sublist(0, depth));
     }
+  }
+
+  // Takes everything off the tab [id] down to its root: its pages, and the
+  // routes the app pushed right on the root by `Navigator.push`, which are in
+  // no list of pages. The ones pushed on a page go with that page.
+  void _popToRoot(String id) {
+    final root = _roots[id]?.currentContext;
+    final navigator = root == null ? null : Navigator.maybeOf(root);
+    if (navigator != null && navigator.widget.pages.length == 1) {
+      navigator.popUntil((route) => route.isFirst);
+    }
+    _popTo(id, 0);
   }
 
   // The pages the navigators of [tab] show above its root: its app's as

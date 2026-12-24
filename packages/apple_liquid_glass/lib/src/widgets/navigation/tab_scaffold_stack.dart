@@ -451,8 +451,9 @@ final class const GlassTabStack._(
     if (depth > 0) _scaffold._popTo(tab, depth - 1);
   }
 
-  /// Takes every page off the stack, down to the root page.
-  void popToRoot() => _scaffold._popTo(tab, 0);
+  /// Takes every page off the stack, down to the root page, and every route
+  /// pushed with `Navigator.push`.
+  void popToRoot() => _scaffold._popToRoot(tab);
 
   @override
   bool operator ==(Object other) =>

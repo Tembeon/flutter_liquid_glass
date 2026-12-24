@@ -94,6 +94,19 @@ void main() {
     expect(find.text('List body'), findsOneWidget);
   });
 
+  testWidgets('a tap on the tab selected takes a named route off as well', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(_app(_tabs()));
+    await tester.settleMotion();
+    _navigatorOf(tester, 'List').pushNamed('/about').ignore();
+    await tester.settleMotion();
+    await tester.selectGlassTab('List');
+    expect(find.text('About body'), findsNothing);
+    expect(find.text('List body'), findsOneWidget);
+  });
+
   testWidgets('a name the app does not know goes to its onUnknownRoute', (
     tester,
   ) async {

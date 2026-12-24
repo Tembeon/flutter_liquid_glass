@@ -675,6 +675,28 @@ void main() {
     expect(find.text('Plain 0'), findsOneWidget);
   });
 
+  for (final (name, window) in [('phone', _phone), ('iPad', _iPadPro11)]) {
+    testWidgets('selecting the selected tab again takes off what a page pushed '
+        'on its navigator, $name', (tester) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _pump(tester, controller, window);
+      await tester.tap(find.text('route List'));
+      await tester.settleMotion();
+      expect(find.text('List.routed 0'), findsOneWidget);
+      await tester.selectGlassTab('Mail');
+      expect(find.text('List.routed 0'), findsNothing);
+      expect(find.text('List 0'), findsOneWidget);
+
+      await tester.tap(find.text('open A'));
+      await tester.settleMotion();
+      expect(find.text('A 0'), findsOneWidget);
+      await tester.selectGlassTab('Mail');
+      expect(controller.pagesOf('mail'), isEmpty);
+      expect(find.text('List 0'), findsOneWidget);
+    });
+  }
+
   testWidgets('selecting the selected tab again pops it to its root', (
     tester,
   ) async {
