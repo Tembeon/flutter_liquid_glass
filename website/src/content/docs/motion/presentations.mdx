@@ -4,6 +4,7 @@ description: Show a card, a menu or a bar over the page on a motion you write, w
 ---
 
 import Demo from '~/components/Demo.astro';
+import Source from '~/components/Source.astro';
 import Params from '~/components/Params.astro';
 import Values from '~/components/Values.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
@@ -208,8 +209,37 @@ The `level` says how far up. `PresentationLevel.window`, the default, is above e
 It needs a `Navigator` of its own inside.
 
 To present a whole page this way, extend `PresentationPageRoute` and describe its `presentation`. It counts
-as a page for the navigator and its observers. `PresentationRouteMixin` brings the same dismissal and focus
+as a page for the navigator and its observers. [A page of your own](#a-page-that-comes-its-own-way) is one.
+`PresentationRouteMixin` brings the same dismissal and focus
 to a `ModalRoute` of your own.
+
+### A page that comes its own way
+
+A zoomed page has iOS's springs and the corners of a rounded box. A brand with another shape and another spring
+writes the page's motion, which is `PresentedProgress` with `Sourced` for the control it comes from and
+`PulledOpen` for the finger that opens it:
+
+<Demo
+  id="blocks/poured_page"
+  code="none"
+  alt="Three plates of colored glass with two cut corners stand at the foot of a dark page. A finger pulls the middle one up, its glass grows into a page under the finger, and lets go. The days on the page scroll, then a finger pulls the page back down into its plate."
+/>
+
+<Source path="website/demos/lib/demos/blocks/poured_page.dart" region="motion" title="PourMotion" />
+
+The route says what the page is. `GlassPresentationBoundary`, from `package:apple_liquid_glass/surfaces.dart`,
+starts the content afresh: its text and its glass take nothing from what lay around the control:
+
+<Source path="website/demos/lib/demos/blocks/poured_page.dart" region="route" title="PourRoute" />
+
+The control needs no gesture of its own. A [`GlassZoomSource`](/widgets/page-route/#open-it-by-a-finger) opens
+any route that grows out of its `source`, by a tap, a key, a screen reader and a pull, and a motion with
+`PulledOpen` follows that pull:
+
+<Source path="website/demos/lib/demos/blocks/poured_page.dart" region="plate" title="HabitPlate" />
+
+[A page poured from its button](/gallery/poured-page/) has the rest: the glass that hands over to the page, and
+the list that pulls it back.
 
 ## Close it
 

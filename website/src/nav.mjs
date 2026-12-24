@@ -306,6 +306,7 @@ export const topics = [
           { slug: 'gallery/board', title: 'Board' },
           { slug: 'gallery/photo-viewer', title: 'Photo viewer' },
           { slug: 'gallery/pull-up-player', title: 'A player to pull up' },
+          { slug: 'gallery/poured-page', title: 'A page poured from its button' },
           { slug: 'gallery/assistant', title: 'Assistant' },
           { slug: 'gallery/scrub-chart', title: 'A chart to slide over' },
           { slug: 'gallery/slide-to-pay', title: 'Slide to pay' },
