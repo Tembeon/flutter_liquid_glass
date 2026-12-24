@@ -162,10 +162,10 @@ Shapes that wore different color models go on layers of their own.
 | `LiquidGlassLayer(fake: true)`, `FakeGlass(...)` | a `LiquidGlassTheme.merge` with `LiquidGlassFallback.always` above the layer |
 | `LiquidGlass.withOwnLayer(settings: s, ...)` | `LiquidGlassLayer(settings: s, child: LiquidGlass(...))` |
 | `LiquidGlass.auto(...)` | `LiquidGlass(...)` under a layer. `LiquidGlassLayer.maybeSettingsOf` is null where there is none |
-| `LiquidGlassBlendGroup.maxShapesPerLayer` | gone. [A group takes any number of shapes](renderer/blending#the-limit-of-16) |
+| `maxShapesPerLayer` of a blend group | gone. [A group takes any number of shapes](renderer/blending#the-limit-of-16) |
 | `LiquidGlassLayer.existsIn(context)` | `LiquidGlassLayer.maybeSettingsOf(context) != null` |
 | `LiquidGlassCapture(...)` | its child. Glass over glass works without it |
-| `GlassGlow`, `GlassGlowLayer`, `LiquidStretch`, `RawLiquidStretch`, `GestureMode` | gone, the renderer animates nothing. Drive [live glass](renderer/live) yourself, or take the controls of `apple_liquid_glass` |
+| `GlassGlow(...)`, `GlassGlowLayer(...)`, `LiquidStretch(...)`, `RawLiquidStretch(...)` | gone, the renderer animates nothing. Drive [live glass](renderer/live) yourself, or take the controls of `apple_liquid_glass` |
 | `Offset.withResistance(r)` | `offset * (1 / (1 + offset.distance * r))` |
 
 Three changes are easy to miss because the code may still compile:
