@@ -996,7 +996,13 @@ extension GlassTester on WidgetTester {
   /// to [row].
   Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
-    final RawGlassWheel(:count, :onChanged) = widget<RawGlassWheel>(raw);
+    final RawGlassWheel(
+      :count,
+      :onChanged,
+      cylinder: GlassPickerCylinder(row: extent),
+    ) = widget<RawGlassWheel>(
+      raw,
+    );
     if (row < 0 || row >= count) {
       throw FlutterError('The wheel has no row $row of $count.');
     }
@@ -1011,9 +1017,8 @@ extension GlassTester on WidgetTester {
       }
       if (rows == 0) return;
       if (drags == 4) break;
-      final from = _reached(raw);
-      final gesture = await startGesture(from);
-      await _slide(gesture, from, Offset(0, -rows * widget.cylinder.row));
+      final gesture = await startGesture(_reached(raw));
+      await _dragScroll(gesture, _inside<Scrollable>(raw), rows * extent);
       await gesture.up();
       await settleMotion();
     }
@@ -1590,42 +1595,8 @@ extension GlassTester on WidgetTester {
   /// point or more short of [by].
   Future<void> scrollGlassContent(Finder scrollView, double by) async {
     final scrollable = _inside<Scrollable>(scrollView);
-    final state = this.state<ScrollableState>(scrollable);
-    final start = state.position.pixels;
-    Offset finger(double scroll) => switch (state.axisDirection) {
-      AxisDirection.down => Offset(0, -scroll),
-      AxisDirection.up => Offset(0, scroll),
-      AxisDirection.right => Offset(-scroll, 0),
-      AxisDirection.left => Offset(scroll, 0),
-    };
-    final slop =
-        MediaQuery.maybeGestureSettingsOf(element(scrollable))?.touchSlop ??
-        kTouchSlop;
     final gesture = await startGesture(_reached(scrollable));
-    await gesture.moveBy(finger(by.sign * (slop + 0.5)));
-    await pump(glassPumpStep);
-    double left() {
-      final position = state.position;
-      final target = (start + by).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      );
-      return target - position.pixels;
-    }
-
-    var stalled = 0;
-    for (var frames = 0; stalled < 8 && frames < 600; frames++) {
-      if (left().abs() < 0.01) break;
-      final before = state.position.pixels;
-      await gesture.moveBy(finger(left().clamp(-12.0, 12.0)));
-      await pump(glassPumpStep);
-      stalled = state.position.pixels == before ? stalled + 1 : 0;
-    }
-    final short = left().abs();
-    for (var i = 0; i < 8; i++) {
-      await gesture.moveBy(Offset.zero);
-      await pump(glassPumpStep);
-    }
+    final short = await _dragScroll(gesture, scrollable, by);
     await gesture.up();
     await settleMotion();
     if (short >= 0.5) {
@@ -2430,6 +2401,54 @@ extension on WidgetTester {
       await pump(glassPumpStep);
     }
     return (gesture, time);
+  }
+
+  // Moves [gesture] until the content of [scrollable] has scrolled by [by]
+  // toward its end, or to the end it reaches first, then holds it still;
+  // returns how far short of that the content stopped. It follows the
+  // content, not the finger: a drag's slop, which scrolls nothing, is larger
+  // where a sheet or another scroll view around also listens for the drag.
+  Future<double> _dragScroll(
+    TestGesture gesture,
+    Finder scrollable,
+    double by,
+  ) async {
+    final state = this.state<ScrollableState>(scrollable);
+    final start = state.position.pixels;
+    Offset finger(double scroll) => switch (state.axisDirection) {
+      AxisDirection.down => Offset(0, -scroll),
+      AxisDirection.up => Offset(0, scroll),
+      AxisDirection.right => Offset(-scroll, 0),
+      AxisDirection.left => Offset(scroll, 0),
+    };
+    final slop =
+        MediaQuery.maybeGestureSettingsOf(element(scrollable))?.touchSlop ??
+        kTouchSlop;
+    await gesture.moveBy(finger(by.sign * (slop + 0.5)));
+    await pump(glassPumpStep);
+    double left() {
+      final position = state.position;
+      final target = (start + by).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      return target - position.pixels;
+    }
+
+    var stalled = 0;
+    for (var frames = 0; stalled < 8 && frames < 600; frames++) {
+      if (left().abs() < 0.01) break;
+      final before = state.position.pixels;
+      await gesture.moveBy(finger(left().clamp(-12.0, 12.0)));
+      await pump(glassPumpStep);
+      stalled = state.position.pixels == before ? stalled + 1 : 0;
+    }
+    final short = left().abs();
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(Offset.zero);
+      await pump(glassPumpStep);
+    }
+    return short;
   }
 
   // Moves a finger by [by] in small steps a frame apart, then holds it

@@ -411,4 +411,51 @@ void main() {
     await tester.selectGlassWheelRow(find.byType(RawGlassWheel), 1);
     expect(row, 1);
   });
+
+  for (final (place, within) in <(String, Widget Function(Widget))>[
+    ('a list', (picker) => ListView(children: [picker])),
+    ('a sheet', (picker) => Center(child: picker)),
+  ]) {
+    testWidgets('selectGlassWheelRow turns the wheel of a picker in $place, '
+        'which listens for the drag too', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      var size = 0;
+      final shown = within(
+        StatefulBuilder(
+          builder: (context, set) => GlassPicker(
+            columns: [
+              GlassPickerColumn(
+                titles: const ['XS', 'S', 'M', 'L', 'XL'],
+                value: size,
+                onChanged: (value) => set(() => size = value),
+              ),
+            ],
+          ),
+        ),
+      );
+      final inSheet = place == 'a sheet';
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: inSheet ? const SizedBox.expand() : shown,
+        ),
+      );
+      if (inSheet) {
+        unawaited(
+          showGlassSheet<void>(
+            context: navigator.currentContext!,
+            builder: (context) => shown,
+          ),
+        );
+        await tester.settleMotion();
+      }
+      final wheel = find.byType(RawGlassWheel);
+      for (final row in [4, 1, 2, 0]) {
+        await tester.selectGlassWheelRow(wheel, row);
+        expect(size, row);
+      }
+      expect(wheel, findsOneWidget);
+    });
+  }
 }
