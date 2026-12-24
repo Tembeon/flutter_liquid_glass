@@ -1,10 +1,9 @@
 # Liquid Glass Workspace
 
-[![Powered by Mason](https://img.shields.io/endpoint?url=https%3A%2F%2Ftinyurl.com%2Fmason-badge)](https://github.com/felangel/mason)
 [![melos](https://img.shields.io/badge/maintained%20with-melos-f700ff.svg?style=flat-square)](https://github.com/invertase/melos)
 
-
-Flutter Liquid Glass Workspace
+iOS 27 Liquid Glass for Flutter: a renderer that bends what lies behind it, and the controls, bars and
+sheets built on it. **[Documentation](https://tembeon.github.io/flutter_liquid_glass/)**
 
 ## Package overview
 | Package                                                                   | pub.dev                                                                                                                              | Description                                           |
@@ -13,10 +12,5 @@ Flutter Liquid Glass Workspace
 | [apple_liquid_glass](./packages/apple_liquid_glass) | [![Pub Version](https://img.shields.io/pub/v/apple_liquid_glass)](https://pub.dev/packages/apple_liquid_glass) | iOS 27 Liquid Glass controls, bars and presentations, moving the way UIKit moves (springs, interactions and presentations of your own on the same motion libraries). |
 | [apple_liquid_glass_test](./packages/apple_liquid_glass_test) | [![Pub Version](https://img.shields.io/pub/v/apple_liquid_glass_test)](https://pub.dev/packages/apple_liquid_glass_test) | Test helpers for apps on `apple_liquid_glass`: actions on its widgets, waiting for motion to rest, and goldens that draw the same on every machine. |
 
-
----
-
-## Documentation
-
-[website](./website) holds the documentation site: guides, a page for every widget, how the renderer
-works, and the API reference. Every sample and demo on it is compiled against the packages.
+[website](./website) holds the documentation: guides, a page for every widget, how the renderer works,
+and the API reference. Every sample and demo on it is compiled against the packages.
