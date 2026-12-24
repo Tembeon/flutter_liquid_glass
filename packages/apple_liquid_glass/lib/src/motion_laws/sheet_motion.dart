@@ -69,7 +69,8 @@ part 'package:apple_liquid_glass/src/motion_laws/sheet_zoom.dart';
 /// stretches a surface its size ([stretch]), and springs back on release.
 /// A release settles on the detent nearest to where the velocity projects
 /// the top ([dragEnd]), or leaves the screen where its bottom edge is
-/// nearer. A tap on the drag handle band cycles to the next detent.
+/// nearer. A tap on the drag handle band cycles to the next detent. What a
+/// host acts on goes to [onEvent].
 ///
 /// Height and offset rest within [MotionRest.length], the swell and the
 /// stretch within [MotionRest.scale] of the sheet's longer side, the
@@ -143,6 +144,7 @@ final class SheetMotion extends Motion
     Spring? flingSpring,
     Projection? release,
     double? flingVelocity,
+    this.onEvent,
     super.clock,
   }) : _spring = spring ?? SheetTuning.spring,
        _flingSpring = flingSpring ?? SheetTuning.flingSpring,
@@ -171,6 +173,7 @@ final class SheetMotion extends Motion
     Spring? flingSpring,
     Projection? release,
     double? flingVelocity,
+    this.onEvent,
     super.clock,
   }) : _spring = spring ?? SheetTuning.spring,
        _flingSpring = flingSpring ?? SheetTuning.flingSpring,
@@ -446,21 +449,18 @@ final class SheetMotion extends Motion
   /// The detent the sheet rests at or heads to.
   int get index => _index;
 
-  final List<SheetEvent> _events = [];
+  /// Called with each [SheetEvent], oldest first, as the command or the step
+  /// that raises it runs: keep the event and act on it once the command has
+  /// returned, or from a listener of the motion.
+  final void Function(SheetEvent event)? onEvent;
 
-  /// The events raised since the last call, oldest first.
-  ///
-  /// They wait for the host, as `MenuMotion.drainEvents`' do: take them after
-  /// each command and from a listener of the motion.
-  List<SheetEvent> drainEvents() {
-    if (_events.isEmpty) return const [];
-    final drained = List<SheetEvent>.of(_events);
-    _events.clear();
-    return drained;
+  // What the sheet that shows the motion hears its events by.
+  void Function(SheetEvent event)? _host;
+
+  void _emit(SheetEvent event) {
+    onEvent?.call(event);
+    _host?.call(event);
   }
-
-  /// Whether events wait for [drainEvents].
-  bool get hasEvents => _events.isNotEmpty;
 
   /// Whether the sheet is being dismissed or has been.
   bool get isDismissing => _dismissing;
@@ -1139,7 +1139,7 @@ final class SheetMotion extends Motion
       pull.source = null;
       _zoom.follow(t, pull);
     }
-    if (changed) _events.add(SheetDetentChanged(index, byUser: byUser));
+    if (changed) _emit(SheetDetentChanged(index, byUser: byUser));
   }
 
   // The fill of the sheet where it rests or heads to: a docked one's, and
@@ -1349,10 +1349,10 @@ final class SheetMotion extends Motion
       _endDrag(t);
       changed();
       // The presentation closes the card from rest speed, as its close does.
-      _events.add(const SheetDismissed());
+      _emit(const SheetDismissed());
       return;
     }
-    if (dismisses) _events.add(const SheetDismissRefused());
+    if (dismisses) _emit(const SheetDismissRefused());
     // A card the drag caught below its rest goes back as a sheet let go
     // below its detent does: keeping a release's velocity down, which turns
     // back, and from rest speed up toward its rest; one at rest stays still.
@@ -1401,7 +1401,7 @@ final class SheetMotion extends Motion
         _offset.setVelocity(t, carried);
         _offset.retarget(t, hiddenOffset, spring: spring);
       }
-      _events.add(const SheetDismissed());
+      _emit(const SheetDismissed());
       return;
     }
     final index = _fullScreen ? _index : target - (leaves ? 1 : 0);
@@ -1409,7 +1409,7 @@ final class SheetMotion extends Motion
       if (!dismissible &&
           below >
               SheetTuning.refusedPullExtent * SheetTuning.dismissAttemptShare) {
-        _events.add(const SheetDismissRefused());
+        _emit(const SheetDismissRefused());
       }
       _offset.setVelocity(t, carried);
       _offset.retarget(t, 0, spring: spring);
@@ -1431,10 +1431,10 @@ final class SheetMotion extends Motion
       _endDrag(t);
       _dismissing = true;
       _zoom.close(t, velocity);
-      _events.add(const SheetDismissed());
+      _emit(const SheetDismissed());
       return;
     }
-    if (leaves) _events.add(const SheetDismissRefused());
+    if (leaves) _emit(const SheetDismissRefused());
     final index = _fullScreen
         ? _index
         : _release.stopIndexFor(
@@ -1520,6 +1520,11 @@ const keyboardSpring = Spring.response(0.2667);
 /// Package-internal members of [SheetMotion].
 @internal
 extension SheetMotionDrags on SheetMotion {
+  /// What hears the motion's events beside [SheetMotion.onEvent]: the sheet
+  /// that shows a motion the app made.
+  void Function(SheetEvent event)? get host => _host;
+  set host(void Function(SheetEvent event)? host) => _host = host;
+
   /// What carried the drag is gone while the finger still rests on the sheet,
   /// as a list the app scrolls or replaces: the sheet goes to the detent
   /// nearest to where it stands, which the finger picked as a release does,

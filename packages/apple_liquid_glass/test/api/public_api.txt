@@ -11368,6 +11368,7 @@ final class MenuMotion extends Motion with Presented, Sourced
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = ...,
     GlassMenuMetrics metrics = ...,
+    void Function(MenuEvent)? onEvent,
     MotionClock? clock,
   })
   MenuMotion({
@@ -11378,6 +11379,7 @@ final class MenuMotion extends Motion with Presented, Sourced
     EdgeInsets padding = ...,
     GlassMenuMetrics metrics = ...,
     MenuAttachment? attachment,
+    void Function(MenuEvent)? onEvent,
     MotionClock? clock,
   })
   MenuArea? areaAt(Offset position)
@@ -11404,7 +11406,6 @@ final class MenuMotion extends Motion with Presented, Sourced
   double get cornerRadius
   double get dim
   bool? dismissOnSelect
-  List<MenuEvent> drainEvents()
   bool get drawsSource
   bool get fadesInPlace
   bool get fused
@@ -11428,6 +11429,7 @@ final class MenuMotion extends Motion with Presented, Sourced
   Rect get menuRect
   double get menuWidth
   GlassMenuMetrics get metrics
+  final void Function(MenuEvent)? onEvent
   bool onPreview(Offset position)
   void openAfterTap(double t)
   void openCard(double t, int index)
@@ -12052,6 +12054,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     Spring? flingSpring,
     Projection? release,
     double? flingVelocity,
+    void Function(SheetEvent)? onEvent,
     MotionClock? clock,
   })
   SheetMotion.presented({
@@ -12063,6 +12066,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     Spring? flingSpring,
     Projection? release,
     double? flingVelocity,
+    void Function(SheetEvent)? onEvent,
     MotionClock? clock,
   })
   void animateTo(double t, int index)
@@ -12086,13 +12090,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   static const double dragHandleHitHeight
   void dragStart(double t, double y, {Offset? at})
   void dragUpdate(double t, double y)
-  List<SheetEvent> drainEvents()
   double get entry
   static const double fallbackDisplayRadius
   double get fill
   static const double floatingInset
   double get floatingRadius
-  bool get hasEvents
   double get height
   List<double> get heights
   double get hiddenOffset
@@ -12114,6 +12116,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   })
   static const double minimumBottomRadius
   double get offset
+  final void Function(SheetEvent)? onEvent
   Offset origin
   void pick(double t, int index)
   double? get preferredRadius

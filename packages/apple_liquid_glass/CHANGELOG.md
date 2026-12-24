@@ -66,6 +66,10 @@ Windows and Linux, with fake glass on the web.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
+- `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
+  other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
+  inside the command that raises the event: collect them in a list and act on
+  them where you drained them.
 - What `withSpring` and `withAnimation` call at the end is `onComplete`, as a
   symbol effect's is, and no longer `completion`. `dart fix` renames it.
 - iOS's own sizes are `ios` of every metrics: `GlassMenuMetrics.standard` is

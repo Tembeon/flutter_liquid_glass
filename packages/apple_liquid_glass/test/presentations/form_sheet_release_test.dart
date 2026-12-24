@@ -222,7 +222,8 @@ void main() {
   // drag then all the same.
   test('a drag that catches the card as a cancelled back gesture returns it '
       'leaves it to finish its return, with the full dim', () {
-    final motion = SheetMotion.presented();
+    final events = <SheetEvent>[];
+    final motion = SheetMotion.presented(onEvent: events.add);
     motion.open(0);
     motion.layout(0, _cardLayout);
     motion.atTime(3);
@@ -237,7 +238,7 @@ void main() {
     }
     t += 6 / 60;
     motion.dragEnd(t, 300);
-    expect(motion.drainEvents(), isEmpty);
+    expect(events, isEmpty);
     final rest = motion.atTime(t + 3);
     expect(rest.offset, closeTo(0, 1e-6));
     expect(rest.dimming, closeTo(1, 1e-9));

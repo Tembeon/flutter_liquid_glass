@@ -547,6 +547,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       padding: padding,
       metrics: _content.metrics,
       attachment: attachment,
+      onEvent: _raised.add,
       clock: MotionClockScope.of(context),
     );
     _placePreview(motion);

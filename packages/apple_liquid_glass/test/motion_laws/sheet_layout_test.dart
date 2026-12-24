@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:flutter/painting.dart';
@@ -14,8 +15,8 @@ const _layout = SheetLayout(
   selected: GlassSheetDetent.medium,
 );
 
-SheetMotion _shown() {
-  final motion = SheetMotion.presented();
+SheetMotion _shown({void Function(SheetEvent event)? onEvent}) {
+  final motion = SheetMotion.presented(onEvent: onEvent);
   motion.open(0);
   motion.layout(0, _layout);
   motion.advance(3);
@@ -203,11 +204,12 @@ void main() {
     });
 
     test('takes the sheet to its largest detent, unreported', () {
-      final motion = _shown();
+      final events = <SheetEvent>[];
+      final motion = _shown(onEvent: events.add);
       motion.layout(3, _layout.copyWith(keyboard: 300));
       expect(motion.index, 1);
       motion.advance(5);
-      expect(motion.drainEvents(), isEmpty);
+      expect(events, isEmpty);
       expect(motion.height, closeTo(motion.heights[1], 1e-9));
     });
 
@@ -267,13 +269,14 @@ void main() {
     });
 
     test('hiding returns the sheet to the selected detent, unreported', () {
-      final motion = _shown();
+      final events = <SheetEvent>[];
+      final motion = _shown(onEvent: events.add);
       motion.layout(3, _layout.copyWith(keyboard: 300));
       motion.advance(5);
       motion.layout(5, _layout);
       expect(motion.index, 0);
       motion.advance(7);
-      expect(motion.drainEvents(), isEmpty);
+      expect(events, isEmpty);
       expect(motion.height, closeTo(motion.heights[0], 1e-9));
     });
 

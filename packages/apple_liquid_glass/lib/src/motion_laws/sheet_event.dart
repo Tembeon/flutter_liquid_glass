@@ -5,7 +5,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 ///
 /// See also:
 ///
-///  * `SheetMotion.drainEvents`, which hands them out.
+///  * `SheetMotion.onEvent`, which hears them.
 abstract final class const SheetEvent();
 
 /// A settle picked detent [index]; [byUser] when a drag or a drag handle tap

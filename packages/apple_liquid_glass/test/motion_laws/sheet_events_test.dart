@@ -4,12 +4,16 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-SheetMotion _sheet({bool dismissible = true}) {
+SheetMotion _sheet({
+  bool dismissible = true,
+  void Function(SheetEvent event)? onEvent,
+}) {
   final motion = SheetMotion(
     heights: const [400, 800],
     width: 402,
     initial: 0,
     dismissible: dismissible,
+    onEvent: onEvent,
     clock: ManualMotionClock(frameRate: 120),
   );
   motion.present(0);
@@ -36,14 +40,15 @@ void _drag(
 
 void main() {
   test('a drag to another detent raises one change, by the user', () {
-    final motion = _sheet();
+    final events = <SheetEvent>[];
+    final motion = _sheet(onEvent: events.add);
     _drag(motion, 2, 500, 100, -800);
-    final events = motion.drainEvents();
     expect(events, hasLength(1));
     final event = events.single as SheetDetentChanged;
     expect(event.index, 1);
     expect(event.byUser, isTrue);
-    expect(motion.drainEvents(), isEmpty);
+    motion.advance(5);
+    expect(events, hasLength(1));
   });
 
   test('a sheet sent to its largest detent from anywhere on its way rests '
@@ -67,12 +72,13 @@ void main() {
   });
 
   test('a detent set from code raises a change not by the user', () {
-    final motion = _sheet();
+    final events = <SheetEvent>[];
+    final motion = _sheet(onEvent: events.add);
     motion.animateTo(2, 1);
-    final event = motion.drainEvents().single as SheetDetentChanged;
+    final event = events.single as SheetDetentChanged;
     expect(event.byUser, isFalse);
     motion.animateTo(3, 1);
-    expect(motion.drainEvents(), isEmpty);
+    expect(events, hasLength(1));
   });
 
   for (final index in [0, 1]) {
@@ -94,22 +100,25 @@ void main() {
   }
 
   test('a drag handle tap raises its change on the frame that applies it', () {
-    final motion = _sheet();
+    final events = <SheetEvent>[];
+    final motion = _sheet(onEvent: events.add);
     motion.tapDragHandle(2);
-    expect(motion.drainEvents(), isEmpty);
+    expect(events, isEmpty);
     motion.advance(2 + SheetTuning.dragHandleTapDelay);
-    final event = motion.drainEvents().single as SheetDetentChanged;
+    final event = events.single as SheetDetentChanged;
     expect(event.index, 1);
     expect(event.byUser, isTrue);
   });
 
   test('a flick down dismisses, or is refused when not dismissible', () {
-    final dismissible = _sheet();
+    final events = <SheetEvent>[];
+    final dismissible = _sheet(onEvent: events.add);
     _drag(dismissible, 2, 500, 700, 2000);
-    expect(dismissible.drainEvents(), [isA<SheetDismissed>()]);
-    final kept = _sheet(dismissible: false);
+    expect(events, [isA<SheetDismissed>()]);
+    events.clear();
+    final kept = _sheet(dismissible: false, onEvent: events.add);
     _drag(kept, 2, 500, 900, 2000);
-    expect(kept.drainEvents(), [isA<SheetDismissRefused>()]);
+    expect(events, [isA<SheetDismissRefused>()]);
   });
 
   for (final liftedFirst in [true, false]) {

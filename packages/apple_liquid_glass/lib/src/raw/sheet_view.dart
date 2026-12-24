@@ -70,9 +70,11 @@ class _SheetViewState()
       m.liquid?.rounding,
       m.bottomRadius,
       m.fill,
-      m.hasEvents,
+      _raised.isNotEmpty,
     );
   });
+  // What the motion raised and the sheet has not answered yet.
+  final List<SheetEvent> _raised = [];
   // The touches on the sheet, on the page above it and in its content, one of
   // which may drag it.
   late final _fingers = _SheetFingers(this);
@@ -292,6 +294,7 @@ class _SheetViewState()
       detents.indexOf(_spec.initialDetent ?? detents[0]),
     );
     _frames.addListener(_stepped);
+    widget.sheet.motion.host = _raised.add;
     _controller?._attach(this);
     _stack.addListener(_publish);
     _stackHost?._sheet = this;
@@ -397,6 +400,8 @@ class _SheetViewState()
     _controller?._detach(this);
     _fingers.dispose();
     _frames.removeListener(_stepped);
+    final motion = widget.sheet.motion;
+    if (motion.host == _raised.add) motion.host = null;
     _laidOut.dispose();
     _frame.dispose();
     _fill.dispose();
@@ -514,7 +519,9 @@ class _SheetViewState()
   void _deliver() {
     final motion = _motion;
     if (motion == null) return;
-    for (final event in motion.drainEvents()) {
+    final raised = List.of(_raised);
+    _raised.clear();
+    for (final event in raised) {
       if (!mounted) return;
       switch (event) {
         case SheetDetentChanged(:final index, :final byUser):

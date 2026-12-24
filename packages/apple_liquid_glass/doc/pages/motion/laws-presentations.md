@@ -384,7 +384,7 @@ late final _top = widget.motion.select(
 | `bottomRadius`, `topRadiusFor` | Its corners at full size, so multiply them by `scale` |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
-the top back to the smallest. `drainEvents` tells you what happened:
+the top back to the smallest. `onEvent` tells you what happened:
 
 | `SheetEvent` | |
 | --- | --- |
@@ -512,7 +512,7 @@ disabled rows. `areaAt` returns a `MenuArea`:
 - `beside`: The list showing beside the top submenu card.
 - `off`: Off the menu.
 
-What you act on comes out of `drainEvents` as a `MenuEvent`. `MenuHighlightChanged` is the moment for a haptic,
+What you act on goes to `onEvent` as a `MenuEvent`. `MenuHighlightChanged` is the moment for a haptic,
 `MenuActivated` the one to run the action. The menu then closes by itself, unless the row's `keepsOpen` or the menu's
 `dismissOnSelect` says otherwise.
 

@@ -152,6 +152,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   bool _delivering = false;
 
+  // What the motion raised and the menu has not answered yet: an app's action
+  // waits for the command, or the clock's step, that chose its row.
+  final List<MenuEvent> _raised = [];
+
   // Whether the menu closes because the room it was laid out in changed: it
   // then follows the source while it closes, and takes no touch and no opening
   // until it has gone, as it could not lay out again.
@@ -339,14 +343,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (_delivering) return;
     _delivering = true;
     try {
-      for (
-        var events = motion.drainEvents();
-        events.isNotEmpty;
-        events = motion.drainEvents()
-      ) {
-        for (final event in events) {
-          _receive(event);
-        }
+      while (_raised.isNotEmpty) {
+        _receive(_raised.removeAt(0));
       }
       _content.relight(motion.highlightedTarget);
     } finally {
@@ -427,6 +425,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       // A menu that closed before it drew has built for the rows it had then.
       _tellRole();
     } else {
+      _raised.clear();
       motion = _createMotion(source, overlayBox.size, padding);
       _laidOut(motion, overlayBox);
       motion

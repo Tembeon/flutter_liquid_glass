@@ -85,7 +85,8 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// a release off the rows ([closeAfterRelease], [backAfterRelease]) and the
 /// release of a touch from before the opening ([releaseBeforeOpen]).
 ///
-/// What a host acts on comes out as [MenuEvent]s ([drainEvents]).
+/// What a host acts on goes to [onEvent] as the command or the step that
+/// raises it runs.
 ///
 /// Under Reduce Motion ([MenuTuning.reduced]) the menu stands at its own
 /// frame at full size and fades there ([fadesInPlace]), with no kick, no
@@ -127,6 +128,14 @@ final class MenuMotion._({
   var GlassMenuMetrics _metrics = GlassMenuMetrics.ios,
   final MenuTuning _tuning = MenuTuning.standard,
   var MenuAttachment? _attachment,
+
+  /// Called with each [MenuEvent], oldest first.
+  ///
+  /// It runs inside the command or the step that raised the event: a finger
+  /// that rests may choose a row inside the clock's step, before the other
+  /// motions of the frame have moved. So keep the event and run an app's action
+  /// once the command has returned, or from a listener of the motion.
+  final void Function(MenuEvent event)? onEvent,
   super.clock,
 }) extends Motion with Presented, Sourced {
   /// Creates the motion of the source `source` whose menu is `layout` (uniform
@@ -152,6 +161,7 @@ final class MenuMotion._({
     EdgeInsets padding = EdgeInsets.zero,
     GlassMenuMetrics metrics = GlassMenuMetrics.ios,
     MenuAttachment? attachment,
+    void Function(MenuEvent event)? onEvent,
     MotionClock? clock,
   }) : this._(
          source: source,
@@ -161,6 +171,7 @@ final class MenuMotion._({
          padding: padding,
          metrics: metrics,
          attachment: attachment,
+         onEvent: onEvent,
          clock: clock,
        );
 
@@ -202,6 +213,7 @@ final class MenuMotion._({
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = EdgeInsets.zero,
     GlassMenuMetrics metrics = GlassMenuMetrics.ios,
+    void Function(MenuEvent event)? onEvent,
     MotionClock? clock,
   }) : this._(
          source: source,
@@ -211,6 +223,7 @@ final class MenuMotion._({
          metrics: metrics,
          tuning: MenuTuning.context,
          attachment: attachment,
+         onEvent: onEvent,
          clock: clock,
        );
 
@@ -781,22 +794,7 @@ final class MenuMotion._({
   /// Its content rides it 1:1.
   MenuFlexShape cardFlex(int index) => _stack.flex(index, menuRect, now);
 
-  final List<MenuEvent> _events = [];
-
-  void _emit(MenuEvent event) => _events.add(event);
-
-  /// The events raised since the last call, oldest first.
-  ///
-  /// They wait for the host, where a slider or a switch calls its own: a menu
-  /// chooses a row inside the clock's step, before the other motions of the
-  /// frame have moved, and the action of an app's must not run there. Take them
-  /// after each command and from a listener of the motion.
-  List<MenuEvent> drainEvents() {
-    if (_events.isEmpty) return const [];
-    final drained = List<MenuEvent>.of(_events);
-    _events.clear();
-    return drained;
-  }
+  void _emit(MenuEvent event) => onEvent?.call(event);
 
   /// The opacity of the menu content.
   double get contentOpacity => _contentOpacityAt(now);
@@ -1625,6 +1623,7 @@ extension MenuMotionInternal on MenuMotion {
     EdgeInsets padding = EdgeInsets.zero,
     GlassMenuMetrics metrics = GlassMenuMetrics.ios,
     MenuAttachment? attachment,
+    void Function(MenuEvent event)? onEvent,
     MotionClock? clock,
   }) => MenuMotion._(
     source: source,
@@ -1635,6 +1634,7 @@ extension MenuMotionInternal on MenuMotion {
     metrics: metrics,
     tuning: tuning,
     attachment: attachment,
+    onEvent: onEvent,
     clock: clock,
   );
 

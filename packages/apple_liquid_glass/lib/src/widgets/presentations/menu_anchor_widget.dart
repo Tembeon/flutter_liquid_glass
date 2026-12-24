@@ -444,6 +444,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     bounds: bounds,
     padding: padding,
     metrics: _content.metrics,
+    onEvent: _raised.add,
     clock: MotionClockScope.of(context),
   );
 
