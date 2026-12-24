@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
+
+part 'continuity_app_scenes.dart';
 
 /// What a scene of the continuity walk shows and what its actions change.
 class Stage() extends ChangeNotifier {
@@ -28,6 +31,7 @@ class Stage() extends ChangeNotifier {
   final scroll = ScrollController();
   final source = MotionSource();
   final rows = [for (var i = 0; i < 30; i++) MotionSource()];
+  late final mail = _Mail(this);
   GlassToastEntry? toast;
   int toasts = 0;
 
@@ -84,6 +88,7 @@ class Stage() extends ChangeNotifier {
     notes.dispose();
     focus.dispose();
     scroll.dispose();
+    mail.chosen.dispose();
     super.dispose();
   }
 }
@@ -105,6 +110,12 @@ class const Scene(
 
   /// The windows [Deed.resize] turns to.
   final List<Size> sizes = const [],
+
+  /// The window it starts in, or null for a phone's.
+  final Size? window,
+
+  /// What it runs on.
+  final TargetPlatform platform = TargetPlatform.iOS,
 });
 
 /// What a walk does in the scenes that ask for it.
@@ -114,6 +125,20 @@ enum Deed() {
 
   /// A finger that drags far over a row, a wheel or a page.
   swipe,
+
+  /// A finger lifts a letter, takes it elsewhere, rests there at times, and
+  /// lets go of it.
+  carry,
+
+  /// A finger comes down on what moves, pulls it and lets go of it on its way.
+  grab,
+
+  /// A mouse goes to a text, rests on it at times, and clicks it, at times with
+  /// a key held or its other button.
+  mouse,
+
+  /// Keys that a list, a menu or a page answers.
+  keys,
 
   /// The window gets another of [Scene.sizes], as an iPad app's does.
   resize,
@@ -351,6 +376,7 @@ final Map<String, void Function(Stage)> _unitedChanges = {
 
 /// Every scene of the walk.
 final List<Scene> continuityScenes = [
+  ..._appScenes,
   Scene(
     'tabs',
     (s) => GlassToaster(

@@ -15,6 +15,8 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,6 +40,15 @@ final _trace = [
 /// The seeds of each scene that jumped before the jumps they found were fixed,
 /// and one of the scene that never did.
 const _walked = {
+  'letters dragged to tabs': [1, 403],
+  'letters dragged between lists': [1, 4],
+  'letters chosen by mouse and keys': [2, 3],
+  'submenus under a mouse': [1, 2],
+  'an editor and its inspector': [1],
+  'reactions in shapes of their own': [1],
+  'a map under a sheet': [1, 300, 302],
+  'a letter written in a bar': [1],
+  'a photo caught by a finger': [1],
   'tabs': [6],
   'bars': [9],
   'a menu': [3, 8],
@@ -80,10 +91,27 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
                       jump.widget.contains('_Bodies < _IslandHost')),
             ) ||
         // "Turned to leave now, it leaves from its full size and presence"
-        // (`GlassIslandMotion.holdsAt`).
+        // (`GlassIslandMotion.holdsAt`, `GlassIslandMotion.momentumAt`).
         jump.frame < turned &&
-            jump.value == 'appears' &&
+            const {'appears', 'opacity', 'blur'}.contains(jump.value) &&
             jump.widget.contains('_IslandHost') ||
+        // "An inserted row comes down from one row up", "a deleted row stays
+        // while the rows below slide over it" (`ListRowPlanner`): with none
+        // over them they stand there at once.
+        jump.frame < listed &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('GlassListRow|_SliverRow')) ||
+        // A focus ring shows with a key and goes with a finger or a mouse, and
+        // the row that a key chooses is scrolled to at once.
+        jump.frame < ringed &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains(
+              RegExp('^fill .(RenderGlassHighlight|_RenderBarItems)'),
+            ) ||
+        jump.frame < keyed &&
+            jump.widget.contains(
+              RegExp('^fill .RenderGlassHighlight|_SliverRow|GlassListRow'),
+            ) ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
@@ -107,6 +135,10 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   final Map<String, int> _back = {};
   Set<String> _shown = const {};
   int turned = 0;
+  String _letters = '';
+  int listed = 0;
+  int keyed = 0;
+  int ringed = 0;
   bool scrolledUnseen = false;
   int uncut = -1;
   (String?, bool)? front;
@@ -116,13 +148,18 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   double text = 1;
   bool dark = false;
   bool cut = false;
-  TestGesture? finger;
+  TestGesture? mouse;
   Offset at = Offset.zero;
 
   Future<void> start() async {
     islands = TurnedIslands(stage, scene);
     now();
-    GlassTestWindows.iPhone.apply(tester);
+    if (scene.window case final window?) {
+      size = window;
+      _applyWindow();
+    } else {
+      GlassTestWindows.iPhone.apply(tester);
+    }
     addTearDown(stage.dispose);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -144,19 +181,25 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     for (final id in shown.difference(_shown)) {
       _back[id] = probe.frame + 4;
     }
-    // Within the 0.249 s that a match may hold what comes.
+    // While a match holds what comes, or it still materializes.
     if (_shown
         .difference(shown)
         .any(
-          (id) => probe.frame < (_back[id] ?? 0) + 16,
+          (id) => probe.frame < (_back[id] ?? 0) + 40,
         )) {
       turned = probe.frame + 4;
     }
     _shown = shown;
+    if ('${stage.mail.letters}' case final letters when letters != _letters) {
+      _letters = letters;
+      listed = probe.frame + 24;
+    }
     // A tab or the search's page stands in place of another at once, and shows
     // as it was left for up to two frames more.
     final front = (stage.tabs.selectedTab, stage.search.isOpen);
-    if (front != this.front && scene.name == 'tabs') uncut = probe.frame + 4;
+    if (front != this.front && scene.name.contains('tabs')) {
+      uncut = probe.frame + 4;
+    }
     // However the toolbar's search ends, the navigation bar is back in place at
     // once (`SearchMotionInternal.toolbarBarSpring`).
     if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
@@ -169,7 +212,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       top = (route, stage.pages);
       return true;
     });
-    if (this.pushed && !pushed || top != this.top) {
+    if (this.pushed != pushed || top != this.top) {
       poppedUntil = probe.frame + 4;
     }
     if (stage.reduced && scene.name == 'a resized split view') {
@@ -306,6 +349,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     }
   }
 
+  void _applyWindow() => GlassTestWindow(
+    'w',
+    size: size,
+    padding: const EdgeInsets.only(top: 24, bottom: 20),
+    devicePixelRatio: 2,
+  ).apply(tester);
+
   // The keyboard leaves with the window it stood in.
   void _dropKeyboard() {
     raised = 0;
@@ -351,6 +401,20 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   Future<void> _do(Deed deed) async {
     log.add((probe.frame, deed.name));
     switch (deed) {
+      case Deed.carry:
+        await _carry();
+      case Deed.mouse:
+        await _mouse();
+      case Deed.keys:
+        await _keys();
+      case Deed.grab:
+        final by = random.nextInt(3) == 0
+            ? Offset(random.nextDouble() * 40 - 10, 0)
+            : Offset(
+                random.nextDouble() * 8 - 4,
+                random.nextDouble() * 30 - 6,
+              );
+        await _drag(_anywhere(), by, moves: 4 + random.nextInt(14));
       case Deed.hold:
         final fields = find.byType(EditableText).evaluate().toList();
         if (fields.isEmpty) return;
@@ -376,15 +440,129 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         uncut = probe.frame + 3;
         size = scene.sizes[random.nextInt(scene.sizes.length)];
         log.add((probe.frame, '$size'));
-        GlassTestWindow(
-          'w',
-          size: size,
-          padding: const EdgeInsets.only(top: 24, bottom: 20),
-          devicePixelRatio: 2,
-        ).apply(tester);
+        _applyWindow();
         _dropKeyboard();
         await frame();
     }
+  }
+
+  // The text on the screen that a deed goes to: any, or one of [like].
+  Finder? _text([Pattern? like]) {
+    final window =
+        Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    final texts = [
+      for (final element
+          in (like == null ? find.byType(Text) : find.textContaining(like))
+              .hitTestable()
+              .evaluate())
+        if (tester.getCenter(find.byWidget(element.widget).first) case final at
+            when window.contains(at))
+          find.byWidget(element.widget).first,
+    ];
+    return texts.isEmpty ? null : texts[random.nextInt(texts.length)];
+  }
+
+  // In [count] frames to [to], each as far as the last but for the first ones.
+  Future<void> _glide(TestGesture pointer, Offset to, int count) async {
+    final step = (to - at) / count.toDouble();
+    for (var i = 0; i < count; i++) {
+      at += step;
+      await pointer.moveTo(at, timeStamp: now());
+      await frame(glassPumpStep, step.distance);
+    }
+  }
+
+  Future<void> _carry() async {
+    final letter = _text('letter');
+    if (letter == null) return;
+    at = tester.getCenter(letter);
+    log.add((probe.frame, 'carries ${letter.evaluate().first.widget}'));
+    final finger = await tester.startGesture(at);
+    await frames(40);
+    for (var i = 0; i < 1 + random.nextInt(3); i++) {
+      final to = _text();
+      if (to == null) break;
+      await _glide(finger, tester.getCenter(to), 12 + random.nextInt(20));
+      log.add((probe.frame, 'rests at $at'));
+      await frames(random.nextInt(3) == 0 ? 70 : random.nextInt(12));
+    }
+    await finger.up(timeStamp: now());
+    log.add((probe.frame, 'drops'));
+  }
+
+  Future<void> _mouse() async {
+    var mouse = this.mouse;
+    if (mouse == null) {
+      mouse = this.mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: at);
+      addTearDown(mouse.removePointer);
+    }
+    final to = _text();
+    if (to == null) return;
+    await _glide(mouse, tester.getCenter(to), 6 + random.nextInt(12));
+    log.add((probe.frame, 'mouse at $at'));
+    await frames(random.nextInt(2) == 0 ? 0 : random.nextInt(40));
+    if (random.nextInt(3) == 0) return;
+    final held = switch (random.nextInt(5)) {
+      0 => LogicalKeyboardKey.metaLeft,
+      1 => LogicalKeyboardKey.shiftLeft,
+      _ => null,
+    };
+    if (held != null) await tester.sendKeyDownEvent(held);
+    final buttons = random.nextInt(5) == 0 ? kSecondaryButton : kPrimaryButton;
+    log.add((probe.frame, 'clicks $buttons ${held?.keyLabel}'));
+    ringed = probe.frame + 3;
+    // A hand gives each click a pointer of its own.
+    final pointer = tester.nextPointer;
+    await tester.sendEventToBinding(
+      PointerDownEvent(
+        timeStamp: now(),
+        kind: PointerDeviceKind.mouse,
+        device: 1,
+        pointer: pointer,
+        position: at,
+        buttons: buttons,
+      ),
+    );
+    await frames(3);
+    await tester.sendEventToBinding(
+      PointerUpEvent(
+        timeStamp: now(),
+        kind: PointerDeviceKind.mouse,
+        device: 1,
+        pointer: pointer,
+        position: at,
+      ),
+    );
+    if (held != null) await tester.sendKeyUpEvent(held);
+  }
+
+  Future<void> _keys() async {
+    const keys = [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.escape,
+      LogicalKeyboardKey.tab,
+    ];
+    final held = switch (random.nextInt(4)) {
+      0 => LogicalKeyboardKey.shiftLeft,
+      _ => null,
+    };
+    if (held != null) await tester.sendKeyDownEvent(held);
+    for (var i = 0; i < 1 + random.nextInt(4); i++) {
+      final key = keys[random.nextInt(keys.length)];
+      log.add((probe.frame, '${held?.keyLabel} ${key.keyLabel}'));
+      await tester.sendKeyEvent(key);
+      ringed = keyed = probe.frame + 3;
+      await frames(1 + random.nextInt(8));
+    }
+    if (held != null) await tester.sendKeyUpEvent(held);
   }
 
   Offset _anywhere() {
@@ -403,6 +581,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   }) async {
     log.add((probe.frame, 'at $from by $by'));
     final gesture = await tester.startGesture(from);
+    ringed = probe.frame + 3;
     await frames(held);
     for (var i = 0; i < moves; i++) {
       final step = by * math.min(1, i / 4);
@@ -419,6 +598,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       window.height * (0.05 + 0.93 * random.nextDouble()),
     );
     final gesture = await tester.startGesture(from);
+    ringed = probe.frame + 3;
     final by = switch (random.nextInt(4)) {
       0 || 1 => Offset.zero,
       2 => Offset(random.nextDouble() * 24 - 12, 0),
@@ -439,8 +619,18 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   Future<void> _close() async {
     FocusManager.instance.primaryFocus?.unfocus();
     if (stage.menu.isOpen) stage.menu.close();
+    if (scene.window != null) stage.split.showsPrimary = null;
+    // The menu of a row, which no controller of the app closes.
+    if (scene.platform == TargetPlatform.macOS) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    }
     stage.search.closeView();
     stage.barSearch.closeView();
+    // The tab bar stands as a scroll or a tap left it.
+    for (var i = 0; i < 2; i++) {
+      stage.turn('minimizes');
+      await tester.settleMotion();
+    }
     // A page the app pushed may lie between those of its list, which no list
     // builds there.
     final pages = stage.pages;
@@ -543,7 +733,7 @@ void main() {
         if (walk.found.isNotEmpty) {
           fail('${walk.found.length} jumps:\n${walk.found.join('\n')}');
         }
-      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+      }, variant: TargetPlatformVariant.only(scene.platform));
     }
   }
 }
