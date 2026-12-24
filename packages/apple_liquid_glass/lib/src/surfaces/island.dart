@@ -1603,15 +1603,12 @@ class _GlassContainerState()
   bool _unionsHold() {
     final host = _host;
     if (host == null || !host.attached || !host.hasSize) return true;
-    final inverse = Matrix4.tryInvert(host.getTransformTo(null));
-    if (inverse == null) return true;
     final now = _clock.now;
     for (final slot in _unions.values) {
       final shown = <_GlassIslandState, Rect>{
         for (final member in slot.members)
           if (_islands.contains(member))
-            if (member._shownRect() case final rect?)
-              member: MatrixUtils.transformRect(inverse, rect),
+            if (member._shownRectIn(host) case final rect?) member: rect,
       };
       if (shown.length != slot.shown.length) return false;
       for (final MapEntry(key: member, value: rect) in shown.entries) {
@@ -2118,9 +2115,6 @@ class _GlassContainerState()
   // the body, the members' content with it.
   void _resolveUnions(_RenderIslandHost host) {
     if (_unions.isEmpty) return;
-    final inverse = Matrix4.tryInvert(host.getTransformTo(null));
-    if (inverse == null) return;
-    Rect local(Rect global) => MatrixUtils.transformRect(inverse, global);
     final now = _clock.now;
     final wasInUnion = {for (final slot in _unions.values) ...slot.shown.keys};
     final carried = _carriedNow;
@@ -2132,7 +2126,7 @@ class _GlassContainerState()
       final shown = <_GlassIslandState, Rect>{
         for (final member in slot.members)
           if (_islands.contains(member))
-            if (member._shownRect() case final rect?) member: local(rect),
+            if (member._shownRectIn(host) case final rect?) member: rect,
       };
       final previous = slot.shown;
       slot.shown = shown;
@@ -4346,22 +4340,26 @@ class _GlassIslandState() extends State<GlassIsland> {
     }
   }
 
-  // Where the island's body rests in global coordinates.
-  Rect? _restRect() => switch (_rectIn(null)) {
+  Rect? _restRect() => _restRectIn(null);
+
+  // Where the island's body rests in [ancestor]'s coordinates, the screen's
+  // when null.
+  Rect? _restRectIn(RenderObject? ancestor) => switch (_rectIn(ancestor)) {
     final box? => _part.bodyIn(box),
     null => null,
   };
 
-  // Where the island's glass stands in global coordinates: where its
-  // identity's flight draws it, or its box as laid out.
-  Rect? _shownRect() {
+  // Where the island's glass stands in [host]'s coordinates: where its
+  // identity's flight draws it, or its box as laid out. Not by way of the
+  // screen, where a turned container's rects are the bounds of what they were.
+  Rect? _shownRectIn(RenderObject host) {
     if (_participant.membership?.hidden ?? false) return null;
     final flown = _motion.flies ? _motion.placed : null;
     final box = context.findRenderObject();
     if (flown == null || box is! RenderBox || !box.attached) {
-      return _restRect();
+      return _restRectIn(host);
     }
-    return MatrixUtils.transformRect(box.getTransformTo(null), flown);
+    return MatrixUtils.transformRect(box.getTransformTo(host), flown);
   }
 
   // Where the island's box is laid out in [host]'s coordinates as the scroll

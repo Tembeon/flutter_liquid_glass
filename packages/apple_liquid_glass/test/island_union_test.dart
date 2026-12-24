@@ -202,6 +202,40 @@ const _blue = Color(0xFF0A84FF);
 const _red = Color(0xFFFF453A);
 
 void main() {
+  for (final (name, turn) in [
+    ('turned about its upright', Matrix4.rotationY(0.9)),
+    ('turned in the screen', Matrix4.rotationZ(0.3)),
+  ]) {
+    testWidgets("a union in a container $name has its body over its members' "
+        'content', (tester) async {
+      await tester.pumpWidget(
+        Transform(
+          alignment: Alignment.center,
+          transform: turn,
+          child: const _Bar(
+            capsules: [
+              ('one', ['a', 'b']),
+            ],
+            renderer: LiquidGlassRenderer(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final host = tester.renderObject<RenderBox>(find.byType(GlassContainer));
+      final body = tester.allRenderObjects.whereType<RenderLiquidGlass>().first;
+      expect(
+        MatrixUtils.transformRect(
+          body.getTransformTo(host),
+          Offset.zero & body.size,
+        ),
+        within(
+          distance: 1e-6,
+          from: Offset.zero & const Size(2 * _item, _height),
+        ),
+      );
+    });
+  }
+
   testWidgets("a union born in a cut, under Reduce Motion or in its "
       "container's first frame draws one body in that frame: the "
       'container builds one surface at its bounds, and its members none of '
