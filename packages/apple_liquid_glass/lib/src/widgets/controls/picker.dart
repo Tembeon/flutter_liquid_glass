@@ -352,17 +352,22 @@ class const GlassPicker({
       ),
       rowBuilder: (context, row) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: _inset),
-        child: Center(
-          child: titles == null
-              ? column._itemBuilder!(context, row)
-              : Text(
+        child: titles == null
+            ? Center(child: column._itemBuilder!(context, row))
+            // Not cut to the row: a script with tall lines keeps its middle
+            // on the row's.
+            : OverflowBox(
+                minWidth: 0,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: Text(
                   titles[row],
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textScaler: scale.scaler,
                   style: text,
                 ),
-        ),
+              ),
       ),
     );
   }

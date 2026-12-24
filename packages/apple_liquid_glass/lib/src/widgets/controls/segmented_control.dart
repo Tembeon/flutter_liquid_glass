@@ -498,10 +498,13 @@ class const _SegmentLabel({
       hoverColor: look.hoverColor,
       inside: true,
       wash: true,
-      child: SizedBox.expand(
-        child: Center(
-          child: label,
-        ),
+      // Not cut to the control: a script with tall lines keeps its middle on
+      // the control's.
+      child: OverflowBox(
+        minWidth: 0,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: label,
       ),
     );
   }

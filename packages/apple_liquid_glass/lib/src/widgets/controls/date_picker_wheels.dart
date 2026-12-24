@@ -50,8 +50,13 @@ Widget _wheel({
     ),
     rowBuilder: (context, row) => Padding(
       padding: padding,
-      child: Align(
+      // Not cut to the row: a script with tall lines keeps its middle on the
+      // row's.
+      child: OverflowBox(
         alignment: alignment,
+        minWidth: 0,
+        minHeight: 0,
+        maxHeight: double.infinity,
         child: Text(
           text(row),
           maxLines: 1,

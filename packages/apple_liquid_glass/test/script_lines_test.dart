@@ -81,6 +81,9 @@ void _expectWhole(WidgetTester tester, String text) {
   }
 }
 
+double _middle(WidgetTester tester, Finder finder) =>
+    tester.getCenter(finder).dy;
+
 void main() {
   setUpAll(loadTallScript);
 
@@ -125,6 +128,57 @@ void main() {
     _expectWhole(tester, tallWord);
   });
 
+  testWidgets("a wheel's titles and a segment's label are not cut to a line "
+      "of their control's height, and keep their middle on it", (tester) async {
+    await _pump(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassPicker(
+            columns: [
+              GlassPickerColumn(
+                titles: const ['1', tallWord, '3'],
+                value: 1,
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+          GlassSegmentedControl<int>(
+            groupValue: 0,
+            onChanged: (_) {},
+            segments: const [
+              GlassSegment(value: 0, label: Text(tallWord)),
+              GlassSegment(value: 1, label: Text('2')),
+            ],
+          ),
+        ],
+      ),
+    );
+    for (final control in [
+      find.byType(GlassPicker),
+      find.byType(GlassSegmentedControl<int>),
+    ]) {
+      final label = find.descendant(of: control, matching: find.text(tallWord));
+      expect(
+        _middle(tester, label.first),
+        moreOrLessEquals(_middle(tester, control), epsilon: 0.5),
+      );
+    }
+    _expectWhole(tester, tallWord);
+  });
+
+  testWidgets("the date picker's wheels do not cut a tall month name", (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      GlassMonthYearPicker(value: DateTime(2026, 5), onChanged: (_) {}),
+      strings: const _Tall(),
+    );
+    _expectWhole(tester, tallWord);
+  });
+
   testWidgets('a text measures as wide as it draws in the language around it', (
     tester,
   ) async {
@@ -147,6 +201,11 @@ void main() {
     expect(_drawn(tester, arabicWord).single.size.width, measured);
     expect(measured, moreOrLessEquals(4 * 0.9 * 17, epsilon: 1));
   });
+}
+
+class const _Tall() extends DefaultGlassLocalizations {
+  @override
+  String monthName(int month) => month == 5 ? tallWord : 'Month';
 }
 
 class const _Strings(final GlassLocalizations strings)
