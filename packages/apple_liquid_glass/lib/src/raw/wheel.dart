@@ -652,13 +652,32 @@ class _RawGlassWheelState()
             : const NeverScrollableScrollPhysics(),
         childDelegate: ListWheelChildBuilderDelegate(
           childCount: widget.looping ? null : _count,
-          // In a widget of its own: this runs in the wheel's layout, which an
-          // app's builder that throws would leave without its rows.
-          builder: (context, i) =>
-              Builder(builder: (context) => rowBuilder(context, i % _count)),
+          builder: (context, i) => _row(rowBuilder, context, i % _count),
         ),
       ),
     );
+  }
+
+  // The rows build in the wheel's layout, which an app's builder that throws
+  // would leave without them: the row shows the error instead, as a row of a
+  // [SliverChildBuilderDelegate] does.
+  static Widget _row(
+    IndexedWidgetBuilder builder,
+    BuildContext context,
+    int row,
+  ) {
+    try {
+      return builder(context, row);
+    } on Object catch (exception, stack) {
+      final details = FlutterErrorDetails(
+        exception: exception,
+        stack: stack,
+        library: 'apple_liquid_glass',
+        context: ErrorDescription('while building a row of a wheel'),
+      );
+      FlutterError.reportError(details);
+      return ErrorWidget.builder(details);
+    }
   }
 
   @override
