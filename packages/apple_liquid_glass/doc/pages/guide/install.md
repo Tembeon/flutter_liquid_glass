@@ -217,6 +217,7 @@ one.
 | "showGlassToast found no GlassToaster." | A `GlassToaster` under the scope and above the navigator |
 | Icons are boxes with a cross | `cupertino_icons` is not in your `pubspec.yaml` |
 | `GlassScope` is undefined after `pub add` | The package came from pub.dev. Take it [from Git](#add-the-packages) |
+| The build stops in `package:liquid_glass_renderer` with "Read-only file system" or "Permission denied" | A pub cache you may write to. The renderer compiles its shaders into its folder there, for the Flutter you build with: point `PUB_CACHE` at a folder of your own |
 | Errors at `class const` | `environment: sdk:` is below `^3.13.0` |
 | Errors inside `package:apple_liquid_glass` as it compiles | Only that package is from Git. Override `liquid_glass_renderer` as well |
 | "version solving failed", with "from hosted is required" or "from git is forbidden" | A package from Git stands under `dependencies` and not under `dependency_overrides` |

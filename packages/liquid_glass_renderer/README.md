@@ -60,6 +60,8 @@ private material APIs.
   `windows/runner/main.cpp` and `fl_dart_project_set_enable_flutter_gpu` in
   `linux/runner/my_application.cc`. The example app shows iOS, macOS and
   Android.
+- A pub cache the build may write to: the shaders are compiled into the
+  package's folder, for the Flutter that builds the app.
 - iOS, Android and macOS are the platforms the renderer is tested on.
   Windows and Linux draw full glass: `apple_liquid_glass`'s gallery tour, on
   this renderer, runs on both. Web builds compile and render
