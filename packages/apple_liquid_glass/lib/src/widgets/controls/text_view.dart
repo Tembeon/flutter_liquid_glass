@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
@@ -64,13 +65,12 @@ final class const GlassTextViewStyle({
 /// It fills the height it is given, so give it one. The text is the body style
 /// in the label color, 8 points inside the top and the bottom and 5 inside the
 /// sides, and [style] sets its text style, its caret and that space; the
-/// scroll indicator is 3 points wide, black at 0.35 with 1.5 point corners,
-/// and fades out once the text rests. Input, focus, the selection, the loupe
-/// and the edit menu are [RawGlassTextField]'s.
+/// scroll indicator is a [GlassScrollIndicator]'s, 3 points in from the
+/// trailing edge, which a held finger grabs. Input, focus, the selection, the
+/// loupe and the edit menu are [RawGlassTextField]'s.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator (`UITextView`): the insets and
-/// the scroll indicator (text field passport, "Text view"). The indicator's
-/// color in dark mode, white at 0.35, is this package's.
+/// the scroll indicator (text field passport, "Text view").
 ///
 /// See also:
 ///
@@ -138,15 +138,6 @@ class const GlassTextView({
     horizontal: 5,
     vertical: 8,
   );
-
-  /// The scroll indicator: black at 0.35 in light, white at 0.35 in dark.
-  static const _indicatorColor = GlassDynamicColor.withBrightness(
-    color: Color(0x59000000),
-    darkColor: Color(0x59FFFFFF),
-  );
-
-  /// The scroll indicator's width.
-  static const double _indicatorThickness = 3;
 
   @override
   State<GlassTextView> createState() => _GlassTextViewState();
@@ -221,14 +212,8 @@ class _GlassTextViewState() extends State<GlassTextView> {
     final states = details.states;
     final scale = GlassTextScale.of(context, role: _textRole);
     final text = look.textStyle!.resolve(states)!;
-    return RawScrollbar(
+    return GlassScrollIndicator(
       controller: scroll,
-      thickness: GlassTextView._indicatorThickness,
-      radius: const Radius.circular(GlassTextView._indicatorThickness / 2),
-      thumbColor: GlassDynamicColor.resolve(
-        GlassTextView._indicatorColor,
-        context,
-      ),
       child: Padding(
         padding: look.padding!,
         child: ScrollConfiguration(

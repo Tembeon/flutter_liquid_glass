@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 Widget _app(
   Widget child, {
   GlassThemeData theme = const GlassThemeData(),
+  Brightness brightness = Brightness.light,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, page) => GlassTestScope(
     theme: theme,
+    traits: GlassTraitsOverrideData(brightness: brightness),
     child: page!,
   ),
   home: Center(child: SizedBox(width: 300, height: 100, child: child)),
@@ -19,6 +21,10 @@ Widget _app(
 
 EditableText _editable(WidgetTester tester) =>
     tester.widget<EditableText>(find.byType(EditableText));
+
+final _indicator = find.byType(GlassScrollIndicator);
+
+PaintPattern _paintsThumb(Color color) => paints..rrect(color: color);
 
 void Function() _used(ChangeNotifier notifier) =>
     () => ChangeNotifier.debugAssertNotDisposed(notifier);
@@ -39,9 +45,8 @@ void main() {
   });
 
   testWidgets('text past its height scrolls within the view, under an '
-      'indicator 3 wide, black at 0.35, that shows only while it scrolls', (
-    tester,
-  ) async {
+      'indicator 3 wide and 3 from the edge, 36 long at least, that shows '
+      'while it scrolls and hides a second after', (tester) async {
     final notes = TextEditingController(
       text: [for (var i = 0; i < 30; i++) 'Line $i'].join('\n'),
     );
@@ -57,11 +62,77 @@ void main() {
     await tester.drag(find.byType(GlassTextView), const Offset(0, -80));
     await tester.pump(const Duration(milliseconds: 320));
     expect(scrollable.position.pixels, greaterThan(0));
-    final indicator = tester.widget<RawScrollbar>(find.byType(RawScrollbar));
-    expect(indicator.thickness, 3);
-    expect(indicator.radius, const Radius.circular(1.5));
-    expect(indicator.thumbColor!.toARGB32(), 0x59000000);
-    expect(indicator.thumbVisibility, isNot(isTrue));
+    final box = tester.renderObject<RenderGlassScrollIndicator>(_indicator);
+    final edge = tester.getRect(find.byType(GlassTextView));
+    final thumb = box.thumb!.shift(box.localToGlobal(Offset.zero));
+    expect(edge.right - thumb.right, moreOrLessEquals(3));
+    expect(thumb.width, moreOrLessEquals(3));
+    expect(thumb.height, moreOrLessEquals(36));
+    expect(box.position!.isScrollingNotifier.value, isFalse);
+    await tester.pump(const Duration(milliseconds: 630));
+    expect(box.motion.opacity, 1);
+    expect(box, _paintsThumb(const Color(0x59000000)));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(box.motion.opacity, inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(box.motion.opacity, 0);
+  });
+
+  testWidgets("a text view's indicator is white at 0.5 in dark mode", (
+    tester,
+  ) async {
+    final notes = TextEditingController(text: 'Line\n' * 30);
+    addTearDown(notes.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTextView(controller: notes),
+        brightness: Brightness.dark,
+      ),
+    );
+    await tester.drag(find.byType(GlassTextView), const Offset(0, -80));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      tester.renderObject(_indicator),
+      _paintsThumb(const Color(0x80FFFFFF)),
+    );
+  });
+
+  testWidgets('a finger held on the indicator scrubs the text, and neither '
+      'selects any nor takes the focus', (tester) async {
+    final notes = TextEditingController(text: 'Line\n' * 60);
+    addTearDown(notes.dispose);
+    await tester.pumpWidget(_app(GlassTextView(controller: notes)));
+    await tester.drag(find.byType(GlassTextView), const Offset(0, -40));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final box = tester.renderObject<RenderGlassScrollIndicator>(_indicator);
+    final was = box.position!.pixels;
+    final selection = notes.selection;
+    final top = box.thumb!.top;
+    final finger = await tester.startGesture(
+      box.localToGlobal(box.thumb!.center),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(const Offset(0, 5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(box.thumb!.top - top, closeTo(20, 0.5));
+    expect(box.position!.pixels, greaterThan(was + 100));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(notes.selection, selection);
+    expect(
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .hasFocus,
+      isFalse,
+    );
   });
 
   testWidgets(
@@ -79,14 +150,11 @@ void main() {
         await tester.pumpWidget(_app(page(GlassTextView(controller: notes))));
         final view = find.byType(GlassTextView);
         expect(
-          find.descendant(of: view, matching: find.byType(RawScrollbar)),
+          find.descendant(of: view, matching: _indicator),
           findsOneWidget,
         );
         expect(
-          find.descendant(
-            of: view,
-            matching: find.byType(GlassScrollIndicator),
-          ),
+          find.descendant(of: view, matching: find.byType(RawScrollbar)),
           findsNothing,
         );
       }
@@ -142,7 +210,7 @@ void main() {
       ),
     );
     ScrollController indicated() =>
-        tester.widget<RawScrollbar>(find.byType(RawScrollbar)).controller!;
+        tester.widget<GlassScrollIndicator>(_indicator).controller;
     ScrollPosition position() => tester
         .state<ScrollableState>(
           find.descendant(
