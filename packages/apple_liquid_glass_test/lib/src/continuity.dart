@@ -261,6 +261,12 @@ final class GlassContinuityProbe(
             )) {
           continue;
         }
+        // One text that fades into the same in another look is all there.
+        if (name == 'opacity' &&
+            (item.withTwins(frame.items) - was.withTwins(last.items)).abs() <
+                still) {
+          continue;
+        }
         // An edge past the clip, or the window's, in both frames is not seen.
         if (i < 4 && item.past(i) && was.past(i)) continue;
         // Where nearly nothing shows on one side, its fade says it all.
@@ -645,7 +651,8 @@ class _Item({
             ),
       ) &&
       !inLike(frame, alpha, linked) &&
-      !_partOf(frame, other) &&
+      !_partOf(other) &&
+      !(text != null && withTwins(other) > alpha - 0.16) &&
       !frame.any(
         (other) =>
             !identical(other, this) &&
@@ -677,23 +684,50 @@ class _Item({
             _part(other.shown.inflate(1)) > 0.99,
       );
 
-  // Whether a fill of its color and strength that is there in both lay there in
-  // the [other] frame: one body that parts in two that lie side by side, or two
-  // that become one.
-  bool _partOf(List<_Item> frame, List<_Item> other) =>
-      kind == 'fill' &&
-      other.any(
-        (whole) =>
-            whole.owner != owner &&
-            whole.kind == kind &&
-            [
-              whole.was,
-              whole.next,
-            ].any((there) => there != null && frame.contains(there)) &&
-            (whole.alpha - alpha).abs() < 0.05 &&
-            whole.sameColor(this) &&
-            _part(whole.shown) > 0.75,
-      );
+  /// Its opacity and that of the same words in the same place in [frame].
+  double withTwins(List<_Item> frame) => text == null
+      ? alpha
+      : frame
+            .where((other) => other.text == text && other._beside(this) < 8)
+            .fold(0, (all, other) => all + other.alpha);
+
+  // Whether fills of its color and strength lay there in the [other] frame: one
+  // body that parts in two side by side, pieces of a card that become one.
+  bool _partOf(List<_Item> other) {
+    if (kind != 'fill') return false;
+    final like = [
+      for (final part in other)
+        if (part.owner != owner &&
+            part.kind == kind &&
+            (part.alpha - alpha).abs() < 0.05 &&
+            part.sameColor(this))
+          part.shown.intersect(shown),
+    ].where((part) => !part.isEmpty).toList();
+    // The strips that no edge of a part crosses.
+    List<double> edges(
+      double from,
+      double to,
+      double Function(Rect) near,
+      double Function(Rect) far,
+    ) => {
+      from,
+      to,
+      for (final part in like) ...[near(part), far(part)],
+    }.toList()..sort();
+    final xs = edges(shown.left, shown.right, (r) => r.left, (r) => r.right);
+    final ys = edges(shown.top, shown.bottom, (r) => r.top, (r) => r.bottom);
+    var area = 0.0;
+    for (var x = 1; x < xs.length; x++) {
+      for (var y = 1; y < ys.length; y++) {
+        final strip = Rect.fromLTRB(xs[x - 1], ys[y - 1], xs[x], ys[y]);
+        if (like.any((part) => part.contains(strip.center))) {
+          area += strip.width * strip.height;
+        }
+      }
+    }
+    return shown.width * shown.height - area <
+        math.max(0.02 * shown.width * shown.height, 3 * shown.longestSide);
+  }
 
   bool sameColor(_Item other) => [
     for (var i = values.length - 3; i < values.length; i++)

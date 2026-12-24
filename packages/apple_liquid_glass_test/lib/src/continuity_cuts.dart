@@ -53,7 +53,7 @@ bool _packageCuts(
       // "It appears at full strength, without a fade. A scroll that takes the
       // touch removes it at once" (`ListRowHighlightMotion`).
       of('GlassHighlightPaint < GlassListRowBody') &&
-          const {'appears', 'vanishes'}.contains(what) ||
+          const {'appears', 'vanishes', 'opacity'}.contains(what) ||
       // "The row, while it is swiped over the swiped color" (`_SwipedRow`).
       item.startsWith('fill (_RenderSwipedRow') &&
           const {'appears', 'vanishes'}.contains(what) ||

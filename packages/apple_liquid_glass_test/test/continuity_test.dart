@@ -324,6 +324,36 @@ void main() {
     expect(await way(80), contains('appears'));
   });
 
+  testWidgets('leaves alone a text that fades into itself in another look, and '
+      'names one that fades by itself', (tester) async {
+    Widget texts(double bold, double regular) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          for (final (opacity, weight) in [
+            (bold, FontWeight.w600),
+            (regular, FontWeight.w400),
+          ])
+            Opacity(
+              opacity: opacity,
+              child: Text('label', style: TextStyle(fontWeight: weight)),
+            ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way(double bold, double regular) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) texts(1, 0),
+        for (var i = 0; i < 3; i++) texts(bold, regular),
+      ]))
+        jump.value,
+    ];
+    expect(await way(0.5, 0.5), isEmpty);
+    expect(await way(0, 1), isEmpty);
+    expect(await way(0.5, 0), contains('opacity'));
+    expect(await way(0, 0), contains('vanishes'));
+  });
+
   testWidgets('leaves a shadow to what casts it', (tester) async {
     Widget card({required bool there, required bool lit}) => Directionality(
       textDirection: TextDirection.ltr,
