@@ -178,7 +178,12 @@ export '../src/motion/widgets/size.dart' show MotionSize;
 export '../src/motion/widgets/sliver_jump_list.dart' show SliverJumpList;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/motion/widgets/snap_scroll_physics.dart'
-    show SnapScrollPhysics;
+    show
+        MotionSimulation,
+        ScrollDeceleration,
+        ScrollGlide,
+        ScrollStep,
+        SnapScrollPhysics;
 export '../src/motion/widgets/source.dart'
     show MotionSource, MotionSourceBox, MotionSourceView, PulledOpen;
 export '../src/motion/widgets/transformed.dart'

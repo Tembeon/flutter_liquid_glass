@@ -2,6 +2,11 @@ import 'package:apple_liquid_glass/src/motion/animation/projection.dart';
 import 'package:apple_liquid_glass/src/motion/animation/scroll_physics.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/src/motion/animation/animation.dart'
+    show MotionSimulation;
+export 'package:apple_liquid_glass/src/motion/animation/scroll_physics.dart'
+    show ScrollDeceleration, ScrollGlide, ScrollStep;
+
 /// Scroll physics that let a scroll run out as any list does, and rest with an
 /// item in its place: a week of days under a lens that stands still, a strip of
 /// photos, a row of cards.

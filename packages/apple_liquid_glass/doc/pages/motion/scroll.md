@@ -376,6 +376,48 @@ as a list does, and still come to rest with one in its place:
 
 *Recording: A strip of days slides under a lens of clear glass that stands still. A throw sends a dozen past; they slow down and one comes to rest in the lens, larger than the others. A throw back does the same.*
 
+```dart
+@override
+Widget build(BuildContext context) => SizedBox(
+  height: 92,
+  child: LayoutBuilder(
+    builder: (context, constraints) => Stack(
+      alignment: Alignment.center,
+      children: [
+        ListView.builder(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          physics: const SnapScrollPhysics(extent: _day),
+          // The first day and the last one reach the lens too.
+          padding: EdgeInsets.symmetric(
+            horizontal: math.max(0, (constraints.maxWidth - _day) / 2),
+          ),
+          itemExtent: _day,
+          itemCount: 31,
+          itemBuilder: (context, index) => MotionScrollPosed(
+            poseAt: (place) {
+              final near = 1 - (place.center.abs() * 5).clamp(0.0, 1.0);
+              return MotionPose(
+                scale: 0.85 + 0.3 * near,
+                opacity: 0.55 + 0.45 * near,
+              );
+            },
+            child: _Day(name: _names[index % 7], date: index + 1),
+          ),
+        ),
+        const IgnorePointer(
+          child: GlassSurface(
+            glass: Glass.clear(),
+            shape: LiquidRoundedSuperellipse(radius: 26),
+            child: SizedBox(width: _day + 8, height: 88),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+```
+
 `SnapScrollPhysics` takes the distance from one item to the next. The throw goes as far as it would without it, give
 or take half an item. The offset at rest is a whole number of extents, so the padding decides where an item stands: in
 the middle of the view here, at its start with none. `MotionScroll.glideTarget` knows the item from the glide's second
