@@ -510,7 +510,8 @@ void main() {
       } else {
         expect(prefix.right, box.right);
         expect(suffix.left, box.left);
-        expect(text.right, prefix.left - 7);
+        // The caret's 3 points lie past the text's right side.
+        expect(text.right - 3, prefix.left - 7);
         expect(text.left, suffix.right);
       }
     }

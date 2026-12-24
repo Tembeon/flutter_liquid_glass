@@ -677,11 +677,17 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
           ? TextMagnifierConfiguration.disabled
           : _loupeMagnifier,
     );
+    final aligned = _CaretRoom(
+      room: textAlign._leansFromLeft(Directionality.of(context))
+          ? _caretGap + cursorWidth
+          : 0,
+      child: text,
+    );
     // The gestures under a finger go on where the caret press comes or goes.
     final gestures = _gestures.buildGestureDetector(
       key: _gesturesKey,
       behavior: HitTestBehavior.translucent,
-      child: text,
+      child: aligned,
     );
     return MotionScope(
       key: _text,
@@ -701,7 +707,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
               : null,
           onDidLoseAccessibilityFocus: followsReader ? focusNode.unfocus : null,
           child: !editable
-              ? IgnorePointer(child: ExcludeFocus(child: text))
+              ? IgnorePointer(child: ExcludeFocus(child: aligned))
               : _pressesCaret
               ? gestures
               : _OneFinger(_fingers, child: gestures),
@@ -717,6 +723,86 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
 final _oneLine = FilteringTextInputFormatter.deny(
   RegExp(r'[\r\v\f\u0085\u2028\u2029]'),
 );
+
+// What a RenderEditable leaves between its text and the caret after it.
+const double _caretGap = 1;
+
+extension on TextAlign {
+  // Whether what is left over of a line lies on its left, all or half of it.
+  bool _leansFromLeft(TextDirection direction) => switch (this) {
+    TextAlign.left => false,
+    TextAlign.right || TextAlign.center => true,
+    TextAlign.start || TextAlign.justify => direction == TextDirection.rtl,
+    TextAlign.end => direction == TextDirection.ltr,
+  };
+}
+
+/// Lays an [EditableText] out [room] wider than the place it takes, past its
+/// right side: Flutter keeps the caret's room free at the right of every
+/// line, so text that ends there or stands centered would lie that much, or
+/// half of it, to the left of the placeholder and the label it lines up with.
+class const _CaretRoom({
+  required final double room,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCaretRoom(room);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCaretRoom renderObject) {
+    renderObject.room = room;
+  }
+}
+
+class _RenderCaretRoom(var double _room) extends RenderProxyBox {
+  double get room => _room;
+  set room(double value) {
+    if (value == _room) return;
+    _room = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _wider(BoxConstraints constraints) => constraints.copyWith(
+    minWidth: constraints.minWidth + room,
+    maxWidth: constraints.maxWidth + room,
+  );
+
+  Size _without(BoxConstraints constraints, Size child) =>
+      constraints.constrain(Size(child.width - room, child.height));
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(0, super.computeMinIntrinsicWidth(height) - room);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(0, super.computeMaxIntrinsicWidth(height) - room);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      super.computeMinIntrinsicHeight(width + room);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      super.computeMaxIntrinsicHeight(width + room);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _without(constraints, child!.getDryLayout(_wider(constraints)));
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => child!.getDryBaseline(_wider(constraints), baseline);
+
+  @override
+  void performLayout() {
+    child!.layout(_wider(constraints), parentUsesSize: true);
+    size = _without(constraints, child!.size);
+  }
+}
 
 /// The text's selection gestures, which tell the field's `onTap` of the
 /// first tap of a series on the text, as a `TextField`'s do.
