@@ -1100,7 +1100,7 @@ class const GlassAlert<T extends Object>({
         IterableProperty<GlassAlertTextField>(
           'textFields',
           textFields,
-          defaultValue: const [],
+          defaultValue: const <GlassAlertTextField>[],
         ),
       )
       ..add(

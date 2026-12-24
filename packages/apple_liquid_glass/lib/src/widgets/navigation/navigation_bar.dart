@@ -485,7 +485,7 @@ class const GlassNavigationBar({
         IterableProperty<GlassBarEntry>(
           'leading',
           leading,
-          defaultValue: const [],
+          defaultValue: const <GlassBarEntry>[],
         ),
       )
       ..add(
@@ -513,7 +513,7 @@ class const GlassNavigationBar({
         IterableProperty<GlassBarEntry>(
           'trailing',
           trailing,
-          defaultValue: const [],
+          defaultValue: const <GlassBarEntry>[],
         ),
       )
       ..add(

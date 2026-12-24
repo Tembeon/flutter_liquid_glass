@@ -283,10 +283,27 @@ class GlassApp extends StatefulWidget {
     super.debugFillProperties(properties);
     properties
       ..add(StringProperty('title', title, defaultValue: null))
-      ..add(DiagnosticsProperty<GlassThemeData>('theme', theme))
-      ..add(DiagnosticsProperty<GlassTraitsOverrideData>('traits', traits))
-      ..add(DiagnosticsProperty<GlassRenderer>('renderer', renderer));
-    properties
+      ..add(
+        DiagnosticsProperty<GlassThemeData>(
+          'theme',
+          theme,
+          defaultValue: const GlassThemeData(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTraitsOverrideData>(
+          'traits',
+          traits,
+          defaultValue: const GlassTraitsOverrideData(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassRenderer>(
+          'renderer',
+          renderer,
+          defaultValue: const AdaptiveGlassRenderer(),
+        ),
+      )
       ..add(
         EnumProperty<GlassBarColumnBehavior>(
           'barColumnBehavior',
@@ -305,14 +322,14 @@ class GlassApp extends StatefulWidget {
         IterableProperty<NavigatorObserver>(
           'navigatorObservers',
           navigatorObservers,
-          defaultValue: const [],
+          defaultValue: const <NavigatorObserver>[],
         ),
       )
       ..add(
         DiagnosticsProperty<Map<String, WidgetBuilder>>(
           'routes',
           routes,
-          defaultValue: const {},
+          defaultValue: const <String, WidgetBuilder>{},
         ),
       )
       ..add(StringProperty('initialRoute', initialRoute, defaultValue: null))

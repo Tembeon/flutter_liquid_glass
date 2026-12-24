@@ -383,7 +383,13 @@ class const RawGlassSwipeActions({
     super.debugFillProperties(properties);
     properties
       ..add(IterableProperty<GlassSwipeAction>('trailing', trailing))
-      ..add(IterableProperty<GlassSwipeAction>('leading', leading))
+      ..add(
+        IterableProperty<GlassSwipeAction>(
+          'leading',
+          leading,
+          defaultValue: const <GlassSwipeAction>[],
+        ),
+      )
       ..add(
         DiagnosticsProperty<bool>(
           'trailingFullSwipe',

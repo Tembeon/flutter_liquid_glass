@@ -1019,6 +1019,7 @@ void main() {
             '${declaration.name}.$parameter',
     };
     final silent = <String>[];
+    final empty = <String>{};
     for (final MapEntry(key: cases, value: each) in _written.entries) {
       final constructor = cases.split(',').first;
       final name = constructor.split('.').first;
@@ -1029,8 +1030,19 @@ void main() {
         if (before == after && !widgets.contains('$name.$parameter')) {
           silent.add('$constructor.$parameter');
         }
+        // A list its author left out is a default as any other.
+        final shown = in_(change(on: false), name);
+        for (final property in shown.toDiagnosticsNode().getProperties()) {
+          if (property.isFiltered(DiagnosticLevel.info)) continue;
+          if (property.value
+              case Iterable(isEmpty: true) || Map(isEmpty: true)) {
+            empty.add('$constructor.${property.name}');
+          }
+        }
       }
     }
+    expect(empty, isEmpty);
+    expect(told(const GlassApp(home: _other)), isEmpty);
     expect(silent.toSet().difference(_untold.keys.toSet()), isEmpty);
     expect(_untold.keys.toSet().difference(silent.toSet()), isEmpty);
   });

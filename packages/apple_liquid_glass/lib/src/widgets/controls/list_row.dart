@@ -238,7 +238,7 @@ class const GlassListRow({
         IterableProperty<GlassListAccessory>(
           'accessories',
           accessories,
-          defaultValue: const [],
+          defaultValue: const <GlassListAccessory>[],
         ),
       )
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))

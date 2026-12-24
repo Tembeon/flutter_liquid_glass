@@ -336,7 +336,7 @@ class const GlassSwipeActions({
         IterableProperty<GlassSwipeAction>(
           'leading',
           leading,
-          defaultValue: const [],
+          defaultValue: const <GlassSwipeAction>[],
         ),
       )
       ..add(
