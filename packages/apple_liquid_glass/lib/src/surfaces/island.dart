@@ -4365,8 +4365,12 @@ class _GlassIslandState() extends State<GlassIsland> {
     return toBox == null ? null : (toBox, box.size);
   }
 
+  // Whether the island is out of the tree, though its element lives on until
+  // the frame's end.
+  bool _out = false;
+
   Rect? _bodyRect() {
-    if (!mounted) return null;
+    if (_out) return null;
     if (_container?._drawingUnion(this) case final slot?) {
       return slot.bodyRect();
     }
@@ -4520,6 +4524,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   // key comes back in the same build.
   @override
   void deactivate() {
+    _out = true;
     _container?._dismiss(this);
     super.deactivate();
   }
@@ -4527,6 +4532,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   @override
   void activate() {
     super.activate();
+    _out = false;
     _container?._moved(this);
     if (!_leaving) _container?._admit(this);
   }
