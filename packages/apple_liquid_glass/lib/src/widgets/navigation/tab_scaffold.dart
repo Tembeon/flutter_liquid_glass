@@ -538,10 +538,8 @@ class _GlassTabScaffoldState()
   // them again, neither those it shows and hides nor the others.
   final _tabContents = <String, _TabContents>{};
   final _stacks = <String, GlobalKey<NavigatorState>>{};
-  // How deep the page of each route stood while the route was on its stack,
-  // for a route on its way out, which keeps its stack until it is gone,
-  // whatever page a new route shows.
-  final _placed = Expando<int>();
+  // How deep the page of each route stands.
+  final _placed = RoutePlaces<int>();
   // The keyed pages a navigator shows for a keyless page the controller
   // holds, one for each time the page stands in its stack, so that each page
   // pushed is a route of its own, as each push is.
@@ -772,10 +770,7 @@ class _GlassTabScaffoldState()
     GlassPage<Object?> page,
     Widget child,
   ) {
-    final route = ModalRoute.of(context);
-    if (route == null) return child;
-    final at = route.isActive ? shown.indexOf(page) : -1;
-    final depth = at < 0 ? _placed[route] : _placed[route] = at + 1;
+    final depth = _placed.of(context, shown, page, (at) => at + 1);
     if (depth == null) return child;
     return _GlassTabStackScope(
       stack: GlassTabStack._(this, tab.id, depth),
@@ -967,19 +962,15 @@ class _GlassTabScaffoldState()
 
     final placeholder = tab.detailPlaceholderBuilder;
     if (placeholder == null) {
-      final stack = _keyOf(
-        _stacks,
-        id,
-        () => GlobalKey<NavigatorState>(debugLabel: 'tab $id stack'),
-      );
-      // The app names its routes once, on its own navigator, whose factories
-      // follow the app's routes by themselves.
-      final around = Navigator.maybeOf(context)?.widget;
-      final child = GlassNestedPop(
-        navigator: stack,
+      return _Beside(
+        inset: inset,
         child: wrapped(
-          Navigator(
-            key: stack,
+          GlassNestedNavigator(
+            navigator: _keyOf(
+              _stacks,
+              id,
+              () => GlobalKey<NavigatorState>(debugLabel: 'tab $id stack'),
+            ),
             restorationScopeId: 'tab:$id',
             pages: [
               GlassPage<void>(
@@ -990,12 +981,9 @@ class _GlassTabScaffoldState()
               ...entries,
             ],
             onDidRemovePage: removed,
-            onGenerateRoute: around?.onGenerateRoute,
-            onUnknownRoute: around?.onUnknownRoute,
           ),
         ),
       );
-      return _Beside(inset: inset, child: child);
     }
     return wrapped(
       GlassSplitView(

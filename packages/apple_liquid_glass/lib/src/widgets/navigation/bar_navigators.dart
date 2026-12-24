@@ -59,6 +59,82 @@ class const GlassNestedPop({
   }
 }
 
+/// The stack of pages of a tab or of a column, inside a page of the app's
+/// navigator: the system back goes to it while it is [active] and its tab
+/// shows ([GlassNestedPop]).
+///
+/// An app names its routes once, on its own navigator: a named route pushed
+/// here is asked for by the factories of the navigator around. An app's factory
+/// follows its routes by itself.
+@internal
+class const GlassNestedNavigator({
+  /// The key of the navigator.
+  required final GlobalKey<NavigatorState> navigator,
+
+  /// The pages of the stack.
+  required final List<Page<Object?>> pages,
+
+  /// Called with each page that has left the stack.
+  required final DidRemovePageCallback onDidRemovePage,
+
+  /// What the stack is restored under, or null.
+  final String? restorationScopeId,
+
+  /// How changed pages come and go.
+  final TransitionDelegate<Object?> transitionDelegate =
+      const DefaultTransitionDelegate<Object?>(),
+
+  /// Whether the back goes to the stack while its tab shows.
+  final bool active = true,
+  super.key,
+}) extends StatelessWidget {
+  /// Shows [pages] in a navigator of their own.
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final around = Navigator.maybeOf(context)?.widget;
+    return GlassNestedPop(
+      navigator: navigator,
+      active: active,
+      child: Navigator(
+        key: navigator,
+        restorationScopeId: restorationScopeId,
+        onGenerateRoute: around?.onGenerateRoute,
+        onUnknownRoute: around?.onUnknownRoute,
+        pages: pages,
+        transitionDelegate: transitionDelegate,
+        onDidRemovePage: onDidRemovePage,
+      ),
+    );
+  }
+}
+
+/// What each route of a stack has by the place of its page, such as how deep it
+/// stands or the key of its state.
+///
+/// A route on its way out keeps what it had until it is gone, whatever page a
+/// new route shows.
+@internal
+final class RoutePlaces<T extends Object>() {
+  final Expando<T> _kept = Expando();
+
+  /// What the route around [context], which shows [page], has: [place] of the
+  /// index of the page in [pages], or what it had there; null for a route that
+  /// was never in the stack.
+  T? of(
+    BuildContext context,
+    List<Page<Object?>> pages,
+    Page<Object?> page,
+    T Function(int at) place,
+  ) {
+    final route = ModalRoute.of(context);
+    if (route == null) return null;
+    final at = route.isActive ? pages.indexOf(page) : -1;
+    return at < 0 ? _kept[route] : _kept[route] = place(at);
+  }
+}
+
 /// A subtree that its [GlobalKey] moves from one navigator to another,
 /// keeping its state, from where it shows to under a page: the primary
 /// column of a split view collapsing under the secondary, the root of a

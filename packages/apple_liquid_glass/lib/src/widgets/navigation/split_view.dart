@@ -925,10 +925,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // place, so that a page keeps its state as it moves between the stack and
   // the secondary column.
   final _pageKeys = <Object, GlobalKey>{};
-  // The state key of the page of each route while the route was on its
-  // stack, for a route on its way out, which keeps its page's state until it
-  // is gone.
-  final _placed = Expando<GlobalKey>();
+  // The state key of the page of each route.
+  final _placed = RoutePlaces<GlobalKey>();
   final _primaryFocus = FocusNode(debugLabel: 'GlassSplitView primary');
   final _secondaryFocus = FocusNode(debugLabel: 'GlassSplitView secondary');
 
@@ -1228,71 +1226,62 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     return mode;
   }
 
-  // The navigator around the view, whose named routes its own stacks push: an
-  // app names its routes once. An app's factory follows its routes by itself.
-  Navigator? get _around => Navigator.maybeOf(context)?.widget;
-
   Widget _collapsedStack(GlassLocalizations strings) {
     final controller = _controller;
     final secondaryOnTop = controller._secondaryOnTop;
     if (secondaryOnTop && _secondaryLeft) _secondaryPlace.value++;
     _secondaryLeft = !secondaryOnTop;
     final place = _secondaryPlace.value;
-    return GlassNestedPop(
+    return GlassNestedNavigator(
       navigator: _stack,
       active: secondaryOnTop,
-      child: Navigator(
-        key: _stack,
-        restorationScopeId: widget.restorationScopeId,
-        onGenerateRoute: _around?.onGenerateRoute,
-        onUnknownRoute: _around?.onUnknownRoute,
-        pages: [
-          GlassPage<void>(
-            key: const ValueKey(GlassSplitViewColumn.primary),
-            child: _SplitColumn(
-              column: GlassSplitViewColumn.primary,
-              beside: false,
-              child: GlassMovableSubtree(
-                key: _primaryKey,
-                child: widget.primary,
-              ),
+      restorationScopeId: widget.restorationScopeId,
+      pages: [
+        GlassPage<void>(
+          key: const ValueKey(GlassSplitViewColumn.primary),
+          child: _SplitColumn(
+            column: GlassSplitViewColumn.primary,
+            beside: false,
+            child: GlassMovableSubtree(
+              key: _primaryKey,
+              child: widget.primary,
             ),
           ),
-          if (secondaryOnTop)
-            GlassPage<void>(
-              key: const GlassTurningPageKey(GlassSplitViewColumn.secondary),
-              child: GlassBarSupplement(
-                leading: GlassBarButton(
-                  icon: const GlassBackChevron(),
-                  semanticLabel: strings.backButtonLabel,
-                  onPressed: () =>
-                      controller.hide(GlassSplitViewColumn.secondary),
-                ),
-                child: _SplitColumn(
-                  column: GlassSplitViewColumn.secondary,
-                  beside: false,
-                  child: ListenableBuilder(
-                    listenable: _secondaryPlace,
-                    builder: (context, secondary) =>
-                        _secondaryPlace.value == place
-                        ? secondary!
-                        : const SizedBox.expand(),
-                    child: GlassMovableSubtree(
-                      key: _secondaryKey,
-                      child: widget.secondary,
-                    ),
+        ),
+        if (secondaryOnTop)
+          GlassPage<void>(
+            key: const GlassTurningPageKey(GlassSplitViewColumn.secondary),
+            child: GlassBarSupplement(
+              leading: GlassBarButton(
+                icon: const GlassBackChevron(),
+                semanticLabel: strings.backButtonLabel,
+                onPressed: () =>
+                    controller.hide(GlassSplitViewColumn.secondary),
+              ),
+              child: _SplitColumn(
+                column: GlassSplitViewColumn.secondary,
+                beside: false,
+                child: ListenableBuilder(
+                  listenable: _secondaryPlace,
+                  builder: (context, secondary) =>
+                      _secondaryPlace.value == place
+                      ? secondary!
+                      : const SizedBox.expand(),
+                  child: GlassMovableSubtree(
+                    key: _secondaryKey,
+                    child: widget.secondary,
                   ),
                 ),
               ),
             ),
-        ],
-        onDidRemovePage: (page) {
-          if (page.key ==
-              const GlassTurningPageKey(GlassSplitViewColumn.secondary)) {
-            controller.hide(GlassSplitViewColumn.secondary);
-          }
-        },
-      ),
+          ),
+      ],
+      onDidRemovePage: (page) {
+        if (page.key ==
+            const GlassTurningPageKey(GlassSplitViewColumn.secondary)) {
+          controller.hide(GlassSplitViewColumn.secondary);
+        }
+      },
     );
   }
 
@@ -1309,16 +1298,11 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   );
 
   // The stack of a view in page form: the primary column, then the pages.
-  Widget _pagedStack(List<GlassPage<Object?>> pages) => GlassNestedPop(
+  Widget _pagedStack(List<GlassPage<Object?>> pages) => GlassNestedNavigator(
     navigator: _stack,
-    child: Navigator(
-      key: _stack,
-      restorationScopeId: widget.restorationScopeId,
-      onGenerateRoute: _around?.onGenerateRoute,
-      onUnknownRoute: _around?.onUnknownRoute,
-      pages: [_primaryPage(beside: false), ...pages],
-      onDidRemovePage: _removed,
-    ),
+    restorationScopeId: widget.restorationScopeId,
+    pages: [_primaryPage(beside: false), ...pages],
+    onDidRemovePage: _removed,
   );
 
   void _removed(Page<Object?> page) {
@@ -1347,15 +1331,14 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     Widget child, {
     required bool beside,
   }) {
-    final route = ModalRoute.of(context);
-    if (route == null) return child;
-    final pages = widget.secondaryPages ?? const [];
-    final at = route.isActive ? pages.indexOf(page) : -1;
-    final key = at < 0
-        ? _placed[route]
-        : _placed[route] = _pageKeys[page.key ?? at + 1] ??= GlobalKey(
-            debugLabel: 'GlassSplitView page ${at + 1}',
-          );
+    final key = _placed.of(
+      context,
+      widget.secondaryPages ?? const [],
+      page,
+      (at) => _pageKeys[page.key ?? at + 1] ??= GlobalKey(
+        debugLabel: 'GlassSplitView page ${at + 1}',
+      ),
+    );
     if (key == null) return child;
     return _SplitColumn(
       column: GlassSplitViewColumn.secondary,
@@ -1526,17 +1509,12 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                                     key: _primaryKey,
                                     child: widget.primary,
                                   )
-                                : GlassNestedPop(
+                                : GlassNestedNavigator(
                                     navigator: _primaryStack,
                                     active: pages.isEmpty,
-                                    child: Navigator(
-                                      key: _primaryStack,
-                                      restorationScopeId: scope('primary'),
-                                      onGenerateRoute: _around?.onGenerateRoute,
-                                      onUnknownRoute: _around?.onUnknownRoute,
-                                      pages: [_primaryPage(beside: _shows)],
-                                      onDidRemovePage: _removed,
-                                    ),
+                                    restorationScopeId: scope('primary'),
+                                    pages: [_primaryPage(beside: _shows)],
+                                    onDidRemovePage: _removed,
                                   ),
                           ),
                         ),
@@ -1577,18 +1555,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                           key: _secondaryKey,
                           child: pages == null || pages.isEmpty
                               ? widget.secondary
-                              : GlassNestedPop(
+                              : GlassNestedNavigator(
                                   navigator: _secondaryStack,
-                                  child: Navigator(
-                                    key: _secondaryStack,
-                                    restorationScopeId: scope('secondary'),
-                                    onGenerateRoute: _around?.onGenerateRoute,
-                                    onUnknownRoute: _around?.onUnknownRoute,
-                                    pages: pages,
-                                    transitionDelegate:
-                                        const _SecondaryTransitions(),
-                                    onDidRemovePage: _removed,
-                                  ),
+                                  restorationScopeId: scope('secondary'),
+                                  pages: pages,
+                                  transitionDelegate:
+                                      const _SecondaryTransitions(),
+                                  onDidRemovePage: _removed,
                                 ),
                         ),
                       ),
@@ -1669,8 +1642,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 // The secondary column of a view in page form swaps the page standing first
 // in it in place, as UIKit's split view replaces its secondary column; a page
 // pushed on that page slides in and goes back as in any stack.
-class const _SecondaryTransitions() extends TransitionDelegate<void> {
-  static const _slides = DefaultTransitionDelegate<void>();
+class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
+  static const _slides = DefaultTransitionDelegate<Object?>();
 
   @override
   Iterable<RouteTransitionRecord> resolve({
