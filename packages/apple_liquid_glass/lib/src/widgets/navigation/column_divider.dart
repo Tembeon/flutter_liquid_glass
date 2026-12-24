@@ -209,6 +209,49 @@ class const GlassColumnDivider({
 
   @override
   State<GlassColumnDivider> createState() => _GlassColumnDividerState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<AdjustRange>('range', range))
+      ..add(StringProperty('value', value))
+      ..add(StringProperty('increasedValue', increasedValue))
+      ..add(StringProperty('decreasedValue', decreasedValue))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDragStart', onDragStart))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onDragUpdate',
+          onDragUpdate,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDragEnd', onDragEnd))
+      ..add(
+        ObjectFlagProperty<ValueChanged<ValueCommand>>.has('onStep', onStep),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onReset', onReset))
+      ..add(
+        DiagnosticsProperty<GlassColumnDividerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassColumnDividerState() extends State<GlassColumnDivider> {

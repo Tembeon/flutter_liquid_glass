@@ -221,6 +221,67 @@ class GlassSurface extends StatefulWidget {
 
   @override
   State<GlassSurface> createState() => _GlassSurfaceState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<LiquidShape>(
+          'shape',
+          _shape,
+          defaultValue: LiquidShape.capsule,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ShapeBorder>(
+          'outline',
+          outline,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('interactive', interactive))
+      ..add(
+        DiagnosticsProperty<ValueListenable<GlassFrame>>(
+          'frame',
+          frame,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassRole>('role', role, defaultValue: GlassRole.control),
+      )
+      ..add(
+        DiagnosticsProperty<GlassLens>(
+          'lens',
+          lens,
+          defaultValue: const GlassLens.selection(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Glass>(
+          'glass',
+          glass,
+          defaultValue: const Glass.regular(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<Set<WidgetState>>>(
+          'statesListenable',
+          statesListenable,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('focusColor', focusColor, defaultValue: null))
+      ..add(ColorProperty('hoverColor', hoverColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<ValueNotifier<GlassLensContent?>>(
+          'lensContent',
+          lensContent,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassSurfaceState() extends State<GlassSurface> {

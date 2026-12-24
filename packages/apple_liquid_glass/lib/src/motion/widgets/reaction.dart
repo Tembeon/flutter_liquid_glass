@@ -140,6 +140,17 @@ class MotionReaction<T> extends StatefulWidget {
       ..add(
         EnumProperty<MotionHaptic>('haptic', haptic, defaultValue: null),
       );
+    properties
+      ..add(
+        ObjectFlagProperty<bool Function(T before, T now)>.has('when', when),
+      )
+      ..add(
+        DiagnosticsProperty<AlignmentGeometry>(
+          'alignment',
+          alignment,
+          defaultValue: Alignment.center,
+        ),
+      );
   }
 }
 

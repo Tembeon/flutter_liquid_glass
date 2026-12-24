@@ -90,6 +90,18 @@ class const GlassListBackground({
     ),
     child: child,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      ColorProperty(
+        'color',
+        color,
+        defaultValue: GlassColors.systemGroupedBackground,
+      ),
+    );
+  }
 }
 
 // The page a list stands on: the page's own in a column that colors its pages,
@@ -364,6 +376,26 @@ class const GlassListContextMenu<T extends Object?>({
   Object get _builderKey => menuBuilder;
 
   Object? get _actionKey => onPrimaryAction;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ObjectFlagProperty<
+          List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)
+        >.has('menuBuilder', menuBuilder),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<Set<T>>>.has(
+          'onPrimaryAction',
+          onPrimaryAction,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      );
+  }
 }
 
 class const _MenuScope({
@@ -810,6 +842,49 @@ class const GlassListSection({
       ),
     ),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<Object>('ids', ids, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassListRowAnimation>(
+          'rowAnimation',
+          rowAnimation,
+          defaultValue: GlassListRowAnimation.automatic,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<int? Function(Object id)>.has(
+          'outlineLevelOf',
+          outlineLevelOf,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
+          'onReorderItem',
+          onReorderItem,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSeparators',
+          showsSeparators,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassListLayout>(
+          'layout',
+          layout,
+          defaultValue: GlassListLayout.insetGrouped,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+      );
+  }
 }
 
 bool _endSeparator(GlassListLayout layout, Widget? footer) =>
@@ -951,6 +1026,56 @@ class const GlassSliverListSection({
     style: style,
     box: false,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ObjectFlagProperty<IndexedWidgetBuilder>.has(
+          'itemBuilder',
+          itemBuilder,
+        ),
+      )
+      ..add(IntProperty('itemCount', itemCount))
+      ..add(IterableProperty<Object>('ids', ids, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassListRowAnimation>(
+          'rowAnimation',
+          rowAnimation,
+          defaultValue: GlassListRowAnimation.automatic,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<int? Function(Object id)>.has(
+          'outlineLevelOf',
+          outlineLevelOf,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
+          'onReorderItem',
+          onReorderItem,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSeparators',
+          showsSeparators,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassListLayout>(
+          'layout',
+          layout,
+          defaultValue: GlassListLayout.insetGrouped,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+      );
+  }
 }
 
 // The rows among a section's slivers, which hold their place in the tree as a

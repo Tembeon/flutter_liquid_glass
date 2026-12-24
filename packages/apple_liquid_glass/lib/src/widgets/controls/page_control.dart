@@ -297,6 +297,78 @@ class const GlassPageControl({
       child: painted,
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('count', count))
+      ..add(IntProperty('page', page))
+      ..add(ObjectFlagProperty<ValueChanged<int>>.has('onChanged', onChanged))
+      ..add(DoubleProperty('progress', progress, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassPageControlTimer>(
+          'timer',
+          timer,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassPageControlBackground>(
+          'backgroundStyle',
+          backgroundStyle,
+          defaultValue: GlassPageControlBackground.automatic,
+        ),
+      )
+      ..add(
+        EnumProperty<AxisDirection>('direction', direction, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'hidesForSinglePage',
+          hidesForSinglePage,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'allowsContinuousInteraction',
+          allowsContinuousInteraction,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassPageControlStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<String Function(int page, int count)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      );
+  }
 }
 
 /// The indicators of a glass page control, a part of its look a raw page

@@ -139,6 +139,50 @@ class const GlassPopUpButton<T>({
 
   @override
   State<GlassPopUpButton<T>> createState() => _GlassPopUpButtonState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<T>('value', value))
+      ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChanged', onChanged))
+      ..add(ObjectFlagProperty<GlassPopUpButtonBuilder>.has('builder', builder))
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<GlassMenuOrder>(
+          'menuOrder',
+          menuOrder,
+          defaultValue: GlassMenuOrder.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onOpen', onOpen))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onClose', onClose))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {

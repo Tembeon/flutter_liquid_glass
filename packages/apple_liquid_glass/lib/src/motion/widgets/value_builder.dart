@@ -97,6 +97,13 @@ class const MotionValueBuilder<T>({
       ..add(DiagnosticsProperty<T>('from', from, defaultValue: null))
       ..add(DiagnosticsProperty<MotionAnimation>('animation', animation))
       ..add(DoubleProperty('delay', delay, defaultValue: 0.0));
+    properties.add(
+      DiagnosticsProperty<MotionConverter<T>>(
+        'converter',
+        converter,
+        defaultValue: null,
+      ),
+    );
   }
 }
 

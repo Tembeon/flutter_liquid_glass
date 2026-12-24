@@ -457,4 +457,18 @@ class const GlassPicker({
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassPickerColumn>('columns', columns))
+      ..add(
+        DiagnosticsProperty<GlassPickerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }

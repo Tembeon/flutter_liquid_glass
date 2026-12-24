@@ -232,6 +232,21 @@ class const GlassSectionIndex({
         ),
       )
       ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+    properties
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
   }
 }
 

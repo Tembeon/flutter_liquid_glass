@@ -781,6 +781,98 @@ class const GlassSplitView({
 
   @override
   State<GlassSplitView> createState() => _GlassSplitViewState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<GlassPage<Object?>>(
+          'secondaryPages',
+          secondaryPages,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<GlassPage<Object?>>>.has(
+          'onDidRemoveSecondaryPage',
+          onDidRemoveSecondaryPage,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'restorationScopeId',
+          restorationScopeId,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSplitViewController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(EnumProperty<GlassSplitViewMode>('mode', mode, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassWidthRange>(
+          'primaryWidth',
+          primaryWidth,
+          defaultValue: defaultPrimaryWidth,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'minSecondaryWidth',
+          minSecondaryWidth,
+          defaultValue: defaultMinSecondaryWidth,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('resizable', resizable, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSidebarButton',
+          showsSidebarButton,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSplitViewStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassSidebarButtonBuilder>.has(
+          'sidebarButtonBuilder',
+          sidebarButtonBuilder,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<String Function(double share)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassSplitViewColumn>(
+          'topColumnWhenCollapsed',
+          topColumnWhenCollapsed,
+          defaultValue: GlassSplitViewColumn.secondary,
+        ),
+      )
+      ..add(DoubleProperty('leadingInset', leadingInset, defaultValue: 0))
+      ..add(
+        DiagnosticsProperty<Map<ShortcutActivator, Intent>>(
+          'shortcuts',
+          shortcuts,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class const _SplitColumn({

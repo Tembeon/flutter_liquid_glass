@@ -989,6 +989,45 @@ void main() {
     });
   }
 
+  // The widget inspector and every framework error print a widget's properties.
+  test('a widget tells the inspector what its author set', () {
+    String told(Widget widget) => [
+      for (final property in widget.toDiagnosticsNode().getProperties())
+        if (!property.isFiltered(DiagnosticLevel.info)) '$property',
+    ].join(', ');
+    Widget in_(Widget host, String name) => switch (host) {
+      _ when '${host.runtimeType}'.split('<').first == name => host,
+      GlassContainer(:final child?) => in_(child, name),
+      GlassPageScaffold(:final navigationBar?) => in_(navigationBar, name),
+      CustomScrollView(:final slivers) => in_(slivers.first, name),
+      _ => host,
+    };
+    // The inspector shows a widget given to another in the tree.
+    final widgets = {
+      for (final declaration in readApiListing(
+        File('test/api/public_api.txt').readAsStringSync(),
+      ))
+        for (final line in declaration.lines)
+          if (_takesWidget.firstMatch(line)?.group(1) case final parameter?)
+            '${declaration.name}.$parameter',
+    };
+    final silent = <String>[];
+    for (final MapEntry(key: cases, value: each) in _written.entries) {
+      final constructor = cases.split(',').first;
+      final name = constructor.split('.').first;
+      for (final MapEntry(key: parameter, value: change) in each.entries) {
+        final [before, after] = [
+          for (final on in [false, true]) told(in_(change(on: on), name)),
+        ];
+        if (before == after && !widgets.contains('$name.$parameter')) {
+          silent.add('$constructor.$parameter');
+        }
+      }
+    }
+    expect(silent.toSet().difference(_untold.keys.toSet()), isEmpty);
+    expect(_untold.keys.toSet().difference(silent.toSet()), isEmpty);
+  });
+
   test('every public widget with a child is held here, or says why its child '
       'stays', () {
     final holds = {
@@ -1015,6 +1054,33 @@ void main() {
     expect(holds.difference(told), isEmpty);
   });
 }
+
+/// The parameters whose change no property tells, and why.
+final _untold = {
+  for (final parameter in const [
+    'GlassButtonFill.opacity',
+    'GlassProgressView.total',
+    'GlassScope.themeSpring',
+    'GlassScrollIndicator.displayCorners',
+    'GlassSlider.max',
+    'GlassStepper.step',
+    'GlassSurface.interactive.lens',
+    'GlassSurface.live.lens',
+    'GlassSurface.lens',
+    'GlassZoomSource.borderRadius',
+    'MotionPosed.animation',
+    'MotionSize.animation',
+    'MotionSize.clipBehavior',
+    'MotionSourceBox.borderRadius',
+    'MotionValueBuilder.animation',
+  ])
+    parameter: 'the case sets its default',
+  'GlassContentScroll.notificationPredicate': 'there is always one',
+};
+
+final _takesWidget = RegExp(
+  r'^    (?:required )?(?:PreferredSize)?Widget\?? (\w+)',
+);
 
 /// The parameters that do nothing to a widget on screen, and why.
 const _unlikeNew = {

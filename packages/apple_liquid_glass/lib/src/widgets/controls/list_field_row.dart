@@ -85,4 +85,20 @@ class const GlassTextFieldRow({
       child: field,
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSeparator',
+          showsSeparator,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+      );
+  }
 }

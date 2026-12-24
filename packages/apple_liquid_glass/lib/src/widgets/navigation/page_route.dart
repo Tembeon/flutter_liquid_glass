@@ -803,6 +803,31 @@ class const GlassZoomSource({
 
   @override
   State<GlassZoomSource> createState() => _GlassZoomSourceState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<MotionSource>('source', source))
+      ..add(
+        DiagnosticsProperty<BorderRadiusGeometry>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: BorderRadius.zero,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('preview', preview, defaultValue: false))
+      ..add(
+        ObjectFlagProperty<ValueGetter<Route<Object?>>>.has('onOpen', onOpen),
+      )
+      ..add(
+        EnumProperty<AxisDirection>(
+          'pullToOpen',
+          pullToOpen,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassZoomSourceState() extends State<GlassZoomSource> {

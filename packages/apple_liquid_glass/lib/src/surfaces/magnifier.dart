@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/clip.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -123,6 +124,21 @@ class const GlassMagnifier({
         context,
         GlassMagnifierDetails(frame: frame, lens: lens, origin: origin),
       );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<MotionSelection<GlassFrame>>('frame', frame))
+      ..add(DiagnosticsProperty<MotionSelection<Matrix4>>('lens', lens))
+      ..add(
+        DiagnosticsProperty<Offset>(
+          'origin',
+          origin,
+          defaultValue: Offset.zero,
+        ),
+      );
+  }
 }
 
 /// The flat renderer's magnifier: a backdrop filter of its own, whose

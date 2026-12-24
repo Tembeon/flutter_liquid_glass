@@ -190,6 +190,21 @@ class GlassBadge extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('count', count, defaultValue: null))
+      ..add(StringProperty('text', text, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassBadgeStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// What a control that draws [badge] in a node of its own reads for it as

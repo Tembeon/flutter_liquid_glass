@@ -184,6 +184,20 @@ class const GlassToaster({
 
   @override
   State<GlassToaster> createState() => _GlassToasterState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<AlignmentGeometry>(
+          'alignment',
+          alignment,
+          defaultValue: Alignment.topCenter,
+        ),
+      )
+      ..add(IntProperty('maxShown', maxShown, defaultValue: 3));
+  }
 }
 
 class _GlassToasterState() extends State<GlassToaster> {
@@ -889,6 +903,14 @@ class const GlassToast({
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassToastStyle>('style', style, defaultValue: null),
+    );
+  }
 }
 
 /// A toast's text and its action: beside each other, [gap] apart and centred
@@ -1087,6 +1109,14 @@ class const GlassToastAction({
 
   @override
   State<GlassToastAction> createState() => _GlassToastActionState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed),
+    );
+  }
 }
 
 class _GlassToastActionState() extends State<GlassToastAction> {

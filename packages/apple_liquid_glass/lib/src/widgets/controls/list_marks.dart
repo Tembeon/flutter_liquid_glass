@@ -500,4 +500,19 @@ class GlassListRowMark extends StatelessWidget {
       ),
     };
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('color', color, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'turn',
+          turn,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('selected', selected));
+  }
 }

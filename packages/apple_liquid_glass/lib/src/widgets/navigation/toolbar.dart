@@ -231,6 +231,30 @@ class const GlassToolbar({
 
   @override
   State<GlassToolbar> createState() => _GlassToolbarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassBarEntry>('items', items))
+      ..add(
+        DiagnosticsProperty<GlassToolbarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
+      )
+      ..add(
+        StringProperty(
+          'closeSemanticLabel',
+          closeSemanticLabel,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassToolbarState() extends State<GlassToolbar> {

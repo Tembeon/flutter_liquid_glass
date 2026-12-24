@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
-import 'package:meta/meta.dart';
 
 export 'package:liquid_glass_renderer/painting.dart'
     show
@@ -92,6 +92,14 @@ class const GlassSource({
     _described[scope.source] = context as Element;
     return _Described(
       child: MotionSourceBox(source: scope.source, child: child),
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassSourceDescription>('description', description),
     );
   }
 }

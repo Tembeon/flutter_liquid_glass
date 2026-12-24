@@ -486,6 +486,57 @@ class const GlassEnvironmentOverride({
       child: child,
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        EnumProperty<GlassFormFactor>(
+          'formFactor',
+          formFactor,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassSizeClass>(
+          'horizontalSizeClass',
+          horizontalSizeClass,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassSizeClass>(
+          'verticalSizeClass',
+          verticalSizeClass,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassWindowControls>(
+          'windowControls',
+          windowControls,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassBarColumn>(
+          'barColumn',
+          barColumn,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        IterableProperty<Rect>('occlusions', occlusions, defaultValue: null),
+      )
+      ..add(
+        DoubleProperty(
+          'windowCornerRadius',
+          windowCornerRadius,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class const _GlassEnvironmentScope({

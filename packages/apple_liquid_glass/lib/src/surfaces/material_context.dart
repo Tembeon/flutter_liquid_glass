@@ -147,6 +147,14 @@ class GlassMaterialScope extends StatefulWidget {
 
   @override
   State<GlassMaterialScope> createState() => _GlassMaterialScopeState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<ValueListenable<double>>('glass', glass))
+      ..add(ColorProperty('color', color, defaultValue: null));
+  }
 }
 
 class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
@@ -383,6 +391,27 @@ class const GlassVibrantFill({
 
   @override
   State<GlassVibrantFill> createState() => _GlassVibrantFillState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('color', color))
+      ..add(
+        DiagnosticsProperty<GlassVibrancy>(
+          'vibrancy',
+          vibrancy,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'strength',
+          strength,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassVibrantFillState() extends State<GlassVibrantFill> {

@@ -156,6 +156,29 @@ class const GlassPageScaffold({
 
   @override
   State<GlassPageScaffold> createState() => _GlassPageScaffoldState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'resizeToAvoidBottomInset',
+          resizeToAvoidBottomInset,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'hidesTabBar',
+          hidesTabBar,
+          defaultValue: false,
+        ),
+      );
+  }
 }
 
 class _GlassPageScaffoldState() extends State<GlassPageScaffold> {

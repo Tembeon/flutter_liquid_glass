@@ -170,6 +170,57 @@ class const GlassContextMenu({
 
   @override
   State<GlassContextMenu> createState() => _ContextMenuState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(
+        ObjectFlagProperty<WidgetBuilder>.has('previewBuilder', previewBuilder),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onOpen', onOpen))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onClose', onClose))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        EnumProperty<GlassMenuOrder>(
+          'menuOrder',
+          menuOrder,
+          defaultValue: GlassMenuOrder.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<MotionSource>>.has(
+          'onPreviewPressed',
+          onPreviewPressed,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// Package-internal members of [GlassContextMenu].

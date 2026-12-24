@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The edit menu of a text input, drawn by the platform: UIKit's own, which
@@ -67,4 +68,23 @@ class const GlassEditMenu.editableText({
     editableTextState: editableTextState,
     buttonItems: buttonItems,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<EditableTextState>(
+          'editableTextState',
+          editableTextState,
+        ),
+      )
+      ..add(
+        IterableProperty<ContextMenuButtonItem>(
+          'buttonItems',
+          buttonItems,
+          defaultValue: null,
+        ),
+      );
+  }
 }

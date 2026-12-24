@@ -146,6 +146,18 @@ class const GlassArrangement({
       ],
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassArrangementLayout>(
+        'layout',
+        layout,
+        defaultValue: const GlassArrangementLayout.split(),
+      ),
+    );
+  }
 }
 
 class const _ArrangementScope({

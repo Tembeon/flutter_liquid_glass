@@ -187,6 +187,64 @@ class const GlassMenuAnchor({
 
   @override
   State<GlassMenuAnchor> createState() => _GlassMenuAnchorState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(
+        ObjectFlagProperty<GlassMenuAnchorChildBuilder>.has('builder', builder),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onOpen', onOpen))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onClose', onClose))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        EnumProperty<GlassMenuOrder>(
+          'menuOrder',
+          menuOrder,
+          defaultValue: GlassMenuOrder.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        ObjectFlagProperty<MenuSource? Function(RenderBox overlay)>.has(
+          'sourceOf',
+          sourceOf,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MotionSource>(
+          'heldSource',
+          heldSource,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'scalesOnTouch',
+          scalesOnTouch,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuSelection>(
+          'selection',
+          selection,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {

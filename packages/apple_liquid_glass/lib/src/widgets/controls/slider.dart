@@ -275,6 +275,81 @@ class const GlassSlider({
 
   @override
   State<GlassSlider> createState() => _GlassSliderState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeStart',
+          onChangeStart,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeEnd',
+          onChangeEnd,
+        ),
+      )
+      ..add(DoubleProperty('min', min, defaultValue: 0))
+      ..add(DoubleProperty('max', max, defaultValue: 1))
+      ..add(IntProperty('ticks', ticks, defaultValue: 0))
+      ..add(DoubleProperty('neutralValue', neutralValue, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'snapsToTicks',
+          snapsToTicks,
+          defaultValue: true,
+        ),
+      )
+      ..add(DoubleProperty('enabledMin', enabledMin, defaultValue: null))
+      ..add(DoubleProperty('enabledMax', enabledMax, defaultValue: null))
+      ..add(
+        DoubleProperty('adjustmentStep', adjustmentStep, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('animated', animated, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSliderStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<String Function(double value)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('showsThumb', showsThumb, defaultValue: true),
+      );
+  }
 }
 
 /// The space between a value label and the track, in points: UIKit's 11

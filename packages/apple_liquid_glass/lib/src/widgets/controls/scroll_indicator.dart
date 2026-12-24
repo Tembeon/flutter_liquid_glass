@@ -143,6 +143,56 @@ class const GlassScrollIndicator({
 
   @override
   State<GlassScrollIndicator> createState() => _GlassScrollIndicatorState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<ScrollController>('controller', controller))
+      ..add(EnumProperty<Axis>('axis', axis, defaultValue: Axis.vertical))
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'insets',
+          insets,
+          defaultValue: EdgeInsets.zero,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'displayCorners',
+          displayCorners,
+          defaultValue: BorderRadius.zero,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassScrollIndicatorShade>(
+          'shade',
+          shade,
+          defaultValue: GlassScrollIndicatorShade.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'luma',
+          luma,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<Object?>>(
+          'flashTrigger',
+          flashTrigger,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassScrollIndicatorStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {

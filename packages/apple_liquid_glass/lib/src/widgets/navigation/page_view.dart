@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/page_control.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/page_control.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_scroll_physics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
@@ -136,6 +137,48 @@ class GlassPageView extends StatefulWidget {
 
   @override
   State<GlassPageView> createState() => _GlassPageViewState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<PageController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<int>>.has(
+          'onPageChanged',
+          onPageChanged,
+        ),
+      )
+      ..add(
+        EnumProperty<Axis>(
+          'scrollDirection',
+          scrollDirection,
+          defaultValue: Axis.horizontal,
+        ),
+      )
+      ..add(DoubleProperty('pageSpacing', pageSpacing, defaultValue: 0))
+      ..add(
+        EnumProperty<GlassPageIndexDisplay>(
+          'indexDisplay',
+          indexDisplay,
+          defaultValue: GlassPageIndexDisplay.automatic,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassPageControlBackground>(
+          'backgroundStyle',
+          backgroundStyle,
+          defaultValue: GlassPageControlBackground.automatic,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 class _GlassPageViewState() extends State<GlassPageView> {

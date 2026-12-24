@@ -474,6 +474,85 @@ class const GlassNavigationBar({
 
   @override
   State<GlassNavigationBar> createState() => _GlassNavigationBarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<GlassBarEntry>(
+          'leading',
+          leading,
+          defaultValue: const [],
+        ),
+      )
+      ..add(
+        IterableProperty<GlassMenuEntry>(
+          'titleMenu',
+          titleMenu,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassBarItem>(
+          'titleItem',
+          titleItem,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'largeTitleInBar',
+          largeTitleInBar,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        IterableProperty<GlassBarEntry>(
+          'trailing',
+          trailing,
+          defaultValue: const [],
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'automaticallyImplyLeading',
+          automaticallyImplyLeading,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'leadingSupplementsBackButton',
+          leadingSupplementsBackButton,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'previousPageTitle',
+          previousPageTitle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassBackButtonDisplayMode>(
+          'backButtonDisplayMode',
+          backButtonDisplayMode,
+          defaultValue: GlassBackButtonDisplayMode.title,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassNavigationBarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
+      );
+  }
 }
 
 class _GlassNavigationBarState() extends State<GlassNavigationBar> {

@@ -1084,6 +1084,47 @@ class const GlassAlert<T extends Object>({
 
   @override
   State<GlassAlert<T>> createState() => _GlassAlertState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassAlertAction<T>>('actions', actions))
+      ..add(
+        ObjectFlagProperty<ValueChanged<GlassAlertAction<T>>>.has(
+          'onChosen',
+          onChosen,
+        ),
+      )
+      ..add(
+        IterableProperty<GlassAlertTextField>(
+          'textFields',
+          textFields,
+          defaultValue: const [],
+        ),
+      )
+      ..add(
+        EnumProperty<GlassAlertForm>(
+          'form',
+          form,
+          defaultValue: GlassAlertForm.alert,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassAlertStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MotionSelection<double>>(
+          'opacity',
+          opacity,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The buttons of an alert or an action sheet, ordered, stood and answering
@@ -1133,6 +1174,33 @@ class const GlassAlertActions<T extends Object>({
 
   @override
   State<GlassAlertActions<T>> createState() => _GlassAlertActionsState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassAlertAction<T>>('actions', actions))
+      ..add(
+        ObjectFlagProperty<ValueChanged<GlassAlertAction<T>>>.has(
+          'onChosen',
+          onChosen,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassAlertForm>(
+          'form',
+          form,
+          defaultValue: GlassAlertForm.alert,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassAlertStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The text fields of an alert: one group of 48 point rows, each on its own
@@ -1189,4 +1257,10 @@ class const GlassAlertFields({
         ),
     ],
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(IterableProperty<GlassAlertTextField>('fields', fields));
+  }
 }

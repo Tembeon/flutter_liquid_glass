@@ -93,6 +93,41 @@ class const GlassCountDownPicker({
 
   @override
   State<GlassCountDownPicker> createState() => _CountDownState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Duration>('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<Duration>>.has('onChanged', onChanged),
+      )
+      ..add(IntProperty('minuteInterval', minuteInterval, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassDatePickerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _CountDownState()

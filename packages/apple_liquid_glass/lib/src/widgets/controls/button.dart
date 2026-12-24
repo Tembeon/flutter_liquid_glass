@@ -841,6 +841,63 @@ class GlassButton extends StatelessWidget {
       child: label,
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(
+        DiagnosticsProperty<GlassButtonStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('isSelected', isSelected, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(DiagnosticsProperty<bool>('loading', loading, defaultValue: false))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'awaitsOnPressed',
+          awaitsOnPressed,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'autorepeat',
+          autorepeat,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassButtonRole>(
+          'role',
+          role,
+          defaultValue: GlassButtonRole.normal,
+        ),
+      );
+  }
 }
 
 /// A button that waits for what its press started
@@ -1171,4 +1228,22 @@ class const GlassButtonFill._({
     ),
     child: child,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('color', color))
+      ..add(DoubleProperty('opacity', opacity, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<LiquidShape>('shape', shape, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<GlassControlSize>(
+          'controlSize',
+          controlSize,
+          defaultValue: GlassControlSize.medium,
+        ),
+      );
+  }
 }

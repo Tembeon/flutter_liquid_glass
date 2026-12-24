@@ -440,6 +440,52 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassSegment<T>>('segments', segments))
+      ..add(
+        DiagnosticsProperty<T>('groupValue', groupValue, defaultValue: null),
+      )
+      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChanged', onChanged))
+      ..add(
+        ObjectFlagProperty<ValueChanged<T>>.has('onReselected', onReselected),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'proportionalWidth',
+          proportionalWidth,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSegmentedStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 /// A segment's label in its style, as wide as the wider of its regular and

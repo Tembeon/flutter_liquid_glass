@@ -349,6 +349,82 @@ class GlassStepper extends StatelessWidget {
       builder: builder(),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onIncrement', onIncrement))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDecrement', onDecrement))
+      ..add(DoubleProperty('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeStart',
+          onChangeStart,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeEnd',
+          onChangeEnd,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('wraps', wraps, defaultValue: false))
+      ..add(
+        DiagnosticsProperty<bool>('autorepeat', autorepeat, defaultValue: true),
+      )
+      ..add(DoubleProperty('min', min, defaultValue: 0))
+      ..add(DoubleProperty('max', max, defaultValue: 100))
+      ..add(DoubleProperty('step', step, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<GlassStepperStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'decrementSemanticLabel',
+          decrementSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'incrementSemanticLabel',
+          incrementSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<String Function(double value)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      );
+  }
 }
 
 class const _StepperLook({

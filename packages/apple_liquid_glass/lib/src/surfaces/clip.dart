@@ -61,6 +61,22 @@ class GlassClip extends StatelessWidget {
     ),
     null => _PathClip(clipper: GlassFrameClipper(frame!), child: child),
   };
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<LiquidShape>('shape', shape, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<GlassFrame>>(
+          'frame',
+          frame,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 // Clips to what the code of a [LiquidPathShape] draws, and to what it draws

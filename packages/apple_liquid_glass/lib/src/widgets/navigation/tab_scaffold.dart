@@ -353,6 +353,106 @@ class const GlassTabScaffold({
 
   @override
   State<GlassTabScaffold> createState() => _GlassTabScaffoldState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassTab>('tabs', tabs))
+      ..add(
+        DiagnosticsProperty<GlassTabController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('restorationId', restorationId, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassTabBarSearch>(
+          'search',
+          search,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<WidgetBuilder>.has('searchBuilder', searchBuilder),
+      )
+      ..add(
+        ObjectFlagProperty<GlassTabBarAccessoryBuilder>.has(
+          'accessoryBuilder',
+          accessoryBuilder,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabBarAction>(
+          'action',
+          action,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassTabSidebarRowBuilder>.has(
+          'sidebarRowBuilder',
+          sidebarRowBuilder,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabSidebarStyle>(
+          'sidebarStyle',
+          sidebarStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassTabBarMinimizeBehavior>(
+          'minimizeBehavior',
+          minimizeBehavior,
+          defaultValue: GlassTabBarMinimizeBehavior.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabBarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('resizable', resizable, defaultValue: true),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabLayoutPolicy>(
+          'layout',
+          layout,
+          defaultValue: const GlassTabLayoutPolicy.automatic(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Map<ShortcutActivator, Intent>>(
+          'shortcuts',
+          shortcuts,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class const _LayoutScope({

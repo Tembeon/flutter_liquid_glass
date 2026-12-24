@@ -339,6 +339,26 @@ class const GlassTooltip({
 
   @override
   State<GlassTooltip> createState() => _GlassTooltipState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('message', message))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(
+        DiagnosticsProperty<GlassTooltipStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<
+          GlassTooltipConfiguration? Function(Offset position)
+        >.has('configurationAt', configurationAt),
+      );
+  }
 }
 
 class _GlassTooltipState() extends State<GlassTooltip> {

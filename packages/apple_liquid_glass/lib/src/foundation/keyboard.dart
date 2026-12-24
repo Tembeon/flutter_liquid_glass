@@ -233,6 +233,9 @@ class const GlassKeyboardInsets({
     properties
       ..add(DoubleProperty('height', height))
       ..add(DoubleProperty('restHeight', restHeight));
+    properties.add(
+      DiagnosticsProperty<MediaQueryData>('data', data, defaultValue: null),
+    );
   }
 }
 

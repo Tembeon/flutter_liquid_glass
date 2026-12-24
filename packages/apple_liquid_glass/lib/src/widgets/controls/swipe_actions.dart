@@ -326,6 +326,55 @@ class const GlassSwipeActions({
       child: child,
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassSwipeAction>('trailing', trailing))
+      ..add(
+        IterableProperty<GlassSwipeAction>(
+          'leading',
+          leading,
+          defaultValue: const [],
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'trailingFullSwipe',
+          trailingFullSwipe,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'leadingFullSwipe',
+          leadingFullSwipe,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSwipeActionsController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSwipeActionsStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// What an action shows: a title alone, an icon alone, or both.

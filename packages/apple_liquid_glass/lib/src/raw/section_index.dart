@@ -642,6 +642,12 @@ class const GlassSectionIndexTarget({
       (renderObject as _RenderSectionTarget)
         ..sections = _SectionsScope.maybeOf(context)
         ..offset = offset;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DoubleProperty('offset', offset, defaultValue: 0));
+  }
 }
 
 class _RenderSectionTarget({required var _Sections? _sections})

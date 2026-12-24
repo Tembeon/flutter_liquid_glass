@@ -286,6 +286,182 @@ class GlassApp extends StatefulWidget {
       ..add(DiagnosticsProperty<GlassThemeData>('theme', theme))
       ..add(DiagnosticsProperty<GlassTraitsOverrideData>('traits', traits))
       ..add(DiagnosticsProperty<GlassRenderer>('renderer', renderer));
+    properties
+      ..add(
+        EnumProperty<GlassBarColumnBehavior>(
+          'barColumnBehavior',
+          barColumnBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlobalKey<NavigatorState>>(
+          'navigatorKey',
+          navigatorKey,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        IterableProperty<NavigatorObserver>(
+          'navigatorObservers',
+          navigatorObservers,
+          defaultValue: const [],
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Map<String, WidgetBuilder>>(
+          'routes',
+          routes,
+          defaultValue: const {},
+        ),
+      )
+      ..add(StringProperty('initialRoute', initialRoute, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<RouteFactory>(
+          'onGenerateRoute',
+          onGenerateRoute,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<InitialRouteListFactory>(
+          'onGenerateInitialRoutes',
+          onGenerateInitialRoutes,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<RouteFactory>(
+          'onUnknownRoute',
+          onUnknownRoute,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<
+          NotificationListenerCallback<NavigationNotification>?
+        >('onNavigationNotification', onNavigationNotification),
+      )
+      ..add(
+        DiagnosticsProperty<RouterConfig<Object>>(
+          'routerConfig',
+          routerConfig,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<RouterDelegate<Object>>(
+          'routerDelegate',
+          routerDelegate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<RouteInformationParser<Object>>(
+          'routeInformationParser',
+          routeInformationParser,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<RouteInformationProvider>(
+          'routeInformationProvider',
+          routeInformationProvider,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BackButtonDispatcher>(
+          'backButtonDispatcher',
+          backButtonDispatcher,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<TransitionBuilder>.has('builder', builder))
+      ..add(
+        DiagnosticsProperty<GenerateAppTitle>(
+          'onGenerateTitle',
+          onGenerateTitle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('color', color, defaultValue: null))
+      ..add(DiagnosticsProperty<Locale>('locale', locale, defaultValue: null))
+      ..add(
+        IterableProperty<LocalizationsDelegate<Object?>>(
+          'localizationsDelegates',
+          localizationsDelegates,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<LocaleListResolutionCallback>.has(
+          'localeListResolutionCallback',
+          localeListResolutionCallback,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<LocaleResolutionCallback>.has(
+          'localeResolutionCallback',
+          localeResolutionCallback,
+        ),
+      )
+      ..add(
+        IterableProperty<Locale>(
+          'supportedLocales',
+          supportedLocales,
+          defaultValue: const [Locale('en', 'US')],
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ScrollBehavior>(
+          'scrollBehavior',
+          scrollBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Map<ShortcutActivator, Intent>>(
+          'shortcuts',
+          shortcuts,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Map<Type, Action<Intent>>>(
+          'actions',
+          actions,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'restorationScopeId',
+          restorationScopeId,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showPerformanceOverlay',
+          showPerformanceOverlay,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showSemanticsDebugger',
+          showSemanticsDebugger,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'debugShowCheckedModeBanner',
+          debugShowCheckedModeBanner,
+          defaultValue: true,
+        ),
+      );
   }
 }
 

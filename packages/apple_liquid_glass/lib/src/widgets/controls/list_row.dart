@@ -229,6 +229,67 @@ class const GlassListRow({
 
   @override
   State<GlassListRow> createState() => _GlassListRowState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<GlassListAccessory>(
+          'accessories',
+          accessories,
+          defaultValue: const [],
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onLongPress', onLongPress))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'destructive',
+          destructive,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('selected', selected, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSeparator',
+          showsSeparator,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(DiagnosticsProperty<Object>('id', id, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>('expanded', expanded, defaultValue: false),
+      )
+      ..add(
+        IntProperty('indentationLevel', indentationLevel, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<bool>('header', header, defaultValue: false));
+  }
 }
 
 // The control a row in editing shows at its leading side.

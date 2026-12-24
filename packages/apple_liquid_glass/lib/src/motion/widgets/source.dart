@@ -230,6 +230,12 @@ class const MotionSourceBox({
           defaultValue: BorderRadius.zero,
         ),
       );
+    properties.add(
+      ObjectFlagProperty<BorderRadius? Function(RenderBox box)>.has(
+        'measureBorderRadius',
+        measureBorderRadius,
+      ),
+    );
   }
 }
 

@@ -219,6 +219,77 @@ class const GlassTabSidebar({
 
   @override
   State<GlassTabSidebar> createState() => _GlassTabSidebarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassTabDestination>('destinations', destinations))
+      ..add(IntProperty('selectedIndex', selectedIndex, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<ValueChanged<int>>.has(
+          'onDestinationSelected',
+          onDestinationSelected,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'quietSelection',
+          quietSelection,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabSidebarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassTabSidebarRowBuilder>.has(
+          'rowBuilder',
+          rowBuilder,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabBarAction>(
+          'action',
+          action,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onToggle', onToggle))
+      ..add(
+        StringProperty(
+          'toggleSemanticLabel',
+          toggleSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'railWidth',
+          railWidth,
+          defaultValue: GlassTabLayout.defaultRailWidth,
+        ),
+      )
+      ..add(DoubleProperty('minWidth', minWidth, defaultValue: null))
+      ..add(
+        EnumProperty<GlassTabSidebarPanel>(
+          'panel',
+          panel,
+          defaultValue: GlassTabSidebarPanel.glass,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'besideContent',
+          besideContent,
+          defaultValue: false,
+        ),
+      );
+  }
 }
 
 class _GlassTabSidebarState() extends State<GlassTabSidebar> {

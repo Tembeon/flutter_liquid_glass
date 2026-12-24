@@ -86,6 +86,13 @@ class const MotionIdle({
         ),
       )
       ..add(FlagProperty('active', value: active, ifFalse: 'at rest'));
+    properties.add(
+      DiagnosticsProperty<AlignmentGeometry>(
+        'alignment',
+        alignment,
+        defaultValue: Alignment.center,
+      ),
+    );
   }
 }
 

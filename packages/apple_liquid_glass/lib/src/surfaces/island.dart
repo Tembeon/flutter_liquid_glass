@@ -213,6 +213,34 @@ class const GlassContainer({
 
   @override
   State<GlassContainer> createState() => _GlassContainerState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('spacing', spacing, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassContainerVariant>(
+          'variant',
+          variant,
+          defaultValue: GlassContainerVariant.standard,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassContainerController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassContainerSlot>(
+          'slot',
+          slot,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The glass bodies a [GlassContainer] draws at one moment, as
@@ -4389,6 +4417,80 @@ class const GlassIsland._({
 
   @override
   State<GlassIsland> createState() => _GlassIslandState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Object>('id', id, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<MotionNamespace>(
+          'namespace',
+          namespace,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<Object>('union', union, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<LiquidShape>(
+          'shape',
+          shape,
+          defaultValue: LiquidShape.capsule,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Glass>(
+          'glass',
+          glass,
+          defaultValue: const Glass.regular(),
+        ),
+      )
+      ..add(
+        EnumProperty<GlassIslandTransition>(
+          'transition',
+          transition,
+          defaultValue: GlassIslandTransition.matched,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'interactive',
+          interactive,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassIslandController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MotionSelection<GlassFrame>>(
+          'frame',
+          frame,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassRole>('role', role, defaultValue: GlassRole.control),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<Set<WidgetState>>>(
+          'statesListenable',
+          statesListenable,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'carriesChild',
+          carriesChild,
+          defaultValue: true,
+        ),
+      );
+  }
 }
 
 class _GlassIslandState() extends State<GlassIsland> {

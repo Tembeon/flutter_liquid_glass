@@ -173,6 +173,49 @@ class const GlassContentScroll({
 
   @override
   State<GlassContentScroll> createState() => _GlassContentScrollState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<GlassScrollEdgeEffects>(
+          'edgeEffects',
+          edgeEffects,
+          defaultValue: const GlassScrollEdgeEffects(),
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ScrollNotificationPredicate>.has(
+          'notificationPredicate',
+          notificationPredicate,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<VoidCallback>.has('onScrollToTop', onScrollToTop),
+      )
+      ..add(
+        EnumProperty<GlassKeyboardDismissBehavior>(
+          'keyboardDismissBehavior',
+          keyboardDismissBehavior,
+          defaultValue: GlassKeyboardDismissBehavior.manual,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsIndicators',
+          showsIndicators,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Object>(
+          'indicatorsFlashTrigger',
+          indicatorsFlashTrigger,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The [GlassContentScroll] a page scaffold and a `GlassSafeAreaBar` put

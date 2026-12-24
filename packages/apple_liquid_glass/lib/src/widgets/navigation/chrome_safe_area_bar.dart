@@ -71,6 +71,12 @@ class const GlassSafeAreaBar({
 
   @override
   State<GlassSafeAreaBar> createState() => _GlassSafeAreaBarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(EnumProperty<AxisDirection>('edge', edge));
+  }
 }
 
 class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {

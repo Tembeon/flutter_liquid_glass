@@ -808,6 +808,65 @@ class const GlassTabBar({
       bar: bar,
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassTabDestination>('destinations', destinations))
+      ..add(IntProperty('selectedIndex', selectedIndex))
+      ..add(
+        ObjectFlagProperty<ValueChanged<int>>.has(
+          'onDestinationSelected',
+          onDestinationSelected,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabBarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        EnumProperty<GlassTabBarMinimizeBehavior>(
+          'minimizeBehavior',
+          minimizeBehavior,
+          defaultValue: GlassTabBarMinimizeBehavior.automatic,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassTabBarAccessoryBuilder>.has(
+          'accessoryBuilder',
+          accessoryBuilder,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTabBarTrailing>(
+          'trailing',
+          trailing,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The measured colors of [GlassTabBar]'s defaults.

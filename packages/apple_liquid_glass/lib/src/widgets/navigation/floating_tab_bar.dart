@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// A [GlassTabBar] floating over the bottom of [child], which gets the room
@@ -124,6 +125,23 @@ class const GlassFloatingTabBar._({
 
   @override
   State<GlassFloatingTabBar> createState() => _GlassFloatingTabBarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('height', height, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassTabBarMetrics>(
+          'metrics',
+          metrics,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      );
+  }
 }
 
 class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
