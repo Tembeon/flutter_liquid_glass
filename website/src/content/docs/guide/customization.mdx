@@ -168,6 +168,30 @@ can redraw every segmented control from its theme without touching a page.
   theme in a `final` or a `State` field.
 </Aside>
 
+## Which part you can change where
+
+A part you want to change is at one of these places. Look at the widget's own arguments first, since what
+stands at the call wins over its style, and the style over the theme's:
+
+| The part | At the call | In the style, and so in the theme |
+| --- | --- | --- |
+| The label and its text | The widget you pass, or its words | A `...TextStyle` field; `GlassTextTheme` for every text of a role |
+| An icon | The widget you pass, such as `leading`, `icon` or `prefix` | `iconColor` and `iconSize` where the component sizes it |
+| The color of a state | - | A `WidgetStateProperty`, or `styleFrom` with a `disabled...` value |
+| The background | - | `backgroundColor` tints glass and fills what isn't glass; a `builder` or a `backgroundBuilder` draws another |
+| A divider or a separator | `showsSeparators` of a list | `separatorColor`, `dividerColor`; `GlassColumnDividerStyle.builder` between columns |
+| The selection | - | `thumbColor`, `highlightColor`, `bandColor`, and the builder beside each |
+| A handle | `showDragHandle` of a sheet | `dragHandleColor`, `dragHandleBuilder`, `grabberColor`, `GlassScrollIndicatorStyle` |
+| The dim behind a presentation | - | `dimmingColor`; [`GlassColorScheme.dimming`](/guide/colors/#dim-the-page-in-your-color) for all of them |
+| The motion | `GlassPageRoute.style`, `rowAnimation` of a list, `transition` of a full-screen page | `motion` of [pages, alerts, popovers, toasts](/widgets/page-route/#come-in-your-own-way), [sheets](/widgets/sheet/#make-it-yours) and [menus](/widgets/menu/) |
+| The focus ring and the hover wash | - | `focusColor`, `hoverColor` |
+| The haptic | - | A [`MotionHapticScope`](/motion/haptics/) around the part of the app |
+| What a screen reader says | `semanticLabel`, and the words you pass | [`GlassLocalizations`](/guide/localization/) for the package's own words |
+
+What has no parameter is a law of iOS's: the glass itself, how a lens bends, the springs of a control
+under a finger, the shadow of a lifted thumb, and the corners of a list's card, a popover and a text
+field. Another shape there is a builder, or a [raw core](#raw).
+
 ## What moves doesn't rebuild
 
 A lens in flight changes 60 or 120 times a second. Builders don't run for that. The details carry a
@@ -242,7 +266,7 @@ The navigation bar and the toolbar hold the look of their items in one field of 
 | `GlassMenuAnchor`<br />`GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `highlightBuilder`: `GlassMenuHighlight` | - |
 | `GlassPopUpButton`<br />`GlassMenuStyle` for its menu | `builder`\* for the button | - |
 | `GlassTooltip`<br />`GlassTooltipStyle` | `builder` | - |
-| `GlassToast`<br />`GlassToastStyle` | `toast` of `showGlassToast` | - |
+| `GlassToast`<br />`GlassToastStyle` | `toast`\* of `showGlassToast` | - |
 
 The navigation bar and the toolbar have no raw core. `GlassSafeAreaBar` holds a bar of your own at
 an edge of the page, with the scroll edge effect under it. For glass that isn't one of these
