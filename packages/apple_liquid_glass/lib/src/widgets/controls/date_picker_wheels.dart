@@ -4,7 +4,8 @@ part of 'date_picker.dart';
 /// band that shows the selected row larger and in full, every other row
 /// smaller, at [_wheelFadedOpacity] and darkened toward the
 /// cylinder's edges. Focused from the keyboard or under a mouse, its
-/// selected row draws the focus ring and the hover wash.
+/// selected row draws the focus ring and the hover wash, [highlightInset]
+/// inside the wheel's sides.
 Widget _wheel({
   required _WheelGeometry geometry,
   required GlassPickerStyle look,
@@ -20,6 +21,7 @@ Widget _wheel({
   bool animatesValue = false,
   AlignmentGeometry alignment = Alignment.center,
   EdgeInsetsGeometry padding = EdgeInsets.zero,
+  double highlightInset = 0,
   Object? rowsKey,
 }) {
   final scale = GlassTextScale.fixed(context);
@@ -41,10 +43,13 @@ Widget _wheel({
     rowsKey: rowsKey == null ? null : (rowsKey, style),
     semanticLabel: label,
     rowLabel: text,
-    selectionBuilder: (context, selection) => glassPickerHighlight(
-      look.highlightsAt(context),
-      states: selection.statesListenable,
-      child: const SizedBox.expand(),
+    selectionBuilder: (context, selection) => Padding(
+      padding: EdgeInsets.symmetric(horizontal: highlightInset),
+      child: glassPickerHighlight(
+        look.highlightsAt(context),
+        states: selection.statesListenable,
+        child: const SizedBox.expand(),
+      ),
     ),
     rowBuilder: (context, row) => Padding(
       padding: padding,
@@ -235,12 +240,19 @@ abstract final class _WheelMetrics() {
   static const _WheelColumn minute12 = (left: 110.67 - 30, width: 60);
 
   /// The AM/PM wheel: its labels start 158 points in (156 at the band's
-  /// size), [meridiemStart] into a box wide enough for the band's
-  /// magnified labels.
-  static const _WheelColumn meridiem = (left: 150, width: 56);
+  /// size), [meridiemStart] into a box centred 178 in, as wide as the minute
+  /// wheel leaves it: a language's own halves of the day are longer than
+  /// "AM".
+  static const _WheelColumn meridiem = (
+    left: 110.67 + 30,
+    width: 2 * (178 - 110.67 - 30),
+  );
 
   /// The space before the AM/PM labels in [meridiem].
-  static const double meridiemStart = 158 - 150;
+  static const double meridiemStart = 158 - (110.67 + 30);
+
+  /// The space between the sides of [meridiem] and its highlight, 56 wide.
+  static const double meridiemHighlightInset = 178 - 110.67 - 30 - 28;
 
   /// The width of UIKit's AM/PM wheel. Right to left that wheel swaps
   /// sides, mirrored onto the left, and the hour and minute wheels move this
@@ -299,14 +311,23 @@ abstract final class _MonthYearMetrics() {
   /// the center sits where 1 + 2.5 / 21 of that offset lands: 75.13.
   static const double _monthCenter = 75.13;
 
-  /// The month wheel's box, wide enough for the band's "September".
-  static const _WheelColumn monthColumn = (left: _monthCenter - 76, width: 152);
+  /// The month wheel's box, as far from its center as the year wheel's box
+  /// stands: a month's name has 132 points, about UIKit's column of 133.
+  static const _WheelColumn monthColumn = (
+    left: 2 * _monthCenter - _yearLeft,
+    width: 2 * (_yearLeft - _monthCenter),
+  );
 
   /// The space before the month names in [monthColumn].
-  static const double monthStart = 41.95 - (_monthCenter - 76);
+  static const double monthStart = 41.95 - (2 * _monthCenter - _yearLeft);
+
+  /// The space between the sides of [monthColumn] and its highlight, 152 wide.
+  static const double monthHighlightInset = _yearLeft - _monthCenter - 76;
+
+  static const double _yearLeft = 213.9 - 40;
 
   /// The year wheel's box, centered on the years (213.9 points in).
-  static const _WheelColumn yearColumn = (left: 213.9 - 40, width: 80);
+  static const _WheelColumn yearColumn = (left: _yearLeft, width: 80);
 
   /// The cylinder of a 216 point picker, its neighbours 31.4, 58.4, 77.7
   /// and 87.2 points from the middle (the device's 31.3, 58.3, 77.6 and

@@ -1,8 +1,12 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/pickers.dart';
+import 'support/roboto.dart';
 
 // Strings that replace the digits alone, as for Egypt.
 class const _ArabicDigits() extends DefaultGlassLocalizations {
@@ -21,6 +25,18 @@ class const _ArabicDigits() extends DefaultGlassLocalizations {
 class const _BuddhistYears() extends DefaultGlassLocalizations {
   @override
   String yearName(int year) => formatDigits(year + 543);
+}
+
+// Long names of the languages an app may show.
+class const _LongNames() extends DefaultGlassLocalizations {
+  @override
+  String monthName(int month) => month == 9 ? 'szeptember' : 'Φεβρουάριος';
+
+  @override
+  String weekdayAbbreviation(int weekday) => 'segunda-feira';
+
+  @override
+  String get postMeridiemAbbreviation => 'попл.';
 }
 
 class const _Strings(final GlassLocalizations strings)
@@ -54,6 +70,8 @@ Widget _app(
 final _value = DateTime(2026, 9, 23, 15, 7);
 
 void main() {
+  setUpAll(() => loadRoboto('Roboto', ['Regular', 'Medium', 'Bold']));
+
   group("a locale's own digits", () {
     testWidgets('number the days of a calendar', (tester) async {
       await tester.pumpWidget(
@@ -140,5 +158,65 @@ void main() {
     );
     expect(find.text('2569'), findsOneWidget);
     expect(const _BuddhistYears().monthYear(_value), 'September 2569');
+  });
+
+  testWidgets("a month's and a half day's name longer than the English show "
+      'whole on their wheels, right to left too', (tester) async {
+    for (final direction in TextDirection.values) {
+      for (final (picker, name) in <(Widget, String)>[
+        (GlassMonthYearPicker(value: _value, onChanged: (_) {}), 'szeptember'),
+        (
+          GlassTimePicker(
+            value: _value,
+            use24HourFormat: false,
+            onChanged: (_) {},
+          ),
+          'попл.',
+        ),
+      ]) {
+        await tester.pumpWidget(
+          _app(
+            Directionality(textDirection: direction, child: picker),
+            const _LongNames(),
+            fontFamily: 'Roboto',
+          ),
+        );
+        final drawn = tester.renderObject<RenderParagraph>(
+          find.text(name).first,
+        );
+        expect(drawn.didExceedMaxLines, isFalse, reason: '$name, $direction');
+      }
+    }
+  });
+
+  testWidgets('a weekday too long for its column ends in an ellipsis on one '
+      'line', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassDatePicker(value: _value, onChanged: (_) {}),
+        const _LongNames(),
+        fontFamily: 'Roboto',
+      ),
+    );
+    final drawn = tester.renderObject<RenderParagraph>(
+      find.text('segunda-feira').first,
+    );
+    expect(drawn.textSize.height, lessThan(20), reason: 'one line');
+    expect(drawn.didExceedMaxLines, isTrue);
+  });
+
+  testWidgets("the month wheel's names start 41.95 points in, whatever the "
+      'width of its box', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassMonthYearPicker(value: _value, onChanged: (_) {}),
+        const DefaultGlassLocalizations(),
+        fontFamily: 'Roboto',
+      ),
+    );
+    await settlePicker(tester);
+    final picker = tester.getRect(find.byType(GlassMonthYearPicker));
+    final october = tester.getRect(find.text('October').first);
+    expect(october.left - picker.left, closeTo(41.95, 0.6));
   });
 }

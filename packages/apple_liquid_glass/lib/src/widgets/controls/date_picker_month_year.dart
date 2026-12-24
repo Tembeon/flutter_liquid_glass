@@ -193,6 +193,7 @@ class _MonthYearWheelsState()
                 padding: const EdgeInsetsDirectional.only(
                   start: _MonthYearMetrics.monthStart,
                 ),
+                highlightInset: _MonthYearMetrics.monthHighlightInset,
                 enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _month = row + 1),
                 part: parts[0],

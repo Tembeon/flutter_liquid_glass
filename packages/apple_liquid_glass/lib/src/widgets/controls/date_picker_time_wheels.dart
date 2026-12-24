@@ -192,6 +192,7 @@ class _TimeWheelsState()
                     padding: const EdgeInsetsDirectional.only(
                       start: _WheelMetrics.meridiemStart,
                     ),
+                    highlightInset: _WheelMetrics.meridiemHighlightInset,
                     enabled: _enabled,
                     onRowChanged: _meridiemArrived,
                     part: parts[2],

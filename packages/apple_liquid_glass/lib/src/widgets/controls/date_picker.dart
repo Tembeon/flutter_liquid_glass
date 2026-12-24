@@ -256,11 +256,21 @@ class const GlassDatePicker({
                 ),
             weekdayBuilder:
                 look.weekdayBuilder ??
-                (context, details) => Text(
-                  details.label,
-                  textAlign: TextAlign.center,
-                  textScaler: weekdays.scaler,
-                  style: weekday,
+                // One line, not cut to the row's height, which a script with
+                // tall lines reaches past.
+                (context, details) => OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: Text(
+                    details.label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: weekdays.scaler,
+                    style: weekday,
+                  ),
                 ),
             monthYearBuilder:
                 look.monthYearBuilder ??
