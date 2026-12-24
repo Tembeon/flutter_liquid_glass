@@ -171,6 +171,7 @@ void main() {
     ('a tap on Delete', 120.0, 'Delete', 300),
     ('a tap on Delete', 120.0, 'Delete', 800),
     ('a full swipe of Archive', 350.0, 'Archive', 200),
+    ('a full swipe of Archive', 350.0, 'Archive', 24),
   ]) {
     testWidgets('a row that $what sent home goes on closing as its app deletes '
         'it $after ms later', (tester) async {

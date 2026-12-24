@@ -80,7 +80,8 @@ final class const SwipeReleaseResult({
 ///   touch. A trailing one then follows the finger 1:1, a leading one resists
 ///   it as past any commit.
 /// - The commit is decided as the finger moves, never at the release.
-/// - A release past the commit performs the first action. Otherwise a
+/// - A release past the commit performs the first action; a row it sends home
+///   waits about two frames before it slides. Otherwise a
 ///   finger faster than [releaseSpeed] at the release (the pan's velocity,
 ///   which keeps the speed of its last moves while the finger holds still)
 ///   opens the row when it moves the row open and closes it when it moves
@@ -189,6 +190,12 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// The speed, in points a second, above which a release goes by its
   /// direction rather than by how far the row is open.
   static const double releaseSpeed = 50;
+
+  /// How long a row that a full swipe sends home stands, on its own ground
+  /// already, before it slides.
+  ///
+  /// Measured: 0.030 to 0.035 s.
+  static const double _performWait = 0.033;
 
   /// How much further than its commit distance a destructive commit takes the
   /// row.
@@ -578,7 +585,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         if (!leading && trailingDestructive) {
           moveTo(t, -rowWidth, velocity: velocity);
         } else {
-          moveTo(t, 0);
+          _moveTo(t, 0, delay: _performWait);
         }
         _performing = true;
       case SwipeRelease.opens:
@@ -641,16 +648,24 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// The row settles at [value] from time [t], carrying [velocity]; at 0
   /// the buttons scale out.
-  void moveTo(double t, double value, {double velocity = 0}) {
+  void moveTo(double t, double value, {double velocity = 0}) =>
+      _moveTo(t, value, velocity: velocity);
+
+  void _moveTo(
+    double t,
+    double value, {
+    double velocity = 0,
+    double delay = 0,
+  }) {
     advance(t);
     _letGo(t);
     _performing = false;
     _leaves = false;
     if (velocity != 0) offset.setVelocity(t, velocity);
-    offset.retarget(t, value, spring: _spring);
+    offset.retarget(t, value, spring: _spring, delay: delay);
     if (value == 0) {
-      appear.retarget(t, 0, spring: _appearSpring);
-      _fade.retarget(t, 0, spring: _spring);
+      appear.retarget(t, 0, spring: _appearSpring, delay: delay);
+      _fade.retarget(t, 0, spring: _spring, delay: delay);
     }
   }
 

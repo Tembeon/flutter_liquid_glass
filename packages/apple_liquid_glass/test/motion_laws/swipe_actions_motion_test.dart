@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
+    show SwipeActionsMotionInternal;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -341,6 +343,80 @@ void main() {
         SwipeRelease.performs,
       );
       expect(motion.offset.target, -motion.rowWidth);
+    });
+  });
+
+  group('a row that a full swipe sends home', () {
+    const from = -260.0;
+
+    // Released past the commit at 0.
+    SwipeActionsMotion released() {
+      final motion = SwipeActionsMotion(clock: ManualMotionClock())
+        ..rowWidth = 370
+        ..trailingButtons = const [60]
+        ..trailingCount = 1
+        ..grab(-1)
+        ..drag(-0.5, from);
+      expect(motion.isCommitted, isTrue);
+      expect(
+        motion.release(0, 0, canPerform: true).release,
+        SwipeRelease.performs,
+      );
+      return motion;
+    }
+
+    double at(SwipeActionsMotion motion, double t) {
+      motion.advance(t);
+      return motion.offset.valueAt(t);
+    }
+
+    test('stands about two frames on its own ground, then slides', () {
+      final motion = released();
+      final shown = at(motion, 0);
+      final width = motion.strip.buttons.single.width;
+      expect(motion.swiped, isFalse);
+      for (final t in [0.01, 0.02, 0.03]) {
+        expect(at(motion, t), shown);
+        expect(motion.swiped, isFalse);
+        expect(motion.strip.buttons.single.width, width);
+        expect(motion.appear.valueAt(t), 1);
+      }
+      expect(at(motion, 0.05), greaterThan(shown + 0.5));
+      expect(at(motion, 2), closeTo(0, 0.5));
+      expect(motion.isSettled, isTrue);
+    });
+
+    test('is caught while it stands, and follows the finger from there', () {
+      final motion = released();
+      final shown = at(motion, 0.016);
+      motion.grab(0.016);
+      expect(at(motion, 0.1), shown);
+      motion.drag(0.12, 150);
+      expect(at(motion, 0.12), greaterThan(shown + 60));
+      expect(
+        motion.release(0.13, 0, canPerform: true).release,
+        SwipeRelease.opens,
+      );
+      expect(at(motion, 2), closeTo(-80, 0.5));
+    });
+
+    test('opens while it stands', () {
+      final motion = released();
+      at(motion, 0.016);
+      motion.open(0.016);
+      expect(at(motion, 2), closeTo(-80, 0.5));
+      expect(motion.appear.valueAt(2), 1);
+    });
+
+    test('goes on off its place as it leaves its list while it stands', () {
+      final motion = released();
+      var last = at(motion, 0.016);
+      motion.leave(0.016);
+      for (var t = 0.032; t < 1; t += 0.016) {
+        expect(at(motion, t), lessThanOrEqualTo(last));
+        last = motion.offset.valueAt(t);
+      }
+      expect(last, closeTo(-370, 0.5));
     });
   });
 }
