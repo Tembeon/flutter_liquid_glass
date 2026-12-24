@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
@@ -68,18 +69,24 @@ class const _Remains({
 class _RemainsState() extends State<_Remains> {
   late final _opacity = MotionValue<double>(1, clock: widget.clock);
   late final VoidCallback _cancel;
+  bool _gone = false;
 
   @override
   void initState() {
     super.initState();
     final clock = widget.clock;
     _opacity.retarget(clock.now, 0, spring: _fade);
-    _cancel = clock.schedule(_opacity.restTime()!, (_) => widget.onGone());
+    _cancel = clock.schedule(_opacity.restTime()!, (_) {
+      _gone = true;
+      widget.onGone();
+    });
   }
 
   @override
   void dispose() {
     _cancel();
+    // The overlay it fades out in has gone first.
+    if (!_gone) tellAppThrough(widget.onGone);
     super.dispose();
   }
 
