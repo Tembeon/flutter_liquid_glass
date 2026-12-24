@@ -16,6 +16,9 @@ class _Stepped() implements MotionStepped {
   }
 
   @override
+  bool get isEndless => false;
+
+  @override
   double? get wakeTime => null;
 
   @override

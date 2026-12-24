@@ -102,6 +102,9 @@ Windows and Linux, with fake glass on the web.
 - **Lists that come in one after another:** `LayoutPlanner.flip` takes
   `appears`, for the children a `MotionLayout` or a `SliverMotionList` starts
   with, and `stagger`, the time between two that enter.
+- **Motion without an end** says so: `MotionPart.isEndless`, true by itself for
+  what repeats forever. The actions of `apple_liquid_glass_test` do not wait
+  for it, so a test drives a screen with a spinner or typing dots.
 - **A list that arrives at the bottom:** `SliverMotionList` works in a reversed
   scroll view, newest first, as a chat or a log has it: a new row comes in and
   moves the others up, and a reader who has scrolled away stays with the rows

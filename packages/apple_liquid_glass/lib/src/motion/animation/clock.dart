@@ -21,6 +21,10 @@ abstract interface class MotionStepped() {
   /// The time before which it does not move, or null when it moves now.
   double? get wakeTime;
 
+  /// Whether it moves on for as long as it shows, with nothing else of it on
+  /// its way.
+  bool get isEndless;
+
   /// Tells its render followers where it is, and its other followers too
   /// when [widgets]: in the resolve phase only render followers hear.
   void publish({required bool widgets});
@@ -127,6 +131,22 @@ sealed class MotionClock() {
   /// in debug builds.
   static Duration Function()? debugPointerClockOffset;
 
+  /// Whether motion without an end (`MotionPart.isEndless`) counts as resting
+  /// in debug builds: it asks for no frames, though it moves on in those that
+  /// something else asks for, and [isSettled] leaves it out.
+  ///
+  /// A test turns it on while it waits for the rest of a screen, and off
+  /// again after.
+  static bool get debugEndlessRests => _endlessRests;
+  static bool _endlessRests = false;
+  static set debugEndlessRests(bool value) {
+    if (!kDebugMode || value == _endlessRests) return;
+    _endlessRests = value;
+    final clock = _instance;
+    if (clock == null || clock._stepped.isEmpty) return;
+    value ? clock._idleCheck() : clock._wake();
+  }
+
   /// Drops [instance] in debug builds, so the next read creates a fresh
   /// frame clock: for tests.
   static void debugReset() {
@@ -150,7 +170,10 @@ sealed class MotionClock() {
   /// the end of a toast's stay, does not count.
   ///
   /// A test waits for it before it takes the motion for settled.
-  bool get isSettled => _stepped.isEmpty && !_owesPublish;
+  bool get isSettled => _stepped.every(_restsEndless) && !_owesPublish;
+
+  static bool _restsEndless(MotionStepped value) =>
+      _endlessRests && value.isEndless;
 
   bool get _owesPublish =>
       _dirty.isNotEmpty || _owed.isNotEmpty || _owedDerived.isNotEmpty;
@@ -470,6 +493,7 @@ sealed class MotionClock() {
     if (_owesPublish) return null;
     var wake = _timeline.nextDue ?? double.infinity;
     for (final value in _stepped) {
+      if (_restsEndless(value)) continue;
       final at = value.wakeTime;
       if (at == null) return null;
       if (at < wake) wake = at;
@@ -564,6 +588,9 @@ abstract base class ClockPublisher(final String _context)
 
   @override
   bool get hasWidgetFollowers => _listeners.isNotEmpty;
+
+  @override
+  bool get isEndless => false;
 
   /// Adds a listener that hears the publish phase.
   void addListener(VoidCallback listener) => _listeners.add(listener);

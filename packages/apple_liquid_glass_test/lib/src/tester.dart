@@ -29,10 +29,8 @@ const Duration glassPumpStep = Duration(milliseconds: 16);
 /// Its actions end in [settleMotion], so they wait on the motion of the
 /// binding's clock ([MotionClock.instance], which the pumps run); a tree
 /// on a `ManualMotionClock` moves only as `MotionClockTester.runMotionClock`
-/// runs it. On a screen that moves forever, such as one with an activity
-/// indicator or an active `MotionIdle`, nothing rests, and they fail: let the
-/// test end what is waited for first, or act with flutter_test's own `tap` and
-/// step with [pumpMotionFrames].
+/// runs it. Motion without an end by design, such as an activity indicator
+/// or an active `MotionIdle`, is not waited for.
 ///
 /// An action fails where a finger could not do it: on a control scrolled out
 /// of the window or covered, whose touch would land on something else, on a
@@ -80,11 +78,17 @@ extension GlassTester on WidgetTester {
   /// that waits up to `kDoubleTapTimeout` to tell itself from a double tap.
   /// A longer stay, such as a toast's, is not waited out.
   ///
+  /// Motion that has no end by design is left out, as nothing waits for it on
+  /// a device either: an activity indicator, a `MotionIdle`, keyframes or a
+  /// symbol effect that repeats forever, a part of your own whose
+  /// `MotionPart.isEndless` says so. It stands still unless something else
+  /// draws a frame, and goes on after. So a screen with a spinner or typing
+  /// dots settles once everything else has. What such a screen waits for is not
+  /// waited out: pump that time, or complete it.
+  ///
   /// It fails past [timeout] and names what its last frames built and
-  /// painted, as a motion that never rests is a bug; a
-  /// screen that moves forever on purpose, as an activity indicator or a
-  /// `MotionIdle` does,
-  /// is stepped through with [pumpMotionFrames] instead. It also fails when
+  /// painted, as any other motion that never rests is a bug, such as an
+  /// `AnimationController` that repeats. It also fails when
   /// motion that has not rested runs on a `ManualMotionClock`, which its
   /// pumps never move: after the first frame for [MotionClock.instance],
   /// after the quiet stretch for the clock of a `MotionClockScope`. Unlike
@@ -96,6 +100,20 @@ extension GlassTester on WidgetTester {
     Duration timeout = const Duration(seconds: 10),
   }) async {
     assert(step > Duration.zero, 'time stands still in steps of $step');
+    final rested = MotionClock.debugEndlessRests;
+    MotionClock.debugEndlessRests = true;
+    try {
+      return await _settle(step: step, quiet: quiet, timeout: timeout);
+    } finally {
+      MotionClock.debugEndlessRests = rested;
+    }
+  }
+
+  Future<int> _settle({
+    required Duration step,
+    required Duration quiet,
+    required Duration timeout,
+  }) async {
     var elapsed = Duration.zero;
     var still = Duration.zero;
     var frames = 0;
@@ -2316,22 +2334,6 @@ extension on WidgetTester {
   // What still moves after a wait for it ran out, as its last frames, [work],
   // show it.
   String _whatMoves(GlassFrameWork work) {
-    final indicators = find.byType(GlassActivityIndicator).evaluate().length;
-    if (indicators > 0) {
-      return 'the screen shows ${indicators == 1 ? 'a' : indicators} '
-          'GlassActivityIndicator, which turns for as long as it shows. '
-          'Complete what the screen waits for, or step it with '
-          'pumpMotionFrames.\n$work';
-    }
-    final idles = widgetList<MotionIdle>(
-      find.byType(MotionIdle),
-    ).where((idle) => idle.active).length;
-    if (idles > 0) {
-      return 'the screen shows ${idles == 1 ? 'a' : idles} MotionIdle, which '
-          'moves for as long as it is active. End what it stands for, such as '
-          'the wait it shows, before the test acts, or step the screen with '
-          'pumpMotionFrames.\n$work';
-    }
     if (work.rebuiltFrom.isNotEmpty || work.repainted.isNotEmpty) {
       return 'something moves on without an end. The last $work';
     }

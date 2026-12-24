@@ -6489,6 +6489,8 @@ abstract base class MotionAnimation
 sealed class MotionClock
   MotionClock()
   static const double assumedFrameRate
+  static bool get debugEndlessRests
+  static set debugEndlessRests(bool value)
   static Duration Function()? debugEngineNow
   static Duration Function()? debugPointerClockOffset
   static void debugReset()
@@ -8265,7 +8267,7 @@ abstract base class Motion extends MotionPart
   @protected void unschedule(Object slot)
   @protected void unscheduleAll()
   double? get wakeTime
-  overrides: changed, dueAfter, restFrom, restTime, restsAt, wakeAt
+  overrides: changed, dueAfter, isEndless, restFrom, restTime, restsAt, wakeAt
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionAnimator
   MotionAnimator({
@@ -8454,6 +8456,7 @@ abstract base class MotionPart
   MotionPart()
   @protected void changed()
   abstract double? dueAfter(double t)
+  bool get isEndless
   @protected MotionClock get ownerClock
   @protected MotionTraits get ownerTraits
   abstract void restFrom(double t)
@@ -9183,7 +9186,7 @@ final class SymbolEffectMotion extends Motion
     void Function(bool)? onComplete,
   })
   void removeAll(double t, {bool animated = ...})
-  overrides: didAdvance, restTime, restsAt, wakeAt
+  overrides: didAdvance, isEndless, restTime, restsAt, wakeAt
 final class SymbolEffectOptions
   const SymbolEffectOptions({
     double speed = ...,

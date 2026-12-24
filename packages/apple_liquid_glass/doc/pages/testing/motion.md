@@ -58,24 +58,38 @@ at the end let a tap tell itself from a double tap. A toast's stay is longer tha
 waited out, so a toast is still on screen when `settleMotion` returns.
 
 It returns how many frames the motion took, the quiet stretch aside. It fails after 10 s of test time,
-because a motion that never rests is a bug, and names what the last frames built and painted. An
-activity indicator turns for as long as it shows, and an active
-[`MotionIdle`](motion/transitions#keep-something-moving) moves as long, so step a screen with one by
-frames:
+because a motion that never rests is a bug, and names what the last frames built and painted.
 
-```dart
-testWidgets('the beds are loading', (tester) async {
+Motion that has no end on purpose is left out: an activity indicator, an active
+[`MotionIdle`](motion/transitions#keep-something-moving), keyframes or a symbol effect that repeats
+forever. Nobody waits for it on a device either. So the actions of `GlassTester` drive a screen with a
+spinner or typing dots like any other:
+
+```dart {13}
+testWidgets('a switch answers while the beds load', (tester) async {
+  var warm = false;
   await tester.pumpWidget(
-    const GlassTestApp(home: Center(child: GlassActivityIndicator())),
+    GlassTestApp(
+      home: Column(
+        children: [
+          const GlassActivityIndicator(),
+          GlassSwitch(value: warm, onChanged: (on) => warm = on),
+        ],
+      ),
+    ),
   );
-  await tester.pumpMotionFrames(10);
-  expect(find.byType(GlassActivityIndicator), findsOneWidget);
+  await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+  expect(warm, isTrue);
 });
 ```
 
-The actions of `GlassTester` wait for the same rest, so they fail on such a screen too. Keep what is
-waited for in the test's hand: give the page a source that has answered, or that nobody is typing in,
-and test the wait itself in a test of its own.
+While `settleMotion` waits, such a motion moves only in the frames something else draws. It goes on
+after. What the spinner stands for is not waited out: when a fake source takes a second to answer, pump
+that second, then settle.
+
+A motion of your own that never ends says so with `MotionPart.isEndless`. An `AnimationController` that
+repeats has no way to, so `settleMotion` still fails on one. Use a `MotionIdle` in its place, or step the
+screen with `pumpMotionFrames`.
 
 ## Look at the middle
 
@@ -286,7 +300,7 @@ testWidgets('the beds page rests', (tester) async {
 });
 ```
 
-An animation that runs on where no one sees it fails here, and the failure names what the last frames
+An animation that runs on where no one sees it fails here, a `MotionIdle` too, and the failure names what the last frames
 built and painted. Give `framesPerSecond` to a screen that moves on purpose: 20 for an activity
 indicator, 2 for a focused text field, whose caret blinks.
 

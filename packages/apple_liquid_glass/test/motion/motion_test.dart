@@ -277,4 +277,31 @@ void main() {
     expect(clock.isSettled, isTrue);
     expect(clock.isIdle, isTrue);
   });
+
+  test('a motion is endless while all of it that moves repeats forever', () {
+    final motion = _Endless();
+    expect(motion.isEndless, isFalse);
+    motion.run.play(0);
+    expect(motion.isEndless, isTrue);
+    motion.fade.animate(0, 1, animation: const Spring.response(0.3));
+    expect(motion.isEndless, isFalse, reason: 'the fade ends');
+    motion.advance(5);
+    expect(motion.isEndless, isTrue);
+    motion.run.pause(5);
+    expect(motion.isEndless, isFalse);
+  });
+}
+
+final class _Endless() extends Motion {
+  late final MotionValue<double> fade = own(MotionValue<double>(0));
+  late final KeyframeValue<double> run = own(
+    KeyframeValue(
+      playing: false,
+      keyframes: const MotionKeyframes(
+        duration: 1,
+        repeatCount: double.infinity,
+        stops: [KeyframeStop(0, 0), KeyframeStop(1, 1)],
+      ),
+    ),
+  );
 }

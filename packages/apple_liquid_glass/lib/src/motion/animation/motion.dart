@@ -311,6 +311,25 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// [holds] and every part rests at [now].
   bool get isSettled => _root._reactions.isEmpty && settledAt(now);
 
+  /// Whether all that still moves is parts that are endless
+  /// ([MotionPart.isEndless]).
+  ///
+  /// A motion that moves something beside its parts, and so overrides
+  /// [restsAt], overrides this as well.
+  @override
+  bool get isEndless {
+    if (holds || _root._reactions.isNotEmpty) return false;
+    var endless = false;
+    for (final part in _parts) {
+      if (part.isEndless) {
+        endless = true;
+      } else if (!part.settledAt(now)) {
+        return false;
+      }
+    }
+    return endless;
+  }
+
   /// Declares at rest every part whose rest time has come by [now], each
   /// from that time; parts still moving keep their courses.
   void settle() => restFrom(now);
@@ -530,6 +549,9 @@ final class _RootStepper(final Motion motion)
 
   @override
   double? get wakeTime => motion.wakeTime;
+
+  @override
+  bool get isEndless => motion.isEndless;
 
   // Its listeners are selections, which publish to their own widget
   // followers.

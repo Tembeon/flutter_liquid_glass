@@ -18,6 +18,9 @@ class _Stepped({var int frames = 1 << 30}) implements MotionStepped {
   }
 
   @override
+  bool get isEndless => false;
+
+  @override
   double? get wakeTime {
     final at = wake;
     if (at == null || steps.isEmpty || steps.last >= at) return null;
@@ -40,6 +43,9 @@ class _Failing({final bool whenWaking = false}) implements MotionStepped {
     if (!whenWaking && steps == 1) throw StateError('a broken law');
     return true;
   }
+
+  @override
+  bool get isEndless => false;
 
   @override
   double? get wakeTime =>

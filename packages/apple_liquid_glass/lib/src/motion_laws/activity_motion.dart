@@ -81,6 +81,9 @@ final class _ActivityLoop() extends MotionLoop with StepsApart {
   bool turning = false;
 
   @override
+  bool get isEndless => turning;
+
+  @override
   bool step(double t) {
     if (!turning) return false;
     final steps = MotionLoop.wholeFrames(t - start, frameRate);

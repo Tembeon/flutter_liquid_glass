@@ -449,6 +449,9 @@ final class _KeyframePublisher<T>(final KeyframeValue<T> _host)
   double? get wakeTime => _wakeTime;
 
   @override
+  bool get isEndless => _host.isEndless;
+
+  @override
   bool stepTo(double time) {
     if (!_host._playing) {
       _wakeTime = null;

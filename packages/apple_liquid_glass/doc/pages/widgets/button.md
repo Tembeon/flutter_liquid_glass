@@ -661,8 +661,8 @@ testWidgets('a tap starts the trip', (tester) async {
 });
 ```
 
-A spinner never rests, so on a screen with a loading button `settleMotion` fails after ten seconds.
-Move it on by hand there: `tester.pumpMotionFrames(30)` runs 30 frames.
+A spinner has no end, so `settleMotion` doesn't wait for one, nor for the work behind it. On a button that
+loads, pump the time the work takes, then settle.
 
 ## Reference
 

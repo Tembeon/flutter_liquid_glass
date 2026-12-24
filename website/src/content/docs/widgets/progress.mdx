@@ -218,14 +218,14 @@ keeps turning, so set `animating` to false there.
 ## Test it
 
 A progress view comes to rest, so `settleMotion` waits for it, for up to 10 seconds. An indicator that
-turns never does, and `settleMotion` fails on it. Step through it with `pumpMotionFrames`, and wait
-again once it has stopped:
+turns has no end, so it is not waited for, and neither is the work it stands for. Pump the time that
+takes:
 
 ```dart
 testWidgets('a backup ends', (tester) async {
   await tester.pumpWidget(const GlassTestApp(home: BackupPage()));
   await tester.tap(find.text('Back up now'));
-  await tester.pumpMotionFrames(10);
+  await tester.settleMotion();
   expect(find.bySemanticsLabel('Backing up'), findsOneWidget);
 
   await tester.pump(const Duration(seconds: 2));

@@ -99,39 +99,64 @@ void main() {
     expect(MotionClock.instance.isIdle, isTrue);
   });
 
-  testWidgets('settleMotion names a MotionIdle that shows, and how to go on', (
+  const pulse = MotionKeyframes<MotionPose>(
+    duration: 1,
+    stops: [
+      KeyframeStop(0, MotionPose.identity),
+      KeyframeStop(0.5, MotionPose(opacity: 0.4)),
+      KeyframeStop(1, MotionPose.identity),
+    ],
+  );
+
+  testWidgets('the actions drive a screen on which something moves without an '
+      'end', (tester) async {
+    final done = <String>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Column(
+          children: [
+            const MotionIdle(keyframes: pulse, child: Text('typing')),
+            const GlassActivityIndicator(),
+            GlassSwitch(value: false, onChanged: (_) => done.add('switched')),
+            GlassContextMenu(
+              menuChildren: [
+                GlassMenuItem(title: 'Copy', onPressed: () => done.add('copy')),
+              ],
+              child: const Text('A message'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+    await tester.pickGlassContextMenuItem(find.text('A message'), 'Copy');
+    expect(done, ['switched', 'copy']);
+    expect(find.text('Copy'), findsNothing);
+
+    // It moves on once the action is over.
+    expect(MotionClock.instance.isSettled, isFalse);
+    expect(
+      await tester.expectFramesRest().then<Object?>(
+        (_) => null,
+        onError: (Object error) => error,
+      ),
+      isA<TestFailure>(),
+    );
+  });
+
+  testWidgets('settleMotion waits for a MotionIdle that ends to come to rest', (
     tester,
   ) async {
     Widget idle({required bool active}) => _app(
-      MotionIdle(
-        active: active,
-        keyframes: const MotionKeyframes(
-          duration: 1,
-          stops: [
-            KeyframeStop(0, MotionPose.identity),
-            KeyframeStop(0.5, MotionPose(opacity: 0.4)),
-            KeyframeStop(1, MotionPose.identity),
-          ],
-        ),
-        child: const Text('typing'),
-      ),
+      MotionIdle(active: active, keyframes: pulse, child: const Text('typing')),
     );
     await tester.pumpWidget(idle(active: true));
-    await expectLater(
-      () => tester.settleMotion(),
-      throwsA(
-        isA<FlutterError>().having(
-          (error) => error.message,
-          'message',
-          allOf(
-            contains('the screen shows a MotionIdle'),
-            contains('pumpMotionFrames'),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpWidget(idle(active: false));
     await tester.settleMotion();
+    await tester.pumpMotionFrames(20);
+    await tester.pumpWidget(idle(active: false));
+    expect(await tester.settleMotion(), greaterThan(5));
+    expect(MotionClock.instance.isIdle, isTrue);
   });
 
   testWidgets('settleMotion names what moves on without an end', (
@@ -148,10 +173,6 @@ void main() {
     }
 
     const start = 'The motion did not settle within 0:00:10.000000: ';
-    expect(
-      await failure(const GlassActivityIndicator()),
-      startsWith('${start}the screen shows a GlassActivityIndicator'),
-    );
     expect(
       await failure(const _Turning(child: Text('Turns'))),
       allOf(

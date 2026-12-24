@@ -75,6 +75,16 @@ abstract base class MotionPart() {
   /// later.
   bool restsAt(double t, [double? tolerance]);
 
+  /// Whether the part moves on for as long as it shows, as a placeholder that
+  /// pulses or an indicator that turns does, and nothing else of it is on its
+  /// way.
+  ///
+  /// Nothing waits for such a motion on a device, so the actions of a test do
+  /// not either. True by itself for a run that repeats forever, whose
+  /// [restTime] is infinite. A part of your own that runs without an end, such
+  /// as a `MotionLoop` that never sleeps, says so here.
+  bool get isEndless => restTime() == double.infinity;
+
   /// Declares the part at rest from [t], which is no earlier than [restTime]:
   /// reads at or after [t] answer where it comes to rest, with no velocity.
   ///

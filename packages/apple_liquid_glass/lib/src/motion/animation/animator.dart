@@ -588,6 +588,9 @@ final class _AnimatorStepper(final MotionAnimator _animator)
       : null;
 
   @override
+  bool get isEndless => false;
+
+  @override
   bool get hasWidgetFollowers => true;
 
   @override

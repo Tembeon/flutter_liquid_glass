@@ -816,6 +816,23 @@ final class SymbolEffectMotion({super.clock}) extends Motion {
 
   @override
   double? wakeAt(double t) => restsAt(t) ? dueAfter(t) : null;
+
+  @override
+  bool get isEndless {
+    var endless = super.isEndless;
+    if (!endless && !super.restsAt(now)) return false;
+    for (final end in [
+      for (final queue in _queues.values) queue.last.restTime,
+      for (final run in _running.values) run.restTime,
+    ]) {
+      if (end == double.infinity) {
+        endless = true;
+      } else if (now < end) {
+        return false;
+      }
+    }
+    return endless;
+  }
 }
 
 sealed class _Run(final SymbolEffect effect, {required var double start}) {
