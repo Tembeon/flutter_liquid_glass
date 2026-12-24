@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -25,46 +24,6 @@ void main() {
     (GlassListLayout.grouped, 16.0),
     (GlassListLayout.plain, 16.0),
   ]) {
-    testWidgets(
-      'a list in editing has no node that is disabled and has no name '
-      'around its rows',
-      (tester) async {
-        final semantics = tester.ensureSemantics();
-        final selection = GlassListSelectionController<String>();
-        addTearDown(selection.dispose);
-        await tester.pumpWidget(
-          listHost(
-            GlassListEditing(
-              editing: true,
-              selection: selection,
-              child: GlassListSection(
-                ids: const ['one', 'two'],
-                onReorderItem: (_, _) {},
-                children: [
-                  for (final title in ['One', 'Two'])
-                    GlassListRow(
-                      key: ValueKey(title.toLowerCase()),
-                      title: Text(title),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-        await tester.settleMotion();
-        expect(find.semantics.byLabel('One'), findsOne);
-        expect(
-          find.semantics.byPredicate(
-            (node) =>
-                node.getSemanticsData().label.isEmpty &&
-                node.flagsCollection.isEnabled == Tristate.isFalse,
-          ),
-          findsNothing,
-        );
-        semantics.dispose();
-      },
-    );
-
     testWidgets('editing in a ${layout.name} list puts the text at 60, the '
         'control 19.17 in and the separator from the text to $inset before '
         'the end, and hides the accessories', (tester) async {

@@ -42,7 +42,11 @@ class const _ControlSemantics({
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderControlSemantics createRenderObject(BuildContext context) =>
-      _RenderControlSemantics(expanded: expanded, tooltip: tooltip);
+      _RenderControlSemantics(
+        expanded: expanded,
+        tooltip: tooltip,
+        direction: Directionality.of(context),
+      );
 
   @override
   void updateRenderObject(
@@ -51,14 +55,23 @@ class const _ControlSemantics({
   ) {
     renderObject
       ..expanded = expanded
-      ..tooltip = tooltip;
+      ..tooltip = tooltip
+      ..direction = Directionality.of(context);
   }
 }
 
 class _RenderControlSemantics({
   required var bool _expanded,
   required var String? _tooltip,
+  required var TextDirection _direction,
 }) extends RenderProxyBox {
+  TextDirection get direction => _direction;
+  set direction(TextDirection value) {
+    if (value == _direction) return;
+    _direction = value;
+    markNeedsSemanticsUpdate();
+  }
+
   bool get expanded => _expanded;
   set expanded(bool value) {
     if (value == _expanded) return;
@@ -83,7 +96,11 @@ class _RenderControlSemantics({
     config.isMergingSemanticsOfDescendants = true;
     config.isExpanded = _expanded;
     final tooltip = _tooltip;
-    if (tooltip != null) config.tooltip = tooltip;
+    if (tooltip != null) {
+      config
+        ..tooltip = tooltip
+        ..textDirection = _direction;
+    }
   }
 }
 

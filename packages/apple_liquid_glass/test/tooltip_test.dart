@@ -117,6 +117,37 @@ Rect _panelOf(WidgetTester tester, String message) => tester.getRect(
 );
 
 void main() {
+  testWidgets('a tooltip names a segmented control without a label', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 300,
+            child: GlassTooltip(
+              message: 'Range',
+              child: GlassSegmentedControl<int>(
+                groupValue: 0,
+                onChanged: (_) {},
+                segments: const [
+                  GlassSegment(value: 0, label: Text('Day')),
+                  GlassSegment(value: 1, label: Text('Week')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.semantics.byPredicate((node) => node.tooltip == 'Range'),
+      findsOne,
+    );
+    semantics.dispose();
+  });
+
   testWidgets('a mouse resting half a second shows the hint 6 below the '
       'child, centered, with its shortcut after the message', (tester) async {
     macWindow.apply(tester);

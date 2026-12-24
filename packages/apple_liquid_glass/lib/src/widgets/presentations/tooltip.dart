@@ -619,7 +619,7 @@ class const _TooltipSemantics({
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderTooltipSemantics createRenderObject(BuildContext context) =>
-      _RenderTooltipSemantics(message, claims);
+      _RenderTooltipSemantics(message, claims, Directionality.of(context));
 
   @override
   void updateRenderObject(
@@ -628,14 +628,23 @@ class const _TooltipSemantics({
   ) {
     renderObject
       ..message = message
-      ..claims = claims;
+      ..claims = claims
+      ..direction = Directionality.of(context);
   }
 }
 
 class _RenderTooltipSemantics(
   var String _message,
   var ValueNotifier<int> _claims,
+  var TextDirection _direction,
 ) extends RenderProxyBox {
+  TextDirection get direction => _direction;
+  set direction(TextDirection value) {
+    if (value == _direction) return;
+    _direction = value;
+    markNeedsSemanticsUpdate();
+  }
+
   String get message => _message;
   set message(String value) {
     if (value == _message) return;
@@ -669,6 +678,9 @@ class _RenderTooltipSemantics(
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
-    if (_claims.value == 0) config.tooltip = _message;
+    if (_claims.value > 0) return;
+    config
+      ..tooltip = _message
+      ..textDirection = _direction;
   }
 }
