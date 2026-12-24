@@ -95,8 +95,9 @@ Windows and Linux, with fake glass on the web.
   without saying so. Its `count` is `itemCount`, which `dart fix` renames.
 - A time on a `Glass…` name is a `Duration`, not a number of seconds:
   `GlassPageControlTimer.duration`, `GlassMenuMotionStyle.holdDelay`,
-  `GlassListRowAnimation.stagger` and `GlassKeyboardReading.period`. On a motion
-  and in the motion laws it stays seconds.
+  `GlassListRowAnimation.stagger`, `GlassKeyboardReading.period` and
+  `GlassContainerChange.delay`. On a motion and in the motion laws it stays
+  seconds.
 - `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and
   `GlassTabSidebarStyle.padding` are an `EdgeInsetsGeometry`, and the
   `borderRadius` of `GlassZoomSource`, `Matched`, `MotionSourceBox` and

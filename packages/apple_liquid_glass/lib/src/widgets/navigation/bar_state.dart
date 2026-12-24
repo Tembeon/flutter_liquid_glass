@@ -1150,9 +1150,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         variant: spec.glassVariant,
         matches: !spec.inPlace && spec.grows,
         cutsUnmatchedInserts: spec.appearsAtOnce,
-        delay: math.max(
-          0,
-          time + (survives ? spec.frameDelay : spec.segmentDelay) - host._now,
+        delay: Duration(
+          microseconds:
+              ((time +
+                          (survives ? spec.frameDelay : spec.segmentDelay) -
+                          host._now) *
+                      Duration.microsecondsPerSecond)
+                  .round(),
         ),
       ),
       animation: spec.inPlace ? spec.frameAnimation : null,

@@ -42,8 +42,6 @@ void main() {
       'GlassCompactDatePicker.minuteInterval',
       'GlassCountDownPicker.minuteInterval',
       'GlassTimePicker.minuteInterval',
-      // Still in seconds, as the law of the islands it is handed to.
-      'GlassContainerChange.delay',
     };
     final found = {
       for (final declaration in written)

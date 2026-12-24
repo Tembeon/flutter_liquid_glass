@@ -108,7 +108,9 @@ Future<void> _delays(
     tester,
     (change) => withGlassContainerAnimation(
       change,
-      change: const GlassContainerChange(delay: 0.05),
+      change: const GlassContainerChange(
+        delay: Duration(milliseconds: 50),
+      ),
     ),
     row: row,
     next: next,

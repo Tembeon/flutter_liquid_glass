@@ -325,14 +325,18 @@ final class const GlassContainerChange({
   /// appears at once.
   final bool cutsUnmatchedInserts = false,
 
-  /// Seconds from the call until the change starts: the islands, the
+  /// The time from the call until the change starts: the islands, the
   /// values the changes set and the layout they cause all keep their
   /// course until then.
-  final double delay = 0,
+  final Duration delay = Duration.zero,
 }) {
   /// Creates a change; by default each container runs its own variant,
   /// islands match their neighbours, and the change starts at once.
-  this : assert(delay >= 0, 'A change starts now or later.');
+  this;
+
+  // [delay] in the clock's seconds; one before the call starts at once.
+  double get _wait =>
+      math.max(0, delay.inMicroseconds / Duration.microsecondsPerSecond);
 
   @override
   bool operator ==(Object other) =>
@@ -417,7 +421,7 @@ void withGlassContainerAnimation(
 }) => withSpring(
   (change.variant ?? GlassContainerVariant.standard).spring,
   () => withTransaction(_changeKey, change, changes),
-  delay: change.delay,
+  delay: change._wait,
 );
 
 /// Runs the changes of one [GlassContainer] apart from the frame's, for an
@@ -2438,7 +2442,7 @@ class _GlassContainerState()
         return _changeOf(
           change,
           (change.variant ?? widget.variant).spring,
-          change.delay,
+          change._wait,
         );
       }
       if (animation
@@ -2453,7 +2457,7 @@ class _GlassContainerState()
         variant: change.variant ?? widget.variant,
         matches: change.matches,
         cutsUnmatchedInserts: change.cutsUnmatchedInserts,
-        wait: change.delay,
+        wait: change._wait,
       );
     }
     return _changeOf(

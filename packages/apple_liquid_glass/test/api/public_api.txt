@@ -1514,10 +1514,10 @@ final class GlassContainerChange
     GlassContainerVariant? variant,
     bool matches = ...,
     bool cutsUnmatchedInserts = ...,
-    double delay = ...,
+    Duration delay = ...,
   })
   final bool cutsUnmatchedInserts
-  final double delay
+  final Duration delay
   final bool matches
   final GlassContainerVariant? variant
   overrides: ==, hashCode, toString
