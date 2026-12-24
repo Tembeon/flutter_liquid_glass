@@ -238,9 +238,12 @@ final class const FlatGlassLook({
     }
   }
 
+  // Nothing blurs what lies under a flat body, so its text has to stay out of
+  // the way of the body's own: black on white under the one fill, white on
+  // black under the other, keep 1.4:1.
   static const _fill = GlassDynamicColor.withBrightness(
     color: Color(0xD9FFFFFF),
-    darkColor: Color(0xB82C2C2E),
+    darkColor: Color(0xEB2C2C2E),
   );
   static const _clear = GlassDynamicColor.withBrightness(
     color: Color(0x40FFFFFF),

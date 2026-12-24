@@ -1733,6 +1733,22 @@ void main() {
     ];
     expect(clips, [ClipRSuperellipse, ClipRRect, ClipOval]);
   });
+
+  test('text under a flat panel stays out of the way of the text on it in both '
+      'appearances', () {
+    for (final brightness in Brightness.values) {
+      final fill = FlatGlassLook.of(
+        GlassRole.panel,
+        const Glass.regular(),
+        GlassTraits(brightness: brightness),
+      ).fill;
+      final on = [
+        for (final under in const [Color(0xFFFFFFFF), Color(0xFF000000)])
+          Color.alphaBlend(fill, under).computeLuminance() + 0.05,
+      ];
+      expect(on.first / on.last, lessThan(1.5), reason: '$brightness');
+    }
+  });
 }
 
 final class _NoContext() extends Fake implements BuildContext {}
