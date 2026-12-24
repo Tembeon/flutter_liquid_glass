@@ -614,6 +614,9 @@ final class DragSession._({
     final t = clock.now;
     final rect = lead.motion.frame.valueAt(t);
     _liftedAt = rect.center;
+    _isRightToLeft =
+        _from.getInheritedWidgetOfExactType<Directionality>()?.textDirection ==
+        TextDirection.rtl;
     _finger = at ?? rect.center;
     // Drawn at another size it takes its own in the hand, about the finger.
     final held = rect.width == 0 ? 1.0 : lead.size.width / rect.width;
@@ -1538,6 +1541,9 @@ final class DragSession._({
     _moveOn();
   }
 
+  // The direction of the place it was lifted from, which may be gone by now.
+  late final bool _isRightToLeft;
+
   // The places that take it and show, in reading order.
   List<DropSite> get _takers =>
       [
@@ -1550,7 +1556,10 @@ final class DragSession._({
       ]..sort((a, b) {
         final (one, two) = (a.bounds!, b.bounds!);
         final down = one.top.compareTo(two.top);
-        return down != 0 ? down : one.left.compareTo(two.left);
+        if (down != 0) return down;
+        return _isRightToLeft
+            ? two.right.compareTo(one.right)
+            : one.left.compareTo(two.left);
       });
 
   /// How far [rect] lies from [from] towards [way], what lies aside counted

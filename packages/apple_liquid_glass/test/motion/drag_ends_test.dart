@@ -433,6 +433,47 @@ void main() {
     _expectRest(tester);
   });
 
+  testWidgets(
+    'read from the right, Tab goes from the place on the right to the '
+    'one on the left',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    for (final name in ['first', 'second'])
+                      MotionDropTarget<String>(
+                        label: name,
+                        onDrop: (_) {},
+                        child: _tile(name),
+                      ),
+                  ],
+                ),
+                MotionDragSource<String>(item: 'a', child: _tile('a')),
+              ],
+            ),
+          ),
+        ),
+      );
+      _places(tester).homes.single.takeFocus();
+      await tester.pump(_frame);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump(_frame);
+      for (final name in ['first', 'second', 'first']) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle(_frame);
+        expect(_places(tester).held!.site!.label, name);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle(_frame);
+      _expectRest(tester);
+    },
+  );
+
   testWidgets('Tab goes round the places both ways, and the arrows go to what '
       'lies there', (tester) async {
     Widget place(String name, double left, double top) => Positioned(
