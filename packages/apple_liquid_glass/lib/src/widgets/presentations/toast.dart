@@ -734,6 +734,10 @@ final class const GlassToastMetrics({
 final class const GlassToastStyle({
   /// The tint of the toast's glass, or null for untinted glass, the
   /// default.
+  ///
+  /// Glass of a toast's height blurs little, as every small body on iOS does:
+  /// text it comes over, such as the title of a bar, shows through behind its
+  /// own. A tint of the page's color covers it.
   final Color? backgroundColor,
 
   /// The icon and the title; the label of [GlassTheme.colorsOf] by default.
