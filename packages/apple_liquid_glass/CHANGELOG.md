@@ -30,6 +30,27 @@ Windows and Linux, with fake glass on the web.
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
   while it is up is a widget that rebuilds.
+- `showGlassAlert`, `showGlassActionSheet` and their routes answer with the
+  `value` of the action chosen, and with null when cancelled, in place of the
+  action: give each `GlassAlertAction` a `value` and compare the answer with it,
+  or make a button that only acts a `GlassAlertCommand`. `dart fix` turns
+  `GlassAlertAction.cancel` into `GlassAlertCancel`, except where `const` stands
+  right before it: write `const GlassAlertCancel` there.
+- One thing has one name: `menuOrder`, `isSelected`, `min` and `max`,
+  `cornerRadius`, `itemCount`, `statesListenable` and others. `dart fix` renames
+  them, but not in a pattern: `GlassBarButton(:final selected)` is
+  `GlassBarButton(:final isSelected)`.
+- `GlassPageControlTimer.duration` and `GlassMenuMotionStyle.holdDelay` are a
+  `Duration`, not a number of seconds.
+- `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and
+  `GlassTabSidebarStyle.padding` are an `EdgeInsetsGeometry`, and the
+  `borderRadius` of `GlassZoomSource`, `Matched`, `MotionSourceBox` and
+  `MotionTransition` a `BorderRadiusGeometry`. What you pass stays as it is; code
+  that reads one back resolves it: `padding.resolve(Directionality.of(context))`.
+- The motion laws show their values as numbers: `TabSidebarMotion.side`,
+  `ListEditMotion.progress` and the like are a `double` in place of a
+  `MotionValue`. Read them without `.value`, and follow one with
+  `motion.select((m) => m.side)`.
 - Built on the `liquid_glass_renderer` beta; requires Flutter 3.47 and
   Dart 3.13.
 

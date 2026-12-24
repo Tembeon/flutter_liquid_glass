@@ -188,7 +188,6 @@ RenderGlassScrollIndicator indicatorRender(ScrollController controller) => Rende
   textDirection: TextDirection.ltr,
   luma: null,
   flashTrigger: null,
-  following: true,
 );
 
 Set<PopoverArrowDirection> popoverSides() => PopoverArrowDirection.any;
