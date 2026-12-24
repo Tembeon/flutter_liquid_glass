@@ -58,7 +58,7 @@ final class LiquidGlassField {
   /// the largest circle that fits in it).
   ///
   /// The cost grows with the body's area over the square of [step] and with
-  /// the length of its edge: about 6 ms in a debug build for a rounded body of
+  /// the length of its edge: about 3 ms in a debug build for a rounded body of
   /// 300 by 200 at a step of 2, and about 20 for the first field the app
   /// computes. Compute a field when its path changes and keep it, not once a
   /// frame; for an outline that animates, a coarser step or a field the
@@ -125,7 +125,7 @@ final class LiquidGlassField {
     if (outline.isEmpty) {
       throw ArgumentError.value(path, 'path', 'encloses nothing');
     }
-    final edge = Float64List.fromList(outline);
+    final edge = _straightened(outline);
     const margin = 3;
     final origin = Offset(
       (bounds.left / step).floorToDouble() * step - margin * step,
@@ -213,6 +213,54 @@ final class LiquidGlassField {
       step: step,
       edge: path,
     );
+  }
+
+  // How far, in logical pixels, a straight piece may pass the points of the
+  // edge it stands for.
+  static const double _straight = 0.01;
+
+  // [pieces] with each run of joined ones that is straight to within
+  // [_straight] as one: a side is one piece and not one a pixel, and every
+  // node is measured to as many fewer.
+  static Float64List _straightened(List<double> pieces) {
+    final joined = Float64List(pieces.length);
+    var count = 0;
+    var start = 0;
+    while (start < pieces.length) {
+      final ax = pieces[start];
+      final ay = pieces[start + 1];
+      var end = start;
+      while (end + 4 < pieces.length &&
+          pieces[end + 4] == pieces[end + 2] &&
+          pieces[end + 5] == pieces[end + 3]) {
+        final bx = pieces[end + 6] - ax;
+        final by = pieces[end + 7] - ay;
+        final length = bx * bx + by * by;
+        if (length <= 0) break;
+        var straight = true;
+        for (var s = start; s <= end; s += 4) {
+          final px = pieces[s + 2] - ax;
+          final py = pieces[s + 3] - ay;
+          final across = px * by - py * bx;
+          final along = px * bx + py * by;
+          if (across * across > _straight * _straight * length ||
+              along < 0 ||
+              along > length) {
+            straight = false;
+            break;
+          }
+        }
+        if (!straight) break;
+        end += 4;
+      }
+      joined
+        ..[count++] = ax
+        ..[count++] = ay
+        ..[count++] = pieces[end + 2]
+        ..[count++] = pieces[end + 3];
+      start = end + 4;
+    }
+    return Float64List.sublistView(joined, 0, count);
   }
 
   // How many nodes along each axis [LiquidGlassField.fromPath] measures

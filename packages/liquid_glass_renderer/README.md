@@ -311,7 +311,7 @@ The shape under the field still supplies the appearance, the shadow, the
 content clip and the bounds of the glass, which must contain the body. A layer
 shades one field, so every custom body takes a layer of its own. Compute a
 field when its path changes and keep it, not once a frame: a 300 x 200 body
-takes about 6 ms in a debug build at the default step of 2. A widget that
+takes about 3 ms in a debug build at the default step of 2. A widget that
 knows its outline analytically can fill a `LiquidGlassField` itself instead.
 
 ## The glass of a layer
