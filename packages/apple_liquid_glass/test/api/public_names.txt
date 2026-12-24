@@ -212,6 +212,7 @@ GlassListSection
 GlassListSelectionController
 GlassListStyle
 GlassLocalizations
+GlassLoupe
 GlassMagnifier
 GlassMagnifierDetails
 GlassMaterialContext

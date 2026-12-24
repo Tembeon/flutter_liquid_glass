@@ -57,7 +57,7 @@ export const topics = [
           { slug: 'glass/outlines', title: 'Outlines', api: ['apple:foundation/outline.dart'] },
           { slug: 'glass/touch', title: 'Touch: glow and highlight', api: ['apple:surfaces/highlight.dart', 'apple:foundation/touch_glow.dart', 'apple:foundation/target.dart'] },
           { slug: 'glass/content', title: 'Content on glass', api: ['apple:surfaces/material_context.dart', 'apple:surfaces/backdrop_fill.dart', 'apple:surfaces/presentation_boundary.dart', 'apple:foundation/presentation_stack.dart'] },
-          { slug: 'glass/lenses', title: 'Lenses and magnifiers', api: ['apple:surfaces/magnifier.dart', 'apple:liquid/lens_content.dart', 'apple:liquid/lens_shadows.dart'] },
+          { slug: 'glass/lenses', title: 'Lenses and magnifiers', api: ['apple:surfaces/magnifier.dart', 'apple:widgets/controls/loupe.dart', 'apple:liquid/lens_content.dart', 'apple:liquid/lens_shadows.dart'] },
           { slug: 'glass/custom-renderer', title: 'A renderer of your own', api: ['apple:surfaces/renderer.dart'] },
         ],
       },

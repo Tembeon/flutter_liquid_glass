@@ -285,6 +285,11 @@ late int tab;
 # lib/src/raw/selector_values.dart
 late List<IconData> icons;
 
+# lib/src/widgets/controls/loupe.dart
+class WeekChart extends _AppPage {
+  const WeekChart();
+}
+
 # lib/src/raw/slider.dart
 late double volume;
 

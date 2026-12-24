@@ -84,6 +84,8 @@ Windows and Linux, with fake glass on the web.
   in `motion_laws.dart`.
 - **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
   thing about a surface and keeps the rest.
+- **A loupe over a chart, a map or a photo:** `GlassLoupe` enlarges the spot a
+  finger is on, wherever the page has scrolled to.
 - **A label that follows the lens:** `GlassSelectorItemDetails.lensShare` tells an
   item of a `RawGlassSelector` how much of the lens lies over it.
 - **A throw that ends on a stop:** `ScrollDeceleration.glide` carries a dial, a

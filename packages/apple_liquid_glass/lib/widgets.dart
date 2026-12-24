@@ -110,6 +110,7 @@ export 'src/widgets/controls/list_section_index.dart'
     show GlassSectionIndex, GlassSectionIndexStyle, GlassSectionIndexTarget;
 export 'src/widgets/controls/list_style.dart'
     show GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListStyle;
+export 'src/widgets/controls/loupe.dart' show GlassLoupe;
 export 'src/widgets/controls/page_control.dart'
     show
         GlassDynamicColor,

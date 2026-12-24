@@ -2479,6 +2479,25 @@ abstract base class GlassLocalizations
   abstract String weekdayNarrow(int weekday)
   abstract String get yearLabel
   String yearName(int year)
+class GlassLoupe extends StatefulWidget
+  const GlassLoupe({
+    required ValueListenable<Offset> at,
+    required ValueListenable<double> open,
+    required Widget child,
+    double zoom = ...,
+    Size size = ...,
+    double lift = ...,
+    LiquidShape? shape,
+    Key? key,
+  })
+  final ValueListenable<Offset> at
+  final Widget child
+  final double lift
+  final ValueListenable<double> open
+  final LiquidShape? shape
+  final Size size
+  final double zoom
+  overrides: createState, debugFillProperties
 class GlassMagnifier extends StatelessWidget
   const GlassMagnifier({
     required MotionSelection<GlassFrame> frame,
@@ -13078,6 +13097,7 @@ class GlassListRowMark (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListSelectionController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassLoupe (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuAnchorChildBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuCheckmark (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -90,6 +90,7 @@ several widgets draw it.
 - A throw that should rest on a stop (a dial, a ruler, a row of cards) lands on
   the one nearest `Projection.normal.landing(place, velocity)`, inside
   `withAnimation(ScrollDeceleration.normal.glide(), ...)` and not a spring.
+- An enlarged spot of a chart, a map or a photo under a finger is `GlassLoupe`.
 - For Reduce Motion give the spring its calm version, `Spring(reduced: ...)`.
   The value picks it by itself.
 - Several values that belong together are one `Motion` subclass, which registers
