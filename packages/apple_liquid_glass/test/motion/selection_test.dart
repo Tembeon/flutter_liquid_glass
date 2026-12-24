@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -130,6 +131,30 @@ void main() {
     expect(computes, 0);
     expect(doubled.value, 8);
     expect(computes, 1);
+  });
+
+  test('a selection that reads itself says so, and works once it does not', () {
+    var circular = true;
+    late final MotionSelection<double> tracked;
+    late final MotionSelection<double> selected;
+    double place(ValueListenable<double> of) => circular ? of.value + 1 : 7;
+    tracked = MotionSelection(() => place(tracked), clock: clock);
+    selected = _Flag(clock: clock).select((_) => place(selected));
+    for (final selection in [tracked, selected]) {
+      circular = true;
+      expect(
+        () => selection.value,
+        throwsA(
+          isFlutterError.having(
+            (error) => error.message,
+            'message',
+            contains('MotionSelection reads itself'),
+          ),
+        ),
+      );
+      circular = false;
+      expect(selection.value, 7);
+    }
   });
 }
 

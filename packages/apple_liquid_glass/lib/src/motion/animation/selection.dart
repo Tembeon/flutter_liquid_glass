@@ -93,7 +93,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   void _evaluate() {
     final source = _source;
     if (source != null) {
-      _value = ReadTracker.untracked(_compute);
+      _value = ReadTracker.untracked(_computed);
       _hasValue = true;
       _dirty = false;
       if (_followed && _inputs.isEmpty) {
@@ -103,7 +103,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
       return;
     }
     final reads = <Listenable>{};
-    _value = ReadTracker.track(reads, _compute);
+    _value = ReadTracker.track(reads, _computed);
     _hasValue = true;
     _dirty = false;
     reads.remove(this);
@@ -115,6 +115,34 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
       if (!_inputs.contains(input)) input.addRenderListener(_onInput);
     }
     _inputs = reads;
+  }
+
+  // Whether `compute` runs now, for the check in debug builds.
+  bool _debugComputing = false;
+
+  T _computed() {
+    if (!kDebugMode) return _compute();
+    if (_debugComputing) {
+      throw FlutterError.fromParts([
+        ErrorSummary('A MotionSelection reads itself while it is computed.'),
+        ErrorDescription(
+          'Its function reads its value again, directly or through something '
+          'drawn from it. The usual way there: the function asks for the '
+          'place of a box (localToGlobal, getTransformTo) that stands inside '
+          'the MotionTransition the selection moves.',
+        ),
+        ErrorHint(
+          'Read a box outside that transition instead, such as a SizedBox '
+          'around it that has the place the child is laid out in.',
+        ),
+      ]);
+    }
+    _debugComputing = true;
+    try {
+      return _compute();
+    } finally {
+      _debugComputing = false;
+    }
   }
 
   void _onInput() {
