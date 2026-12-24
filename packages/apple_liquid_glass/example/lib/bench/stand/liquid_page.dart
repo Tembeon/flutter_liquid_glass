@@ -343,7 +343,7 @@ final class _Pool(List<_Drop> drops) extends Motion {
 }
 
 /// Wakes the page on any touch.
-final class _Waker(final _LiquidPageState _page) implements PointerFollower {
+final class _Waker(final _LiquidPageState _page) extends PointerFollower {
   @override
   void down(PointerDownInput input) => _page._touched();
 
@@ -368,7 +368,7 @@ final class _Drop({
   required Size Function(double width) size,
   required final Widget child,
   final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
-}) extends Motion implements PointerFollower {
+}) extends Motion with PointerFollower {
   this : _sizeFor = size;
 
   /// How far outside its body a finger still grabs the drop.

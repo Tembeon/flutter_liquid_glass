@@ -14,7 +14,7 @@ import 'package:flutter/widgets.dart';
 /// of the inputs it hears: [Replay] feeds the same inputs to a fresh knob
 /// and reads it at any time. Not measured: the band and the springs are
 /// chosen by eye.
-final class KnobMotion() extends Motion implements PointerFollower {
+final class KnobMotion() extends Motion with PointerFollower {
   /// How far the knob travels before the band resists.
   static const reach = 44.0;
 
@@ -84,7 +84,7 @@ final class KnobMotion() extends Motion implements PointerFollower {
 final class KnobRecording(
   /// The knob the inputs go to.
   final KnobMotion knob,
-) extends ChangeNotifier implements PointerFollower {
+) extends ChangeNotifier with PointerFollower {
   /// Records for and feeds [knob].
   this;
 

@@ -7316,7 +7316,7 @@ class MotionValueBuilder<T> extends StatefulWidget
   final T value
   overrides: createState, debugFillProperties
 typedef MotionValueWidgetBuilder<T> = Widget Function(BuildContext, MotionValue<T>, Widget?)
-abstract class PointerFollower
+abstract base mixin class PointerFollower
   PointerFollower()
   abstract void cancel(PointerCancelInput input)
   abstract void down(PointerDownInput input)
@@ -11325,7 +11325,7 @@ final class GlassPressContent
   final MotionSelection<double> scaleX
   final MotionSelection<double> scaleY
   overrides: ==, hashCode, toString
-final class GlassPressMotion extends Motion implements PointerFollower
+final class GlassPressMotion extends Motion with PointerFollower
   GlassPressMotion({Size size = ..., FlexLaw law = ..., MotionClock? clock})
   GlassPressMotion.search({Size size = ..., MotionClock? clock})
   bool get isActive
@@ -11491,7 +11491,7 @@ final class ListReorderPlacement
   final int at
   final double slotTop
   overrides: ==, hashCode, toString
-final class ListRowHighlightMotion extends Motion implements PointerFollower
+final class ListRowHighlightMotion extends Motion with PointerFollower
   ListRowHighlightMotion({MotionClock? clock})
   void clear(double t)
   static const Curve fadeCurve

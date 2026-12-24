@@ -6,12 +6,13 @@ import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 /// menu's card.
 ///
 /// It decides nothing about the touch; the region's other interactions do.
+/// A class of its own extends it, and a motion the finger drives mixes it in.
 ///
 /// See also:
 ///
 ///  * [FollowInteraction], which feeds it from a region.
 ///  * [Interaction], for input that decides about a touch.
-abstract class PointerFollower() {
+abstract base mixin class PointerFollower() {
   /// Creates a pointer follower.
   this;
 

@@ -1117,7 +1117,7 @@ void main() {
   });
 }
 
-class _Log() extends PointerFollower {
+final class _Log() extends PointerFollower {
   final List<String> log = [];
 
   @override
@@ -1134,7 +1134,7 @@ class _Log() extends PointerFollower {
   void cancel(PointerCancelInput input) => log.add('cancel');
 }
 
-class _Count(final VoidCallback heard) extends PointerFollower {
+final class _Count(final VoidCallback heard) extends PointerFollower {
   @override
   void down(PointerDownInput input) => heard();
 

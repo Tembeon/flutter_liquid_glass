@@ -154,7 +154,7 @@ final class GlassPressMotion({
   /// How the press takes a touch.
   final FlexLaw law = FlexLaw.button,
   super.clock,
-}) extends Motion implements PointerFollower {
+}) extends Motion with PointerFollower {
   /// Creates the press of a surface of [size] at rest, taking touches by
   /// [law].
   this : _spec = FlexSpec.forSize(_size);

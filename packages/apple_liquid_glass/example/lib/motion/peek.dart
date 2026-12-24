@@ -469,7 +469,7 @@ class _ReactionsBarState() extends State<_ReactionsBar> {
 /// The finger after the hold: it hovers the reactions as it slides and
 /// picks the one it lifts over.
 final class _ReactionsFollower(final _PeekSectionState section)
-    implements PointerFollower {
+    extends PointerFollower {
   @override
   void down(PointerDownInput input) {}
 

@@ -33,7 +33,7 @@ import 'package:flutter/animation.dart';
 ///  * `GlassListRow`, the row that shows it.
 final class ListRowHighlightMotion({super.clock})
     extends Motion
-    implements PointerFollower {
+    with PointerFollower {
   /// Creates a highlight that does not show.
   this;
 

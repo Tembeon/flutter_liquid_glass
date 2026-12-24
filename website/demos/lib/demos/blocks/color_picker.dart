@@ -220,7 +220,7 @@ class _ColorGridState() extends State<ColorGrid> {
 }
 
 /// Tells where the finger is, from the moment it lands.
-class _Finger(final ValueChanged<Offset> onMoved) extends PointerFollower {
+final class _Finger(final ValueChanged<Offset> onMoved) extends PointerFollower {
   @override
   void down(PointerDownInput input) => onMoved(input.position);
 
