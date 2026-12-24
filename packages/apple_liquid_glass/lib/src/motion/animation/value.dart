@@ -247,8 +247,14 @@ final class MotionValue<T>._(
   _ValuePublisher<T> _publish() {
     final publisher = _publisher;
     if (publisher != null) return publisher;
-    onUnmuted = _publishAgain;
+    onUnmuted = _show;
     return _publisher = _ValuePublisher<T>(this);
+  }
+
+  void _show() {
+    if (_publisher case final publisher? when publisher.hasListeners) {
+      publisher.showOn(clock);
+    }
   }
 
   void _publishAgain() {

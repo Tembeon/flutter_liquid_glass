@@ -52,6 +52,7 @@ Future<_Seen> _run(
   Entry entry,
   int seed, {
   required bool hides,
+  required bool ticks,
 }) async {
   MotionClock.debugReset();
   // As on a device, the clock counts the time it sleeps out of sight.
@@ -109,8 +110,8 @@ Future<_Seen> _run(
   }
   await tester.pumpWidget(app(hidden: false));
   // Flutter's tickers and a VisibleTickerMode go on a frame after they are
-  // back in sight.
-  await pumpFrames(tester, 2);
+  // back in sight; a motion of the package in the frame that shows it.
+  if (ticks) await pumpFrames(tester, 2);
   final offsets = <double>[];
   void look() {
     if (_wheel.evaluate().isEmpty) return;
@@ -132,11 +133,24 @@ void main() {
     // where it heads, and out of sight there are none: a wheel may rest a few
     // hundredths of a point apart.
     final glides = entry.id.contains('Picker') || entry.id.contains('Wheel');
+    final ticks = glides || entry.id == 'GlassActivityIndicator';
     testWidgets('${entry.id} hidden in the middle of its motion asks for no '
         'frame there, and comes back where it would be', (tester) async {
       for (var seed = 0; seed < 4; seed++) {
-        final hidden = await _run(tester, entry, seed, hides: true);
-        final shown = await _run(tester, entry, seed, hides: false);
+        final hidden = await _run(
+          tester,
+          entry,
+          seed,
+          hides: true,
+          ticks: ticks,
+        );
+        final shown = await _run(
+          tester,
+          entry,
+          seed,
+          hides: false,
+          ticks: ticks,
+        );
         expect(hidden.asked, 0, reason: 'seed $seed');
         if (glides) {
           expect(hidden.offsets, hasLength(2));

@@ -304,7 +304,19 @@ sealed class MotionClock() {
     }
   }
 
+  void _stepShown(MotionStepped value) {
+    _startStepping(value);
+    if (_inFrame || _resolving || !_drawsFrame) return;
+    _resolved.add(value);
+    _resolveClocks.add(this);
+  }
+
+  // Whether a frame is built, laid out or painted now, past the clock's own
+  // step in it.
+  bool get _drawsFrame => false;
+
   void _stopStepping(MotionStepped value) {
+    _resolved.remove(value);
     if (_stepped.remove(value)) _idleCheck();
   }
 
@@ -514,6 +526,11 @@ extension MotionClockInternal on MotionClock {
   /// Steps and publishes [value] every frame until it rests.
   void startStepping(MotionStepped value) => _startStepping(value);
 
+  /// Steps [value] from now on, as [startStepping] does, for one the build of
+  /// this frame shows again: its render followers draw where it is in this
+  /// frame already.
+  void stepShown(MotionStepped value) => _stepShown(value);
+
   /// Stops stepping [value].
   void stopStepping(MotionStepped value) => _stopStepping(value);
 
@@ -621,6 +638,13 @@ abstract base class ClockPublisher(final String _context)
     }
     _clock = clock;
     clock._startStepping(this);
+  }
+
+  /// Steps the value on [clock] once the build shows it again, its render
+  /// followers from this frame on.
+  void showOn(MotionClock clock) {
+    stepOn(clock);
+    clock.stepShown(this);
   }
 
   /// Stops stepping the value.
@@ -736,6 +760,11 @@ final class _BindingClock() extends MotionClock {
           : scheduler.currentFrameTimeStamp,
     );
   }
+
+  @override
+  bool get _drawsFrame =>
+      SchedulerBinding.instance.schedulerPhase ==
+      SchedulerPhase.persistentCallbacks;
 
   @override
   double? get framePeriod => _frames.period;

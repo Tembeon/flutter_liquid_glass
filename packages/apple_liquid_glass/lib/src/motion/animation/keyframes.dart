@@ -392,8 +392,14 @@ final class KeyframeValue<T>({
   _KeyframePublisher<T> _publish() {
     final publisher = _publisher;
     if (publisher != null) return publisher;
-    onUnmuted = _publishAgain;
+    onUnmuted = _show;
     return _publisher = _KeyframePublisher<T>(this);
+  }
+
+  void _show() {
+    if (_publisher case final publisher? when publisher.hasListeners) {
+      publisher.showOn(clock);
+    }
   }
 
   void _publishAgain() {

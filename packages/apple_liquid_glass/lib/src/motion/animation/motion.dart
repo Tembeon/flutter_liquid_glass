@@ -123,6 +123,12 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
 
   bool get _muted => _mutes > 0 && _retains == 0;
 
+  // Shown again: it draws where it would be from this frame on.
+  void _show() {
+    if (_attached) clock.stepShown(_stepper);
+    _publishAgain();
+  }
+
   void _publishAgain() {
     for (var i = 0; i < _parts.length; i++) {
       final part = _parts[i];
@@ -465,7 +471,7 @@ extension MotionInternal on Motion {
     final was = root._muted;
     root._retains++;
     root._wake();
-    if (was) root._publishAgain();
+    if (was) root._show();
   }
 
   /// Ends a retain.
@@ -501,7 +507,7 @@ extension MotionInternal on Motion {
     final was = root._muted;
     root._mutes--;
     root._wake();
-    if (was && !root._muted) root._publishAgain();
+    if (was && !root._muted) root._show();
   }
 
   /// Whether a scope mutes the root and none holds it.
@@ -527,7 +533,7 @@ final class _RootStepper(final Motion motion)
   void addListener(VoidCallback listener) {
     final first = _listeners.isEmpty;
     _listeners.add(listener);
-    if (first) motion._wake();
+    if (first && motion._attached) motion.clock.stepShown(this);
   }
 
   @override

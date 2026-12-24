@@ -837,4 +837,42 @@ void main() {
     await _frames(tester, probe, 60);
     expect(probe.take(), isEmpty);
   });
+
+  testWidgets('a tab left in the middle of a push shows the end of it in its '
+      'first frame', (tester) async {
+    final tabs = GlassTabController();
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: tabs,
+          tabs: [
+            for (final id in ['A', 'B'])
+              GlassTab(
+                id: id,
+                icon: const SizedBox.square(dimension: 20),
+                label: Text(id),
+                builder: (_) =>
+                    GlassPageScaffold(child: Center(child: Text('page $id'))),
+              ),
+          ],
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    tabs.push(
+      'A',
+      const GlassPage(
+        title: 'Deep',
+        child: GlassPageScaffold(child: Center(child: Text('deep'))),
+      ),
+    );
+    await _frames(tester, probe, 8);
+    expect(tester.getCenter(find.text('deep')).dx, greaterThan(500));
+    tabs.selectedTab = 'B';
+    await _frames(tester, probe, 60);
+    tabs.selectedTab = 'A';
+    await tester.pump(glassPumpStep);
+    expect(tester.getCenter(find.text('deep')).dx, 400);
+  });
 }
