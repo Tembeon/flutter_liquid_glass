@@ -86,7 +86,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'GlassWindowControls': 'const GlassWindowControls(left: 60)',
     'Iterable<String>': "const ['name']",
     'LiquidShape': 'const LiquidOval()',
-    'List<GlassAlertAction>': 'const [GlassAlertAction(child: heldOther)]',
+    'List<GlassAlertAction<T>>': 'const [GlassAlertCancel(child: heldOther)]',
     'List<GlassAlertTextField>': 'const [GlassAlertTextField()]',
     'List<GlassBarEntry>': 'heldItems',
     'List<GlassListAccessory>':

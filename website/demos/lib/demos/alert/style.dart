@@ -19,8 +19,8 @@ class const LeaveQueue({super.key}) extends StatelessWidget {
       metrics: GlassAlertMetrics(cornerRadius: 22, buttonHeight: 44),
     ),
     actions: const [
-      GlassAlertAction.cancel(child: Text('Leave')),
-      GlassAlertAction(isDefaultAction: true, child: Text('Stay')),
+      GlassAlertCancel(child: Text('Leave')),
+      GlassAlertAction(value: true, isDefaultAction: true, child: Text('Stay')),
     ],
   );
   // #enddocregion look

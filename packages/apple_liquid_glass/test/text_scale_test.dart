@@ -214,8 +214,8 @@ void main() {
         title: const Text('Title'),
         message: const Text('Message'),
         actions: [
-          GlassAlertAction(onPressed: () {}, child: const Text('Ok')),
-          GlassAlertAction(onPressed: () {}, child: const Text('No')),
+          GlassAlertCommand(onPressed: () {}, child: const Text('Ok')),
+          GlassAlertCommand(onPressed: () {}, child: const Text('No')),
         ],
       ),
     );

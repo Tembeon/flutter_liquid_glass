@@ -552,8 +552,12 @@ Future<Color?> _defaultAction(
       context: _navigator.currentContext!,
       title: const Text('Save changes?'),
       actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction(isDefaultAction: true, child: Text('Save')),
+        GlassAlertCancel(child: Text('Cancel')),
+        GlassAlertAction(
+          value: 'Save',
+          isDefaultAction: true,
+          child: Text('Save'),
+        ),
       ],
     ),
   );

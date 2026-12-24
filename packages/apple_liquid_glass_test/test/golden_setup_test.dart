@@ -86,7 +86,7 @@ void main() {
     final alert = showGlassAlert(
       context: navigator.currentContext!,
       title: const Text('Snooze?'),
-      actions: const [GlassAlertAction(child: Text('OK'))],
+      actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
     );
     await tester.settleMotion();
     for (final shown in ['Home', 'Snooze?']) {

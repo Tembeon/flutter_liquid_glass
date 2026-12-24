@@ -252,7 +252,7 @@ void main() {
           context: page,
           title: const Text('Title'),
           actions: [
-            GlassAlertAction(child: const Text('OK'), onPressed: () {}),
+            GlassAlertCommand(child: const Text('OK'), onPressed: () {}),
           ],
           anchorPoint: anchor,
         ),
@@ -356,7 +356,7 @@ void main() {
           context: page,
           title: const Text('Title'),
           actions: [
-            GlassAlertAction(child: const Text('OK'), onPressed: () {}),
+            GlassAlertCommand(child: const Text('OK'), onPressed: () {}),
           ],
         ),
       );

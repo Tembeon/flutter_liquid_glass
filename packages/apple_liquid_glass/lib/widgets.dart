@@ -313,6 +313,8 @@ export 'src/widgets/presentations/alert.dart'
         GlassAlertAction,
         GlassAlertActions,
         GlassAlertBuilder,
+        GlassAlertCancel,
+        GlassAlertCommand,
         GlassAlertDetails,
         GlassAlertFields,
         GlassAlertForm,

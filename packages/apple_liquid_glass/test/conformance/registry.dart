@@ -1513,8 +1513,8 @@ final List<Entry> registry = [
         context: context,
         title: const Text(overlayText),
         actions: [
-          const GlassAlertAction.cancel(child: Text('Cancel')),
-          GlassAlertAction(
+          const GlassAlertCancel(child: Text('Cancel')),
+          GlassAlertCommand(
             onPressed: () => probe.add('inside'),
             child: const Text('OK'),
           ),
@@ -1549,11 +1549,11 @@ final List<Entry> registry = [
         context: context,
         title: const Text(overlayText),
         actions: [
-          GlassAlertAction(
+          GlassAlertCommand(
             onPressed: () => probe.add('inside'),
             child: const Text('Share'),
           ),
-          const GlassAlertAction.cancel(child: Text('Cancel')),
+          const GlassAlertCancel(child: Text('Cancel')),
         ],
       ),
     ),

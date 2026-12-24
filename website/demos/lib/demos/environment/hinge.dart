@@ -40,8 +40,12 @@ class const CameraSettings({super.key}) extends StatelessWidget {
     context: context,
     title: const Text("Replace last night's setup?"),
     actions: const [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction(child: Text('Replace'), isDefaultAction: true),
+      GlassAlertCancel(child: Text('Cancel')),
+      GlassAlertAction(
+        value: true,
+        isDefaultAction: true,
+        child: Text('Replace'),
+      ),
     ],
   );
 

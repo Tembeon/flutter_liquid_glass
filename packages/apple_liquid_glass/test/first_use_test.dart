@@ -63,8 +63,8 @@ final Map<String, (void Function(), void Function())> _openings = {
         context: _context,
         title: const Text('Save the photo?'),
         actions: const [
-          GlassAlertAction(child: Text('Save')),
-          GlassAlertAction.cancel(child: Text('Cancel')),
+          GlassAlertAction(value: 'Save', child: Text('Save')),
+          GlassAlertCancel(child: Text('Cancel')),
         ],
       ),
     ),
@@ -76,8 +76,12 @@ final Map<String, (void Function(), void Function())> _openings = {
         context: _context,
         title: const Text('Allow notifications?'),
         actions: const [
-          GlassAlertAction(child: Text('No')),
-          GlassAlertAction(isDefaultAction: true, child: Text('Allow')),
+          GlassAlertAction(value: 'No', child: Text('No')),
+          GlassAlertAction(
+            value: 'Allow',
+            isDefaultAction: true,
+            child: Text('Allow'),
+          ),
         ],
       ),
     ),

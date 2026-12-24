@@ -340,7 +340,7 @@ void main() {
       showGlassAlert(
         context: page,
         title: const Text('Sure?'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();

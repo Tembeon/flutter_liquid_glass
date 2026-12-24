@@ -2409,3 +2409,16 @@ transforms:
           uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'capsule'
           inClass: 'LiquidShape'
+
+  - title: 'Use GlassAlertCancel'
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'cancel'
+      inClass: 'GlassAlertAction'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'GlassAlertCancel'

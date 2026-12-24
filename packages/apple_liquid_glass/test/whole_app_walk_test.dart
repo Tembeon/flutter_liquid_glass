@@ -245,14 +245,16 @@ class _Walk(final WidgetTester tester, final int seed) {
           showGlassAlert(
             context: page,
             title: const Text('Sure?'),
-            actions: const [GlassAlertAction(child: Text('OK'))],
+            actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
           ),
         );
       case 1:
         unawaited(
           showGlassActionSheet(
             context: page,
-            actions: const [GlassAlertAction(child: Text('Do it'))],
+            actions: const [
+              GlassAlertAction(value: 'Do it', child: Text('Do it')),
+            ],
           ),
         );
       case 2:

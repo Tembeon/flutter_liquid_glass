@@ -13,6 +13,15 @@ class SignIn {
 final TextEditingController name = SignIn.name;
 final TextEditingController code = SignIn.code;
 
-const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
-const signIn = GlassAlertAction(isDefaultAction: true, child: Text('Sign in'));
+const cancel = GlassAlertCancel(child: Text('Cancel'));
+const signIn = GlassAlertAction(
+  value: true,
+  isDefaultAction: true,
+  child: Text('Sign in'),
+);
+
+enum Draft { save, discard }
+
+void save() {}
+void discard() {}
 void deleteTrip() {}

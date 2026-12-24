@@ -871,9 +871,13 @@ final List<_Subject<_Style>> _subjects = [
         title: const Text('Title'),
         message: const Text('Message'),
         actions: const [
-          GlassAlertAction(child: Text('Cancel')),
-          GlassAlertAction.destructive(child: Text('Delete')),
-          GlassAlertAction(isDefaultAction: true, child: Text('Main')),
+          GlassAlertAction(value: 'Cancel', child: Text('Cancel')),
+          GlassAlertAction.destructive(value: 'Delete', child: Text('Delete')),
+          GlassAlertAction(
+            value: 'Main',
+            isDefaultAction: true,
+            child: Text('Main'),
+          ),
         ],
       ),
     ),

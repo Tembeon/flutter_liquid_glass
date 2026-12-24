@@ -155,7 +155,7 @@ void main() {
     final alert = showGlassAlert(
       context: _context,
       title: const Text('Delete it?'),
-      actions: const [GlassAlertAction(child: Text('Delete'))],
+      actions: const [GlassAlertAction(value: 'Delete', child: Text('Delete'))],
     );
     await tester.settleMotion();
     await tester.pickGlassAlertAction('Delete');

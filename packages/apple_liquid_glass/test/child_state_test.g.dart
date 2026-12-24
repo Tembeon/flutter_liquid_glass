@@ -61,31 +61,31 @@ final Map<String, Map<String, _Change>> _written = {
   },
   'GlassAlert, title': {
     'message': ({required on}) => GlassAlert(
-      actions: const [GlassAlertAction(child: heldOther)],
+      actions: const [GlassAlertCancel(child: heldOther)],
       onChosen: (_) {},
       title: _child,
       message: on ? heldOther : null,
     ),
     'textFields': ({required on}) => on
         ? GlassAlert(
-            actions: const [GlassAlertAction(child: heldOther)],
+            actions: const [GlassAlertCancel(child: heldOther)],
             onChosen: (_) {},
             title: _child,
             textFields: const [GlassAlertTextField()],
           )
         : GlassAlert(
-            actions: const [GlassAlertAction(child: heldOther)],
+            actions: const [GlassAlertCancel(child: heldOther)],
             onChosen: (_) {},
             title: _child,
           ),
     'style': ({required on}) => GlassAlert(
-      actions: const [GlassAlertAction(child: heldOther)],
+      actions: const [GlassAlertCancel(child: heldOther)],
       onChosen: (_) {},
       title: _child,
       style: on ? const GlassAlertStyle() : null,
     ),
     'opacity': ({required on}) => GlassAlert(
-      actions: const [GlassAlertAction(child: heldOther)],
+      actions: const [GlassAlertCancel(child: heldOther)],
       onChosen: (_) {},
       title: _child,
       opacity: on ? MotionSelection(() => 0.5) : null,
@@ -93,31 +93,31 @@ final Map<String, Map<String, _Change>> _written = {
   },
   'GlassAlert, message': {
     'title': ({required on}) => GlassAlert(
-      actions: const [GlassAlertAction(child: heldOther)],
+      actions: const [GlassAlertCancel(child: heldOther)],
       onChosen: (_) {},
       title: on ? heldOther : null,
       message: _child,
     ),
     'textFields': ({required on}) => on
         ? GlassAlert(
-            actions: const [GlassAlertAction(child: heldOther)],
+            actions: const [GlassAlertCancel(child: heldOther)],
             onChosen: (_) {},
             message: _child,
             textFields: const [GlassAlertTextField()],
           )
         : GlassAlert(
-            actions: const [GlassAlertAction(child: heldOther)],
+            actions: const [GlassAlertCancel(child: heldOther)],
             onChosen: (_) {},
             message: _child,
           ),
     'style': ({required on}) => GlassAlert(
-      actions: const [GlassAlertAction(child: heldOther)],
+      actions: const [GlassAlertCancel(child: heldOther)],
       onChosen: (_) {},
       message: _child,
       style: on ? const GlassAlertStyle() : null,
     ),
     'opacity': ({required on}) => GlassAlert(
-      actions: const [GlassAlertAction(child: heldOther)],
+      actions: const [GlassAlertCancel(child: heldOther)],
       onChosen: (_) {},
       message: _child,
       opacity: on ? MotionSelection(() => 0.5) : null,

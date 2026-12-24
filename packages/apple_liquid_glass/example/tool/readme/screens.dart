@@ -168,8 +168,8 @@ Future<void> _askToDelete(BuildContext context) => showGlassAlert(
   title: const Text('Delete this photo?'),
   message: const Text('It goes from all your trips.'),
   actions: [
-    const GlassAlertAction.cancel(child: Text('Cancel')),
-    GlassAlertAction(
+    const GlassAlertCancel(child: Text('Cancel')),
+    GlassAlertCommand(
       isDefaultAction: true,
       child: const Text('Keep'),
       onPressed: () {},

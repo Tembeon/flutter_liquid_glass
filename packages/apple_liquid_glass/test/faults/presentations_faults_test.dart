@@ -134,8 +134,8 @@ void main() {
             title: const Text('Alert'),
             onDismissed: () => app.add('dismissed'),
             actions: [
-              const GlassAlertAction.cancel(child: Text('Cancel')),
-              GlassAlertAction(
+              const GlassAlertCancel(child: Text('Cancel')),
+              GlassAlertCommand(
                 onPressed: () => app.add('pressed'),
                 child: const Text('OK'),
               ),
@@ -167,7 +167,7 @@ void main() {
             textFields: [
               GlassAlertTextField(onChanged: (_) => app.add('typed')),
             ],
-            actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+            actions: const [GlassAlertCancel(child: Text('Cancel'))],
           ),
         ),
       ),

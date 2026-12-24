@@ -228,8 +228,8 @@ void _ask(BuildContext context, _LettersState state) => showGlassAlert(
   message: const Text('They leave this phone and every other one.'),
   textFields: const [GlassAlertTextField(placeholder: 'Reason')],
   actions: [
-    const GlassAlertAction.cancel(child: Text('Cancel')),
-    GlassAlertAction.destructive(
+    const GlassAlertCancel(child: Text('Cancel')),
+    GlassAlertCommand.destructive(
       onPressed: () => state.change(() => state.stacks[_drafts] = []),
       child: const Text('Delete'),
     ),
@@ -494,11 +494,11 @@ class _LetterState() extends State<_Letter> {
             context: context,
             title: const Text('Bin this letter?'),
             actions: [
-              GlassAlertAction.destructive(
+              GlassAlertCommand.destructive(
                 onPressed: () => widget.state.close(widget.tab),
                 child: const Text('Bin'),
               ),
-              const GlassAlertAction.cancel(child: Text('Keep')),
+              const GlassAlertCancel(child: Text('Keep')),
             ],
           ).ignore(),
         ),

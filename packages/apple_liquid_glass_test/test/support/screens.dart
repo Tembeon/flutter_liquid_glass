@@ -25,15 +25,15 @@ class _SettingsPageState() extends State<SettingsPage> {
   var _saved = '';
 
   Future<void> _reset() async {
-    final choice = await showGlassAlert(
+    final reset = await showGlassAlert(
       context: context,
       title: const Text('Reset the settings?'),
       actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Reset')),
+        GlassAlertCancel(child: Text('Cancel')),
+        GlassAlertAction.destructive(value: true, child: Text('Reset')),
       ],
     );
-    if (!mounted || !(choice?.isDestructive ?? false)) return;
+    if (!mounted || !(reset ?? false)) return;
     setState(() {
       _wifi = false;
       _name = '';
@@ -218,15 +218,15 @@ class _MailPageState() extends State<MailPage> {
   }
 
   Future<bool> _confirm(String mail) async {
-    final choice = await showGlassActionSheet(
+    final delete = await showGlassActionSheet(
       context: context,
       title: Text('Delete $mail?'),
       actions: const [
-        GlassAlertAction.destructive(child: Text('Delete')),
-        GlassAlertAction.cancel(child: Text('Cancel')),
+        GlassAlertAction.destructive(value: true, child: Text('Delete')),
+        GlassAlertCancel(child: Text('Cancel')),
       ],
     );
-    return choice?.isDestructive ?? false;
+    return delete ?? false;
   }
 
   void _archive(String mail) {

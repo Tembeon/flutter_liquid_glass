@@ -155,9 +155,9 @@ the finger let it happen and how fast it went. A route calls them. In a portal, 
 - `dim`: `double Function(M motion)?`. The opacity of the dim behind the content, 0 to 1; none when null.
 - `dimColor`: `Color`, by default `const Color(0xFF000000)`. The color of the dim at opacity 1, black by default.
 - `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps; always when null.
-- `dismissResult`: `T?`. What a dismissal without a result completes with: an alert's cancel action, whose handler runs when the alert goes without a choice.
+- `dismissResult`: `T?`. What a dismissal without a result completes with, such as the value a picker opened with.
 - `onVeto`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
-- `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the chosen action's handler here.
+- `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the handler of the chosen action, or of its cancel action, here.
 - `semanticsLabel`: `String?`. The name screen readers announce for the content.
 - `barrierLabel`: `String?`. What screen readers call the barrier behind the content while the presentation is modal and an outside tap may dismiss it, such as "Dismiss menu"; the barrier then offers that dismissal and comes after the content in the reading order.
 - `focusNode`: `FocusNode?`. The presentation's own node, which has the focus when nothing inside it does, so Escape reaches the presentation.

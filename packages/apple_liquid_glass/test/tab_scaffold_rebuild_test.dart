@@ -21,7 +21,7 @@ final Map<String, void Function()> _pushes = {
     showGlassAlert(
       context: _context,
       title: const Text('Title'),
-      actions: const [GlassAlertAction(child: Text('OK'))],
+      actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
     ),
   ),
   'a sheet': () => unawaited(

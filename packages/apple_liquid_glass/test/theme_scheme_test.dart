@@ -60,7 +60,10 @@ void main() {
               context: context,
               title: const Text('Sure?'),
               actions: const [
-                GlassAlertAction.destructive(child: Text('Erase')),
+                GlassAlertAction.destructive(
+                  value: 'Erase',
+                  child: Text('Erase'),
+                ),
               ],
             ),
             child: const Text('Ask'),

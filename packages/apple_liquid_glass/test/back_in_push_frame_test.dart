@@ -33,7 +33,7 @@ void main() {
     'alert': (context) => showGlassAlert(
       context: context,
       title: const Text('New'),
-      actions: const [GlassAlertAction(child: Text('OK'))],
+      actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
     ),
   };
   final backs = <String, Future<void> Function(WidgetTester tester)>{

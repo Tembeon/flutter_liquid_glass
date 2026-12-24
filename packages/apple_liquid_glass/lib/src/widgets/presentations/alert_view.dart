@@ -53,18 +53,17 @@ class _AlertViewState() extends State<_AlertView> {
     _look = _lookOf(context, widget.style);
   }
 
-  void _choose(GlassAlertAction action) {
+  void _choose(GlassAlertAction<Object> action) {
     if (!action.isEnabled) return;
-    PresentationHandle.of(
-      context,
-    ).dismiss(DismissTrigger.programmatic, action);
+    final handle = PresentationHandle.of(context);
+    if (handle.isDismissing) return;
+    widget.onAnswer(action);
+    handle.dismiss(DismissTrigger.programmatic, action.value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final cancel = widget.actions
-        .where((action) => action.isCancel)
-        .firstOrNull;
+    final cancel = _cancelOf(widget.actions);
     final builder = _look.builder;
     final Widget body;
     if (builder == null) {
@@ -157,11 +156,12 @@ class const _AlertFieldsScope({
 
 // What GlassAlert and GlassAlertActions share: the order and the row of the
 // actions, their zones, presses, highlights and capsules.
-mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
-  List<GlassAlertAction> get _actions;
+mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
+    on State<W> {
+  List<GlassAlertAction<T>> get _actions;
   GlassAlertForm get _form;
   GlassAlertStyle? get _style;
-  ValueChanged<GlassAlertAction> get _onChosen;
+  ValueChanged<GlassAlertAction<T>> get _onChosen;
 
   // Whether the enabled default action takes the focus when it is built.
   bool get _autofocus;
@@ -187,7 +187,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   })
   _colors;
 
-  List<GlassAlertAction> _shown = const [];
+  List<GlassAlertAction<T>> _shown = const [];
   bool _row = false;
   Listenable? _enablings;
 
@@ -225,7 +225,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   }
 
   @override
-  void didUpdateWidget(T oldWidget) {
+  void didUpdateWidget(W oldWidget) {
     super.didUpdateWidget(oldWidget);
     _hearEnablings();
     _deriveLook();
@@ -294,7 +294,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
     return true;
   }
 
-  TextStyle _labelStyle(GlassAlertAction action) {
+  TextStyle _labelStyle(GlassAlertAction<T> action) {
     final colors = _colors;
     final color = !action.isEnabled
         ? colors.disabled
@@ -320,13 +320,13 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
 
   // The preferred action takes the tint's fill, unless it destroys: then
   // it keeps its red on the plain fill, as iOS 27 draws it.
-  static bool _tinted(GlassAlertAction action) =>
+  static bool _tinted(GlassAlertAction<Object> action) =>
       action.isDefaultAction && action.isEnabled && !action.isDestructive;
 
-  Color _fillOf(GlassAlertAction action) =>
+  Color _fillOf(GlassAlertAction<T> action) =>
       _tinted(action) ? _colors.preferredFill : _colors.fill;
 
-  void _choose(GlassAlertAction action) {
+  void _choose(GlassAlertAction<T> action) {
     if (!action.isEnabled) return;
     _onChosen(action);
   }
@@ -462,9 +462,9 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   }
 }
 
-class _GlassAlertState()
-    extends State<GlassAlert>
-    with _AlertActionsHost<GlassAlert> {
+class _GlassAlertState<T extends Object>()
+    extends State<GlassAlert<T>>
+    with _AlertActionsHost<T, GlassAlert<T>> {
   late final _press = GlassPressMotion(clock: _clock);
   late final _lifted = _press.selectContent();
   // A scroll of the content takes the touch from the platter and from the
@@ -484,7 +484,7 @@ class _GlassAlertState()
   MotionSelection<double>? _frameOpacity;
 
   @override
-  List<GlassAlertAction> get _actions => widget.actions;
+  List<GlassAlertAction<T>> get _actions => widget.actions;
 
   @override
   GlassAlertForm get _form => widget.form;
@@ -493,7 +493,7 @@ class _GlassAlertState()
   GlassAlertStyle? get _style => widget.style;
 
   @override
-  ValueChanged<GlassAlertAction> get _onChosen => widget.onChosen;
+  ValueChanged<GlassAlertAction<T>> get _onChosen => widget.onChosen;
 
   // A text field takes the focus first, as UIKit raises the keyboard.
   @override
@@ -529,7 +529,7 @@ class _GlassAlertState()
   }
 
   @override
-  void didUpdateWidget(GlassAlert oldWidget) {
+  void didUpdateWidget(GlassAlert<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     _deriveFrame();
   }
@@ -795,15 +795,15 @@ class _GlassAlertState()
   }
 }
 
-class _GlassAlertActionsState()
-    extends State<GlassAlertActions>
-    with _AlertActionsHost<GlassAlertActions> {
+class _GlassAlertActionsState<T extends Object>()
+    extends State<GlassAlertActions<T>>
+    with _AlertActionsHost<T, GlassAlertActions<T>> {
   // Bumped when the block's size settles, as the zones' frames read the
   // layout.
   final _layouts = ValueNotifier<int>(0);
 
   @override
-  List<GlassAlertAction> get _actions => widget.actions;
+  List<GlassAlertAction<T>> get _actions => widget.actions;
 
   @override
   GlassAlertForm get _form => widget.form;
@@ -812,7 +812,7 @@ class _GlassAlertActionsState()
   GlassAlertStyle? get _style => widget.style;
 
   @override
-  ValueChanged<GlassAlertAction> get _onChosen => widget.onChosen;
+  ValueChanged<GlassAlertAction<T>> get _onChosen => widget.onChosen;
 
   // Whether the alert it stands in has text fields, the first of which
   // takes the focus, as in GlassAlert.

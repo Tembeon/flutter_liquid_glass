@@ -806,7 +806,7 @@ void main() {
         showGlassAlert(
           context: tester.element(list),
           title: const Text('Reset?'),
-          actions: const [GlassAlertAction(child: Text('OK'))],
+          actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
         ),
       );
       await tester.settleMotion();

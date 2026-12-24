@@ -274,7 +274,7 @@ final _built =
             title: const Text('Alert'),
             style: GlassAlertStyle(builder: (_, _) => part()),
             onDismissed: () => app.add('dismissed'),
-            actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+            actions: const [GlassAlertCancel(child: Text('Cancel'))],
           ),
         ),
         _openAndClose,

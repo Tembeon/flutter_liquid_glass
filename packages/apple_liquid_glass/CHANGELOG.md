@@ -69,6 +69,9 @@ Windows and Linux, with fake glass on the web.
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.
+- `showGlassAlert` and `showGlassActionSheet` answer with the `value` of the action
+  chosen, such as a case of an enum, and with null when cancelled
+  (`GlassAlertCancel`). A `GlassAlertCommand` only runs its `onPressed`.
 - `showGlassConfirmation` asks a yes or no and answers with a `bool`. Its other
   button says `GlassLocalizations.cancelButtonLabel` unless given a label.
 - **Glass of your own:** `GlassSurface`, in any shape Flutter or a path draws

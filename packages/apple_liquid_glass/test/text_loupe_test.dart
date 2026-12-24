@@ -381,7 +381,7 @@ void main() {
         context: navigator.currentContext!,
         title: const Text('Rename'),
         textFields: [GlassAlertTextField(controller: controller)],
-        actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+        actions: const [GlassAlertCancel(child: Text('Cancel'))],
       ).ignore();
       await tester.pumpAndSettle();
       final text = tester.getRect(find.byType(EditableText));

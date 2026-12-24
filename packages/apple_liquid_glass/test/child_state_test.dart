@@ -744,7 +744,7 @@ void main() {
           context: navigator.currentContext!,
           title: _other,
           actions: const [
-            GlassAlertAction(onPressed: _nothing, child: Text('OK')),
+            GlassAlertCommand(onPressed: _nothing, child: Text('OK')),
           ],
         ),
       );

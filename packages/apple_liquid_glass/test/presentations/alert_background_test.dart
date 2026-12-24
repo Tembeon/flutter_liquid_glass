@@ -17,7 +17,7 @@ Color? _panelTint(WidgetTester tester) => tester
     .tint;
 
 void main() {
-  const actions = [GlassAlertAction(child: Text('Yes'))];
+  const actions = [GlassAlertAction(value: 'Yes', child: Text('Yes'))];
 
   Future<BuildContext> pump(WidgetTester tester, GlassTestWindow window) async {
     window.apply(tester);

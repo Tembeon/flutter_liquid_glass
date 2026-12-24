@@ -15,8 +15,8 @@ class const EggTimer({super.key}) extends StatelessWidget {
       builder: (context, details) => EggAlert(details: details),
     ),
     actions: const [
-      GlassAlertAction(child: Text('One more')),
-      GlassAlertAction(isDefaultAction: true, child: Text('Stop')),
+      GlassAlertAction(value: false, child: Text('One more')),
+      GlassAlertAction(value: true, isDefaultAction: true, child: Text('Stop')),
     ],
   );
   // #enddocregion look

@@ -350,7 +350,7 @@ void main() {
               anchor: GlassAnchor.context(context),
               onDismissed: () => log.add('dismissed'),
               actions: [
-                GlassAlertAction(
+                GlassAlertCommand(
                   child: const Text('Copy'),
                   onPressed: () => log.add('Copy'),
                 ),
@@ -377,8 +377,7 @@ void main() {
     testWidgets('is a popover 240 wide above its source without the cancel '
         'action, which a tap outside chooses', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
-      GlassAlertAction? result;
-      const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
+      String? result = 'open';
       await tester.pumpWidget(
         _app(
           onPresent: (context) => unawaited(
@@ -387,9 +386,9 @@ void main() {
               title: const Text('Share'),
               anchor: GlassAnchor.context(context),
               actions: const [
-                cancel,
-                GlassAlertAction(child: Text('Copy')),
-                GlassAlertAction(child: Text('Mail')),
+                GlassAlertCancel(child: Text('Cancel')),
+                GlassAlertAction(value: 'Copy', child: Text('Copy')),
+                GlassAlertAction(value: 'Mail', child: Text('Mail')),
               ],
             ).then((value) => result = value),
           ),
@@ -409,7 +408,7 @@ void main() {
       expect(source.top - card.bottom, closeTo(13, 0.5));
       await tester.tapAt(const Offset(20, 100));
       await tester.settleMotion();
-      expect(result, same(cancel));
+      expect(result, isNull);
       expect(find.text('Copy'), findsNothing);
     });
 
@@ -442,7 +441,7 @@ void main() {
       }
 
       GlassTestWindows.iPhone.apply(tester);
-      GlassAlertAction? result;
+      String? result;
       await tester.pumpWidget(
         _app(
           onPresent: (context) => unawaited(
@@ -450,8 +449,8 @@ void main() {
               context: context,
               anchor: GlassAnchor.context(context),
               actions: const [
-                GlassAlertAction(child: Text('Copy')),
-                GlassAlertAction(child: Text('Mail')),
+                GlassAlertAction(value: 'Copy', child: Text('Copy')),
+                GlassAlertAction(value: 'Mail', child: Text('Mail')),
               ],
             ).then((value) => result = value),
           ),
@@ -487,7 +486,7 @@ void main() {
       }
       await gesture.up();
       await tester.settleMotion();
-      expect((result?.child as Text?)?.data, 'Mail');
+      expect(result, 'Mail');
     });
 
     testWidgets('an anchor that is gone is refused', (tester) async {
@@ -514,7 +513,7 @@ void main() {
         () => showGlassActionSheet(
           context: navigator.currentContext!,
           anchor: GlassAnchor.context(stale),
-          actions: const [GlassAlertAction(child: Text('Copy'))],
+          actions: const [GlassAlertAction(value: 'Copy', child: Text('Copy'))],
         ),
         throwsFlutterError,
       );

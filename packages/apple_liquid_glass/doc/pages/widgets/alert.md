@@ -1,7 +1,7 @@
 ---
 title: Alert and action sheet
 words: showDialog, AlertDialog, CupertinoAlertDialog, dialog, CupertinoActionSheet, action sheet, confirm
-names: GlassAlert, GlassAlertAction, GlassAlertActions, GlassAlertBuilder, GlassAlertDetails, GlassAlertFields, GlassAlertForm, GlassAlertMetrics, GlassAlertStyle, GlassAlertTextField, glassActionSheetRoute, glassAlertRoute, showGlassActionSheet, showGlassAlert, showGlassConfirmation
+names: GlassAlert, GlassAlertAction, GlassAlertActions, GlassAlertBuilder, GlassAlertCancel, GlassAlertCommand, GlassAlertDetails, GlassAlertFields, GlassAlertForm, GlassAlertMetrics, GlassAlertStyle, GlassAlertTextField, glassActionSheetRoute, glassAlertRoute, showGlassActionSheet, showGlassAlert, showGlassConfirmation
 ---
 
 # Alert and action sheet
@@ -16,16 +16,16 @@ import 'package:flutter/widgets.dart';
 
 class const DeleteTrip({super.key}) extends StatelessWidget {
   Future<void> _ask(BuildContext context) async {
-    final chosen = await showGlassAlert(
+    final delete = await showGlassAlert(
       context: context,
       title: const Text('Delete this trip?'),
       message: const Text('Its 48 photos stay in your library.'),
       actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Delete')),
+        GlassAlertCancel(child: Text('Cancel')),
+        GlassAlertAction.destructive(value: true, child: Text('Delete')),
       ],
     );
-    if (chosen?.isDestructive ?? false) debugPrint('The trip is gone.');
+    if (delete ?? false) debugPrint('The trip is gone.');
   }
 
   @override
@@ -39,20 +39,44 @@ class const DeleteTrip({super.key}) extends StatelessWidget {
 ## Use it
 
 `showGlassAlert` shows the alert over the whole window. It takes a `title`, a `message`, and a list of
-`actions`, all optional, and returns a future of the `GlassAlertAction` the user chose:
+`actions`, all optional, and returns a future of the answer:
 
-- `GlassAlertAction` is a plain button.
+- `GlassAlertAction` is a plain button. The alert answers with its `value`.
 - `GlassAlertAction.destructive` is red, for what can't be undone.
-- `GlassAlertAction.cancel` is the way out. Escape, Android's back and a screen reader's dismiss choose
-  it for the user. In an alert without one they do nothing, and neither does a tap beside any alert, so
-  give it at least one action.
+- `GlassAlertCancel` is the way out, and answers null. Escape, Android's back and a screen reader's
+  dismiss choose it for the user. In an alert without one they do nothing, and neither does a tap beside
+  any alert, so give it at least one action.
+- `GlassAlertCommand` has no value. Its `onPressed` is what it is for, and the alert answers null.
 
-There are two places to put what happens next. Read the returned action, as above, or give the action
-an `onPressed`. Either way your code can show the next thing: the future completes as the alert starts
-to fade, and `onPressed` runs once it has gone.
+The answer has the type of the values. Give each action a case of an enum, and a `switch` that forgets
+one does not compile:
 
-A `Navigator.pop` of yours closes the alert too. With no result it counts as the cancel action, whose
-`onPressed` runs. The future gives null only when there is no cancel action to choose.
+```dart
+final answer = await showGlassAlert(
+  context: context,
+  title: const Text('Save the draft?'),
+  actions: const [
+    GlassAlertAction(value: Draft.save, child: Text('Save')),
+    GlassAlertAction.destructive(value: Draft.discard, child: Text('Discard')),
+    GlassAlertCancel(child: Text('Cancel')),
+  ],
+);
+switch (answer) {
+  case Draft.save:
+    save();
+  case Draft.discard:
+    discard();
+  case null: // cancelled
+}
+```
+
+An alert that only tells something has one button, a `GlassAlertCancel` that says OK.
+
+An action with a value can have an `onPressed` too. Either way your code can show the next thing: the
+future completes as the alert starts to fade, and `onPressed` runs once it has gone.
+
+A `Navigator.pop` of yours closes the alert too. With a value it answers with that value and runs no
+`onPressed`. Without one it counts as the cancel action, whose `onPressed` runs.
 
 The alert goes on the app's outermost navigator, over every bar and tab. Its glass comes from a
 `GlassScope` [above that navigator](guide/scope#put-it-above-the-navigator); with none there it draws
@@ -92,16 +116,16 @@ void _ask(BuildContext context) => showGlassAlert(
   title: const Text('Save the drawing?'),
   message: const Text('You changed it 3 minutes ago.'),
   actions: [
-    GlassAlertAction(
+    GlassAlertCommand(
       isDefaultAction: true,
       onPressed: _save,
       child: const Text('Save'),
     ),
-    GlassAlertAction.destructive(
+    GlassAlertCommand.destructive(
       onPressed: _discard,
       child: const Text('Discard changes'),
     ),
-    const GlassAlertAction.cancel(child: Text('Keep drawing')),
+    const GlassAlertCancel(child: Text('Keep drawing')),
   ],
 );
 ```
@@ -133,28 +157,28 @@ so the keyboard comes up with it, and the alert stays clear of the keyboard.
 ```dart
 Future<void> _create() async {
   _name.clear();
-  final chosen = await showGlassAlert(
+  final create = await showGlassAlert(
     context: context,
     title: const Text('New album'),
     message: const Text('Name it, you can change it later.'),
     textFields: [GlassAlertTextField(controller: _name, placeholder: 'Name')],
     actions: [
-      const GlassAlertAction.cancel(child: Text('Cancel')),
+      const GlassAlertCancel(child: Text('Cancel')),
       GlassAlertAction(
+        value: true,
         isDefaultAction: true,
         enabledListenable: _hasName,
         child: const Text('Create'),
       ),
     ],
   );
-  if (chosen == null || chosen.isCancel) return;
-  debugPrint('Created ${_name.text}.');
+  if (create ?? false) debugPrint('Created ${_name.text}.');
 }
 ```
 
 You own each `TextEditingController`, and read it after the alert has closed. The keyboard's Return key
 only ends the typing. To make it answer the alert, give the field an `onSubmitted` that pops the alert
-with an action. Two fields stand as one group, as a sign-in does:
+with a value. Two fields stand as one group, as a sign-in does:
 
 ```dart
 showGlassAlert(
@@ -193,16 +217,31 @@ Hand `showGlassActionSheet` an `anchor` and it grows out of the button with an a
 *Recording: A tap on a round trash button makes a glass panel grow up out of it with two choices, one of them red. A tap beside it sends the panel back into the button.*
 
 ```dart
-void _ask(BuildContext button) => showGlassActionSheet(
-  context: button,
-  anchor: GlassAnchor.context(button),
-  message: const Text('Remove "Slow tide"?'),
-  actions: const [
-    GlassAlertAction(child: Text('Remove download')),
-    GlassAlertAction.destructive(child: Text('Delete from library')),
-    GlassAlertAction.cancel(child: Text('Cancel')),
-  ],
-);
+Future<void> _ask(BuildContext button) async {
+  final removal = await showGlassActionSheet(
+    context: button,
+    anchor: GlassAnchor.context(button),
+    message: const Text('Remove "Slow tide"?'),
+    actions: const [
+      GlassAlertAction(
+        value: Removal.download,
+        child: Text('Remove download'),
+      ),
+      GlassAlertAction.destructive(
+        value: Removal.song,
+        child: Text('Delete from library'),
+      ),
+      GlassAlertCancel(child: Text('Cancel')),
+    ],
+  );
+  switch (removal) {
+    case Removal.download:
+      debugPrint('The song stays in the library.');
+    case Removal.song:
+      debugPrint('The song is gone.');
+    case null:
+  }
+}
 
 @override
 Widget build(BuildContext context) => Builder(
@@ -218,8 +257,9 @@ Widget build(BuildContext context) => Builder(
 panel follows the button if the page moves, and stands on whichever side has room;
 `permittedArrowDirections` narrows that down.
 
-It shows no cancel button, since a tap beside it cancels. List a `GlassAlertAction.cancel` anyway: it is
-what the future returns for that tap.
+It shows no cancel button, since a tap beside it cancels and the future gives null. List a
+`GlassAlertCancel` when that tap has an `onPressed` to run, or when the sheet can also stand without an
+`anchor`.
 
 Without an `anchor` the action sheet stands in the middle of the window, looks like an alert and stacks
 its actions in a column, cancel included. A tap on the dimmed page chooses cancel there too, or closes
@@ -244,16 +284,16 @@ As iOS draws it:
 
 ```dart
 Future<void> _ask(BuildContext context) async {
-  final chosen = await showGlassAlert(
+  final delete = await showGlassAlert(
     context: context,
     title: const Text('Delete this trip?'),
     message: const Text('Its 48 photos stay in your library.'),
     actions: const [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(child: Text('Delete')),
+      GlassAlertCancel(child: Text('Cancel')),
+      GlassAlertAction.destructive(value: true, child: Text('Delete')),
     ],
   );
-  if (chosen?.isDestructive ?? false) debugPrint('The trip is gone.');
+  if (delete ?? false) debugPrint('The trip is gone.');
 }
 ```
 
@@ -274,8 +314,8 @@ void _ask(BuildContext context) => showGlassAlert(
     metrics: GlassAlertMetrics(cornerRadius: 22, buttonHeight: 44),
   ),
   actions: const [
-    GlassAlertAction.cancel(child: Text('Leave')),
-    GlassAlertAction(isDefaultAction: true, child: Text('Stay')),
+    GlassAlertCancel(child: Text('Leave')),
+    GlassAlertAction(value: true, isDefaultAction: true, child: Text('Stay')),
   ],
 );
 ```
@@ -291,8 +331,8 @@ void _ring(BuildContext context) => showGlassAlert(
     builder: (context, details) => EggAlert(details: details),
   ),
   actions: const [
-    GlassAlertAction(child: Text('One more')),
-    GlassAlertAction(isDefaultAction: true, child: Text('Stop')),
+    GlassAlertAction(value: false, child: Text('One more')),
+    GlassAlertAction(value: true, isDefaultAction: true, child: Text('Stop')),
   ],
 );
 ```
@@ -335,10 +375,10 @@ takes it. The measures are a value of their own, so you can change one and keep 
 `GlassAlertStyle.builder` replaces everything inside the alert. The dimming, the place on the screen, the
 scale it settles from and the closing stay, and you get a `GlassAlertDetails`:
 
-- `actions`: `List<GlassAlertAction>`. The actions as the app gave them, in its order; `GlassAlertActions` orders and stands them as `form` says.
+- `actions`: `List<GlassAlertAction<Object>>`. The actions as the app gave them, in its order; `GlassAlertActions` orders and stands them as `form` says.
 - `form`: `GlassAlertForm`. The form the presentation shows: `GlassAlertForm.popover` at an anchor.
 - `opacity`: `MotionSelection<double>`. The presentation's opacity, from 0 hidden to 1 shown, which the default body fades its glass and content by; the presentation dims what lies under the body by it.
-- `onChosen`: `ValueChanged<GlassAlertAction>`. Chooses an action: the presentation closes and completes with it, then runs its `onPressed`. A disabled action is not chosen.
+- `onChosen`: `ValueChanged<GlassAlertAction<Object>>`. Chooses one of `actions`: the presentation closes and completes with its value, then runs its `onPressed`. A disabled action is not chosen.
 - `title`: `Widget?`. The title, or null for none.
 - `message`: `Widget?`. The message, or null for none.
 - `textFields`: `List<GlassAlertTextField>`. The text fields of an alert, in order; an action sheet has none.
@@ -357,7 +397,8 @@ The same builder serves both, and `GlassAlertDetails.form` tells you which one i
 ### In a page
 
 `GlassAlert` is the body by itself, for a card that doesn't stop anyone. It stands where you put it and
-calls `onChosen` with the action. Nothing closes it and no `onPressed` runs: what follows is up to you.
+calls `onChosen` with the action, whose `value` is the answer. Nothing closes it and no `onPressed` runs:
+what follows is up to you.
 Its default action, or its first text field, still takes the focus as the card is first built.
 
 *Recording: A glass card with the title Trains are late, a line of text and two buttons, Hide and Reroute, stands on a mountain photo.*
@@ -367,10 +408,14 @@ Widget build(BuildContext context) => GlassAlert(
   title: const Text('Trains are late'),
   message: const Text('Line 4 runs every 20 minutes until noon.'),
   actions: const [
-    GlassAlertAction(child: Text('Hide')),
-    GlassAlertAction(isDefaultAction: true, child: Text('Reroute')),
+    GlassAlertCancel(child: Text('Hide')),
+    GlassAlertAction(
+      value: 'Line 7',
+      isDefaultAction: true,
+      child: Text('Reroute'),
+    ),
   ],
-  onChosen: (action) => debugPrint('Reroute: ${action.isDefaultAction}'),
+  onChosen: (action) => debugPrint(action.value ?? 'Hidden'),
 );
 ```
 
@@ -421,7 +466,7 @@ testWidgets('a trip can be deleted', (tester) async {
 - `title`: `Widget?`
 - `message`: `Widget?`
 - `textFields`: `List<GlassAlertTextField>`, by default `const []`
-- `actions`: `List<GlassAlertAction>`, by default `const []`
+- `actions`: `List<GlassAlertAction<T>>`, by default `const []`
 - `style`: `GlassAlertStyle?`
 - `anchorPoint`: `Offset?`
 - `onDismissed`: `VoidCallback?`
@@ -433,7 +478,7 @@ testWidgets('a trip can be deleted', (tester) async {
 - `context`: `BuildContext`
 - `title`: `Widget?`
 - `message`: `Widget?`
-- `actions`: `List<GlassAlertAction>`, by default `const []`
+- `actions`: `List<GlassAlertAction<T>>`, by default `const []`
 - `anchor`: `GlassAnchor?`
 - `style`: `GlassAlertStyle?`
 - `anchorPoint`: `Offset?`
@@ -444,8 +489,29 @@ testWidgets('a trip can be deleted', (tester) async {
 
 ### GlassAlertAction
 
+- `value`: `T`. What the alert answers with when the user chooses this action; null for a `GlassAlertCancel` and a `GlassAlertCommand`, which have no value.
 - `child`: `Widget`. The button's label.
 - `onPressed`: `VoidCallback?`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
+- `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
+- `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
+- `enabledListenable`: `ValueListenable<bool>?`. Whether the button takes taps as it changes while the alert shows, in place of `enabled`: an OK that waits for a field's text (UIKit `isEnabled` set from a text field's handler).
+- `statesController`: `WidgetStatesController?`. The button's states as it shows, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, and disabled while it takes no taps.
+- `focusNode`: `FocusNode?`. The node the button takes focus with; null for one of the alert's own.
+
+### GlassAlertCancel
+
+- `child`: `Widget`. The button's label.
+- `onPressed`: `VoidCallback?`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
+- `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
+- `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
+- `enabledListenable`: `ValueListenable<bool>?`. Whether the button takes taps as it changes while the alert shows, in place of `enabled`: an OK that waits for a field's text (UIKit `isEnabled` set from a text field's handler).
+- `statesController`: `WidgetStatesController?`. The button's states as it shows, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, and disabled while it takes no taps.
+- `focusNode`: `FocusNode?`. The node the button takes focus with; null for one of the alert's own.
+
+### GlassAlertCommand
+
+- `onPressed`: `VoidCallback`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
+- `child`: `Widget`. The button's label.
 - `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
 - `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
 - `enabledListenable`: `ValueListenable<bool>?`. Whether the button takes taps as it changes while the alert shows, in place of `enabled`: an OK that waits for a field's text (UIKit `isEnabled` set from a text field's handler).
@@ -456,9 +522,11 @@ testWidgets('a trip can be deleted', (tester) async {
 `Navigator.restorablePush`.
 
 - GlassAlert: The body of an iOS 27 alert or action sheet: the platter with the title, the message, the text fields and the actions, without the presentation around it.
-- GlassAlertAction: One button of an alert or an action sheet.
+- GlassAlertAction: One button of an alert or an action sheet, and the `value` it answers with.
 - GlassAlertActions: The buttons of an alert or an action sheet, ordered, stood and answering as iOS 27's do.
 - GlassAlertBuilder: Builds the body of an alert or an action sheet from `GlassAlertDetails`.
+- GlassAlertCancel: The way out of an alert or an action sheet, which answers null.
+- GlassAlertCommand: A button of an alert or an action sheet that only acts: its `onPressed` runs once the alert has gone, and the alert answers null, as it does when it is cancelled.
 - GlassAlertDetails: What `showGlassAlert` and `showGlassActionSheet` give the builder of their body.
 - GlassAlertFields: The text fields of an alert: one group of 48 point rows, each on its own fill, the group's outer corners round and the joints square, a hairline under every row but the last; the first takes the focus when the group is first built, as UIKit's raises the keyboard.
 - GlassAlertForm: The form of an alert's body: how its actions stand, and whether it draws a platter of its own.
@@ -467,6 +535,6 @@ testWidgets('a trip can be deleted', (tester) async {
 - GlassAlertTextField: A text field of an alert: one row of the group of fields under the message.
 - glassActionSheetRoute: The route `showGlassActionSheet` pushes, for a navigator that restores it: build it in the static builder `Navigator.restorablePush` takes, as `glassAlertRoute` is built, and the action sheet comes back after the app is restarted.
 - glassAlertRoute: The route `showGlassAlert` pushes, for a navigator that restores it: build it in the static builder `Navigator.restorablePush` takes, and the alert comes back after the app is restarted.
-- showGlassActionSheet: Shows an iOS 27 action sheet and completes with the action chosen.
-- showGlassAlert: Shows an iOS 27 alert and completes with the action chosen.
+- showGlassActionSheet: Shows an iOS 27 action sheet and completes with the value of the action chosen.
+- showGlassAlert: Shows an iOS 27 alert and completes with the value of the action chosen.
 - showGlassConfirmation: Asks before something is done, and completes with whether the user agreed.

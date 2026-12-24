@@ -320,8 +320,8 @@ final List<_Scene> _scenes = [
             if (field) const GlassAlertTextField(placeholder: 'Name'),
           ],
           actions: const [
-            GlassAlertAction(child: Text('Yes')),
-            GlassAlertAction(child: Text('No')),
+            GlassAlertAction(value: 'Yes', child: Text('Yes')),
+            GlassAlertAction(value: 'No', child: Text('No')),
           ],
         ),
       ),
@@ -338,7 +338,8 @@ final List<_Scene> _scenes = [
         // above.
         permittedArrowDirections: const {GlassPopoverArrowDirection.down},
         actions: [
-          for (var i = 0; i < 4; i++) GlassAlertAction(child: Text('Act $i')),
+          for (var i = 0; i < 4; i++)
+            GlassAlertAction(value: i, child: Text('Act $i')),
         ],
       ),
     ),

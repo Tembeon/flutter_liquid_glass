@@ -219,9 +219,9 @@ Widget page(BuildContext context) => GlassPageScaffold(
 
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
-| `showCupertinoDialog` with a `CupertinoAlertDialog` | `showGlassAlert` | One call takes the title, the message and the actions. An action closes the alert itself, and the future gives you the one that was chosen |
-| `CupertinoDialogAction` | `GlassAlertAction` | `isDestructiveAction` is `GlassAlertAction.destructive`, and there is a `GlassAlertAction.cancel` |
-| `showCupertinoModalPopup` with a `CupertinoActionSheet` | `showGlassActionSheet` | `cancelButton` is one more action. Pass an `anchor`, and it opens as a popover out of that control, on a phone too |
+| `showCupertinoDialog` with a `CupertinoAlertDialog` | `showGlassAlert` | One call takes the title, the message and the actions. An action closes the alert itself, and the future gives you the `value` of the one that was chosen |
+| `CupertinoDialogAction` | `GlassAlertAction` | `isDestructiveAction` is `GlassAlertAction.destructive`. `value` is what you popped the dialog with. The button that cancels is a `GlassAlertCancel`, and one that only acts a `GlassAlertCommand` |
+| `showCupertinoModalPopup` with a `CupertinoActionSheet` | `showGlassActionSheet` | `cancelButton` is one more action, a `GlassAlertCancel`. Pass an `anchor`, and it opens as a popover out of that control, on a phone too |
 | `showCupertinoModalPopup` with your own widget | `showGlassSheet` | The sheet draws its own ground, so yours can go |
 | `showCupertinoSheet`, `CupertinoSheetRoute` | `showGlassSheet`, `glassSheetRoute` | Rests at the heights in `detents`. `enableDrag: false` is `isDismissible: false` |
 | `CupertinoPopupSurface` | `GlassSurface` | [Glass for content of your own](glass/surface) |

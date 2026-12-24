@@ -259,15 +259,15 @@ class const SheetPage({required final Widget child, super.key})
   );
 }
 
-class const ResetAlertPage({super.key}) extends Page<GlassAlertAction> {
+class const ResetAlertPage({super.key}) extends Page<bool> {
   @override
-  Route<GlassAlertAction> createRoute(BuildContext context) => glassAlertRoute(
+  Route<bool> createRoute(BuildContext context) => glassAlertRoute(
     context: context,
     routeSettings: this,
     title: const Text('Reset the herbarium?'),
     actions: const [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(child: Text('Reset')),
+      GlassAlertCancel(child: Text('Cancel')),
+      GlassAlertAction.destructive(value: true, child: Text('Reset')),
     ],
   );
 }

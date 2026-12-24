@@ -24,7 +24,7 @@ void main() {
       showGlassAlert(
         context: context,
         title: const Text('Title'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     ),
     'a popover': (context) => unawaited(

@@ -127,7 +127,10 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   slider and one around what shows the value. A `setState` in the page builds
   the whole page each time, and the phone gets warm.
 - **Alerts.** An action closes the alert by itself. A `Navigator.pop` in its
-  callback closes the page below as well. The future completes with the action.
+  callback closes the page below as well. The future
+  completes with the action's `value`, null when cancelled: a `GlassAlertAction`
+  needs a `value`, `GlassAlertCancel` is the way out, and `GlassAlertCommand`
+  only runs its `onPressed`.
 - **Menus.** A `GlassMenuAnchor` with only a `child` opens on a hold. For a tap,
   give it a `builder` whose button has `onPressed: controller.open`.
 - **Sheets that ask before closing.** Use a `PopScope` inside the sheet when it

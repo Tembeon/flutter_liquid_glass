@@ -288,8 +288,8 @@ class const BrandDetail({required final Brand brand, super.key})
     title: Text('Delete ${brand.items.first.title}?'),
     message: const Text('It leaves every device you use.'),
     actions: const [
-      GlassAlertAction.cancel(child: Text('Keep')),
-      GlassAlertAction.destructive(child: Text('Delete')),
+      GlassAlertCancel(child: Text('Keep')),
+      GlassAlertAction.destructive(value: true, child: Text('Delete')),
     ],
   );
 

@@ -319,10 +319,10 @@ final class GlassActivityIndicatorStyle extends GlassStyle<GlassActivityIndicato
     Widget Function(BuildContext, GlassActivityIndicatorDetails)? builder,
   })
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassAlert extends StatefulWidget
+class GlassAlert<T extends Object> extends StatefulWidget
   const GlassAlert({
-    required List<GlassAlertAction> actions,
-    required void Function(GlassAlertAction) onChosen,
+    required List<GlassAlertAction<T>> actions,
+    required void Function(GlassAlertAction<T>) onChosen,
     Widget? title,
     Widget? message,
     List<GlassAlertTextField> textFields = ...,
@@ -331,26 +331,18 @@ class GlassAlert extends StatefulWidget
     MotionSelection<double>? opacity,
     Key? key,
   })
-  final List<GlassAlertAction> actions
+  final List<GlassAlertAction<T>> actions
   final GlassAlertForm form
   final Widget? message
-  final void Function(GlassAlertAction) onChosen
+  final void Function(GlassAlertAction<T>) onChosen
   final MotionSelection<double>? opacity
   final GlassAlertStyle? style
   final List<GlassAlertTextField> textFields
   final Widget? title
   overrides: createState
-final class GlassAlertAction
-  const GlassAlertAction.cancel({
-    required Widget child,
-    void Function()? onPressed,
-    bool isDefaultAction = ...,
-    bool enabled = ...,
-    ValueListenable<bool>? enabledListenable,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
-  })
+final class GlassAlertAction<T extends Object>
   const GlassAlertAction.destructive({
+    required T value,
     required Widget child,
     void Function()? onPressed,
     bool isDefaultAction = ...,
@@ -360,6 +352,7 @@ final class GlassAlertAction
     FocusNode? focusNode,
   })
   const GlassAlertAction({
+    required T value,
     required Widget child,
     void Function()? onPressed,
     bool isDefaultAction = ...,
@@ -374,38 +367,68 @@ final class GlassAlertAction
   final FocusNode? focusNode
   bool get isCancel
   final bool isDefaultAction
-  bool get isDestructive
+  final bool isDestructive
   bool get isEnabled
   final void Function()? onPressed
   final WidgetStatesController? statesController
-class GlassAlertActions extends StatefulWidget
+  final T? value
+class GlassAlertActions<T extends Object> extends StatefulWidget
   const GlassAlertActions({
-    required List<GlassAlertAction> actions,
-    required void Function(GlassAlertAction) onChosen,
+    required List<GlassAlertAction<T>> actions,
+    required void Function(GlassAlertAction<T>) onChosen,
     GlassAlertForm form = ...,
     GlassAlertStyle? style,
     Key? key,
   })
-  final List<GlassAlertAction> actions
+  final List<GlassAlertAction<T>> actions
   final GlassAlertForm form
-  final void Function(GlassAlertAction) onChosen
+  final void Function(GlassAlertAction<T>) onChosen
   final GlassAlertStyle? style
   overrides: createState
 typedef GlassAlertBuilder = Widget Function(BuildContext, GlassAlertDetails)
+final class GlassAlertCancel extends GlassAlertAction<Never>
+  const GlassAlertCancel({
+    required Widget child,
+    void Function()? onPressed,
+    bool isDefaultAction = ...,
+    bool enabled = ...,
+    ValueListenable<bool>? enabledListenable,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+  })
+final class GlassAlertCommand extends GlassAlertAction<Never>
+  const GlassAlertCommand.destructive({
+    required void Function() onPressed,
+    required Widget child,
+    bool isDefaultAction = ...,
+    bool enabled = ...,
+    ValueListenable<bool>? enabledListenable,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+  })
+  const GlassAlertCommand({
+    required void Function() onPressed,
+    required Widget child,
+    bool isDefaultAction = ...,
+    bool enabled = ...,
+    ValueListenable<bool>? enabledListenable,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+  })
 final class GlassAlertDetails
   const GlassAlertDetails({
-    required List<GlassAlertAction> actions,
+    required List<GlassAlertAction<Object>> actions,
     required GlassAlertForm form,
     required MotionSelection<double> opacity,
-    required void Function(GlassAlertAction) onChosen,
+    required void Function(GlassAlertAction<Object>) onChosen,
     Widget? title,
     Widget? message,
     List<GlassAlertTextField> textFields = ...,
   })
-  final List<GlassAlertAction> actions
+  final List<GlassAlertAction<Object>> actions
   final GlassAlertForm form
   final Widget? message
-  final void Function(GlassAlertAction) onChosen
+  final void Function(GlassAlertAction<Object>) onChosen
   final MotionSelection<double> opacity
   final List<GlassAlertTextField> textFields
   final Widget? title
@@ -7074,11 +7097,11 @@ final class WiggleSymbolEffect extends SymbolEffect
   overrides: ==, cycleDuration, hashCode, toString
 bool debugIsGlassBarItem(Widget widget, LocalKey key)
 bool debugWarnWastedFrames
-PresentationRoute<GlassAlertAction> glassActionSheetRoute({
+PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
-  List<GlassAlertAction> actions = ...,
+  List<GlassAlertAction<T>> actions = ...,
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
@@ -7086,12 +7109,12 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
   void Function()? onDismissed,
   RouteSettings? routeSettings,
 })
-PresentationRoute<GlassAlertAction> glassAlertRoute({
+PresentationRoute<T> glassAlertRoute<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertTextField> textFields = ...,
-  List<GlassAlertAction> actions = ...,
+  List<GlassAlertAction<T>> actions = ...,
   GlassAlertStyle? style,
   Offset? anchorPoint,
   void Function()? onDismissed,
@@ -7148,11 +7171,11 @@ PresentationRoute<T> glassSheetRoute<T>({
   MotionSource? source,
 })
 Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
-Future<GlassAlertAction?> showGlassActionSheet({
+Future<T?> showGlassActionSheet<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
-  List<GlassAlertAction> actions = ...,
+  List<GlassAlertAction<T>> actions = ...,
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
@@ -7161,12 +7184,12 @@ Future<GlassAlertAction?> showGlassActionSheet({
   RouteSettings? routeSettings,
   PresentationLevel level = ...,
 })
-Future<GlassAlertAction?> showGlassAlert({
+Future<T?> showGlassAlert<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertTextField> textFields = ...,
-  List<GlassAlertAction> actions = ...,
+  List<GlassAlertAction<T>> actions = ...,
   GlassAlertStyle? style,
   Offset? anchorPoint,
   void Function()? onDismissed,
@@ -12877,6 +12900,8 @@ class GlassAlert (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertActions (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassAlertBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertCancel (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertFields (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassAlertForm (see package:apple_liquid_glass/apple_liquid_glass.dart)

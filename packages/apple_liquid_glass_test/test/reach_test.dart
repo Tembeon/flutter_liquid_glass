@@ -123,7 +123,7 @@ void main() {
           showGlassAlert(
             context: tester.element(find.byType(ListView)),
             title: const Text('Delete it?'),
-            actions: const [GlassAlertAction(child: Text('OK'))],
+            actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
           ),
         );
         await tester.settleMotion();
@@ -455,8 +455,8 @@ void main() {
         context: tester.element(edit),
         title: const Text('Sign in'),
         actions: const [
-          GlassAlertAction(enabled: false, child: Text('OK')),
-          GlassAlertAction.cancel(child: Text('Cancel')),
+          GlassAlertAction(value: 'OK', enabled: false, child: Text('OK')),
+          GlassAlertCancel(child: Text('Cancel')),
         ],
       ),
     );
@@ -564,7 +564,7 @@ void main() {
         message: Text('A long message. ' * 120),
         actions: [
           for (final name in ['One', 'Two', 'Three'])
-            GlassAlertAction(
+            GlassAlertCommand(
               onPressed: () => chosen.add(name),
               child: Text(name),
             ),

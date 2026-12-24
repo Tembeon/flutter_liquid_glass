@@ -195,7 +195,7 @@ void main() {
       showGlassAlert(
         context: tester.element(find.text('Two page')),
         title: const Text('Alert'),
-        actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+        actions: const [GlassAlertCancel(child: Text('Cancel'))],
       ),
     );
     await tester.settleMotion();

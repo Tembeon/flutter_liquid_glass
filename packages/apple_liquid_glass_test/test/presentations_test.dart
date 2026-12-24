@@ -32,43 +32,43 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
-    GlassAlertAction? result;
+    bool? result;
     await tester.pumpWidget(_app(const Center(child: Text('Delete'))));
     unawaited(
       showGlassAlert(
         context: _context,
         title: const Text('Delete the note?'),
         actions: [
-          const GlassAlertAction.cancel(child: Text('Cancel')),
+          const GlassAlertCancel(child: Text('Cancel')),
           GlassAlertAction.destructive(
+            value: true,
             child: const Text('Delete'),
             onPressed: () => log.add('delete'),
           ),
         ],
-      ).then((action) => result = action),
+      ).then((answer) => result = answer),
     );
     await tester.settleMotion();
     expect(find.text('Delete'), findsNWidgets(2));
     await tester.pickGlassAlertAction('Delete');
     expect(log, ['delete']);
-    expect(result?.isDestructive, isTrue);
+    expect(result, isTrue);
     expect(find.text('Delete the note?'), findsNothing);
   });
 
   testWidgets('pickGlassAlertAction and dismissGlassPresentation choose in an '
       'action sheet', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
-    final results = <GlassAlertAction?>[];
+    final results = <String?>[];
     await tester.pumpWidget(_app(const SizedBox.expand()));
     Future<void> show() async {
       unawaited(
         showGlassActionSheet(
           context: _context,
           title: const Text('Share the photo'),
-          actions: [
-            const GlassAlertAction(child: Text('Mail')),
-            cancel,
+          actions: const [
+            GlassAlertAction(value: 'Mail', child: Text('Mail')),
+            GlassAlertCancel(child: Text('Cancel')),
           ],
         ).then(results.add),
       );
@@ -81,15 +81,14 @@ void main() {
     await tester.pickGlassAlertAction('Cancel');
     await show();
     await tester.dismissGlassPresentation();
-    expect(results.map((action) => action?.isCancel), [false, true, true]);
+    expect(results, ['Mail', null, null]);
     expect(find.text('Share the photo'), findsNothing);
   });
 
   testWidgets('dismissGlassPresentation chooses the cancel action of an '
       'action sheet shown as a popover, which draws none', (tester) async {
     _iPad.apply(tester);
-    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
-    GlassAlertAction? result;
+    String? result = 'open';
     final source = GlobalKey();
     await tester.pumpWidget(
       _app(Center(child: SizedBox.square(key: source, dimension: 44))),
@@ -99,16 +98,16 @@ void main() {
         context: _context,
         anchor: GlassAnchor.context(source.currentContext!),
         actions: const [
-          GlassAlertAction(child: Text('Mail')),
-          cancel,
+          GlassAlertAction(value: 'Mail', child: Text('Mail')),
+          GlassAlertCancel(child: Text('Cancel')),
         ],
-      ).then((action) => result = action),
+      ).then((answer) => result = answer),
     );
     await tester.settleMotion();
     expect(find.text('Mail'), findsOneWidget);
     expect(find.text('Cancel'), findsNothing);
     await tester.dismissGlassPresentation();
-    expect(result, same(cancel));
+    expect(result, isNull);
     expect(find.text('Mail'), findsNothing);
   });
 
@@ -256,8 +255,8 @@ void main() {
                 context: context,
                 title: const Text('Delete the photo?'),
                 actions: [
-                  const GlassAlertAction.cancel(child: Text('Cancel')),
-                  GlassAlertAction.destructive(
+                  const GlassAlertCancel(child: Text('Cancel')),
+                  GlassAlertCommand.destructive(
                     child: const Text('Delete'),
                     onPressed: () => log.add('deleted'),
                   ),
@@ -1086,7 +1085,7 @@ void main() {
       showGlassAlert(
         context: _context,
         title: const Text('Reset?'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();

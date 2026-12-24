@@ -434,7 +434,7 @@ void main() {
           showGlassActionSheet(
             context: context,
             anchor: GlassAnchor.context(context),
-            actions: const [GlassAlertAction(child: Text('In'))],
+            actions: const [GlassAlertAction(value: 'In', child: Text('In'))],
           ),
         ),
       ),

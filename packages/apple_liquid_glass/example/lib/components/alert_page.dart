@@ -81,20 +81,20 @@ class _AlertPageState() extends State<AlertPage> {
   });
 
   Future<void> _show(_Level level) async {
-    final keep = GlassAlertAction(
+    final keep = GlassAlertCommand(
       isDefaultAction: true,
       child: const Text('Keep'),
       onPressed: () => setState(() => _answer = 'Kept'),
     );
-    final compost = GlassAlertAction.destructive(
+    final compost = GlassAlertCommand.destructive(
       child: const Text('Compost'),
       onPressed: () => setState(() => _answer = 'Composted'),
     );
-    final give = GlassAlertAction(
+    final give = GlassAlertCommand(
       child: const Text('Give away'),
       onPressed: () => setState(() => _answer = 'Given away'),
     );
-    final cancel = GlassAlertAction.cancel(
+    final cancel = GlassAlertCancel(
       child: const Text('Cancel'),
       onPressed: () => setState(() => _answer = 'Cancelled'),
     );
@@ -113,7 +113,7 @@ class _AlertPageState() extends State<AlertPage> {
         ],
         actions: [
           cancel,
-          GlassAlertAction(
+          GlassAlertCommand(
             isDefaultAction: true,
             enabledListenable: _named,
             child: const Text('Save'),
@@ -235,14 +235,15 @@ class _AlertPageState() extends State<AlertPage> {
                     title: const Text('Water the ivy?'),
                     message: const Text('Its soil has been dry since Monday.'),
                     actions: const [
-                      GlassAlertAction.cancel(child: Text('Later')),
+                      GlassAlertCancel(child: Text('Later')),
                       GlassAlertAction(
+                        value: true,
                         isDefaultAction: true,
                         child: Text('Water'),
                       ),
                     ],
                     onChosen: (action) =>
-                        setState(() => _watered = !action.isCancel),
+                        setState(() => _watered = action.value ?? false),
                   ),
                 ),
         ),

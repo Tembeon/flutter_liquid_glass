@@ -387,8 +387,8 @@ Widget alertPreview() => Center(
     title: const Text('Delete the fern?'),
     message: const Text('Its watering history goes with it.'),
     actions: const [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(child: Text('Delete')),
+      GlassAlertCancel(child: Text('Cancel')),
+      GlassAlertAction.destructive(value: true, child: Text('Delete')),
     ],
     onChosen: (action) {},
   ),

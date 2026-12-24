@@ -107,8 +107,8 @@ final class const Presentation<T, M extends Presented>({
   /// `PresentationPortal`'s does not.
   final bool Function(M motion)? modal,
 
-  /// What a dismissal without a result completes with: an alert's cancel
-  /// action, whose handler runs when the alert goes without a choice.
+  /// What a dismissal without a result completes with, such as the value a
+  /// picker opened with.
   final T? dismissResult,
 
   /// Called when [dismiss] or a `PopScope` refused a dismissal, but not for
@@ -117,8 +117,8 @@ final class const Presentation<T, M extends Presented>({
   final void Function(DismissTrigger trigger)? onVeto,
 
   /// Called once the presentation has gone, with what it completed with, as
-  /// UIKit calls a dismissal's completion: an alert runs the chosen
-  /// action's handler here.
+  /// UIKit calls a dismissal's completion: an alert runs the handler of the
+  /// chosen action, or of its cancel action, here.
   ///
   /// A route or a portal taken out of the tree calls it after the frame, when
   /// the widget that showed it may be gone too: a `State` asks whether it is

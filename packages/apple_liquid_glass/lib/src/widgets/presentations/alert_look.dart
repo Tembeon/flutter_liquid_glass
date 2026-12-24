@@ -4,7 +4,7 @@ part of 'alert.dart';
 /// takes its input and speaks for it to assistive technology, so a label
 /// that is plain text is not read twice.
 class const _AlertButton({
-  required final GlassAlertAction action,
+  required final GlassAlertAction<Object> action,
   required final ValueListenable<Set<WidgetState>> states,
   required final GlassHighlight highlight,
   required final TextStyle label,
