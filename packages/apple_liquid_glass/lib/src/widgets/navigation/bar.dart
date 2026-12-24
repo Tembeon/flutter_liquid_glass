@@ -789,6 +789,18 @@ final class GlassBarHost {
     _paintTop();
     final shown = _shown;
     final empty = shown == null || shown._coveredByForeign;
+    // A page the app added under one that was still coming in is told of as
+    // that one goes: the bar goes to it on that pop, not to the page below it.
+    if (!animated &&
+        !empty &&
+        _bars.values.every((bar) => bar.changes.lastOrNull?.spec != null)) {
+      _show(link, on: _bars[GlassBarKind.navigation]!.changes.last.spec);
+      for (final bar in _bars.values) {
+        final going = bar.changes.removeLast();
+        bar.enqueue(_Change(link, going.time, going.spec));
+      }
+      return;
+    }
     _show(
       link,
       on: animated && !empty

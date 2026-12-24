@@ -1055,6 +1055,37 @@ void main() {
     });
   }
 
+  testWidgets("a page list's page left by the one still coming in over it goes "
+      'on with the back button on its way', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final pages = ValueNotifier(const <String>[]);
+    addTearDown(pages.dispose);
+    GlassPage<void> page(String name) => GlassPage(
+      key: ValueKey(name),
+      child: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(title: Text(name)),
+        child: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: pages,
+          builder: (_, names, _) => Navigator(
+            pages: [page('home'), for (final name in names) page(name)],
+            onDidRemovePage: (_) {},
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    pages.value = ['b', 'c'];
+    await _frames(tester, probe, 12);
+    pages.value = ['b'];
+    await _frames(tester, probe, 60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets("a bar's title over a subtitle that is cut goes to its new "
       'middle as the buttons take the room', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
