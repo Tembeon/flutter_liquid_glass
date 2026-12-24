@@ -377,27 +377,30 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   void _cancel(double t) => _drop(t, moves: false);
 
+  // Where the rows drawn begin and end, walked once a frame for every row that
+  // asks.
+  late final _edges = _motion.select((_) => _edgesNow);
+
   ListRowEnds _endsOf(
-    Object id, {
+    Rect? shown, {
     required int? position,
     required bool last,
     required double within,
   }) {
-    if (_held != null || _landing != null || !_motion.contains(id)) {
+    final (:top, :bottom) = _edges.value;
+    if (_held != null || _landing != null || shown == null) {
       return (top: position == 0 ? 0 : within, bottom: last ? 0 : within);
     }
-    final shown = _shownOf(id).$1;
-    final (:top, :bottom) = _edges;
     return (
       top: (shown.top - top).clamp(0, within),
       bottom: (bottom - shown.bottom).clamp(0, within),
     );
   }
 
-  // Where the rows drawn begin and end, infinitely far off where the first or
-  // the last row is not among them. A row that fades or goes sideways gives
-  // its edge up as it goes, to the row that is left there.
-  ({double top, double bottom}) get _edges {
+  // Infinitely far off where the first or the last row is not among those
+  // drawn. A row that fades or goes sideways gives its edge up as it goes, to
+  // the row that is left there.
+  ({double top, double bottom}) get _edgesNow {
     var (top, bottom) = (double.infinity, double.negativeInfinity);
     final passing = <(Rect, double)>[];
     for (final id in _motion.ids) {
@@ -518,8 +521,17 @@ MotionSelection<ListRowEnds>? listRowEndsOf(
   final row = _ReorderItem.maybeOf(context, .place);
   if (row == null) return null;
   final _ReorderItem(:state, :id, :position, :last) = row;
-  return state._motion.select(
-    (_) => state._endsOf(id, position: position, last: last, within: within),
+  final shown = state._motion.select(
+    (motion) => motion.contains(id) ? state._shownOf(id).$1 : null,
+  );
+  return MotionSelection(
+    () => state._endsOf(
+      shown.value,
+      position: position,
+      last: last,
+      within: within,
+    ),
+    clock: state._motion.clock,
   );
 }
 
