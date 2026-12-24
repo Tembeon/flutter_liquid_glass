@@ -631,9 +631,12 @@ final class CornerPlace extends CopyPlace {
   Rect get covers {
     final whole = layout.view.logical(device).intersect(layout.copyBounds);
     if (share == 1) return whole;
-    final pixels = CopyPlace._readable(held.scaled(1 / share)).scaled(
-      share.toDouble(),
-    );
+    // Its pixels count from its own corner: a copy that rode along with its
+    // page lies between those of the screen's grid.
+    final corner = layout.copyBox.rect.topLeft;
+    final pixels = CopyPlace._readable(
+      held.shift(-corner).scaled(1 / share),
+    ).scaled(share.toDouble()).shift(corner);
     return whole.intersect(pixels.inflate(0.5).scaled(1 / devicePixelRatio));
   }
 

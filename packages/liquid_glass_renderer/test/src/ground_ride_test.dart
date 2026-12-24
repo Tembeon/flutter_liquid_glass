@@ -353,13 +353,14 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
     double finishedShare = 1,
     ReadForce? force,
     Widget Function(_Look look) page = _plainPage,
+    double devicePixelRatio = _dpr,
     void Function(int frame)? after,
   }) async {
     debugGlassPolicy = PlanPolicy(
       finishedShare: finishedShare,
       forceSource: force == null ? null : (_, _) => force,
     );
-    binding.captureView(tester, _view, devicePixelRatio: _dpr);
+    binding.captureView(tester, _view, devicePixelRatio: devicePixelRatio);
     await tester.pumpWidget(const SizedBox());
     final frames = <Uint8List>[];
     for (final (index, look) in looks.indexed) {
@@ -409,16 +410,19 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
       ? index
       : max(restDrawn - 1, index - still.length + restDrawn);
 
-  for (final (on, page) in [
-    ('glass', _plainPage),
-    ('glass over glass', _nestedPage),
-    ('glass of every kind', _kindsPage),
+  for (final (on, page, dpr) in [
+    ('glass', _plainPage, _dpr),
+    ('glass over glass', _nestedPage, _dpr),
+    ('glass of every kind', _kindsPage, _dpr),
+    // Its copy holds 2 x 2 of the screen's pixels a pixel, which an odd step
+    // takes off the screen's grid.
+    ('glass over a coarser copy', _plainPage, 3.0),
   ]) {
     testWidgets('$on rides along with its page as it was drawn', (
       tester,
     ) async {
       final ride = [
-        for (var i = 1; i <= 12; i++) _Look(x: i * 8.5, y: i * 3),
+        for (var i = 1; i <= 12; i++) _Look(x: i * 17 / dpr, y: i * 6 / dpr),
       ];
       final shaded = <int>[];
       final passes = <int>[];
@@ -426,6 +430,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
         tester,
         [...still, ...ride],
         page: page,
+        devicePixelRatio: dpr,
         after: (_) {
           shaded.add(pixelsOf(LiquidGlassPassKind.glass));
           passes.add(reports.last.passes);
@@ -448,14 +453,16 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
           apartWhenMoved(
             frames[still.length + index],
             frames[still.length - 1],
-            x: (look.x * _dpr).round(),
-            y: (look.y * _dpr).round(),
+            x: (look.x * dpr).round(),
+            y: (look.y * dpr).round(),
           ),
       ];
-      // NEAR: Metal blends an image moved along a level apart.
+      // NEAR: Metal blends an image moved along a level apart, and so does any
+      // host one moved by thirds of a logical pixel.
+      final exact = binding.isFlutterTester && dpr == _dpr;
       expect(
         apart,
-        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 0 : 1)),
+        everyElement(lessThanOrEqualTo(exact ? 0 : 1)),
         reason: '$apart',
       );
     }, skip: skipProperGlassTests);
