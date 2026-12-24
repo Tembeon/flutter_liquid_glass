@@ -222,7 +222,8 @@ extension on GlassTabSidebarStyle {
 /// The title follows the text size setting as a list row's does, with no
 /// cap, and the row grows past [GlassTabSidebarStyle.rowHeight] point for
 /// point with the body text's line, its pill a capsule of the height it
-/// takes. On the rail it keeps its circle around the glyph.
+/// takes; a script whose line is taller than the row grows it too. On the
+/// rail it keeps its circle around the glyph.
 ///
 /// A [GlassTabSidebar.rowBuilder] can stack its own parts over it, or
 /// give one row a look of its own with [style]; the sidebar's rail stays
@@ -247,6 +248,26 @@ class const GlassTabSidebarRow({
 }) extends StatelessWidget {
   /// Creates the default row for [details].
   this;
+
+  // The height of the title's line, which a script with tall lines draws past
+  // the text size's own; 0 for a label that is not plain text.
+  double _lineOf(
+    BuildContext context,
+    GlassTextScale scale,
+    TextStyle style,
+  ) => switch (details.destination.label) {
+    Text(data: final data?, style: final own) =>
+      scale
+          .measure(
+            data,
+            style.merge(own),
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )
+          .size
+          .height,
+    _ => 0,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +313,11 @@ class const GlassTabSidebarRow({
     );
     final icon = destination.glyphOf(selected: selected);
     final badge = destination.badge;
-    final height = _lerp(look.height, look.openHeightAt(scale), open);
+    final height = _lerp(
+      look.height,
+      math.max(look.openHeightAt(scale), _lineOf(context, scale, titleStyle)),
+      open,
+    );
     final radius = height / 2;
     return ExcludeSemantics(
       child: SizedBox(

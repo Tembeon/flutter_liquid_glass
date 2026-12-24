@@ -228,6 +228,29 @@ void main() {
     }
   });
 
+  testWidgets("a tab sidebar's row grows to a tall script's line", (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(
+      tester,
+      SizedBox(
+        width: 280,
+        height: 600,
+        child: GlassTabSidebar(
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          destinations: const [
+            GlassTabDestination(icon: SizedBox(), label: Text(tallWord)),
+            GlassTabDestination(icon: SizedBox(), label: Text('Home')),
+          ],
+        ),
+      ),
+    );
+    _expectWhole(tester, tallWord);
+  });
+
   testWidgets('a text measures as wide as it draws in the language around it', (
     tester,
   ) async {
