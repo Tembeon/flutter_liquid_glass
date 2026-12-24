@@ -80,9 +80,10 @@ change the glass as they do on iOS.
    [these lines](doc/pages/guide/install.md#add-the-packages) go in your
    `pubspec.yaml`. It needs Flutter 3.47 or newer, and Xcode 27.1 to build for
    iOS or macOS.
-2. Turn on Flutter GPU, which Flutter leaves off: one line for each platform,
-   [listed here](../liquid_glass_renderer/README.md#requirements). Without it
-   you get fake glass.
+2. Turn on Flutter GPU, which Flutter leaves off: run
+   `dart run apple_liquid_glass:doctor --fix` in your app, or add
+   [one line for each platform](../liquid_glass_renderer/README.md#requirements).
+   Without it you get fake glass.
 3. Copy from [`example/lib/main.dart`](example/lib/main.dart), a whole app in
    one short file: tabs, a list, a switch, a sheet and a toast. Its icons come
    from `cupertino_ui`, which those lines add too.
