@@ -88,6 +88,9 @@ Windows and Linux, with fake glass on the web.
 - `GlassNavigationBar.itemBuilder` builds the back button too: a builder that
   reads `details.item` meets one the bar made, and gives back `details.child`
   where `details.isBackButton` to keep it.
+- Each child of a `GlassArrangement` that has a navigation bar draws it over
+  itself; before, the page's one bar took the items of all. Where only one child
+  shows, its bar is the page's, as before.
 - What no app could need is gone from the motion laws:
   `PageControlMotion.isTiming`, `ActivityMotion.isTurning`,
   `ListRowHighlightMotion.fadeCurve`, the `hiddenScale` a `PopoverMotion`
