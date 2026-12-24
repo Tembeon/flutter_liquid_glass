@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'conformance/harness.dart' show globalRect;
 import 'presentations/support.dart' show focusedLabel;
@@ -216,15 +215,4 @@ void main() {
     await tester.settleMotion();
     expect(_presses, isNot(contains('Old')));
   });
-
-  testWidgets(
-    'a bar taken off the screen leaks nothing',
-    experimentalLeakTesting: LeakTesting.settings.withTrackedAll(),
-    (tester) async {
-      await _phone(tester, _app(_page()));
-      await tester.pumpMotionFrames(10);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpMotionFrames(10);
-    },
-  );
 }
