@@ -537,7 +537,9 @@ void main() {
             _pageOf((page.key! as ValueKey<String>).value),
         ]);
       }
-      app.tabs.sidebarShown = tabs.sidebarShown;
+      app.tabs
+        ..sidebarShown = tabs.sidebarShown
+        ..sidebarWidth = tabs.sidebarWidth;
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_shell(app));
       await tester.settleMotion();
