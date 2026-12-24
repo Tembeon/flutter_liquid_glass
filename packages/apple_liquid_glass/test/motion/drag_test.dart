@@ -447,19 +447,19 @@ void main() {
       },
       carries: (_) => chosen,
     );
-    var gesture = await _lift(tester, find.text('3'));
-    expect(_places(tester).held!.items, ['2', '3', '4']);
-    expect(_places(tester).held!.lead.value, '3');
+    var gesture = await liftThing(tester, find.text('3'));
+    expect(dragPlaces(tester).held!.items, ['2', '3', '4']);
+    expect(dragPlaces(tester).held!.lead.value, '3');
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.drops, isEmpty);
 
     // Things of another list stay where the app put them among the others.
     chosen = ['4', 'y', '2', 'x', '3'];
-    gesture = await _lift(tester, find.text('3'));
-    await _carry(tester, gesture, const Offset(200, 31));
+    gesture = await liftThing(tester, find.text('3'));
+    await carryThing(tester, gesture, const Offset(200, 31));
     await gesture.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(state.columns, {
       'one': ['2', 'y', '3', 'x', '4', '0', '1', '5'],
       'two': <String>[],

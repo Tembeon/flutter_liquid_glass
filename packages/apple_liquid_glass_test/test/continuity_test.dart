@@ -544,7 +544,7 @@ void main() {
                     GlassSegment(value: 0, label: Text('One')),
                     GlassSegment(value: 1, label: Text('Two')),
                   ],
-                  groupValue: reduced ? value : 0,
+                  value: reduced ? value : 0,
                   onChanged: (_) {},
                 ),
               ),

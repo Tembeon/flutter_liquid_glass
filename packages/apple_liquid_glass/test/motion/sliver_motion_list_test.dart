@@ -744,7 +744,8 @@ void main() {
           (
             'another takes the place of the first of it',
             (ids) => [
-              for (final id in ids) id == 10 ? 100 : id,
+              for (final id in ids)
+                if (id == 10) 100 else id,
             ],
             {9: -25, 100: -5, 11: 15},
             205,
@@ -752,7 +753,8 @@ void main() {
           (
             'others take the places of a run that starts before it',
             (ids) => [
-              for (final id in ids) id >= 6 && id < 13 ? 100 + id : id,
+              for (final id in ids)
+                if (id >= 6 && id < 13) 100 + id else id,
             ],
             {110: -5, 112: 35, 13: 55},
             205,
