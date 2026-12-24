@@ -119,7 +119,7 @@ base class DragInteraction({
   /// Called when a started drag ends without a release, with the time.
   ///
   /// It is called too as the region leaves the tree under the finger, when its
-  /// [BuildContext] can no longer look anything up: only send the value home.
+  /// `BuildContext` can no longer look anything up: only send the value home.
   final void Function(double t)? onCancel,
 }) extends Interaction {
   /// Creates a drag along [axis], or free when [axis] is null, past
