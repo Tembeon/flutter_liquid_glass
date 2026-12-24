@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart'
+    show InteractionSession, PanVelocityTracker;
 import 'package:apple_liquid_glass/src/foundation/slider_metrics.dart';
 import 'package:apple_liquid_glass/src/motion_laws/small_lens_motion.dart';
 import 'package:meta/meta.dart';
@@ -54,13 +56,13 @@ abstract final class SliderTuning() {
 /// springs ([SliderTuning.releaseSpring], from the release speed) onto where
 /// the release speed projects it ([Projection.fast], when that is at least
 /// [tickProjectionThreshold]), held between the ends, as UIKit's slider
-/// does: its pan's speed is the newest two moves, the newer weighted 0.2 and
-/// the one before 0.8, so a finger that stopped before it lifted releases
-/// at the speed of its last moves however long ago they were. Past either end
-/// the whole track stretches toward the finger on a rubber band and gets
-/// thinner ([stretch]); on release, after [releaseHold], the finger's travel
-/// past the end springs back onto it on [SliderTuning.releaseSpring] from the
-/// release speed, and the stretch follows it through the band.
+/// does: at its pan's speed ([PanVelocityTracker]), so a finger that stopped
+/// before it lifted releases at the speed of its last moves however long ago
+/// they were. Past either end the whole track stretches toward the finger on
+/// a rubber band and gets thinner ([stretch]); on release, after
+/// [releaseHold], the finger's travel past the end springs back onto it on
+/// [SliderTuning.releaseSpring] from the release speed, and the stretch
+/// follows it through the band.
 ///
 /// The fill ends under the thumb center, except within [fillRamp] of
 /// either end, where it runs linearly to the track end, so a full slider
@@ -167,7 +169,7 @@ final class SliderMotion({
   /// travel past it.
   ///
   /// Measured on a device (slider passport, "Spec").
-  static const double panSlop = 10;
+  static const double panSlop = InteractionSession.panHysteresis;
 
   /// Minimum hit-target width/height of a glass slider's thumb (`48 x 48` pt).
   ///
@@ -502,7 +504,7 @@ final class SliderMotion({
     advance(t);
     final press = _press;
     if (press == null) return;
-    press._release.add(t, x);
+    press.pan.addPosition(t, Offset(x, 0));
     if (!press.dragging) {
       final travel = x - press.downX;
       if (!begin && travel.abs() < panSlop) return;
@@ -543,7 +545,7 @@ final class SliderMotion({
     advance(t);
     final press = _press;
     if (press == null) return;
-    final velocity = press._release.speed;
+    final velocity = press.pan.velocity.dx;
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
@@ -758,8 +760,11 @@ final class SliderMotion({
 }
 
 class _Press(double t, final double downX) {
-  this : _release = _PanSpeed(t, downX);
+  this {
+    pan.addPosition(t, Offset(downX, 0));
+  }
 
+  final pan = PanVelocityTracker();
   bool dragging = false;
   double anchor = 0;
 
@@ -767,39 +772,6 @@ class _Press(double t, final double downX) {
   // its way to a stop.
   double from = 0;
   double value = 0;
-  final _PanSpeed _release;
-}
-
-// The speed UIKit's pan gives a slider at its release (slider passport,
-// "Spec"), from the newest two moves: the newer weighs 0.2 and the one before
-// 0.8, however long ago they were; a move under a millisecond reads as still,
-// and the lift adds none.
-class _PanSpeed(var double _t, var double _x) {
-  static const double _older = 0.8;
-  static const double _shortest = 0.001;
-
-  ({double dx, double dt})? _newest;
-  ({double dx, double dt})? _before;
-
-  void add(double t, double x) {
-    final dt = t - _t;
-    if (dt > 0) {
-      _before = _newest;
-      _newest = (dx: x - _x, dt: dt);
-    }
-    _t = t;
-    _x = x;
-  }
-
-  double get speed {
-    final newest = _speedOf(_newest);
-    final before = _before;
-    if (before == null || before.dt <= 0) return newest;
-    return (1 - _older) * newest + _older * _speedOf(before);
-  }
-
-  static double _speedOf(({double dx, double dt})? move) =>
-      move == null || move.dt < _shortest ? 0 : move.dx / move.dt;
 }
 
 /// Where a slider's track ends, stretch included.

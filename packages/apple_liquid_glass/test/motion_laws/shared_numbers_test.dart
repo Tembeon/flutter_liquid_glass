@@ -1,9 +1,7 @@
-import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/date_picker_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/segment_highlight_motion.dart';
-import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // One thing UIKit does, measured for two laws that each keep its numbers: a
@@ -46,9 +44,5 @@ void main() {
       (DatePickerTuning.highlightDuration, DatePickerTuning.highlightCurve),
       (SegmentHighlightMotion.dimDuration, SegmentHighlightMotion.curve),
     );
-  });
-
-  test("a slider's drag begins past UIKit's pan hysteresis", () {
-    expect(SliderMotion.panSlop, InteractionSession.panHysteresis);
   });
 }

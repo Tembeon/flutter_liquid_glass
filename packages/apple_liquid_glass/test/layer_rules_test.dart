@@ -203,8 +203,6 @@ const _libBans = [
         'them.',
     allowedIn: {
       'lib/src/motion/input/pan_velocity.dart',
-      // Its own copy of the tracker, still to go.
-      'lib/src/motion_laws/slider_motion.dart',
     },
   ),
   Ban(
