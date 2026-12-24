@@ -787,6 +787,25 @@ void main() {
       expect(controller.offset, closeTo(65.67, 0.5));
     });
 
+    testWidgets('the page starts below the line of a large title at the '
+        'largest text sizes', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final body in [47.0, 53.0]) {
+        await tester.pumpWidget(
+          sized(
+            TextScaler.linear(body / 17),
+            _page(largeTitle: const Text('Trips')),
+          ),
+        );
+        await tester.pump();
+        expect(
+          tester.getTopLeft(find.text('Row 0')).dy,
+          greaterThan(tester.getRect(find.text('Trips').last).bottom - 0.5),
+          reason: 'body text of $body points',
+        );
+      }
+    });
+
     testWidgets('a text size set under a shown page moves the content and '
         'the inline title with the area', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

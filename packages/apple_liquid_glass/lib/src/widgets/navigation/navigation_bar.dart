@@ -1257,12 +1257,16 @@ abstract final class _Metrics() {
   /// the title is 52 points at the third accessibility size (iOS 27.2
   /// simulator).
   ///
-  /// A fit to two readings, a line through both along the title's size: NEAR
-  /// at every other size.
+  /// A fit to two readings, NEAR at every other size: a line through both
+  /// along the title's size, and past the second, where the title's line
+  /// already fills the area, as much more as that line grows by, or the page
+  /// would start on the title's descenders.
   static double largeTitleHeightAt(GlassTextScale? scale) {
     const role = GlassTextRole.largeTitle;
     final size = scale == null ? role.size : role.sizeFor(scale.scaler);
-    return 52 + (size - role.size) * (65.67 - 52) / (52 - 34);
+    return size <= 52
+        ? 52 + (size - role.size) * (65.67 - 52) / (52 - 34)
+        : 65.67 + (size - 52) * largeTitle.height!;
   }
 
   /// The height of a large title with a subtitle: 71.33 points (bars passport,
