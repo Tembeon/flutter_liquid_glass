@@ -86,6 +86,9 @@ final class const GlassSearchFieldStyle({
   /// Builds the field in place of its default look, which then ignores the
   /// other fields.
   ///
+  /// It may keep the default one's [GlassSearchIcon] and its
+  /// [GlassClearButton.searchField].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSearchFieldBuilder? builder,
 }) extends GlassStyle<GlassSearchFieldStyle> with _$GlassSearchFieldStyle {

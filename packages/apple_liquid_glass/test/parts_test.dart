@@ -89,6 +89,28 @@ void main() {
     }
   });
 
+  test('the builder of a style names the stock parts it may keep', () {
+    final said = StringBuffer();
+    final builder = RegExp(
+      r'((?:^ *///.*\n)+)^ *final Glass\w+Builder\? \w+,',
+      multiLine: true,
+    );
+    for (final file in Directory('lib/src/widgets').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      for (final match in builder.allMatches(file.readAsStringSync())) {
+        said.write(match[1]);
+      }
+    }
+    expect(
+      {
+        for (final part in _parts.keys)
+          if (!RegExp('\\b$part\\b').hasMatch('$said')) part,
+      },
+      // The ground of a page of lists, which no builder draws.
+      {'GlassListBackground'},
+    );
+  });
+
   // Each style by the `styleFrom` that builds it.
   final fromPlain = <String, (String, List<_Parameter>)>{
     for (final declaration in declared)

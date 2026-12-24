@@ -269,6 +269,9 @@ final class const GlassTabBarStyle({
   /// [thumbColor], and [backgroundColor] still tints the minimized circle and
   /// the bottom accessory.
   ///
+  /// It may keep the default one's [GlassSelectorBody] and
+  /// [GlassSelectorLens].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSelectorBuilder? builder,
 }) extends GlassStyle<GlassTabBarStyle> with _$GlassTabBarStyle {

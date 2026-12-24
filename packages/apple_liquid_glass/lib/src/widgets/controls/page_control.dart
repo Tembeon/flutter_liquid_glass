@@ -58,6 +58,8 @@ final class const GlassPageControlStyle({
   /// Builds the control in place of its default look, which then ignores the
   /// other fields.
   ///
+  /// It may keep the default one's [GlassPageControlIndicators].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassPageControlBuilder? builder,
 }) extends GlassStyle<GlassPageControlStyle> with _$GlassPageControlStyle {

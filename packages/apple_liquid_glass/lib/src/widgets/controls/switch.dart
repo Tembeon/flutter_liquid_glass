@@ -61,6 +61,9 @@ final class const GlassSwitchStyle({
   /// Builds the switch's look in place of the default one; the switch then
   /// ignores the colors, and [metrics] still sizes it.
   ///
+  /// It may keep the default one's [GlassSwitchTrack], [GlassSwitchThumb] and
+  /// [GlassSwitchLabels].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSwitchBuilder? builder,
 }) extends GlassStyle<GlassSwitchStyle> with _$GlassSwitchStyle {

@@ -73,6 +73,8 @@ final class const GlassSliderStyle({
   /// ignores the other fields but [metrics], which still lays it out, and
   /// [activeTrackColor], still the color of the labels at its ends.
   ///
+  /// It may keep the default one's [GlassSliderTrack] and [GlassSliderThumb].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSliderBuilder? builder,
 }) extends GlassStyle<GlassSliderStyle> with _$GlassSliderStyle {

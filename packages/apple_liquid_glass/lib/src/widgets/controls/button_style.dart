@@ -93,6 +93,9 @@ final class const GlassButtonStyle({
   /// [backgroundColor], still the tint a menu or a sheet that grows out of it
   /// starts from.
   ///
+  /// It may keep the default one's [GlassButtonLabel], and the
+  /// [GlassButtonFill] of a button without glass.
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassButtonBuilder? builder,
 }) extends GlassStyle<GlassButtonStyle> with _$GlassButtonStyle {

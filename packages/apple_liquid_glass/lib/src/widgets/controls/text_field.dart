@@ -188,6 +188,8 @@ final class const GlassTextFieldStyle({
   /// Builds the field in place of its default look, which then ignores the
   /// other fields.
   ///
+  /// It may keep the default one's [GlassClearButton.textField].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassTextFieldBuilder? builder,
 }) extends GlassStyle<GlassTextFieldStyle> with _$GlassTextFieldStyle {

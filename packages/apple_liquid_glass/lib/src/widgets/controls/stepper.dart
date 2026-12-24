@@ -59,6 +59,9 @@ final class const GlassStepperStyle({
   /// Builds the stepper's look in place of the default one; the stepper then
   /// ignores the colors.
   ///
+  /// It may keep the default one's [GlassStepperPlatter] and
+  /// [GlassStepperSign].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassStepperBuilder? builder,
 }) extends GlassStyle<GlassStepperStyle> with _$GlassStepperStyle {

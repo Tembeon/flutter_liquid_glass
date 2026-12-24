@@ -128,6 +128,9 @@ final class const GlassSegmentedStyle({
   /// Builds the control's look in place of the default one; the control then
   /// ignores [backgroundColor] and [thumbColor].
   ///
+  /// It may keep the default one's [GlassSelectorBody] and
+  /// [GlassSelectorLens].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSelectorBuilder? builder,
 }) extends GlassStyle<GlassSegmentedStyle> with _$GlassSegmentedStyle {
