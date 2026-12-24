@@ -1714,6 +1714,13 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
+  // How far beside that way it is drawn: what is left of the speed it had as it
+  // was sent another way ([goOn]).
+  late final MotionRect _beside = own(MotionRect(Rect.zero));
+
+  // The box it was last told, in which it goes that way.
+  Rect _box = Rect.zero;
+
   // Where the content stands at no presence, in its box, or null while it
   // stays in place.
   Rect? _from;
@@ -1752,6 +1759,8 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
       return;
     }
     _from = from;
+    _box = box;
+    _beside.snap(t, Rect.zero);
     _away = Offset.zero;
     _fades = fades;
     _blur = blur;
@@ -1766,7 +1775,7 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
 
   /// Moves content drawn at [from] by another law, blurred by [blur] points
   /// and [presence] of the way in, into its [box] from [t] on: on [animation]
-  /// after [delay] seconds, or at once with none.
+  /// after [delay] seconds, or at once with none. It keeps the speed it has.
   void goOn(
     double t, {
     required Rect from,
@@ -1776,8 +1785,10 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     MotionAnimation? animation,
     double delay = 0,
   }) {
+    final (:velocity, presence: fading) = _speedAt(t);
     _leaving = false;
     _away = Offset.zero;
+    _box = box;
     // What is part of the way in stands part of the way from where it started.
     final way = presence >= 1 ? 0.0 : math.max<double>(0, presence);
     final rest = 1 - way;
@@ -1788,9 +1799,10 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
         (from.topLeft - box.topLeft).distance +
                 (from.bottomRight - box.bottomRight).distance <
             1e-6;
-    if (still || animation == null) {
+    if (still && velocity == RectVelocity.zero || animation == null) {
       _from = null;
       _presence.snap(t, 1);
+      _beside.snap(t, Rect.zero);
       changed();
       return;
     }
@@ -1802,10 +1814,62 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     );
     _fades = presence < 1;
     _blur = blur / rest;
-    _presence
-      ..snap(t, way)
-      ..animate(t, 1, animation: animation, delay: delay);
+    _presence.snap(t, way);
+    var left = velocity;
+    if (presence < 1) {
+      _presence.setVelocity(t, fading);
+      final along = _along(_from!, box, fading);
+      left = RectVelocity(
+        center: velocity.center - along.center,
+        size: Size(
+          velocity.size.width - along.size.width,
+          velocity.size.height - along.size.height,
+        ),
+      );
+    }
+    _presence.animate(t, 1, animation: animation, delay: delay);
+    _beside.snap(t, Rect.zero);
+    if (left != RectVelocity.zero) {
+      _beside
+        ..setVelocity(t, left)
+        ..retarget(
+          t,
+          Rect.zero,
+          animation: RectAnimation.all(animation),
+          delay: delay,
+        );
+    }
     changed();
+  }
+
+  // How fast content goes from [from] into [box] as it gets more present by
+  // [presence] a second.
+  static RectVelocity _along(Rect from, Rect box, double presence) =>
+      RectVelocity(
+        center: (box.center - from.center) * presence,
+        size: Size(
+          (box.width - from.width) * presence,
+          (box.height - from.height) * presence,
+        ),
+      );
+
+  // How fast the content is drawn moving and growing, and getting present.
+  ({RectVelocity velocity, double presence}) _speedAt(double t) {
+    final from = _from;
+    if (from == null) return (velocity: RectVelocity.zero, presence: 0);
+    final presence = _presence.velocityAt(t);
+    final along = _along(from, _box, presence);
+    final beside = _beside.velocityAt(t);
+    return (
+      velocity: RectVelocity(
+        center: along.center + beside.center,
+        size: Size(
+          along.size.width + beside.size.width,
+          along.size.height + beside.size.height,
+        ),
+      ),
+      presence: _fades ? presence : 0,
+    );
   }
 
   /// How present the content is at [t].
@@ -1828,6 +1892,7 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     double delay = 0,
   }) {
     _from = to;
+    _beside.snap(t, Rect.zero);
     _away = Offset.zero;
     _fades = fades;
     _blur = blur;
@@ -1893,6 +1958,7 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
       box.shift(_away),
       from.shift(box.topLeft + _away),
       q,
+      beside: _beside.valueAt(now),
       shape: shape,
       blur: _blur,
       opacity: _fades ? p : (_leaving && q <= 0 ? 0 : 1),
@@ -1902,8 +1968,9 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
   /// Content laid out at [box] as it draws [progress] of the way from
   /// [from] into the box, as an island of [shape] draws it: moved and
   /// scaled from [from] to the box, blurred by [blur] times what is left of
-  /// the way, at [opacity]. An island's content comes in and leaves by it,
-  /// on a union's body and on its own.
+  /// the way, at [opacity], and off that way by [beside]. An
+  /// island's content comes in and leaves by it, on a union's body and on its
+  /// own.
   static GlassFrame contentFrame(
     Rect box,
     Rect from,
@@ -1911,9 +1978,15 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     required LiquidShape shape,
     double blur = 0,
     double opacity = 1,
+    Rect beside = Rect.zero,
   }) {
     final q = progress.clamp(0.0, 1.0);
-    final drawn = Rect.lerp(from, box, q)!;
+    final way = Rect.lerp(from, box, q)!;
+    final drawn = Rect.fromCenter(
+      center: way.center + beside.center,
+      width: way.width + beside.width,
+      height: way.height + beside.height,
+    );
     return GlassFrame(
       shape: shape,
       rect: Rect.fromCenter(
@@ -1933,7 +2006,8 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     if (_from == null ||
         _leaving ||
         _presence.target != 1 ||
-        !_presence.settledAt(t)) {
+        !_presence.settledAt(t) ||
+        !_beside.settledAt(t)) {
       return;
     }
     _from = null;

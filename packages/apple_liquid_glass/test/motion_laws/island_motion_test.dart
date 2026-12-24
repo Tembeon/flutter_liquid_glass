@@ -42,6 +42,53 @@ void main() {
     expect(appearance.materializeScale(200, 1), 1);
   });
 
+  for (final (name, to) in [
+    ('on', const Rect.fromLTWH(-60, 0, 90, 48)),
+    ('back', const Rect.fromLTWH(60, 0, 90, 48)),
+    ('aside', const Rect.fromLTWH(0, 70, 90, 48)),
+  ]) {
+    test('content that stands while its glass grows keeps its speed as layout '
+        'moves its box $name meanwhile', () {
+      final clock = ManualMotionClock();
+      const animation = RectAnimation.all(Spring.smooth);
+      const box = Rect.fromLTWH(0, 0, 90, 48);
+      final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+        ..size = box.size
+        ..growFrom(0, const Rect.fromLTWH(30, 10, 30, 28), animation)
+        ..carryContent(
+          0,
+          const GlassFrame(rect: Rect.fromLTWH(80, 0, 90, 48)),
+          stands: true,
+          animation: animation.center,
+        );
+      const step = 0.004;
+      void go(double t) {
+        clock.advanceTo(t);
+        motion.advance(t);
+      }
+
+      Offset at(Rect box) => motion.standingContent.rect!.center + box.topLeft;
+      go(0.1 - step);
+      final first = at(box);
+      go(0.1);
+      final before = (at(box) - first) / step;
+      expect(before.dx, lessThan(-200));
+      motion.slide(clock.now, from: box, to: to, animation: animation);
+      final moved = at(to);
+      expect(
+        moved,
+        offsetMoreOrLessEquals(first + before * step, epsilon: 0.01),
+      );
+      go(0.1 + step);
+      final after = (at(to) - moved) / step;
+      // What the new springs add in that time is their pull, no jump.
+      expect(after.dx, moreOrLessEquals(before.dx, epsilon: 60));
+      expect(after.dy, moreOrLessEquals(before.dy, epsilon: 60));
+      go(3);
+      expect(motion.standingContent.rect, isNull, reason: 'in its box');
+    });
+  }
+
   test('content that stands while its glass grows keeps its middle and its '
       'scale as its box is resized', () {
     final clock = ManualMotionClock();
