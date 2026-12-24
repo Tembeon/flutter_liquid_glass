@@ -719,6 +719,8 @@ const Map<String, String> _given = {
   'GlassSlider.min': '-1',
   'GlassSliverListSection.ids!': "const ['a']",
   'GlassSliverRefreshControl.onRefresh!': '() async {}',
+  // A row without actions does not open.
+  'GlassSwipeActions.trailing!': 'heldActions',
   'GlassZoomSource.onOpen': '_route',
   'MotionDragSource.carries': "() => const ['a', 'b']",
   'MotionDragSource.item!': "'a'",
@@ -731,6 +733,7 @@ const Map<String, String> _given = {
   'MotionValueBuilder.from': '0.5',
   'MotionValueBuilder.value!': '1.0',
   'RawGlassSwipeActions.actionBuilder!': '(_, _) => heldOther',
+  'RawGlassSwipeActions.trailing!': 'heldActions',
 };
 
 Widget _app(GlobalKey<NavigatorState> navigator, Widget child) => WidgetsApp(
