@@ -126,7 +126,12 @@ class DragHomeState()
     // landed: it is what is seen in flight.
     _letLeave?.call();
     _letLeave = _holdsLeave ? MotionLayout.holdLeaveOf(context) : null;
-    updateKeepAlive();
+    if (wantKeepAlive) return updateKeepAlive();
+    // After the frame: a row built for a thing that lands in that same frame
+    // tells its list only then that it stays, and it has to be true by then.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) updateKeepAlive();
+    });
   }
 
   // A row scrolled out of view goes on being carried.

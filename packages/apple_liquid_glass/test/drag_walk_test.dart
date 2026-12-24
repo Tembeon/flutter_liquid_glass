@@ -2,10 +2,10 @@
 // data changes under the finger: at rest every thing shows once, where the data
 // has it, and on the way nothing jumps between two frames.
 
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -15,6 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 class const _Places({
   /// How many things the right column starts with.
   final int right = 14,
+
+  /// The way the rows of the columns follow each other.
+  final AxisDirection rows = AxisDirection.down,
 }) extends StatefulWidget {
   @override
   State<_Places> createState() => _PlacesState();
@@ -57,15 +60,20 @@ class _PlacesState() extends State<_Places> {
       : [item];
 
   Widget _card(BuildContext context, String item) => SizedBox(
-    height: 40.0 + 14 * (item.codeUnits.last % 3),
+    width: _across ? 60.0 + 14 * (item.codeUnits.last % 3) : null,
+    height: _across ? null : 40.0 + 14 * (item.codeUnits.last % 3),
     child: DecoratedBox(
       decoration: const BoxDecoration(color: Color(0xFFDDE4DA)),
       child: Center(child: Text(item)),
     ),
   );
 
+  bool get _across => axisDirectionToAxis(widget.rows) == Axis.horizontal;
+
   Widget _column(String name) => Expanded(
     child: CustomScrollView(
+      scrollDirection: axisDirectionToAxis(widget.rows),
+      reverse: axisDirectionIsReversed(widget.rows),
       slivers: [
         SliverMotionDragList<String>(
           items: things[name]!,
@@ -84,7 +92,8 @@ class _PlacesState() extends State<_Places> {
   Widget build(BuildContext context) => Column(
     children: [
       Expanded(
-        child: Row(
+        child: Flex(
+          direction: _across ? Axis.vertical : Axis.horizontal,
           children: [_column('left'), if (shows) _column('right')],
         ),
       ),
@@ -122,15 +131,27 @@ class _PlacesState() extends State<_Places> {
   );
 }
 
+// `--dart-define=DRAG_SEEDS=2000 --dart-define=DRAG_FIRST=100` walks further.
+const _seeds = int.fromEnvironment('DRAG_SEEDS', defaultValue: 50);
+const _first = int.fromEnvironment('DRAG_FIRST');
+
 void main() {
   const size = Size(400, 720);
 
-  Future<_PlacesState> open(WidgetTester tester, {int right = 14}) async {
+  Future<_PlacesState> open(
+    WidgetTester tester, {
+    int right = 14,
+    AxisDirection rows = AxisDirection.down,
+  }) async {
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(GlassTestApp(home: _Places(right: right)));
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _Places(right: right, rows: rows),
+      ),
+    );
     await tester.settleMotion();
     return tester.state(find.byType(_Places));
   }
@@ -139,6 +160,7 @@ void main() {
   /// else does.
   void expectWhole(WidgetTester tester, _PlacesState state, String at) {
     final places = DragPlaces.of(tester.view);
+    final rows = state.widget.rows;
     expect(places.running, isEmpty, reason: at);
     expect(tester.binding.hasScheduledFrame, isFalse, reason: at);
     expect(tester.takeException(), isNull, reason: at);
@@ -170,9 +192,15 @@ void main() {
           continue;
         }
         if (before != null) {
+          final by = rect.topLeft - before.topLeft;
           expect(
-            rect.top > before.top + 1 ||
-                (rect.top - before.top).abs() <= 1 && rect.left > before.left,
+            switch (name == 'tray' ? AxisDirection.down : rows) {
+              AxisDirection.down =>
+                by.dy > 1 || by.dy.abs() <= 1 && rect.left > before.left,
+              AxisDirection.up => by.dy < -1,
+              AxisDirection.right => by.dx > 1,
+              AxisDirection.left => by.dx < -1,
+            },
             isTrue,
             reason: '$at: $item after $before',
           );
@@ -182,11 +210,26 @@ void main() {
     }
   }
 
-  for (var seed = 0; seed < 40; seed++) {
+  for (final seed in [
+    for (var i = 0; i < _seeds; i++) _first + i,
+    // Found by walking further.
+    if (_first == 0) 1900,
+  ]) {
+    final rows = AxisDirection.values[const [2, 2, 0, 1, 3][seed % 5]];
     testWidgets('at rest nothing is lost or doubled, whatever the data does '
-        'under the finger ($seed)', (tester) async {
+        'under the finger (${rows.name}, $seed)', (tester) async {
       final random = math.Random(seed);
-      final state = await open(tester);
+      final state = await open(tester, rows: rows);
+      final reduced = seed % 7 == 3;
+      if (reduced) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await tester.settleMotion();
+      }
+      final navigator = Navigator.of(tester.element(find.byType(_Places)));
       var made = 0;
       T pick<T>(Iterable<T> of) => of.elementAt(random.nextInt(of.length));
       Offset anywhere() => Offset(
@@ -222,7 +265,7 @@ void main() {
           }
           at = to;
           final all = state.all.toList();
-          switch (random.nextInt(9)) {
+          switch (random.nextInt(15)) {
             case 0:
               final name = pick(state.things.keys);
               final id = 'n${made++}';
@@ -234,13 +277,18 @@ void main() {
                 state.things = {...state.things, name: list};
               });
             case 1 when all.isNotEmpty:
-              // A list that shows says that its thing is gone; one that left
+              // A list that shows says that its things are gone; one that left
               // the tree cannot, and the app knows.
-              final known =
-                  state.shows || !state.things['right']!.contains(item);
-              final gone = known && random.nextInt(3) == 0 && all.contains(item)
+              final carried =
+                  DragPlaces.of(tester.view).held?.items ?? const [];
+              final unheard = state.shows
+                  ? const <String>[]
+                  : state.things['right']!.where(carried.contains).toList();
+              final open = all.where((other) => !unheard.contains(other));
+              if (open.isEmpty) break;
+              final gone = random.nextInt(3) == 0 && open.contains(item)
                   ? item
-                  : pick(all.where((other) => known || other != item));
+                  : pick(open);
               log.add('delete $gone');
               deleted.add(gone);
               state.change(
@@ -281,6 +329,53 @@ void main() {
             case 5:
               log.add('rest');
               await frames(random.nextInt(50));
+            case 6:
+              log.add('a page opens');
+              unawaited(
+                navigator.push(
+                  GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
+                ),
+              );
+            case 7:
+              log.add('an alert opens');
+              unawaited(
+                showGlassAlert<bool>(
+                  context: navigator.context,
+                  title: const Text('over it'),
+                  actions: const [
+                    GlassAlertAction(value: true, child: Text('fine')),
+                  ],
+                ),
+              );
+            case 8 when navigator.canPop():
+              log.add('back');
+              navigator.pop();
+            case 9:
+              log.add('the window changes');
+              tester.view.physicalSize = Size(
+                340 + 120 * random.nextDouble(),
+                640 + 160 * random.nextDouble(),
+              );
+            case 10:
+              log.add('a second finger');
+              final second = await tester.startGesture(
+                anywhere(),
+                pointer: 1 << 20,
+              );
+              await second.moveBy(Offset(0, random.nextDouble() * 120 - 60));
+              await frames(random.nextInt(40));
+              await second.up();
+            case 11:
+              log.add('every thing equal, but new');
+              state.change(
+                () => state.things = {
+                  for (final MapEntry(:key, :value) in state.things.entries)
+                    key: [
+                      for (final other in value)
+                        String.fromCharCodes(other.codeUnits),
+                    ],
+                },
+              );
             default:
           }
           await frames(1 + random.nextInt(3));
@@ -302,6 +397,10 @@ void main() {
                 key: [...value]..shuffle(random),
             },
           );
+        }
+        while (navigator.canPop()) {
+          await frames(random.nextInt(30));
+          navigator.pop();
         }
         await tester.settleMotion();
         final why = log.join(', ');
