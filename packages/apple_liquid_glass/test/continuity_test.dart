@@ -839,8 +839,9 @@ void main() {
   }
 
   testWidgets(
-    'an island that joins a union as its container grows upward keeps '
-    'its content where it was drawn',
+    'islands that join a union as their container grows upward keep '
+    'their content where it was drawn, and part from the glass of the union '
+    'as it shrinks',
     (tester) async {
       final row = ValueNotifier((ids: ['a', 'b'], union: null as String?));
       addTearDown(row.dispose);
@@ -877,9 +878,65 @@ void main() {
         ),
       );
       final probe = await _atRest(tester);
-      row.value = (ids: ['new', 'a', 'b'], union: 'u');
-      await _frames(tester, probe, 90);
-      expect(probe.take(), isEmpty);
+      for (final next in [
+        (ids: ['new', 'a', 'b'], union: 'u'),
+        (ids: ['a', 'b'], union: null),
+      ]) {
+        row.value = next;
+        await _frames(tester, probe, 90);
+        expect(probe.take(), isEmpty, reason: '$next');
+      }
+    },
+  );
+
+  testWidgets(
+    'a union its owner carries in the change that ends it parts in '
+    'the middle between its members',
+    (tester) async {
+      final controller = GlassContainerController();
+      const key = ValueKey('container');
+      final page = ValueNotifier((left: 0.0, union: 'u' as String?));
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: ValueListenableBuilder(
+              valueListenable: page,
+              builder: (context, page, _) => GlassContainer(
+                key: key,
+                spacing: 16,
+                controller: controller,
+                child: SizedBox(
+                  width: 300,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      SizedBox(width: page.left),
+                      for (final id in ['a', 'b'])
+                        GlassIsland(
+                          key: ValueKey(id),
+                          id: id,
+                          union: page.union,
+                          child: const SizedBox(width: 60, height: 48),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      controller.carry(const Offset(40, 0));
+      page.value = (left: 40, union: null);
+      await tester.pump(glassPumpStep);
+      final container = tester.probeGlassContainer(find.byKey(key));
+      Rect? drawn(String id) =>
+          container.island(find.byKey(ValueKey(id)))?.rect;
+      expect(drawn('a')?.right, 48 + 64);
+      expect(drawn('b')?.left, 48 + 64);
     },
   );
 
