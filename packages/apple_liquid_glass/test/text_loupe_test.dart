@@ -329,6 +329,45 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
+  testWidgets('a finger held on a field that a list scrolls away raises no '
+      'loupe, and one that is up goes with the lift', (tester) async {
+    final controller = TextEditingController(text: 'Hello wide world');
+    addTearDown(controller.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ListView(
+          controller: scroll,
+          children: [
+            GlassTextField(controller: controller, autofocus: true),
+            const SizedBox(height: 4000),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final raised in [false, true]) {
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+      final finger = await tester.startGesture(
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(200, 9),
+      );
+      await tester.pump();
+      if (raised) await tester.pump(const Duration(milliseconds: 600));
+      scroll.jumpTo(3000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      if (!raised) expect(_lens, findsNothing);
+      await finger.moveBy(const Offset(12, 0));
+      await tester.pump();
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_lens, findsNothing);
+    }
+  }, variant: const TargetPlatformVariant({.iOS, .android}));
+
   testWidgets('a field that turns read-only under a finger is not pressed', (
     tester,
   ) async {

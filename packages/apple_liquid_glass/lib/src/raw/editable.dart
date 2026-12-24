@@ -696,6 +696,10 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   @override
   void onUserTap() => tellApp(() => _owner.onTap?.call());
 
+  @override
+  bool get shouldShowSelectionToolbar =>
+      super.shouldShowSelectionToolbar && _owner._caret.isInView;
+
   // The field may take the focus from another finger while this one is down,
   // so where it landed is told whether or not the text selects yet.
   @override

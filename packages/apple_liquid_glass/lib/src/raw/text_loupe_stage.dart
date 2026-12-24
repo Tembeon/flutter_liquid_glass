@@ -152,6 +152,9 @@ final class TextLoupeStage(
         ?.context
         .findRenderObject();
     if (root is! RenderBox || !root.hasSize) return null;
+    // A list keeps a field under a finger that it scrolls out of view, where
+    // its caret has no place.
+    if (!info.caretRect.isFinite) return null;
     return (
       caret: info.caretRect,
       point: info.globalGesturePosition,

@@ -47,6 +47,10 @@ final class CaretHold({
     return render != null && render.attached && render.hasSize ? render : null;
   }
 
+  /// Whether the text has a place on the screen, where a menu can stand: a list
+  /// keeps a field that is edited or pressed as it scrolls it out of view.
+  bool get isInView => render?.localToGlobal(Offset.zero).isFinite ?? false;
+
   /// The caret of a collapsed selection in the coordinates of [render], or
   /// null.
   Rect? get rect {
@@ -243,7 +247,7 @@ final class CaretHold({
     if (!_menuDue) return;
     _menuDue = false;
     final state = text();
-    if (state != null && state.textEditingValue.selection.isValid) {
+    if (state != null && isInView && state.textEditingValue.selection.isValid) {
       state.showToolbar();
     }
   }
