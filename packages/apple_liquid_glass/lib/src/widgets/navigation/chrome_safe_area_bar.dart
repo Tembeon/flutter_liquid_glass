@@ -56,7 +56,8 @@ class const GlassSafeAreaBar({
   /// [AxisDirection.down] above the toolbar or tab bar.
   required final AxisDirection edge,
 
-  /// The bar, as wide as the content and as tall as it lays out.
+  /// The bar, as wide as the content and as tall as it lays out: its ends lie
+  /// under a sidebar or a notch, which a [SafeArea] in it keeps clear of.
   required final Widget bar,
 
   /// The content, usually a [GlassContentScroll].
