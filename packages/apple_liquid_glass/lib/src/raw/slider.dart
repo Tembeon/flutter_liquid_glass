@@ -428,6 +428,7 @@ class _RawGlassSliderState()
       // A glide that new ticks cut short says no end of its own.
       if (_changing && !_input.pressed) _endUnlessGliding();
     }
+    _standDisabled();
     if (_neutral != _frames.neutral) {
       _frames = _SliderFrames(
         _motion,
@@ -435,6 +436,15 @@ class _RawGlassSliderState()
         neutral: _neutral,
       );
     }
+  }
+
+  // A slider disabled while its thumb glides tells its app no more: the thumb
+  // stands on the app's value, as a wheel disabled in a turn goes back to it.
+  void _standDisabled() {
+    if (widget.onChanged != null || !_motion.isGliding) return;
+    _motion.setValue(_motion.clock.now, _unit(widget.value));
+    _reported = widget.value;
+    if (_changing) _endUnlessGliding();
   }
 
   double? get _neutral => switch (widget.neutralValue) {
@@ -452,7 +462,12 @@ class _RawGlassSliderState()
       // with SliderChangeEnded, which does, and the slider does not
       // rebuild on every value an app that does not follow ignores.
       case SliderChanged(:final value):
-        runOutsideBuild(() => widget.onChanged?.call(_reported = _out(value)));
+        runOutsideBuild(() {
+          final onChanged = widget.onChanged;
+          // What a disabled slider does not tell, the app's value is not.
+          _reported = onChanged == null ? null : _out(value);
+          onChanged?.call(_out(value));
+        });
       case SliderChangeEnded(:final value):
         notifyChanged(() => _end(_out(value)));
       case SliderFelt(:final detent):
@@ -477,6 +492,7 @@ class _RawGlassSliderState()
   // A touch that never dragged, or left nothing to glide, raises no
   // SliderChangeEnded; it still ends the change it started.
   void _endUnlessGliding() {
+    _standDisabled();
     if (_drivenBy(_motion)) return;
     notifyChanged(() => _end(widget.value));
   }

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +59,12 @@ class _Slider(final bool stepped) extends _Control {
   double? least;
   double? most;
   bool changing = false;
+  late GlassSliderDetails details;
+
+  Widget look(BuildContext context, GlassSliderDetails details) {
+    this.details = details;
+    return const SizedBox.expand();
+  }
 
   @override
   void replaced() {
@@ -65,9 +73,10 @@ class _Slider(final bool stepped) extends _Control {
   }
 
   @override
-  Widget build() => _built(min, max, least, most);
+  Widget build() => _built(key, min, max, least, most);
 
   Widget _built(
+    int key,
     double min,
     double max,
     double? least,
@@ -80,20 +89,22 @@ class _Slider(final bool stepped) extends _Control {
     enabledMin: least,
     enabledMax: most,
     ticks: stepped ? 9 : 0,
+    style: GlassSliderStyle(builder: look),
     statesController: states,
     focusNode: focus,
     onChangeStart: (value) {
+      if (key != this.key) return;
       if (changing) faults.add('$name began twice');
       changing = true;
     },
     onChangeEnd: (value) {
+      if (key != this.key) return;
       if (!changing) faults.add('$name ended what had not begun');
       changing = false;
     },
     onChanged: !enabled
         ? null
         : (next) {
-            // A stop of the slider's own may lie past bounds between two.
             hears(
               '$next of $min to $max, $least to $most',
               ok: next >= (least ?? min) - 1e-9 && next <= (most ?? max) + 1e-9,
@@ -125,8 +136,20 @@ class _Slider(final bool stepped) extends _Control {
   }
 
   @override
-  String? atRest(WidgetTester tester) =>
-      changing ? '$name never ended its change' : null;
+  String? atRest(WidgetTester tester) {
+    if (changing) return '$name never ended its change';
+    final at = tester.getRect(find.byKey(box));
+    final rtl =
+        Directionality.of(tester.element(find.byKey(box))) == TextDirection.rtl;
+    final shown = details.thumb.value.rect!.center.dx;
+    final from = rtl ? at.width - shown : shown;
+    var unit = ((value - min) / (max - min)).clamp(0.0, 1.0);
+    if (stepped) unit = (unit * 8 - 0.5).ceil() / 8;
+    final should = 18.5 + unit * (at.width - 37);
+    return (from - should).abs() < 0.5
+        ? null
+        : '$name shows its thumb at $from, not at $should of $value';
+  }
 }
 
 class _Stepper() extends _Control {
@@ -143,19 +166,21 @@ class _Stepper() extends _Control {
   }
 
   @override
-  Widget build() => _built(max);
+  Widget build() => _built(key, max);
 
-  Widget _built(double max) => GlassStepper(
+  Widget _built(int key, double max) => GlassStepper(
     key: ValueKey(key),
     value: value,
     max: max,
     statesController: states,
     focusNode: focus,
     onChangeStart: (_) {
+      if (key != this.key) return;
       if (changing) faults.add('$name began twice');
       changing = true;
     },
     onChangeEnd: (_) {
+      if (key != this.key) return;
       if (!changing) faults.add('$name ended what had not begun');
       changing = false;
     },
@@ -255,7 +280,20 @@ class _Segments() extends _Control {
   }
 
   @override
-  String? atRest(WidgetTester tester) => null;
+  String? atRest(WidgetTester tester) {
+    final selected = [
+      for (var i = 0; i < count; i++)
+        if (tester
+                .getSemantics(find.bySemanticsLabel('S$i'))
+                .flagsCollection
+                .isSelected ==
+            Tristate.isTrue)
+          i,
+    ];
+    return selected.length == 1 && selected.single == value
+        ? null
+        : '$name reads $selected selected of $value';
+  }
 }
 
 class _Pages() extends _Control {
@@ -263,11 +301,18 @@ class _Pages() extends _Control {
 
   int count = 12;
   int value = 3;
+  late ValueListenable<GlassPageControlPose> pose;
+
+  Widget look(BuildContext context, GlassPageControlDetails details) {
+    pose = details.pose;
+    return const SizedBox.expand();
+  }
 
   @override
   Widget build() => _built(count);
 
   Widget _built(int count) => GlassPageControl(
+    style: GlassPageControlStyle(builder: look),
     key: ValueKey(key),
     count: count,
     page: value,
@@ -293,7 +338,9 @@ class _Pages() extends _Control {
   }
 
   @override
-  String? atRest(WidgetTester tester) => null;
+  String? atRest(WidgetTester tester) => pose.value.page == value
+      ? null
+      : '$name shows ${pose.value.page} of $value';
 }
 
 class _Wheel(final bool looping) extends _Control {

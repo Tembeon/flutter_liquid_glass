@@ -94,6 +94,77 @@ Offset _thumbStart(WidgetTester tester) =>
     Offset(37 / 2, GlassSliderMetrics.ios.height / 2);
 
 void main() {
+  testWidgets('a slider disabled while its thumb glides, or under the finger '
+      "past a bound the app narrows, stands on its app's value", (
+    tester,
+  ) async {
+    for (final glides in [true, false]) {
+      var value = 0.2;
+      var enabled = true;
+      double? least;
+      late GlassSliderDetails details;
+      late StateSetter set;
+      final ends = <double>[];
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: SizedBox(
+              width: 337,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  set = setState;
+                  return GlassSlider(
+                    value: value,
+                    enabledMin: least,
+                    onChanged: enabled
+                        ? (next) => setState(() => value = next)
+                        : null,
+                    onChangeEnd: ends.add,
+                    style: GlassSliderStyle(
+                      builder: (context, slider) {
+                        details = slider;
+                        return const SizedBox.expand();
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      double thumb() => (details.thumb.value.rect!.center.dx - 18.5) / 300;
+      final at = tester.getTopLeft(find.byType(GlassSlider));
+      final finger = await tester.startGesture(at + const Offset(78.5, 14));
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pumpMotionFrames(1);
+      }
+      if (glides) {
+        await finger.up();
+        await tester.pumpMotionFrames(3);
+      }
+      expect(value, greaterThan(0.25));
+      set(() {
+        enabled = false;
+        if (!glides) least = 0.9;
+      });
+      // The glide tells what it came to at the frame's start.
+      await tester.pumpMotionFrames(1);
+      final told = value;
+      for (var i = 0; i < 90; i++) {
+        await tester.pumpMotionFrames(1);
+        expect(thumb(), closeTo(told, 1e-6), reason: 'glides $glides, $i');
+      }
+      if (!glides) await finger.up();
+      await tester.settleMotion();
+      expect(value, told);
+      expect(thumb(), closeTo(told, 1e-6));
+      expect(ends, hasLength(1));
+    }
+  });
+
   testWidgets('a touch on a thumb on its way to a value lets it go on once '
       'the finger lifts without a drag', (tester) async {
     late GlassSliderDetails drawn;
