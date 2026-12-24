@@ -7177,6 +7177,14 @@ final class MotionPose
   })
   final double blur
   MotionPose compose(MotionPose other)
+  MotionPose copyWith({
+    Offset? offset,
+    Offset? offsetFraction,
+    double? scale,
+    double? rotation,
+    double? opacity,
+    double? blur,
+  })
   static const MotionPose identity
   bool get isIdentity
   static MotionPose? lerp(MotionPose? a, MotionPose? b, double t)

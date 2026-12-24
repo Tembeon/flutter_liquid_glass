@@ -87,6 +87,23 @@ final class const MotionPose({
     blur: math.sqrt(blur * blur + other.blur * other.blur),
   );
 
+  /// This pose with the given values in place of its own.
+  MotionPose copyWith({
+    Offset? offset,
+    Offset? offsetFraction,
+    double? scale,
+    double? rotation,
+    double? opacity,
+    double? blur,
+  }) => MotionPose(
+    offset: offset ?? this.offset,
+    offsetFraction: offsetFraction ?? this.offsetFraction,
+    scale: scale ?? this.scale,
+    rotation: rotation ?? this.rotation,
+    opacity: opacity ?? this.opacity,
+    blur: blur ?? this.blur,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is MotionPose &&

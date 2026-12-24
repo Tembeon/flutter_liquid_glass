@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -314,15 +315,19 @@ Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
     }
     final offset = above.offset;
     final pixels = offset.hasPixels ? offset.pixels : 0.0;
-    scrolled += switch (above.axisDirection) {
-      AxisDirection.down => Offset(0, pixels),
-      AxisDirection.up => Offset(0, -pixels),
-      AxisDirection.right => Offset(pixels, 0),
-      AxisDirection.left => Offset(-pixels, 0),
-    };
+    scrolled += offsetAlong(above.axisDirection, pixels);
   }
   return scrolled;
 }
+
+/// A way of [by] toward [direction].
+@internal
+Offset offsetAlong(AxisDirection direction, double by) => switch (direction) {
+  AxisDirection.down => Offset(0, by),
+  AxisDirection.up => Offset(0, -by),
+  AxisDirection.right => Offset(by, 0),
+  AxisDirection.left => Offset(-by, 0),
+};
 
 // How far a scroll view of one box has scrolled it from its start. Its viewport
 // is private to Flutter: it tells which way it scrolls by how far it would for

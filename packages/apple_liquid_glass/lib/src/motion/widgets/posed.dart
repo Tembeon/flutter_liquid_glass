@@ -159,7 +159,10 @@ class _PoseState() extends State<_Pose> {
     final _Pose(:motion, :look) = widget;
     final t = motion.clock.now;
     if (motion.traits.reduceMotion) {
-      motion.value.snap(t, look.pose.withOpacity(motion.value.value.opacity));
+      motion.value.snap(
+        t,
+        look.pose.copyWith(opacity: motion.value.value.opacity),
+      );
     }
     motion.value.animate(
       t,
@@ -182,15 +185,4 @@ class _PoseState() extends State<_Pose> {
       ),
     );
   }
-}
-
-extension on MotionPose {
-  MotionPose withOpacity(double opacity) => MotionPose(
-    offset: offset,
-    offsetFraction: offsetFraction,
-    scale: scale,
-    rotation: rotation,
-    opacity: opacity,
-    blur: blur,
-  );
 }

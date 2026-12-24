@@ -186,7 +186,7 @@ final class _IdleMotion(
     );
     final turns = (last.rotation - first.rotation) / _turn;
     return (turns - turns.roundToDouble()).abs() < 1e-6 &&
-        _turned(last, first.rotation) == first;
+        last.copyWith(rotation: first.rotation) == first;
   }
 
   static MotionKeyframes<MotionPose> _endless(
@@ -199,15 +199,6 @@ final class _IdleMotion(
     repeatCount: double.infinity,
     autoreverses: once.autoreverses,
     converter: once.converter,
-  );
-
-  static MotionPose _turned(MotionPose pose, double rotation) => MotionPose(
-    offset: pose.offset,
-    offsetFraction: pose.offsetFraction,
-    scale: pose.scale,
-    rotation: rotation,
-    opacity: pose.opacity,
-    blur: pose.blur,
   );
 
   // The rotation of [pose], the run's at [now], with the turns of the cycles
@@ -225,7 +216,7 @@ final class _IdleMotion(
     final run = _run.valueAt(now);
     return MotionPose.lerp(
       MotionPose.identity,
-      _turned(run, _rotationOf(run) - _turns * _turn),
+      run.copyWith(rotation: _rotationOf(run) - _turns * _turn),
       _presence.opacity,
     )!;
   }

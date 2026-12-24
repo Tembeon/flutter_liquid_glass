@@ -306,7 +306,7 @@ Windows and Linux, with fake glass on the web.
   its child's, so what stands below a card that opens moves along.
 - **A look that follows the build:** `MotionPosed` moves its child to the
   `MotionPose` a build gives it, with a `from` to enter from, and a
-  `MotionValue` takes a `MotionPose`.
+  `MotionValue` takes a `MotionPose`. `MotionPose.copyWith` changes a part of one.
 - **A value that follows the build:** `MotionValueBuilder` keeps a
   `MotionValue` of any type that heads for what each build says, such as the
   latest reading of a stream.

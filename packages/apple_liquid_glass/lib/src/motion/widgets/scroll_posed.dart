@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -137,12 +138,7 @@ final class const MotionScrollPlace({
   /// toward its start when negative: for `MotionPose.offset`, so that a move
   /// along the scroll turns with it, in a horizontal list read from right to
   /// left too.
-  Offset along(double distance) => switch (direction) {
-    AxisDirection.down => Offset(0, distance),
-    AxisDirection.up => Offset(0, -distance),
-    AxisDirection.right => Offset(distance, 0),
-    AxisDirection.left => Offset(-distance, 0),
-  };
+  Offset along(double distance) => offsetAlong(direction, distance);
 
   @override
   bool operator ==(Object other) =>

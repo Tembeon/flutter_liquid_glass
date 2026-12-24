@@ -181,13 +181,9 @@ final class const _PoseContentTransition({
     final far = incoming ? insert : remove ?? insert;
     final pose = MotionPose.lerp(MotionPose.identity, far, away)!;
     // A spring that overshoots carries the move past rest, not the opacity.
-    return MotionPose(
-      offset: pose.offset,
-      offsetFraction: pose.offsetFraction,
-      scale: pose.scale,
-      rotation: pose.rotation,
+    return pose.copyWith(
       opacity: pose.opacity.clamp(0.0, 1.0),
-      blur: away < 0 ? 0 : pose.blur,
+      blur: away < 0 ? 0 : null,
     );
   }
 

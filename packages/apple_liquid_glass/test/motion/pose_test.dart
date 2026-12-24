@@ -4,7 +4,40 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/each_field.dart';
+
 void main() {
+  test('a pose copies, compares and lerps each field by itself', () {
+    const a = MotionPose.identity;
+    const b = MotionPose(
+      offset: Offset(4, 8),
+      offsetFraction: Offset(1, -1),
+      scale: 2,
+      rotation: 3,
+      opacity: 0,
+      blur: 5,
+    );
+    expectHoldsEachField<MotionPose>(
+      {
+        'offset': ((p) => p.offset, (f) => a.copyWith(offset: f.offset)),
+        'offsetFraction': (
+          (p) => p.offsetFraction,
+          (f) => a.copyWith(offsetFraction: f.offsetFraction),
+        ),
+        'scale': ((p) => p.scale, (f) => a.copyWith(scale: f.scale)),
+        'rotation': (
+          (p) => p.rotation,
+          (f) => a.copyWith(rotation: f.rotation),
+        ),
+        'opacity': ((p) => p.opacity, (f) => a.copyWith(opacity: f.opacity)),
+        'blur': ((p) => p.blur, (f) => a.copyWith(blur: f.blur)),
+      },
+      a: a,
+      b: b,
+      lerp: MotionPose.lerp,
+    );
+  });
+
   test('a lerp keeps a field equal at both ends exactly', () {
     const offset = Offset(0.1, 3.3);
     const a = MotionPose(offset: offset, offsetFraction: offset, opacity: 0);

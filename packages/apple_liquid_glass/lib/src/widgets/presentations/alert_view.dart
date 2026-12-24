@@ -14,16 +14,9 @@ class _AlertViewState() extends State<_AlertView> {
   );
   // Where an alert stands and how large: its body fades itself, and a
   // popover's place is its core's.
-  late final _pose = widget.motion.select((m) {
-    final pose = (m as AlertMotion).pose;
-    return MotionPose(
-      offset: pose.offset,
-      offsetFraction: pose.offsetFraction,
-      scale: pose.scale,
-      rotation: pose.rotation,
-      blur: pose.blur,
-    );
-  });
+  late final _pose = widget.motion.select(
+    (m) => (m as AlertMotion).pose.copyWith(opacity: 1),
+  );
   late GlassAlertStyle _look;
   ValueListenable<bool>? _cancelEnabling;
 

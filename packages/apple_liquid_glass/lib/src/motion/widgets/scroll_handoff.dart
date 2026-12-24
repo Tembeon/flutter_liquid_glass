@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
 import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/widgets.dart';
 
@@ -215,12 +216,7 @@ final class _DragHandoff(
         heldStill: velocity == 0,
       );
 
-  Offset _alongScroll(double toStart) => switch (_direction) {
-    AxisDirection.down => Offset(0, toStart),
-    AxisDirection.up => Offset(0, -toStart),
-    AxisDirection.right => Offset(toStart, 0),
-    AxisDirection.left => Offset(-toStart, 0),
-  };
+  Offset _alongScroll(double toStart) => offsetAlong(_direction, toStart);
 }
 
 class _HandoffPosition({

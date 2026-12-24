@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/sliver_jump_list.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -612,12 +613,7 @@ extension on SliverConstraints {
   };
 
   /// A way of [by] in the list's scroll offsets, in its coordinates.
-  Offset offsetOf(double by) => switch (direction) {
-    AxisDirection.down => Offset(0, by),
-    AxisDirection.right => Offset(by, 0),
-    AxisDirection.up => Offset(0, -by),
-    AxisDirection.left => Offset(-by, 0),
-  };
+  Offset offsetOf(double by) => offsetAlong(direction, by);
 }
 
 class const _SemanticIndex({
