@@ -131,6 +131,12 @@ class _GlassLoupeState() extends State<GlassLoupe> {
 
   void _changed() => _changes.write(_clock.now, _changes.value + 1);
 
+  bool _shows = false;
+
+  // There is a loupe, or none, or the page scrolled under it: the magnifier
+  // takes the place it reads around as it is built. The child stays.
+  void _openedOrMoved() => setState(() => _shows = _isOpen.value);
+
   static bool _tracked(Listenable listenable) =>
       listenable is MotionValue ||
       listenable is MotionSelection ||
@@ -150,6 +156,9 @@ class _GlassLoupeState() extends State<GlassLoupe> {
   void initState() {
     super.initState();
     _hear(widget);
+    _shows = _isOpen.value;
+    _isOpen.addListener(_openedOrMoved);
+    _origin.addListener(_openedOrMoved);
   }
 
   @override
@@ -187,6 +196,8 @@ class _GlassLoupeState() extends State<GlassLoupe> {
   @override
   void dispose() {
     _unhear(widget);
+    _isOpen.removeListener(_openedOrMoved);
+    _origin.removeListener(_openedOrMoved);
     super.dispose();
   }
 
@@ -248,32 +259,26 @@ class _GlassLoupeState() extends State<GlassLoupe> {
         widget.child,
         Positioned.fill(
           child: IgnorePointer(
-            child: ValueListenableBuilder(
-              valueListenable: _isOpen,
-              builder: (context, open, _) => open
-                  ? Stack(
-                      clipBehavior: Clip.none,
-                      fit: StackFit.expand,
-                      children: [
-                        ValueListenableBuilder(
-                          valueListenable: _origin,
-                          builder: (context, origin, _) => GlassMagnifier(
-                            frame: _frame,
-                            lens: _lens,
-                            origin: origin,
-                          ),
-                        ),
-                        GlassSurface.live(
-                          role: GlassRole.lens,
-                          glass: const Glass.clear(),
-                          lens: const GlassLens.loupe(),
-                          frame: _frame,
-                          child: const SizedBox.expand(),
-                        ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            child: _shows
+                ? Stack(
+                    clipBehavior: Clip.none,
+                    fit: StackFit.expand,
+                    children: [
+                      GlassMagnifier(
+                        frame: _frame,
+                        lens: _lens,
+                        origin: _origin.value,
+                      ),
+                      GlassSurface.live(
+                        role: GlassRole.lens,
+                        glass: const Glass.clear(),
+                        lens: const GlassLens.loupe(),
+                        frame: _frame,
+                        child: const SizedBox.expand(),
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
           ),
         ),
       ],
