@@ -269,7 +269,10 @@ OracleSample shapeAt(OracleShape shape, double x, double y) {
   }
 
   if (type == RawShapeType.ellipse) {
-    final (gx, gy) = unit(x / max(hw * hw, 1e-4), y / max(hh * hh, 1e-4));
+    final (gx, gy) = unit(
+      (x + 1e-4) / max(hw * hw, 1e-4),
+      (y + 1e-4) / max(hh * hh, 1e-4),
+    );
     return (gx, gy, gx, gy);
   }
   final sx = x < 0 ? -1.0 : 1.0;

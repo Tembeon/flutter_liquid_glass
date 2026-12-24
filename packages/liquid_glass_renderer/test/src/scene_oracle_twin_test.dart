@@ -90,4 +90,80 @@ void main() {
       expect(types, hasLength(RawShapeType.values.length));
     }, skip: !ImageFilter.isShaderFilterSupported);
   }
+
+  // Distances and normals of one oval around the middle of the buffer.
+  Future<List<List<double>>> ovalAt(
+    OracleShape oval,
+    List<(double, double)> points,
+  ) {
+    final set = encodeOracle([oval]);
+    return probeShader(
+      'realScene(arg(0).xy)',
+      source: realSceneSource(1),
+      inputs: [
+        for (final (x, y) in points) [x, y, 0],
+      ],
+      uniforms: {
+        'uShapeData': set.shapes,
+        'uRseData': [...set.superellipses, ...set.superellipsesLower],
+        'uShapeBounds': const [-1e6, -1e6, 1e6, 1e6],
+        'uShapeLens': const [0, 0, 0, 0],
+      },
+    );
+  }
+
+  test('a flat oval is as deep as it is, however long', () async {
+    final random = Random(1);
+    for (final (width, height) in const [
+      (600.0, 1.0),
+      (1200.0, 3.0),
+      (1200.0, 6.0),
+      (10000.0, 20.0),
+      (6.0, 1200.0),
+    ]) {
+      final oval = OracleShape(
+        type: RawShapeType.ellipse,
+        width: width,
+        height: height,
+        centerX: 0,
+        centerY: 0,
+      );
+      final points = [
+        for (var i = 0; i < 2000; i++)
+          (
+            (random.nextDouble() - 0.5) * (width + 8),
+            (random.nextDouble() - 0.5) * (height + 8),
+          ),
+      ];
+      final shader = await ovalAt(oval, points);
+      for (final (i, (x, y)) in points.indexed) {
+        expect(
+          shader[i][0],
+          closeTo(sceneAt([oval], x, y).distance, 0.02),
+          reason: 'at $x, $y of $width x $height',
+        );
+      }
+    }
+  }, skip: !ImageFilter.isShaderFilterSupported);
+
+  test(
+    'the center of an oval faces an edge as every other point does',
+    () async {
+      for (final (width, height) in const [(20.0, 20.0), (200.0, 40.0)]) {
+        final [[_, nx, ny]] = await ovalAt(
+          OracleShape(
+            type: RawShapeType.ellipse,
+            width: width,
+            height: height,
+            centerX: 32,
+            centerY: 32,
+          ),
+          const [(32, 32)],
+        );
+        expect(sqrt(nx * nx + ny * ny), closeTo(1, 1e-3));
+        expect(ny, greaterThanOrEqualTo(nx), reason: 'the nearer edge');
+      }
+    },
+    skip: !ImageFilter.isShaderFilterSupported,
+  );
 }

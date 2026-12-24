@@ -91,7 +91,11 @@ vec4 getShapeGradients(
     vec2 exact;
     vec2 optical;
     if (primitive.x == SHAPE_ELLIPSE) {
-        exact = normalize(localPoint / max(halfSize * halfSize, 1e-4));
+        // A point at the very center, which has no direction of its own, faces
+        // the nearest edge as the points beside it do.
+        exact = normalize(
+            (localPoint + 1e-4) / max(halfSize * halfSize, 1e-4)
+        );
         optical = exact;
     } else {
         vec2 side = vec2(
