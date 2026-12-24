@@ -1188,7 +1188,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     final count = 1 + random.nextInt(18);
     for (var i = 1; i <= count; i++) {
       _at(Duration(milliseconds: 16 * i), () {
-        _keyboard = from + (to - from) * i / count;
+        _keyboard = i == count ? to : from + (to - from) * i / count;
         _applyWindow();
       });
     }
