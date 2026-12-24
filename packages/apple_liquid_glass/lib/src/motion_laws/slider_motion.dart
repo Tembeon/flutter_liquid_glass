@@ -774,6 +774,15 @@ final class SliderMotion({
       (1 + drift / 2) * _stretchAt(t);
 }
 
+/// Where a key takes a slider's value.
+@internal
+extension SliderMotionSteps on SliderMotion {
+  /// The value a drag that ends at [x] leaves: within the enabled bounds, and
+  /// on an enabled stop of a slider that snaps.
+  double reachable(double x) =>
+      _stepped ? _enabledStopNear(_enabled(x)) : _enabled(x);
+}
+
 class _Press(double t, final double downX) {
   this {
     pan.addPosition(t, Offset(downX, 0));

@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart'
+    show SliderMotionSteps;
 import 'package:apple_liquid_glass/src/raw/mirror.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
@@ -480,22 +482,25 @@ class _RawGlassSliderState()
   }
 
   double _stepFrom(double from, int delta) {
+    final to = _motion.reachable(_nextFrom(from, delta));
+    // A value set outside the enabled bounds steps back to them only.
+    return (to - from) * delta > 0 ? to : from;
+  }
+
+  double _nextFrom(double from, int delta) {
     final ticks = widget.ticks;
     if (ticks < 2) {
       final step = switch (widget.adjustmentStep) {
         final step? when step > 0 => step / (widget.max - widget.min),
         _ => RawGlassSlider._keyboardStep,
       };
-      return (from + delta * step).clamp(_enabledMin, _enabledMax);
+      return from + delta * step;
     }
     final steps = ticks - 1;
     final at = from * steps;
     // A stop the parent rounded sits a hair off it and still counts as it.
     final base = delta > 0 ? (at + 1e-6).floor() : (at - 1e-6).ceil();
-    return ((base + delta).clamp(0, steps) / steps).clamp(
-      _enabledMin,
-      _enabledMax,
-    );
+    return (base + delta) / steps;
   }
 
   double get _enabledMin => switch (widget.enabledMin) {
@@ -517,8 +522,8 @@ class _RawGlassSliderState()
     final unit = switch (command) {
       ValueCommand.increase => _stepFrom(from, 1),
       ValueCommand.decrease => _stepFrom(from, -1),
-      ValueCommand.toMinimum => _enabledMin,
-      ValueCommand.toMaximum => _enabledMax,
+      ValueCommand.toMinimum => _motion.reachable(0),
+      ValueCommand.toMaximum => _motion.reachable(1),
       ValueCommand.increaseLarge || ValueCommand.decreaseLarge => from,
     };
     if (unit == from) return;

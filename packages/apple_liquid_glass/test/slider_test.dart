@@ -1068,6 +1068,67 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('whatever the stops and the enabled bounds, a key takes a slider '
+      'that snaps only to an enabled stop, and never the other way', (
+    tester,
+  ) async {
+    final random = math.Random(7);
+    final values = <double>[];
+    for (var i = 0; i < 60; i++) {
+      final ticks = 2 + random.nextInt(8);
+      final bounds = [random.nextDouble(), random.nextDouble()]..sort();
+      final [least, most] = bounds;
+      final snaps = random.nextInt(4) > 0;
+      final from = random.nextBool()
+          ? random.nextInt(ticks) / (ticks - 1)
+          : random.nextDouble();
+      await tester.pumpWidget(
+        _keyApp(
+          GlassSlider(
+            key: ValueKey(i),
+            value: from,
+            ticks: ticks,
+            snapsToTicks: snaps,
+            enabledMin: least,
+            enabledMax: most,
+            onChanged: values.add,
+            autofocus: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      bool enabled(double value) => value >= least - 1e-6 && value <= most;
+      final stops = [
+        for (var stop = 0; stop < ticks; stop++) stop / (ticks - 1),
+      ];
+      // Where no stop is enabled, a drag snaps to those nearest the bounds.
+      final some = stops.any(enabled);
+      for (final key in [
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.home,
+        LogicalKeyboardKey.end,
+      ]) {
+        values.clear();
+        await tester.sendKeyEvent(key);
+        final to = values.isEmpty ? from : values.last;
+        final reason =
+            '$key from $from, $ticks ticks, $least to $most, snaps $snaps';
+        if (to == from) continue;
+        if (snaps) {
+          expect(stops, contains(moreOrLessEquals(to)), reason: reason);
+        }
+        if (some || !snaps) expect(enabled(to), isTrue, reason: reason);
+        if (key == LogicalKeyboardKey.arrowRight) {
+          expect(to, greaterThan(from), reason: reason);
+        }
+        if (key == LogicalKeyboardKey.arrowLeft) {
+          expect(to, lessThan(from), reason: reason);
+        }
+      }
+    }
+  });
+
   testWidgets('an app adds keys with Shortcuts, and right-to-left mirrors '
       'the arrows', (tester) async {
     final values = <double>[];
