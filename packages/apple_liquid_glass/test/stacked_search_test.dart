@@ -454,4 +454,55 @@ void main() {
       expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
     }
   });
+
+  testWidgets('a field opened over the open search of the toolbar leaves the '
+      'page where that lifted it, until both have closed', (tester) async {
+    final toolbar = GlassSearchController();
+    final stacked = GlassSearchController();
+    addTearDown(toolbar.dispose);
+    addTearDown(stacked.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Mail'),
+            largeTitle: const Text('Mail'),
+            searchField: GlassSearchField(controller: stacked),
+          ),
+          toolbar: GlassToolbar(
+            items: [
+              const GlassBarSpacer(),
+              GlassBarSearchItem(controller: toolbar),
+            ],
+          ),
+          child: ListView(children: const [Text('row')]),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double row() => tester.getTopLeft(find.text('row')).dy;
+    final rest = row();
+    toolbar.openView();
+    await tester.settleMotion();
+    final lifted = row();
+    expect(lifted, lessThan(rest - 80));
+
+    for (final change in [
+      stacked.openView,
+      stacked.closeView,
+      stacked.openView,
+      toolbar.closeView,
+    ]) {
+      change();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        // The field's own spring goes past its rest by a point or two.
+        expect(row(), moreOrLessEquals(lifted, epsilon: 3));
+      }
+      await tester.settleMotion();
+    }
+    stacked.closeView();
+    await tester.settleMotion();
+    expect(row(), moreOrLessEquals(rest));
+  });
 }
