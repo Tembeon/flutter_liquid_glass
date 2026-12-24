@@ -201,7 +201,8 @@ void main() {
         );
         moved = _moved(tester);
       });
-      expect(moved, closeTo(0, 5));
+      // Deleted at once, the rows below cover it before it is all the way home.
+      expect(moved, closeTo(0, after < 100 ? 15 : 5));
     });
   }
 
