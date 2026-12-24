@@ -993,4 +993,49 @@ void main() {
     );
     expect(title(), isSameColorAs(const Color(0xFF654321)));
   });
+
+  testWidgets('a title is read where it stands as its page moves by its key', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final page = GlobalKey();
+    Future<void> show({required bool subtitled, required bool aside}) async {
+      final scaffold = GlassPageScaffold(
+        key: page,
+        navigationBar: GlassNavigationBar(
+          title: const Text('Inbox'),
+          subtitle: subtitled ? const Text('A subtitle, and wide') : null,
+        ),
+        child: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: aside
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 100),
+                  child: scaffold,
+                )
+              : Center(child: scaffold),
+        ),
+      );
+      await tester.settleMotion();
+      final node = tester.getSemantics(find.text('Inbox'));
+      // One node with its subtitle.
+      expect(
+        globalRect(tester, node).topCenter,
+        offsetMoreOrLessEquals(
+          tester.getRect(find.text('Inbox')).topCenter,
+          epsilon: 0.5,
+        ),
+        reason: 'subtitled $subtitled, aside $aside',
+      );
+    }
+
+    await show(subtitled: false, aside: false);
+    await show(subtitled: false, aside: true);
+    await show(subtitled: false, aside: false);
+    await show(subtitled: true, aside: true);
+    await show(subtitled: false, aside: false);
+    semantics.dispose();
+  });
 }

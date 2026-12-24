@@ -881,7 +881,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        child: child,
+        child: key == null ? child : _MovedLine(child: child),
       ),
     );
   }

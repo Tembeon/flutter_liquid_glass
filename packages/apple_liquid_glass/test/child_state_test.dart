@@ -1097,10 +1097,6 @@ const _unlikeNew = {
   '*.loading': 'its spinner turns on its own',
   'parts.GlassPageView, a page after':
       "Flutter's PageView says it scrolls once its second page has gone too",
-  // Known, and of the semantics alone. A title with a node of its own keeps the
-  // rectangle the subtitle gave it, 10 points off.
-  'GlassNavigationBar.subtitle': 'the title says its old place',
-  'parts.GlassNavigationBar, a subtitle': 'the title says its old place',
   // Known, and of the semantics alone. A context menu's anchor says it takes
   // the focus where nothing in it does, and hears of no change in there.
   'GlassListContextMenu by hand.primary action': 'the anchor of the menu',

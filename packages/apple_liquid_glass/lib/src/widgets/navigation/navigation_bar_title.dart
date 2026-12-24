@@ -149,6 +149,25 @@ final class _TitleLine() {
   double inset = 0;
 }
 
+/// A line of the title, which its key moves as a subtitle comes or goes: what
+/// it says to assistive technology is told anew where it lands. Flutter keeps
+/// the place of a node moved whole under another that is told anew.
+class const _MovedLine({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMovedLine();
+}
+
+class _RenderMovedLine() extends RenderProxyBox {
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    clearSemantics();
+    // One that moves with what is around it is asked for again too.
+    parent?.markNeedsSemanticsUpdate();
+  }
+}
+
 class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
   bool _dropped = false;
   bool opensMenu = false;
