@@ -572,6 +572,57 @@ void main() {
     await tester.pumpWidget(app(2));
     expect(find.text('20.0'), findsOneWidget);
   });
+
+  for (final (way, act) in <(String, Future<void> Function(WidgetTester))>[
+    (
+      'slides to a new place',
+      (tester) async {
+        final list = tester.state<_ListState>(find.byType(_List));
+        withSpring(
+          Spring.smooth,
+          // ignore: invalid_use_of_protected_member, the list's own change.
+          () => list.setState(() => list.ids = ['Four', 'Two', 'Three', 'One']),
+        );
+        await tester.pumpMotionFrames(4);
+      },
+    ),
+    (
+      'lands from another drag',
+      (tester) async {
+        final finger = await tester.startGesture(
+          tester.getCenter(_grip('Four')),
+        );
+        await finger.moveBy(const Offset(0, 60));
+        await tester.pump(glassPumpStep);
+        await finger.up();
+        await tester.pumpMotionFrames(3);
+      },
+    ),
+  ]) {
+    testWidgets('a grip touched while its row $way lifts it from where it '
+        'shows', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      await tester.pumpWidget(const _List());
+      final (first, last) = (
+        tester.getCenter(_grip('One')),
+        tester.getCenter(_grip('Four')),
+      );
+      await act(tester);
+      final list = tester.state<_ListState>(find.byType(_List));
+      final at = list.ids.indexOf('Four');
+      final shown = tester.getTopLeft(_row('Four')).dy;
+      // Touches meet a row where the list has put it already.
+      final finger = await tester.startGesture(at == 3 ? last : first);
+      await tester.pump(glassPumpStep);
+      expect(_shadowOf('Four'), _lifted);
+      expect(tester.getTopLeft(_row('Four')).dy, moreOrLessEquals(shown));
+      await finger.moveBy(const Offset(0, 5));
+      await tester.pump(glassPumpStep);
+      expect(tester.getTopLeft(_row('Four')).dy, moreOrLessEquals(shown + 5));
+      await finger.up();
+      await tester.settleMotion();
+    });
+  }
 }
 
 class const _RawList({

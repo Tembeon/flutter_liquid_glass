@@ -249,15 +249,17 @@ class _RawGlassListState() extends State<RawGlassList> {
     final laid = _motion.laidOut(id);
     if (laid == null) return false;
     if (_landing case final landing?) _motion.releaseItem(t, landing);
+    // A row on its way lifts from where it shows.
+    final drawn = _motion.item(id).rect;
     setState(() {
       _held = id;
       _landing = null;
       _order = List.of(widget.ids);
       _fingerStart = y;
-      _rowStart = laid.top;
+      _rowStart = drawn.top;
       _slotTop = laid.top;
     });
-    _motion.holdItem(t, id, laid);
+    _motion.holdItem(t, id, laid.shift(Offset(0, drawn.top - laid.top)));
     _finger = y;
     final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
     if (scrollable != null && scrollable.axisDirection == AxisDirection.down) {
