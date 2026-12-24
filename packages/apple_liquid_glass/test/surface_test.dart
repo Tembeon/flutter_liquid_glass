@@ -151,7 +151,6 @@ void main() {
                     role: GlassRole.lens,
                     lens: GlassLens.selection(
                       restingShadow: BoxShadow(
-                        color: Color(0xFF000000),
                         spreadRadius: 8,
                       ),
                     ),
