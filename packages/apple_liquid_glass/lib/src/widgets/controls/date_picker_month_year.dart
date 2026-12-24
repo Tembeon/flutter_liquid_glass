@@ -33,7 +33,8 @@ part of 'date_picker.dart';
 ///  * [RawGlassDatePicker.monthYearBuilder], which places them in a calendar.
 ///  * [GlassDatePickerStyle], their look.
 class const GlassMonthYearPicker({
-  /// The month shown; its day and time are not read.
+  /// The month shown, moved into [minimumDate] and [maximumDate] by month;
+  /// its day and time are not read.
   required final DateTime value,
 
   /// Called with the first day of the month a wheel comes to rest on;
@@ -86,7 +87,7 @@ class const GlassMonthYearPicker({
       autofocus: autofocus,
       statesController: statesController,
       details: GlassDatePickerMonthYearDetails(
-        month: DateTime(value.year, value.month),
+        month: bounds.clampMonth(value),
         bounds: bounds,
         onChanged: (month) => onChanged?.call(bounds.clampMonth(month)),
       ),
