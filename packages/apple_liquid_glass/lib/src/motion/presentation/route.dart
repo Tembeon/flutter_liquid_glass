@@ -10,7 +10,6 @@ import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -146,8 +145,21 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   // The content while it is built, which hears whether it is in sight.
   _ContentRootState? _shown;
 
-  // The content's box while it is in the tree, for a finger that catches it.
-  RenderBox? _catchable;
+  // Where the content was built last, below the framework's own widgets.
+  BuildContext? _built;
+
+  // What a finger may catch now: the content that another one let go of. The
+  // framework takes every touch from the pages of a navigator while a user
+  // gesture runs on it, and the gesture runs until the content is back.
+  RenderBox? _caught() {
+    if (_gesture case _Gesture(phase: _GesturePhase.returns)) {
+      final box = (_built?.mounted ?? false)
+          ? _built!.findRenderObject()
+          : null;
+      if (box is RenderBox && box.attached) return box;
+    }
+    return null;
+  }
 
   /// Whether the content is on the screen and moves: not under a page that
   /// covers it, nor in a tab that was left, where its motion stands still.
@@ -634,9 +646,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    Widget content = _Catchable(
-      this,
-      child: Builder(key: _content, builder: buildContent),
+    Widget content = Builder(
+      key: _content,
+      builder: (context) => buildContent(_built = context),
     );
     if (this is PageRoute<T>) content = _PageHeroes(this, child: content);
     return _themes?.wrap(content) ?? content;
@@ -835,6 +847,7 @@ class _ContentRootState() extends State<_ContentRoot> {
     final route = widget.route;
     return PresentationInert(
       session: route._session,
+      catches: route._caught,
       child: PresentationRoot(
         session: route._session,
         allows: (trigger) => route.isActive && route._allows(trigger),
@@ -842,65 +855,9 @@ class _ContentRootState() extends State<_ContentRoot> {
         edges: () =>
             route.traversalEdgeBehavior ??
             route.navigator?.widget.routeTraversalEdgeBehavior,
-        child: _Catching(route, child: widget.child),
+        child: widget.child,
       ),
     );
-  }
-}
-
-/// Lets a finger catch the content that another one let go of.
-///
-/// The framework takes every touch from the pages of a navigator while a user
-/// gesture runs on it, and the gesture runs until the content is back at rest:
-/// the touch goes past that, to the content itself ([_Catchable]).
-class const _Catching(
-  final PresentationRouteMixin<Object?> _route, {
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderCatching(_route);
-}
-
-class _RenderCatching(final PresentationRouteMixin<Object?> _route)
-    extends RenderProxyBox {
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (_route._gesture case _Gesture(phase: _GesturePhase.returns)) {
-      final content = _route._catchable;
-      if (content == null || !content.hasSize) return false;
-      return result.addWithPaintTransform(
-        transform: content.getTransformTo(this),
-        position: position,
-        hitTest: (result, at) => content.hitTest(result, position: at),
-      );
-    }
-    return super.hitTest(result, position: position);
-  }
-}
-
-/// The content that [_Catching] finds below the framework's own widgets.
-class const _Catchable(
-  final PresentationRouteMixin<Object?> _route, {
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderCatchable(_route);
-}
-
-class _RenderCatchable(final PresentationRouteMixin<Object?> _route)
-    extends RenderProxyBox {
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _route._catchable = this;
-  }
-
-  @override
-  void detach() {
-    if (identical(_route._catchable, this)) _route._catchable = null;
-    super.detach();
   }
 }
 

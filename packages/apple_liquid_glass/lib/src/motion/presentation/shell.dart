@@ -307,6 +307,10 @@ class const PresentationInert({
 
   /// The content.
   required final Widget child,
+
+  /// A box in [child] that takes each touch itself while this answers it,
+  /// whatever between it and here would keep the touch from it.
+  final ValueGetter<RenderBox?>? catches,
   super.key,
 }) extends StatelessWidget {
   /// Makes [child] inert while [session] is dismissed.
@@ -315,6 +319,7 @@ class const PresentationInert({
   @override
   Widget build(BuildContext context) => _DismissingGate(
     session: session,
+    catches: catches,
     child: ValueListenableBuilder<bool>(
       valueListenable: session.dismissing,
       builder: (context, dismissing, child) => ExcludeFocus(
@@ -328,26 +333,41 @@ class const PresentationInert({
 
 class const _DismissingGate({
   required final PresentationSession session,
+  required final ValueGetter<RenderBox?>? catches,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderDismissingGate(session);
+      _RenderDismissingGate(session, catches);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderDismissingGate renderObject,
   ) {
-    renderObject.session = session;
+    renderObject
+      ..session = session
+      ..catches = catches;
   }
 }
 
-class _RenderDismissingGate(var PresentationSession session)
-    extends RenderProxyBox {
+class _RenderDismissingGate(
+  var PresentationSession session,
+  var ValueGetter<RenderBox?>? catches,
+) extends RenderProxyBox {
   @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
-      !session.isDismissing && super.hitTest(result, position: position);
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (session.isDismissing) return false;
+    final caught = catches?.call();
+    if (caught == null || !caught.hasSize) {
+      return super.hitTest(result, position: position);
+    }
+    return result.addWithPaintTransform(
+      transform: caught.getTransformTo(this),
+      position: position,
+      hitTest: (result, at) => caught.hitTest(result, position: at),
+    );
+  }
 }
 
 /// Runs the motion a session committed inside its shell: holds it on the
