@@ -86,9 +86,6 @@ class DragHomeState()
     _HoldToLift(this),
     _MouseLift(this),
   ];
-  late final Map<Type, Action<Intent>> _actions = {
-    MotionPickUpIntent: _PickUp(this),
-  };
   bool _focused = false;
 
   /// Its box, once built.
@@ -373,19 +370,15 @@ class DragHomeState()
       actions: _offers(look),
       focused: _focused,
       borderRadius: source.cornersOf(context, item) ?? BorderRadius.zero,
-      child: InputCommands(
-        shortcuts: MotionPickUpIntent.defaultShortcuts,
-        actions: _actions,
-        child: InputRegion(
-          interactions: _interactions,
-          enabled: widget.enabled,
-          focusNode: _focus,
-          child: _Home(
-            state: this,
-            collapsed: widget.collapsed,
-            margin: widget.margin,
-            child: _Lifted(child: widget.child),
-          ),
+      child: InputRegion(
+        interactions: _interactions,
+        enabled: widget.enabled,
+        focusNode: _focus,
+        child: _Home(
+          state: this,
+          collapsed: widget.collapsed,
+          margin: widget.margin,
+          child: _Lifted(child: widget.child),
         ),
       ),
     );
@@ -402,18 +395,41 @@ class _HomeFocus() extends FocusNode {
   );
 }
 
-class _PickUp(final DragHomeState home) extends Action<MotionPickUpIntent> {
+/// Has the keys of [MotionPickUpIntent.defaultShortcuts] pick up the thing in
+/// [child] that has the focus: one for all the things of a list.
+@internal
+class const PickUpKeys({required final Widget child, super.key})
+    extends StatelessWidget {
+  static final Map<Type, Action<Intent>> _actions = {
+    MotionPickUpIntent: _PickUp(),
+  };
+
+  @override
+  Widget build(BuildContext context) => InputCommands(
+    shortcuts: MotionPickUpIntent.defaultShortcuts,
+    actions: _actions,
+    child: child,
+  );
+}
+
+class _PickUp() extends Action<MotionPickUpIntent> {
+  static BuildContext? get _focused =>
+      FocusManager.instance.primaryFocus?.context;
+
+  static DragHomeState? get _home =>
+      _focused?.findAncestorStateOfType<DragHomeState>();
+
   @override
   bool isEnabled(MotionPickUpIntent intent) {
-    if (!home._lifts || home.places.held != null) return false;
+    final home = _home;
+    if (home == null || !home._lifts || home.places.held != null) return false;
     if (!intent.fromWithin) return home._focus.hasPrimaryFocus;
-    final focus = FocusManager.instance.primaryFocus?.context;
-    return focus?.findAncestorStateOfType<EditableTextState>() == null;
+    return _focused?.findAncestorStateOfType<EditableTextState>() == null;
   }
 
   @override
   Object? invoke(MotionPickUpIntent intent) {
-    DragSession.lift(home)?.takeKeys();
+    if (_home case final home?) DragSession.lift(home)?.takeKeys();
     return null;
   }
 }

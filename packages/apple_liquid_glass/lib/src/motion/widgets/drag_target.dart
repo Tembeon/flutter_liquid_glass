@@ -209,12 +209,14 @@ class _MotionDragSourceState<T extends Object>()
   void dragChanged() {}
 
   @override
-  Widget build(BuildContext context) => DragHome(
-    key: _home,
-    item: widget.item,
-    source: this,
-    enabled: widget.enabled,
-    child: widget.child,
+  Widget build(BuildContext context) => PickUpKeys(
+    child: DragHome(
+      key: _home,
+      item: widget.item,
+      source: this,
+      enabled: widget.enabled,
+      child: widget.child,
+    ),
   );
 }
 

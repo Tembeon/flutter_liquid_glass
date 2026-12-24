@@ -535,6 +535,9 @@ final class DragSession._({
   Offset _grab = Offset.zero;
   DropSite? _site;
 
+  // Whether the finger looked where it is since the last frame.
+  bool _hasLooked = false;
+
   // What opens once the finger has rested: a place or a control, and where the
   // finger has rested since.
   Object? _opener;
@@ -740,6 +743,7 @@ final class DragSession._({
           _finger = event.position;
           _follows(t);
           look();
+          _hasLooked = true;
         case PointerUpEvent():
           _dropAt(t);
         case PointerCancelEvent():
@@ -1173,9 +1177,17 @@ final class DragSession._({
     final t = clock.now;
     if (isHeld) {
       if (pointer == null) return _hoverByKeys(t);
-      // After the frame: the page under a resting finger may have moved in it,
-      // and what the finger is over then changes in the next.
-      SchedulerBinding.instance.addPostFrameCallback((_) => look());
+      final scheduler = SchedulerBinding.instance;
+      if (_hasLooked) {
+        // The finger moves, and looks as it does; once it rests, the frame
+        // after its last move looks for it.
+        _hasLooked = false;
+        scheduler.addPostFrameCallback((_) => scheduler.ensureVisualUpdate());
+      } else {
+        // After the frame: the page under a resting finger may have moved in
+        // it, and what the finger is over then changes in the next.
+        scheduler.addPostFrameCallback((_) => look());
+      }
       return;
     }
     for (final item in carried) {

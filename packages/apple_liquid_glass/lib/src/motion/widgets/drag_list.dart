@@ -347,6 +347,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   /// The widget was given anew, [before] having been its items.
   void _given(List<T> before) {
     _rows.clear();
+    _places = null;
     if (places.held case final held?) {
       for (final item in held.items.toList()) {
         if (!held.isFrom(this, item)) continue;
@@ -753,30 +754,27 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     Rect lined(Rect rect, Alignment corner) =>
         corner.inscribe(size, Rect.fromPoints(rect.topLeft, rect.bottomRight));
     final slots = <int, Rect>{};
-    var index = 0;
     Rect? before;
     Rect? last;
-    for (final item in items) {
-      if (session.items.contains(item)) continue;
-      final at = index++;
-      final rect = _isOut(item) ? null : _laidOut(item);
-      if (rect == null) continue;
+    var end = -1;
+    for (final (at, item) in _laidOutBeside(session)) {
+      final rect = _laidOut(item)!;
       if (gapRect != null && at >= gap!) {
         slots[at + 1] = lined(rect, -start);
       } else {
         slots[at] = lined(rect, start);
       }
-      (before, last) = (last, rect);
+      (before, last, end) = (last, rect, at);
     }
     if (gapRect != null) {
       slots[gap!] = gapRect;
-    } else if (last != null && slots.containsKey(index - 1)) {
+    } else if (last != null && end == items.length - _ownOf(session) - 1) {
       // After the last one: below or beside it, as the two before it stand.
       final beside = rows == null
           ? before != null && _areBeside(before, last)
           : _isAcross;
       final slot = lined(last, start);
-      slots[index] = slot.shift(
+      slots[end + 1] = slot.shift(
         beside
             ? Offset(-start.x * last.width, 0)
             : Offset(0, -start.y * last.height),
@@ -786,6 +784,32 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       for (final MapEntry(:key, :value) in slots.entries)
         key: MatrixUtils.transformRect(toGlobal, value),
     };
+  }
+
+  // Where each item is in [items], made as it is asked for.
+  Map<T, int>? _places;
+
+  int? _placeOf(T item) => (_places ??= {
+    for (final (i, item) in items.indexed) item: i,
+  })[item];
+
+  // How many of [session]'s things the list has.
+  int _ownOf(DragSession session) =>
+      session.items.where((item) => item is T && _placeOf(item) != null).length;
+
+  // The items laid out now but those of [session], in order, each with its
+  // place among the others.
+  List<(int, T)> _laidOutBeside(DragSession session) {
+    final own = [
+      for (final item in session.items)
+        if (item is T) ?_placeOf(item),
+    ];
+    return [
+      for (final item in _rows.keys)
+        if (_placeOf(item) case final at?
+            when !own.contains(at) && !_isOut(item) && _laidOut(item) != null)
+          (at - own.where((other) => other < at).length, item),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
   }
 
   // From the coordinates the motion lays the rows out in to the screen's, as
@@ -969,17 +993,19 @@ class _SliverMotionDragListState<T extends Object>()
     _visit?.laid = _visit!.gap;
     _forget(order);
     Widget row(BuildContext context, Object id) => _row(context, id as T);
-    return KeyedSubtree(
-      key: _sliver,
-      child: switch (widget.rowsBuilder) {
-        final builder? => builder(context, _shown(order, row)),
-        null => SliverMotionList(
-          ids: order,
-          motion: _motion,
-          still: _still,
-          itemBuilder: row,
-        ),
-      },
+    return PickUpKeys(
+      child: KeyedSubtree(
+        key: _sliver,
+        child: switch (widget.rowsBuilder) {
+          final builder? => builder(context, _shown(order, row)),
+          null => SliverMotionList(
+            ids: order,
+            motion: _motion,
+            still: _still,
+            itemBuilder: row,
+          ),
+        },
+      ),
     );
   }
 }
@@ -1042,33 +1068,41 @@ class _MotionDragLayoutState<T extends Object>()
     final order = _order;
     _visit?.laid = _visit!.gap;
     _forget(order);
-    return DropArea(
-      site: this,
-      child: MotionLayout(
-        motion: _motion,
-        still: _still,
-        // A child that is carried elsewhere is no part of the layout, so that
-        // no spacing is left of it; it stays built beside it.
-        layoutBuilder: (context, children) {
-          final here = <Widget>[];
-          final out = <Widget>[];
-          for (final (i, item) in order.indexed) {
-            (_isOut(item) ? out : here).add(children[i]);
-          }
-          return Stack(
-            fit: StackFit.passthrough,
-            clipBehavior: Clip.none,
-            children: [
-              widget.layoutBuilder(context, here),
-              for (final child in out)
-                Positioned(left: 0, top: 0, width: 0, height: 0, child: child),
-            ],
-          );
-        },
-        children: [
-          for (final item in order)
-            KeyedSubtree(key: _ItemKey(item), child: _row(context, item)),
-        ],
+    return PickUpKeys(
+      child: DropArea(
+        site: this,
+        child: MotionLayout(
+          motion: _motion,
+          still: _still,
+          // A child that is carried elsewhere is no part of the layout, so that
+          // no spacing is left of it; it stays built beside it.
+          layoutBuilder: (context, children) {
+            final here = <Widget>[];
+            final out = <Widget>[];
+            for (final (i, item) in order.indexed) {
+              (_isOut(item) ? out : here).add(children[i]);
+            }
+            return Stack(
+              fit: StackFit.passthrough,
+              clipBehavior: Clip.none,
+              children: [
+                widget.layoutBuilder(context, here),
+                for (final child in out)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    width: 0,
+                    height: 0,
+                    child: child,
+                  ),
+              ],
+            );
+          },
+          children: [
+            for (final item in order)
+              KeyedSubtree(key: _ItemKey(item), child: _row(context, item)),
+          ],
+        ),
       ),
     );
   }

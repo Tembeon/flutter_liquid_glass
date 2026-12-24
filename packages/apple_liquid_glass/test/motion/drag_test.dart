@@ -1429,6 +1429,98 @@ void main() {
     expect(said.last, 'Moved, position 2 of 3');
     semantics.dispose();
   });
+
+  testWidgets('a place that comes under the finger in the frame of its last '
+      'move is found', (tester) async {
+    late StateSetter change;
+    var above = 0.0;
+    final phases = <MotionDropPhase>[];
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            change = setState;
+            return Column(
+              children: [
+                const MotionDragSource<String>(item: 'a', child: _Card('a')),
+                SizedBox(height: above),
+                MotionDropTarget<String>(
+                  onDrop: (_) {},
+                  builder: (context, phase, child) {
+                    phases.add(phase);
+                    return child;
+                  },
+                  child: const SizedBox(height: 60, width: 400),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    final gesture = await _lift(tester, find.text('a'));
+    await _carry(tester, gesture, const Offset(400, 300));
+    await tester.pumpAndSettle(_frame);
+    expect(phases.last, MotionDropPhase.offered);
+    await gesture.moveTo(const Offset(400, 301));
+    change(() => above = 220);
+    await tester.pumpAndSettle(_frame);
+    expect(phases.last, MotionDropPhase.over);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+  });
+
+  testWidgets('a thing at rest is no layer and no semantics node more than '
+      'without a drag, and a list has one set of keys', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Future<(int layers, int nodes, int shortcuts)> count(Widget list) async {
+      await tester.pumpWidget(
+        _app(CustomScrollView(slivers: [list])),
+      );
+      await tester.pump(_frame);
+      var layers = 0;
+      void layer(Layer? at) {
+        if (at == null) return;
+        layers++;
+        if (at is! ContainerLayer) return;
+        for (var c = at.firstChild; c != null; c = c.nextSibling) {
+          layer(c);
+        }
+      }
+
+      var nodes = 0;
+      bool node(SemanticsNode at) {
+        nodes++;
+        at.visitChildren(node);
+        return true;
+      }
+
+      final view = tester.binding.renderViews.single;
+      layer(view.debugLayer);
+      node(view.owner!.semanticsOwner!.rootSemanticsNode!);
+      return (layers, nodes, find.byType(Shortcuts).evaluate().length);
+    }
+
+    final items = [for (var i = 0; i < 8; i++) '$i'];
+    final (layers, nodes, _) = await count(
+      SliverMotionList(
+        ids: items,
+        itemBuilder: (context, id) => _Card(id as String),
+      ),
+    );
+    Future<(int, int, int)> drags(int length) => count(
+      SliverMotionDragList<String>(
+        items: items.sublist(0, length),
+        itemBuilder: (context, item) => _Card(item),
+      ),
+    );
+    final (dragLayers, dragNodes, keys) = await drags(8);
+    expect((dragLayers, dragNodes), (layers, nodes));
+    final (_, _, fewer) = await drags(4);
+    // Each row's region has its own; the keys that pick up are the list's.
+    expect(keys - fewer, 4);
+    semantics.dispose();
+  });
 }
 
 /// A second view beside the tester's.
