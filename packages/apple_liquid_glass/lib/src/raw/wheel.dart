@@ -45,7 +45,8 @@ final class const GlassWheelSelectionDetails({
 /// `ListWheelScrollView`.
 ///
 /// A finger turns the wheel with a fling that snaps to a row, and a tap on
-/// a row of a wheel that stands still turns the wheel to it. The user's
+/// a row of a wheel that stands still turns the wheel to it, unless the
+/// finger rested there for longer than a tap takes. The user's
 /// turn runs from a finger's touch, a mouse wheel's scroll, a key or a
 /// screen reader's command until no finger is down, the glide or the snap
 /// has stopped and the last key's step has run: each row the turn comes
@@ -76,7 +77,8 @@ final class const GlassWheelSelectionDetails({
 /// and on its date wheels the normal deceleration of a fling, the turn to a
 /// tapped row in 0.30 s and one selection for it once the wheel rests (date
 /// picker API passport, "UIDatePicker wheels with real touches"). NEAR, ours:
-/// the curve of a key's step and of a tap's turn, not measured.
+/// the curve of a key's step and of a tap's turn, not measured. Not measured:
+/// how long a finger may rest and still tap, `kLongPressTimeout` here.
 ///
 /// A wheel of its own rows: the cylinder, the turn and the rest come from
 /// the core.
@@ -710,7 +712,8 @@ class _RawGlassWheelState()
 /// A wheel's value commands, for the keyboard and accessibility, and the
 /// touches on it, heard beside the wheel's own scrolling, which takes them:
 /// the first touch, of a kind that [drags] the wheel, drags it once it moves
-/// past the slop of a drag, and is a tap where it never left [_tapReach].
+/// past the slop of a drag, and is a tap where it never left [_tapReach] and
+/// lifted within [_tapTime].
 final class _WheelInput({
   required final ValueChanged<ValueCommand> onCommand,
   required final VoidCallback onDown,
@@ -726,6 +729,10 @@ final class _WheelInput({
   // simulator: a wheel under a finger stays 10.33 points behind it).
   static const double _tapReach = 10;
 
+  // A finger that rests longer than a tap, as one that reads the wheel or holds
+  // it, picks no row as it lifts. Flutter's bound of a tap; not measured.
+  static final double _tapTime = kLongPressTimeout.inMicroseconds / 1e6;
+
   int? _pointer;
   Offset _from = Offset.zero;
   double _slop = 0;
@@ -734,6 +741,7 @@ final class _WheelInput({
   // How far below the wheel's middle the first touch lies while it may be a
   // tap.
   double? _tapY;
+  double _downAt = 0;
 
   @override
   bool get dragged => _dragged;
@@ -753,6 +761,7 @@ final class _WheelInput({
         if (_pointer == null) {
           _pointer = pointer;
           _from = position;
+          _downAt = input.time;
           _slop = computeHitSlop(kind, null);
           _drags = drags(kind);
           _tapY = input.buttons == kPrimaryButton
@@ -770,7 +779,11 @@ final class _WheelInput({
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
         if (pointer == _pointer) {
           final tapY = _tapY;
-          if (input is PointerUpInput && tapY != null) onTap(tapY);
+          if (input is PointerUpInput &&
+              tapY != null &&
+              input.time - _downAt <= _tapTime) {
+            onTap(tapY);
+          }
           _pointer = null;
           _dragged = false;
           _tapY = null;

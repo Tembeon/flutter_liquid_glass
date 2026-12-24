@@ -946,6 +946,30 @@ void main() {
     expect(reports, [1]);
   });
 
+  testWidgets('a finger that rests on a row for longer than a tap takes and '
+      'lifts leaves the wheel where it stands', (tester) async {
+    final reports = <int>[];
+    await tester.pumpWidget(_app(_Host(reports: reports)));
+    var at = Duration.zero;
+    for (final (held, expected) in [
+      (400, [1]),
+      (600, <int>[]),
+      (1000, []),
+    ]) {
+      reports.clear();
+      final from = _shownRow(tester);
+      final finger = await tester.createGesture();
+      await finger.down(_drawnRow(tester, 1), timeStamp: at);
+      await tester.pump(Duration(milliseconds: held));
+      at += Duration(milliseconds: held);
+      await finger.up(timeStamp: at);
+      at += const Duration(seconds: 1);
+      await tester.pumpAndSettle();
+      expect(reports, expected, reason: '$held ms');
+      expect(_shownRow(tester), from + expected.length);
+    }
+  });
+
   testWidgets('a tap on the selected row, or on a wheel that is disabled, '
       'does nothing', (tester) async {
     final reports = <int>[];
