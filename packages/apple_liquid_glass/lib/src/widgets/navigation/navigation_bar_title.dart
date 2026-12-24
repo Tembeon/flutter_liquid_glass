@@ -63,8 +63,15 @@ class _TitleLayout(
   }
 
   // How far in from the side of its block the title's own line starts: a
-  // subtitle wider than it, cut or not, leaves it in the middle.
+  // subtitle wider than it, cut or not, leaves it in the middle. The link may
+  // hold another title, not laid out yet, as two bars of a page change places.
   double _lineInset(Size block) {
+    final box = link.titleBox;
+    final holder = box?.parent;
+    if (holder is! RenderCustomSingleChildLayoutBox ||
+        !identical(holder.delegate, this)) {
+      return 0;
+    }
     RenderParagraph? title;
     void find(RenderObject child) {
       if (title != null) return;
@@ -75,7 +82,7 @@ class _TitleLayout(
       }
     }
 
-    link.titleBox?.visitChildren(find);
+    box?.visitChildren(find);
     final line = title;
     return line == null ? 0 : (block.width - line.textSize.width) / 2;
   }

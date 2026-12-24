@@ -1372,6 +1372,31 @@ void main() {
     }
   });
 
+  testWidgets('titles over subtitles stand in two bars of one page', (
+    tester,
+  ) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    Widget page(String name) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(name),
+        subtitle: Text('The subtitle of $name'),
+      ),
+      child: const SizedBox.expand(),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassArrangement(
+          layout: const GlassArrangementLayout.split(),
+          primary: page('Mailboxes'),
+          secondary: page('Inbox'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Mailboxes'), findsOne);
+    expect(find.text('Inbox'), findsOne);
+  });
+
   testWidgets("the search tab's word grows into the text of the field it turns "
       'into at a larger text size', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
