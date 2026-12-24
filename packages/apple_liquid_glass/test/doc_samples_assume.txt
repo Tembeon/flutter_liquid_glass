@@ -287,6 +287,16 @@ class ItemsPainter extends CustomPainter {
   bool shouldRepaint(ItemsPainter oldDelegate) => false;
 }
 
+# lib/src/motion/widgets/key_shortcut.dart
+import 'package:flutter/services.dart';
+
+class OpenPaletteIntent extends Intent {
+  const OpenPaletteIntent();
+}
+
+late Action<OpenPaletteIntent> openPalette;
+late Widget paletteButton;
+
 # lib/src/motion/widgets/matched.dart
 late bool expanded;
 late Widget large;
@@ -374,6 +384,11 @@ class WeekChart extends _AppPage {
   const WeekChart();
 }
 
+# lib/src/raw/sheet.dart
+late GlassSheetController sheet;
+late double pageHeight;
+late Widget buttons;
+
 # lib/src/raw/slider.dart
 late double volume;
 
@@ -423,6 +438,10 @@ late DateTime month;
 # lib/src/widgets/controls/list_field_row.dart
 late TextEditingController name;
 late TextEditingController email;
+
+# lib/src/widgets/controls/list_selection.dart
+late GlassListSelectionController<String> selection;
+late List<String> plants;
 
 # lib/src/widgets/controls/list_section_index.dart
 late List<String> letters;
