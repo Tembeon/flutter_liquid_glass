@@ -146,6 +146,11 @@ class _SearchHostState() extends State<SearchHost> {
   ValueListenable<bool>? _returned;
   double _inset = 0;
   bool _active = false;
+  final _closeGroup = FocusNode(
+    debugLabel: 'SearchHost close',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
 
   @override
   void initState() {
@@ -181,6 +186,7 @@ class _SearchHostState() extends State<SearchHost> {
     _ends.dispose();
     _keyboard.dispose();
     _held.dispose();
+    _closeGroup.dispose();
     super.dispose();
   }
 
@@ -240,6 +246,10 @@ class _SearchHostState() extends State<SearchHost> {
   }
 
   void _finish() {
+    // The close button takes no focus from here on, and what loses it so
+    // hands it back to what had it before: the field, which would start the
+    // search again.
+    if (_closeGroup.hasFocus) FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _active = false);
     _endAction.changed();
     if (widget.law.followsKeyboard) {
@@ -284,12 +294,16 @@ class _SearchHostState() extends State<SearchHost> {
         // focus back to the field, which would start it again.
         child: ExcludeFocus(
           excluding: !active || widget.law.blurEnds,
-          child: GlassButton(
-            onPressed: _end,
-            semanticLabel:
-                widget.closeLabel ??
-                GlassLocalizations.of(context).closeButtonLabel,
-            child: GlassCloseIcon(color: glyph),
+          child: Focus(
+            focusNode: _closeGroup,
+            includeSemantics: false,
+            child: GlassButton(
+              onPressed: _end,
+              semanticLabel:
+                  widget.closeLabel ??
+                  GlassLocalizations.of(context).closeButtonLabel,
+              child: GlassCloseIcon(color: glyph),
+            ),
           ),
         ),
       ),

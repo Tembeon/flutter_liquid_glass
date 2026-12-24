@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -204,6 +205,38 @@ void main() {
       expect(_field(tester), const Rect.fromLTRB(16, 168, 386, 212));
     },
   );
+
+  for (final byKey in [true, false]) {
+    testWidgets('a search closed with the focus on its close button, '
+        '${byKey ? 'by its key' : 'from code'}, stays closed', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      final scroll = ScrollController();
+      addTearDown(search.dispose);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(home: Builder(builder: (_) => _app(search, scroll))),
+      );
+      await tester.settleMotion();
+      final rest = _field(tester);
+      await tester.tap(find.byKey(const Key('field')));
+      await tester.settleMotion();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.settleMotion();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Close')),
+        isSemantics(label: 'Close', isFocused: true),
+      );
+      if (byKey) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      } else {
+        search.closeView();
+      }
+      await tester.settleMotion();
+      expect(search.isOpen, isFalse);
+      expect(_field(tester), rest);
+    });
+  }
 
   testWidgets('a screen reader finds the close button only while the search '
       'is open', (tester) async {
