@@ -65,5 +65,8 @@ flutter:
     - lib/assets/shaders/bent_content.frag
     - lib/assets/shaders/fake_glass_field_surface.frag
     - lib/assets/shaders/fake_glass_surface.frag
+  # Read where the engine draws shader filters, which the web's does not
+  # (FullGlass.shaderFilters).
   assets:
-    - build/shaderbundles/
+    - path: build/shaderbundles/
+      platforms: [android, ios, linux, macos, windows]
