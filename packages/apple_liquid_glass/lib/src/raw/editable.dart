@@ -631,6 +631,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         overlayLocation: OverlayChildLocation.rootOverlay,
         overlayChildBuilder: _loupeOverlay,
         child: Semantics(
+          // The web disables the element that is typed into without it.
+          enabled: editable,
           label: semanticLabel,
           hint: semanticHint,
           onFocus: editable ? _requestKeyboard : null,

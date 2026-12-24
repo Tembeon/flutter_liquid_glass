@@ -1,4 +1,4 @@
-import 'dart:ui' show ColorSpace;
+import 'dart:ui' show ColorSpace, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
@@ -782,6 +782,29 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(focus.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('a field says whether it takes input, without which the web '
+      'types nothing into it while a screen reader is on', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final enabled in [true, false]) {
+      for (final field in [
+        GlassTextField(enabled: enabled),
+        GlassSearchField(enabled: enabled),
+      ]) {
+        await tester.pumpWidget(_app(field));
+        final node = find.semantics
+            .byPredicate((node) => node.flagsCollection.isTextField)
+            .evaluate()
+            .single;
+        expect(
+          node.flagsCollection.isEnabled,
+          enabled ? Tristate.isTrue : Tristate.isFalse,
+          reason: '${field.runtimeType}, enabled: $enabled',
+        );
+      }
+    }
+    semantics.dispose();
   });
 
   testWidgets('screen readers read the label, then the placeholder', (
