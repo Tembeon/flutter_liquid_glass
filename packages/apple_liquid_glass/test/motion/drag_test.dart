@@ -1268,36 +1268,53 @@ void main() {
     expectRest(tester);
   });
 
-  testWidgets('a thing let go over a page that covers its place fades there', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      dragApp(
-        const _Board({
-          'one': ['a', 'b'],
-        }),
-      ),
-    );
-    final gesture = await liftThing(tester, find.text('a'));
-    unawaited(
-      Navigator.of(tester.element(find.byType(_Board))).push(
-        PageRouteBuilder<void>(
-          transitionDuration: Duration.zero,
-          pageBuilder: (_, _, _) => const SizedBox.expand(),
+  for (final nested in [false, true]) {
+    testWidgets('a thing let go over a page that covers its place fades there'
+        '${nested ? ', from a navigator in the page' : ''}', (tester) async {
+      const board = _Board({
+        'one': ['a', 'b'],
+      });
+      await tester.pumpWidget(
+        dragApp(
+          nested
+              ? Navigator(
+                  onGenerateRoute: (_) => PageRouteBuilder<void>(
+                    transitionDuration: Duration.zero,
+                    pageBuilder: (_, _, _) => board,
+                  ),
+                )
+              : board,
         ),
-      ),
-    );
-    await tester.pump(dragFrame);
-    await carryThing(tester, gesture, const Offset(500, 500));
-    await gesture.up();
-    final motion = dragPlaces(tester).running.single.lead.motion;
-    await tester.pump(dragFrame);
-    expect(motion.frame.target.center.dx, moreOrLessEquals(500, epsilon: 120));
-    while (dragPlaces(tester).running.isNotEmpty) {
+      );
+      final gesture = await liftThing(tester, find.text('a'));
+      unawaited(
+        Navigator.of(
+          tester.element(find.byType(_Board)),
+          rootNavigator: true,
+        ).push(
+          PageRouteBuilder<void>(
+            transitionDuration: Duration.zero,
+            // As an alert, under which all goes on.
+            opaque: !nested,
+            pageBuilder: (_, _, _) => const SizedBox.expand(),
+          ),
+        ),
+      );
       await tester.pump(dragFrame);
-    }
-    expect(motion.presence.value, lessThan(0.01));
-  });
+      await carryThing(tester, gesture, const Offset(500, 500));
+      await gesture.up();
+      final motion = dragPlaces(tester).running.single.lead.motion;
+      await tester.pump(dragFrame);
+      expect(
+        motion.frame.target.center.dx,
+        moreOrLessEquals(500, epsilon: 120),
+      );
+      while (dragPlaces(tester).running.isNotEmpty) {
+        await tester.pump(dragFrame);
+      }
+      expect(motion.presence.value, lessThan(0.01));
+    });
+  }
 
   testWidgets('dropped into a place that shows no row of it, the focus goes to '
       'the row next to where it was', (tester) async {
@@ -1600,8 +1617,8 @@ void main() {
     final (dragLayers, dragNodes, keys) = await drags(8);
     expect((dragLayers, dragNodes), (layers, nodes));
     final (_, _, fewer) = await drags(4);
-    // Each row's region has its own; the keys that pick up are the list's.
-    expect(keys - fewer, 4);
+    // The keys that pick up are the list's, and a row binds none.
+    expect(keys, fewer);
     semantics.dispose();
   });
 

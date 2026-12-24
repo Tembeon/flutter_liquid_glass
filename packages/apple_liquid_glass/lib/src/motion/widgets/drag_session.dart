@@ -40,10 +40,17 @@ abstract final class DragSprings() {
 }
 
 /// Whether a person can get to what is at [context]: neither a page or an alert
-/// over its own nor a tab that does not show keeps it from them.
+/// over its own, in its navigator or in one around that, nor a tab that does not
+/// show keeps it from them.
 @internal
-bool isReachableAt(BuildContext context) =>
-    (ModalRoute.isCurrentOf(context) ?? true) && followsMotion(context);
+bool isReachableAt(BuildContext context) {
+  if (!followsMotion(context)) return false;
+  for (BuildContext? at = context; at != null;) {
+    if (!(ModalRoute.isCurrentOf(at) ?? true)) return false;
+    at = at.findAncestorStateOfType<NavigatorState>()?.context;
+  }
+  return true;
+}
 
 /// Who gives the things of a drag: a single draggable, or a list of them.
 @internal
