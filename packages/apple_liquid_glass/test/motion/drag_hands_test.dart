@@ -92,6 +92,64 @@ Future<Color> _shown(WidgetTester tester, Offset at) async {
 }
 
 void main() {
+  for (final grid in [false, true]) {
+    testWidgets('a ${grid ? 'grid' : 'list'} without an onDrop gives and takes '
+        'nothing', (tester) async {
+      const items = ['a', 'b', 'c'];
+      final dropped = <String>[];
+      await tester.pumpWidget(
+        _app(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 200,
+                child: grid
+                    ? MotionDragLayout<String>(
+                        items: items,
+                        itemBuilder: (context, item) => _tile(item),
+                        layoutBuilder: (context, children) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: children,
+                        ),
+                      )
+                    : CustomScrollView(
+                        slivers: [
+                          SliverMotionDragList<String>(
+                            items: items,
+                            itemBuilder: (context, item) => _tile(item),
+                          ),
+                        ],
+                      ),
+              ),
+              MotionDragSource<String>(item: 'other', child: _tile('other')),
+              MotionDropTarget<String>(
+                onDrop: (drop) => dropped.addAll(drop.items),
+                child: _tile('target'),
+              ),
+            ],
+          ),
+        ),
+      );
+      final at = _center(tester, 'b');
+      var finger = await _lift(tester, 'b');
+      expect(_places(tester).held, isNull);
+      await _carry(tester, finger, at, _center(tester, 'target'));
+      await finger.up();
+      await tester.pumpAndSettle(_frame);
+      expect(dropped, isEmpty);
+
+      finger = await _lift(tester, 'other');
+      await _carry(tester, finger, _center(tester, 'other'), at);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(_center(tester, 'b'), at);
+      expect(_center(tester, 'c'), at + const Offset(0, 60));
+      await finger.up();
+      await tester.pumpAndSettle(_frame);
+      _expectRest(tester);
+    });
+  }
+
   testWidgets('of several copied together none goes to a list that has one of '
       'them', (tester) async {
     var two = ['a', 'z'];

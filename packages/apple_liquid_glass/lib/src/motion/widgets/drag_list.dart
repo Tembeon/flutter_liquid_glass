@@ -486,7 +486,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       collapsed: collapsed,
       margin: margin,
       laidOut: () => _laidOut(item),
-      enabled: canLift?.call(item) ?? true,
+      enabled: onDrop != null && (canLift?.call(item) ?? true),
       moves: () => _moves(item),
       child: last?.child ?? _built(item),
     );
