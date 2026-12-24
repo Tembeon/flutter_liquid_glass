@@ -444,4 +444,36 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Copy'), findsNothing);
   });
+
+  testWidgets('a menu whose source moves and goes in one frame fades once', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final menu = GlassMenuController();
+    final source = GlobalKey();
+    // The list put in place of the first takes the source by its key and lets
+    // go of it at once, as it stands far above where the list is scrolled to.
+    Widget list(int id, double offset) => GlassTestApp(
+      home: ListView(
+        key: ValueKey(id),
+        controller: ScrollController(initialScrollOffset: offset),
+        children: [
+          GlassContextMenu(
+            key: source,
+            controller: menu,
+            menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+            child: const SizedBox(height: 50, child: Text('Fig')),
+          ),
+          for (var i = 0; i < 80; i++) const SizedBox(height: 100),
+        ],
+      ),
+    );
+    await tester.pumpWidget(list(0, 0));
+    menu.open();
+    await tester.settleMotion();
+    await tester.pumpWidget(list(1, 5000));
+    expect(tester.takeException(), isNull);
+    expect(source.currentContext, isNull);
+    await _fadesInPlace(tester, find.text('Copy'));
+  });
 }

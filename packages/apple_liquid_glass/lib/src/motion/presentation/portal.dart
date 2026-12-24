@@ -152,6 +152,10 @@ class _PresentationPortalState()
   Widget? _content;
   bool _active = true;
 
+  // Whether this frame looks after its layout for a portal that is gone: one
+  // moved on the way out leaves its place twice.
+  bool _looksAfterLayout = false;
+
   // Whether the focus was in the presentation as the portal went.
   bool _hadFocus = false;
 
@@ -199,14 +203,18 @@ class _PresentationPortalState()
     final motion = _session.motion;
     final content = _content;
     _hadFocus = _scope.hasFocus;
-    if ((motion, content, _shownOn) case (
-      final motion?,
-      final content?,
-      (:final overlay, box: RenderObject(owner: final view?) && final box),
-    )) {
+    if ((motion, content, _shownOn)
+        case (
+          final motion?,
+          final content?,
+          (:final overlay, box: RenderObject(owner: final view?) && final box),
+        )
+        when !_looksAfterLayout) {
       // After the layout: a key may yet put the portal elsewhere in this
       // frame, and an overlay takes no entry in a build.
+      _looksAfterLayout = true;
       runAfterLayout(view, () {
+        _looksAfterLayout = false;
         if (_active || !box.attached) return;
         final stays = showPortalRemains(
           overlay: overlay,
