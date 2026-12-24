@@ -229,6 +229,37 @@ void main() {
     });
   }
 
+  testWidgets('a Space held on as it drops a thing does not pick it up again', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      dragApp(
+        CustomScrollView(
+          slivers: [
+            SliverMotionDragList<String>(
+              items: const ['a', 'b', 'c'],
+              itemBuilder: (context, item) => dragTile(item),
+              onDrop: (_) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    dragPlaces(tester).homes.firstWhere((home) => home.item == 'a').takeFocus();
+    await tester.pump(dragFrame);
+    await _press(tester, LogicalKeyboardKey.space);
+    expect(dragPlaces(tester).held, isNotNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+    }
+    expect(dragPlaces(tester).held, isNull);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
+  });
+
   testWidgets('a control in a thing keeps Space, and Shift+Space picks the '
       'thing up, but not from a text field', (tester) async {
     var pressed = 0;

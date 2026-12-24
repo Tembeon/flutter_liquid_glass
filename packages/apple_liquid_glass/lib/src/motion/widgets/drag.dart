@@ -322,8 +322,13 @@ class const MotionPickUpIntent({
   /// The keys that ask for it: Space on the thing itself, and Shift+Space on
   /// the thing or any control in it, which keeps Space for itself.
   static const Map<ShortcutActivator, Intent> defaultShortcuts = {
-    SingleActivator(LogicalKeyboardKey.space): MotionPickUpIntent(),
-    SingleActivator(LogicalKeyboardKey.space, shift: true): MotionPickUpIntent(
+    SingleActivator(LogicalKeyboardKey.space, includeRepeats: false):
+        MotionPickUpIntent(),
+    SingleActivator(
+      LogicalKeyboardKey.space,
+      shift: true,
+      includeRepeats: false,
+    ): MotionPickUpIntent(
       fromWithin: true,
     ),
   };

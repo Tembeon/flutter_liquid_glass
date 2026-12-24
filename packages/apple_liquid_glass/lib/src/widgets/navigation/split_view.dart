@@ -50,8 +50,12 @@ final class const GlassToggleSidebarIntent() extends Intent {
   this;
 
   static const Map<ShortcutActivator, Intent> _controlCommandS = {
-    SingleActivator(LogicalKeyboardKey.keyS, control: true, meta: true):
-        GlassToggleSidebarIntent(),
+    SingleActivator(
+      LogicalKeyboardKey.keyS,
+      control: true,
+      meta: true,
+      includeRepeats: false,
+    ): GlassToggleSidebarIntent(),
   };
 
   /// The keys that toggle a sidebar on [platform]: control-command-S on iOS

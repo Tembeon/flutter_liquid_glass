@@ -551,7 +551,10 @@ void main() {
         await tester.pump();
         await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyS);
+        // Held on, it is no second press.
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyS);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.keyS);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
         await tester.settleMotion();
