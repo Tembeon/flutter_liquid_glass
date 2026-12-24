@@ -323,13 +323,13 @@ final class LayoutMotion({
           : plans[id] ?? LayoutPlan(animation: moving);
       _place(id, entry, plan, t, jumps: jumps, carry: carry, wait: delay);
       if (plan.animation == null) continue;
-      final to = switch (entry) {
-        LayoutStaying(:final to) || LayoutEntering(:final to) => to.bottomRight,
-        LayoutLeaving() => null,
+      // The end goes with the last item that is there, the furthest from
+      // where the layout starts, or with those that leave where none is.
+      final at = switch (entry) {
+        LayoutStaying(:final to) || LayoutEntering(:final to) =>
+          math.max(to.right, -to.left) + math.max(to.bottom, -to.top),
+        LayoutLeaving() => double.negativeInfinity,
       };
-      // The end goes with the last item that is there, or with those that
-      // leave where none is.
-      final at = to == null ? double.negativeInfinity : to.dx + to.dy;
       if (endPlan != null && at < end) continue;
       endPlan = plan;
       end = at;
@@ -554,6 +554,20 @@ extension LayoutMotionHosting on LayoutMotion {
   /// [t], where it stays until the next [LayoutMotion.layout] sends it after
   /// the last of them.
   void holdEnd(double t, Offset by) => _holdEnd(t, by);
+
+  /// Moves every item by [by] at [t], where layout put it and its whole
+  /// course with it, as [LayoutMotion.shiftItem] moves one: for a host whose
+  /// coordinates move under its items, as a list's do when rows come or go
+  /// before those in view.
+  void shiftAll(double t, Offset by) {
+    advance(t);
+    for (final slot in _slots.values) {
+      final at = slot.frame.valueAt(t);
+      slot.frame.shift(at, at.shift(by));
+      slot.model = slot.model?.shift(by);
+      slot.mask = slot.mask?.shift(by);
+    }
+  }
 
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.

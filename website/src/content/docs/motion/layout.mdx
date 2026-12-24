@@ -199,14 +199,32 @@ equal by `==` and unique.
 
 Only what is in view moves. A row that scrolls in is placed without motion, a change further down
 moves nothing, and scrolling during a change carries the moving rows along. A row that has scrolled
-out of view loses its `State`, whatever `AutomaticKeepAlive` it asks for, so keep what has to last
-with your data.
+out of view loses its `State` unless it asks to be kept alive, as one whose text field has the focus
+does, so keep what has to last with your data.
 
 `raised` draws one row above the others, for a row under a finger, and `lowered` draws some below
 their neighbors.
 
-The list grows down or to the right; reversed lists aren't supported. A chat has one, with its newest
-message at the bottom: take a `ListView.builder` there, and let each new row grow in by itself, as
+### A list that arrives at the bottom
+
+A chat or a log shows its newest row at the bottom. Put the list into a `CustomScrollView` with
+`reverse: true` and give it the ids newest first:
+
+```dart
+CustomScrollView(
+  reverse: true,
+  slivers: [
+    SliverMotionList(
+      ids: [for (final line in log.reversed) line],
+      itemBuilder: (context, line) => Text('$line'),
+    ),
+  ],
+)
+```
+
+At the bottom a new row comes in and moves the others up. Once a reader has scrolled away, the rows
+they read stay where they are, whatever arrives, leaves or grows below: the scroll offset takes the
+change. To show a row all the same, such as a message they just sent, scroll there yourself, as
 [Chat](/gallery/chat/) does.
 
 If all you want is a list of settings or messages, `GlassSliverListSection` does this for its rows

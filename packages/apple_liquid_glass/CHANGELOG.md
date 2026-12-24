@@ -102,6 +102,10 @@ Windows and Linux, with fake glass on the web.
 - **Lists that come in one after another:** `LayoutPlanner.flip` takes
   `appears`, for the children a `MotionLayout` or a `SliverMotionList` starts
   with, and `stagger`, the time between two that enter.
+- **A list that arrives at the bottom:** `SliverMotionList` works in a reversed
+  scroll view, newest first, as a chat or a log has it: a new row comes in and
+  moves the others up, and a reader who has scrolled away stays with the rows
+  in view.
 - **A box that grows with its content:** `MotionSize` lets its size travel to
   its child's, so what stands below a card that opens moves along.
 - **A look that follows the build:** `MotionPosed` moves its child to the
