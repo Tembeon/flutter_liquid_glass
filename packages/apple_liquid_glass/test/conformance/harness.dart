@@ -59,7 +59,7 @@ enum Kind() {
 }
 
 /// Records what a subject did, so a check can compare two ways of doing it.
-final class Probe() {
+base class Probe() {
   /// Callbacks the subject ran, in order.
   final List<String> events = [];
 
@@ -73,6 +73,9 @@ final class Probe() {
   /// The callbacks of [events] that came while the framework built the tree,
   /// where an app's `setState` throws.
   final List<String> building = [];
+
+  /// Whether the app leaves what it was last told of undone.
+  bool get ignores => false;
 
   /// Records [event].
   void add(String event) {
@@ -747,8 +750,9 @@ class _HeldState<T>() extends State<Held<T>> {
   }
 
   void _set(T value) {
-    widget.probe.value = value;
     widget.probe.add('value $value');
+    if (widget.probe.ignores) return;
+    widget.probe.value = value;
     setState(() => _value = value);
   }
 

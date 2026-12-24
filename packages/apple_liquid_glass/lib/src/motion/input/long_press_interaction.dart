@@ -128,22 +128,22 @@ class LongPressInteraction({
       case PointerUpInput() when input.pointer == down?.pointer:
         if (_recognized) {
           _reset();
-          onCommit?.call(input.time);
+          _tell('onCommit', onCommit, input.time);
           return InteractionUpdate.none;
         }
         if (!_armed) return _fail(input.time);
         final recognized = _recognize(input.time);
         _reset();
-        onCommit?.call(input.time);
+        _tell('onCommit', onCommit, input.time);
         return recognized;
       case PointerCancelInput() when input.pointer == down?.pointer:
         if (!_recognized) return _fail(input.time);
         _reset();
-        onCancel?.call(input.time);
+        _tell('onCancel', onCancel, input.time);
         return const InteractionUpdate(fails: true);
       case LongPressInput() when down == null:
-        onStart?.call(input.time);
-        onCommit?.call(input.time);
+        _tell('onStart', onStart, input.time);
+        _tell('onCommit', onCommit, input.time);
         return InteractionUpdate(
           events: [LongPressStartEvent(time: input.time, source: input.source)],
         );
@@ -159,7 +159,7 @@ class LongPressInteraction({
     if (armDue != null && time >= armDue) {
       _armDue = null;
       _armed = true;
-      onArmed?.call(armDue);
+      _tell('onArmed', onArmed, armDue);
       update = InteractionUpdate(
         verdict: .claimed,
         events: [LongPressArmEvent(time: armDue)],
@@ -170,11 +170,19 @@ class LongPressInteraction({
     return update.then(_recognize(due));
   }
 
+  static void _tell(
+    String name,
+    void Function(double t)? callback,
+    double t,
+  ) {
+    if (callback != null) tellApp(name, () => callback(t));
+  }
+
   InteractionUpdate _recognize(double t) {
     _due = null;
     _armDue = null;
     _recognized = true;
-    onStart?.call(t);
+    _tell('onStart', onStart, t);
     return InteractionUpdate(
       verdict: .recognized,
       events: [LongPressStartEvent(time: t, source: InputSource.pointer)],
@@ -183,7 +191,7 @@ class LongPressInteraction({
 
   InteractionUpdate _fail(double t) {
     _reset();
-    onFail?.call(t);
+    _tell('onFail', onFail, t);
     return const InteractionUpdate(fails: true);
   }
 

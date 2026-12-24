@@ -168,6 +168,10 @@ class DragInteraction({
     return delta * ((distance - _slop) / distance);
   }
 
+  static void _tell<T>(String name, ValueChanged<T>? callback, T value) {
+    if (callback != null) tellApp(name, () => callback(value));
+  }
+
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
@@ -203,11 +207,11 @@ class DragInteraction({
           if (travel == Offset.zero) return InteractionUpdate.none;
           _started = true;
           _startSlop = _slop;
-          onStart?.call(details);
+          _tell('onStart', onStart, details);
           final holds = axis == null || !_scrollAxes.contains(axis);
           return InteractionUpdate(verdict: holds ? .recognized : .none);
         }
-        onUpdate?.call(details);
+        _tell('onUpdate', onUpdate, details);
         return InteractionUpdate.none;
       case PointerUpInput() when input.pointer == _pointer:
         final started = _started;
@@ -216,7 +220,9 @@ class DragInteraction({
         if (!started) return const InteractionUpdate(fails: true);
         final local = _mirror.map(input);
         final at = _at(local.position, local.globalPosition);
-        onEnd?.call(
+        _tell(
+          'onEnd',
+          onEnd,
           DragInteractionDetails(
             time: input.time,
             translation: _travel(at),
@@ -231,7 +237,7 @@ class DragInteraction({
         final started = _started;
         _pointer = null;
         _started = false;
-        if (started) onCancel?.call(input.time);
+        if (started) _tell('onCancel', onCancel, input.time);
         return const InteractionUpdate(fails: true);
       default:
         return InteractionUpdate.none;

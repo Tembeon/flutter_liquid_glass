@@ -97,7 +97,7 @@ class DwellInteraction({
     final due = _due;
     if (due == null || time < due) return InteractionUpdate.none;
     _due = null;
-    onDwell?.call(due);
+    if (onDwell case final call?) tellApp('onDwell', () => call(due));
     return InteractionUpdate.none;
   }
 }

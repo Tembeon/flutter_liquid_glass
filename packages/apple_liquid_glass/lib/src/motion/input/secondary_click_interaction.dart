@@ -42,16 +42,20 @@ class SecondaryClickInteraction({
   bool accepts(PointerDownInput down) =>
       _pointer == null && down.buttons & kSecondaryButton != 0;
 
+  void _click(double t, Offset position) {
+    if (onClick case final call?) tellApp('onClick', () => call(t, position));
+  }
+
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput():
         if (!accepts(input)) return InteractionUpdate.none;
         _pointer = input.pointer;
-        onClick?.call(input.time, input.position);
+        _click(input.time, input.position);
         return const InteractionUpdate(verdict: .recognized);
       case ContextMenuInput():
-        onClick?.call(input.time, input.position);
+        _click(input.time, input.position);
         return InteractionUpdate.none;
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
           when pointer == _pointer:

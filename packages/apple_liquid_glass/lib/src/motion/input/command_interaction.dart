@@ -56,12 +56,12 @@ final class CommandInteraction({
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case ActivateInput() when onActivate != null:
-        onActivate!(input);
+        tellApp('onActivate', () => onActivate!(input));
         return InteractionUpdate.activated(input);
       case AdjustInput() when onAdjust != null:
-        onAdjust!(input);
+        tellApp('onAdjust', () => onAdjust!(input));
       case DismissInput() when onDismiss != null:
-        onDismiss!(input);
+        tellApp('onDismiss', () => onDismiss!(input));
       default:
     }
     return InteractionUpdate.none;

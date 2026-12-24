@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/input/interaction.dart'
+    show tellApp;
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
@@ -236,8 +238,9 @@ abstract class InputTarget(
   /// ([InteractionEvent.source]): a key or an assistive action plays none.
   void play(InteractionEvent event) {
     if (!mounted || event.source != InputSource.pointer) return;
-    final haptic = feedback(event);
-    if (haptic != null) playHaptic(context, haptic, clock: clock);
+    MotionHaptic? haptic;
+    tellApp('feedback', () => haptic = feedback(event));
+    if (haptic case final haptic?) playHaptic(context, haptic, clock: clock);
   }
 
   /// Hands the session an input that is no touch (a key, an accessibility

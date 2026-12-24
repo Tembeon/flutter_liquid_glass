@@ -254,14 +254,25 @@ void playHaptic(
       _lastSelectionByClock[clock] = _SelectionThrottle(now, frameStamp);
     }
   }
-  player.play(haptic, intensity: intensity);
+  // An app's player that throws ends no touch: a haptic plays in the middle
+  // of one.
+  try {
+    player.play(haptic, intensity: intensity);
+  } on Object catch (exception, stack) {
+    reportMotionError(exception, stack, 'while playing a haptic');
+  }
 }
 
 /// Readies the haptics of the control at [context] as a finger lands on
 /// it, unless a scope there turns haptics off.
 @internal
-void touchBeganHaptics(BuildContext context) =>
+void touchBeganHaptics(BuildContext context) {
+  try {
     _playerAt(context)?.touchBegan();
+  } on Object catch (exception, stack) {
+    reportMotionError(exception, stack, 'while a haptic player heard a touch');
+  }
+}
 
 // The player at [context], or null where a scope turns haptics off.
 MotionHapticPlayer? _playerAt(BuildContext context) {

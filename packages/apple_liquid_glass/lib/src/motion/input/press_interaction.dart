@@ -49,7 +49,9 @@ class PressInteraction({
   void _highlight(bool on, double t) {
     if (on == _inside) return;
     _inside = on;
-    onHighlightChanged?.call(t, highlighted: on);
+    if (onHighlightChanged case final call?) {
+      tellApp('onHighlightChanged', () => call(t, highlighted: on));
+    }
   }
 
   @override
@@ -79,17 +81,21 @@ class PressInteraction({
         final inside = _inside;
         _end(input.time);
         if (!inside) return const InteractionUpdate(fails: true);
-        onTap?.call(input.time);
+        _tap(input.time);
         return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == _pointer:
         _end(input.time);
         return const InteractionUpdate(fails: true);
       case ActivateInput():
-        onTap?.call(input.time);
+        _tap(input.time);
         return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;
     }
+  }
+
+  void _tap(double t) {
+    if (onTap case final call?) tellApp('onTap', () => call(t));
   }
 
   void _end(double t) {

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
+    show reportMotionError;
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -173,10 +175,10 @@ class InteractionSession(List<Interaction> interactions) {
       }
       if (next == null || at == null || down == null) break;
       _held.remove(next);
-      output = _apply(output, next, next.handle(down.continued(time: at)));
+      output = _apply(output, next, _hear(next, down.continued(time: at)));
       final latest = _latest;
       if (latest != null) {
-        output = _apply(output, next, next.handle(latest.copyWith(time: at)));
+        output = _apply(output, next, _hear(next, latest.copyWith(time: at)));
       }
     }
     for (final interaction in interactions) {
@@ -185,7 +187,7 @@ class InteractionSession(List<Interaction> interactions) {
       }
       final due = interaction.nextDue;
       if (due != null && due <= time) {
-        output = _apply(output, interaction, interaction.advance(time));
+        output = _apply(output, interaction, _react(interaction, time));
       }
     }
     return output;
@@ -216,7 +218,7 @@ class InteractionSession(List<Interaction> interactions) {
       output = _apply(
         output,
         interaction,
-        interaction.handle(down.continued(time: move.time)),
+        _hear(interaction, down.continued(time: move.time)),
       );
     }
     return output;
@@ -241,7 +243,8 @@ class InteractionSession(List<Interaction> interactions) {
       if (!_cancelled.add(interaction)) continue;
       final heard = _held.remove(interaction) == null;
       final update = heard
-          ? interaction.handle(
+          ? _hear(
+              interaction,
               PointerCancelInput(
                 time: move.time,
                 pointer: move.pointer,
@@ -258,12 +261,34 @@ class InteractionSession(List<Interaction> interactions) {
     return output;
   }
 
+  // Interactions run the app's callbacks. One that throws is reported here, as
+  // `ChangeNotifier` does for its listeners, and leaves the input to the other
+  // interactions and to the session, which otherwise would follow a touch that
+  // has lifted and take no other.
+  InteractionUpdate _hear(Interaction by, InteractionInput input) {
+    try {
+      return by.handle(input);
+    } on Object catch (exception, stack) {
+      reportMotionError(exception, stack, 'while handling an input');
+      return InteractionUpdate.none;
+    }
+  }
+
+  InteractionUpdate _react(Interaction by, double time) {
+    try {
+      return by.advance(time);
+    } on Object catch (exception, stack) {
+      reportMotionError(exception, stack, 'while running a timed reaction');
+      return InteractionUpdate.none;
+    }
+  }
+
   SessionOutput _deliver(SessionOutput before, InteractionInput input) {
     var output = before;
     for (final interaction in _accepting) {
       if (!_held.containsKey(interaction) &&
           !_cancelled.contains(interaction)) {
-        output = _apply(output, interaction, interaction.handle(input));
+        output = _apply(output, interaction, _hear(interaction, input));
       }
     }
     return output;
@@ -312,7 +337,8 @@ class InteractionSession(List<Interaction> interactions) {
     for (final other in _accepting) {
       if (identical(other, winner) || !_cancelled.add(other)) continue;
       if (_held.remove(other) != null || pointer == null) continue;
-      other.handle(
+      _hear(
+        other,
         PointerCancelInput(
           time: _time,
           pointer: pointer,
@@ -377,7 +403,7 @@ extension InteractionSessionInternal on InteractionSession {
     }
     if (observers == null) return SessionOutput.none;
     final events = <InteractionEvent>[
-      for (final observer in observers) ...observer.handle(input).events,
+      for (final observer in observers) ..._hear(observer, input).events,
     ];
     return events.isEmpty ? SessionOutput.none : SessionOutput(events: events);
   }
@@ -435,7 +461,7 @@ extension InteractionSessionInternal on InteractionSession {
           if (at > input.time) {
             _held[interaction] = at;
           } else {
-            output = _apply(output, interaction, interaction.handle(input));
+            output = _apply(output, interaction, _hear(interaction, input));
           }
         }
         return output;
@@ -457,12 +483,12 @@ extension InteractionSessionInternal on InteractionSession {
           output = _apply(
             output,
             interaction,
-            interaction.handle(down.continued(time: input.time)),
+            _hear(interaction, down.continued(time: input.time)),
           );
         }
         for (final interaction in _accepting) {
           if (_cancelled.contains(interaction)) continue;
-          output = _apply(output, interaction, interaction.handle(input));
+          output = _apply(output, interaction, _hear(interaction, input));
         }
         _end();
         return output;
@@ -480,7 +506,7 @@ extension InteractionSessionInternal on InteractionSession {
       default:
         var output = SessionOutput.none;
         for (final interaction in interactions) {
-          output = _apply(output, interaction, interaction.handle(input));
+          output = _apply(output, interaction, _hear(interaction, input));
         }
         return output;
     }

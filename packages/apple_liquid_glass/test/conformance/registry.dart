@@ -2223,12 +2223,14 @@ final class _ToldSplit(final Probe probe) extends GlassSplitViewController {
   @override
   void show(GlassSplitViewColumn column) {
     probe.add('show ${column.name}');
+    if (probe.ignores) return;
     super.show(column);
   }
 
   @override
   void hide(GlassSplitViewColumn column) {
     probe.add('hide ${column.name}');
+    if (probe.ignores) return;
     super.hide(column);
   }
 }

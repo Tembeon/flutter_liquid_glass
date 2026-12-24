@@ -86,18 +86,22 @@ class TapInteraction({
           return const InteractionUpdate(verdict: .claimed);
         }
         _taps = 0;
-        onTap?.call(input.time);
+        _tap(input.time);
         return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == down?.pointer:
         _down = null;
         _taps = 0;
         return const InteractionUpdate(fails: true);
       case ActivateInput():
-        onTap?.call(input.time);
+        _tap(input.time);
         return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;
     }
+  }
+
+  void _tap(double t) {
+    if (onTap case final call?) tellApp('onTap', () => call(t));
   }
 
   @override
