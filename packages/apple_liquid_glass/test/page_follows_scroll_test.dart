@@ -103,6 +103,27 @@ void main() {
     }
   });
 
+  testWidgets('the large title settles the list the bars follow, and one they '
+      'do not stays where the finger left it', (tester) async {
+    Future<double> let(Widget child) async {
+      await tester.pumpWidget(_page(child));
+      await tester.settleMotion();
+      await tester.timedDrag(
+        find.byType(Scrollable).first,
+        const Offset(0, -15),
+        const Duration(seconds: 1),
+      );
+      await tester.settleMotion();
+      final scrollable = find.byType(Scrollable).first;
+      final at = tester.state<ScrollableState>(scrollable).position.pixels;
+      await tester.pumpWidget(const SizedBox());
+      return at;
+    }
+
+    expect(await let(_rows()), 0);
+    expect(await let(SafeArea(child: _rows())), 15);
+  });
+
   testWidgets('a GlassContentScroll in the page keeps its scroll view and is '
       'the only one that draws', (tester) async {
     Future<int> layersOf(Widget child) async {
