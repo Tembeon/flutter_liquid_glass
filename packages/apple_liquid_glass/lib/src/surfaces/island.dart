@@ -2460,8 +2460,20 @@ class _GlassContainerState()
       _liftMembers(slot, shown, now);
     }
     for (final MapEntry(key: union, value: members) in freed.entries) {
-      if (handed.contains(union)) continue;
-      if (stood[union] case final rect?) _dissolve(union, members, rect, host);
+      final rect = stood[union];
+      if (rect == null) continue;
+      if (!handed.contains(union)) {
+        _dissolve(union, members, rect, host);
+        continue;
+      }
+      // The body went on as another union's: they split off it, as off one
+      // that keeps a member.
+      final change = _change();
+      final animation = change.animation;
+      if (animation == null) continue;
+      for (final island in members) {
+        _splitOff(island, rect, animation, change, appearance);
+      }
     }
     if (gone.isEmpty) return;
     for (final key in gone) {

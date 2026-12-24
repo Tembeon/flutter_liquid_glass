@@ -35,6 +35,7 @@ class const _Bar({
   final Map<String, Color> tints = const {},
   final GlassRenderer? renderer,
   final GlassIslandTransition transition = GlassIslandTransition.matched,
+  super.key,
 }) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
@@ -44,6 +45,10 @@ class _BarState() extends State<_Bar> {
   late List<(String, List<String>)> capsules = widget.capsules;
   late Map<String, Color> tints = widget.tints;
   bool clear = false;
+  // The union of each item it names, in place of its capsule's.
+  Map<String, String?> unions = const {};
+
+  void showUnions(Map<String, String?> next) => setState(() => unions = next);
 
   void show(List<(String, List<String>)> next) =>
       setState(() => capsules = next);
@@ -62,7 +67,7 @@ class _BarState() extends State<_Bar> {
           GlassIsland(
             key: ValueKey(id),
             id: id,
-            union: name,
+            union: unions.containsKey(id) ? unions[id] : name,
             glass: clear
                 ? Glass.clear(tint: tints[id])
                 : Glass.regular(tint: tints[id]),
@@ -1157,6 +1162,42 @@ void main() {
       }
       await tester.settleMotion();
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('islands freed of a union whose body goes on as another split '
+      'off it as off one that keeps a member', (tester) async {
+    Future<List<List<GlassFrame?>>> freed(String kept) async {
+      await tester.pumpWidget(
+        _Bar(
+          key: UniqueKey(),
+          capsules: const [
+            ('one', ['a', 'b', 'c']),
+          ],
+        ),
+      );
+      await tester.settleMotion();
+      withGlassContainerAnimation(
+        () => _bar(tester).showUnions({'a': kept, 'b': null, 'c': null}),
+      );
+      final frames = <List<GlassFrame?>>[];
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        frames.add([_own(tester, 'b'), _own(tester, 'c')]);
+      }
+      return frames;
+    }
+
+    final split = await freed('one');
+    // Glass of their own at full strength would lie twice over the body.
+    expect(split.first.map((body) => body!.opacity), everyElement(0));
+    expect(split.last.map((body) => body!.opacity), everyElement(1));
+    for (final (i, frame) in (await freed('another')).indexed) {
+      for (final (j, body) in frame.indexed) {
+        final as = split[i][j]!;
+        expect(body!.rect, rectMoreOrLessEquals(as.rect!, epsilon: 1e-6));
+        expect(body.opacity, moreOrLessEquals(as.opacity, epsilon: 1e-6));
+      }
     }
   });
 
