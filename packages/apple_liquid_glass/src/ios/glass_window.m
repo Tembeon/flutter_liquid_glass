@@ -2,15 +2,11 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
+#import "glass_engine.h"
 #import "glass_platform.h"
 
-// FlutterEngine keeps engineForIdentifier: in its internal header, so it is
-// asked for at run time.
 void *glass_controller_of_engine(int64_t identifier) {
-  Class engineClass = NSClassFromString(@"FlutterEngine");
-  SEL lookup = NSSelectorFromString(@"engineForIdentifier:");
-  if (![engineClass respondsToSelector:lookup]) return NULL;
-  id engine = ((id(*)(id, SEL, int64_t))objc_msgSend)(engineClass, lookup, identifier);
+  id engine = glass_engine(identifier);
   SEL controllerSelector = NSSelectorFromString(@"viewController");
   if (![engine respondsToSelector:controllerSelector]) return NULL;
   id controller = ((id(*)(id, SEL))objc_msgSend)(engine, controllerSelector);

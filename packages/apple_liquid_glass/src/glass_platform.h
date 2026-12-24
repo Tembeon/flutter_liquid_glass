@@ -159,7 +159,7 @@ GLASS_EXPORT GlassNativeKeyboardTrack glass_keyboard_track(int64_t engine, void 
                                                            void (^moved)(void));
 
 // iOS only. The frame of the probe glass_keyboard_track put on for engine, at
-// one address for the process's life; null before.
+// one address for the engine's life; null before.
 GLASS_EXPORT const GlassKeyboardFrame *glass_keyboard_frame(int64_t engine);
 
 // iOS only. Where the touches now down that may drag the keyboard down

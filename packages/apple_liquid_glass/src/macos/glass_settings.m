@@ -1,6 +1,7 @@
 #import <Accessibility/Accessibility.h>
 #import <AppKit/AppKit.h>
 
+#import "glass_engine.h"
 #import "glass_platform.h"
 
 int glass_reduce_motion(void) {
@@ -37,38 +38,25 @@ double glass_tint_amount(void) {
   return -1;
 }
 
-static NSMutableDictionary<NSNumber *, NSArray<NSArray *> *> *glassSettingsObservers;
+static char glassSettingsObserversKey;
 
 void glass_observe_settings(int64_t engine, void (^changed)(void)) {
-  if (glassSettingsObservers == nil) glassSettingsObservers = [NSMutableDictionary dictionary];
-  for (NSArray *pair in glassSettingsObservers[@(engine)]) [pair[0] removeObserver:pair[1]];
+  GlassObservers *observers = [[GlassObservers alloc] init];
+  void (^told)(NSNotification *) = ^(NSNotification *note) {
+    changed();
+  };
   // AppKit posts display option changes to the workspace's own center.
-  NSMutableArray<NSArray *> *sources = [NSMutableArray arrayWithObject:@[
-    NSWorkspace.sharedWorkspace.notificationCenter,
-    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
-  ]];
+  [observers observe:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
+                  of:NSWorkspace.sharedWorkspace.notificationCenter
+                with:told];
+  NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
   if (@available(macOS 26.1, *)) {
-    [sources addObject:@[
-      NSNotificationCenter.defaultCenter,
-      AXShowBordersEnabledStatusDidChangeNotification,
-    ]];
+    [observers observe:AXShowBordersEnabledStatusDidChangeNotification of:center with:told];
   }
   if (@available(macOS 26.4, *)) {
-    [sources addObject:@[
-      NSNotificationCenter.defaultCenter,
-      AXReduceHighlightingEffectsEnabledDidChangeNotification,
-    ]];
+    [observers observe:AXReduceHighlightingEffectsEnabledDidChangeNotification
+                    of:center
+                  with:told];
   }
-  NSMutableArray<NSArray *> *observers = [NSMutableArray array];
-  for (NSArray *source in sources) {
-    NSNotificationCenter *center = source[0];
-    id<NSObject> observer = [center addObserverForName:source[1]
-                                                object:nil
-                                                 queue:NSOperationQueue.mainQueue
-                                            usingBlock:^(NSNotification *note) {
-                                              changed();
-                                            }];
-    [observers addObject:@[ center, observer ]];
-  }
-  glassSettingsObservers[@(engine)] = observers;
+  glass_engine_keep(engine, &glassSettingsObserversKey, observers);
 }

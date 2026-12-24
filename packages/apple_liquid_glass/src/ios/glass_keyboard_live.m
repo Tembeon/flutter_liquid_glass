@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
+#import "../glass_engine.h"
 #import "../glass_platform.h"
 
 // UIKit posts nothing while the keyboard moves under a finger, and its
@@ -25,7 +26,7 @@ static const CGFloat glassDismissSlop = 24;
 
 @class GlassKeyboardDismissScroll;
 
-// One an engine, kept for the process's life: Dart reads its frame by address.
+// One an engine, kept as long as it: Dart reads its frame by address.
 @interface GlassKeyboardProbe : UIView
 @property(nonatomic, readonly) GlassKeyboardFrame *frameNow;
 @property(nonatomic, weak) UIView *measured;
@@ -201,7 +202,11 @@ static const CGFloat glassDismissSlop = 24;
 
 @end
 
-static NSMutableDictionary<NSNumber *, GlassKeyboardProbe *> *glassProbes;
+static char glassProbeKey;
+
+static GlassKeyboardProbe *glass_probe_of(int64_t engine) {
+  return glass_engine_kept(engine, &glassProbeKey);
+}
 
 // Measures the keyboard over view, the one the probe's engine shows in now,
 // and lays the pan on it.
@@ -240,7 +245,7 @@ static id glass_input_accessory_view(id self, SEL _cmd) {
   for (UIResponder *responder = self; responder != nil; responder = responder.nextResponder) {
     if (![responder isKindOfClass:flutterController]) continue;
     id engine = [responder valueForKey:@"engine"];
-    GlassKeyboardProbe *probe = glassProbes[@((int64_t)(__bridge void *)engine)];
+    GlassKeyboardProbe *probe = glass_probe_of((int64_t)(__bridge void *)engine);
     if (probe != nil) glass_probe_follow(probe, ((UIViewController *)responder).view);
     return probe;
   }
@@ -259,17 +264,18 @@ static UIView *glass_first_responder_in(UIView *view, Class inputClass) {
 GlassNativeKeyboardTrack glass_keyboard_track(int64_t engine, void *view, void (^moved)(void)) {
   Class inputClass = NSClassFromString(@"FlutterTextInputView");
   if (inputClass == nil) return GlassNativeKeyboardTrackNoInputView;
-  if (glassProbes == nil) {
+  static BOOL accessoryAdded;
+  if (!accessoryAdded) {
     if (!class_addMethod(inputClass, @selector(inputAccessoryView),
                          (IMP)glass_input_accessory_view, "@@:")) {
       return GlassNativeKeyboardTrackAccessoryTaken;
     }
-    glassProbes = [NSMutableDictionary dictionary];
+    accessoryAdded = YES;
   }
-  GlassKeyboardProbe *probe = glassProbes[@(engine)];
+  GlassKeyboardProbe *probe = glass_probe_of(engine);
   if (probe == nil) {
     probe = [[GlassKeyboardProbe alloc] init];
-    glassProbes[@(engine)] = probe;
+    glass_engine_keep(engine, &glassProbeKey, probe);
   }
   probe.moved = moved;
   probe.dismissPoints = nil;
@@ -282,12 +288,12 @@ GlassNativeKeyboardTrack glass_keyboard_track(int64_t engine, void *view, void (
 }
 
 const GlassKeyboardFrame *glass_keyboard_frame(int64_t engine) {
-  return glassProbes[@(engine)].frameNow;
+  return glass_probe_of(engine).frameNow;
 }
 
 void glass_keyboard_dismiss_from(int64_t engine, const double *points, int64_t count) {
   NSMutableData *landed = [NSMutableData dataWithLength:(NSUInteger)count * sizeof(CGPoint)];
   CGPoint *out = landed.mutableBytes;
   for (int64_t i = 0; i < count; i++) out[i] = CGPointMake(points[i * 2], points[i * 2 + 1]);
-  glassProbes[@(engine)].dismissPoints = landed;
+  glass_probe_of(engine).dismissPoints = landed;
 }

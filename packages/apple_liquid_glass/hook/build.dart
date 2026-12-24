@@ -120,6 +120,7 @@ void main(List<String> args) async {
     output.dependencies
       ..add(shared)
       ..add(own)
+      ..add(shared.resolve('glass_engine.h'))
       ..add(shared.resolve('glass_platform.h'))
       ..addAll(sources.map(Uri.file));
     output.assets.code.add(
