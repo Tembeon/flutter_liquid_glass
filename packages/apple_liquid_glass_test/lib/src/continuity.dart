@@ -148,6 +148,20 @@ final class GlassContinuityProbe(
 
   bool _cutAfter(int at) => at + 1 < _frames.length && _frames[at + 1].cut;
 
+  // Whether the clip over [item] in frame [at] went far more than in the frames
+  // around it.
+  bool _clipJumps(_Item item, int at) {
+    double speed(_Item? to, int frame) =>
+        to?.was == null ? 0 : to!.clipped / math.max(_frames[frame].time, 1);
+    final (was, next) = (item.was, item.next);
+    var around = math.max(speed(was, at - 1), speed(was?.was, at - 2));
+    if (at + 1 < _frames.length) around = math.max(around, speed(next, at + 1));
+    if (at + 2 < _frames.length && !_frames[at + 2].cut) {
+      around = math.max(around, speed(next?.next, at + 2));
+    }
+    return speed(item, at) > math.max(around * _faster, _still);
+  }
+
   void _judge(int at) {
     final frame = _frames[at];
     final last = _frames[at - 1];
@@ -181,7 +195,12 @@ final class GlassContinuityProbe(
         var step = (to - from).abs();
         // What moves past the edge of its clip shows more of itself.
         // So does what lies in a scroll view that is resized.
-        if (name == 'reveal') step -= item.moved + item.scrolls;
+        if (name == 'reveal') {
+          step -= item.moved + item.scrolls;
+          // The edge of its clip passes a small thing in a frame or two: what
+          // counts is how that edge goes.
+          if (step > still && !_clipJumps(item, at)) continue;
+        }
         if (i < 4) step -= frame.driven;
         if (!(step > still)) continue;
         // Where nearly nothing shows on one side, its fade says it all.
@@ -409,6 +428,7 @@ class _Item({
   required final List<double> values,
   required final Rect bounds,
   required final Rect shown,
+  required final Rect clip,
   required final double alpha,
   required final bool solid,
   required final double scrolls,
@@ -462,6 +482,17 @@ class _Item({
       : [for (var i = 0; i < 4; i++) (values[i] - was!.values[i]).abs()].reduce(
           math.max,
         );
+
+  /// How far the farthest edge of its clip went from the frame before.
+  double get clipped {
+    final (now, before) = (clip, was?.clip ?? clip);
+    return [
+      now.left - before.left,
+      now.top - before.top,
+      now.right - before.right,
+      now.bottom - before.bottom,
+    ].map((by) => by.abs()).reduce(math.max);
+  }
 
   bool get shows => weight > 0.3;
 

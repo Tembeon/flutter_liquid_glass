@@ -150,6 +150,7 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
         text: text,
         bounds: at,
         shown: shown,
+        clip: _now.clip,
         alpha: alpha,
         scrolls: _scrolls.last,
         scroller: _scrollers.last,

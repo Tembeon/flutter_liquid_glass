@@ -87,6 +87,45 @@ void main() {
     );
   });
 
+  testWidgets('leaves alone rows that the edge of a clip passes, however fast, '
+      'and names those that a clip lets go of at once', (tester) async {
+    // Rows of 50 points, cut off [at] points down.
+    Widget cut(double at) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: ClipRect(
+        clipper: _Above(at),
+        child: Column(
+          children: [
+            for (var i = 0; i < 10; i++)
+              SizedBox(
+                height: 50,
+                child: ColoredBox(
+                  color: Color(0xFF000000 + 0x080808 * i),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    final passed = await run(tester, [
+      for (final at in [500.0, 500.0, 480.0, 435.0, 375.0, 305.0, 245.0, 200.0])
+        cut(at),
+      for (final at in [180.0, 175.0, 175.0]) cut(at),
+    ]);
+    expect(passed, isEmpty);
+
+    final dropped = await run(tester, [
+      for (final at in [500.0, 498.0, 496.0, 220.0, 218.0, 216.0, 216.0])
+        cut(at),
+    ]);
+    expect(dropped, isNotEmpty);
+    expect(dropped.map((jump) => (jump.frame, jump.value)).toSet(), {
+      (3, 'reveal'),
+    });
+  });
+
   testWidgets('names a law of the package broken on purpose: an island '
       'moved without the animation that slides it', (tester) async {
     final left = ValueNotifier<double>(0);
@@ -189,4 +228,12 @@ void main() {
     expect((jump.value, jump.size), ('red', 1));
     expect(jump.widget, contains('ColoredBox'));
   });
+}
+
+class const _Above(final double at) extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width, at);
+
+  @override
+  bool shouldReclip(_Above old) => old.at != at;
 }
