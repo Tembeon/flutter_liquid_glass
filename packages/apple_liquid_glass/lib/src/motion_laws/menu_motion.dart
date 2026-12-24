@@ -74,7 +74,7 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// that changes while the menu is open ([updateLayout]) resizes the menu
 /// on [MenuTuning.growSpring] or [MenuTuning.shrinkSpring].
 /// Content taller than [GlassMenuMetrics.maxHeight] or the safe area is
-/// cut to it and scrolls by [scrollOffset].
+/// cut to it and scrolls, the root list by [scrollOffset].
 ///
 /// Feed the finger the host follows in the coordinate space the menu is placed
 /// in with its timestamps, call [advance] with the frame time, then read
@@ -964,7 +964,7 @@ final class MenuMotion._({
   /// content through the flex ([contentStretch]).
   int? rowAt(Offset position) => _hitAt(position).target;
 
-  /// Where target [index] of the top card shows, through the root list's scroll
+  /// Where target [index] of the top card shows, through the card's scroll
   /// and the flex: the box a finger at any point of it hits ([rowAt]), for the
   /// keyboard focus, the mouse and accessibility.
   ///
@@ -974,11 +974,15 @@ final class MenuMotion._({
     final top = topCard;
     final targets = _stack.layoutOf(top).targets;
     if (index < 0 || index >= targets.length) return null;
+    final target = targets[index];
     final frame = menuRect;
     final origin = top == 0
-        ? frame.topLeft - Offset(0, scrollOffset)
+        ? frame.topLeft
         : frame.topLeft + cards[top].rect.topLeft;
-    final rect = targets[index].rect.shift(origin);
+    final scrolled = target.kind == MenuTargetKind.back
+        ? 0.0
+        : _stack.scrollOf(top);
+    final rect = target.rect.shift(origin - Offset(0, scrolled));
     return Rect.fromPoints(_flexed(rect.topLeft), _flexed(rect.bottomRight));
   }
 
@@ -1002,7 +1006,9 @@ final class MenuMotion._({
       final card = cards[top];
       if (!card.rect.contains(local)) return (target: null, beside: true);
       return (
-        target: card.layout.targetAt(local - card.rect.topLeft),
+        target: card.layout.targetAt(
+          _stack.contentAt(top, local - card.rect.topLeft),
+        ),
         beside: false,
       );
     }
@@ -1519,13 +1525,52 @@ final class MenuMotion._({
 /// Package-internal members of [MenuMotion].
 @internal
 extension MenuMotionInternal on MenuMotion {
-  /// Where the top card shows, the open menu or the submenu over it: what
-  /// cuts its rows, in the space of [MenuMotion.targetRect].
-  Rect get topCardRect {
+  /// Where the rows of the top card show, the open menu or the submenu over
+  /// it: what cuts target [index], in the space of [MenuMotion.targetRect].
+  ///
+  /// The rows of a submenu card scroll under its header, which stands still.
+  Rect targetClip(int index) {
     final top = topCard;
     final frame = menuRect;
     final rect = top == 0 ? frame : cards[top].rect.shift(frame.topLeft);
-    return Rect.fromPoints(_flexed(rect.topLeft), _flexed(rect.bottomRight));
+    final targets = _stack.layoutOf(top).targets;
+    final header =
+        index < targets.length && targets[index].kind == MenuTargetKind.back
+        ? 0.0
+        : _stack.headerOf(top);
+    return Rect.fromPoints(
+      _flexed(rect.topLeft + Offset(0, header)),
+      _flexed(rect.bottomRight),
+    );
+  }
+
+  /// The identity of card [index] of [cards]: a card opened where another was
+  /// has its own.
+  Object cardIdentity(int index) => index == 0 ? this : _stack.all[index - 1];
+
+  /// How tall card [index] of [cards] shows once it stands open: its rows
+  /// scroll where they are taller.
+  double cardHeight(int index) => index == 0
+      ? visibleRootHeight
+      : math.min(_stack.layoutOf(index).height, _cap);
+
+  /// The bottom of card [index]'s header, which stands still over the rows
+  /// that scroll; 0 for the root list.
+  double cardHeader(int index) => _stack.headerOf(index);
+
+  /// Tells how far the card of [identity] is scrolled, as
+  /// [MenuMotion.scrollOffset] does for the root list: a card that is gone
+  /// hears nothing.
+  void scrollCard(Object identity, double offset) {
+    if (identical(identity, this)) {
+      scrollOffset = offset;
+      return;
+    }
+    for (final card in _stack.all) {
+      if (!identical(card, identity)) continue;
+      card.scroll = offset;
+      _frameMemo = null;
+    }
   }
 
   /// Creates the motion of a menu on [tuning]; the other parameters are

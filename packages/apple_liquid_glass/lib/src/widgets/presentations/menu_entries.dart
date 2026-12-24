@@ -201,6 +201,9 @@ class const GlassMenuSection({
 /// choice, or a grid of cells, holds a [GlassMenuSection] with those options,
 /// one section for each group a [GlassMenuDivider] would have split.
 ///
+/// The rows of a card taller than the menu may stand scroll under its header
+/// (NEAR: that the header stays in place is not measured on iOS).
+///
 /// See also:
 ///
 ///  * [GlassMenuSection], a group shown inline.

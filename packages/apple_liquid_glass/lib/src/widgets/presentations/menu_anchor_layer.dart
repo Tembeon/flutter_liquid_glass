@@ -16,7 +16,7 @@ part of 'menu_anchor.dart';
 /// source or the early capture hands on through the host's port once the
 /// menu shows under it. Off the rows, where that finger lands and lifts
 /// closes the menu or sends a submenu card back ([_OffRows]). A drag on a
-/// root list taller than the menu scrolls it instead, and chooses nothing.
+/// card taller than the menu scrolls it instead, and chooses nothing.
 class const _MenuLayer({required final _MenuHost<StatefulWidget> host})
     extends StatefulWidget {
   @override
@@ -97,7 +97,6 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _zones.addListener(_keys.focusMoved);
     _zones.addListener(_focusChanged);
     _built = _structure();
-    _scroll.lock(locked: _built.layouts.length > 1);
     _highlight.refresh();
   }
 
@@ -133,12 +132,14 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
 
   MenuLayerStructure _structure() {
     final cards = motion.cards;
-    final root = cards[0].layout;
     return MenuLayerStructure(
       layouts: [for (final card in cards) card.layout],
       hidden: [for (final card in cards.skip(1)) card.source, null],
       open: motion.isOpen,
-      scrolls: root.height > motion.visibleRootHeight + 0.5,
+      scrolls: [
+        for (final (i, card) in cards.indexed)
+          card.layout.height > motion.cardHeight(i) + 0.5,
+      ],
       top: motion.topCard,
       bodySize: content.bodySize,
       rtl: content.rtl,
@@ -172,7 +173,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       _keys.cardChanged(structure.top);
       _hover.cardChanged();
     }
-    _scroll.lock(locked: structure.layouts.length > 1);
+    _scroll.cover(structure.layouts.length);
     _built = structure;
     return true;
   }

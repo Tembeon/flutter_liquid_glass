@@ -25,7 +25,7 @@ class MenuLayerKeys(
   /// The ids of those zones.
   required final MenuZoneIds ids,
 
-  /// The root list's scrolling, which reveals the focused row.
+  /// The cards' scrolling, which reveals the focused row.
   required final MenuLayerScroll scroll,
 }) {
   /// Creates the keys of the layer it is given, whose top card's rows are
@@ -121,7 +121,7 @@ class MenuLayerKeys(
   }
 
   /// The focus moved among the zones: the motion highlights the focused
-  /// row, which the root list reveals.
+  /// row, which its card reveals.
   void focusMoved() {
     final id = zones.focusedZone;
     if (id == _lastFocused) return;
@@ -184,11 +184,14 @@ class MenuLayerKeys(
   InputZoneFrame? frameOf(int id) {
     if (!_layer.current) return null;
     final motion = _layer.motion;
-    final rect = motion.targetRect(ids.targetOf(id));
-    return rect == null ? null : InputZoneFrame(rect, clip: motion.topCardRect);
+    final target = ids.targetOf(id);
+    final rect = motion.targetRect(target);
+    return rect == null
+        ? null
+        : InputZoneFrame(rect, clip: motion.targetClip(target));
   }
 
-  /// Scrolls the root list to zone [id], past its edge.
+  /// Scrolls the top card to zone [id], past its edge.
   void reveal(int id) => scroll.reveal(ids.targetOf(id));
 
   /// The zones of [layout]'s rows, each with the interactions [inputsOf]

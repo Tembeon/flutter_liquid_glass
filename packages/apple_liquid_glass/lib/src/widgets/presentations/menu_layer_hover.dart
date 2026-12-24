@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_keys.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -30,9 +31,10 @@ class MenuLayerHover(
   void rowEntered(int id) {
     if (!_layer.current) return;
     final motion = _layer.motion;
-    final rect = motion.targetRect(keys.ids.targetOf(id));
+    final target = keys.ids.targetOf(id);
+    final rect = motion.targetRect(target);
     if (rect == null) return;
-    if (!motion.menuRect.contains(rect.center)) return;
+    if (!motion.targetClip(target).contains(rect.center)) return;
     keys.zones.requestFocus(id);
   }
 

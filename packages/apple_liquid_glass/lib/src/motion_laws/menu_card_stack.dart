@@ -84,6 +84,29 @@ final class _CardStack(final MenuMotion _motion) {
     math.min(card.layout.height, _motion._cap),
   );
 
+  /// How far card [card] of the menu's cards is scrolled.
+  double scrollOf(int card) => switch (card) {
+    0 => _motion.scrollOffset,
+    _ when card > _cards.length => 0,
+    _ => _cards[card - 1].scroll,
+  };
+
+  /// How far a card of [layout] scrolls at the most.
+  double _scrollRoom(MenuLayout layout) =>
+      math.max(0, layout.height - _motion._cap);
+
+  /// The bottom of the header of card [card] of the menu's cards, which stands
+  /// still over the rows that scroll; 0 for the root list, which has none.
+  double headerOf(int card) => card == 0 || card > _cards.length
+      ? 0
+      : _header(_cards[card - 1].layout)?.bottom ?? 0;
+
+  /// [position] on card [card] of the menu's cards, from the card's top left
+  /// corner, in its content: past the header, through its scroll.
+  Offset contentAt(int card, Offset position) => position.dy < headerOf(card)
+      ? position
+      : position + Offset(0, scrollOf(card));
+
   /// The flex of card [index] of the menu's cards at time [t] in a menu
   /// whose frame is [menu]; none for the root list or a card that is gone.
   MenuFlexShape flex(int index, Rect menu, double t) {
@@ -125,7 +148,7 @@ final class _CardStack(final MenuMotion _motion) {
       final row = card.source < targets.length
           ? parent.rect.top +
                 targets[card.source].rect.center.dy -
-                (i == 1 ? _motion.scrollOffset : 0)
+                scrollOf(i - 1)
           : card.from.center.dy;
       final ratio = scale == 0 ? 1.0 : parent.scale / scale;
       final onRow = ratio * row - _headerCenter(card.layout);
@@ -167,14 +190,15 @@ final class _CardStack(final MenuMotion _motion) {
     return result;
   }
 
-  static double _headerCenter(MenuLayout layout) {
+  static Rect? _header(MenuLayout layout) {
     for (final element in layout.elements) {
-      if (element.kind == MenuPlacedKind.cardHeader) {
-        return element.rect.center.dy;
-      }
+      if (element.kind == MenuPlacedKind.cardHeader) return element.rect;
     }
-    return 0;
+    return null;
   }
+
+  static double _headerCenter(MenuLayout layout) =>
+      _header(layout)?.center.dy ?? 0;
 
   /// Opens a card at time [t] out of target [index] of card [card], the
   /// submenu target [source]: brings back the card on its way back into
@@ -199,8 +223,7 @@ final class _CardStack(final MenuMotion _motion) {
     final layout = _motion.submenuLayout?.call(source);
     if (layout == null) return false;
     final shown = _motion.cards[card];
-    final rowLocal =
-        source.rect.center.dy - (card == 0 ? _motion.scrollOffset : 0);
+    final rowLocal = source.rect.center.dy - scrollOf(card);
     final rowCenter = shown.rect.top + rowLocal;
     final from = Rect.fromCenter(
       center: Offset(_motion.menuWidth / 2, rowCenter),
@@ -256,6 +279,7 @@ final class _CardStack(final MenuMotion _motion) {
       }
       card.layout = layout;
       card.top = _clampTop(card.top, layout.height);
+      card.scroll = math.min(card.scroll, _scrollRoom(layout));
     }
     return null;
   }
@@ -297,6 +321,9 @@ class _Card({
   /// card leaves the list under it where it is.
   late final MenuFlex flex;
   bool backing = false;
+
+  /// How far the rows under the header are scrolled.
+  double scroll = 0;
 
   /// The progress the card had when it started back to its row.
   double backFrom = 1;

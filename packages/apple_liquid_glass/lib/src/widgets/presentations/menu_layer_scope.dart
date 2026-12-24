@@ -17,8 +17,8 @@ class const MenuLayerStructure({
   /// Whether the menu is open.
   required final bool open,
 
-  /// Whether the root list is taller than it shows and scrolls.
-  required final bool scrolls,
+  /// Whether each card is taller than it shows and scrolls.
+  required final List<bool> scrolls,
 
   /// The card whose rows take the keys, the mouse and the highlight.
   required final int top,
@@ -42,7 +42,6 @@ class const MenuLayerStructure({
   bool operator ==(Object other) {
     if (other is! MenuLayerStructure ||
         other.open != open ||
-        other.scrolls != scrolls ||
         other.top != top ||
         other.bodySize != bodySize ||
         other.rtl != rtl ||
@@ -51,7 +50,8 @@ class const MenuLayerStructure({
     }
     for (var i = 0; i < layouts.length; i++) {
       if (!identical(other.layouts[i], layouts[i]) ||
-          other.hidden[i] != hidden[i]) {
+          other.hidden[i] != hidden[i] ||
+          other.scrolls[i] != scrolls[i]) {
         return false;
       }
     }
@@ -59,8 +59,7 @@ class const MenuLayerStructure({
   }
 
   @override
-  int get hashCode =>
-      Object.hash(open, scrolls, top, bodySize, rtl, layouts.length);
+  int get hashCode => Object.hash(open, top, bodySize, rtl, layouts.length);
 }
 
 /// The open menu's layer as its parts see it: the motion and its frames,

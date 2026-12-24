@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
@@ -20,14 +21,14 @@ import 'package:flutter/widgets.dart';
 class MenuLayerCards(
   final MenuLayerScope _layer, {
 
-  /// The root list's scrolling.
+  /// The cards' scrolling.
   required final MenuLayerScroll scroll,
 
   /// The highlight the cards' rows show.
   required final MenuLayerHighlight highlight,
 }) {
-  /// Creates the cards of the layer it is given, whose root list scrolls
-  /// with [scroll] and whose rows show [highlight].
+  /// Creates the cards of the layer it is given, which scroll with [scroll]
+  /// and whose rows show [highlight].
   this;
 
   final Map<MenuLayout, (int?, MenuCardHighlight, Widget)> _rows =
@@ -85,8 +86,8 @@ class MenuLayerCards(
         ],
       ),
     );
-    final body = _layer.built.scrolls
-        ? scroll.body(content, style)
+    final body = _layer.built.scrolls[0]
+        ? scroll.body(0, content, style)
         : OverflowBox(
             alignment: Alignment.topLeft,
             minHeight: layout.height,
@@ -144,8 +145,21 @@ class MenuLayerCards(
       if (element.kind == MenuPlacedKind.cardHeader) header = element;
     }
     double radius() => math.min(_motion.cornerRadius, card().rect.height / 2);
+    // The rows of a card taller than the menu scroll under its header.
+    final scrolls = _layer.built.scrolls[index];
+    final height = scrolls ? _motion.cardHeight(index) : layout.height;
+    final top = scrolls ? header?.rect.bottom ?? 0 : 0.0;
+    final rows = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        highlight.of(layout, style, index),
+        _rowsOf(index, layout, style),
+      ],
+    );
+    // A card moves in the layer's tree as another covers or uncovers it, and
+    // takes its scroll and what its free-form rows hold along.
     return _driven(
-      key: ValueKey<int>(index),
+      key: GlobalObjectKey(_motion.cardIdentity(index)),
       (motion) {
         if (index < motion.cards.length) {
           lastShown = _menuCardShown(
@@ -203,27 +217,23 @@ class MenuLayerCards(
               alignment: Alignment.topLeft,
               minWidth: width,
               maxWidth: width,
-              minHeight: layout.height,
-              maxHeight: layout.height,
+              minHeight: height,
+              maxHeight: height,
               child: _driven(
                 (_) => Transform.translate(
                   offset: Offset(-card().rect.left, card().contentTop),
                 ),
                 child: SizedBox(
                   width: width,
-                  height: layout.height,
+                  height: height,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       _driven(
                         (_) => Opacity(opacity: card().shownRowsOpacity),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            highlight.of(layout, style, index),
-                            _rowsOf(index, layout, style),
-                          ],
-                        ),
+                        child: scrolls
+                            ? _scrolled(index, layout, style, top, rows)
+                            : rows,
                       ),
                       if (header != null)
                         _driven(
@@ -275,6 +285,41 @@ class MenuLayerCards(
       ),
     );
   }
+
+  // [rows] of card [index] in a scroll view from [top] on, the bottom of the
+  // header over them.
+  Widget _scrolled(
+    int index,
+    MenuLayout layout,
+    GlassMenuStyle style,
+    double top,
+    Widget rows,
+  ) => IgnorePointer(
+    ignoring: index < _layer.built.layouts.length - 1,
+    child: Padding(
+      padding: EdgeInsets.only(top: top),
+      child: scroll.body(
+        index,
+        SizedBox(
+          width: layout.width,
+          height: layout.height - top,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                top: -top,
+                width: layout.width,
+                height: layout.height,
+                child: rows,
+              ),
+            ],
+          ),
+        ),
+        style,
+      ),
+    ),
+  );
 
   MotionDriven _driven(
     SingleChildRenderObjectWidget Function(MenuMotion motion) template, {
