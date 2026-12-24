@@ -849,6 +849,9 @@ class _GlassTabScaffoldState()
         id,
         () => GlobalKey<NavigatorState>(debugLabel: 'tab $id stack'),
       );
+      // The app names its routes once, on its own navigator, whose factories
+      // follow the app's routes by themselves.
+      final around = Navigator.maybeOf(context)?.widget;
       final child = GlassNestedPop(
         navigator: stack,
         child: wrapped(
@@ -864,6 +867,8 @@ class _GlassTabScaffoldState()
               ...entries,
             ],
             onDidRemovePage: removed,
+            onGenerateRoute: around?.onGenerateRoute,
+            onUnknownRoute: around?.onUnknownRoute,
           ),
         ),
       );

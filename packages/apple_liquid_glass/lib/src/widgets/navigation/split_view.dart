@@ -1122,6 +1122,10 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     return mode;
   }
 
+  // The navigator around the view, whose named routes its own stacks push: an
+  // app names its routes once. An app's factory follows its routes by itself.
+  Navigator? get _around => Navigator.maybeOf(context)?.widget;
+
   Widget _collapsedStack(GlassLocalizations strings) {
     final controller = _controller;
     final secondaryOnTop = controller._secondaryOnTop;
@@ -1134,6 +1138,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       child: Navigator(
         key: _stack,
         restorationScopeId: widget.restorationScopeId,
+        onGenerateRoute: _around?.onGenerateRoute,
+        onUnknownRoute: _around?.onUnknownRoute,
         pages: [
           GlassPage<void>(
             key: const ValueKey(GlassSplitViewColumn.primary),
@@ -1201,6 +1207,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     child: Navigator(
       key: _stack,
       restorationScopeId: widget.restorationScopeId,
+      onGenerateRoute: _around?.onGenerateRoute,
+      onUnknownRoute: _around?.onUnknownRoute,
       pages: [_primaryPage(beside: false), ...pages],
       onDidRemovePage: _removed,
     ),
@@ -1405,6 +1413,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                                     child: Navigator(
                                       key: _primaryStack,
                                       restorationScopeId: scope('primary'),
+                                      onGenerateRoute: _around?.onGenerateRoute,
+                                      onUnknownRoute: _around?.onUnknownRoute,
                                       pages: [_primaryPage(beside: _shows)],
                                       onDidRemovePage: _removed,
                                     ),
@@ -1453,6 +1463,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                                   child: Navigator(
                                     key: _secondaryStack,
                                     restorationScopeId: scope('secondary'),
+                                    onGenerateRoute: _around?.onGenerateRoute,
+                                    onUnknownRoute: _around?.onUnknownRoute,
                                     pages: pages,
                                     transitionDelegate:
                                         const _SecondaryTransitions(),
