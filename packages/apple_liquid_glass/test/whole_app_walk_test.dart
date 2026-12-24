@@ -5,7 +5,8 @@
 // keyboard, sheets, alerts, popovers and pages over it all, each walk once more
 // with hot reloads in any of its frames. No frame throws, a reload moves
 // nothing, and once the fingers are up and what was presented is closed the app
-// rests, no navigator holds a gesture, and it reads as one built where it ended.
+// rests, no navigator holds a gesture, and it reads as one built where it
+// ended.
 //
 // A failure names its seed and lists the steps. To run more of them:
 // --dart-define=APP_SEEDS=200, from another seed with APP_FROM.

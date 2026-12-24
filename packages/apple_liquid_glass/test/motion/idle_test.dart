@@ -123,7 +123,7 @@ void main() {
     // A turn already behind it does not count among the new ones.
     await tester.pumpWidget(_idle(keyframes: _spin));
     await tester.pump(const Duration(milliseconds: 2100));
-    await tester.pumpWidget(_idle(keyframes: _drift));
+    await tester.pumpWidget(_idle());
     await tester.pumpWidget(_idle(keyframes: _spin));
     await tester.pump(const Duration(milliseconds: 250));
     expect(_rotation(tester), closeTo(math.pi / 2, 0.02));

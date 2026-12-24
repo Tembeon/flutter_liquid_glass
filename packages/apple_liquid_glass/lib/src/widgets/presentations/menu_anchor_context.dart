@@ -569,8 +569,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   }
 
   Widget _liftedChild(MotionSelection<MenuMotion> frames) {
-    final size = _heldSize;
     return menuDriven(frames, (_) {
+      // Of this frame: a window that changes lays the row out anew under the
+      // layer, which does not build for it.
+      final size = _heldSize;
       final rect = _previewNow();
       return menuPlacement(
         rect.topLeft & size,

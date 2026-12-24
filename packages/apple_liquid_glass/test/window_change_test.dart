@@ -712,4 +712,49 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
+
+  testWidgets('a row lifted by its context menu is drawn from one frame alone '
+      'as the window changes', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final menu = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          child: ListView(
+            children: [
+              GlassListSection(
+                children: [
+                  GlassContextMenu(
+                    controller: menu,
+                    menuChildren: [
+                      GlassMenuItem(title: 'Copy', onPressed: () {}),
+                    ],
+                    child: const GlassListRow(title: Text('Note')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    menu.open();
+    await tester.settleMotion();
+    // The copy lifted over the page, as wide as it is drawn.
+    double width() {
+      final box = tester.renderObject<RenderBox>(find.text('Note').last);
+      return MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        Offset.zero & box.size,
+      ).width;
+    }
+
+    expect(find.text('Note'), findsNWidgets(2));
+    GlassTestWindows.iPadWindowSmallest.apply(tester);
+    await tester.pumpMotionFrames(1);
+    final first = width();
+    await tester.pumpMotionFrames(1);
+    expect(first, moreOrLessEquals(width(), epsilon: 1));
+    await tester.settleMotion();
+  });
 }
