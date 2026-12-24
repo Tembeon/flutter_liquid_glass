@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -675,39 +676,42 @@ class _RawGlassPageControlState()
     String value(int page) =>
         widget.semanticFormatterCallback?.call(page, count) ??
         strings.pageValue(page, count);
-    return InputRegion(
-      interactions: _interactions,
-      enabled: enabled,
-      statesController: widgetStates,
-      feedback: _feedback,
-      focusNode: widget.focusNode,
-      autofocus: widget.autofocus,
-      semantics: SemanticsProperties(
-        label: widget.semanticLabel,
-        value: count == 0 ? null : value(page + 1),
-        increasedValue: count == 0 ? null : value(math.min(page + 2, count)),
-        decreasedValue: count == 0 ? null : value(math.max(page, 1)),
-        onLongPress: onRowLongPress,
-        customSemanticsActions: rowActions,
-      ),
-      reach: glassTargetReach,
-      child: SizedBox.fromSize(
-        size: _size,
-        // Its layer keeps a timer's fill out of the page's picture, which
-        // glass may be reading.
-        child: VisibleTickerMode(
-          child: MotionScope(
-            motion: _motion,
-            child: withStates(
-              (context, states) => widget.builder(
-                context,
-                GlassPageControlDetails(
-                  pose: _pose,
-                  progress:
-                      widget.progress ??
-                      (_timer == null ? null : _motion.timerProgress),
-                  states: states,
-                  statesListenable: widgetStates,
+    // The dots keep to the middle of a place that stretches them.
+    return CenteredControl(
+      child: InputRegion(
+        interactions: _interactions,
+        enabled: enabled,
+        statesController: widgetStates,
+        feedback: _feedback,
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        semantics: SemanticsProperties(
+          label: widget.semanticLabel,
+          value: count == 0 ? null : value(page + 1),
+          increasedValue: count == 0 ? null : value(math.min(page + 2, count)),
+          decreasedValue: count == 0 ? null : value(math.max(page, 1)),
+          onLongPress: onRowLongPress,
+          customSemanticsActions: rowActions,
+        ),
+        reach: glassTargetReach,
+        child: SizedBox.fromSize(
+          size: _size,
+          // Its layer keeps a timer's fill out of the page's picture, which
+          // glass may be reading.
+          child: VisibleTickerMode(
+            child: MotionScope(
+              motion: _motion,
+              child: withStates(
+                (context, states) => widget.builder(
+                  context,
+                  GlassPageControlDetails(
+                    pose: _pose,
+                    progress:
+                        widget.progress ??
+                        (_timer == null ? null : _motion.timerProgress),
+                    states: states,
+                    statesListenable: widgetStates,
+                  ),
                 ),
               ),
             ),

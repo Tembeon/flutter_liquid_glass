@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -276,7 +277,7 @@ class _RawGlassSwitchState()
   Widget buildControl(BuildContext context) {
     return MotionScope(
       motion: _motion,
-      child: _Centered(
+      child: CenteredControl(
         child: InputRegion(
           interactions: _interactions,
           enabled: widget.onChanged != null,
@@ -310,26 +311,6 @@ class _RawGlassSwitchState()
         ),
       ),
     );
-  }
-}
-
-/// Centres the switch in a larger box, and lets through the pointers its
-/// input region takes outside the switch's own box.
-class const _Centered({required super.child})
-    extends SingleChildRenderObjectWidget {
-  @override
-  RenderPositionedBox createRenderObject(BuildContext context) =>
-      _RenderCentered();
-}
-
-class _RenderCentered() extends RenderPositionedBox {
-  this : super(widthFactor: 1, heightFactor: 1);
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (!hitTestChildren(result, position: position)) return false;
-    result.add(BoxHitTestEntry(this, position));
-    return true;
   }
 }
 

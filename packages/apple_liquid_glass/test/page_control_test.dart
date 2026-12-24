@@ -139,6 +139,44 @@ void main() {
     expect(drawn.height, moreOrLessEquals(12 + 16, epsilon: 0.01));
   });
 
+  testWidgets('stretched, it keeps its size and its dots stand in the middle, '
+      'where a finger finds them', (tester) async {
+    for (final direction in TextDirection.values) {
+      final picks = <int>[];
+      final alone = GlobalKey();
+      final wide = GlobalKey();
+      Widget dots(Key key) => GlassPageControl(
+        count: 5,
+        page: 2,
+        style: GlassPageControlStyle(
+          builder: (context, details) => SizedBox.expand(key: key),
+        ),
+        onChanged: picks.add,
+      );
+      await tester.pumpWidget(
+        _app(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              dots(alone),
+              SizedBox(width: 400, child: dots(wide)),
+            ],
+          ),
+          direction: direction,
+        ),
+      );
+      final box = tester.getRect(find.byKey(wide));
+      expect(
+        tester.getSize(find.byKey(wide)),
+        tester.getSize(find.byKey(alone)),
+      );
+      expect(box.center.dx, moreOrLessEquals(400));
+      await tester.tapAt(box.center + const Offset(20, 0));
+      await tester.settleMotion();
+      expect(picks, [if (direction == TextDirection.ltr) 3 else 1]);
+    }
+  });
+
   testWidgets('a tap on either half steps toward it on the lift', (
     tester,
   ) async {
