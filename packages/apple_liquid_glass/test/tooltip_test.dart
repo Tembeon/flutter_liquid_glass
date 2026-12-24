@@ -1,3 +1,6 @@
+import 'dart:async' show unawaited;
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -501,6 +504,58 @@ void main() {
     await tester.tap(find.byKey(const Key('a')));
     await tester.pump();
     expect(focused(), plainClick);
+  });
+
+  testWidgets('an open hint stays under its bar button as the bar lays out '
+      'again within a frame, and as a page comes over it', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    Widget app(String title) => GlassTestApp(
+      navigatorKey: navigator,
+      home: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text(title),
+          trailing: [
+            GlassBarItem(
+              tooltip: 'New letter',
+              onPressed: () {},
+              icon: const SizedBox(key: _button, width: 20, height: 20),
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(app('Post'));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(tester.getCenter(find.byKey(_button)));
+    await _pumpFor(tester, _pastTheWait);
+    await tester.pumpWidget(app('All of the post'));
+    for (var i = 0; i < 40; i++) {
+      final button = tester.getRect(find.byKey(_button));
+      final hint = _panelOf(tester, 'New letter');
+      expect(hint.top, greaterThan(button.bottom));
+      expect(
+        hint.center.dx,
+        moreOrLessEquals(
+          math.min(button.center.dx, 800 - 8 - hint.width / 2),
+          epsilon: 0.5,
+        ),
+        reason: 'frame $i',
+      );
+      await tester.pump(glassPumpStep);
+    }
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Letter')),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("a tooltip inside a button leaves the button's name on it", (

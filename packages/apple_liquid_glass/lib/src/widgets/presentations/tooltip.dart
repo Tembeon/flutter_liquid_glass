@@ -513,22 +513,25 @@ class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
       widget.style,
       GlassTooltip._defaults(context),
     );
-    return OverlayPortal.overlayChildLayoutBuilder(
+    return OverlayPortal(
       controller: _portal,
       overlayChildBuilder: _tip,
       child: InputRegion(interactions: [_follow], child: widget.child),
     );
   }
 
-  Widget _tip(BuildContext context, OverlayChildLayoutInfo info) {
+  // The box the hint stands by; null in a frame it is out of the tree in.
+  RenderBox? _childBox() {
+    if (!mounted) return null;
+    final box = context.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize ? box : null;
+  }
+
+  Widget _tip(BuildContext context) {
     final look = _look;
     final at = _at;
     if (at == null) return const SizedBox.shrink();
     final GlassTooltipConfiguration(:message, :rect, :shortcut) = at;
-    final anchor = MatrixUtils.transformRect(
-      info.childPaintTransform,
-      rect ?? Offset.zero & info.childSize,
-    );
     final details = GlassTooltipDetails(
       message: message,
       shortcut: shortcut ?? widget.shortcut,
@@ -542,15 +545,11 @@ class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
       child: IgnorePointer(
         child: ExcludeSemantics(
           child: ExcludeFocus(
-            child: CustomSingleChildLayout(
-              delegate: _TipLayout(
-                anchor: anchor,
-                padding: GlassInsets.overlayPaddingOf(
-                  Overlay.of(context).context,
-                  anchorPoint: anchor.center,
-                ),
-                metrics: details.metrics,
-              ),
+            child: _TipPlace(
+              overlay: Overlay.of(context).context,
+              childBox: _childBox,
+              region: rect,
+              metrics: details.metrics,
               child: Builder(builder: (context) => builder(context, details)),
             ),
           ),
@@ -621,58 +620,109 @@ final class _HoverFollower(final _GlassTooltipAreaState state)
   void hover(PointerHoverInput input) => state._hover(input);
 }
 
-/// Places a tooltip's hint under [anchor], or over it where the room under
-/// it runs out, inside the overlay less [padding] and the [metrics]'
+/// Places a tooltip's hint under its anchor, the [region] of the box
+/// [childBox] gives, or over it where the room under it runs out, inside
+/// [overlay] less what a floating layer keeps clear there and the [metrics]'
 /// margin.
-class _TipLayout({
-  required final Rect anchor,
-  required final EdgeInsets padding,
+class const _TipPlace({
+  required final BuildContext overlay,
+  required final RenderBox? Function() childBox,
+  required final Rect? region,
   required final GlassTooltipMetrics metrics,
-}) extends SingleChildLayoutDelegate {
-  Rect _room(Size size) => AnchoredPlacement.safeArea(
-    size,
-    padding,
-    horizontalMargin: metrics.margin,
-    verticalMargin: metrics.margin,
-  );
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderTipPlace createRenderObject(BuildContext context) =>
+      _RenderTipPlace(this);
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    final room = _room(constraints.biggest);
-    return BoxConstraints.loose(
-      Size(math.max(0, math.min(room.width, metrics.maxWidth)), room.height),
+  void updateRenderObject(BuildContext context, _RenderTipPlace renderObject) =>
+      renderObject.update(this);
+}
+
+// It learns where the anchor stands in the resolve phase, once the view is laid
+// out, and again where a later round moved the anchor: a layout builder of the
+// portal takes one layout a frame.
+class _RenderTipPlace(var _TipPlace _place)
+    extends RenderShiftedBox
+    with MotionResolveHost {
+  this : super(null);
+
+  void update(_TipPlace place) {
+    if (place.metrics != _place.metrics) markNeedsLayout();
+    _place = place;
+  }
+
+  // The anchor, and what is kept clear around it, as the hint was laid out.
+  (Rect, EdgeInsets)? _placed;
+
+  (Rect, EdgeInsets)? get _now {
+    final box = _place.childBox();
+    if (box == null || !hasSize || !_place.overlay.mounted) return _placed;
+    final anchor = MatrixUtils.transformRect(
+      box.getTransformTo(this),
+      _place.region ?? Offset.zero & box.size,
+    );
+    return (
+      anchor,
+      GlassInsets.overlayPaddingOf(_place.overlay, anchorPoint: anchor.center),
     );
   }
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final room = _room(size);
+  bool get resolvesEveryFrame => _now != _placed;
+
+  @override
+  void resolve() {
+    _placed = _now;
+    markNeedsLayout();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      constraints.biggest;
+
+  @override
+  void performLayout() {
+    final (anchor, padding) = _placed ?? (Rect.zero, EdgeInsets.zero);
+    final metrics = _place.metrics;
+    final room = AnchoredPlacement.safeArea(
+      size,
+      padding,
+      horizontalMargin: metrics.margin,
+      verticalMargin: metrics.margin,
+    );
+    final child = this.child!
+      ..layout(
+        BoxConstraints.loose(
+          Size(
+            math.max(0, math.min(room.width, metrics.maxWidth)),
+            room.height,
+          ),
+        ),
+        parentUsesSize: true,
+      );
+    final Size(:width, :height) = child.size;
     final aboveBottom = anchor.top - metrics.gap;
     final placed = AnchoredPlacement.placeVertically(
       belowTop: anchor.bottom + metrics.gap,
       aboveBottom: aboveBottom,
-      height: childSize.height,
+      height: height,
       safe: room,
-      forceBelow: aboveBottom - childSize.height < room.top,
+      forceBelow: aboveBottom - height < room.top,
     );
-    return Offset(
+    (child.parentData! as BoxParentData).offset = Offset(
       AnchoredPlacement.clampHorizontal(
-        idealLeft: anchor.center.dx - childSize.width / 2,
-        width: childSize.width,
+        idealLeft: anchor.center.dx - width / 2,
+        width: width,
         safe: room,
       ),
-      math.max(
-        room.top,
-        math.min(placed.top, room.bottom - childSize.height),
-      ),
+      math.max(room.top, math.min(placed.top, room.bottom - height)),
     );
   }
-
-  @override
-  bool shouldRelayout(_TipLayout oldDelegate) =>
-      anchor != oldDelegate.anchor ||
-      padding != oldDelegate.padding ||
-      metrics != oldDelegate.metrics;
 }
 
 // Names the node [child] stands in with [message] while no control under
