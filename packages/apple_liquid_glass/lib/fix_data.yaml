@@ -1712,15 +1712,6 @@ transforms:
       - kind: 'rename'
         newName: 'maybeStackHostOf'
 
-  - title: "Rename to 'GlassScrollIndicatorShade'"
-    date: 2026-12-15
-    element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
-      enum: 'GlassScrollIndicatorStyle'
-    changes:
-      - kind: 'rename'
-        newName: 'GlassScrollIndicatorShade'
-
   - title: "Rename to 'colorForShade'"
     date: 2026-12-15
     element:
@@ -1730,27 +1721,6 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'colorForShade'
-
-  - title: "Rename to 'shade'"
-    date: 2026-12-15
-    element:
-      uris: ['widgets.dart', 'apple_liquid_glass.dart']
-      constructor: ''
-      inClass: 'GlassScrollIndicator'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'style'
-        newName: 'shade'
-
-  - title: "Rename to 'shade'"
-    date: 2026-12-15
-    element:
-      uris: ['widgets.dart', 'apple_liquid_glass.dart']
-      field: 'style'
-      inClass: 'GlassScrollIndicator'
-    changes:
-      - kind: 'rename'
-        newName: 'shade'
 
   - title: "Rename to 'shade'"
     date: 2026-12-15

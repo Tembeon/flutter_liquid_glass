@@ -49,6 +49,9 @@ Windows and Linux, with fake glass on the web.
   `cornerRadius`, `itemCount`, `statesListenable` and others. `dart fix` renames
   them, but not in a pattern: `GlassBarButton(:final selected)` is
   `GlassBarButton(:final isSelected)`.
+- `GlassScrollIndicatorStyle.automatic`, `.dark` and `.light` are
+  `GlassScrollIndicatorShade`, given to a `GlassScrollIndicator` as `shade`. The
+  name is now that of a style with a color and a thickness.
 - `GlassPageControlTimer.duration` and `GlassMenuMotionStyle.holdDelay` are a
   `Duration`, not a number of seconds.
 - `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and

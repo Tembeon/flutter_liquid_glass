@@ -165,16 +165,11 @@ GlassLens sliderLens() => GlassLens.thumb();
 Object? stackHost(BuildContext context) =>
     GlassPresentationBoundary.stackHostOf(context);
 
-Widget defaultIndicator(ScrollController controller, Widget child) =>
-    GlassScrollIndicator(controller: controller, style: GlassScrollIndicatorStyle.automatic, child: child);
-
-GlassScrollIndicatorStyle indicatorShade(GlassScrollIndicator indicator) => indicator.style;
-
 Color indicatorColor(Brightness brightness) =>
-    ScrollIndicatorMotion.colorForStyle(GlassScrollIndicatorStyle.automatic, brightness);
+    ScrollIndicatorMotion.colorForStyle(GlassScrollIndicatorShade.automatic, brightness);
 
 void resetIndicator(RenderGlassScrollIndicator render) {
-  if (render.style != GlassScrollIndicatorStyle.automatic) render.style = GlassScrollIndicatorStyle.automatic;
+  if (render.style != GlassScrollIndicatorShade.automatic) render.style = GlassScrollIndicatorShade.automatic;
 }
 
 RenderGlassScrollIndicator indicatorRender(ScrollController controller) => RenderGlassScrollIndicator(
@@ -183,7 +178,7 @@ RenderGlassScrollIndicator indicatorRender(ScrollController controller) => Rende
   axis: Axis.vertical,
   insets: EdgeInsets.zero,
   displayCorners: BorderRadius.zero,
-  style: GlassScrollIndicatorStyle.automatic,
+  style: GlassScrollIndicatorShade.automatic,
   brightness: Brightness.light,
   textDirection: TextDirection.ltr,
   luma: null,
