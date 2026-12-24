@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -479,8 +478,8 @@ class _RawGlassSearchFieldState()
     with
         ControlStates<RawGlassSearchField>,
         RestorationMixin<RawGlassSearchField>,
-        GlassEditable<RawGlassSearchField>,
-        RowActionsClaim<RawGlassSearchField> {
+        RowActionsClaim<RawGlassSearchField>,
+        GlassEditable<RawGlassSearchField> {
   @override
   String? get restorationId => widget.restorationId;
 
@@ -490,13 +489,9 @@ class _RawGlassSearchFieldState()
   );
   late final _lift = _press.select((p) => p.pressing(const GlassFrame()));
   late final _LiftInput _input = _LiftInput(this);
-  late final List<Interaction> _interactions = [
-    _input,
-    caretPress,
-    fingers,
-    insetTap,
-  ];
-  final _regionFocus = FocusNode(skipTraversal: true);
+
+  @override
+  List<Interaction> get ownInteractions => [_input];
 
   @override
   VoidCallback? get onTap => widget.onTap;
@@ -509,6 +504,12 @@ class _RawGlassSearchFieldState()
 
   @override
   bool get editable => widget.enabled;
+
+  @override
+  bool get readOnly => widget.readOnly;
+
+  @override
+  ValueChanged<String>? get onChanged => widget.onChanged;
 
   // UIKit's search bar takes the focus on the lift of a touch, however long
   // it was held (search passport): the text's selection gestures wait for it.
@@ -523,7 +524,6 @@ class _RawGlassSearchFieldState()
   @override
   void dispose() {
     _ends?.removeListener(_ended);
-    _regionFocus.dispose();
     super.dispose();
   }
 
@@ -553,7 +553,7 @@ class _RawGlassSearchFieldState()
   }
 
   void _ended() {
-    if (controller.text.isNotEmpty) _clear();
+    if (controller.text.isNotEmpty) empty();
     focusNode.unfocus();
   }
 
@@ -561,12 +561,6 @@ class _RawGlassSearchFieldState()
   void focusChanged() {
     setState(() {});
     if (focusNode.hasFocus) _press.pointerCancel(_press.clock.now);
-  }
-
-  void _clear() {
-    controller.clear();
-    // A search that ends lets go of the focus after it.
-    tellApp(() => widget.onChanged?.call(''));
   }
 
   Widget _text({
@@ -596,9 +590,7 @@ class _RawGlassSearchFieldState()
     // spell checking, and with it the prediction bar, to this flag.
     autocorrect: false,
     enableSuggestions: false,
-    readOnly: widget.readOnly,
     autofocus: widget.autofocus,
-    onChanged: widget.onChanged,
     onEditingComplete: widget.onEditingComplete,
     onSubmitted: widget.onSubmitted,
     onTapOutside: widget.onTapOutside,
@@ -619,40 +611,22 @@ class _RawGlassSearchFieldState()
   Widget build(BuildContext context) {
     final host = GlassSearchFieldHost.maybeOf(context);
     final stacked = host?.glass;
-    final field = InputRegion(
-      interactions: _interactions,
-      enabled: widget.enabled,
-      isFocused: focusNode.hasFocus,
-      statesController: widgetStates,
-      focusNode: _regionFocus,
-      mouseCursor:
-          widget.mouseCursor ??
-          (widget.enabled ? SystemMouseCursors.text : SystemMouseCursors.basic),
-      child: SizedBox(
-        height: host?.height ?? RawGlassSearchField._heightAt(context),
-        child: withStates(
-          (context, states) => widget.builder(
-            context,
-            GlassSearchFieldDetails._(
-              _text,
-              frame: stacked == null ? _lift : _fadedBy(stacked),
-              states: states,
-              statesListenable: widgetStates,
-              controller: controller,
-              clear: widget.enabled && !widget.readOnly ? _clear : null,
-            ),
-          ),
-        ),
-      ),
-    );
     return MotionScope(
       motion: _press,
-      // A node of its own, as a text field's.
-      child: Semantics(
-        container: true,
-        onLongPress: onRowLongPress,
-        customSemanticsActions: rowActions,
-        child: TextFieldTapRegion(child: field),
+      child: fieldRegion(
+        mouseCursor: widget.mouseCursor,
+        height: host?.height ?? RawGlassSearchField._heightAt(context),
+        builder: (context, states) => widget.builder(
+          context,
+          GlassSearchFieldDetails._(
+            _text,
+            frame: stacked == null ? _lift : _fadedBy(stacked),
+            states: states,
+            statesListenable: widgetStates,
+            controller: controller,
+            clear: clear,
+          ),
+        ),
       ),
     );
   }

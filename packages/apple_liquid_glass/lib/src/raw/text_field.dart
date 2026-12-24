@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -500,17 +499,10 @@ class _RawGlassTextFieldState()
     with
         ControlStates<RawGlassTextField>,
         RestorationMixin<RawGlassTextField>,
-        GlassEditable<RawGlassTextField>,
-        RowActionsClaim<RawGlassTextField> {
+        RowActionsClaim<RawGlassTextField>,
+        GlassEditable<RawGlassTextField> {
   @override
   String? get restorationId => widget.restorationId;
-
-  final _regionFocus = FocusNode(skipTraversal: true);
-  late final List<Interaction> _interactions = [
-    caretPress,
-    fingers,
-    insetTap,
-  ];
 
   @override
   VoidCallback? get onTap => widget.onTap;
@@ -525,21 +517,16 @@ class _RawGlassTextFieldState()
   bool get editable => widget.enabled;
 
   @override
+  bool get readOnly => widget.readOnly;
+
+  @override
+  ValueChanged<String>? get onChanged => widget.onChanged;
+
+  @override
   WidgetStatesController? get statesController => widget.statesController;
 
   @override
   void focusChanged() => setState(() {});
-
-  void _clear() {
-    controller.clear();
-    tellApp(() => widget.onChanged?.call(''));
-  }
-
-  @override
-  void dispose() {
-    _regionFocus.dispose();
-    super.dispose();
-  }
 
   Widget _text({
     required TextStyle style,
@@ -574,11 +561,9 @@ class _RawGlassTextFieldState()
       autofocus: widget.autofocus,
       autofillHints: widget.autofillHints,
       inputFormatters: widget.inputFormatters,
-      onChanged: widget.onChanged,
       onEditingComplete: widget.onEditingComplete,
       onSubmitted: widget.onSubmitted,
       onTapOutside: widget.onTapOutside,
-      readOnly: widget.readOnly,
       textAlign: widget.textAlign,
       scrollPhysics: widget.scrollPhysics,
       scrollController: widget.scrollController,
@@ -597,40 +582,19 @@ class _RawGlassTextFieldState()
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    // One node of all the builder draws, and of nothing beside it: a label over
-    // the field names it and a helper is read with it, while a text beside the
-    // field would else join it, and the page around both read as the field.
-    container: true,
-    onLongPress: onRowLongPress,
-    customSemanticsActions: rowActions,
-    child: TextFieldTapRegion(
-      child: InputRegion(
-        interactions: _interactions,
-        enabled: widget.enabled,
-        states: widget.states,
-        isFocused: focusNode.hasFocus,
-        statesController: widgetStates,
-        focusNode: _regionFocus,
-        mouseCursor:
-            widget.mouseCursor ??
-            (widget.enabled
-                ? SystemMouseCursors.text
-                : SystemMouseCursors.basic),
-        child: withStates(
-          (context, states) => widget.builder(
-            context,
-            GlassTextFieldDetails._(
-              _text,
-              states: states,
-              statesListenable: widgetStates,
-              controller: controller,
-              maxLines: widget.maxLines,
-              textAlign: widget.textAlign,
-              clear: widget.enabled && !widget.readOnly ? _clear : null,
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => fieldRegion(
+    mouseCursor: widget.mouseCursor,
+    states: widget.states,
+    builder: (context, states) => widget.builder(
+      context,
+      GlassTextFieldDetails._(
+        _text,
+        states: states,
+        statesListenable: widgetStates,
+        controller: controller,
+        maxLines: widget.maxLines,
+        textAlign: widget.textAlign,
+        clear: clear,
       ),
     ),
   );

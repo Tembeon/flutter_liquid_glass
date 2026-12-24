@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/caret_fade.dart';
 import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -35,8 +36,10 @@ typedef GlassEditableTextOf = Widget Function({
 /// The editable text of a field, shared by its states: the controller and
 /// focus node the widget gives or the state's own, the text's selection
 /// gestures, the [EditableText] with its semantics and system edit menu,
-/// and the loupe its long press and handle drags raise.
-mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
+/// the loupe its long press and handle drags raise, and the region around it
+/// ([fieldRegion]).
+mixin GlassEditable<T extends StatefulWidget>
+    on State<T>, RestorationMixin<T>, ControlStates<T>, RowActionsClaim<T>
     implements TextSelectionGestureDetectorBuilderDelegate {
   /// The text the widget gives, or null for the state's own.
   TextEditingController? get givenController;
@@ -46,6 +49,12 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
 
   /// Whether the field takes input.
   bool get editable;
+
+  /// Whether the field shows its text and takes none.
+  bool get readOnly;
+
+  /// Called for each change of the text the user makes; or null.
+  ValueChanged<String>? get onChanged;
 
   /// Called when the field gains or loses the focus.
   void focusChanged();
@@ -114,24 +123,19 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   int _loupeSession = 0;
   bool _hearsLoupe = false;
 
-  /// Takes the taps on the field around its text as the text's own gestures
-  /// take those on the text, asking for the keyboard and telling [onTap]: an
-  /// interaction of the field's input region that never holds a touch and
-  /// joins none on the text.
+  /// What the field's region hears beside what every field's does, before it.
   @protected
-  late final Interaction insetTap = _InsetTap(this);
+  List<Interaction> get ownInteractions => const [];
 
-  /// The press on the text that grabs or places the caret and raises the
-  /// loupe on iOS, as UIKit's does (`_CaretPress`): an interaction of the
-  /// field's input region, beside [insetTap].
-  @protected
-  late final Interaction caretPress = _CaretPress(this);
-
-  /// Knows the fingers on the field, of which the text's gestures follow one:
-  /// an interaction of the field's input region that takes nothing.
-  @protected
-  late final Interaction fingers = _fingers;
+  late final List<Interaction> _interactions = [
+    ...ownInteractions,
+    _CaretPress(this),
+    _fingers,
+    _InsetTap(this),
+  ];
+  // The text's gestures follow one of them.
   final _fingers = FingersDown();
+  final _regionFocus = FocusNode(skipTraversal: true);
   final _gesturesKey = GlobalKey();
 
   bool _caretBlinks() =>
@@ -616,7 +620,57 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     _caretFade.dispose();
     _ownController?.dispose();
     _ownFocus?.dispose();
+    _regionFocus.dispose();
     super.dispose();
+  }
+
+  /// Empties the field, as its clear button does, and tells the app; null while
+  /// the user may not change the text.
+  @protected
+  VoidCallback? get clear => editable && !readOnly ? empty : null;
+
+  /// Empties the field and tells the app.
+  @protected
+  void empty() {
+    controller.clear();
+    // A search that ends lets go of the focus after it.
+    tellApp(() => onChanged?.call(''));
+  }
+
+  /// The field: the region around what [builder] draws, and the one node of all
+  /// of it, and of nothing beside it, for assistive technologies. A label over
+  /// the field names it and a helper is read with it, while a text beside the
+  /// field would else join it, and the page around both read as the field.
+  @protected
+  Widget fieldRegion({
+    required MouseCursor? mouseCursor,
+    required Widget Function(BuildContext context, Set<WidgetState> states)
+    builder,
+    Set<WidgetState> states = const {},
+    double? height,
+  }) {
+    final content = withStates(builder);
+    return Semantics(
+      container: true,
+      onLongPress: onRowLongPress,
+      customSemanticsActions: rowActions,
+      child: TextFieldTapRegion(
+        child: InputRegion(
+          interactions: _interactions,
+          enabled: editable,
+          states: states,
+          isFocused: focusNode.hasFocus,
+          statesController: widgetStates,
+          focusNode: _regionFocus,
+          mouseCursor:
+              mouseCursor ??
+              (editable ? SystemMouseCursors.text : SystemMouseCursors.basic),
+          child: height == null
+              ? content
+              : SizedBox(height: height, child: content),
+        ),
+      ),
+    );
   }
 
   /// The editable text in [style], with its selection gestures while the field
@@ -643,7 +697,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   ///
   /// On iOS a press on the text of a field that takes input grabs the caret
   /// or places it under the finger and moves it as UIKit's does
-  /// ([caretPress]); it and a handle drag raise the loupe [loupeBuilder]
+  /// (`_CaretPress`); it and a handle drag raise the loupe [loupeBuilder]
   /// builds, or none when it is null. Elsewhere, and on read-only text,
   /// Flutter's long press does.
   Widget editableText({
@@ -665,11 +719,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     bool autofocus = false,
     Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
-    ValueChanged<String>? onChanged,
     VoidCallback? onEditingComplete,
     ValueChanged<String>? onSubmitted,
     TapRegionCallback? onTapOutside,
-    bool readOnly = false,
     TextAlign textAlign = TextAlign.start,
     ScrollPhysics? scrollPhysics,
     ScrollController? scrollController,
