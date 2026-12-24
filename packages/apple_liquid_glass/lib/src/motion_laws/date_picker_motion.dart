@@ -581,10 +581,10 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _nextTurn(t);
   }
 
-  // Runs the turns asked for once the page is in place; a finger's stays its
-  // own until it lets go.
+  // Runs the turns asked for once the page is in place and no finger holds the
+  // grid: a page under one never comes to rest by itself.
   void _nextTurn(double t) {
-    while (_queued != 0 && _dragged == 0) {
+    while (_queued != 0 && _grip == null) {
       final rest = _page.restTime()!;
       if (rest > t) {
         at(rest, _settle, slot: _settling);

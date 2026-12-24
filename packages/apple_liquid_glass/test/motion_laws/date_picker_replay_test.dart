@@ -539,6 +539,54 @@ void main() {
     expect(motion.isSettled, isTrue);
   });
 
+  test('a page turn asked for while a dragged page settles follows it, however '
+      'the page comes to rest', () {
+    for (final velocity in [0.0, 299.0, 800.0, 1500.0, 3000.0]) {
+      for (final dragged in [30.0, 100.0, 220.0]) {
+        final motion = DatePickerCalendarMotion();
+        var month = 0;
+        motion
+          ..onTurn = (direction) {
+            month += direction;
+            return true;
+          }
+          ..dragPage(0, dragged, width: 280)
+          ..releasePage(0.1, velocity, width: 280);
+        final swiped = velocity > 300 || dragged > 140 ? 1 : 0;
+        for (final t in [0.12, 0.3, 0.5]) {
+          motion.turnPage(t, 1);
+        }
+        motion.advance(10);
+        expect(month, swiped + 3, reason: '$dragged at $velocity');
+        expect(motion.page, 1);
+        expect(motion.isSettled, isTrue);
+      }
+    }
+  });
+
+  test('a page turn waits for the finger that holds the grid', () {
+    final motion = DatePickerCalendarMotion();
+    final turns = <int>[];
+    motion
+      ..onTurn = (direction) {
+        turns.add(direction);
+        return true;
+      }
+      ..dragPage(0, 100, width: 280)
+      ..releasePage(0.1, 800, width: 280)
+      ..turnPage(0.15, 1)
+      ..dragPage(0.2, 10, width: 280)
+      ..turnPage(0.25, 1)
+      ..dragPage(3, 20, width: 280);
+    expect(turns, [1], reason: 'the finger holds its page');
+    motion
+      ..releasePage(3.1, 800, width: 280)
+      ..advance(10);
+    expect(turns, [1, 1, 1]);
+    expect(motion.page, 1);
+    expect(motion.isSettled, isTrue);
+  });
+
   group('a finger on a page still settling', () {
     const width = 280.0;
 
