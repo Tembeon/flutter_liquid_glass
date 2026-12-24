@@ -13229,11 +13229,11 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   set reduceTransparency(bool value)
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
-class RenderScrollEdgeMasked extends RenderProxyBox
+class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
   RenderScrollEdgeMasked({required GlassScrollEdgeMask? mask})
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
-  overrides: alwaysNeedsCompositing, attach, detach, dispose, paint
+  overrides: alwaysNeedsCompositing, dispose, paint
 class ScrollEdgeBand extends StatelessWidget
   const ScrollEdgeBand({
     required GlassScrollEdgeDetails details,

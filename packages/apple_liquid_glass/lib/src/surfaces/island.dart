@@ -4134,54 +4134,39 @@ class _RenderLeavingContent(
   var ValueListenable<_LeavingContent?> _content,
   var ValueListenable<GlassFrame> _frame,
   var ValueListenable<GlassFrame>? _body,
-) extends RenderBox {
+) extends RenderBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    (_content, markNeedsPaint),
+    (_frame, markNeedsPaint),
+    if (_body case final body?) (body, markNeedsPaint),
+  ]);
+
   ValueListenable<_LeavingContent?> get content => _content;
   set content(ValueListenable<_LeavingContent?> value) {
     if (identical(value, _content)) return;
-    if (attached) {
-      _content.removeListener(markNeedsPaint);
-      value.addListener(markNeedsPaint);
-    }
     _content = value;
+    _hear();
     markNeedsPaint();
   }
 
   ValueListenable<GlassFrame> get frame => _frame;
   set frame(ValueListenable<GlassFrame> value) {
     if (identical(value, _frame)) return;
-    if (attached) {
-      _frame.removeListener(markNeedsPaint);
-      value.addListener(markNeedsPaint);
-    }
     _frame = value;
+    _hear();
     markNeedsPaint();
   }
 
   ValueListenable<GlassFrame>? get body => _body;
   set body(ValueListenable<GlassFrame>? value) {
     if (identical(value, _body)) return;
-    if (attached) {
-      _body?.removeListener(markNeedsPaint);
-      value?.addListener(markNeedsPaint);
-    }
     _body = value;
+    _hear();
     markNeedsPaint();
-  }
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _content.addListener(markNeedsPaint);
-    _frame.addListener(markNeedsPaint);
-    _body?.addListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    _content.removeListener(markNeedsPaint);
-    _frame.removeListener(markNeedsPaint);
-    _body?.removeListener(markNeedsPaint);
-    super.detach();
   }
 
   @override

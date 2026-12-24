@@ -42,7 +42,16 @@ class _RenderSplit(
 ) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SplitParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _SplitParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _SplitParentData>,
+        RenderMotionFollowMixin {
+  this {
+    motionFollow.hear([
+      (_state._reveal, markNeedsLayout),
+      (_state._share, markNeedsLayout),
+      (_state._drag, markNeedsLayout),
+    ]);
+  }
+
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -64,22 +73,6 @@ class _RenderSplit(
     if (child.parentData is! _SplitParentData) {
       child.parentData = _SplitParentData();
     }
-  }
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _state._reveal.addRenderListener(markNeedsLayout);
-    _state._share.addRenderListener(markNeedsLayout);
-    _state._drag.addListener(markNeedsLayout);
-  }
-
-  @override
-  void detach() {
-    _state._reveal.removeRenderListener(markNeedsLayout);
-    _state._share.removeRenderListener(markNeedsLayout);
-    _state._drag.removeListener(markNeedsLayout);
-    super.detach();
   }
 
   @override

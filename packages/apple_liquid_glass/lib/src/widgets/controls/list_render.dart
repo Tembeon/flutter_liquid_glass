@@ -1008,13 +1008,20 @@ class _RenderLiftShadow(
   var ValueListenable<double>? _lift,
   var BorderRadius _radius,
   var _EdgeLines? _edges,
-) extends RenderProxyBox {
+) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    if (_lift case final lift?) (lift, markNeedsPaint),
+  ]);
+
   ValueListenable<double>? get lift => _lift;
   set lift(ValueListenable<double>? value) {
     if (identical(value, _lift)) return;
-    if (attached) _lift?.removeRenderListener(markNeedsPaint);
     _lift = value;
-    if (attached) _lift?.addRenderListener(markNeedsPaint);
+    _hear();
     markNeedsPaint();
   }
 
@@ -1030,18 +1037,6 @@ class _RenderLiftShadow(
     if (value == _edges) return;
     _edges = value;
     markNeedsPaint();
-  }
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _lift?.addRenderListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    _lift?.removeRenderListener(markNeedsPaint);
-    super.detach();
   }
 
   @override

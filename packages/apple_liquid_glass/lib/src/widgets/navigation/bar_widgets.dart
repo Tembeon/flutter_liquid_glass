@@ -706,26 +706,29 @@ class _RenderAside(
   var ValueListenable<double> _slide,
   var ValueListenable<double> _rise, {
   required var bool _rtl,
-}) extends RenderProxyBox {
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    (_slide, markNeedsPaint),
+    (_rise, markNeedsPaint),
+  ]);
+
   ValueListenable<double> get rise => _rise;
   set rise(ValueListenable<double> value) {
     if (identical(value, _rise)) return;
-    if (attached) {
-      _rise.removeListener(markNeedsPaint);
-      value.addListener(markNeedsPaint);
-    }
     _rise = value;
+    _hear();
     markNeedsPaint();
   }
 
   ValueListenable<double> get slide => _slide;
   set slide(ValueListenable<double> value) {
     if (identical(value, _slide)) return;
-    if (attached) {
-      _slide.removeListener(markNeedsPaint);
-      value.addListener(markNeedsPaint);
-    }
     _slide = value;
+    _hear();
     markNeedsPaint();
   }
 
@@ -740,20 +743,6 @@ class _RenderAside(
 
   Offset get _shift =>
       Offset(_slide.value * size.width * (_rtl ? -1 : 1), _rise.value);
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _slide.addListener(markNeedsPaint);
-    _rise.addListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    _slide.removeListener(markNeedsPaint);
-    _rise.removeListener(markNeedsPaint);
-    super.detach();
-  }
 
   @override
   void dispose() {

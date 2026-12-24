@@ -771,6 +771,16 @@ const _glassBans = [
     },
   ),
   Ban(
+    'a hand-written follow',
+    r'\.add(?:Render)?Listener\(markNeeds(?:Paint|Layout)\)',
+    reason:
+        'A render object hears what it draws or lays out from through '
+        'RenderMotionFollowMixin: one attach, one detach and one swap, in the '
+        "frame's render phase.",
+    // The width a row writes in its own layout, muted ticker or not.
+    allowedIn: {'lib/src/widgets/controls/swipe_actions.dart'},
+  ),
+  Ban(
     'a dismissal kept by a motion',
     r'\bhasLeft\b',
     reason:
