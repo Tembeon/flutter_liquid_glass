@@ -584,7 +584,10 @@ class RenderDragHome(var Axis? _collapsed, var EdgeInsets _margin)
     _lifted?.boundary = value != null;
     markNeedsPaint();
     markNeedsSemanticsUpdate();
-    _tellWhole();
+    if (value != null) return;
+    final heard = onBack;
+    onBack = null;
+    heard?.call();
   }
 
   MotionValue<double>? _shown;
@@ -596,33 +599,20 @@ class RenderDragHome(var Axis? _collapsed, var EdgeInsets _margin)
       converter: MotionConverter.opacity,
       clock: clock,
     );
-    motionFollow.hear([(shown, _fades)]);
+    motionFollow.hear([(shown, markNeedsPaint)]);
     shown.animate(clock.now, 1, animation: DragSprings.giveWay);
     markNeedsPaint();
   }
 
-  void _fades() {
-    markNeedsPaint();
-    _tellWhole();
-  }
-
-  /// Whether the child lies here, faded in.
-  bool get isWhole => _away == null && !_fadesIn;
-
-  bool get _fadesIn => switch (_shown) {
-    final shown? => !shown.settledAt(shown.clock.now),
-    null => false,
+  /// How far the child has faded in since it lies here again, or null where it
+  /// lies here all there.
+  ValueListenable<double>? get fadesIn => switch (_shown) {
+    final shown? when !shown.settledAt(shown.clock.now) => shown,
+    _ => null,
   };
 
-  /// What hears once that the child lies here again, or began to fade in.
-  VoidCallback? onWhole;
-
-  void _tellWhole() {
-    if (!isWhole) return;
-    final heard = onWhole;
-    onWhole = null;
-    heard?.call();
-  }
+  /// What hears once that the child lies here again.
+  VoidCallback? onBack;
 
   RenderLifted? get _lifted => child as RenderLifted?;
 
