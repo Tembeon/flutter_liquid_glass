@@ -974,3 +974,11 @@ final class _Held(
     }
   }
 }
+
+/// What a widget that plays effects asks of their motion.
+@internal
+extension SymbolEffectMotionInternal on SymbolEffectMotion {
+  /// How many effects of [effect]'s type play or wait for their turn, of those
+  /// that queue.
+  int queuedAs(SymbolEffect effect) => _queues[effect.runtimeType]?.length ?? 0;
+}

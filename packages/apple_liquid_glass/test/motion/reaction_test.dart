@@ -58,6 +58,27 @@ int? _alpha(WidgetTester tester) =>
 void main() {
   setUp(_haptics.clear);
 
+  testWidgets('a trigger that ticks quickly keeps no queue of effects', (
+    tester,
+  ) async {
+    Widget ticked(int trigger) => _around(
+      MotionReaction<int>(
+        trigger: trigger,
+        effect: const WiggleSymbolEffect(),
+        child: const SizedBox.square(key: _child, dimension: 20),
+      ),
+    );
+    for (var tick = 0; tick < 60; tick++) {
+      await tester.pumpWidget(ticked(tick));
+      await pumpFrames(tester, 1);
+    }
+    expect(tester.hasRunningAnimations, isTrue);
+    final wiggle = const WiggleSymbolEffect().cycleDuration;
+    await tester.pump(Duration(milliseconds: (wiggle * 3000).ceil()));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('the first build plays nothing, another trigger plays the '
       'movement once with its haptic, without building in between', (
     tester,

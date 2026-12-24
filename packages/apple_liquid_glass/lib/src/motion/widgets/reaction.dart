@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/keyframe_runs.dart';
+import 'package:apple_liquid_glass/src/motion/animation/symbol_effect.dart'
+    show SymbolEffectMotionInternal;
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
@@ -50,7 +52,8 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// second one of a kind waits for the first, as in UIKit.
 /// [MotionReaction.keyframes] plays a movement of your own, and a run that
 /// starts during another adds to it, so a quick second change never cuts the
-/// first off.
+/// first off. With three under way a further change plays none, so the child
+/// rests soon after a value that ticks quickly does.
 ///
 /// Under Reduce Motion the child wears the opacity of the movement alone, in
 /// place, while the haptic still plays. Under a muted `TickerMode` a change
@@ -235,7 +238,9 @@ final class _ReactionMotion({super.clock}) extends Motion {
     required MotionKeyframes<MotionPose>? keyframes,
   }) {
     advance(t);
-    if (effect != null) _effects.add(t, effect);
+    if (effect != null && _effects.queuedAs(effect) < KeyframeRuns.maxRuns) {
+      _effects.add(t, effect);
+    }
     if (keyframes != null) _runs.play(t, keyframes);
   }
 }
