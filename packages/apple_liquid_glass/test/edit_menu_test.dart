@@ -535,4 +535,39 @@ void main() {
     final editable = tester.state<EditableTextState>(find.byType(EditableText));
     expect(editable.selectionOverlay?.toolbarIsVisible ?? false, isFalse);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets("a desktop's menu offers Paste for what was copied after the "
+      'field asked the clipboard', (tester) async {
+    final menu = _FakeModalMenu()..choose = (_) => -1;
+    SystemEditMenu.debugInstance = menu;
+    addTearDown(() => SystemEditMenu.debugInstance = null);
+    var copied = false;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.hasStrings' ? {'value': copied} : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(controller));
+    final word =
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(15, 11);
+    await tester.tapAt(word, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    copied = true;
+    await tester.tapAt(
+      word,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(menu.opened.single.titles, contains('Paste'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

@@ -357,10 +357,11 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
 
   // A field edited as the app swaps its focus node goes on under the new one,
   // or under the old one in the field it went to: Flutter's text would keep
-  // the keyboard and the edit menu with no caret. After the frame, which says
-  // where the old node is. The text takes the focus by asking for the
-  // keyboard, which on macOS leaves its selection as it is.
+  // the keyboard and the edit menu with no caret. The text takes the focus by
+  // asking for the keyboard, which on macOS leaves its selection as it is.
   void _handFocus(FocusNode last) {
+    // After the frame: it says where the old node went, and a focus asked for
+    // in it is drawn no later than one its end asks for.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final left = last.parent == null;
       if (left && (!mounted || !editable)) return;
@@ -584,6 +585,15 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     // A desktop's screen reader moves the focus with its cursor, as Flutter's
     // text fields take it.
     final followsReader = editable && !touch;
+    final controls = !editable || !overlay
+        ? null
+        : selectionControls ??
+              (touch
+                  ? LollipopControls(
+                      handleColor ??
+                          GlassColors.selectionHandleFor(cursorColor),
+                    )
+                  : null);
     final text = EditableText(
       key: _editableKey,
       controller: controller,
@@ -641,15 +651,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       onEditingComplete: onEditingComplete,
       onSubmitted: onSubmitted,
       onTapOutside: onTapOutside,
-      selectionControls: !editable || !overlay
-          ? null
-          : selectionControls ??
-                (touch
-                    ? LollipopControls(
-                        handleColor ??
-                            GlassColors.selectionHandleFor(cursorColor),
-                      )
-                    : HandlelessControls.instance),
+      selectionControls: controls,
       showSelectionHandles: _handles,
       onSelectionChanged: (selection, cause) {
         if (cause == SelectionChangedCause.forcePress && _caretDrag == null) {
@@ -681,15 +683,57 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
               : null,
           onDidLoseAccessibilityFocus: followsReader ? focusNode.unfocus : null,
           child: editable
-              ? _gestures.buildGestureDetector(
+              ? switch (_gestures.buildGestureDetector(
                   behavior: HitTestBehavior.translucent,
                   child: text,
-                )
+                )) {
+                  final gestures when controls == null => _withClipboard(
+                    readOnly: readOnly,
+                    obscureText: obscureText,
+                    child: gestures,
+                  ),
+                  final gestures => gestures,
+                }
               : IgnorePointer(child: ExcludeFocus(child: text)),
         ),
       ),
     );
   }
+
+  // Cut, copy and paste for a screen reader, which Flutter offers only for a
+  // text with selection controls: a desktop's has none, as it shows no
+  // handles, and controls that draw nothing would take Paste out of its menu
+  // wherever the clipboard was empty when the field last asked.
+  Widget _withClipboard({
+    required bool readOnly,
+    required bool obscureText,
+    required Widget child,
+  }) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, child) {
+      final selection = controller.selection;
+      final offered = focusNode.hasFocus;
+      final copies =
+          offered &&
+          !obscureText &&
+          selection.isValid &&
+          !selection.isCollapsed;
+      const cause = SelectionChangedCause.toolbar;
+      return Semantics(
+        onCopy: copies
+            ? () => _editableKey.currentState?.copySelection(cause)
+            : null,
+        onCut: copies && !readOnly
+            ? () => _editableKey.currentState?.cutSelection(cause)
+            : null,
+        onPaste: offered && !readOnly
+            ? () => _editableKey.currentState?.pasteText(cause)
+            : null,
+        child: child,
+      );
+    },
+    child: child,
+  );
 }
 
 // The line breaks text on one line takes besides the line feed, which Flutter
