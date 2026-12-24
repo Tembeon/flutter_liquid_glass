@@ -225,6 +225,7 @@ class _GlassListSelectionState<T extends Object>()
       oldWidget.controller.removeListener(_changed);
       widget.controller.addListener(_changed);
       _follow();
+      _tellRows();
     }
     if (_lead case final lead? when _indexOf(lead) < 0) _lead = null;
     if (_anchor case final anchor? when _indexOf(anchor) < 0) {

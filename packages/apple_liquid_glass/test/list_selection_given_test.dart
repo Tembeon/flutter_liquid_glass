@@ -1,6 +1,8 @@
 // A list that selects and is given something else: another controller, other
 // ids, a focus node of the app; and the letters and keys past the first.
 
+import 'dart:ui' show Tristate;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -31,12 +33,64 @@ Widget _rows(List<String> names, {double? height}) => CustomScrollView(
   ],
 );
 
+bool _isSelected(WidgetTester tester, String name) =>
+    tester
+        .getSemantics(find.text(name))
+        .getSemanticsData()
+        .flagsCollection
+        .isSelected ==
+    Tristate.isTrue;
+
+Set<String> _shown(WidgetTester tester) => {
+  for (final name in _names)
+    if (_isSelected(tester, name)) name,
+};
+
 Future<void> _type(WidgetTester tester, String letter) => tester.sendKeyEvent(
   LogicalKeyboardKey(letter.codeUnitAt(0)),
   character: letter,
 );
 
 void main() {
+  testWidgets('rows that the app does not build again show the selection of '
+      'another controller', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rows = _rows(_names);
+    final one = _selection({'Fig'});
+    final two = _selection({'Lily'});
+    Future<void> give(GlassListSelectionController<String> selection) async {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassListSelection<String>(
+            controller: selection,
+            ids: _names,
+            child: rows,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    await give(one);
+    expect(_shown(tester), {'Fig'});
+    await give(two);
+    expect(_shown(tester), {'Lily'});
+    two.value = {'Moss'};
+    await tester.settleMotion();
+    expect(_shown(tester), {'Moss'});
+    one.value = {'Fern'};
+    await tester.settleMotion();
+    expect(_shown(tester), {'Moss'}, reason: 'the first is heard no more');
+    // The keys go on from the row the new one has.
+    await tester.tap(find.text('Jade'), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 500));
+    one.value = {'Moss'};
+    await give(one);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    expect(one.value, {'Palm'});
+    semantics.dispose();
+  });
+
   testWidgets('a list takes the focus of the app, and at once where it asks '
       'for it', (tester) async {
     final node = FocusNode();
