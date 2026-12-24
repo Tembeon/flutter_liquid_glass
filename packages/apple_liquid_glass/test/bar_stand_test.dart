@@ -238,6 +238,42 @@ void main() {
     }
   });
 
+  testWidgets(
+    'a bar a search has out of the way stays so as a page without one '
+    'comes over it, and goes back under a finger',
+    (tester) async {
+      final now = pinDeviceTime(tester);
+      GlassTestWindows.iPhone.apply(tester);
+      await show(tester, _page('Mail', search: search));
+      await tester.settleMotion();
+      search.openView();
+      await tester.settleMotion();
+      void unseen() {
+        if (find.byKey(const ValueKey('icon Mail')).evaluate().isNotEmpty) {
+          expect(_shown(tester, 'Mail'), 0);
+        }
+      }
+
+      push(_page('Bare', bar: false));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        unseen();
+      }
+      await tester.settleMotion();
+      final finger = await tester.startGesture(const Offset(2, 400));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(const Offset(14, 0), timeStamp: now());
+        await tester.pump(glassPumpStep);
+        unseen();
+      }
+      await finger.up(timeStamp: now());
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        unseen();
+      }
+    },
+  );
+
   testWidgets('a bar its page gives up during a search leaves unseen', (
     tester,
   ) async {

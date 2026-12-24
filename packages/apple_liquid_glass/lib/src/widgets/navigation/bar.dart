@@ -487,7 +487,7 @@ final class GlassBarHost {
   void _setAside(GlassPageBarLink link, GlassBarAside? aside) {
     if (identical(link._aside, aside)) return;
     link._aside = aside;
-    if (identical(link, _shown)) _stand.follow();
+    if (identical(link, _stand.page)) _stand.follow();
   }
 
   GlassPageBarLink? _swiped;

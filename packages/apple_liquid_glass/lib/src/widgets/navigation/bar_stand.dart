@@ -71,7 +71,7 @@ final class _BarStand(final GlassBarHost _host) {
     clock: _host._clock,
   )..addListener(_moved);
 
-  // What it hears of the page that has the bars, and how present the topmost
+  // What it hears of the page whose bar is drawn, and how present the topmost
   // page is.
   GlassBarAside? _aside;
   ValueListenable<double>? _presence;
@@ -122,16 +122,11 @@ final class _BarStand(final GlassBarHost _host) {
     follow();
   }
 
-  /// Hears the page that has the bars and the topmost one, as they are now:
+  /// Hears the page whose bar is drawn and the topmost one, as they are now:
   /// the pages, their order or their bars changed.
   void follow() {
     _follows = true;
-    final aside = _host._shown?._aside;
-    final another = !identical(aside, _aside);
-    if (another) {
-      _hear(aside);
-      _aside = aside;
-    }
+    final another = _hearAside();
     final presence = _host._painter.value?._presence;
     if (!identical(presence, _presence)) {
       _presence?.removeListener(_moved);
@@ -141,7 +136,7 @@ final class _BarStand(final GlassBarHost _host) {
       case (on: final change?):
         _turn(change);
       // The page put another bar in the place of its own.
-      case null when another && aside != null:
+      case null when another && _aside != null:
         _turn(BarTransition.standard);
       case _:
     }
@@ -189,16 +184,28 @@ final class _BarStand(final GlassBarHost _host) {
   MotionAnimation _animationOf(BarTransition change) => change.contentAnimation
       .resolve(reduceMotion: _bar.motion.traits.reduceMotion);
 
+  // Hears how the page whose bar is drawn has it stand; tells whether that is
+  // another one's word than before.
+  bool _hearAside() {
+    final aside = page?._aside;
+    if (identical(aside, _aside)) return false;
+    _hear(aside);
+    return true;
+  }
+
   void _hear(GlassBarAside? aside) {
     _aside?.opacity.removeListener(_moved);
     _aside?.rise.removeListener(_moved);
-    aside?.opacity.addListener(_moved);
-    aside?.rise.addListener(_moved);
+    _aside = aside
+      ?..opacity.addListener(_moved)
+      ..rise.addListener(_moved);
   }
 
   // The bar moves by itself, with a search or with the page over the others.
   void _moved() {
     if (_follows) return;
+    // The bar may begin or cease to slide.
+    _hearAside();
     _resolve();
     if (_change == null) _draws(bar: _drawn.bar);
   }
