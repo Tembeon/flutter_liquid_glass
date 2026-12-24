@@ -25,6 +25,12 @@ ui.ImageFilter glassBackdropFilter(ui.ImageFilter shader, double sigma) =>
       )
     : shader;
 
+/// Has [builder] open a pass that starts on the backdrop as it is.
+@internal
+void pushSeededPass(ui.SceneBuilder builder) => builder.pushBackdropFilter(
+  nearReadOf(identityColorFilter)?.read ?? identityColorFilter,
+);
+
 /// A filter that leaves what it filters as it is.
 @internal
 final ui.ImageFilter identityColorFilter = colorBackdropFilter(

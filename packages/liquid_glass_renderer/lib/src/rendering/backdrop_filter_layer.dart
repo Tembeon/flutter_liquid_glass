@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/near_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 
 /// A backdrop filter of [effect] over [clip].
@@ -598,7 +599,7 @@ typedef _BandRead = ({
 
 // The layer's read of the backdrop, kept out of the layer tree: it holds
 // what the layer adds in it.
-final class _BackdropRead extends BackdropFilterLayer {
+final class _BackdropRead extends NearBackdropFilterLayer {
   _BackdropRead(this._owner, {required this.stop});
 
   final LiquidGlassBackdropFilterLayer _owner;

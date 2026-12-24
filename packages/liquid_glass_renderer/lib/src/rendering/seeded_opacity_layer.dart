@@ -96,9 +96,8 @@ final class SeededOpacityLayer extends ContainerLayer {
     }
     final alpha = fade.alpha!;
     final offset = fade.offset;
-    builder
-      ..pushBackdropFilter(identityColorFilter)
-      ..pushOffset(offset.dx, offset.dy);
+    pushSeededPass(builder);
+    builder.pushOffset(offset.dx, offset.dy);
     fade.addChildrenToScene(builder);
     // Kept until the next one: the web draws the scene's own picture.
     if (alpha != _erases) {

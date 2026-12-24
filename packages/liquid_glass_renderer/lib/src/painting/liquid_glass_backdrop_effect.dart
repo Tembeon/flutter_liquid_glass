@@ -265,16 +265,10 @@ final _frostFilters = Expando<ui.ImageFilter>('frost filters');
 ui.ImageFilter _frostFilter(LiquidGlassFrostFilterEffect frost) =>
     _frostFilters[frost] ??= () {
       if (!kReleaseMode) GlassWork.filters++;
-      final blur = ui.ImageFilter.blur(
-        sigmaX: frost.sigma,
-        sigmaY: frost.sigma,
+      return frostBackdropFilter(
+        frost.sigma,
+        matrix: frost.colorMatrix,
         tileMode: frost._tileMode,
-      );
-      final matrix = frost.colorMatrix;
-      if (matrix == null) return blur;
-      return ui.ImageFilter.compose(
-        outer: ui.ColorFilter.matrix(matrix),
-        inner: blur,
       );
     }();
 

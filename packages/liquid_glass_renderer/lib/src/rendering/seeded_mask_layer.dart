@@ -143,7 +143,7 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
     }
     final (:pushed, :outermost) = pushHeldClips(builder, _held);
     final clip = builder.pushClipRect(_seedClip);
-    builder.pushBackdropFilter(identityColorFilter);
+    pushSeededPass(builder);
     addChildrenToScene(builder);
     builder
       ..addPicture(Offset.zero, _erase ??= _recordErase())

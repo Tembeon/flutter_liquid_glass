@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
+import 'package:liquid_glass_renderer/src/rendering/near_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/fake_backdrop_rig.dart';
@@ -121,7 +122,7 @@ class BackdropRig {
   // A filter made after the clip was painted goes into the clip: a retained
   // refresh does not paint.
   BackdropFilterLayer _newFilterLayer() {
-    final backdrop = BackdropFilterLayer();
+    final backdrop = NearBackdropFilterLayer();
     (_clipRect.layer ?? _clipPath.layer)?.append(backdrop);
     return backdrop;
   }
