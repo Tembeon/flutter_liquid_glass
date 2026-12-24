@@ -136,8 +136,8 @@ class GlassPageRoute<T>({
   /// Builds the page.
   required final WidgetBuilder builder,
 
-  /// The page's name: what screen readers announce as it opens, and what
-  /// the back button of a page above shows when this page's navigation bar
+  /// The page's name: what screen readers announce as it opens, and what they
+  /// read for the back button of a page above when this page's navigation bar
   /// has no text title (Flutter: `CupertinoPageRoute.title`).
   final String? title,
 

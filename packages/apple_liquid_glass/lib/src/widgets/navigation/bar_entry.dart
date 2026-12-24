@@ -514,17 +514,17 @@ final class GlassBarSpacer extends GlassBarEntry {
 ///
 /// On an iPhone UIKit 27.2 draws a 44 point circle with the chevron alone in
 /// every mode, whatever the page below is called; only a short previous page
-/// title the page gives showed beside it, on iOS 27.0. Which given titles fit
-/// is not measured, so a given title always shows.
+/// title the page gives showed beside it, on iOS 27.0. Here a given title
+/// shows up to 250 points wide.
 ///
 /// UIKit: `UINavigationItem.BackButtonDisplayMode`.
 ///
 /// Measured on the iOS simulator (bars passport, "Overflow, styles, title menu,
 /// back modes" and "Long titles next to the back capsule").
 enum GlassBackButtonDisplayMode() {
-  /// The chevron and the previous page title the page gives, else the
-  /// chevron alone; assistive technology reads that title, else the page
-  /// below's.
+  /// The chevron and the previous page title the page gives, else, or where
+  /// that title is wider than 250 points, the chevron alone; assistive
+  /// technology reads that title, else the page below's.
   title,
 
   /// The chevron alone, read as "Back", as UIKit 27.2 draws it on an

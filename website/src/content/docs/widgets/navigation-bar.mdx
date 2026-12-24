@@ -101,8 +101,8 @@ GlassNavigationBar(
 
 The automatic button is a chevron, and a screen reader hears the title of the page below: its bar's
 title if that is a plain `Text`, or the `title` of its route. Pass `previousPageTitle` to name it
-yourself and show the words beside the chevron, up to 250 points of them. `backButtonDisplayMode`
-changes both:
+yourself and show the words beside the chevron; a title wider than 250 points leaves the chevron alone.
+`backButtonDisplayMode` changes both:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
 - `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron

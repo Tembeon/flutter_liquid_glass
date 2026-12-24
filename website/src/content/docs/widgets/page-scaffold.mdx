@@ -45,20 +45,21 @@ GlassPageScaffold(
 )
 ```
 
-The scaffold itself draws no glass. It fills the page with `backgroundColor`, which is
-`GlassColors.systemBackground` unless the page stands in something with a fill of its own, such as a
-sidebar. The glass is the bars' own, and they need a [`GlassScope`](/guide/scope/) above the navigator
-for it. Without one they are flat.
+The scaffold itself draws no glass. It fills the page with `backgroundColor`, which is the theme's
+background, `GlassColors.systemBackground` if it sets none, unless the page stands in something with
+a fill of its own, such as a sidebar. The glass is the bars' own, and they need a
+[`GlassScope`](/guide/scope/) above the navigator for it. Without one they are flat.
 
 Push the page as a [`GlassPageRoute`](/widgets/page-route/), and its bars turn into the bars of the
 next page. On any other route they slide with the page.
 
 <Aside type="caution" title="One scaffold to a page">
-  The scaffolds on one `GlassPageRoute` share a single navigation bar and a single toolbar. With two of
-  them, side by side or in an `IndexedStack`, the one that builds last fills the bars and the items of
-  the other vanish. Nothing reports it. For tabs use a [`GlassTabScaffold`](/widgets/tab-scaffold/),
-  for columns a [`GlassSplitView`](/widgets/split-view/): both give each part bars of its own. In a
-  layout of yours, give each part a `Navigator` whose pages are `GlassPageRoute`s.
+  The scaffolds on one `GlassPageRoute` share a single navigation bar and a single toolbar. With two
+  of them, side by side or in an `IndexedStack`, the one that builds last fills the bars and the
+  items of the other vanish, and no message names the cause. For tabs use a
+  [`GlassTabScaffold`](/widgets/tab-scaffold/), for columns a
+  [`GlassSplitView`](/widgets/split-view/): both give each part bars of its own. In a layout of
+  yours, give each part a `Navigator` whose pages are `GlassPageRoute`s.
 </Aside>
 
 ## How the page scrolls
@@ -179,9 +180,8 @@ one ends above the system's inset, so neither needs a `SafeArea`.
 
 A bar can read the page. `GlassContentScroll.maybeFollowedOf` gives the scroll the bars follow, and
 `GlassContentScroll.maybeStatusBarTapsOf` tells when the status bar was tapped, before the content
-moves. Both work in a bar you place in a slot, and give null outside a page. An item of a
-`GlassNavigationBar` or a `GlassToolbar` can't use them: on a `GlassPageRoute` the bars, and the items
-in them, are built above the page.
+moves. Both work in a bar you place in a slot. An item of a `GlassNavigationBar` or a `GlassToolbar`
+can't use them: on a `GlassPageRoute` the bars, and the items in them, are built above the page.
 
 Implement `GlassScaffoldBar` when a preferred size is not enough: a height that depends on the
 context, another edge effect, or a height that changes with the scroll.

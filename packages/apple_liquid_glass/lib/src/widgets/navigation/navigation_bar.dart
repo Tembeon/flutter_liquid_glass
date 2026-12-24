@@ -251,8 +251,9 @@ class const GlassNavigationBar({
   final bool leadingSupplementsBackButton = false,
 
   /// The back button's name for the page below, shown beside its chevron
-  /// in the [GlassBackButtonDisplayMode.title] mode; without it the chevron
-  /// shows alone and assistive technology reads the page below's title.
+  /// in the [GlassBackButtonDisplayMode.title] mode, where it is at most 250
+  /// points wide; without it the chevron shows alone and assistive technology
+  /// reads the page below's title.
   final String? previousPageTitle,
 
   /// How the back button names the page below.
