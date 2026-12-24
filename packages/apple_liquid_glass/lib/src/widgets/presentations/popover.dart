@@ -40,7 +40,7 @@ final class const GlassPopoverStyle({
   /// (typography passport, "Text styles and Dynamic Type").
   final TextStyle? textStyle,
 
-  /// The tint of the popover's glass, or null for clear glass
+  /// The tint of the popover's glass, or null for untinted glass
   /// (`popoverPresentationController.backgroundColor`); on a phone, where
   /// the popover presents as a sheet, the sheet's background.
   final Color? backgroundColor,
@@ -481,7 +481,7 @@ class const GlassPopoverBackground({
   /// The popover's shape and presence.
   required final GlassPopoverDetails details,
 
-  /// The tint of the glass, or null for clear glass.
+  /// The tint of the glass, or null for untinted glass.
   final Color? color,
   super.key,
 }) extends StatefulWidget {
