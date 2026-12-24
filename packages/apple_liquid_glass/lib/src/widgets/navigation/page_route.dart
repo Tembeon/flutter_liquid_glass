@@ -254,6 +254,10 @@ class GlassPageRoute<T>({
   final _covers = ValueNotifier<List<GlassPageRoute<Object?>>>(const []);
   GlassPageRoute<Object?>? _below;
 
+  // The pages that were under this one until the app took them from its list,
+  // and are drawn there until the page over them has come in.
+  final _takenBelow = <GlassPageRoute<Object?>>[];
+
   // What the page builds, which knows whether it moves on the screen: one under
   // a page at rest does not.
   _MovesInSight<StatefulWidget>? _content;
@@ -331,7 +335,7 @@ class GlassPageRoute<T>({
   void didChangePrevious(Route<Object?>? previousRoute) {
     super.didChangePrevious(previousRoute);
     _previous = previousRoute;
-    _uncover();
+    _uncover(gone: false);
     final givesWay = _leavesOverLeaving(previousRoute);
     if (_over?._motion.isShown ?? true) {
       _over = previousRoute is GlassPageRoute ? previousRoute : null;
@@ -420,15 +424,23 @@ class GlassPageRoute<T>({
     _bar.host.swipeEnded(_bar);
   }
 
-  void _uncover() {
+  // This page covers the one below it no more, nor, once it is [gone], those
+  // the app took from under it, which stand where it has them meanwhile.
+  void _uncover({bool gone = true}) {
     final below = _below;
-    if (below != null && below._covers.value.contains(this)) {
-      below._covers.value = [
-        for (final cover in below._covers.value)
+    _below = null;
+    if (!gone && below != null && !below.isActive) {
+      _takenBelow.add(below);
+      return;
+    }
+    for (final page in [?below, if (gone) ..._takenBelow]) {
+      if (!page._covers.value.contains(this)) continue;
+      page._covers.value = [
+        for (final cover in page._covers.value)
           if (!identical(cover, this)) cover,
       ];
     }
-    _below = null;
+    if (gone) _takenBelow.clear();
   }
 
   @override
@@ -443,6 +455,7 @@ class GlassPageRoute<T>({
     _uncover();
     for (final above in _covers.value) {
       if (identical(above._below, this)) above._below = null;
+      above._takenBelow.remove(this);
     }
     if (_link case final bar?) {
       bar.host.detach(bar);

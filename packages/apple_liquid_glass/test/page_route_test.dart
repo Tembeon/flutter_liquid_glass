@@ -1293,4 +1293,41 @@ void main() {
       expect(removed, isEmpty);
     });
   }
+
+  testWidgets('a page taken from the list under one that comes in stays where '
+      'that one has it, until the next page covers both', (tester) async {
+    final open = ValueNotifier(['a', 'b']);
+    addTearDown(open.dispose);
+    await tester.pumpWidget(
+      GlassApp(
+        home: ValueListenableBuilder(
+          valueListenable: open,
+          builder: (context, names, _) => Navigator(
+            pages: [
+              for (final name in names)
+                GlassPage<void>(
+                  key: ValueKey(name),
+                  child: SizedBox.expand(key: Key(name)),
+                ),
+            ],
+            onDidRemovePage: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double at() => tester.getTopLeft(find.byKey(const Key('b'))).dx;
+    open.value = ['a', 'b', 'c'];
+    await tester.pumpMotionFrames(8);
+    var last = at();
+    expect(last, lessThan(-50));
+    open.value = ['a', 'd'];
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      expect(at(), lessThanOrEqualTo(last));
+      last = at();
+    }
+    await tester.settleMotion();
+    expect(find.byKey(const Key('b')), findsNothing);
+  });
 }
