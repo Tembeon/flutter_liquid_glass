@@ -149,7 +149,7 @@ follows the progress, from 0 to 1 and back:
 *Recording: A tap on a camera button opens the viewfinder through a circle that grows from the button. Closing it shrinks the circle again.*
 
 ```dart
-class const Iris() extends GlassFullScreenTransition {
+final class const Iris() extends GlassFullScreenTransition {
   @override
   MotionAnimation get animation => const Spring.response(0.55);
 

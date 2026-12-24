@@ -247,6 +247,8 @@ extension PresentationInternal on Presentation<Object?, Presented> {
 /// view controller's `dismiss(animated:)` and its interactive dismissal.
 /// Flutter: `Navigator.maybePop` with `ModalRoute.of`.
 ///
+/// An app reads it and does not implement it: a release can add a member.
+///
 /// See also:
 ///
 ///  * [Presentation], whose content holds it.

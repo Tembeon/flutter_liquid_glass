@@ -366,7 +366,7 @@ component is themed, nested and animated like the others.
 import 'dart:ui' show lerpDouble;
 
 @immutable
-class TagStyle extends GlassStyle<TagStyle> {
+final class TagStyle extends GlassStyle<TagStyle> {
   const TagStyle({this.color, this.radius});
 
   final Color? color;

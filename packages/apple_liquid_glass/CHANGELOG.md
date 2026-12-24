@@ -18,6 +18,10 @@ Windows and Linux, with fake glass on the web.
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
   allows: give it a `SizedBox` of the size it had.
+- Classes say what an app can do with them: values and styles are `final`,
+  controllers, renderers, transitions and interactions are `base`. A class of
+  yours that extends one is `final` or `base` too, and a motion takes a finger
+  `with PointerFollower`.
 - Built on the `liquid_glass_renderer` beta; requires Flutter 3.47 and
   Dart 3.13.
 

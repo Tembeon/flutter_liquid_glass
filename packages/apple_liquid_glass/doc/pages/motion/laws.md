@@ -17,7 +17,7 @@ import 'package:flutter/semantics.dart' show SemanticsProperties;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/laws/_plot.dart';
 
-class SkyInput(final SwitchMotion motion) extends PressInteraction {
+final class SkyInput(final SwitchMotion motion) extends PressInteraction {
   @override
   Set<Axis> get dragAxes => const {Axis.vertical};
 
@@ -203,7 +203,7 @@ along its track, so a vertical one hands over the height, with up as on:
 `website/demos/lib/demos/laws/sky_switch.dart`
 
 ```dart
-class SkyInput(final SwitchMotion motion) extends PressInteraction {
+final class SkyInput(final SwitchMotion motion) extends PressInteraction {
   @override
   Set<Axis> get dragAxes => const {Axis.vertical};
 

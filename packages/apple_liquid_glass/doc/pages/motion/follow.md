@@ -236,7 +236,7 @@ A press is recognized at the release. List the follower before it, as here, and 
 press it hears `cancel`. The follower itself is a motion that takes the inputs:
 
 ```dart
-final class GlowMotion() extends Motion implements PointerFollower {
+final class GlowMotion() extends Motion with PointerFollower {
   late final place = own(MotionValue(Offset.zero));
   late final glow = own(Presence(openAnimation: Spring.smooth));
 

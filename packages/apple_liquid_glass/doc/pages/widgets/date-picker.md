@@ -242,7 +242,7 @@ Names of months and days, the order of a date and the first day of the week come
 *Recording: A calendar in Dutch, headed maart 2026, with Monday as the first column.*
 
 ```dart
-class const DutchGlass() extends DefaultGlassLocalizations {
+final class const DutchGlass() extends DefaultGlassLocalizations {
   static const _months = [
     ...['januari', 'februari', 'maart', 'april', 'mei', 'juni'],
     ...['juli', 'augustus', 'september', 'oktober', 'november', 'december'],

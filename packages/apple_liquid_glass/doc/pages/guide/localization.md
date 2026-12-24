@@ -11,7 +11,7 @@ The widgets speak English until you give them another language. How to do that i
 *Recording: A calendar changes from English to Dutch: the month is spelled in Dutch, the weekdays too, and the week starts on Monday.*
 
 ```dart
-class const DutchGlassLocalizations() extends DefaultGlassLocalizations {
+final class const DutchGlassLocalizations() extends DefaultGlassLocalizations {
   static final _months =
       'januari februari maart april mei juni juli '
               'augustus september oktober november december'
@@ -111,7 +111,7 @@ dependencies:
 One class then writes the dates of every locale `intl` knows:
 
 ```dart
-class IntlGlassLocalizations extends DefaultGlassLocalizations {
+final class IntlGlassLocalizations extends DefaultGlassLocalizations {
   const IntlGlassLocalizations(this.locale);
 
   final String locale;

@@ -82,6 +82,24 @@ widgets and what you need to theme, place and move them. The rest are for closer
 The other libraries of the map have a file named after them too, all but `plan` and `ios27`. Those two
 are the renderer's own business, and their names can change in any release.
 
+## What a class lets you do
+
+The modifier in front of a class says what an app can do with it, so that a release can add to the class
+without breaking the app.
+
+| Kind | Declared as | What you do with it |
+| --- | --- | --- |
+| Values, styles, metrics, the details a builder gets | `final` | Create and read them |
+| Controllers | `base` | Extend one to keep more in it. A mock that implements one does not compile: make the real one, which needs no widget |
+| Renderers, transitions, planners, interactions, `GlassLocalizations`, a style of your own | `abstract base` | Extend them. A member a release adds comes with a default. Your class is `final` or `base` too, as the analyzer says |
+| Bars, haptic players and other single jobs | `abstract interface` | Implement them. They stay as they are: a new ability is a second interface |
+| Menu entries, bar items, events of a motion | `sealed` | Pass them. In a `switch` of your own name the kinds you need and let `_` take the rest: a release can add a kind, as it can to an enum |
+| Widgets, routes, render objects, layers | no modifier | Extend them as you do Flutter's. Don't implement them |
+
+`GlassMenuItem` is the one entry you can extend, to
+[draw something of your own in its row](widgets/menu#make-it-yours). `GlassSheet`, `GlassSheetCapsule` and
+`PresentationHandle` are interfaces you read and never implement: they grow as what they stand for does.
+
 ## Why the order is this one
 
 **One library draws liquid glass.** In `apple_liquid_glass` that is `liquid`. Everything else asks a
@@ -134,4 +152,5 @@ The rules with all their reasons are in the tests of
 <a href={sourceUrl('packages/apple_liquid_glass/test/layer_rules_test.dart')}>apple_liquid_glass</a> and
 <a href={sourceUrl('packages/liquid_glass_renderer/test/layer_rules_test.dart')}>liquid_glass_renderer</a>.
 A second test, `public_api_test.dart`, compares every public name and signature with a list in the
-repository, so a change of the API shows in the diff that makes it.
+repository, so a change of the API shows in the diff that makes it, and fails for a class an app could
+implement without being told that it may.

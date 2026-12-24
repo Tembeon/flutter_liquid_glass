@@ -10,7 +10,7 @@ Every surface in the package is drawn by a renderer you can replace. Change one 
 *Recording: Buttons, a switch, a slider and a segmented control drawn as ink on paper, with dark outlines and hard shadows. A tap on the segmented control turns all of them to glass and back. Pressed buttons still swell, and the switch's thumb still lifts.*
 
 ```dart
-class const InkRenderer() extends GlassRenderer {
+final class const InkRenderer() extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
     final dark = GlassTraits.of(context).brightness == Brightness.dark;

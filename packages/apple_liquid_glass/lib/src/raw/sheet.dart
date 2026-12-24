@@ -432,6 +432,9 @@ const Size glassSheetDragHandleSize = Size(60, 4);
 
 /// What a sheet's content can do with its sheet.
 ///
+/// Content reads the one [GlassSheet.of] gives it. An app does not implement
+/// it: a release that gives sheets something new adds a member here.
+///
 /// See also:
 ///
 ///  * `showGlassSheet` and [RawGlassSheet], which show one.
@@ -531,6 +534,8 @@ abstract interface class GlassSheet() {
 ///
 /// It notifies its listeners in the frame's motion step, only when [share]
 /// or [height] changes: a sheet with no capsule detent never notifies.
+///
+/// An app reads it and does not implement it: a release can add a member.
 abstract interface class GlassSheetCapsule() implements Listenable {
   /// How far the sheet has become its capsule, from 0 (a sheet) to 1.
   double get share;

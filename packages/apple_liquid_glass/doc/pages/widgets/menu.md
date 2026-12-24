@@ -553,7 +553,7 @@ Widget build(BuildContext context) => GlassMenuAnchor(
 Your parts:
 
 ```dart
-class const KeyedItem({
+final class const KeyedItem({
   required super.title,
   required super.icon,
   required super.onPressed,
