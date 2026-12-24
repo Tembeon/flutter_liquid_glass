@@ -207,4 +207,22 @@ void main() {
     await _frames(tester, probe, 60);
     expect(probe.take(), isEmpty);
   });
+
+  testWidgets('islands a layout animates by itself slide on as another goes '
+      'or comes in the middle of it', (tester) async {
+    final row = ValueNotifier((wide: true, ids: ['a', 'b', 'c']));
+    addTearDown(row.dispose);
+    await tester.pumpWidget(_islands(row));
+    final probe = await _atRest(tester);
+    for (final ids in [
+      ['a', 'c'],
+      ['a', 'b', 'c'],
+    ]) {
+      row.value = (wide: !row.value.wide, ids: row.value.ids);
+      await _frames(tester, probe, 5);
+      row.value = (wide: row.value.wide, ids: ids);
+      await _frames(tester, probe, 60);
+      expect(probe.take(), isEmpty);
+    }
+  });
 }

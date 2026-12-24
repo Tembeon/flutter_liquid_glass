@@ -67,18 +67,17 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// materializes by its opacity alone.
 ///
 /// Layout that moves an island frame after frame with no transaction, as an
-/// implicit animation does, carries it along after the first frame rather
-/// than sliding it again, and a scroll view inside the container moves no
-/// island by its scroll. A container moved whole carries its islands, and
-/// slides none of them: by a scroll view it is in, a parent's layout or a
-/// keyboard inset. One that grows or shrinks around its islands, as a
-/// container wrapping a column bottom-aligned in it grows upward as the
-/// column does, reads them where they stood on screen, or in the content of
-/// a scroll view it is in: an island that stays where it stood does not
-/// move, one coming in grows out of a neighbour where that one stands, and
-/// one the change moves slides from where it stood. Where such a container
-/// is also moved whole in the same change, the part of the move its two
-/// edges share carries it.
+/// implicit animation does, carries it along after the first frame rather than
+/// sliding it again, until an island comes or goes, and a scroll view inside
+/// the container moves no island by its scroll. A container moved whole carries
+/// its islands, and slides none of them: by a scroll view it is in, a parent's
+/// layout or a keyboard inset. One that grows or shrinks around its islands, as
+/// a container wrapping a column bottom-aligned in it grows upward as the
+/// column does, reads them where they stood on screen, or in the content of a
+/// scroll view it is in: an island that stays where it stood does not move, one
+/// coming in grows out of a neighbour where that one stands, and one the change
+/// moves slides from where it stood. Where such a container is also moved whole
+/// in the same change, the part of the move its two edges share carries it.
 ///
 /// ```dart
 /// GlassContainer(
@@ -2730,8 +2729,10 @@ class _GlassContainerState()
   // change whose place layout moved slides from where it was drawn to its
   // new place, on the frame's move animation, with no swell (islands
   // passport: a reused island just moves). One that moved in the frame
-  // before too, with no transaction, follows the layout as it goes; one
-  // whose identity flies is moved by its flight. A carry is no move.
+  // before too, with no transaction, follows the layout as it goes, unless
+  // an island came or went in this frame: that is a change, whatever else
+  // animates. One whose identity flies is moved by its flight. A carry is no
+  // move.
   void _resolveMoves(_RenderIslandHost host) {
     _seenPlaces.clear();
     if (!_settled) return;
@@ -2741,6 +2742,12 @@ class _GlassContainerState()
         MotionTransaction.layoutAnimation != null ||
         widget.controller?._asked != null;
     final carried = _carriedNow;
+    late final others =
+        _before.keys.any((island) => !_islands.contains(island)) ||
+        _islands.any(
+          (island) =>
+              !_before.containsKey(island) && island._rectIn(host) != null,
+        );
     for (final island in _islands) {
       final rect = island._rectIn(host);
       if (rect == null) {
@@ -2757,7 +2764,7 @@ class _GlassContainerState()
       _movedNow.add(island);
       _recordAfterFrame();
       if (island._motion.flies) continue;
-      if (!transaction && _moving.contains(island)) {
+      if (!transaction && _moving.contains(island) && !others) {
         island._motion.resized(now, from: was.size, to: laidOut.size);
         continue;
       }
