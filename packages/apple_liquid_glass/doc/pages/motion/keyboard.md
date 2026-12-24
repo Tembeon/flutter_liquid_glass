@@ -153,6 +153,10 @@ Where a control scrolls its parts, `clip` is the box it scrolls them in. A finge
 in it. The keyboard and a screen reader reach a part past the edge too, and `InputZones.onReveal` then
 asks you to scroll there.
 
+A screen reader follows a part that moves in every frame. Where parts only arrive, as the rows of an
+opening menu do, set `InputZones.semanticsPolicy` to `MotionSemanticsPolicy.atRest`: they are read where
+they come to rest, and the frames on the way cost less while a screen reader is on.
+
 - `rect`: `Rect`. The zone's box as painted, in the coordinates of the `InputZones` host, which are those of its child.
 - `opacity`: `double`, by default `1`. How opaque the zone is painted, from 0 to 1.
 - `interactive`: `bool`, by default `true`. Whether the control lets the zone take input in this frame: false for a zone that is leaving, covered or not yet shown.
@@ -226,6 +230,7 @@ finger drags one thing across all of them, such as a lens.
 - `onType`: `bool Function(T zone, String character, double time)?`. Called with the focused zone, a printable `character` typed there and the key's time in seconds on the motion clock; true when the control handled it (a menu moving the focus to the row the letters start, as UIKit's type select).
 - `port`: `InputPort?`. Where touches handed on from another region arrive, or null.
 - `excludeChildSemantics`: `bool`, by default `true`. Whether the semantics of `child` are dropped, leaving the zones'.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.everyFrame`. When accessibility reads the zones on the move: where they are drawn in every frame, as a bar's buttons that change sides, or once they rest, as the rows of a menu that opens or scrolls.
 - `interactions`: `List<Interaction>`, by default `const []`. What hears the touches on the host as a whole, in the host's coordinates; when two recognize on one input, the first wins. A rebuilt list takes over as `InputRegion.interactions` says.
 
 - `id`: `T`. What the zone stands for; unique among the host's zones.

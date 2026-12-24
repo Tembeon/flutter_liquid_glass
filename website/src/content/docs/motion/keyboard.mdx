@@ -110,6 +110,10 @@ Where a control scrolls its parts, `clip` is the box it scrolls them in. A finge
 in it. The keyboard and a screen reader reach a part past the edge too, and `InputZones.onReveal` then
 asks you to scroll there.
 
+A screen reader follows a part that moves in every frame. Where parts only arrive, as the rows of an
+opening menu do, set `InputZones.semanticsPolicy` to `MotionSemanticsPolicy.atRest`: they are read where
+they come to rest, and the frames on the way cost less while a screen reader is on.
+
 <Params of="InputZoneFrame" />
 
 ### Move with the arrows

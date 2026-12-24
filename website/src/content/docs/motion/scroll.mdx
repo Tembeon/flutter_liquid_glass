@@ -237,6 +237,10 @@ class RenderDim(var ValueListenable<double> _amount)
 }
 ```
 
+An object that moves its child through `applyPaintTransform` tells a screen reader of it with
+`markNeedsSemanticsAtRest`, in the same callback as `markNeedsPaint`. The child is then read where it
+comes to rest, and twice a second on a longer way.
+
 An element or a `State` keeps a `MotionFollow` for the same job, and calls its `attach` and `detach`:
 `MotionFollow.render` hears in time for paint, and `MotionFollow.widget` outside the build, where
 `setState` is allowed.
