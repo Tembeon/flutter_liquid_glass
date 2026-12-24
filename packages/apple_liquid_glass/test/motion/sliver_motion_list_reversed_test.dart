@@ -372,4 +372,38 @@ void main() {
       }
     });
   }
+
+  testWidgets('a row in view that goes to the start of the list as its end is '
+      'still on its way takes the view along in one frame', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _List(
+        ids: const [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        direction: AxisDirection.up,
+        controller: controller,
+      ),
+    );
+    final state = tester.state<_ListState>(find.byType(_List));
+    state.resize(0, 21);
+    await tester.pump();
+    controller.jumpTo(80);
+    await tester.pump();
+    // What is left is 1 longer than the view, and drawn much longer.
+    withSpring(_spring, () => state.change(const [0, 1, 2, 3, 4]));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.offset, greaterThan(60));
+    for (final first in [4, 3, 2]) {
+      final others = [
+        for (var i = 0; i < 5; i++)
+          if (i != first) i,
+      ];
+      withSpring(_spring, () => state.change([first, ...others]));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull, reason: '$first first');
+    }
+    await tester.pumpAndSettle();
+    expect(controller.offset, inInclusiveRange(0, 1));
+  });
 }

@@ -229,7 +229,7 @@ void main() {
   for (final seed in [
     for (var i = 0; i < _seeds; i++) _first + i,
     // Found by walking further.
-    if (_first == 0) 1900,
+    if (_first == 0) ...[1900, 30582],
   ]) {
     final rows = AxisDirection.values[const [2, 2, 0, 1, 3][seed % 5]];
     final sections = seed % 5 == 1;

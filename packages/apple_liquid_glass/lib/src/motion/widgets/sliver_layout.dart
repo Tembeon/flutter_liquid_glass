@@ -608,7 +608,12 @@ class _RenderSliverRows({required super.childManager})
         held.offset + (indexOf(row) - held.index) * each,
       );
     }
-    final moved = math.max(offset - held.offset, -constraints.scrollOffset);
+    // As far back as the scroll stands, which is further on than the rows are
+    // laid out for while the end of the list is on its way.
+    final moved = math.max(
+      offset - held.offset,
+      -constraints.scrollOffset - ahead,
+    );
     if (moved.abs() < precisionErrorTolerance) offset = held.offset;
     _placeOf(row).layoutOffset = offset;
     for (var at = childBefore(row); at != null; at = childBefore(at)) {
@@ -906,7 +911,10 @@ class _RenderSliverHost(
               ),
             ),
           );
-    (child! as _RenderSliverRows).held = _held;
+    _ahead = to - scroll;
+    (child! as _RenderSliverRows)
+      ..held = _held
+      ..ahead = -_ahead;
     child!.layout(
       to == scroll
           ? constraints
@@ -916,8 +924,6 @@ class _RenderSliverHost(
             ),
       parentUsesSize: true,
     );
-    _ahead = to - scroll;
-    (child! as _RenderSliverRows).ahead = -_ahead;
   }
 
   // How far from the scroll offset the rows are laid out.
