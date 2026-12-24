@@ -324,7 +324,7 @@ void main() {
       final probe = GlassContinuityProbe(tester);
       Future<void> frame({double driven = 0}) async {
         await tester.pump(glassPumpStep);
-        probe.sample(step: glassPumpStep, driven: driven);
+        probe.sample(driven: driven);
       }
 
       for (var i = 0; i < 3; i++) {
