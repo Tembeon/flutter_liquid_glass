@@ -667,13 +667,6 @@ class _GlassListRowState() extends State<GlassListRow> {
     final editEnd = _shownGrip
         ? _Metrics.gripEndInset + _Metrics.gripWidth + _Metrics.gripGap
         : restEnd;
-    final editing = _editing ?? false;
-    final travel = _EditTravel(
-      progress: _progress,
-      editing: editing,
-      start: start - editStart,
-      end: editEnd - restEnd,
-    );
     // A row that highlights has more than the card's color under its control.
     final highlights = acts || widget.onPressed != null || widget.selected;
     final card = place != null && !highlights
@@ -683,9 +676,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       style: titleStyle,
       child:
           widget.child ??
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          _Titles(
             children: [
               if (widget.title case final title?)
                 titleScale.apply(_LabelHeight(child: title)),
@@ -728,7 +719,6 @@ class _GlassListRowState() extends State<GlassListRow> {
               null => titles,
               final detail => _ValueRow(
                 stacked: scale.isAccessibilitySize,
-                travel: travel,
                 text: titles,
                 detail: DefaultTextStyle(
                   style: detailStyle,
@@ -746,38 +736,39 @@ class _GlassListRowState() extends State<GlassListRow> {
             ? _Metrics.headerRowHeight
             : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
       ),
-      child: Padding(
-        padding: EdgeInsetsDirectional.only(
-          start: editing ? editStart : start,
-          end: editing ? editEnd : restEnd,
+      child: _AccessoryRow(
+        insets: _EditInsets(
+          progress: _progress,
+          editing: _editing ?? false,
+          start: start,
+          end: restEnd,
+          editStart: editStart,
+          editEnd: editEnd,
         ),
-        child: _AccessoryRow(
-          travel: travel,
-          children: [
-            text,
-            for (final accessory in shown)
-              switch (accessory._kind) {
-                _AccessoryKind.custom => GlassSolidBackdrop(
-                  color: card,
-                  child: accessory.child!,
-                ),
-                _AccessoryKind.checkmark => _Glyph.checkmark(
-                  markColor,
-                  size: glyphs.checkmark,
-                ),
-                _AccessoryKind.detail => const SizedBox.square(
-                  dimension: _Metrics.infoSize,
-                ),
-                _AccessoryKind.outlineDisclosure => const SizedBox.square(
-                  dimension: _Metrics.outlineSize,
-                ),
-                _ => _Chevron(
-                  color: color(look.disclosureColor),
-                  size: glyphs.chevron,
-                ),
-              },
-          ],
-        ),
+        children: [
+          text,
+          for (final accessory in shown)
+            switch (accessory._kind) {
+              _AccessoryKind.custom => GlassSolidBackdrop(
+                color: card,
+                child: accessory.child!,
+              ),
+              _AccessoryKind.checkmark => _Glyph.checkmark(
+                markColor,
+                size: glyphs.checkmark,
+              ),
+              _AccessoryKind.detail => const SizedBox.square(
+                dimension: _Metrics.infoSize,
+              ),
+              _AccessoryKind.outlineDisclosure => const SizedBox.square(
+                dimension: _Metrics.outlineSize,
+              ),
+              _ => _Chevron(
+                color: color(look.disclosureColor),
+                size: glyphs.chevron,
+              ),
+            },
+        ],
       ),
     );
     final separated =
