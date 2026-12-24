@@ -188,6 +188,7 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | A drag along the axis of a scroll view inside its region | The scroll view, where the finger lands on it. Beside it the drag starts at 10 points. A [`ScrollHandoffController`](motion/scroll#let-a-list-pull-what-holds-it) hands the finger back at the content's start. |
 | A button inside a region with a drag | The button, from contact. |
 | The same, and the drag has `contendsWithControls` | The button lights up and a short tap still works. Past Flutter's touch slop, 18 points for a finger by default, the drag takes over. |
+| A drag or a pinch that fills a page, and the page's swipe back | On the page's edge the swipe, unless the finger goes along the edge or a second one lands. Anywhere else the drag. An interaction with the `control` role keeps its finger on the edge too. |
 | A press and a hold in one region | Whichever recognizes first. If one input completes both, the first in the list. |
 | A Flutter `GestureDetector` around a press | The press, because it claims the touch as soon as it hears it. |
 | An interaction with the `observer` role | Everyone else as before. It hears the finger beside them. |
@@ -351,6 +352,10 @@ the finger lies still. `Interaction.pressed` and `Interaction.dragged` put the r
 A control that follows a finger along one axis names it in `Interaction.dragAxes`. Inside a scroll view
 that goes the other way, it then hears the touch after 10 points of travel and doesn't wait out the
 0.15 s.
+
+A gesture of your own that fills a page should leave the page's edge to the swipe back. Before it
+recognizes, it asks `PointerDownInput.waitsForGestureAround` of the down it was given, and waits while that
+is true. `Interaction.goesBeforeDrags` is the other side, for a page of your own.
 
 ### What it can hear
 

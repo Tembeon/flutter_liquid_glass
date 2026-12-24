@@ -195,6 +195,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 - [gallery/now-playing](pages/gallery/now-playing.md): Now playing. A music app in one file. The mini player opens into a full screen by zoom, and the play button takes the color of the artwork.
 - [gallery/map-sheet](pages/gallery/map-sheet.md): Map and places. A map under a sheet that rests as a search field, opens to a list of places and carries the map's buttons along.
+- [gallery/map-pins](pages/gallery/map-pins.md): Pins on a map. Drops of glass on a map that run together as it zooms out, part as it zooms in, and open into a card.
 - [gallery/camera](pages/gallery/camera.md): Camera. A camera's screen in one file, with a zoom wheel on a raw slider, a mode selector whose lens slides, and a shutter that turns into a recording.
 - [gallery/chat](pages/gallery/chat.md): Chat. A conversation in one file, with a composer that grows, an attachment menu out of the plus and reactions on a held bubble.
 - [gallery/photo-editor](pages/gallery/photo-editor.md): Photo editor. A photo, four adjustments on one ruler, and a glass lens you drag over the picture to see how it was.

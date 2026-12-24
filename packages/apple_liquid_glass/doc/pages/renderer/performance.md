@@ -91,6 +91,9 @@ layers took twice the passes and a sixth of the pixels.
 
 - Shapes side by side go on one layer.
 - Shapes far apart get a layer each. The composer joins those that are close enough for it to pay.
+- Shapes that have to share a layer and may lie far apart, as drops that flow into each other do, are shaded one
+  by one with the composer, and the copy leaves out what lies between them. Its blur still covers the whole
+  rectangle.
 - Rows of a list have a layer each, and share a read where nothing in a row paints under its glass and the glass
   of two rows doesn't touch. A `CustomPaint` or a render object of your own in the row can
   [keep them apart](renderer/composer#let-list-rows-share-a-read).

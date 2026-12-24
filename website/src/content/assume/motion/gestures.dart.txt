@@ -16,3 +16,4 @@ void _toggle() {}
 void _close() {}
 void _step(ValueCommand command) {}
 void _openMenu(Offset position) {}
+void _throw(PinchInteractionDetails pinch) {}

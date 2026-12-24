@@ -309,7 +309,8 @@ void _show(Hut hut) {
 ```
 
 Touches above the sheet go to the page. A drag that starts on the page and crosses the sheet's top
-edge picks the sheet up.
+edge picks the sheet up. Over a map that would pull the sheet along with every long pan, so pass
+`pageDragsMoveSheet: false` there: the map goes on following the finger and the sheet stays.
 
 ### Move it from code
 
@@ -322,6 +323,52 @@ sheet.animateTo(GlassSheetDetent.large);
 It is a `Listenable` that tells of each new detent. Check `GlassSheetController.isAttached` before you
 read `GlassSheetController.detent`, which throws while no sheet is up; moving a sheet that isn't there
 does nothing. You make the controller, so you dispose it.
+
+### Ride on its edge
+
+`GlassSheetController.rect` is where the sheet is drawn, in the coordinates of the window: under a finger,
+on its spring, over the keyboard, and null while no sheet is up. A `MotionSelection` that reads it follows it
+in the frame the sheet moves in, so a map's buttons stand on the sheet's edge and nothing builds:
+
+```dart
+class const MapButtons({
+  required final GlassSheetController sheet,
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<MapButtons> createState() => _MapButtonsState();
+}
+
+class _MapButtonsState extends State<MapButtons> {
+  late Size _window;
+
+  late final _rise = MotionSelection<double>(() {
+    final sheet = widget.sheet.rect.value;
+    // In a wide window the sheet floats, and the buttons may stand beside it.
+    if (sheet == null || sheet.right < _window.width - 64) return 0;
+    return math.max(sheet.top - _window.height, -_window.height / 2);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    _window = MediaQuery.sizeOf(context);
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: MotionTransition(translateY: _rise, child: widget.child),
+      ),
+    );
+  }
+}
+```
+
+The buttons stop at half the window, where the sheet goes on over them. The
+[map with places](gallery/map-sheet) also fades them there. The controller tells its own listeners of
+detents alone; the frames go to those of `rect`.
+
+### From inside
 
 Inside the sheet, `GlassSheet.of(context)` gives the same things and rebuilds you when the detent
 changes. That is how content shows more at full height:
@@ -933,6 +980,7 @@ taps the dimmed page.
 - `showDragHandle`: `bool`, by default `false`
 - `isDismissible`: `bool`, by default `true`
 - `scrollingExpandsSheet`: `bool`, by default `true`
+- `pageDragsMoveSheet`: `bool`, by default `true`
 - `scalesOnTouch`: `bool`, by default `true`
 - `style`: `GlassSheetStyle?`
 - `semanticLabel`: `String?`

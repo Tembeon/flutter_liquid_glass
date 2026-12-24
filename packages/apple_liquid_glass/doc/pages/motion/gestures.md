@@ -227,7 +227,30 @@ nothing jumps.
 
 Growing is half of it. What lies between the fingers has to stay between them, and that moves the photo too.
 `PinchInteractionDetails.carry` works it out: give it a point as it is drawn, how much you let the photo
-grow and turn in this call, and it says where the point goes. Give it what you draw and not what the fingers
+grow and turn in this call, and it says where the point goes. Here `_place` is where the middle of a map lies
+on the screen, `_zoom` how many times it is enlarged:
+
+```dart
+late final _pinch = PinchInteraction(
+  movesWithOneFinger: () => true,
+  wheelZooms: true,
+  onStart: (_) => _began = (zoom: _zoom.value, turn: _turn.value),
+  onUpdate: (pinch) {
+    final zoom = (_began.zoom * pinch.scale).clamp(0.5, 8.0);
+    final turn = _began.turn + pinch.rotation;
+    _place.target = pinch.carry(
+      _place.target,
+      scaledBy: zoom / _zoom.target,
+      turnedBy: turn - _turn.target,
+    );
+    _zoom.target = zoom;
+    _turn.target = turn;
+  },
+  onEnd: _throw,
+);
+```
+
+ Give it what you draw and not what the fingers
 asked for, and a photo that resists past its largest size stays under them as well.
 
 A finger that joins or leaves changes neither number, and a finger left alone still carries the photo. The
@@ -249,13 +272,43 @@ belongs to the pages or the list around it. The [photo viewer](gallery/photo-vie
 keep a `DragInteraction` beside a pinch, list the pinch first: fingers that part pinch, and fingers that move
 side by side drag.
 
+A map that a mouse should zoom as well says `wheelZooms: true`, and the wheel zooms with no key held. Leave it
+out for a photo in a page that scrolls, since the page would no longer hear the wheel over the photo.
+
 A pinch or a turn on a trackpad arrives here too, and so does a wheel with Control held, or Command on a
 Mac. The wheel has no beginning and no end, so its steps make one pinch until it rests for 0.2 s.
 `trackpadPinches` turns both off. If the region itself moves with the fingers, set `global`.
 
 Not everybody can put two fingers on a screen, and a key can't. Put a
 [`CommandInteraction`](#keys-and-screen-readers-alone) with `onAdjust` beside the pinch, as the print above
-does: the arrow keys and a screen reader's increase and decrease zoom then.
+does: the arrow keys and a screen reader's increase and decrease zoom then. A screen reader has to say what it
+changed, so a region that adjusts and has a `value` in its `semantics` needs an `increasedValue` and a
+`decreasedValue` too. Without them Flutter stops at an assertion.
+
+### Throw it
+
+What the fingers let go of glides on by itself. `PinchInteractionDetails.velocity` is a speed in both
+directions, and a `MotionValue` of an `Offset` takes it with
+[`ScrollDeceleration.glide`](motion/follow#glide-to-a-stop):
+
+```dart
+void _throw(PinchInteractionDetails pinch) {
+  if (pinch.heldStill) return;
+  final at = _place.value;
+  final speed = pinch.velocity;
+  _place.velocity = speed;
+  withAnimation(
+    ScrollDeceleration.normal.glide(),
+    () => _place.target = Offset(
+      Projection.normal.landing(at.dx, speed.dx),
+      Projection.normal.landing(at.dy, speed.dy),
+    ),
+  );
+}
+```
+
+A finger that lands during the glide catches it. In `onStart` set each target to its value, outside of a
+`withSpring`, or the thing jumps to where it was going.
 
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `slop`: `double`, by default `InteractionSession.panHysteresis`. How far the fingers move against each other before the pinch starts, in logical pixels: apart, together or around.
@@ -263,6 +316,7 @@ does: the arrow keys and a screen reader's increase and decrease zoom then.
 - `contendsWithControls`: `bool`, by default `false`. Whether the pinch takes touches from the controls inside its region (`Interaction.contendsWithControls`).
 - `global`: `bool`, by default `false`. Whether the pinch measures in global coordinates instead of its region's: for a region that moves, grows or turns with the fingers, whose coordinates are others when the second finger lands.
 - `trackpadPinches`: `bool`, by default `true`. Whether a trackpad's pinch and turn, and a wheel that zooms, pinch too.
+- `wheelZooms`: `bool`, by default `false`. Whether the wheel zooms with no key held too, as over a map: the region then keeps it from the scroll views around it, so leave this out for content in a page that scrolls.
 - `onStart`: `ValueChanged<PinchInteractionDetails>?`. Called when the pinch starts, with a scale of 1.
 - `onUpdate`: `ValueChanged<PinchInteractionDetails>?`. Called on every move of a finger of a started pinch.
 - `onEnd`: `ValueChanged<PinchInteractionDetails>?`. Called as the last finger of a started pinch lifts.

@@ -103,6 +103,35 @@ between 12 and 24 are 12, 15, 18, 21 and 24.
 stop and crosses fast around the middle, with a selection click at each new one. A value you set
 between two stops shows at the nearest, and `onChanged` does not run for it.
 
+### Stops at values of your own
+
+A camera stops at 0.5, 1, 2 and 5 times, which lie at no even distance. Leave the slider its even stops, let it
+hold which one it is at, and work the value out between the two around it:
+
+```dart
+const stops = [0.5, 1.0, 2.0, 5.0];
+
+double zoomAt(double position) {
+  final before = position.floor().clamp(0, stops.length - 2);
+  return lerpDouble(stops[before], stops[before + 1], position - before)!;
+}
+
+Widget dial(ValueNotifier<double> position) => ValueListenableBuilder(
+  valueListenable: position,
+  builder: (context, at, _) => GlassSlider(
+    value: at,
+    max: stops.length - 1,
+    ticks: stops.length,
+    snapsToTicks: false,
+    semanticLabel: 'Zoom',
+    semanticFormatterCallback: (at) => '${zoomAt(at).toStringAsFixed(1)} times',
+    onChanged: (at) => position.value = at,
+  ),
+);
+```
+
+Every stop is as far from the next for the finger, as on a camera's dial.
+
 ## Start the fill in the middle
 
 A balance, a pitch or an exposure has its zero in the middle. `neutralValue` is where the fill
