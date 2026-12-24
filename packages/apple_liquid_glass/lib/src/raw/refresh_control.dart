@@ -458,12 +458,16 @@ class _RawGlassSliverRefreshControlState()
         child: VisibleTickerMode(
           child: MotionScope(
             motion: _motion,
-            child: widget.builder(
-              context,
-              GlassRefreshDetails(
-                reveal: _reveal,
-                spin: _spin,
-                refreshing: refreshing,
+            // In a box of its own: the control's place in the scroll view
+            // takes no error widget, which is a box, where a sliver goes.
+            child: Builder(
+              builder: (context) => widget.builder(
+                context,
+                GlassRefreshDetails(
+                  reveal: _reveal,
+                  spin: _spin,
+                  refreshing: refreshing,
+                ),
               ),
             ),
           ),

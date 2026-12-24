@@ -652,7 +652,10 @@ class _RawGlassWheelState()
             : const NeverScrollableScrollPhysics(),
         childDelegate: ListWheelChildBuilderDelegate(
           childCount: widget.looping ? null : _count,
-          builder: (context, i) => rowBuilder(context, i % _count),
+          // In a widget of its own: this runs in the wheel's layout, which an
+          // app's builder that throws would leave without its rows.
+          builder: (context, i) =>
+              Builder(builder: (context) => rowBuilder(context, i % _count)),
         ),
       ),
     );
