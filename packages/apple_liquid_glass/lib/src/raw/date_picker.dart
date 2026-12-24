@@ -445,6 +445,10 @@ class _RawGlassDatePickerState()
         : _Layout.standard;
     // What a day builder read from the context changed.
     _forgetGrids();
+    // A month that settled back while a page covered the calendar goes back
+    // now, in the build that shows it again: the motion catches up once the
+    // frame is built.
+    if (followsMotion(context)) _motion.advance(_motion.clock.now);
   }
 
   @override

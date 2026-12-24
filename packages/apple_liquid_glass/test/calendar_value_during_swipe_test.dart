@@ -129,4 +129,32 @@ void main() {
     expect(find.text('May 2027'), findsOneWidget);
     expect(months, isEmpty);
   });
+
+  testWidgets('a calendar covered while a swiped month settles back shows its '
+      'month in the first frame that shows it again', (tester) async {
+    final months = <DateTime>[];
+    final value = DateTime(2026, 10, 14);
+    await show(tester, value, months: months.add);
+    final finger = await swipe(tester, -90);
+    for (var i = 0; i < 3; i++) {
+      await tester.pumpMotionFrames(6);
+      await finger.moveBy(Offset.zero, timeStamp: now());
+    }
+    await finger.up(timeStamp: now());
+    await tester.pumpMotionFrames(2);
+    await show(tester, value, months: months.add, covered: true);
+    await tester.pump(const Duration(seconds: 3));
+    for (var frame = 0; frame < 3; frame++) {
+      await show(tester, value, months: months.add);
+      expect(tester.takeException(), isNull, reason: 'frame $frame');
+      expect(find.text('October 2026'), findsOneWidget);
+      expect(
+        find.text('31'),
+        findsOneWidget,
+        reason: 'October has 31 days and November 30: frame $frame',
+      );
+      await tester.pumpMotionFrames(1);
+    }
+    expect(months, isEmpty);
+  });
 }
