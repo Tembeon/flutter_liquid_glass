@@ -53,13 +53,17 @@ void main() {
           fps: _fps,
           density: 1,
         );
-        for (var frame = 0; frame <= script.seconds * _fps; frame++) {
-          await player.play(frame);
-          await tester.pump(const Duration(microseconds: 1000000 ~/ _fps));
+        // Put back whatever a script throws, or every test after it fails.
+        try {
+          for (var frame = 0; frame <= script.seconds * _fps; frame++) {
+            await player.play(frame);
+            await tester.pump(const Duration(microseconds: 1000000 ~/ _fps));
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 6));
+        } finally {
+          debugDisableShadows = true;
         }
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(seconds: 6));
-        debugDisableShadows = true;
       });
     }
   }

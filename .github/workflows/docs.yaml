@@ -88,7 +88,7 @@ jobs:
         run: |
           (cd tool/docs_api && dart test)
           (cd website/demos && dart run tool/registry.dart && flutter analyze &&
-            flutter test --name "has its room on a phone" test/demos_test.dart &&
+            flutter test --name "has its room on a phone|plays in light" test/demos_test.dart &&
             flutter test test/blocks)
 
   build:
