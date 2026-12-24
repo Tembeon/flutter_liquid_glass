@@ -1,4 +1,4 @@
-import 'dart:ui' show FilterQuality;
+import 'dart:ui' show FilterQuality, Image;
 
 import 'package:flutter/foundation.dart';
 
@@ -37,7 +37,10 @@ class FlutterGpuGeometryRenderer {
       );
 
   /// Nothing is ever drawn on the web.
-  static void flush() {}
+  static bool flush() => false;
+
+  /// No image is taken of an atlas on the web.
+  static bool drawnAtOnce(Image image) => false;
 
   /// No atlas is bound on the web.
   static FilterQuality get atlasTableFilter => FilterQuality.none;

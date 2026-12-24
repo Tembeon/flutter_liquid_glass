@@ -259,11 +259,40 @@ class FlutterGpuGeometryRenderer {
   /// The view's glass calls this once the frame is planned, before the
   /// scene is handed to the raster thread, so every atlas a scene samples
   /// has been submitted ahead of it on the GPU queue.
-  static void flush() {
+  ///
+  /// Whether it submitted any, which an image taken now may lack
+  /// ([drawnAtOnce]).
+  static bool flush() {
+    if (_openPages.isEmpty) return false;
     // Each leaves the list first: where one throws, the next flush draws the
     // others.
     while (_openPages.isNotEmpty) {
       _openPages.removeAt(0).flush();
+    }
+    return true;
+  }
+
+  /// Whether [image], taken a moment ago with `toImageSync`, is drawn
+  /// already: the engine rasters on the thread that runs Dart.
+  ///
+  /// The engine then draws an image inside the call that takes it, while a
+  /// submitted pass may wait for the thread's next task: from Flutter 3.52 on
+  /// with every backend, and before it with OpenGL ES. Such an image lacks
+  /// the atlases of the same frame. The frame's own scene is drawn in a later
+  /// task, after its passes, and never lacks one; nor does an image where the
+  /// engine rasters on a thread of its own, which takes both in order.
+  ///
+  /// `flutter_tester` rasters so always, and an Android app while a platform
+  /// view in hybrid composition has the engine raster on the platform thread,
+  /// where Dart runs (`PlatformViewsService.initExpensiveAndroidView`).
+  static bool drawnAtOnce(ui.Image image) {
+    try {
+      // Nothing waits for the raster thread here: the image has no texture
+      // until it is drawn.
+      gpu.Texture.fromImage(gpu.gpuContext, image);
+      return true;
+    } on Exception {
+      return false;
     }
   }
 

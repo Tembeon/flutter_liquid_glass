@@ -1,0 +1,153 @@
+// Run with `flutter test --enable-impeller --enable-flutter-gpu`.
+//
+// Where the engine rasters on the thread that runs Dart, as in flutter_tester
+// and in an Android app over a platform view in hybrid composition, an image
+// is drawn as it is taken, before the Flutter GPU passes of its frame run
+// (Flutter 3.52, gpu_image_order_test.dart). The image of a copy then lacks
+// the glass it holds whose geometry was drawn in the same frame.
+@Tags(['composer'])
+library;
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+
+import 'shared.dart';
+import 'submitted_scene_binding.dart';
+
+Widget _glass(Rect rect) => RepaintBoundary(
+  child: RawGlassLayer(
+    settings: const GlassOptics.ios27Regular().copyWith(blur: 4),
+    child: Stack(
+      children: [
+        // Two shapes, whose geometry lies in an atlas.
+        for (final part in [
+          rect.topLeft & Size(rect.width, rect.height / 2 - 4),
+          rect.bottomLeft.translate(0, -rect.height / 2 + 4) &
+              Size(rect.width, rect.height / 2 - 4),
+        ])
+          Positioned.fromRect(
+            rect: part,
+            child: const RawGlass(
+              shape: LiquidRoundedSuperellipse(radius: 16),
+              child: SizedBox.expand(),
+            ),
+          ),
+      ],
+    ),
+  ),
+);
+
+// Glass that fades reads its copy from an image alone.
+final Widget _fading = Opacity(
+  opacity: 0.9,
+  child: _glass(const Rect.fromLTWH(50, 50, 140, 140)),
+);
+
+// Glass over rows that each filter what lies under them by the pixel, which
+// share one image.
+final Widget _rows = Stack(
+  fit: StackFit.expand,
+  children: [
+    _filters,
+    _glass(const Rect.fromLTWH(60, 60, 120, 90)),
+  ],
+);
+
+final Widget _filters = Column(
+  children: [
+    for (var i = 0; i < 6; i++)
+      const Padding(
+        padding: EdgeInsets.fromLTRB(12, 0, 12, 1),
+        child: SizedBox(
+          height: 30,
+          width: double.infinity,
+          child: LiquidGlassBackdropFilter(
+            effect: LiquidGlassFilterEffect.image(
+              ColorFilter.matrix(<double>[
+                0.8, 0, 0, 0, 30, //
+                0, 0.8, 0, 0, 30, //
+                0, 0, 0.8, 0, 30, //
+                0, 0, 0, 1, 0, //
+              ]),
+              reach: 1,
+            ),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+  ],
+);
+
+Widget _scene(Widget over) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    fit: StackFit.expand,
+    children: [
+      for (var i = 0; i < 20; i++)
+        Positioned(
+          left: 0,
+          right: 0,
+          top: i * 16,
+          height: 8,
+          child: const RepaintBoundary(
+            child: ColoredBox(color: Color(0xFF1E3A8A)),
+          ),
+        ),
+      _glass(const Rect.fromLTWH(20, 20, 210, 200)),
+      over,
+    ],
+  ),
+);
+
+void main() {
+  final binding = SubmittedSceneBinding();
+  final reports = <LiquidGlassFrameReport>[];
+  setUp(() {
+    debugLiquidGlassReadsCopies = true;
+    reports.clear();
+    LiquidGlassFrameReports.addListener(reports.add);
+  });
+  tearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
+
+  for (final (name, over, policy) in [
+    ('glass that fades', _fading, const PlanPolicy()),
+    // An image pays in its first frame, so the rows buy theirs at once.
+    (
+      'glass over rows that share an image',
+      _rows,
+      const PlanPolicy(imagePasses: 1),
+    ),
+  ]) {
+    testWidgets('$name: an image taken with the geometry of its glass just '
+        'submitted is drawn again in the next frame, and then held', (
+      tester,
+    ) async {
+      binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
+      debugGlassPolicy = policy;
+      await tester.pumpWidget(_scene(over));
+      expect(reports.last.imagesDrawn, greaterThan(0));
+      expect(binding.hasScheduledFrame, isTrue);
+      final shown = await binding.bytesOf(tester, tester.pump);
+      expect(reports.last.imagesDrawn, greaterThan(0));
+      expect(binding.hasScheduledFrame, isFalse);
+
+      final held = await binding.nextFrameBytes(tester);
+      expect(reports.last.imagesDrawn, 0);
+      expect(largestDifference(shown, held), 0);
+
+      // An image taken again, long after its glass's geometry was drawn.
+      debugLiquidGlassReadsCopies = false;
+      await binding.nextFrameBytes(tester);
+      debugLiquidGlassReadsCopies = true;
+      final again = await binding.nextFrameBytes(tester);
+      expect(reports.last.imagesDrawn, greaterThan(0));
+      expect(largestDifference(shown, again), lessThanOrEqualTo(4));
+    }, skip: skipProperGlassTests);
+  }
+}

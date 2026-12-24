@@ -675,7 +675,11 @@ final class GlassEmit {
   /// Tells each site of [form] its fate and draws what the reads need before
   /// the scene is built, the reads that nest the most last, so what a copy
   /// nests is drawn by then.
-  void emit(
+  ///
+  /// Whether each image drawn holds the geometry of its glass. Where one lacks
+  /// what was submitted in this frame, [ledger] lets go of it: the next plan
+  /// reads the scene or draws it again.
+  bool emit(
     GlassPlan plan,
     GlassForm form,
     PlanLedger ledger,
@@ -693,7 +697,8 @@ final class GlassEmit {
     for (var i = 0; i < plan.fates.length; i++) {
       form.siteNodes[i].site.beginFate(plan.fates[i]);
     }
-    FlutterGpuGeometryRenderer.flush();
+    final submitted = FlutterGpuGeometryRenderer.flush();
+    final lacking = <GlassRead>[];
     for (var nesting = 0; nesting <= mostNesting; nesting++) {
       final tiles = <_Tile>[];
       for (final read in reads) {
@@ -709,7 +714,16 @@ final class GlassEmit {
           );
         }
       }
-      if (tiles.isNotEmpty) _imageCopies.draw(tiles);
+      if (tiles.isNotEmpty) {
+        _imageCopies.draw(tiles);
+        if (submitted &&
+            nesting > 0 &&
+            FlutterGpuGeometryRenderer.drawnAtOnce(
+              _imageCopies.held(tiles.first.copy.read)!.image,
+            )) {
+          lacking.addAll(tiles.map((tile) => tile.copy.read));
+        }
+      }
       for (final read in reads) {
         if (read.nesting == nesting && read.source is ImageRead) {
           if (read.imageOf case final carrier?) {
@@ -735,6 +749,13 @@ final class GlassEmit {
       }
     }
     _imageCopies.drawn();
+    if (lacking.isEmpty) return true;
+    for (final read in reads) {
+      if (lacking.contains(read.imageOf ?? read)) {
+        ledger.drawnWithoutGlass(read.lead.id);
+      }
+    }
+    return false;
   }
 
   /// Lets go of what the frame's reads hold.

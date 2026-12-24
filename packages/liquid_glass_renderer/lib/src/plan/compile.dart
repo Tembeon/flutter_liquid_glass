@@ -466,6 +466,7 @@ _Standing _standingOf(
     touched: true,
     stale: <Rect>[],
   );
+  if (memo?.lacked ?? false) return other;
   final step = read.lead.movedBy;
   final changes = scene.dirty.under(read.stop, read.footprint);
   final image = memo?.boughtAt != null;

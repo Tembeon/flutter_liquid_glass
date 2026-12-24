@@ -119,7 +119,7 @@ final class GlassComposer implements GlassPlanner {
     if (kDebugMode && debugWarnLiquidGlassBackdropReads && !inImage) {
       debugWarnBackdropReads(_last!, form);
     }
-    if (shows) _emit.emit(_last!, form, _ledger, _clock);
+    final whole = !shows || _emit.emit(_last!, form, _ledger, _clock);
     if (!inImage) _settle(form, _last!);
     form.seedMasks();
     for (final node in form.siteNodes) {
@@ -139,6 +139,10 @@ final class GlassComposer implements GlassPlanner {
         view: screen,
         viewPixels: pixels.countIn(screen),
       );
+    }
+    if (!whole) {
+      _last = null;
+      if (!inImage) SchedulerBinding.instance.scheduleFrame();
     }
   }
 
