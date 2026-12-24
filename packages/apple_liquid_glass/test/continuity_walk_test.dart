@@ -99,6 +99,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     // as it was left for up to two frames more.
     final front = (stage.tabs.selectedTab, stage.search.isOpen);
     if (front != this.front && scene.name == 'tabs') uncut = probe.frame + 4;
+    // However the toolbar's search ends, the navigation bar is back in place at
+    // once (`SearchMotionInternal.toolbarBarSpring`).
+    if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
+      uncut = probe.frame + 4;
+    }
     this.front = front;
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
