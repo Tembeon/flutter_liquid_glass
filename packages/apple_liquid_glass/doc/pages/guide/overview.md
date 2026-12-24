@@ -186,7 +186,8 @@ lists what changed.
   [build a greenhouse app](guide/first-app) in six steps.
 - **Add glass to an app you have.** [One scope in the builder](guide/existing-app), then a page at
   a time.
-- **Move from Cupertino.** [Each widget](guide/from-cupertino), its counterpart and what changes.
+- **Move from Material or Cupertino.** Each widget, its counterpart and what changes:
+  [from Material](guide/from-material), [from Cupertino](guide/from-cupertino).
 - **Let an agent do it.** [Skills and plain text](guide/agents) for Claude Code, Codex and Cursor.
 - **Look around first.** [Greenhouse](gallery/greenhouse) is one screen with most of the package in
   it, and the [glass lab](renderer/lab) lets you turn every knob of the material.

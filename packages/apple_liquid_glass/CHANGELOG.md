@@ -38,6 +38,9 @@ Windows and Linux, with fake glass on the web.
 - **The app:** `GlassApp`, a `WidgetsApp` with the scope, the toaster and glass
   pages in place, which shows its first frame once the glass is loaded.
   `GlassApp.router` takes a router.
+- **In an app on Material or Cupertino:** one `GlassScope` in the `builder` is
+  all it takes, `Navigator.pushNamed` in a tab or a column pushes the app's
+  named routes, and `dart run apple_liquid_glass:doctor` names what is missing.
 - **Scope and renderers:** `GlassScope` gives the app its theme, traits and
   renderer; `AdaptiveGlassRenderer` draws liquid glass where the device
   draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass.

@@ -69,8 +69,8 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a player pulled up from its bar, a chart, a slide to confirm, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
 | a control with your look and iOS behavior | its `style`, then a `Raw*` core, from `package:apple_liquid_glass/raw.dart` | `guide/customization`, `widgets/raw` |
 
-More names, one by one: `guide/from-cupertino` and
-`guide/existing-app#what-takes-the-place-of-what`. Whole small apps to take
+More names, one by one: `guide/from-material` and `guide/from-cupertino`. An
+old page that meets a glass one: `guide/existing-app`. Whole small apps to take
 from: `list gallery`.
 
 ## Setting up an app
@@ -96,6 +96,8 @@ and `guide/install` has each step in full.
    navigator. Inside `home` or a page it doesn't reach sheets, alerts and pushed
    pages, and they come up flat and gray.
 5. `GlassToaster` goes right under that scope, if the app shows toasts.
+6. An old body in a `GlassPageScaffold` goes into a `SafeArea`: the page runs
+   under its bars, where a `Scaffold` started below its `AppBar`.
 
 The iOS Simulator and the web draw fake glass with every step done.
 

@@ -172,6 +172,11 @@ class Card extends Object {
   for (final MapEntry(key: question, value: page) in const {
     'delete a row by swipe': 'widgets/swipe-actions',
     'go_router tabs': 'guide/existing-app',
+    'No Material widget found': 'guide/existing-app',
+    'gen-l10n': 'guide/existing-app',
+    'Drawer': 'guide/from-material',
+    'FloatingActionButton': 'guide/from-material',
+    'showBottomSheet': 'guide/from-material',
     'pull to refresh': 'widgets/refresh',
     'confirm destructive action': 'widgets/alert',
     'search in tab bar': 'widgets/tab-bar',

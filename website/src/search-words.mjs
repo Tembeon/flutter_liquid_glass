@@ -10,6 +10,7 @@ export const searchWords = {
   'guide/platforms': ['android', 'ios version', 'web', 'windows', 'linux', 'macos', 'vulkan', 'skia'],
   'guide/existing-app': ['material', 'MaterialApp', 'migrate', 'go_router', 'router'],
   'guide/router': ['go_router', 'auto_route', 'StatefulShellRoute', 'deep link', 'Navigator 2', 'state restoration', 'Hero'],
+  'guide/from-material': ['Drawer', 'FloatingActionButton', 'Scaffold', 'AppBar', 'ListTile', 'TabBar', 'InkWell', 'ScaffoldMessenger', 'SnackBar', 'showBottomSheet', 'RefreshIndicator', 'ThemeData', 'Checkbox', 'Radio', 'showDialog'],
   'guide/from-cupertino': ['CupertinoApp', 'cupertino_ui', 'Checkbox', 'Radio'],
   'guide/theme': ['ThemeData', 'dark mode', 'dark theme', 'light mode', 'accent color', 'primary color', 'brand color', 'brand background'],
   'guide/traits': ['dark mode', 'dark theme', 'brightness', 'reduce transparency', 'increase contrast'],

@@ -90,6 +90,9 @@ Every tab is a stack of pages. `GlassTabStack.of` finds the one your widget is o
 
 `GlassTabStack.maybeOf` gives null outside a scaffold.
 
+`Navigator.push` and `Navigator.pushNamed` work in a tab too, with the named routes of your app. A page
+pushed that way stands on the page that pushed it and is in no list of `GlassTabController`.
+
 A tap on the selected tab goes back to its first page. Set `GlassTab.onReselected` to do something
 else, such as scrolling to the top. The callback then replaces the popping.
 

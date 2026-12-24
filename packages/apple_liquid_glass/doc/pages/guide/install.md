@@ -31,7 +31,8 @@ is easy to take for a bug.
 
 `apple_liquid_glass` has the widgets and brings `liquid_glass_renderer`, the shaders under them.
 `cupertino_ui` and `cupertino_icons` are for `CupertinoIcons`: the widgets draw their own glyphs, and
-the samples on this site use these for everything else.
+the samples on this site use these for everything else. An app that still imports
+`package:flutter/material.dart` [leaves `cupertino_ui` out](guide/existing-app).
 
 **Take them from Git until the beta is on pub.dev** `flutter pub add apple_liquid_glass` still resolves to `1.0.0-dev.3`, which has the name and none of
 the widgets, and `apple_liquid_glass_test` is not on pub.dev at all. Until `1.0.0-beta.1` is
