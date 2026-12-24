@@ -541,6 +541,8 @@ class const GlassMenuSectionHeader({
     );
     final element = details.element;
     return Stack(
+      // A script with tall lines reaches past the header's height.
+      clipBehavior: Clip.none,
       children: [
         PositionedDirectional(
           start: element.titleStart,

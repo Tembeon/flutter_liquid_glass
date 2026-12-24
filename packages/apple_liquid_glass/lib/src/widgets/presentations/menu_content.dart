@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -93,6 +96,7 @@ class MenuContent({
     textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     widgetHeight: _heightOf,
     titleLines: _lines,
+    textHeight: _textHeight,
   );
 
   /// The card of the submenu behind [target], or null.
@@ -112,6 +116,7 @@ class MenuContent({
       header: menuRowSpec(entry, showsIcons: _showsIcons),
       widgetHeight: _heightOf,
       titleLines: _lines,
+      textHeight: _textHeight,
     );
   }
 
@@ -181,20 +186,38 @@ class MenuContent({
     double width,
     int maxLines, {
     required bool subtitle,
+  }) => math.max(
+    1,
+    _measured(text, width, maxLines, subtitle: subtitle)?.lines ?? 1,
+  );
+
+  double _textHeight(MenuRowSpec row, double width, int maxLines) {
+    double of(String text, {required bool subtitle}) =>
+        _measured(text, width, maxLines, subtitle: subtitle)?.size.height ?? 0;
+    final title = of(row.title, subtitle: false);
+    return switch (row.subtitle) {
+      final subtitle? =>
+        title + MenuLook.subtitleGap + of(subtitle, subtitle: true),
+      null => title,
+    };
+  }
+
+  GlassTextMeasure? _measured(
+    String text,
+    double width,
+    int maxLines, {
+    required bool subtitle,
   }) {
     final texts = this.texts;
-    if (texts == null) return 1;
+    if (texts == null) return null;
     final (:style, :scale) = subtitle ? texts.subtitle : texts.title;
-    final lines = scale
-        .measure(
-          text,
-          style,
-          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-          maxLines: maxLines,
-          maxWidth: width,
-        )
-        .lines;
-    return lines < 1 ? 1 : lines;
+    return scale.measure(
+      text,
+      style,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      maxLines: maxLines,
+      maxWidth: width,
+    );
   }
 
   List<GlassMenuEntry>? _resolve(GlassMenuDeferred deferred) {

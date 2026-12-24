@@ -11614,6 +11614,7 @@ class MenuLayout
     MenuRowSpec? header,
     double? Function(Object)? widgetHeight,
     int Function(String, double, int, {required bool subtitle})? titleLines,
+    double Function(MenuRowSpec, double, int)? textHeight,
   })
   const MenuLayout({
     required double height,

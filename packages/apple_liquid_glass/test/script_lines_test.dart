@@ -1,0 +1,133 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/tall_script.dart';
+import 'support/windows.dart';
+
+const _behind = TextStyle(
+  fontFamily: 'FlutterTest',
+  fontFamilyFallback: [tallScript],
+);
+
+// Every role with the tall font behind the system's.
+const _theme = GlassThemeData(
+  textTheme: GlassTextTheme(
+    headline: _behind,
+    body: _behind,
+    subheadline: _behind,
+    footnote: _behind,
+    caption1: _behind,
+    caption2: _behind,
+  ),
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  Locale? locale,
+  GlassLocalizations strings = const DefaultGlassLocalizations(),
+}) async {
+  iPhoneWithoutSafeArea.apply(tester);
+  await tester.pumpWidget(
+    WidgetsApp(
+      color: const Color(0xFF000000),
+      locale: locale,
+      supportedLocales: [locale ?? const Locale('en')],
+      localizationsDelegates: [const _AnyLocale(), _Strings(strings)],
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, child) => DefaultTextStyle.merge(
+        style: _behind,
+        child: GlassTestScope(theme: _theme, child: child!),
+      ),
+      home: Center(child: child),
+    ),
+  );
+  await tester.settleMotion();
+}
+
+class const _AnyLocale() extends LocalizationsDelegate<WidgetsLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<WidgetsLocalizations> load(Locale locale) =>
+      DefaultWidgetsLocalizations.load(locale);
+
+  @override
+  bool shouldReload(_AnyLocale old) => false;
+}
+
+List<RenderParagraph> _drawn(WidgetTester tester, String text) => [
+  for (final element in find.text(text, findRichText: true).evaluate())
+    if (element.renderObject case final RenderParagraph paragraph) paragraph,
+];
+
+void _expectWhole(WidgetTester tester, String text) {
+  final drawn = _drawn(tester, text);
+  expect(drawn, isNotEmpty);
+  for (final paragraph in drawn) {
+    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(paragraph.size.height, paragraph.textSize.height);
+    expect(
+      paragraph.textSize.height,
+      greaterThan(2 * paragraph.text.style!.fontSize!),
+      reason: 'the tall font draws it',
+    );
+  }
+}
+
+void main() {
+  setUpAll(loadTallScript);
+
+  testWidgets("a menu's rows grow to a tall script's title and subtitle, and "
+      'keep their height in Latin', (tester) async {
+    double rowOf(String title) => tester
+        .getSize(
+          find.ancestor(
+            of: find.text(title).first,
+            matching: find.byType(GlassMenuRow),
+          ),
+        )
+        .height;
+    await _pump(
+      tester,
+      GlassMenuAnchor(
+        menuChildren: [
+          GlassMenuItem(
+            title: tallWord,
+            subtitle: tallWord,
+            onPressed: () {},
+          ),
+          GlassMenuItem(title: 'Latin', subtitle: 'Latin', onPressed: () {}),
+        ],
+        builder: (context, controller, child) => GlassButton(
+          onPressed: controller.open,
+          child: const Text('Open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    _expectWhole(tester, tallWord);
+    expect(rowOf('Latin'), moreOrLessEquals(60));
+    expect(rowOf(tallWord), greaterThan(17 * 2.5 + 13 * 2.5));
+  });
+}
+
+class const _Strings(final GlassLocalizations strings)
+    extends LocalizationsDelegate<GlassLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<GlassLocalizations> load(Locale locale) => SynchronousFuture(strings);
+
+  @override
+  bool shouldReload(_Strings old) => strings != old.strings;
+}

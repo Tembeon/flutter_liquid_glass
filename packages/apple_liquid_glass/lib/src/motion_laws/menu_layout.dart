@@ -77,9 +77,11 @@ class const MenuLayout({
   /// own size and selection. [widgetHeight] answers the
   /// height of a free-form row (keyed by its key or its place);
   /// [titleLines] answers how many lines a title takes when it may wrap to
-  /// more than one. [reversed] reverses the groups and the rows inside
-  /// them, for a menu opening upward; a right-to-left [textDirection] mirrors
-  /// the frames.
+  /// more than one. [textHeight] answers the height a row's title and
+  /// subtitle take in the width and the most lines given: a row whose text is
+  /// taller than the measured row, as a script with tall lines is, grows to
+  /// it. [reversed] reverses the groups and the rows inside them, for a menu
+  /// opening upward; a right-to-left [textDirection] mirrors the frames.
   factory MenuLayout.build(
     List<MenuSpec> specs, {
     GlassMenuMetrics metrics = GlassMenuMetrics.standard,
@@ -94,6 +96,7 @@ class const MenuLayout({
       required bool subtitle,
     })?
     titleLines,
+    double Function(MenuRowSpec row, double width, int maxLines)? textHeight,
   }) {
     final groups = <_Group>[];
     var loading = false;
@@ -250,10 +253,17 @@ class const MenuLayout({
       final subtitleLines = subtitle == null
           ? 1
           : linesOf(subtitle, subtitle: true);
-      final height =
-          (subtitle == null ? m.rowHeight : m.subtitleRowHeight) +
-          (lines - 1) * m.extraLineHeight +
-          (subtitleLines - 1) * m.extraSubtitleLineHeight;
+      final height = math.max(
+        (subtitle == null ? m.rowHeight : m.subtitleRowHeight) +
+            (lines - 1) * m.extraLineHeight +
+            (subtitleLines - 1) * m.extraSubtitleLineHeight,
+        textHeight?.call(
+              item,
+              m.titleEnd - titleStart,
+              item.submenu ? 1 : maxLines,
+            ) ??
+            0,
+      );
       final rect = Rect.fromLTWH(0, y, width, height);
       place(
         (int target) => MenuPlaced(
