@@ -508,6 +508,34 @@ void main() {
     expect(top(2), 20);
   });
 
+  testWidgets('a list scrolled to an end it had only guessed, as its rows '
+      'change, has that end where they put it', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 60,
+        // The rows at the end are half as tall as those the list guesses by.
+        heightOf: (id) => id < 30 ? 20 : 10,
+      ),
+    );
+    final list = host.currentState!;
+    double bottom(Object id) =>
+        tester.getBottomLeft(find.byKey(ValueKey(id))).dy;
+    double footer() =>
+        tester.getTopLeft(find.byKey(const ValueKey<Object>('footer'))).dy;
+    withSpring(_spring, () => list.change([...list.ids]..remove(3)));
+    scroll.jumpTo(790);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(frame);
+      expect(footer(), bottom(59), reason: 'frame $i');
+    }
+  });
+
   testWidgets('a list whose rows change without an animation has its new '
       'length at once', (tester) async {
     final scroll = ScrollController();
@@ -548,6 +576,7 @@ class const _Ended({
   required final ScrollPhysics physics,
   final int count = 30,
   final double footer = 10,
+  final double Function(int id)? heightOf,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -573,8 +602,10 @@ class _EndedState() extends State<_Ended> {
           slivers: [
             SliverMotionList(
               ids: ids,
-              itemBuilder: (context, id) =>
-                  SizedBox.square(key: ValueKey(id), dimension: 20),
+              itemBuilder: (context, id) => SizedBox(
+                key: ValueKey(id),
+                height: widget.heightOf?.call(id as int) ?? 20,
+              ),
             ),
             SliverToBoxAdapter(
               child: SizedBox(

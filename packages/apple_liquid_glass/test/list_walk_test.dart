@@ -436,10 +436,14 @@ class _Walk(final WidgetTester tester, final math.Random random) {
       case 9:
         final to = random.nextDouble() * list.scroll.position.maxScrollExtent;
         log.add('jumps to $to');
-        list.scroll.jumpTo(to);
+        list
+          ..jumped = true
+          ..scroll.jumpTo(to);
       case 10:
         log.add('jumps to the end');
-        list.scroll.jumpTo(list.scroll.position.maxScrollExtent);
+        list
+          ..jumped = true
+          ..scroll.jumpTo(list.scroll.position.maxScrollExtent);
       case 11:
         final speed = random.nextDouble() * 4000 - 2000;
         log.add('flung at $speed');

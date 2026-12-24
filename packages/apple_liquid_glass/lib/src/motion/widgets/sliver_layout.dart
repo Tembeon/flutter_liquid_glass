@@ -551,20 +551,22 @@ class _RenderSliverHost(
       geometry = laid;
       return;
     }
-    final (length, ended, ids) = (_length, _ended, _ids);
+    final (length, ended, ids, seen) = (_length, _ended, _ids, _seen);
     _length = laid.scrollExtent;
     _ids = state._ids;
     _ended = _reachesEnd;
-    // The estimated length of a list whose end is out of sight changes as the
-    // list scrolls, which is no change of its rows.
-    if (length != _length &&
-        ids != null &&
-        (ended && _ended || (ended || _ended) && !identical(ids, _ids)) &&
-        state.moves) {
-      final seen =
-          constraints.scrollOffset +
-          constraints.cacheOrigin +
-          constraints.remainingCacheExtent;
+    final scroll = constraints.scrollOffset;
+    _seen = scroll + constraints.cacheOrigin + constraints.remainingCacheExtent;
+    // The length of a list whose end was not laid out is an estimate, which
+    // changes as the list scrolls: only a change of its rows moves its end, and
+    // only from past what shows now.
+    final changed = !identical(ids, _ids);
+    final moves = ended
+        ? _ended || changed
+        : _ended &&
+              changed &&
+              seen >= scroll + constraints.remainingPaintExtent;
+    if (length != _length && ids != null && moves && state.moves) {
       final by = (ended ? length : math.min(length, seen)) - _length;
       state.motion.holdEnd(
         state.motion.clock.now,
@@ -578,10 +580,11 @@ class _RenderSliverHost(
     scheduleResolve();
   }
 
-  // The list's length, whether its last row told it, and its rows, as they were
-  // last laid out.
+  // The list's length, whether its last row told it, its rows, and how far down
+  // they were laid out, as they last were.
   double _length = 0;
   bool _ended = false;
+  double _seen = 0;
   List<Object>? _ids;
 
   bool get _vertical => constraints.axis == Axis.vertical;
