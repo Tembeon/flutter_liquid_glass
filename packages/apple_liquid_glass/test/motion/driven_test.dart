@@ -192,6 +192,47 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('follower'))).width, 70);
   });
 
+  testWidgets('one taken out of the tree hears nothing of what the resolve '
+      'phase of that frame moves, and one moved to another place follows on', (
+    tester,
+  ) async {
+    final width = MotionValue<double>(10);
+    final key = GlobalKey();
+    Widget tree(double measured, {required bool shown, bool inside = false}) {
+      final driven = MotionDriven(
+        key: key,
+        template: () => Align(
+          alignment: AlignmentDirectional.topStart,
+          child: SizedBox(width: width.value, height: 10),
+        ),
+        child: const SizedBox(key: ValueKey('follower')),
+      );
+      return _app(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MotionMeasure(
+              onSize: (t, size) => width.snap(t, size.width),
+              child: SizedBox(width: measured, height: 10),
+            ),
+            if (shown) inside ? Center(child: driven) : driven,
+          ],
+        ),
+      );
+    }
+
+    double followed() =>
+        tester.getSize(find.byKey(const ValueKey('follower'))).width;
+    await tester.pumpWidget(tree(40, shown: true));
+    expect(followed(), 40);
+    await tester.pumpWidget(tree(50, shown: true, inside: true));
+    expect(followed(), 50);
+    await tester.pumpWidget(tree(70, shown: false));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(tree(70, shown: true));
+    expect(followed(), 70);
+  });
+
   testWidgets('follows values on a scoped MotionClock', (tester) async {
     final clock = ManualMotionClock();
     final padding = MotionValue<double>(0, clock: clock);
