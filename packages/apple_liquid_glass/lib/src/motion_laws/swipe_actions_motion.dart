@@ -329,9 +329,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// How far the row moves toward the edge of [side], for a full swipe of its
   /// first action to commit, as UIKit's swipe handler sets it: a destructive
-  /// action short of the row's width by its insets and 64 points or 29 points;
-  /// another at [commitShare] of the row. Either at least 20 points past the
-  /// open strip, at most the row.
+  /// action short of the row's width by its insets and 64 points, 29 at the
+  /// leading side; another at [commitShare] of the row. Either at least 20
+  /// points past the open strip, at most the row.
   ///
   /// NEAR: UIKit is known to keep an action that does not destroy that far past
   /// the strip; one that destroys keeps it here too, so that a narrow row does
