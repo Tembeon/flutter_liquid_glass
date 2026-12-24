@@ -1,0 +1,23 @@
+# What the frame that opens something costs the UI thread, the first time
+# and the second, over a tab with a list of controls: builds layouts
+# paints layers atlases filters pictures (atlases: glass outlines drawn;
+# filters, pictures: what the reads of glass made).
+# Rewrite with UPDATE_COST=1 when a change in cost is meant.
+GlassContextMenu again 175 92 128 148 0 0 0
+GlassContextMenu first 175 92 128 148 0 0 0
+GlassMenuAnchor again 216 89 164 152 1 1 2
+GlassMenuAnchor first 216 89 164 152 1 1 2
+GlassPageRoute again 1016 508 482 214 0 0 1
+GlassPageRoute first 1016 508 482 214 0 0 1
+GlassTabScaffold search again 771 241 478 109 0 1 1
+GlassTabScaffold search first 1303 534 486 109 0 0 1
+GlassTabScaffold tab again 802 185 517 122 0 0 1
+GlassTabScaffold tab first 1380 560 525 122 0 0 1
+showGlassActionSheet again 246 92 155 158 0 0 0
+showGlassActionSheet first 246 92 155 158 0 0 0
+showGlassAlert again 248 91 154 158 0 0 0
+showGlassAlert first 248 91 154 158 0 0 0
+showGlassPopover again 198 48 96 141 0 0 0
+showGlassPopover first 198 48 96 141 0 0 0
+showGlassSheet again 347 194 187 181 0 0 1
+showGlassSheet first 347 194 187 181 0 0 1
