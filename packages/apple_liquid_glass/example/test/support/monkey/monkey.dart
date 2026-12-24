@@ -470,11 +470,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     await _advance(const Duration(seconds: 7));
     // Again where the rows above were laid out anew and moved the scroll.
     for (var i = 0; i < 3; i++) {
-      try {
-        _toTop();
-      } on Object catch (error, stack) {
-        _errors.add(FlutterErrorDetails(exception: error, stack: stack));
-      }
+      _toTop();
       await _rest('scrolled to the top');
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -564,17 +560,22 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       if (position.maxScrollExtent <= position.minScrollExtent) continue;
       final down = axisDirectionToAxis(position.axisDirection) == Axis.vertical;
       final drag = position.drag(DragStartDetails(), () {});
-      for (var i = 0; i < 4; i++) {
-        final by = position.pixels - position.minScrollExtent + 40;
-        drag.update(
-          DragUpdateDetails(
-            globalPosition: Offset.zero,
-            delta: down ? Offset(0, by) : Offset(by, 0),
-            primaryDelta: axisDirectionIsReversed(position.axisDirection)
-                ? -by
-                : by,
-          ),
-        );
+      // What one throws leaves the others to theirs.
+      try {
+        for (var i = 0; i < 4; i++) {
+          final by = position.pixels - position.minScrollExtent + 40;
+          drag.update(
+            DragUpdateDetails(
+              globalPosition: Offset.zero,
+              delta: down ? Offset(0, by) : Offset(by, 0),
+              primaryDelta: axisDirectionIsReversed(position.axisDirection)
+                  ? -by
+                  : by,
+            ),
+          );
+        }
+      } on Object catch (error, stack) {
+        _errors.add(FlutterErrorDetails(exception: error, stack: stack));
       }
       drag.end(DragEndDetails(primaryVelocity: 0));
     }
