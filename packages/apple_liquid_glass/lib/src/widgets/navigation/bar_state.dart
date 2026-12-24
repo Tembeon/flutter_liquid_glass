@@ -1065,6 +1065,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final from = change.searchTurn && page != null
         ? _searchOrigins(page)
         : const <GlassBarCapsuleLayout>[];
+    motion.inOwnLook = look?.itemStyle?.transition != null;
     if (fromEmpty) motion.setLayout(time, const [], animated: false);
     motion.setLayout(
       time,
@@ -1557,8 +1558,20 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _heldItems = _heldItemsNow();
     itemFrames.clear();
     final row = Offset(0, rowTop);
-    for (final frame in motion.items) {
-      itemFrames[frame.id] = row == Offset.zero ? frame : frame.movedBy(row);
+    final transition = look?.itemStyle?.transition;
+    for (final moved in motion.items) {
+      final frame = row == Offset.zero ? moved : moved.movedBy(row);
+      itemFrames[frame.id] = transition == null
+          ? frame
+          : frame.wearing(
+              (progress, {required incoming}) => transition
+                  .wornAt(
+                    progress,
+                    direction: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    incoming: incoming,
+                  )
+                  .wornUnder(motion.traits),
+            );
     }
     items?.moved();
     frames.notify();

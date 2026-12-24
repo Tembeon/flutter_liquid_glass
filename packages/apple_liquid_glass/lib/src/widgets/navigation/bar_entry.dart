@@ -1,10 +1,12 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart' show ContentTransition;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
+export 'package:apple_liquid_glass/motion/widgets.dart'
+    show ContentTransition, KeyShortcut;
 
 export 'package:apple_liquid_glass/raw.dart' show GlassSearchController;
 
@@ -72,6 +74,16 @@ final class const GlassBarItemStyle({
   ///
   /// The other fields still color and size the content the builder is given.
   final GlassBarItemBuilder? builder,
+
+  /// How an item comes and goes as the bar's items change, in place of iOS's
+  /// growth out of the middle of its capsule through a blur.
+  ///
+  /// The item wears its pose ([ContentTransition.poseAt]) where it stands, on
+  /// the bar's own springs, across the bar as it reads; the capsules, their
+  /// glass and the items that stay move as they do without it. Under Reduce
+  /// Motion the item wears its opacity alone, and a bar that cross-fades with
+  /// its page fades its items with their capsules.
+  final ContentTransition? transition,
 }) with Diagnosticable, _$GlassBarItemStyle {
   /// Creates a style.
   this;
@@ -247,6 +259,7 @@ sealed class const GlassBarItem._({
     Color? prominentForegroundColor,
     TextStyle? textStyle,
     GlassBarItemBuilder? builder,
+    ContentTransition? transition,
   }) => GlassBarItemStyle(
     foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
@@ -256,6 +269,7 @@ sealed class const GlassBarItem._({
     prominentForegroundColor: prominentForegroundColor,
     textStyle: textStyle,
     builder: builder,
+    transition: transition,
   );
 }
 

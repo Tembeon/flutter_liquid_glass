@@ -47,6 +47,9 @@ final class _Item(var _Capsule capsule) {
   // of that way; null once it shows whole.
   BarTransition? look;
 
+  // Whether that way is its coming, though it may have turned back on it.
+  bool comes = true;
+
   // How it was drawn as the last change came, where its capsule fades around
   // it, and how present the capsule was then: an item both layouts of a
   // cross-fade have is one, so it cannot fade out with the old capsule and in
@@ -148,6 +151,11 @@ final class BarItemMotion({
 }) extends Motion {
   /// Creates the motion with [spec].
   this;
+
+  /// Whether what comes and goes wears a look of the app's own
+  /// ([BarItemFrame.wearing]): it then comes where it is laid out and goes from
+  /// where it is drawn, not by way of its capsule's center.
+  bool inOwnLook = false;
 
   // The spec the latest change runs on: [spec], or its reduced form where it
   // came under Reduce Motion.
@@ -624,7 +632,11 @@ final class BarItemMotion({
     }
     _pass = null;
     for (final id in _items.ids) {
-      _known[id]?.look ??= _spec;
+      final item = _known[id];
+      if (item == null || item.look != null) continue;
+      item
+        ..look = _spec
+        ..comes = !_items.isLeaving(id);
     }
     _cross(t, drawn);
   }
@@ -856,13 +868,14 @@ final class BarItemMotion({
       switch (entry) {
         case LayoutLeaving(:final from, :final shown):
           final c = _known[id]?.capsule;
-          final end =
-              pass.swaps[id] ??
-              switch (pass.ways[c]) {
-                _Shrinks(:final into) => into,
-                _ => pass.layoutOf[c]?.rect.center,
-              } ??
-              shown.center;
+          final end = inOwnLook
+              ? shown.center
+              : pass.swaps[id] ??
+                    switch (pass.ways[c]) {
+                      _Shrinks(:final into) => into,
+                      _ => pass.layoutOf[c]?.rect.center,
+                    } ??
+                    shown.center;
           plans[id] = LayoutPlan(
             animation: animation,
             delay: delay,
@@ -885,13 +898,14 @@ final class BarItemMotion({
             };
             continue;
           }
-          final start =
-              pass.swaps[id] ??
-              switch (way) {
-                _Stays(:final from) => from,
-                _Grows(:final at) => at,
-                _ => to.center,
-              };
+          final start = inOwnLook
+              ? to.center
+              : pass.swaps[id] ??
+                    switch (way) {
+                      _Stays(:final from) => from,
+                      _Grows(:final at) => at,
+                      _ => to.center,
+                    };
           plans[id] = LayoutPlan(
             animation: animation,
             delay: delay,
@@ -1083,6 +1097,26 @@ final class BarItemMotion({
       presence: presence,
       blur: blur,
       leaving: leaving,
+      way: _wayOf(item, id),
+    );
+  }
+
+  BarItemWay? _wayOf(_Item item, Object id) {
+    final _Item(:capsule, :comes) = item;
+    if (capsule.part == _Part.carries) return null;
+    final progress = math.min(
+      _items.presence(id),
+      capsule.apart ? _capsules.presence(capsule) : 1.0,
+    );
+    if (progress == 1 && !_items.isLeaving(id)) return null;
+    final present = _capsules.contains(capsule);
+    return (
+      progress: progress,
+      comes: comes,
+      place:
+          _items.item(id).rect.center +
+          (present && !_items.isLeaving(id) ? _driftOf(capsule) : Offset.zero),
+      swell: present ? _pulseAt(capsule).height : 1,
     );
   }
 

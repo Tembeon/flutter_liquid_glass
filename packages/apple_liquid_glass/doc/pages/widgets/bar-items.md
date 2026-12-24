@@ -527,6 +527,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
 - `prominentForegroundColor`: `Color?`. The glyph and label of a prominent item; by default the color that reads on `prominentColor`, as a prominent glass button's label (`GlassThemeData.primaryContrastingColor`, not measured on a bar), and white on the gray capsule of an item without an action.
 - `textStyle`: `TextStyle?`. The labels, over 17 points, medium (semibold when prominent).
 - `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too, for every bar that wears this style; a bar's own `itemBuilder` wins over it.
+- `transition`: `ContentTransition?`. How an item comes and goes as the bar's items change, in place of iOS's growth out of the middle of its capsule through a blur.
 
 To color disabled items apart, pass `styleFrom` a `disabledForegroundColor`. The capsule of a disabled
 prominent item is gray, whatever `prominentColor` is.
@@ -545,7 +546,29 @@ morph, the menu, the touch and what a screen reader hears. It calls the builder 
 
 `child` is what the bar would have drawn, with its badge and its selected capsule. Wrap it to add to
 the stock look, as the [captions of a toolbar](widgets/toolbar#make-it-yours) do, or draw `item.icon`
-yourself to replace it, as the dashes above do. The back button and custom items skip the builder.
+yourself to replace it, as the dashes above do. A navigation bar builds its back button with it too,
+with `isBackButton` set. Custom items skip the builder.
+
+### Change how they come and go
+
+An item grows out of the middle of its capsule through a blur, as on iOS. Give the style a
+`transition`, the [`ContentTransition`](motion/transitions) that pages and presentations take, to have
+it come and go in a pose of your own:
+
+```dart
+GlassToolbar(
+  style: GlassToolbar.styleFrom(
+    itemTransition: const ContentTransition.slide(offset: Offset(0, 24)),
+  ),
+  items: [
+    GlassBarItem(icon: const Icon(CupertinoIcons.reply), onPressed: () {}),
+  ],
+)
+```
+
+The item wears the pose in its place, on the bar's own springs, and an item that is taken back on its
+way in goes back the way it came. The capsules and the items that stay move as they do without it.
+Under Reduce Motion only the opacity of the pose is left.
 
 To follow a button from outside, pass it a `statesController`. The bar writes `pressed`, `hovered`,
 `focused`, `disabled` and `selected` into it and never disposes it.

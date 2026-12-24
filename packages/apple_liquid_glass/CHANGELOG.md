@@ -406,6 +406,8 @@ Windows and Linux, with fake glass on the web.
   they wear, `ContentTransition.pose` among them. A page (`GlassPageStyle`) moves
   the one below along, and a swipe still takes it back.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
+- `GlassBarItemStyle.transition`: the items of a navigation bar or a toolbar come
+  and go in a `ContentTransition` of your own.
 - `GlassTextFieldStyle` styles the label, the helper and the error of a field,
   `GlassDatePickerStyle.backgroundColor` tints the glass a compact picker opens,
   and `GlassListContextMenu` takes a `style` for its rows' menus.

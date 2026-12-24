@@ -244,6 +244,7 @@ class _RenderBarItems(
     if (bar.liftOf(id) case final lift?) transform.multiply(lift);
     final c = frame.center;
     transform.translateByDouble(c.dx, c.dy, 0, 1);
+    if (frame.rotation != 0) transform.rotateZ(frame.rotation);
     transform.scaleByDouble(frame.scale, frame.scale, 1, 1);
     final half = child.size.center(Offset.zero);
     transform.translateByDouble(-half.dx, -half.dy, 0, 1);
@@ -339,10 +340,11 @@ class _RenderBarItems(
           1,
         );
       }
-      if (frame.scale != 1) {
+      if (frame.scale != 1 || frame.rotation != 0) {
         final c = box.size.center(Offset.zero);
         transform ??= Matrix4.identity();
         transform.translateByDouble(c.dx, c.dy, 0, 1);
+        if (frame.rotation != 0) transform.rotateZ(frame.rotation);
         transform.scaleByDouble(frame.scale, frame.scale, 1, 1);
         transform.translateByDouble(-c.dx, -c.dy, 0, 1);
       }

@@ -144,6 +144,7 @@ class const GlassToolbar({
     Color? prominentForegroundColor,
     TextStyle? textStyle,
     GlassBarItemBuilder? itemBuilder,
+    ContentTransition? itemTransition,
     Glass? glass,
     GlassBarMetrics? metrics,
   }) => GlassToolbarStyle(
@@ -155,6 +156,7 @@ class const GlassToolbar({
       prominentForegroundColor: prominentForegroundColor,
       textStyle: textStyle,
       builder: itemBuilder,
+      transition: itemTransition,
     ),
     glass: glass,
     metrics: metrics,

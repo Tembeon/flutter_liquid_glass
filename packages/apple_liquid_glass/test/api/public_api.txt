@@ -880,6 +880,7 @@ sealed class GlassBarItem extends GlassBarEntry
     Color? prominentForegroundColor,
     TextStyle? textStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? builder,
+    ContentTransition? transition,
   })
   final GlassBarItemPriority visibilityPriority
 typedef GlassBarItemBuilder = Widget Function(BuildContext, GlassBarItemDetails)
@@ -908,6 +909,7 @@ final class GlassBarItemStyle with Diagnosticable
     Color? prominentForegroundColor,
     TextStyle? textStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? builder,
+    ContentTransition? transition,
   })
   final Widget Function(BuildContext, GlassBarItemDetails)? builder
   GlassBarItemStyle copyWith({
@@ -916,6 +918,7 @@ final class GlassBarItemStyle with Diagnosticable
     Color? prominentForegroundColor,
     TextStyle? textStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? builder,
+    ContentTransition? transition,
   })
   final WidgetStateProperty<Color?>? foregroundColor
   static GlassBarItemStyle? lerp(
@@ -927,6 +930,7 @@ final class GlassBarItemStyle with Diagnosticable
   final Color? prominentColor
   final Color? prominentForegroundColor
   final TextStyle? textStyle
+  final ContentTransition? transition
   overrides: ==, debugFillProperties, hashCode
 final class GlassBarMetrics with Diagnosticable
   const GlassBarMetrics({
@@ -3195,6 +3199,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     TextStyle? largeTitleTextStyle,
     TextStyle? itemTextStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
+    ContentTransition? itemTransition,
     Glass? glass,
     GlassBarMetrics? metrics,
   })
@@ -6659,6 +6664,7 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     Color? prominentForegroundColor,
     TextStyle? textStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
+    ContentTransition? itemTransition,
     Glass? glass,
     GlassBarMetrics? metrics,
   })

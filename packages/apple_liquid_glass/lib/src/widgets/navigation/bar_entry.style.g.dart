@@ -20,6 +20,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
           self.prominentForegroundColor ?? other.prominentForegroundColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       builder: self.builder ?? other.builder,
+      transition: self.transition ?? other.transition,
     );
   }
 
@@ -30,6 +31,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
     Color? prominentForegroundColor,
     TextStyle? textStyle,
     GlassBarItemBuilder? builder,
+    ContentTransition? transition,
   }) {
     final self = _self;
     return GlassBarItemStyle(
@@ -39,6 +41,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
           prominentForegroundColor ?? self.prominentForegroundColor,
       textStyle: textStyle ?? self.textStyle,
       builder: builder ?? self.builder,
+      transition: transition ?? self.transition,
     );
   }
 
@@ -51,7 +54,8 @@ mixin _$GlassBarItemStyle on Diagnosticable {
         other.prominentColor == self.prominentColor &&
         other.prominentForegroundColor == self.prominentForegroundColor &&
         other.textStyle == self.textStyle &&
-        other.builder == self.builder;
+        other.builder == self.builder &&
+        other.transition == self.transition;
   }
 
   @override
@@ -63,6 +67,7 @@ mixin _$GlassBarItemStyle on Diagnosticable {
       self.prominentForegroundColor,
       self.textStyle,
       self.builder,
+      self.transition,
     );
   }
 
@@ -101,6 +106,13 @@ mixin _$GlassBarItemStyle on Diagnosticable {
     properties.add(
       ObjectFlagProperty<GlassBarItemBuilder>.has('builder', self.builder),
     );
+    properties.add(
+      DiagnosticsProperty<ContentTransition>(
+        'transition',
+        self.transition,
+        defaultValue: null,
+      ),
+    );
   }
 }
 
@@ -130,5 +142,6 @@ GlassBarItemStyle? _$lerpGlassBarItemStyle(
     ),
     textStyle: GlassStyle.lerpTextStyle(a.textStyle, b.textStyle, t),
     builder: t < 0.5 ? a.builder : b.builder,
+    transition: t < 0.5 ? a.transition : b.transition,
   );
 }
