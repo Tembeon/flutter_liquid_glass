@@ -1,0 +1,221 @@
+// Random pushes, pops, back swipes and bar edits, each cutting into the one
+// before it: at rest the navigator then stands as one that is built with the
+// pages it ended with, its glass and what a screen reader finds alike.
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'conformance/harness.dart' show globalRect, semanticsNodes;
+import 'support/bar_items.dart';
+
+const _runs = 14;
+const _steps = 24;
+
+// A route of the walk; a glass page's bars change under it.
+final class _Page(final String name, final _Kind kind) {
+  final change = ValueNotifier<int>(0);
+  bool bar = true;
+  bool large = false;
+  List<GlassBarEntry> trailing = const [];
+  List<GlassBarEntry>? toolbar;
+  late Route<void> route = _make();
+
+  Route<void> _make() => switch (kind) {
+    _Kind.glass => GlassPageRoute<void>(builder: _build),
+    _Kind.plain => PageRouteBuilder<void>(
+      pageBuilder: (_, _, _) => ColoredBox(
+        color: const Color(0xFFFFFFFF),
+        child: Center(child: Text(name)),
+      ),
+    ),
+    _Kind.dialog => RawDialogRoute<void>(
+      pageBuilder: (_, _, _) => Center(child: Text(name)),
+    ),
+  };
+
+  // A route of the same page for the navigator the walk's is held against.
+  Route<void> again() => route = _make();
+
+  void dress(math.Random random) {
+    bar = random.nextInt(5) != 0;
+    large = random.nextInt(3) == 0;
+    trailing = _items(random, '$name t', 3);
+    toolbar = random.nextBool() ? _items(random, '$name b', 6) : null;
+    change.value++;
+  }
+
+  Widget _build(BuildContext context) => ListenableBuilder(
+    listenable: change,
+    builder: (context, _) => GlassPageScaffold(
+      navigationBar: bar
+          ? GlassNavigationBar(
+              title: Text('Title $name'),
+              largeTitle: large ? Text('Large $name') : null,
+              trailing: trailing,
+            )
+          : null,
+      toolbar: switch (toolbar) {
+        final items? => GlassToolbar(items: items),
+        null => null,
+      },
+      child: Center(child: Text('Body $name')),
+    ),
+  );
+}
+
+enum _Kind() {
+  glass,
+  plain,
+  dialog,
+}
+
+// Items some of which other pages have too, so the bars match some by their
+// keys, move them and bring the others in and out.
+List<GlassBarEntry> _items(math.Random random, String name, int most) => [
+  for (final (i, icon) in ([
+    'share',
+    'edit',
+    'more',
+    'add',
+    'trash',
+    'flag',
+  ]..shuffle(random)).take(random.nextInt(most + 1)).indexed)
+    switch (random.nextInt(5)) {
+      0 => const GlassBarSpacer(),
+      1 => GlassBarItem(label: Text('$name $i'), onPressed: () {}),
+      2 => GlassBarItem.prominent(label: Text('Done $i'), onPressed: () {}),
+      _ => barIcon(icon, key: ValueKey(icon), keyGlyph: false),
+    },
+];
+
+Widget _app(GlobalKey<NavigatorState> navigator, List<Route<void>> routes) =>
+    GlassTestApp(
+      home: Navigator(
+        key: navigator,
+        onGenerateInitialRoutes: (_, _) => routes,
+      ),
+    );
+
+// What stands on the screen: the shown glass, and each labelled semantics
+// node, at their places.
+List<String> _screen(WidgetTester tester) {
+  String at(Rect rect) => [
+    rect.left,
+    rect.top,
+    rect.right,
+    rect.bottom,
+  ].map((side) => (side + 0.0).toStringAsFixed(1)).join(' ');
+  return [
+    for (final node in semanticsNodes(tester))
+      if (node.getSemanticsData() case final data
+          when data.label.isNotEmpty && !node.isInvisible)
+        [
+          data.label,
+          if (data.hasAction(SemanticsAction.tap)) 'button',
+          at(globalRect(tester, node)),
+        ].join(', '),
+    for (final container in tester.probeGlassContainers(
+      find.byType(GlassContainer),
+    ))
+      for (final body in container.bodies)
+        if (body.isShown && !body.rect.isEmpty)
+          'glass ${body.opacity.toStringAsFixed(2)}, ${at(body.scaledRect)}',
+  ]..sort();
+}
+
+void main() {
+  for (var run = 0; run < _runs; run++) {
+    testWidgets('random walk $run of a navigator ends as one built where it '
+        'ended', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final random = math.Random(run);
+      final key = GlobalKey<NavigatorState>();
+      var made = 0;
+      final log = <String>[];
+      _Page page(_Kind kind) => _Page('${made++}', kind)..dress(random);
+      final pages = [page(_Kind.glass)];
+      await tester.pumpWidget(_app(key, [pages.single.route]));
+
+      TestGesture? finger;
+      var x = 0.0;
+      for (var step = 0; step < _steps; step++) {
+        pages.removeWhere((page) => !page.route.isActive);
+        final navigator = key.currentState!;
+        final at = pages[random.nextInt(pages.length)];
+        final only = pages.length == 1;
+        switch (random.nextInt(18)) {
+          case < 4:
+            final next = page(
+              random.nextInt(4) == 0
+                  ? _Kind.values[random.nextInt(3)]
+                  : _Kind.glass,
+            );
+            log.add('push ${next.name}, ${next.kind.name}');
+            pages.add(next);
+            unawaited(navigator.push(next.route));
+          case < 7 when !only:
+            log.add('pop');
+            navigator.pop();
+          case 7 when !only:
+            log.add('pop to the first');
+            navigator.popUntil((route) => route.isFirst);
+          case 8:
+            final next = page(_Kind.glass);
+            log.add('put ${next.name} in place of the top');
+            pages.add(next);
+            unawaited(navigator.pushReplacement(next.route));
+          case 9 when !only:
+            log.add('remove ${at.name}');
+            navigator.removeRoute(at.route);
+          case 10:
+            final next = page(_Kind.glass);
+            log.add('put ${next.name} in place of ${at.name}');
+            pages[pages.indexOf(at)] = next;
+            navigator.replace(oldRoute: at.route, newRoute: next.route);
+          case < 15:
+            if (finger == null) {
+              log.add('a finger at the edge');
+              finger = await tester.startGesture(Offset(x = 1, 400));
+            } else if (random.nextInt(4) != 0) {
+              x += random.nextInt(140) - 30;
+              log.add('the finger to $x');
+              await finger.moveTo(Offset(x, 400));
+            } else {
+              log.add('the finger up');
+              await finger.up();
+              finger = null;
+            }
+          case _ when at.kind == _Kind.glass:
+            log.add('other bars on ${at.name}');
+            at.dress(random);
+        }
+        final frames = const [0, 1, 2, 5, 14, 40][random.nextInt(6)];
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        log.add('  $frames frames');
+      }
+      await finger?.up();
+      await tester.settleMotion();
+      pages.removeWhere((page) => !page.route.isActive);
+      expect(tester.takeException(), isNull, reason: log.join('\n'));
+      final walked = _screen(tester);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(GlobalKey(), [for (final page in pages) page.again()]),
+      );
+      await tester.settleMotion();
+      expect(
+        walked,
+        _screen(tester),
+        reason: '${log.join('\n')}\nleft ${[for (final p in pages) p.name]}',
+      );
+    });
+  }
+}
