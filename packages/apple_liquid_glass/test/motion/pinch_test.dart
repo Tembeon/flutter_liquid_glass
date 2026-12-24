@@ -112,6 +112,39 @@ Widget _region(List<Interaction> interactions, {bool enabled = true}) =>
       child: const SizedBox(width: 300, height: 300),
     );
 
+/// Hears one finger or several, and recognizes on the [on]th thing it hears.
+final class _Decides(
+  final List<String> log,
+  final String name, {
+  final int on = 0,
+  final bool several = false,
+  super.role,
+}) extends Interaction {
+  int _heard = 0;
+
+  @override
+  Set<InputKind> get takes => {
+    InputKind.pointer,
+    if (several) InputKind.pinch,
+  };
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput(:final pointer):
+        log.add('$name down $pointer');
+      case PointerUpInput(:final pointer):
+        log.add('$name up $pointer');
+      case PointerCancelInput(:final pointer):
+        log.add('$name cancel $pointer');
+      default:
+    }
+    return ++_heard == on
+        ? const InteractionUpdate(verdict: InteractionVerdict.recognized)
+        : InteractionUpdate.none;
+  }
+}
+
 void main() {
   late List<PinchInteractionDetails> heard;
   late List<String> log;
@@ -433,6 +466,94 @@ void main() {
       final output = hand.move(0.01, 2, const Offset(230, 100));
       expect(output.disposition, GestureDisposition.accepted);
       expect(lit, [true, false]);
+    });
+  });
+
+  group('an interaction hears one end of each finger it heard land', () {
+    test('beside one that recognizes as the finger lands', () {
+      _Hand([
+          _Decides(log, 'a'),
+          _Decides(log, 'b', on: 1),
+          _Decides(log, 'c'),
+        ])
+        ..down(0, 1, const Offset(100, 100))
+        ..up(0.1, 1);
+      expect(log, ['a down 1', 'b down 1', 'a cancel 1', 'b up 1']);
+    });
+
+    test('beside one that recognizes as the finger lifts', () {
+      _Hand([
+          _Decides(log, 'a'),
+          _Decides(log, 'b', on: 2),
+          _Decides(log, 'c'),
+        ])
+        ..down(0, 1, const Offset(100, 100))
+        ..up(0.1, 1);
+      expect(log.skip(3), ['a up 1', 'b up 1', 'c cancel 1']);
+    });
+
+    test(
+      'as a quick tap in a scroll view brings the landing with the lift',
+      () {
+        final session =
+            InteractionSession([
+                _Decides(log, 'a', on: 1, role: InteractionRole.control),
+                _Decides(log, 'b', role: InteractionRole.control),
+              ])
+              ..handle(
+                const PointerDownInput(
+                  time: 0,
+                  pointer: 1,
+                  position: Offset(100, 100),
+                  regionSize: _size,
+                  scrollAxes: {Axis.vertical},
+                ),
+              )
+              ..handle(
+                PointerUpInput(
+                  time: 0.05,
+                  pointer: 1,
+                  position: const Offset(100, 100),
+                  regionBox: Offset.zero & _size,
+                ),
+              );
+        expect(log, ['a down 1', 'a up 1']);
+        expect(session.isIdle, isTrue);
+      },
+    );
+
+    test('of a second finger too', () {
+      final hand =
+          _Hand([
+              _Decides(log, 'a', several: true),
+              _Decides(log, 'b', on: 2, several: true),
+              _Decides(log, 'c', several: true),
+            ])
+            ..down(0, 1, const Offset(100, 100))
+            ..down(0, 2, const Offset(200, 100));
+      expect(log.skip(3), [
+        'a down 2',
+        'b down 2',
+        'a cancel 1',
+        'c cancel 1',
+        'a cancel 2',
+      ]);
+      log.clear();
+      hand
+        ..up(0.1, 2)
+        ..up(0.1, 1);
+      expect(log, ['b up 2', 'b up 1']);
+
+      log.clear();
+      _Hand([
+          _Decides(log, 'a', several: true),
+          _Decides(log, 'b', on: 3, several: true),
+        ])
+        ..down(0, 1, const Offset(100, 100))
+        ..down(0, 2, const Offset(200, 100))
+        ..up(0.1, 2)
+        ..up(0.1, 1);
+      expect(log.skip(4), ['a up 2', 'b up 2', 'a cancel 1', 'b up 1']);
     });
   });
 

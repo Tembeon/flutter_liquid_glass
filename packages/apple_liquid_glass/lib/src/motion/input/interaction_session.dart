@@ -112,6 +112,8 @@ final class InteractionSession(List<Interaction> interactions) {
   final List<Interaction> _accepting = [];
   final Set<Interaction> _failed = {};
   final Set<Interaction> _cancelled = {};
+  // Those that have heard the lift of [_down], while the others are told.
+  final Set<Interaction> _lifted = {};
   double _time = 0;
   final Map<Interaction, double> _held = {};
   PointerDownInput? _down;
@@ -370,7 +372,11 @@ final class InteractionSession(List<Interaction> interactions) {
     );
     final pointer = _down?.pointer;
     for (final other in _accepting) {
-      if (identical(other, winner) || !_cancelled.add(other)) continue;
+      if (identical(other, winner) ||
+          _lifted.contains(other) ||
+          !_cancelled.add(other)) {
+        continue;
+      }
       if (_held.remove(other) != null || pointer == null) continue;
       take(other, pointer);
     }
@@ -391,26 +397,37 @@ final class InteractionSession(List<Interaction> interactions) {
 
   // A finger that lands beside others, for the interactions that take several.
   SessionOutput _join(PointerDownInput down) {
-    final hearing = [
-      if (!down.isTrackpadPan)
-        for (final interaction in interactions)
-          if (interaction.role != InteractionRole.observer &&
-              interaction.takesSeveral &&
-              !_cancelled.contains(interaction) &&
-              interaction.hears(down))
-            interaction,
-    ];
-    if (hearing.isEmpty) {
-      return const SessionOutput(disposition: GestureDisposition.rejected);
+    const rejected = SessionOutput(disposition: GestureDisposition.rejected);
+    if (down.isTrackpadPan) return rejected;
+    final hearing = _others[down.pointer] = <Interaction>[];
+    var output = SessionOutput.none;
+    for (final interaction in interactions) {
+      if (interaction.role == InteractionRole.observer ||
+          !interaction.takesSeveral ||
+          _cancelled.contains(interaction) ||
+          !interaction.hears(down)) {
+        continue;
+      }
+      hearing.add(interaction);
+      final update = _hear(interaction, down);
+      output = _apply(output, interaction, update);
+      // It takes the finger: the rest never hear of it.
+      if (update.recognizes) break;
     }
-    _others[down.pointer] = hearing;
-    return _tellOthers(hearing, down);
+    if (hearing.isNotEmpty) return output;
+    _others.remove(down.pointer);
+    return rejected;
   }
 
   SessionOutput _tellOthers(List<Interaction> hearing, TouchInput input) {
     var output = SessionOutput.none;
     for (final interaction in hearing.toList()) {
-      if (!hearing.contains(interaction)) continue;
+      // One hears a single end of the finger.
+      if (input is PointerMoveInput
+          ? !hearing.contains(interaction)
+          : !hearing.remove(interaction)) {
+        continue;
+      }
       output = _apply(output, interaction, _hear(interaction, input));
     }
     return output;
@@ -422,6 +439,7 @@ final class InteractionSession(List<Interaction> interactions) {
     _down = null;
     _latest = null;
     _held.clear();
+    _lifted.clear();
     if (_others.isEmpty) _cancelled.clear();
   }
 }
@@ -534,13 +552,16 @@ extension InteractionSessionInternal on InteractionSession {
         }
         _down = input;
         _latest = null;
+        // Held until its turn: one before it that recognizes takes the touch,
+        // and the rest never hear of it.
         for (final interaction in _accepting) {
-          final at = _deliveryTime(interaction, input);
-          if (at > input.time) {
-            _held[interaction] = at;
-          } else {
-            output = _apply(output, interaction, _hear(interaction, input));
-          }
+          _held[interaction] = _deliveryTime(interaction, input);
+        }
+        for (final interaction in _accepting) {
+          final at = _held[interaction];
+          if (at == null || at > input.time) continue;
+          _held.remove(interaction);
+          output = _apply(output, interaction, _hear(interaction, input));
         }
         return output;
       case PointerMoveInput():
@@ -566,7 +587,7 @@ extension InteractionSessionInternal on InteractionSession {
         }
         var output = advance(input.time);
         for (final interaction in _held.keys.toList()) {
-          _held.remove(interaction);
+          if (_held.remove(interaction) == null) continue;
           output = _apply(
             output,
             interaction,
@@ -575,6 +596,7 @@ extension InteractionSessionInternal on InteractionSession {
         }
         for (final interaction in _accepting) {
           if (_cancelled.contains(interaction)) continue;
+          _lifted.add(interaction);
           output = _apply(output, interaction, _hear(interaction, input));
         }
         _end();
