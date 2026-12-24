@@ -17,6 +17,7 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart'
     show GlassTraitsInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
@@ -343,7 +344,7 @@ class const GlassListContextMenu<T extends Object?>({
   bool get _acts => onPrimaryAction != null;
 
   void _act(Set<Object?> ids) =>
-      onPrimaryAction?.call({for (final id in ids) id as T});
+      tellApp(() => onPrimaryAction?.call({for (final id in ids) id as T}));
 
   bool _accepts(Object? id) => id is T;
 

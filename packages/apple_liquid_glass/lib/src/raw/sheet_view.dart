@@ -539,7 +539,7 @@ class _SheetViewState()
             tellApp(() => _spec.onDetentChanged?.call(at));
           }
         case SheetDismissed() || SheetDismissRefused():
-          if (!_dismissing) _spec.onDismiss();
+          if (!_dismissing) tellApp(_spec.onDismiss);
       }
     }
   }

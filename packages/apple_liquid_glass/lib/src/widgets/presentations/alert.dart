@@ -892,7 +892,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>({
           chosen ??
           (answer == null && (cancel?.isEnabled ?? false) ? cancel : null);
       if (action?.onPressed case final onPressed?) tellApp(onPressed);
-      onDismissed?.call();
+      tellApp(() => onDismissed?.call());
     },
     semanticsLabel:
         glassLabelTextOf(title) ??

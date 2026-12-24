@@ -744,6 +744,25 @@ const _glassBans = [
         'A part is settled at a time when it rests and nothing of its own '
         'is due after: settledAt says it once.',
   ),
+  // What it sees is a widget's callback called by name, or one that may be
+  // null, outside an argument of `tellApp` and its fronts; a closure given to
+  // an `on...` parameter, as an interaction's, is called through the door by
+  // what takes it. The calls [_pastTheDoor] lists are in the debt.
+  Ban(
+    _appCallRule,
+    r'(?=(?:\w+\.)?on[A-Z]\w*(?:\?\.call|!)?\()'
+    r'(?<!\b(?:tellApp|notifyChanged|runOutsideBuild|tell|_ask)\(\s*\(\)\s*=>\s*'
+    r'(?:ListReorder\.giveWay\(\s*\(\)\s*=>\s*)?\(?)'
+    r'(?<!\bon[A-Z]\w*:\s*\(\w*\)\s*=>\s*)'
+    r'(?:\bwidget\.on[A-Z]\w*(?:\?\.call|!)?\(|'
+    r'(?<![.\w])(?:(?!super\.|widget\.)\w+\.)?on[A-Z]\w*(?:\?\.call|!)\(|'
+    r'\b(?:action|entry|item|_spec|_owner)\.on[A-Z]\w*\()',
+    reason:
+        "An app's callback is called through tellApp: what ends as the tree is "
+        'built is heard once the frame is over, in order, and one that throws '
+        'stops nothing.',
+    bannedIn: {'lib/src/raw/', 'lib/src/widgets/', 'lib/src/liquid/'},
+  ),
   Ban(
     'a dismissal kept by a motion',
     r'\bhasLeft\b',
@@ -752,6 +771,30 @@ const _glassBans = [
         'PresentationHandle.isDismissing answers it at touch time.',
   ),
 ];
+
+const _appCallRule = 'app-call-past-the-door';
+
+/// The files `test/rules/debt.txt` lists for [_appCallRule], and why the calls
+/// there stand: each is behind the door already, or a wire between the
+/// package's own widgets that ends at it.
+const _pastTheDoor = {
+  'lib/src/raw/text_loupe.dart':
+      "a loupe's stand-in tells the text input that shows it",
+  'lib/src/widgets/controls/date_picker_wheels.dart':
+      "the wheels' group tells its picker, which asks the app",
+  'lib/src/widgets/navigation/column_divider.dart':
+      "a drag's start and moves, in the callbacks of a DragInteraction",
+  'lib/src/widgets/navigation/search_host.dart':
+      'the keyboard reader tells the search that holds it, in its build',
+  'lib/src/widgets/navigation/tab_scaffold_regular.dart':
+      'the side bar tells the scaffold, which writes its controller',
+  'lib/src/widgets/presentations/date_picker_overlay.dart':
+      'the overlay tells the compact picker, which tells the app',
+  'lib/src/widgets/presentations/full_screen.dart':
+      "what a Presentation's onVeto and onDismissed call",
+  'lib/src/widgets/presentations/menu_anchor_inputs.dart':
+      "a menu's own input tells its host",
+};
 
 /// The motion libraries' bans.
 const _motionBans = [
@@ -1093,5 +1136,15 @@ void main() {
       update: updateDebtRequested,
     );
     if (failure != null) fail(failure);
+  });
+
+  test("an app's callback called past the door is listed with its reason", () {
+    expect(
+      {
+        for (final violation in report.violations)
+          if (violation.rule == banned(_appCallRule)) violation.file,
+      },
+      _pastTheDoor.keys.toSet(),
+    );
   });
 }

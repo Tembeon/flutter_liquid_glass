@@ -258,7 +258,7 @@ class _RawGlassSwitchState()
     switch (event) {
       case SwitchChanged(:final on):
         notifyChanged(() {
-          if (on != widget.value) widget.onChanged?.call(on);
+          if (on != widget.value) tellApp(() => widget.onChanged?.call(on));
         });
       case SwitchShown():
         MotionHaptic.lightImpact.play(context);

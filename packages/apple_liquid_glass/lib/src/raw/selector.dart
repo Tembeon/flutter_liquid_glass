@@ -495,7 +495,7 @@ class _RawGlassSelectorState()
 
   void _chosen(int index) => notifyChanged(() {
     if (index == widget.selectedIndex || !_selectable(index)) return;
-    widget.onChanged?.call(index);
+    tellApp(() => widget.onChanged?.call(index));
   });
 
   void _flash(double t, int index) {

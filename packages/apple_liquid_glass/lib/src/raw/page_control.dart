@@ -528,22 +528,20 @@ class _RawGlassPageControlState()
       if (!timer.resetsToInitialPageAfterEnd) return _stopTimer(timer, t);
       next = 0;
     }
-    var advances = false;
-    try {
-      advances = timer.shouldAdvanceToPage?.call(next) ?? true;
-    } finally {
-      // An app that throws gave no page either: a timer that said it runs
-      // on would stand at its end, and resume nothing.
-      if (!advances) _stopTimer(timer, t);
-    }
-    if (!advances) return;
+    // An app that throws gave no page either: a timer that said it runs on
+    // would stand at its end, and resume nothing.
+    final advances = askApp(
+      () => timer.shouldAdvanceToPage?.call(next) ?? true,
+      otherwise: false,
+    );
+    if (!advances) return _stopTimer(timer, t);
     // A wait longer than the next page, as an app that was away has, turns one
     // page: the app shows none of those between, and the next starts now.
     final now = _motion.clock.frameTime;
     final late = now - t >= timer._seconds;
     _motion.startTimerPage(late ? now : t, timer._seconds);
     notifyChanged(() {
-      if (next != _page) widget.onChanged?.call(next);
+      if (next != _page) tellApp(() => widget.onChanged?.call(next));
     });
   }
 
@@ -631,7 +629,7 @@ class _RawGlassPageControlState()
             final scrubs = PageControlScrubs.maybeOf(context);
             if (scrubs != null) return scrubs(page);
           }
-          widget.onChanged?.call(page);
+          tellApp(() => widget.onChanged?.call(page));
         });
     }
   }

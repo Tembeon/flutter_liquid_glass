@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/widgets.dart';
 
 /// A text of a [Form]: the form checks it, saves it and resets it with its
@@ -109,7 +110,7 @@ class _FormTextState() extends FormFieldState<String> {
 
   void _edited(String text) {
     didChange(text);
-    _widget.onChanged?.call(text);
+    tellApp(() => _widget.onChanged?.call(text));
   }
 
   /// Takes a text the app wrote into its controller.
@@ -123,6 +124,6 @@ class _FormTextState() extends FormFieldState<String> {
     setValue(_first);
     if (_controller.text == _first) return;
     _controller.value = TextEditingValue(text: _first);
-    _widget.onChanged?.call(_first);
+    tellApp(() => _widget.onChanged?.call(_first));
   }
 }

@@ -471,10 +471,10 @@ class _RawGlassSliderState()
       // rebuild on every value an app that does not follow ignores.
       case SliderChanged(:final value):
         runOutsideBuild(() {
-          final onChanged = widget.onChanged;
+          final now = _out(value);
           // What a disabled slider does not tell, the app's value is not.
-          _reported = onChanged == null ? null : _out(value);
-          onChanged?.call(_out(value));
+          _reported = widget.onChanged == null ? null : now;
+          tellApp(() => widget.onChanged?.call(now));
         });
       case SliderChangeEnded(:final value):
         _ended(_out(value));

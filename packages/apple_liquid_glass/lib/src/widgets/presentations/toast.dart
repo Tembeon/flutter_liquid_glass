@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -1053,7 +1054,7 @@ class _GlassToastActionState() extends State<GlassToastAction> {
     // A toast on its way out has been answered.
     if (entry != null && !entry.isShown) return;
     entry?.dismiss();
-    widget.onPressed?.call();
+    tellApp(() => widget.onPressed?.call());
   }
 
   @override
