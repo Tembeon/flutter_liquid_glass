@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/switch.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
@@ -80,9 +81,14 @@ class const GlassListBackground({
   );
 }
 
-// The page a list stands on: the app's, or the [native] one of its layout.
+// The page a list stands on: the page's own in a column that colors its pages,
+// such as a split view's sidebar, else the app's, or the [native] one of its
+// layout.
 Color _pageColor(BuildContext context, Color native) =>
-    GlassTheme.colorSchemeOf(context)?.background ?? native;
+    switch (GlassPageBackground.maybeOf(context)) {
+      final column? => GlassChrome.maybeOf(context)?.edges.background ?? column,
+      null => GlassTheme.colorSchemeOf(context)?.background ?? native,
+    };
 
 /// Puts the list rows below it into editing, as UIKit's `isEditing` on a
 /// table and SwiftUI's `editMode` do.

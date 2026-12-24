@@ -336,6 +336,36 @@ void main() {
     expect(cells(0xFFDBE0E3), findsNothing);
   });
 
+  testWidgets('a plain list in the primary column stands on the color of its '
+      "page, elsewhere on the list's own", (tester) async {
+    _window(tester);
+    const list = GlassListSection(
+      layout: GlassListLayout.plain,
+      children: [GlassListRow(title: Text('Inbox'))],
+    );
+    Finder rows(int color) => find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color.toARGB32() == color,
+    );
+    Future<void> show({Color? background}) => tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          primary: GlassPageScaffold(backgroundColor: background, child: list),
+          secondary: const GlassPageScaffold(child: list),
+        ),
+      ),
+    );
+
+    await show();
+    expect(tester.getRect(rows(0xFFEAEFF2)).right, lessThanOrEqualTo(320));
+    expect(
+      tester.getRect(rows(0xFFFFFFFF)).left,
+      greaterThanOrEqualTo(320),
+    );
+    await show(background: const Color(0xFFDD0000));
+    expect(rows(0xFFEAEFF2), findsNothing);
+    expect(rows(0xFFDD0000), findsOneWidget);
+  });
+
   testWidgets('beside an opaque primary the secondary column draws inside '
       'its frame, beside a translucent one past it too', (tester) async {
     _window(tester);
