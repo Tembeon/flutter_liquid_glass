@@ -2,14 +2,27 @@
 
 Test helpers for apps built with `apple_liquid_glass`.
 
-Add it beside `flutter_test`:
+It goes beside `flutter_test`. Until the beta is on pub.dev it comes from Git,
+like `apple_liquid_glass`: [these lines](../apple_liquid_glass/doc/pages/guide/install.md#add-the-packages)
+in your `pubspec.yaml` add both.
 
-```yaml
-dev_dependencies:
-  apple_liquid_glass_test: ^1.0.0-dev.1
-  flutter_test:
-    sdk: flutter
+```dart
+setUp(MotionClock.debugReset);
+
+testWidgets('an alarm turns on, then goes', (tester) async {
+  GlassTestWindows.iPhone.apply(tester);
+  await tester.pumpWidget(const GlassTestApp(home: AlarmPage()));
+
+  await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+  await tester.pickGlassContextMenuItem(find.text('7:00'), 'Delete');
+  await tester.pickGlassAlertAction('Delete Alarm');
+  expect(find.text('7:00'), findsNothing);
+});
 ```
+
+The motion clock is the process's: reset it before each test, or values still
+moving and actions it scheduled (a toast's stay) carry over from the test
+before.
 
 It ships a skill for AI coding agents, `apple-liquid-glass-test-widget-tests`:
 how to pump a screen, act on the glass widgets and take goldens. Install it,
@@ -21,6 +34,13 @@ dart run skills@ get --agent claude --all
 
 What it gives a test, by group (the API docs list every member):
 
+- `GlassTestApp`, a small app around the page under test: its glass is flat, so
+  a golden is the same on every machine, and its routes are the package's. An
+  app with routes, languages or a `GlassScope` of its own to test is pumped
+  itself.
+- `GlassTestWindows` and `GlassAccessibilitySettings`: the windows of an
+  iPhone, a foldable and an iPad with their safe areas, and every text size and
+  accessibility setting, to pump a screen in each.
 - `GlassTester`, actions on the package's widgets as a user takes them:
   controls (`toggleGlassSwitch`, `setGlassSlider`, `selectGlassSegment`, `enterGlassText`, ...),
   list rows (`swipeGlassRow`, `deleteGlassRow`, `reorderGlassRow`, `toggleGlassOutlineRow`, ...),
@@ -49,34 +69,10 @@ What it gives a test, by group (the API docs list every member):
   unions' and those of islands leaving.
 - `expectFramesRest()` and `watchFrameWork()`: whether a screen stops drawing once nothing moves
   on it, and what each frame of a drag builds and paints again, as a `GlassFrameWork`.
-- `GlassTestScope`, a `GlassScope` on the flat renderer, so goldens draw the same on every
-  machine: liquid glass reads the GPU, the flat renderer does not.
-
-The motion clock is the process's: reset it before each test, or values still moving and
-actions it scheduled (a toast's stay) carry over from the test before.
+  `watchGlassCost()` counts the passes and backdrop reads its glass takes.
+- `GlassTestScope`, the `GlassScope` of a `GlassTestApp` alone, for an app widget of your own.
 
 On Flutter 3.47 `flutter_test` checks for running animations right after the
 test's body, before its `addTearDown` callbacks: a test that starts a motion of
 its own lets it go inside the body. From 3.50 the check runs after the
 callbacks.
-
-```dart
-setUp(MotionClock.debugReset);
-
-testWidgets('an alarm turns on, then goes', (tester) async {
-  await tester.pumpWidget(
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, page) => GlassTestScope(child: page!),
-      home: const AlarmPage(),
-    ),
-  );
-  await tester.selectGlassTab('Alarms');
-  await tester.toggleGlassSwitch(find.byType(GlassSwitch));
-  await tester.pickGlassContextMenuItem(find.text('7:00'), 'Delete');
-  await tester.pickGlassAlertAction('Delete Alarm');
-  expect(find.text('7:00'), findsNothing);
-});
-```
