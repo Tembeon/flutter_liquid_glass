@@ -57,7 +57,6 @@ void main() {
     await tester.pumpWidget(
       swipeHost(
         RawGlassSwipeActions(
-          trailing: const [],
           statesController: states,
           actionBuilder: (context, details) => const SizedBox(),
           child: const SizedBox(

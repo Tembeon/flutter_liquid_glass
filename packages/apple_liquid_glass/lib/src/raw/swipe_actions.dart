@@ -318,15 +318,15 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 ///    come and go: without one the row after a removed one takes its place
 ///    swept off.
 class const RawGlassSwipeActions({
-  /// The trailing actions, the first at the trailing edge.
-  required final List<GlassSwipeAction> trailing,
-
   /// Builds each action, of either side, at the size the row gives it: the
   /// action's room, as wide as the action stands at the moment.
   required final GlassSwipeActionBuilder actionBuilder,
 
   /// The row.
   required final Widget child,
+
+  /// The trailing actions, the first at the trailing edge.
+  final List<GlassSwipeAction> trailing = const [],
 
   /// The leading actions, the first at the leading edge.
   final List<GlassSwipeAction> leading = const [],

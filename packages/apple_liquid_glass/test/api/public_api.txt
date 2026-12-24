@@ -5078,8 +5078,8 @@ final class GlassSwipeActionDetails
   final ValueListenable<Set<WidgetState>> statesListenable
 class GlassSwipeActions extends StatelessWidget
   const GlassSwipeActions({
-    required List<GlassSwipeAction> trailing,
     required Widget child,
+    List<GlassSwipeAction> trailing = ...,
     List<GlassSwipeAction> leading = ...,
     bool trailingFullSwipe = ...,
     bool leadingFullSwipe = ...,
@@ -13328,9 +13328,9 @@ class RawGlassStepper extends StatefulWidget
   overrides: createState, debugFillProperties
 class RawGlassSwipeActions extends StatefulWidget
   const RawGlassSwipeActions({
-    required List<GlassSwipeAction> trailing,
     required Widget Function(BuildContext, GlassSwipeActionDetails) actionBuilder,
     required Widget child,
+    List<GlassSwipeAction> trailing = ...,
     List<GlassSwipeAction> leading = ...,
     bool trailingFullSwipe = ...,
     bool leadingFullSwipe = ...,

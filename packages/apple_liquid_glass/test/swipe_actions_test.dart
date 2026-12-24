@@ -275,6 +275,29 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a row with leading actions alone says nothing of the other '
+      'side, and opens to them', (tester) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassSwipeActions(
+            leading: [GlassSwipeAction(title: 'Read', onPressed: () {})],
+            child: const SizedBox(
+              width: 300,
+              height: 60,
+              child: Text('Message'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.swipeGlassRow(
+      find.text('Message'),
+      side: GlassSwipeSide.leading,
+    );
+    expect(find.text('Read'), findsOneWidget);
+  });
+
   testWidgets('a row without actions reads as it does without swipe actions', (
     tester,
   ) async {
@@ -282,7 +305,7 @@ void main() {
     await tester.pumpWidget(
       const GlassTestApp(
         home: Center(
-          child: GlassSwipeActions(trailing: [], child: Text('Message')),
+          child: GlassSwipeActions(child: Text('Message')),
         ),
       ),
     );

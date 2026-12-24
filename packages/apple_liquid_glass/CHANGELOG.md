@@ -142,6 +142,8 @@ Windows and Linux, with fake glass on the web.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
+- `GlassSwipeActions` with actions on the leading side alone leaves `trailing`
+  out.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.
 - `showGlassAlert` and `showGlassActionSheet` answer with the `value` of the action
   chosen, such as a case of an enum, and with null when cancelled

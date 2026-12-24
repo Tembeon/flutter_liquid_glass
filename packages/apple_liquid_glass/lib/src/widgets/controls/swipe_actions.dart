@@ -225,11 +225,11 @@ final class const GlassSwipeActionsMotionStyle({
 ///  * [GlassSwipeActionsStyle], its look.
 ///  * `GlassListRow`, a row it usually wraps.
 class const GlassSwipeActions({
-  /// The trailing actions, the first at the trailing edge.
-  required final List<GlassSwipeAction> trailing,
-
   /// The row.
   required final Widget child,
+
+  /// The trailing actions, the first at the trailing edge.
+  final List<GlassSwipeAction> trailing = const [],
 
   /// The leading actions, the first at the leading edge.
   final List<GlassSwipeAction> leading = const [],
