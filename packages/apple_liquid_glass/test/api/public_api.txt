@@ -11334,6 +11334,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     int? index,
     bool keyboardSprings = ...,
     bool atOnce = ...,
+    double? least,
   })
   double get scale
   bool scalesOnTouch

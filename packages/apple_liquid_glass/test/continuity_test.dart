@@ -559,7 +559,7 @@ void main() {
     final probe = await _atRest(tester);
     withSpring(Spring.smooth, () => tabs.value = ['a', 'd', 'b', 'c']);
     await _frames(tester, probe, 60);
-    expect(probe.take(), isEmpty);
+    expect(probe.takeJumps(), isEmpty);
   });
 
   testWidgets('the footer of a sheet still zooming out of its source rides up '
