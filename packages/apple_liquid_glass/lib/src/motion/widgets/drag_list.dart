@@ -1015,14 +1015,25 @@ class _SliverMotionDragListState<T extends Object>()
     ..hear([(_motion.select((m) => m.isSettled), _rests)]);
 
   void _part({required bool isParted}) {
+    final ends = _isParted && !isParted;
     _isParted = isParted;
+    // Rows that rest already as the last thing out of them lands give no word
+    // of it.
+    if (ends) _motion.clock.schedulePublish(_rests);
     if (!isParted || _parted.value) return;
     _parted.write(_motion.clock.now, true);
     _rest.attach();
   }
 
   void _rests() {
-    if (_isParted || !_motion.isSettled) return;
+    if (!mounted || _isParted || !_parted.value || !_motion.isSettled) return;
+    // What still flies to its row, or fades in there, shows what lies behind.
+    for (final item in items) {
+      final box = homeOf(item)?.box;
+      if (box == null || box.isWhole) continue;
+      box.onWhole = () => _motion.clock.schedulePublish(_rests);
+      return;
+    }
     _rest.detach();
     _parted.write(_motion.clock.now, false);
   }

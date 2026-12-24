@@ -276,6 +276,25 @@ void main() {
     await look('at rest');
   });
 
+  testWidgets('a card that a drag parted is whole again once all has landed', (
+    tester,
+  ) async {
+    await open(tester, const _Lists());
+    List<String> cards() => [
+      for (final draw in (GlassContinuityProbe(tester)..sample()).drawn)
+        if (draw.contains('_SliverCardFill')) draw,
+    ];
+    expect(cards(), isEmpty);
+    final finger = await tester.liftGlassItem(find.text('a1'));
+    await tester.pumpMotionFrames(20);
+    await finger.moveTo(tester.getCenter(find.text('b1')));
+    await tester.pumpMotionFrames(60);
+    expect(cards(), isNotEmpty);
+    await finger.up();
+    await tester.settleMotion();
+    expect(cards(), isEmpty);
+  });
+
   testWidgets('a gap that moves builds the rows whose place it changes, and '
       'none again', (tester) async {
     final state = await open(tester, const _Lists());
