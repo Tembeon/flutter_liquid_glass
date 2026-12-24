@@ -2,11 +2,11 @@
 /// a touch between regions, and time-stamped input events.
 ///
 /// For the author of a control: an `Interaction` (press, tap, long press,
-/// drag, follow, secondary click, dwell, and `CommandInteraction` for what
-/// only the keyboard and accessibility reach) takes `InteractionInput`s
-/// and answers with `InteractionEvent`s, so a gesture is checked by
-/// replaying a recording, with no screen. `InputPort` hands a touch from
-/// one region to another.
+/// drag, pinch, follow, secondary click, dwell, and `CommandInteraction`
+/// for what only the keyboard and accessibility reach) takes
+/// `InteractionInput`s and answers with `InteractionEvent`s, so a gesture is
+/// checked by replaying a recording, with no screen. `InputPort` hands a
+/// touch from one region to another.
 ///
 /// It promises one way to stamp an event with its time, and that keyboard
 /// and accessibility commands (`ActivateInput`, the value commands of
@@ -48,6 +48,7 @@ export '../src/motion/input/interaction_input.dart'
         PointerDownInput,
         PointerHoverInput,
         PointerMoveInput,
+        PointerScaleInput,
         PointerScrollInput,
         PointerUpInput,
         ReadingMirror,
@@ -59,6 +60,8 @@ export '../src/motion/input/interaction_values.dart'
 export '../src/motion/input/long_press_interaction.dart'
     show LongPressInteraction;
 export '../src/motion/input/pan_velocity.dart' show PanVelocityTracker;
+export '../src/motion/input/pinch_interaction.dart'
+    show PinchInteraction, PinchInteractionDetails;
 export '../src/motion/input/port.dart' show InputPort;
 export '../src/motion/input/press_interaction.dart' show PressInteraction;
 export '../src/motion/input/press_reach.dart' show PressReach;

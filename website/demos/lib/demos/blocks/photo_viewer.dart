@@ -147,9 +147,7 @@ class _PhotoViewerState() extends State<PhotoViewer> {
             children: [
               PageView.builder(
                 controller: _pages,
-                physics: _zoomed
-                    ? const NeverScrollableScrollPhysics()
-                    : const GlassPageScrollPhysics(),
+                physics: const GlassPageScrollPhysics(),
                 itemCount: widget.shots.length,
                 onPageChanged: (page) {
                   setState(() => _page = page);
@@ -213,15 +211,43 @@ class const ZoomablePhoto(
 
 class _ZoomablePhotoState() extends State<ZoomablePhoto> {
   static const _most = 4.0;
+  static const _band = RubberBand(1, _most, dimension: 1.5);
 
   final _scale = MotionValue<double>(1);
   final _offset = MotionValue(Offset.zero);
   final _photo = GlobalKey();
 
-  var _fromScale = 1.0;
-  var _fromOffset = Offset.zero;
-  var _fromFocal = Offset.zero;
-  var _doubleTap = Offset.zero;
+  var _from = 1.0;
+  var _finger = Offset.zero;
+
+  late final List<Interaction> _interactions = [
+    PinchInteraction(
+      movesWithOneFinger: () => _scale.target > 1,
+      onStart: (_) => _from = _band.invert(_scale.value),
+      onUpdate: _update,
+      onEnd: (pinch) => _let(pinch.velocity),
+      onCancel: (_) => _let(Offset.zero),
+    ),
+    TapInteraction(
+      count: 2,
+      onTap: (_) => _scale.target > 1 ? _zoom(1) : _zoom(2.5, at: _finger),
+    ).exclusively(TapInteraction(onTap: (_) => widget.onTap())),
+    FollowInteraction.callbacks(
+      onMoved: (_, position) => _finger = position,
+      role: InteractionRole.observer,
+    ),
+    CommandInteraction(
+      onAdjust: (input) => _zoom(switch (input.command) {
+        ValueCommand.increase => _scale.target * 1.5,
+        ValueCommand.decrease => _scale.target / 1.5,
+        ValueCommand.increaseLarge || ValueCommand.toMaximum => _most,
+        ValueCommand.decreaseLarge || ValueCommand.toMinimum => 1,
+      }),
+    ),
+  ];
+
+  /// The middle of the screen, which the photo scales about.
+  Offset get _middle => context.size!.center(Offset.zero);
 
   /// How far the photo may move at [scale] before its edge comes in.
   Offset _held(Offset offset, double scale) {
@@ -238,62 +264,44 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
     );
   }
 
-  /// [position] from the middle of the photo, which it scales about.
-  Offset _middle(Offset position) =>
-      position - context.size!.center(Offset.zero);
-
-  void _start(ScaleStartDetails details) {
-    _fromScale = _scale.value;
-    _fromOffset = _offset.value;
-    _fromFocal = _middle(details.localFocalPoint);
-  }
-
-  void _update(ScaleUpdateDetails details) {
-    final scale = const RubberBand(
-      1,
-      _most,
-      dimension: 1.5,
-    ).apply(_fromScale * details.scale);
-    _scale.target = scale;
+  void _update(PinchInteractionDetails pinch) {
+    final scale = _band.apply(_from * pinch.scale);
+    final center = _middle + _offset.value;
     _offset.target =
-        _middle(details.localFocalPoint) -
-        (_fromFocal - _fromOffset) * (scale / _fromScale);
+        pinch.carry(center, scaledBy: scale / _scale.value) - _middle;
+    _scale.target = scale;
   }
 
-  void _end(ScaleEndDetails details) {
-    final speed = details.velocity.pixelsPerSecond;
-    final scale = _scale.value.clamp(1.0, _most);
-    final lands = Offset(
-      Projection.normal.landing(_offset.value.dx, speed.dx),
-      Projection.normal.landing(_offset.value.dy, speed.dy),
-    );
+  void _let(Offset speed) {
+    final Offset(:dx, :dy) = _offset.value;
     _offset.velocity = speed;
-    _settle(scale, _held(lands, scale));
+    _settle(
+      _scale.value.clamp(1, _most),
+      Offset(
+        Projection.normal.landing(dx, speed.dx),
+        Projection.normal.landing(dy, speed.dy),
+      ),
+    );
   }
 
-  void _zoomTo(Offset position) {
-    if (_scale.target > 1) return _settle(1, Offset.zero);
-    const scale = 2.5;
-    _settle(scale, _held(_middle(position) * (1 - scale), scale));
+  /// Zooms to [to], what lies [at] a place staying there.
+  void _zoom(double to, {Offset? at}) {
+    final scale = to.clamp(1.0, _most);
+    final spot = (at ?? _middle) - _middle;
+    _settle(scale, spot + (_offset.target - spot) * (scale / _scale.target));
   }
 
   void _settle(double scale, Offset offset) {
     withSpring(Spring.smooth, () {
       _scale.target = scale;
-      _offset.target = offset;
+      _offset.target = _held(offset, scale);
     });
     widget.onZoomed(scale > 1);
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: widget.onTap,
-    onDoubleTapDown: (details) => _doubleTap = details.localPosition,
-    onDoubleTap: () => _zoomTo(_doubleTap),
-    onScaleStart: _start,
-    onScaleUpdate: _update,
-    onScaleEnd: _end,
+  Widget build(BuildContext context) => InputRegion(
+    interactions: _interactions,
     child: ClipRect(
       child: MotionTransition(
         offset: _offset,

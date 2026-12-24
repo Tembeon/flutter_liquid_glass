@@ -7827,6 +7827,7 @@ enum InputKind
   pointer,
   trackpadPan,
   wheel,
+  pinch,
   activation,
   adjustment,
   contextMenu,
@@ -8692,6 +8693,53 @@ final class PanVelocityTracker
   void addPosition(double time, Offset position)
   bool heldStillAt(double time)
   Offset get velocity
+base class PinchInteraction extends Interaction
+  PinchInteraction({
+    InteractionRole role = ...,
+    double slop = ...,
+    bool Function()? movesWithOneFinger,
+    bool contendsWithControls = ...,
+    bool global = ...,
+    bool trackpadPinches = ...,
+    void Function(PinchInteractionDetails)? onStart,
+    void Function(PinchInteractionDetails)? onUpdate,
+    void Function(PinchInteractionDetails)? onEnd,
+    void Function(double)? onCancel,
+  })
+  final bool global
+  final bool Function()? movesWithOneFinger
+  final void Function(double)? onCancel
+  final void Function(PinchInteractionDetails)? onEnd
+  final void Function(PinchInteractionDetails)? onStart
+  final void Function(PinchInteractionDetails)? onUpdate
+  final double slop
+  final bool trackpadPinches
+  static const double wheelRest
+  overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
+final class PinchInteractionDetails
+  const PinchInteractionDetails({
+    required double time,
+    required Offset focalPoint,
+    Offset focalDelta = ...,
+    double scale = ...,
+    double rotation = ...,
+    Offset velocity = ...,
+    double scaleVelocity = ...,
+    double rotationVelocity = ...,
+    bool heldStill = ...,
+    PointerDeviceKind kind = ...,
+  })
+  Offset carry(Offset point, {double scaledBy = ..., double turnedBy = ...})
+  final Offset focalDelta
+  final Offset focalPoint
+  final bool heldStill
+  final PointerDeviceKind kind
+  final double rotation
+  final double rotationVelocity
+  final double scale
+  final double scaleVelocity
+  final double time
+  final Offset velocity
 final class PointerAcceptedInput extends TouchInput
   const PointerAcceptedInput({required double time, required int pointer})
 final class PointerCancelInput extends TouchInput
@@ -8760,10 +8808,26 @@ final class PointerMoveInput extends TouchInput
     required Offset position,
     required Rect regionBox,
     Offset? globalPosition,
+    double scale = ...,
+    double rotation = ...,
   })
   Offset get globalPosition
   final Offset position
   final Rect regionBox
+  final double rotation
+  final double scale
+final class PointerScaleInput extends InteractionInput
+  const PointerScaleInput({
+    required double time,
+    required Offset position,
+    required double scale,
+    Offset? globalPosition,
+    PointerDeviceKind kind = ...,
+  })
+  Offset get globalPosition
+  final PointerDeviceKind kind
+  final Offset position
+  final double scale
 final class PointerScrollInput extends InteractionInput
   const PointerScrollInput({
     required double time,
@@ -9126,11 +9190,13 @@ base class SecondaryClickInteraction extends Interaction
 final class SessionOutput
   const SessionOutput({
     GestureDisposition? disposition,
+    Map<int, GestureDisposition> others = ...,
     List<InteractionEvent> events = ...,
   })
   final GestureDisposition? disposition
   final List<InteractionEvent> events
   static const SessionOutput none
+  final Map<int, GestureDisposition> others
 class SliverMotionList extends StatefulWidget
   const SliverMotionList({
     required List<Object> ids,
@@ -9432,6 +9498,8 @@ class LongPressInput (see package:apple_liquid_glass/motion.dart)
 class LongPressInteraction (see package:apple_liquid_glass/motion.dart)
 class LongPressStartEvent (see package:apple_liquid_glass/motion.dart)
 class PanVelocityTracker (see package:apple_liquid_glass/motion.dart)
+class PinchInteraction (see package:apple_liquid_glass/motion.dart)
+class PinchInteractionDetails (see package:apple_liquid_glass/motion.dart)
 class PointerAcceptedInput (see package:apple_liquid_glass/motion.dart)
 class PointerCancelInput (see package:apple_liquid_glass/motion.dart)
 enum PointerCancelReason (see package:apple_liquid_glass/motion.dart)
@@ -9439,6 +9507,7 @@ class PointerDownInput (see package:apple_liquid_glass/motion.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
 class PointerHoverInput (see package:apple_liquid_glass/motion.dart)
 class PointerMoveInput (see package:apple_liquid_glass/motion.dart)
+class PointerScaleInput (see package:apple_liquid_glass/motion.dart)
 class PointerScrollInput (see package:apple_liquid_glass/motion.dart)
 class PointerUpInput (see package:apple_liquid_glass/motion.dart)
 class PressInteraction (see package:apple_liquid_glass/motion.dart)

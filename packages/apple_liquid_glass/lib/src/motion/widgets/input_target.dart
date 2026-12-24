@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
@@ -73,7 +74,7 @@ abstract class InputTarget(
         _waiting = interactions;
       } else {
         _waiting = null;
-        if (!rebuilt) line.drop(this, PointerCancelReason.platform);
+        if (!rebuilt) _drop(PointerCancelReason.platform);
         _start(interactions);
         _scheduleDue();
       }
@@ -305,11 +306,25 @@ abstract class InputTarget(
   // A disabled target hears no more hover: what waited on the mouse resting
   // over it (a dwell) hears the mouse leave now.
   void _disable() {
-    line.drop(this, PointerCancelReason.disabled);
+    _drop(PointerCancelReason.disabled);
     if (!_hovering) return;
     _hovering = false;
     hearLater(
       PointerHoverInput(time: clock.now, position: Offset.zero, inside: false),
+    );
+  }
+
+  // Ends what is under way: the touches, and a zoom of the wheel.
+  void _drop(PointerCancelReason reason) {
+    line.drop(this, reason);
+    final (clock, session) = (this.clock, this.session);
+    if (!_takes.contains(InputKind.pinch) || session.isIdle) return;
+    final time = clock.now;
+    tellApp(
+      () => clock.input(time, () {
+        session.endWheel(time, reason);
+        answer(SessionOutput.none);
+      }),
     );
   }
 
@@ -495,7 +510,7 @@ abstract class InputTarget(
   /// its range.
   void dispose() {
     _adjustRange?.removeListener(describedChanged);
-    line.drop(this, PointerCancelReason.platform);
+    _drop(PointerCancelReason.platform);
     _disposed = true;
     _cancelDue?.call();
     _cancelDue = null;

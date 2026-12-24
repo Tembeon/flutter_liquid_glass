@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,5 +111,47 @@ void main() {
     await open(tester);
     await tester.dragGlassZoomClosed(find.byType(ZoomablePhoto));
     expect(find.byType(PhotoViewer), findsNothing);
+  });
+
+  testWidgets('a second finger takes a zoomed photo over from the first, and '
+      'one that lifts leaves it where it is', (tester) async {
+    await open(tester);
+    final middle = tester.getCenter(find.byType(ZoomablePhoto));
+    await tester.tapAt(middle);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(middle);
+    await tester.settleMotion();
+    Offset offset() => zoom(tester).offset!.value;
+
+    final first = await tester.startGesture(middle);
+    for (var i = 0; i < 6; i++) {
+      await first.moveBy(const Offset(10, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(offset().dx, closeTo(40, 0.01), reason: 'past the slop');
+    final second = await tester.startGesture(middle + const Offset(-60, 80));
+    await second.moveBy(const Offset(0.01, 0));
+    expect(offset().dx, closeTo(40, 0.1));
+    for (var i = 0; i < 20; i++) {
+      await second.moveBy(const Offset(-20, 20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(zoom(tester).scale!.value, greaterThan(4), reason: 'on the band');
+    final before = offset();
+    await second.up();
+    await first.moveBy(const Offset(0.01, 0));
+    expect((offset() - before).distance, lessThan(0.1));
+    await first.up();
+    await tester.settleMotion();
+    expect(zoom(tester).scale!.value, closeTo(4, 0.01));
+  });
+
+  testWidgets('a screen reader zooms the photo', (tester) async {
+    await open(tester);
+    tester.semantics.increase(
+      find.semantics.byAction(SemanticsAction.increase),
+    );
+    await tester.settleMotion();
+    expect(zoom(tester).scale!.value, closeTo(1.5, 0.01));
   });
 }

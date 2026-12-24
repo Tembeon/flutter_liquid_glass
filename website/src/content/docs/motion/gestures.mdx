@@ -23,6 +23,7 @@ not when the frame ran.
 | A button that lights up under the finger | `PressInteraction` |
 | One or more taps, with nothing shown before the release | `TapInteraction` |
 | Something that follows the finger | `DragInteraction` |
+| Something two fingers zoom and turn | `PinchInteraction` |
 | A press held still | `LongPressInteraction` |
 | A pointer that rests, without taking the touch | `DwellInteraction` |
 | A right click | `SecondaryClickInteraction` |
@@ -125,6 +126,53 @@ Once a drag has started, `onCancel` runs in place of `onEnd` when a scroll view 
 finger, or when the region is turned off. Send the value home there too, or it stays where the finger
 left it. It also runs as the page goes away under the finger, so leave the `context` alone in there: a haptic
 or a theme read from it throws then.
+
+## Pinch and turn
+
+<Demo
+  id="motion_gestures/pinch"
+  region="pinch"
+  alt="A photo print. Two fingers part and turn on it, and it grows and turns between them. They let go, and it springs back to its size."
+/>
+
+A `PinchInteraction` starts once two fingers have moved 10 points against each other: apart, together or
+around. `PinchInteractionDetails.scale` counts from 1 there and `PinchInteractionDetails.rotation` from 0, so
+nothing jumps.
+
+Growing is half of it. What lies between the fingers has to stay between them, and that moves the photo too.
+`PinchInteractionDetails.carry` works it out: give it a point as it is drawn, how much you let the photo
+grow and turn in this call, and it says where the point goes. Give it what you draw and not what the fingers
+asked for, and a photo that resists past its largest size stays under them as well.
+
+A finger that joins or leaves changes neither number, and a finger left alone still carries the photo. The
+pinch ends as the last one lifts, with the speed of all three: `velocity`, `scaleVelocity` and
+`rotationVelocity`.
+
+For a photo that one finger moves while it is larger than the screen, answer that in `movesWithOneFinger`:
+
+```dart
+PinchInteraction(
+  movesWithOneFinger: () => _scale.target > 1,
+  onUpdate: (pinch) => _scale.target = pinch.scale,
+)
+```
+
+A second finger then takes over from the first without a break. While the photo has its own size, one finger
+belongs to the pages or the list around it. The [photo viewer](/gallery/photo-viewer/) is built this way. To
+keep a `DragInteraction` beside a pinch, list the pinch first: fingers that part pinch, and fingers that move
+side by side drag.
+
+A pinch or a turn on a trackpad arrives here too, and so does a wheel with Control held, or Command on a
+Mac. The wheel has no beginning and no end, so its steps make one pinch until it rests for 0.2 s.
+`trackpadPinches` turns both off. If the region itself moves with the fingers, set `global`.
+
+Not everybody can put two fingers on a screen, and a key can't. Put a
+[`CommandInteraction`](#keys-and-screen-readers-alone) with `onAdjust` beside the pinch, as the print above
+does: the arrow keys and a screen reader's increase and decrease zoom then.
+
+<Params of="PinchInteraction" />
+
+<Fields of="PinchInteractionDetails" />
 
 ## Hold
 

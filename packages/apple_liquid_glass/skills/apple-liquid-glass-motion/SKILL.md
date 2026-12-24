@@ -81,6 +81,12 @@ several widgets draw it.
 - Draw a moving value with `MotionTransition`, which moves, scales, turns and
   fades one layer without a build, or with `MotionDriven`. A `setState` in
   every frame builds the page each time.
+- Two fingers are a `PinchInteraction` in the region's list, before a
+  `DragInteraction`, never a `ScaleGestureRecognizer`. Move what it zooms with
+  `pinch.carry`, and put a `CommandInteraction(onAdjust: ...)` beside it for keys
+  and screen readers.
+- What answers from the moment a finger lands, such as a chart that reads out a
+  value, is `FollowInteraction.callbacks`: a drag starts after 10 points.
 - For Reduce Motion give the spring its calm version, `Spring(reduced: ...)`.
   The value picks it by itself.
 - Several values that belong together are one `Motion` subclass, which registers

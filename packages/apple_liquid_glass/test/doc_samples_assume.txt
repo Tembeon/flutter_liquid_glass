@@ -100,6 +100,11 @@ late BuildContext context;
 late MotionValue<Offset> spot;
 late Offset home;
 
+# lib/src/motion/input/pinch_interaction.dart
+var from = 1.0;
+late MotionValue<double> scale;
+late MotionValue<Offset> center;
+
 # lib/src/motion/input/port.dart
 void open(double t) {}
 

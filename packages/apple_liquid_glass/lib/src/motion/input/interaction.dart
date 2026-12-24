@@ -23,6 +23,15 @@ enum InputKind() {
   /// The scroll wheel, as [PointerScrollInput]s.
   wheel,
 
+  /// Every finger on the region at once, as the inputs of several touches:
+  /// any other interaction hears one touch at a time. With it come the pinch
+  /// and the turn of a trackpad ([PointerMoveInput.scale]) and the wheel
+  /// that zooms ([PointerScaleInput]).
+  ///
+  /// Once such an interaction recognizes its gesture, the region holds every
+  /// finger it hears, and a finger that lands later too.
+  pinch,
+
   /// Space, Enter and the accessibility tap, as [ActivateInput]s.
   activation,
 

@@ -7,6 +7,9 @@ extension InteractionInternal on Interaction {
   /// takes that kind of touch and [Interaction.accepts] this one.
   bool hears(PointerDownInput down) => takesKind(down) && accepts(down);
 
+  /// Whether the interaction hears every finger on the region.
+  bool get takesSeveral => takes.contains(InputKind.pinch);
+
   /// Whether [down] is no trackpad's pan, or the interaction takes those.
   bool takesKind(PointerDownInput down) =>
       !down.isTrackpadPan || takes.contains(InputKind.trackpadPan);

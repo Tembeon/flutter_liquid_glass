@@ -675,6 +675,8 @@ PageSlideMotion
 PagingPhysics
 PanVelocityTracker
 PartPresence
+PinchInteraction
+PinchInteractionDetails
 PointerAcceptedInput
 PointerCancelInput
 PointerCancelReason
@@ -682,6 +684,7 @@ PointerDownInput
 PointerFollower
 PointerHoverInput
 PointerMoveInput
+PointerScaleInput
 PointerScrollInput
 PointerUpInput
 PopoverMotion

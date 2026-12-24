@@ -32,8 +32,9 @@ still while a photo is zoomed, and `zoomDismissShouldBegin` is asked each time o
 
 <Source path="website/demos/lib/demos/blocks/photo_viewer.dart" region="zoom" title="A photo" />
 
-- The point between the fingers stays between them: `_update` works out the offset that keeps it there.
-- `RubberBand` lets the photo go a little past its smallest and largest size, and `_end` springs it back.
+- What lies between the fingers stays between them: `PinchInteractionDetails.carry` finds the offset.
+- One finger moves the photo only while it is zoomed (`movesWithOneFinger`). Otherwise it turns the page.
+- `RubberBand` lets the photo go a little past its smallest and largest size, and `_let` springs it back.
 - `Projection.normal` finds where a throw would land, and `_held` keeps that inside the photo's edges.
 
 `MotionTransition` draws all of it on one layer, so the photo is not laid out or painted again.
@@ -42,15 +43,16 @@ still while a photo is zoomed, and `zoomDismissShouldBegin` is asked each time o
 
 <Source path="website/demos/lib/demos/blocks/photo_viewer.dart" region="viewer" title="The viewer" />
 
-While a photo is zoomed, the pages stop taking the finger, and the buttons leave the photo alone. A single
+While a photo is zoomed, its pinch takes the finger before the pages do, and the buttons leave the photo
+alone. A single
 tap hides and shows them. `GlassTraitsOverride` makes them dark whatever the app wears, as they stand on
 black.
 
 ## Accessibility
 
 A photo in the grid is a button with the photo's name, for Tab and Return too. In the viewer the left and
-right arrows turn pages, Escape closes it, and the counter reads "5 of 18". Pinching and tapping twice
-have no key or action of their own, so add a zoom button if your photos hold text.
+right arrows turn pages, Escape closes it, and the counter reads "5 of 18". Tab
+reaches the photo, where the up and down arrows zoom it, as a screen reader's increase and decrease do.
 
 ## Take it further
 

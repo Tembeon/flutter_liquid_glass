@@ -68,7 +68,7 @@ export const searchWords = {
   'motion/matched': ['Hero', 'shared element'],
   'motion/text-and-symbols': ['icon morph', 'swap icon', 'AnimatedIcon', 'AnimatedSwitcher', 'contentTransition', 'counter'],
   'motion/springs': ['SpringSimulation', 'SpringDescription', 'curve', 'bounce'],
-  'motion/gestures': ['GestureDetector', 'drag', 'LongPressDraggable', 'long press to drag'],
+  'motion/gestures': ['GestureDetector', 'ScaleGestureRecognizer', 'onScaleUpdate', 'pinch to zoom', 'rotate gesture', 'drag', 'LongPressDraggable', 'long press to drag'],
   'gallery/now-playing': ['music player', 'audio player', 'album art', 'artwork', 'color from image', 'dominant color', 'palette_generator'],
   'gallery/pull-up-player': ['lyrics', 'karaoke', 'mini player', 'miniplayer', 'sliding_up_panel', 'drag to open', 'pull up', 'interactive transition', 'expanding player'],
   'gallery/timer': ['countdown', 'stopwatch'],

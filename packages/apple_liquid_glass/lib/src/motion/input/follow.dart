@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -118,12 +119,12 @@ final class _Callbacks(
 
   void _moved(double t, Offset position) {
     if (onMoved case final onMoved?) {
-      tellApp('onMoved', () => onMoved(t, position));
+      tellApp(() => onMoved(t, position));
     }
   }
 
   void _left(double t) {
-    if (onLeft case final onLeft?) tellApp('onLeft', () => onLeft(t));
+    if (onLeft case final onLeft?) tellApp(() => onLeft(t));
   }
 
   @override
