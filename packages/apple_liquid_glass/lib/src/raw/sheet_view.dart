@@ -813,6 +813,9 @@ class _SheetViewState()
         _touchFrom.dy < SheetMotion.dragHandleHitHeight) {
       motion.tapDragHandle(_stamp);
     }
+    // The scroll view ends a cancelled drag as a finger that lifts at rest,
+    // which the sheet would settle by: it returns before that.
+    if (!lifted) _cancel(_SheetPull.content, math.max(_stamp, _frameTime));
     _deliver();
   }
 

@@ -200,6 +200,18 @@ void main() {
       await tester.settleMotion();
     });
 
+    testWidgets('returns it when the touch is cancelled, wherever it '
+        'stands', (tester) async {
+      final finger = await pull(tester, (_) => rows(), steps: 17);
+      await finger.cancel();
+      await tester.pump(glassPumpStep);
+      expect(sheetMotion(tester).isDragging, isFalse);
+      expect(sheetMotion(tester).isDismissing, isFalse);
+      await tester.settleMotion();
+      expect(sheetMotion(tester).presence, PresenceStatus.shown);
+      expect(sheetMotion(tester).offset, 0);
+    });
+
     testWidgets('takes it back up under the finger, and scrolls once the '
         'sheet is back where it rests', (tester) async {
       final finger = await pull(tester, (_) => rows());
