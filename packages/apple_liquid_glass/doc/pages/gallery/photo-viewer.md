@@ -1,6 +1,6 @@
 ---
 title: Photo viewer
-words: InteractiveViewer, lightbox, pinch to zoom, image viewer, media viewer, photo grid
+words: InteractiveViewer, lightbox, flick away, swipe to dismiss, pinch to zoom, image viewer, media viewer, photo grid
 ---
 
 # Photo viewer

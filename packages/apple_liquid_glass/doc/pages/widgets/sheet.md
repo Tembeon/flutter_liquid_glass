@@ -1,6 +1,6 @@
 ---
 title: Sheet
-words: showModalBottomSheet, BottomSheet, DraggableScrollableSheet, modal, showCupertinoSheet
+words: showModalBottomSheet, BottomSheet, DraggableScrollableSheet, modal, showCupertinoSheet, wizard, multi step, stepper form, opaque sheet
 names: GlassSheet, GlassSheetBackground, GlassSheetBackgroundBuilder, GlassSheetBackgroundDetails, GlassSheetCapsule, GlassSheetController, GlassSheetDetent, GlassSheetDetentContext, GlassSheetDetentResolver, GlassSheetDragHandle, GlassSheetDragHandleBuilder, GlassSheetDragHandleDetails, GlassSheetMotionStyle, GlassSheetPlacement, GlassSheetSizing, GlassSheetStackHost, GlassSheetStyle, RawGlassSheet, RawGlassSheetBackgroundBuilder, RawGlassSheetBackgroundDetails, RawGlassSheetDragHandleBuilder, RawGlassSheetDragHandleDetails, glassSheetRoute, showGlassSheet
 ---
 
@@ -466,6 +466,16 @@ points on a screen up to 1024 points long, 620 x 700 from 1590 points, and 580 x
 the 11 and 13 inch iPads. `GlassSheetStyle.formSize` sets your own. The
 card doesn't follow a drag, but a flick down or a pull of 450 points closes it. Its content reads a
 compact width, so a page you built for a phone fits. On a phone the same call is an ordinary sheet.
+
+Glass over a colorful page can make small gray text hard to read, and `backgroundColor` only shows once a sheet
+docks, which a card never does. For a payment or a contract, give the card a ground of its own:
+
+```dart
+GlassSheetStyle(
+  backgroundBuilder: (context, details) =>
+      ColoredBox(color: details.style.backgroundColor!),
+)
+```
 
 ### Beside the page
 

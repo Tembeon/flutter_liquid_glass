@@ -1,6 +1,7 @@
 ---
 title: Context menu
 words: CupertinoContextMenu, long press menu, right click
+names: GlassContextMenu, GlassMenuOrder
 ---
 
 # Context menu

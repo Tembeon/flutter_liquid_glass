@@ -1,6 +1,6 @@
 ---
 title: Swipe actions
-words: Dismissible, Slidable, swipe to delete
+words: Dismissible, Slidable, swipe to delete, swipeActions
 names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsStyle, RawGlassSwipeActions, SwipeGroup
 ---
 

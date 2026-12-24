@@ -218,7 +218,7 @@ and semantics are those of any app.
 - `keyboardReader`: `GlassKeyboardReader?`. What reads the software keyboard in place of the platform, such as a `GlassTestKeyboard` the test moves, or null for the default (`GlassScope.keyboardReader`).
 - `renderer`: `GlassRenderer`, by default `const FlatGlassRenderer()`. What draws the glass, flat by default. A `FakeGlassRenderer` or a `LiquidGlassRenderer` draws what the pages present too, but other pixels on other machines.
 - `textDirection`: `TextDirection`, by default `TextDirection.ltr`. The reading direction of the pages.
-- `builder`: `TransitionBuilder?`. Wraps every page under the scope and above the navigator.
+- `builder`: `TransitionBuilder?`. Wraps every page under the scope and above the navigator. Its context stands under the scope too, as that of `GlassApp.builder` does.
 
 `builder` wraps every page under the scope and above the navigator, so a sheet or a menu the page
 shows takes the wrap too. A page that shows toasts needs a `GlassToaster` there, since `showGlassToast`

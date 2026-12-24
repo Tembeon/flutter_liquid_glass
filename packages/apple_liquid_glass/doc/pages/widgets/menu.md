@@ -1,7 +1,7 @@
 ---
 title: Menu
 words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu
-names: GlassContextMenu, GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuIconVisibility, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuOrder, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
+names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuIconVisibility, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
 ---
 
 # Menu
@@ -875,7 +875,6 @@ out of. The bars set them for you.
 - `height`: `double?`. The height of the row; measured when null.
 - `id`: `Object?`. The identity the measured height is kept under across builds; the row's place in the menu when null.
 
-- GlassContextMenu: Shows a menu beside a lifted preview of `child` when it is held, as an iOS 27 context menu does.
 - GlassMenuAnchor: Wraps a control, such as a `GlassButton`, whose glass grows into a menu of `menuChildren`, as a `UIButton` with a menu does on iOS 27.
 - GlassMenuAnchorChildBuilder: Builds the control a `GlassMenuAnchor` wraps, given the anchor's `controller` and its `child`.
 - GlassMenuCheckmark: A glass menu row's selection mark, the default one and a part a `GlassMenuStyle.rowBuilder` may keep: a checkmark for `GlassMenuItemState.on`, a dash for `GlassMenuItemState.mixed`, nothing for `GlassMenuItemState.off`.
@@ -894,7 +893,6 @@ out of. The bars set them for you.
 - GlassMenuItemState: The selection mark of a `GlassMenuItem`: UIKit's `UIMenuElementState`.
 - GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu.
 - GlassMenuMotionStyle: The springs and the hold a glass menu moves on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
-- GlassMenuOrder: The order of a menu's entries relative to its button or preview: `preferredMenuElementOrder`.
 - GlassMenuRow: A glass menu's row or cell, the default look and a part a `GlassMenuStyle.rowBuilder` may keep: the selection mark, the glyph, the title and the subtitle of a row, and a submenu's chevron; or a palette, small or medium cell's glyph and title.
 - GlassMenuRowBuilder: Builds a row or a cell of a glass menu from `details`; it runs when the menu builds its rows, not as the menu moves or its highlight slides.
 - GlassMenuRowDetails: What a `GlassMenuRowBuilder` builds a menu's row or cell from.

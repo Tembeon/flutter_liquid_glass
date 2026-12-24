@@ -205,10 +205,12 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 - [gallery/page-states](pages/gallery/page-states.md): Loading, empty, offline. A page for each state its data can be in. Bones as tall as the rows to come, a notice with a way on, and the content, fading into one another.
 - [gallery/filter-chips](pages/gallery/filter-chips.md): Filter chips. A row of filters under the bar that narrows the list below. One chip opens a menu, the others are on or off, and one clears them all.
+- [gallery/inbox](pages/gallery/inbox.md): Inbox. A list of conversations with swipe actions on both sides, under a grid of pinned ones that a held finger drags into another order.
 - [gallery/photo-viewer](pages/gallery/photo-viewer.md): Photo viewer. A grid whose photos open to the whole screen. Swipe to the next one, pinch or tap twice to zoom, and throw it down to send it back into the grid.
 - [gallery/pull-up-player](pages/gallery/pull-up-player.md): A player to pull up. A mini player that a finger pulls open over the whole app, or a tap. The cover flies to its place, the lyrics follow the song, and a flick down puts it away.
 - [gallery/assistant](pages/gallery/assistant.md): Assistant. A question and an answer that is written as you watch. The words fade in at an even pace, the page follows them, and Send turns into Stop.
 - [gallery/scrub-chart](pages/gallery/scrub-chart.md): A chart to slide over. Bars that tell their value to a finger. The value rides over the picked bar in a glass bubble, and the bars spring to another week.
+- [gallery/slide-to-pay](pages/gallery/slide-to-pay.md): Slide to pay. A hand of cards that fans out at a tap, and a payment that waits for a finger to slide a knob to the end of its track.
 - [gallery/token-field](pages/gallery/token-field.md): Token field. Names that turn into tokens in a text field, as in the To line of a mail, with suggestions below. Backspace marks the last one, then deletes it.
 - [gallery/color-picker](pages/gallery/color-picker.md): Color picker. A round swatch that opens a grid of colors in a popover. A finger slides over the grid, and the page takes each color as it goes.
 - [gallery/command-palette](pages/gallery/command-palette.md): Command palette. Everything the app can do, one shortcut and a few letters away. A glass panel over the window that is run from the keyboard.

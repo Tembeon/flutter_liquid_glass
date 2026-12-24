@@ -1,6 +1,6 @@
 ---
 title: Presses, drags and holds
-words: GestureDetector, drag
+words: GestureDetector, drag, LongPressDraggable, long press to drag
 names: CommandInteraction, DragInteraction, DragInteractionDetails, DwellInteraction, LongPressInteraction, PressInteraction, SecondaryClickInteraction, TapInteraction, TravelLimit
 ---
 
@@ -170,7 +170,8 @@ way as it is dragged.
 
 Once a drag has started, `onCancel` runs in place of `onEnd` when a scroll view or the system takes the
 finger, or when the region is turned off. Send the value home there too, or it stays where the finger
-left it.
+left it. It also runs as the page goes away under the finger, so leave the `context` alone in there: a haptic
+or a theme read from it throws then.
 
 ## Hold
 
@@ -230,6 +231,11 @@ no long press, so offer what the hold does a second way.
 - `TravelLimit.touchSlop` follows the platform's own setting.
 - `TravelLimit.distance` is a number of points from where the finger landed.
 - `TravelLimit.reach` lets it go anywhere the region's `PressReach` holds a press.
+
+To drag what a finger holds, run one gesture after the other:
+`LongPressInteraction(...).sequenced(DragInteraction(slop: 0, ...))`. The drag hears the rest of the same
+touch, and a finger that moves at once still scrolls the page. [Inbox](gallery/inbox#hold-first-then-drag)
+is an example.
 
 ## Rest on it
 

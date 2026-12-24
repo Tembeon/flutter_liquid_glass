@@ -108,7 +108,8 @@ content it opens. Put a `GlassPageScaffold` with a `GlassNavigationBar` in each,
 over its own column. The sidebar button appears in those bars by itself: in the sidebar's while it
 shows, in the content's while it is hidden. A content page without a bar leaves no button to bring
 the sidebar back. The sidebar's scaffold takes the sidebar's tint, unless you give it a
-`backgroundColor`, and the cells of a grouped list there a shade of it.
+`backgroundColor`, and the cells of a grouped list there a shade of it. The rows of a plain list stand on
+the sidebar's own color.
 
 Show the secondary column when the user picks something: `controller.show(GlassSplitViewColumn.secondary)`.
 Side by side that does nothing, because the column is there. In a narrow window it pushes the page,

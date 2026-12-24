@@ -1,5 +1,6 @@
 ---
 title: Chat
+words: messenger, messages, chat bubble, message bubble, speech bubble, reaction, tapback, emoji reaction, typing indicator, typing dots, composer, message input, input accessory view, send button
 ---
 
 # Chat
@@ -113,6 +114,8 @@ class _ChatPageState() extends State<ChatPage> {
                 context,
               ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
               itemCount: _messages.length,
+              findChildIndexCallback: (key) =>
+                  _messages.indexOf((key as ObjectKey).value! as Message),
               itemBuilder: (context, index) => Bubble(
                 _messages[index],
                 key: ObjectKey(_messages[index]),
@@ -449,6 +452,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
               context,
             ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
             itemCount: _messages.length,
+            findChildIndexCallback: (key) =>
+                _messages.indexOf((key as ObjectKey).value! as Message),
             itemBuilder: (context, index) => Bubble(
               _messages[index],
               key: ObjectKey(_messages[index]),
@@ -613,12 +618,16 @@ reader finds the items as actions of the message, without a long press.
 **Let a row grow in once** A list builds a row again each time it scrolls into view. `arrived` remembers that the bubble has
   grown in, so it does so once.
 
+**Tell the list where its rows went** A new message moves every other one along by a place. Without `findChildIndexCallback` a lazy list
+  finds another key at each place and builds all rows in view anew: their state is gone, and every
+  reaction pops in again.
+
 ## Take it further
 
 - Swipe to reply: put a `GlassSwipeActions` around the whole row, so its button comes in at the edge of
   the screen.
-- Show that someone is typing: three dots in a bubble, moved by a `KeyframeValue` whose `repeatCount`
-  is `double.infinity`.
+- Show that someone is typing: three dots in a bubble, each in a
+  [`MotionIdle`](motion/transitions#keep-something-moving) that sets out a little after the one before.
 - Open a photo from its bubble with a `GlassZoomSource`, as in [Now playing](gallery/now-playing).
 
 The widgets of this page: [context menu](widgets/context-menu), [menu](widgets/menu),

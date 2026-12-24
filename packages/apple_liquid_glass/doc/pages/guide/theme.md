@@ -1,6 +1,6 @@
 ---
 title: Theme
-words: ThemeData, dark mode, dark theme, light mode, accent color, primary color
+words: ThemeData, dark mode, dark theme, light mode, accent color, primary color, brand color, brand background
 names: GlassColorScheme, GlassResolvedColorScheme, GlassStyle, GlassTheme, GlassThemeData
 ---
 

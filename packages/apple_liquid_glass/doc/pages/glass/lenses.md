@@ -1,6 +1,6 @@
 ---
 title: Lenses and magnifiers
-words: magnifier, zoom lens, RawMagnifier
+words: magnifier, loupe, zoom lens, RawMagnifier
 names: FlatMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
 ---
 
@@ -193,28 +193,74 @@ Two things decide whether it lands where you expect:
 
 - **Order.** It sees only what is painted before it. Put it after the page and before the glass.
 - **Coordinates.** The matrix works in the coordinates of the whole view, and the frame in those of
-  the box. The reading glass fills its view, so the two are the same. Anywhere else, say where the
-  box begins:
-
-```dart
-Widget magnifierIn(RenderBox box) {
-  final origin = box.localToGlobal(Offset.zero);
-  final lens = MotionSelection(() {
-    final center = origin + place.value;
-    return Matrix4.translationValues(center.dx, center.dy, 0)
-      ..scaleByDouble(1.7, 1.7, 1, 1)
-      ..translateByDouble(-center.dx, -center.dy, 0, 1);
-  });
-  return GlassMagnifier(frame: frame, lens: lens, origin: origin);
-}
-```
+  the box. The reading glass fills its view, so the two are the same. Anywhere else, count the matrix from
+  where the box begins, and hand that point over as `origin`.
 
 The matrix is built around the center of the glass, so the point in the middle stays put and
-everything else moves away from it. Move the center and you get a loupe that shows a spot beside
-itself, clear of the fingertip.
+everything else moves away from it. A loupe shows a spot beside itself, clear of the fingertip: put it where
+the glass is, and take away the spot. This one stands over a chart in a page that scrolls. `_size` is the size
+of the chart from a `LayoutBuilder`, `_at` the picked spot in it and `_open` runs from 0 to 1 as a finger lands:
+
+```dart
+late final _frame = MotionSelection(
+  () => GlassFrame(
+    rect: Rect.fromCenter(
+      center: _at.value - const Offset(0, 78),
+      width: 112,
+      height: 72,
+    ),
+    lift: 1,
+    opacity: _open.value.clamp(0, 1),
+  ),
+);
+
+late final _lens = MotionSelection(() {
+  if (_open.value == 0) return Matrix4.identity();
+  final spot = _origin + _at.value;
+  final glass = spot - const Offset(0, 78);
+  return Matrix4.translationValues(glass.dx, glass.dy, 0)
+    ..scaleByDouble(1.8, 1.8, 1, 1)
+    ..translateByDouble(-spot.dx, -spot.dy, 0, 1);
+});
+
+/// Where the chart lay in the view as the finger landed on it.
+var _origin = Offset.zero;
+
+void _raise() {
+  final box = context.findRenderObject()! as RenderBox;
+  setState(() => _origin = box.localToGlobal(Offset.zero));
+  withSpring(Spring.snappy, () => _open.target = 1);
+}
+
+Widget _chart() => SizedBox.fromSize(
+  size: _size,
+  child: Stack(
+    fit: StackFit.expand,
+    clipBehavior: Clip.none,
+    children: [
+      chart,
+      GlassMagnifier(frame: _frame, lens: _lens, origin: _origin),
+      GlassSurface.live(
+        role: GlassRole.lens,
+        lens: const GlassLens.loupe(),
+        glass: const Glass.clear(),
+        frame: _frame,
+        child: const SizedBox.expand(),
+      ),
+    ],
+  ),
+);
+```
+
+Both are asked for a value before the first layout, when there is no render box to ask. So the frame takes
+its size from the `LayoutBuilder`, and the place of the box is read as the finger lands. The lens reads `_open`
+too, so it is worked out anew at each touch, wherever the page has scrolled to since the last.
 
 Give the frame a `rect`, which also says how far around the glass the magnifier has to read. Without
 one it reads nothing outside its own box, too little for a loupe that shows a spot beside itself.
+
+Under the `FlatGlassRenderer`, and so in most tests, a magnifier in a list or under another
+`RepaintBoundary` shows the wrong spot. Fake and liquid glass show the right one.
 
 Text fields have theirs built in: `GlassTextLoupe`, on the same two pieces. See
 [Text fields](widgets/text-field).
@@ -263,7 +309,7 @@ and a weak inner shadow falls in from above:
 ### GlassMagnifier
 
 - `frame`: `MotionSelection<GlassFrame>`. The frames of the body.
-- `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view.
+- `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view: a point of the page goes where it shows in the magnifier.
 - `origin`: `Offset`, by default `Offset.zero`. Where the box `frame`'s frames are laid out in lies in the view, which `lens` counts.
 
 ### GlassMagnifierDetails

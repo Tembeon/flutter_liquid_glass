@@ -1,5 +1,6 @@
 ---
 title: Text, numbers and symbols
+words: icon morph, swap icon, AnimatedIcon, AnimatedSwitcher, contentTransition, counter
 names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleSymbolEffect, readerTextStyleOf
 ---
 
@@ -56,7 +57,8 @@ ones set out. Inside `withSpring` the roll takes that spring, and `withoutAnimat
 number at once. Under Reduce Motion the digits fade in place.
 
 It draws a single line, without wrapping or an ellipsis, and digits on their way are drawn above and
-below it, over whatever is there. Leave them some room.
+below it, over whatever is there. Leave them some room. A number wider than its place is cut off, as a
+balance is at the largest text size: a `FittedBox` with `BoxFit.scaleDown` around it keeps every digit.
 
 `transition` changes the look of one glyph. `NumericTextTransition.roll` has its `travel`, a share of
 the line height, its `blur` and its `scale`. `NumericTextTransition.fade` stays in place, and a
@@ -86,7 +88,8 @@ final class Flip extends NumericTextTransition {
 ## Swap one thing for another
 
 Wrap an icon, a label or a whole view in a `MotionContentTransition`. When the build passes a
-different child, the old one goes, the new one comes, and the size slides from one to the other:
+different child, the old one goes, the new one comes, and the size slides from one to the other. It comes
+with `package:apple_liquid_glass/motion.dart`:
 
 *Recording: A glass button says Download map, then Downloading, then Saved. Each label blurs into the next and the button changes its width with them.*
 

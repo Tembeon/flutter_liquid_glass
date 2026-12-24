@@ -1,6 +1,6 @@
 ---
 title: Button
-words: ElevatedButton, FilledButton, TextButton, OutlinedButton, IconButton, CupertinoButton, FloatingActionButton, fab
+words: ElevatedButton, FilledButton, TextButton, OutlinedButton, IconButton, CupertinoButton, FloatingActionButton, fab, round button, circle button
 names: GlassButton, GlassButtonBuilder, GlassButtonDetails, GlassButtonFill, GlassButtonLabel, GlassButtonRole, GlassButtonStyle, GlassClearButton, GlassControlSize, RawGlassButton
 ---
 

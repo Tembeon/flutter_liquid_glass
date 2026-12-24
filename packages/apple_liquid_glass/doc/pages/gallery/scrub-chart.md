@@ -1,6 +1,6 @@
 ---
 title: A chart to slide over
-words: bar chart, graph, chart
+words: bar chart, line chart, graph, chart, sparkline, scrub
 ---
 
 # A chart to slide over

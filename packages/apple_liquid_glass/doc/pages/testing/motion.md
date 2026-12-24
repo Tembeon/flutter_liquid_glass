@@ -58,8 +58,10 @@ at the end let a tap tell itself from a double tap. A toast's stay is longer tha
 waited out, so a toast is still on screen when `settleMotion` returns.
 
 It returns how many frames the motion took, the quiet stretch aside. It fails after 10 s of test time,
-because a motion that never rests is a bug, and names what the last frames built and painted. An activity indicator turns for as long as it shows, so
-step a screen with one by frames:
+because a motion that never rests is a bug, and names what the last frames built and painted. An
+activity indicator turns for as long as it shows, and an active
+[`MotionIdle`](motion/transitions#keep-something-moving) moves as long, so step a screen with one by
+frames:
 
 ```dart
 testWidgets('the beds are loading', (tester) async {
@@ -70,6 +72,10 @@ testWidgets('the beds are loading', (tester) async {
   expect(find.byType(GlassActivityIndicator), findsOneWidget);
 });
 ```
+
+The actions of `GlassTester` wait for the same rest, so they fail on such a screen too. Keep what is
+waited for in the test's hand: give the page a source that has answered, or that nobody is typing in,
+and test the wait itself in a test of its own.
 
 ## Look at the middle
 

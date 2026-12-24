@@ -11,8 +11,7 @@ A row of filters under the bar that narrows the list below. One chip opens a men
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart'
-    show MotionLayout, MotionNumericText;
+import 'package:apple_liquid_glass/motion.dart' show MotionNumericText;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
@@ -100,7 +99,10 @@ class _CabinsPageState() extends State<CabinsPage> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      // The row scrolls under a sidebar or a notch, and starts clear of it.
+      padding:
+          MediaQuery.paddingOf(context).copyWith(top: 4, bottom: 8) +
+          const EdgeInsets.symmetric(horizontal: 16),
       child: MotionLayout(
         layoutBuilder: (context, chips) => Row(spacing: 8, children: chips),
         children: [
@@ -204,7 +206,10 @@ Widget _chips() {
   return SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     clipBehavior: Clip.none,
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    // The row scrolls under a sidebar or a notch, and starts clear of it.
+    padding:
+        MediaQuery.paddingOf(context).copyWith(top: 4, bottom: 8) +
+        const EdgeInsets.symmetric(horizontal: 16),
     child: MotionLayout(
       layoutBuilder: (context, chips) => Row(spacing: 8, children: chips),
       children: [

@@ -1,6 +1,6 @@
 ---
 title: Layouts that animate
-words: AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, stagger
+words: AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, reorder grid, stagger
 names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
 ---
 
@@ -298,7 +298,8 @@ keep it for small lists. For a long one there is `SliverMotionList`.
 
 A `MotionLayout` builds all its children, and its `layoutBuilder` can't put them into a `ListView` or
 another scroll view. For a long list there is `SliverMotionList`, which goes into a
-`CustomScrollView`. It wants the ids of the whole data in order, and builds a row from its id:
+`CustomScrollView`. It comes with `package:apple_liquid_glass/motion.dart`. It wants the ids of the whole
+data in order, and builds a row from its id:
 
 *Recording: A page of reminders. New ones open a gap near the top, and tapped ones fade out while the rows below close up.*
 
@@ -350,7 +351,11 @@ out of view loses its `State`, whatever `AutomaticKeepAlive` it asks for, so kee
 with your data.
 
 `raised` draws one row above the others, for a row under a finger, and `lowered` draws some below
-their neighbors. The list grows down or to the right; reversed lists aren't supported.
+their neighbors.
+
+The list grows down or to the right; reversed lists aren't supported. A chat has one, with its newest
+message at the bottom: take a `ListView.builder` there, and let each new row grow in by itself, as
+[Chat](gallery/chat) does.
 
 If all you want is a list of settings or messages, `GlassSliverListSection` does this for its rows
 once you give it their `ids`.
@@ -441,6 +446,9 @@ Widget _grid() => MotionLayout(
 - `raised` draws one child above the others. The demo leaves it on the last one held, so that the tile stays
   on top until it has landed. It takes the child's key, and a `ValueKey` of a nullable type is another key: a
   debug build tells you.
+- In a page that scrolls, let the drag wait for a hold, so that a quick finger still scrolls:
+  `LongPressInteraction(...).sequenced(DragInteraction(...))`. The pinned chats of
+  [Inbox](gallery/inbox#hold-first-then-drag) do that.
 - A finger is not the only way to use an app. Offer the same moves to a screen reader and the keyboard, for
   example in a menu.
 

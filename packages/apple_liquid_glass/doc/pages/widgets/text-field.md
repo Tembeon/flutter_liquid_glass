@@ -1,6 +1,6 @@
 ---
 title: Text field
-words: TextFormField, CupertinoTextField, InputDecoration, input, password
+words: TextFormField, CupertinoTextField, InputDecoration, input, password, form, validation, validator, amount, money, number pad, numeric keyboard
 names: GlassClearButtonMode, GlassTextField, GlassTextFieldBorderStyle, GlassTextFieldBuilder, GlassTextFieldDetails, GlassTextFieldStyle, RawGlassTextField
 ---
 

@@ -129,6 +129,11 @@ anywhere else your bar gets a soft one.
   [Pin section headers](widgets/page-scaffold#pin-section-headers).
 - **Touches land on the bar's controls**, not on the content under them. An empty stretch of the bar
   lets a touch through to the content.
+- **The bar runs from edge to edge.** Beside a [sidebar](widgets/tab-scaffold#keep-rows-clear-of-the-sidebar)
+  or in a phone held sideways its ends lie under the sidebar or the notch. Put what has to be reached in a
+  `SafeArea(top: false, bottom: false)`, or, for a row that scrolls sideways, add
+  `MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0)` to its padding, as the
+  [filter chips](gallery/filter-chips) do.
 - **It works outside a page too.** With no `GlassPageScaffold` around it, the bar stands at the media
   query's padding and the content still keeps clear of it.
 
@@ -246,7 +251,7 @@ testWidgets('the composer rides on the keyboard', (tester) async {
 ### GlassSafeAreaBar
 
 - `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under the navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) above the toolbar or tab bar.
-- `bar`: `Widget`. The bar, as wide as the content and as tall as it lays out.
+- `bar`: `Widget`. The bar, as wide as the content and as tall as it lays out: its ends lie under a sidebar or a notch, which a [`SafeArea`](https://api.flutter.dev/flutter/widgets/SafeArea-class.html) in it keeps clear of.
 - `child`: `Widget`. The content, usually a `GlassContentScroll`.
 
 ### GlassKeyboardBar
