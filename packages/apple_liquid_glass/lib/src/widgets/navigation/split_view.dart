@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/split_view_motion.dart'
+    show SplitViewMotionInternal;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
@@ -988,19 +990,29 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     });
   }
 
+  // The primary column's width heads somewhere else, from where the last layout
+  // had it: a hand or code gave it another, or the fold it left at is over.
+  void _turnWidth() {
+    _from = _laid;
+    _motion.resize(_motion.clock.now);
+  }
+
   void _follow() {
     final controller = _controller;
     final shows = controller.isShowing(GlassSplitViewColumn.primary);
     if (controller._mode != GlassSplitViewMode.stacked && shows != _shows) {
       _shows = shows;
-      _folded = shows ? null : _fold?.forms.last.min;
+      final folded = shows ? null : _fold?.forms.last.min;
+      if (folded != _folded) {
+        _folded = folded;
+        _turnWidth();
+      }
       _motion.show(_motion.clock.now, shown: shows);
       _keepFocus();
     }
     if (controller.primaryWidth != _width) {
       _width = controller.primaryWidth;
-      _from = _laid;
-      _motion.resize(_motion.clock.now);
+      _turnWidth();
     }
   }
 
@@ -1021,6 +1033,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   void _dragStarted() {
     final forms = _formsIn(_viewWidth);
+    // The hand takes the column where it is, also on its way to a width.
+    _drag.value = _laid;
+    _motion.holdWidth(_motion.clock.now);
     setState(() {
       _fold = ColumnFold(forms, form: forms.length - 1, width: _laid);
     });
@@ -1033,6 +1048,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final shows = fold.form == fold.forms.length - 1;
     _drag.value = shows ? fold.width : null;
     if (!folded) return;
+    _turnWidth();
     shows
         ? _controller.show(GlassSplitViewColumn.primary)
         : _controller.hide(GlassSplitViewColumn.primary);
@@ -1046,7 +1062,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final had = _fold?.forms.last.width;
     setState(() => _fold = null);
     if (dragged == null) return;
-    _laid = dragged;
+    _laid = _liveWidth(_viewWidth);
     _drag.value = null;
     if (dragged != had) _controller.primaryWidth = dragged;
   }
@@ -1105,10 +1121,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   double _liveWidth(double width) {
     if (_bandWidth case final band?) return band;
-    final held = _drag.value ?? _folded;
-    if (held != null) return _fit(width, held);
-    final rule = _width ?? _preferred(width);
-    return _fit(width, lerpDouble(_from, rule, _motion.share)!);
+    final to = _drag.value ?? _folded ?? _width ?? _preferred(width);
+    return _fit(width, lerpDouble(_from, to, _motion.share)!);
   }
 
   double _laidOut(double width) {

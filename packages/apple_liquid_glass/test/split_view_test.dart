@@ -1940,6 +1940,62 @@ void main() {
     }
   });
 
+  for (final how in ['a hand unfolds it', 'code shows it']) {
+    testWidgets('a column a hand folded away gets its width back on its way as '
+        '$how', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1180, 820);
+      final controller = GlassSplitViewController()..primaryWidth = 380;
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassApp(
+          home: GlassSplitView(
+            controller: controller,
+            resizable: true,
+            primary: const SizedBox.expand(key: Key('list')),
+            secondary: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final list = find.byKey(const Key('list'), skipOffstage: false);
+      final hand = await tester.startGesture(
+        tester.getCenter(find.byType(GlassColumnDivider)),
+      );
+      var last = tester.getSize(list).width;
+      Future<void> frame() async {
+        await tester.pump(glassPumpStep);
+        final width = tester.getSize(list).width;
+        expect((width - last).abs(), lessThan(15));
+        last = width;
+      }
+
+      for (var i = 0; i < 20; i++) {
+        await hand.moveBy(const Offset(-10, 0));
+        await frame();
+      }
+      expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
+      expect(last, 280);
+      if (how == 'code shows it') {
+        await hand.up();
+        controller.show(GlassSplitViewColumn.primary);
+      } else {
+        for (var i = 0; i < 20; i++) {
+          await hand.moveBy(const Offset(10, 0));
+          await frame();
+        }
+        expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
+        await hand.up();
+      }
+      for (var i = 0; i < 40; i++) {
+        await frame();
+      }
+      await tester.settleMotion();
+      expect(tester.getSize(list).width, controller.primaryWidth);
+    });
+  }
+
   testWidgets('a split view pushed as a page has its back button in the bar '
       'that leads, beside its columns and in their stack', (tester) async {
     addTearDown(tester.view.reset);

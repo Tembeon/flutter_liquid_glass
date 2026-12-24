@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:meta/meta.dart';
 
 /// How a split view moves: its primary column sliding in and out, and its
 /// columns moving to widths given from code.
@@ -48,6 +49,13 @@ final class SplitViewMotion({super.clock, bool shown = true}) extends Motion {
     _share.snap(t, 0);
     _share.retarget(t, 1, spring: _resize);
   }
+}
+
+/// Package-internal members of [SplitViewMotion].
+@internal
+extension SplitViewMotionInternal on SplitViewMotion {
+  /// A hand takes the divider at time [t]: the columns stand at its width.
+  void holdWidth(double t) => _share.snap(t, 1);
 }
 
 const Spring _toggle = Spring.smooth;
