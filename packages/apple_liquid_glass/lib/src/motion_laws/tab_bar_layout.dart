@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Rect, Size, TextDirection, lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/mirror.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show EdgeInsetsDirectional;
@@ -905,14 +906,8 @@ TabBarGroupGeometry tabBarGroupGeometry({
   final minSize = metrics.minimizedSize;
   final circle = metrics.circleSize;
 
-  Rect mirror(Rect rect) => textDirection == TextDirection.rtl
-      ? Rect.fromLTRB(
-          size.width - rect.right,
-          rect.top,
-          size.width - rect.left,
-          rect.bottom,
-        )
-      : rect;
+  Rect mirror(Rect rect) =>
+      textDirection == TextDirection.rtl ? mirroredIn(rect, size.width) : rect;
 
   final leading = Rect.fromLTWH(
     group.left + inset,

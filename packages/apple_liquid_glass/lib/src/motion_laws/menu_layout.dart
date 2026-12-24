@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
+import 'package:apple_liquid_glass/src/foundation/mirror.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_placed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_specs.dart';
 import 'package:flutter/foundation.dart';
@@ -187,9 +188,8 @@ final class const MenuLayout({
 
     final elements = <MenuPlaced>[];
     final targets = <MenuTarget>[];
-    Rect mirror(Rect r) => textDirection == TextDirection.rtl
-        ? Rect.fromLTRB(width - r.right, r.top, width - r.left, r.bottom)
-        : r;
+    Rect mirror(Rect r) =>
+        textDirection == TextDirection.rtl ? mirroredIn(r, width) : r;
     void place(
       MenuPlaced Function(int target) element, {
       required Rect rect,

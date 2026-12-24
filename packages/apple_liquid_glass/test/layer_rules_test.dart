@@ -657,6 +657,12 @@ const _glassBans = [
         'touches to what lies under or around it.',
   ),
   Ban(
+    'a rect mirrored by hand',
+    r'\bRect\.fromLTRB\(\s*[\w.]*\b[wW]idth - [\w.]*\bright,',
+    reason: 'A rect is reflected for a right-to-left layout by mirroredIn.',
+    allowedIn: {'lib/src/foundation/mirror.dart'},
+  ),
+  Ban(
     'device pixels by hand',
     r'\.(?:round|ceil|floor)(?:ToDouble)?\(\)\s*/\s*'
         r'\w*(?:[rR]atio|[pP]ixels|\bdpr)\b',
