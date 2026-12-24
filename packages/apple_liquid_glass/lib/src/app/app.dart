@@ -338,9 +338,9 @@ class GlassApp extends StatefulWidget {
         ),
       )
       ..add(
-        DiagnosticsProperty<
-          NotificationListenerCallback<NavigationNotification>?
-        >('onNavigationNotification', onNavigationNotification),
+        ObjectFlagProperty<
+          NotificationListenerCallback<NavigationNotification>
+        >.has('onNavigationNotification', onNavigationNotification),
       )
       ..add(
         DiagnosticsProperty<RouterConfig<Object>>(
