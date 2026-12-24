@@ -433,6 +433,49 @@ void main() {
     expect(_moved(tester), closeTo(0, 0.5));
   });
 
+  testWidgets(
+    "a tap on an action that asks takes a full swipe's row from its "
+    "finger, and leaves Delete's title at the button's edge until its strip",
+    (
+      tester,
+    ) async {
+      final asked = Completer<bool>();
+      await tester.pumpWidget(
+        _Notes(
+          trailing: (_) => [
+            _action('Delete', () {}, confirm: () => asked.future),
+          ],
+        ),
+      );
+      final view = tester.renderObject<RenderBox>(find.byType(_Notes));
+      final row = tester.getRect(find.byType(GlassSwipeActions).at(1));
+      final finger = await tester.startGesture(
+        row.centerRight - const Offset(5, 0),
+      );
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(-36, 0));
+        await tester.pump(glassPumpStep);
+      }
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      double inset() =>
+          tester.getTopLeft(find.text('Delete')).dx -
+          paintedFills(view, _red).single.whole.left;
+      final before = inset();
+      expect(before, closeTo(16, 0.01));
+      await tester.tap(find.text('Delete'));
+      await tester.pump(glassPumpStep);
+      await tester.pump(glassPumpStep);
+      expect(_moved(tester), lessThan(-200));
+      expect(inset(), closeTo(before, 0.5));
+      await finger.up();
+      asked.complete(false);
+      await tester.settleMotion();
+      expect(_moved(tester), 0);
+    },
+  );
+
   testWidgets('a row deleted as its list stops editing, which takes its '
       'Delete away, does not go off over an empty strip', (tester) async {
     var notes = ['a', 'b', 'c'];

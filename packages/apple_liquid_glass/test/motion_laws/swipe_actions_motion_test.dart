@@ -360,6 +360,45 @@ void main() {
       }
     });
 
+    test(
+      'a row that a finger takes on its way home from a full swipe keeps its '
+      'first action stretched to its strip, under it and let go of',
+      () {
+        const side = GlassSwipeSide.trailing;
+        for (final pull in [0.0, 30.0]) {
+          final motion = row(402);
+          commits(motion, 402, share: 1.01, short: 100);
+          motion.release(clock.now, 0, canPerform: true);
+          final strip = motion.stripWidth(side: side);
+          var t = clock.now;
+          motion.moveTo(t, 0);
+          while (motion.offset.abs() > strip + 60) {
+            motion.advance(t += 1 / 60);
+          }
+          expect(motion.fullSwipeStretches, isTrue);
+          motion
+            ..grab(t)
+            ..drag(t, pull);
+          expect(motion.isCommitted, isFalse);
+          expect(motion.fullSwipeStretches, isTrue);
+          motion.release(t, 0, canPerform: true);
+          for (final from = t; t < from + 0.2; t += 1 / 60) {
+            motion.advance(t);
+            expect(motion.fullSwipeStretches, motion.offset.abs() > strip);
+          }
+          // Once the finger had it at the strip only a commit stretches it.
+          final open = motion.offset.abs();
+          motion
+            ..grab(t)
+            ..drag(t, open - strip + 1)
+            ..drag(t, open - strip - 60);
+          expect(motion.isCommitted, isFalse);
+          expect(motion.offset, lessThan(-strip - 40));
+          expect(motion.fullSwipeStretches, isFalse);
+        }
+      },
+    );
+
     test('a list no wider than the row needs no width', () {
       final motion = row(402);
       final pull = 0.7 * motion.commitDistance(side: GlassSwipeSide.leading);

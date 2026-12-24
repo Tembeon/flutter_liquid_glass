@@ -462,7 +462,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     advance(t);
     final value = _offset.valueAt(t);
     _offset.snap(t, value);
-    _hold(t, _Held(_bandInvert(value)));
+    _hold(t, _Held(_bandInvert(value), stretches: fullSwipeStretches));
   }
 
   List<MotionValue<double>> _growthOf(GlassSwipeSide side) => switch (side) {
@@ -533,7 +533,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     for (final (i, growth) in _growthOf(side).indexed) {
       growth.shift(0, _pulled(i, side: side, pull: value.abs()));
     }
-    _phase = _Free(stretched: held.committed);
+    _phase = _Free(stretched: held.stretched);
   }
 
   // How near the far edge of a list [width] wide the finger commits sooner.
@@ -600,7 +600,15 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       }
     }
     final committed = fullSwipe && position.abs() >= commit;
-    _phase = _Held(held.grab, step: step, committed: committed);
+    _phase = _Held(
+      held.grab,
+      step: step,
+      committed: committed,
+      stretches:
+          held.stretches &&
+          !committed &&
+          position.abs() > stripWidth(side: side),
+    );
     final covers = committed && side == GlassSwipeSide.leading ? 1.0 : 0.0;
     if (covers != _cover.target) {
       _cover.retarget(t, covers, spring: _coverSpring);
@@ -645,7 +653,6 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         : position != 0 && opens
         ? SwipeRelease.opens
         : SwipeRelease.closes;
-    if (_phase case final _Held held) _phase = _Held(held.grab);
     switch (release) {
       case SwipeRelease.performs:
         if (!leading && trailingDestructive) {
@@ -841,9 +848,13 @@ final class const _Held(
 
   /// Whether a release now performs the first action.
   final bool committed = false,
+
+  /// Whether the finger took the row with its first action stretched, and has
+  /// neither committed since nor brought the row back to its strip.
+  final bool stretches = false,
 }) extends _Phase {
   @override
-  bool get stretched => committed;
+  bool get stretched => committed || stretches;
 
   @override
   _Off get off => _Off.open;
