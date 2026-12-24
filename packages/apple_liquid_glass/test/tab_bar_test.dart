@@ -321,6 +321,47 @@ void main() {
     expect(paragraph('Settings and more').didExceedMaxLines, isTrue);
   });
 
+  testWidgets('a title a whole number of pixels wide is measured as wide as '
+      'it is, whatever single precision leaves of it', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassTabBar(
+          destinations: const [
+            GlassTabDestination(
+              icon: SizedBox.square(dimension: 24),
+              label: Text(
+                'Radio',
+                style: TextStyle(
+                  fontFamily: 'FlutterTest',
+                  fontSize: 10,
+                  letterSpacing: 1 / 3,
+                ),
+              ),
+            ),
+          ],
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+        ),
+      ),
+    );
+    final measured = tester.renderObject<RenderBox>(
+      find
+          .ancestor(
+            of: find.text('Radio'),
+            matching: find.byWidgetPredicate(
+              (widget) => '${widget.runtimeType}' == '_TitleSize',
+            ),
+          )
+          .first,
+    );
+    expect(tester.view.devicePixelRatio, 3);
+    // Five glyphs of 31 pixels.
+    expect(
+      measured.getMaxIntrinsicWidth(double.infinity) * 3,
+      moreOrLessEquals(155),
+    );
+  });
+
   testWidgets('a wide bar makes room for a title that is no whole number of '
       'pixels wide, and leaves its glyphs as they are', (tester) async {
     GlassTestWindows.iPhoneLandscape.apply(tester);

@@ -657,6 +657,16 @@ const _glassBans = [
         'touches to what lies under or around it.',
   ),
   Ban(
+    'device pixels by hand',
+    r'\.(?:round|ceil|floor)(?:ToDouble)?\(\)\s*/\s*'
+        r'\w*(?:[rR]atio|[pP]ixels|\bdpr)\b',
+    reason:
+        'A length goes to the nearest device pixel by onDevicePixels, and a '
+        "text's up to the next by upToDevicePixels, which knows what single "
+        'precision leaves of a whole one.',
+    allowedIn: {'lib/src/foundation/media.dart'},
+  ),
+  Ban(
     'an overlay a presentation decided again',
     r'\brootOverlay\b',
     reason:

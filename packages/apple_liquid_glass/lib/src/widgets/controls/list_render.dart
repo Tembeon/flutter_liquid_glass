@@ -909,10 +909,6 @@ class const _LabelHeight({required super.child})
 }
 
 class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
-  // The engine reports line heights in single precision: a line of
-  // exactly 47 pixels can come back a millionth of a pixel over.
-  static const double _pixelTolerance = 1e-3;
-
   double get pixelRatio => _pixelRatio;
   set pixelRatio(double value) {
     if (value == _pixelRatio) return;
@@ -929,8 +925,7 @@ class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
     if (rounded <= 0) return height;
     final lines = (height / rounded).round();
     if (lines < 1 || (lines * rounded - height).abs() > 0.01) return height;
-    return (lines * line * _pixelRatio - _pixelTolerance).ceilToDouble() /
-        _pixelRatio;
+    return upToDevicePixels(lines * line, _pixelRatio);
   }
 
   // The text [child] is as tall as, itself or under proxies; its own size is

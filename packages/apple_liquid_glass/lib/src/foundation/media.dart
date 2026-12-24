@@ -15,6 +15,15 @@ import 'package:meta/meta.dart';
 double onDevicePixels(double length, double devicePixelRatio) =>
     (length * devicePixelRatio).roundToDouble() / devicePixelRatio;
 
+/// [length], measured of a text, rounded up to a device pixel of a view with
+/// [devicePixelRatio] of them per logical pixel, as UIKit sizes a label.
+///
+/// The text engine measures in single precision: a text of exactly 155 pixels
+/// comes back a few millionths of one wider, and takes no further pixel.
+@internal
+double upToDevicePixels(double length, double devicePixelRatio) =>
+    (length * devicePixelRatio - 1e-3).ceilToDouble() / devicePixelRatio;
+
 /// What a glass overlay reads of the screen's insets.
 abstract final class GlassInsets() {
   /// The safe area at [context] with its bottom grown to the keyboard's
