@@ -239,6 +239,63 @@ const _phone = Size(402, 874);
 const _iPadPro11 = Size(834, 1210);
 
 void main() {
+  testWidgets('of any count of pages an app gives a tab at once the top one '
+      'has its bars', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final pages = ValueNotifier(<String>[]);
+    addTearDown(pages.dispose);
+    var pressed = <String>[];
+    Widget page(String name) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(name)),
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem(
+            label: Text('Reply to $name'),
+            onPressed: () => pressed.add(name),
+          ),
+        ],
+      ),
+      child: const SizedBox.expand(),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: pages,
+          builder: (context, names, _) => GlassTabScaffold(
+            tabs: [
+              GlassTab(
+                id: 'mail',
+                icon: const SizedBox.square(dimension: 24),
+                label: const Text('Mail'),
+                builder: (context) => page('Mail'),
+                pages: [
+                  for (final name in names)
+                    GlassPage<void>(key: ValueKey(name), child: page(name)),
+                ],
+                onDidRemovePage: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    for (final names in [
+      ['Folder', 'Thread', 'Letter'],
+      ['Folder'],
+      ['Folder', 'a', 'b', 'c', 'd'],
+      <String>[],
+    ]) {
+      pressed = [];
+      pages.value = names;
+      await tester.settleMotion();
+      final top = names.lastOrNull ?? 'Mail';
+      tester.semantics.tap(find.semantics.byLabel('Reply to $top'));
+      await tester.settleMotion();
+      expect(pressed, [top], reason: '$names');
+    }
+  });
+
   group('GlassTabController', () {
     test('pushes, pops and sets the pages of each tab apart', () {
       final controller = GlassTabController();
