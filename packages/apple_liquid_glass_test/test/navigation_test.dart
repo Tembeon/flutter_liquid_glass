@@ -661,6 +661,165 @@ void main() {
     });
   });
 
+  group('scrollGlassTo', () {
+    final list = find.byKey(const Key('list'));
+
+    Widget page(List<Widget> children) => GlassTestApp(
+      home: GlassPageScaffold(
+        navigationBar: const GlassNavigationBar(largeTitle: Text('Settings')),
+        toolbar: GlassToolbar(
+          items: [
+            GlassBarButton(label: const Text('Add'), onPressed: () {}),
+          ],
+        ),
+        child: GlassContentScroll(
+          child: ListView(key: const Key('list'), children: children),
+        ),
+      ),
+    );
+
+    Widget row(int i) => SizedBox(height: 60, child: Text('Row $i'));
+
+    double scrolled(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)).first,
+        )
+        .position
+        .pixels;
+
+    testWidgets('brings a control clear of the bars, where ensureVisible '
+        'leaves it under one', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final heard = <bool>[];
+      await tester.pumpWidget(
+        page([
+          for (var i = 0; i < 8; i++) row(i),
+          GlassSwitch(value: false, onChanged: heard.add),
+          for (var i = 8; i < 40; i++) row(i),
+        ]),
+      );
+      final control = find.byType(GlassSwitch);
+      await tester.ensureVisible(control);
+      await tester.settleMotion();
+      await expectLater(
+        () => tester.toggleGlassSwitch(control),
+        throwsGlassFailure('A finger does not reach GlassSwitch'),
+      );
+      await tester.scrollGlassTo(control);
+      await tester.toggleGlassSwitch(control);
+      expect(heard, [true]);
+
+      final at = scrolled(tester);
+      await tester.scrollGlassTo(control);
+      expect(scrolled(tester), at, reason: 'it is clear already');
+    });
+
+    testWidgets('finds a row the list has not built, below and above', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(page([for (var i = 0; i < 200; i++) row(i)]));
+      expect(find.text('Row 150'), findsNothing);
+      await tester.scrollGlassTo(find.text('Row 150'));
+      expect(find.text('Row 150').hitTestable(), findsOneWidget);
+      await tester.scrollGlassTo(find.text('Row 3'), scrollView: list);
+      expect(find.text('Row 3').hitTestable(), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await expectLater(
+        () => tester.scrollGlassTo(find.text('Row 200')),
+        throwsGlassFailure('scrollGlassTo scrolled ListView'),
+      );
+    });
+
+    testWidgets('scrolls a row of cards inside the page too, in either '
+        'direction', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: direction,
+            child: KeyedSubtree(
+              key: ValueKey(direction),
+              child: GlassTestApp(
+                textDirection: direction,
+                home: ListView(
+                  children: [
+                    for (var i = 0; i < 16; i++) row(i),
+                    SizedBox(
+                      height: 100,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < 12; i++)
+                              SizedBox(width: 120, child: Text('Card $i')),
+                          ],
+                        ),
+                      ),
+                    ),
+                    for (var i = 16; i < 40; i++) row(i),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        final card = find.text('Card 9');
+        expect(card.hitTestable(), findsNothing);
+        await tester.scrollGlassTo(card);
+        expect(card.hitTestable(), findsOneWidget, reason: direction.name);
+      }
+    });
+
+    testWidgets('leaves the wheel of a picker alone, as scrollGlassContent '
+        'does', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final turned = <int>[];
+      await tester.pumpWidget(
+        page([
+          for (var i = 0; i < 4; i++) row(i),
+          GlassPicker(
+            columns: [
+              GlassPickerColumn(
+                titles: [for (var i = 0; i < 40; i++) 'Size $i'],
+                value: 20,
+                onChanged: turned.add,
+              ),
+            ],
+          ),
+          for (var i = 4; i < 40; i++) row(i),
+        ]),
+      );
+      await tester.settleMotion();
+      final wheel = tester.getRect(find.byType(RawGlassWheel));
+      expect(wheel.contains(tester.getCenter(list)), isTrue);
+      await tester.scrollGlassContent(list, 40);
+      await tester.scrollGlassTo(find.text('Row 30'));
+      expect(turned, isEmpty);
+    });
+
+    testWidgets('fails under an alert', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(page([for (var i = 0; i < 40; i++) row(i)]));
+      unawaited(
+        showGlassAlert(
+          context: tester.element(list),
+          title: const Text('Reset?'),
+          actions: const [GlassAlertAction(child: Text('OK'))],
+        ),
+      );
+      await tester.settleMotion();
+      await expectLater(
+        () => tester.scrollGlassTo(find.text('Row 11')),
+        throwsGlassFailure('A finger does not reach Scrollable'),
+      );
+      await expectLater(
+        () => tester.scrollGlassTo(find.text('Row 5')),
+        throwsA(isA<FlutterError>()),
+      );
+    });
+  });
+
   testWidgets('a page swipes back beside a sidebar that floats over its edge', (
     tester,
   ) async {

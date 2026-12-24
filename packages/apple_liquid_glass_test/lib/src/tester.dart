@@ -32,9 +32,8 @@ const Duration glassPumpStep = Duration(milliseconds: 16);
 /// of the window or covered, whose touch would land on something else, on a
 /// disabled one, which would do nothing, and on a finder of no control or of
 /// several. It names the control and what takes its touch. Bring a control
-/// on screen first, with [scrollGlassContent] or flutter_test's
-/// `ensureVisible`. A test that a disabled control does nothing touches it
-/// with flutter_test's `tap`.
+/// on screen first, with [scrollGlassTo]. A test that a disabled control
+/// does nothing touches it with flutter_test's `tap`.
 extension GlassTester on WidgetTester {
   /// Pumps frames of [step] until nothing has asked for a frame and every
   /// motion value on the binding's clock has rested
@@ -1606,7 +1605,8 @@ extension GlassTester on WidgetTester {
   /// points toward its end, a positive [by] taking the content under the
   /// top bar of its page, and waits for the bars to follow.
   ///
-  /// The finger starts at the middle of the scroll view, clear of the bars,
+  /// The finger starts at the middle of the scroll view, clear of the bars and
+  /// of a picker's wheel there,
   /// moves past the drag's slop, which scrolls nothing, then follows the
   /// content until it has moved [by], or to the end it reaches first, and
   /// holds still before it lifts, so the content does not glide on. The
@@ -1623,7 +1623,7 @@ extension GlassTester on WidgetTester {
   /// point or more short of [by].
   Future<void> scrollGlassContent(Finder scrollView, double by) async {
     final scrollable = _inside<Scrollable>(scrollView);
-    final gesture = await startGesture(_reached(scrollable));
+    final gesture = await startGesture(_clearOf(scrollable));
     final short = await _dragScroll(gesture, scrollable, by);
     await gesture.up();
     await settleMotion();
@@ -1972,8 +1972,7 @@ extension on WidgetTester {
       throw FlutterError(
         'An action takes one $what, and the finder finds $found: $outer.'
         '${lazy ? ' A list builds only the rows near its window: where it is '
-                  'in one, scroll it there first, with scrollGlassContent or '
-                  'scrollUntilVisible.' : ''}',
+                  'in one, bring it there first, with scrollGlassTo.' : ''}',
       );
     }
     return GlassTester._the(picked.single);
@@ -2057,21 +2056,14 @@ extension on WidgetTester {
   Offset _reached(Finder finder, {Offset? at, String? name}) {
     final point = at ?? getCenter(finder);
     final box = renderObject(finder);
-    bool lies(RenderObject inner, {required RenderObject within}) {
-      for (RenderObject? up = inner; up != null; up = up.parent) {
-        if (identical(up, within)) return true;
-      }
-      return false;
-    }
-
     final hit = [
       for (final entry in hitTestOnBinding(point).path)
         if (entry.target case final RenderObject target) target,
     ];
-    if (hit.any((target) => lies(target, within: box))) return point;
+    if (hit.any((target) => _isUnder(target, box))) return point;
     if (hit.firstOrNull case final first?
         when first is! RenderView &&
-            lies(box, within: first) &&
+            _isUnder(box, first) &&
             !_isCutOff(box, point)) {
       return point;
     }
@@ -2099,7 +2091,7 @@ extension on WidgetTester {
     final window = Offset.zero & view.physicalSize / view.devicePixelRatio;
     if (!window.contains(point)) {
       return 'it lies outside the window, $window. Bring it on screen first, '
-          'with scrollGlassContent or ensureVisible.';
+          'with scrollGlassTo.';
     }
     String? why;
     element.visitAncestorElements((around) {
@@ -2108,8 +2100,7 @@ extension on WidgetTester {
           'the ${_nameOf(around)} around it keeps touches from it.',
         Scrollable() when !getRect(GlassTester._the(around)).contains(point) =>
           'it is scrolled out of the ${_nameOf(around, public: true)} it lies '
-              'in. Bring it on screen first, with scrollGlassContent or '
-              'ensureVisible.',
+              'in. Bring it on screen first, with scrollGlassTo.',
         _ => null,
       };
       return why == null;

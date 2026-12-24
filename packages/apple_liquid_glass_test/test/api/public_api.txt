@@ -208,6 +208,7 @@ extension GlassTester on WidgetTester
   Future<TestGesture> raiseGlassLoupe(Finder field)
   Future<void> reorderGlassRow(Finder row, double by)
   Future<void> scrollGlassContent(Finder scrollView, double by)
+  Future<void> scrollGlassTo(Finder target, {Finder? scrollView})
   Future<void> selectGlassDate(Finder calendar, DateTime day)
   Future<void> selectGlassPage(Finder pageControl, int page)
   Future<void> selectGlassRow(Finder row)

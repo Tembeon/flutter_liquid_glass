@@ -295,7 +295,7 @@ void main() {
       allOf(
         startsWith('An action takes one widget that is or holds a '),
         contains('the finder finds none'),
-        contains('scrollGlassContent'),
+        contains('scrollGlassTo'),
       ),
     );
   });
