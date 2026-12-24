@@ -6967,7 +6967,7 @@ class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowM
   TextDirection get textDirection
   set textDirection(TextDirection value)
   Rect? get thumb
-  overrides: paint
+  overrides: attach, paint
 mixin RenderMotionFollowMixin on RenderObject
   bool get following
   set following(bool value)
