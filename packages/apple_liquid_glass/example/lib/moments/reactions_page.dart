@@ -79,6 +79,9 @@ final class ReactionMotion({
   /// Whether the message stands at the right.
   required final bool isAtRight,
   required final bool isRtl,
+
+  /// How far the finger has pressed the message as it lifts off.
+  required final double pressed,
   super.clock,
 }) extends Motion with Presented, Sourced, PointerFollower {
   static const item = 46.0;
@@ -87,13 +90,13 @@ final class ReactionMotion({
   static final _count = _reactions.length;
   static final _width = item * _count + _padding * 2;
   static const _flightTime = 0.42;
+  static const _open = Spring(duration: 0.42, bounce: 0.28);
+  static const _leave = Spring.smooth;
 
   late final _shown = own(
-    Presence(
-      openAnimation: const Spring(duration: 0.42, bounce: 0.28),
-      leaveAnimation: Spring.smooth,
-    ),
+    Presence(openAnimation: _open, leaveAnimation: _leave),
   );
+  late final _lift = own(MotionValue<double>(1));
   late final _finger = own(MotionValue<double>(0));
   late final _nearness = own(MotionValue<double>(0));
   late final _flight = own(MotionValue<double>(0));
@@ -125,12 +128,18 @@ final class ReactionMotion({
     advance(t);
     _picked = null;
     _shown.open(t);
+    if (!traits.reduceMotion) {
+      _lift
+        ..snap(t, pressed)
+        ..retarget(t, 1.045, spring: _open);
+    }
   }
 
   @override
   bool leave(double t) {
     advance(t);
     _shown.leave(t);
+    _lift.retarget(t, 1, spring: _leave);
     _nearness.retarget(t, 0);
     return true;
   }
@@ -240,7 +249,7 @@ final class ReactionMotion({
     final weight = _weight.valueAt(now);
     return MotionPose(
       offset: Offset(0, 7 * weight),
-      scale: 1 + 0.045 * _shown.progress - 0.05 * weight,
+      scale: _lift.valueAt(now) - 0.05 * weight,
     );
   }
 
@@ -358,6 +367,7 @@ class _ReactableState() extends State<_Reactable> {
             room: environment.bounds,
             isAtRight: message.isMine != isRtl,
             isRtl: isRtl,
+            pressed: _press.value,
             clock: environment.clock,
           ),
           dim: (motion) => 0.22 * motion.shown,
@@ -383,10 +393,12 @@ class _ReactableState() extends State<_Reactable> {
             },
             hint: 'Reacts to it',
           ),
-          child: MotionTransition(
-            scale: _press,
-            child: MotionSourceBox(
-              source: _source,
+          // The source is the message at rest, so what lifts off is laid out
+          // as wide as it was.
+          child: MotionSourceBox(
+            source: _source,
+            child: MotionTransition(
+              scale: _press,
               child: _Bubble(message: message),
             ),
           ),

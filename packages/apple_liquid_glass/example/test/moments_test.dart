@@ -347,6 +347,36 @@ void main() {
       }
     });
 
+    testWidgets('the message lifts off at the size the finger pressed it to, '
+        'its lines broken as they were', (tester) async {
+      await _open(tester, const ReactionsPage());
+      double drawn(Finder message) {
+        final box = tester.renderObject<RenderBox>(message);
+        return MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        ).width;
+      }
+
+      final atRest = tester.getSize(find.text(text));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text(text)),
+      );
+      var pressed = atRest.width;
+      while (find.text(text).evaluate().length == 1) {
+        pressed = drawn(find.text(text));
+        await tester.pumpMotionFrames(1);
+      }
+      expect(pressed, lessThan(atRest.width * 0.98));
+      final lifted = find.text(text).last;
+      expect(drawn(lifted), moreOrLessEquals(pressed, epsilon: 1));
+      expect(tester.getSize(lifted), atRest);
+      await tester.pumpMotionFrames(40);
+      expect(drawn(lifted), greaterThan(atRest.width * 1.03));
+      await finger.up();
+      await tester.settleMotion();
+    });
+
     testWidgets('keys open the strip, move along it and pick', (tester) async {
       await _open(tester, const ReactionsPage());
       Focus.of(
