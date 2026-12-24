@@ -98,6 +98,13 @@ final class GlassPlanning {
   final CopyWarmUp? warmUp;
 }
 
+/// Has an image of the whole view, at its own pixel ratio, draw glass as the
+/// frame does, from the copies in it, and says nothing of glass that reads its
+/// own backdrop there: for a test that looks at a frame through `toImage`. Any
+/// other image draws such glass elsewhere.
+@internal
+bool debugPlansImagesAsFrames = false;
+
 /// The glass of one view, seen once a frame between paint and compositing.
 ///
 /// A child [PipelineOwner] of the view's owner. Flutter flushes a child owner
@@ -641,7 +648,9 @@ final class GlassFrames extends PipelineOwner {
   static bool _debugWarnedImage = false;
 
   static bool _debugWarnImage() {
-    if (_debugWarnedImage || FullGlass.state.value is! FullGlassReady) {
+    if (_debugWarnedImage ||
+        debugPlansImagesAsFrames ||
+        FullGlass.state.value is! FullGlassReady) {
       return true;
     }
     _debugWarnedImage = true;
