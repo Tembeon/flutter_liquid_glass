@@ -777,7 +777,10 @@ const _glassBans = [
         'What stands over a scroll view answers to how far its content has '
         'gone from its top (ScrollFromTop.fromTop): a list that grows from the '
         'bottom counts its offset the other way.',
-    bannedIn: {'lib/src/widgets/navigation/'},
+    bannedIn: {
+      'lib/src/widgets/navigation/',
+      'lib/src/raw/sheet_scroll.dart',
+    },
     // The pages of a pager lie along the reading direction.
     allowedIn: {
       'lib/src/widgets/navigation/page_scroll_physics.dart',

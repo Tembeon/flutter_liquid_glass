@@ -16,6 +16,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
     show ZoomPageTuning;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
+import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
@@ -23,7 +24,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/scroll_from_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart'
     show GlassHighlightPaint, GlassSurface;
 import 'package:flutter/foundation.dart';

@@ -15,26 +15,34 @@ enum _SheetPull() {
 /// either: the content scrolls and bounces as in any page, and content too
 /// short to scroll leaves a swipe to the card, which it may dismiss.
 final class _SheetHandoff(final _SheetViewState sheet) extends ScrollHandoff {
+  // 1 where a finger that goes down moves the scroll view by a positive delta,
+  // and -1 over a list that grows from the bottom.
+  double _down = 1;
+
   @override
   bool get takesShortContent => sheet._stance is! FormSheetStance;
 
   @override
-  bool takes(ScrollPosition position, double delta, {required bool begins}) =>
-      sheet._stance is! FormSheetStance &&
-      !sheet._heldBeside &&
-      ((delta > 0 && position.pixels <= position.minScrollExtent) ||
-          (delta < 0 && sheet._spec.scrollingExpandsSheet && sheet._canExpand));
+  bool takes(ScrollPosition position, double delta, {required bool begins}) {
+    if (sheet._stance is FormSheetStance || sheet._heldBeside) return false;
+    _down = position.downward(1);
+    final down = delta * _down;
+    return down > 0 && position.fromTop <= 0 ||
+        down < 0 && sheet._spec.scrollingExpandsSheet && sheet._canExpand;
+  }
 
   // A finger that turns back takes the sheet up again to where its pull
   // began, at the largest detent too, before the content scrolls.
   @override
-  bool keeps(double delta) =>
-      !sheet._heldBeside &&
-      (delta >= 0 || sheet._scrolledTo(delta) > 0 || sheet._canExpand);
+  bool keeps(double delta) {
+    final down = delta * _down;
+    return !sheet._heldBeside &&
+        (down >= 0 || sheet._scrolledTo(down) > 0 || sheet._canExpand);
+  }
 
   @override
   bool dragBy(double delta) {
-    sheet._scrollDragBy(delta);
+    sheet._scrollDragBy(delta * _down);
     return sheet._pulledBy(_SheetPull.content);
   }
 
@@ -42,7 +50,7 @@ final class _SheetHandoff(final _SheetViewState sheet) extends ScrollHandoff {
   void release(double velocity) => sheet._release(
     _SheetPull.content,
     sheet._stamp,
-    -velocity * sheet._pullScale,
+    -velocity * _down * sheet._pullScale,
   );
 
   @override
