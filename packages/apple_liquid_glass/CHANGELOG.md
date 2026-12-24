@@ -153,6 +153,7 @@ Windows and Linux, with fake glass on the web.
   drawn in each frame, so a page's own controls ride on it.
 - **Two fingers:** `PinchInteraction` zooms and turns what they hold, one that
   joins or leaves included, with a trackpad's pinch and Control and the wheel.
+  `wheelZooms` zooms with the wheel alone, as over a map.
   An interaction of an app's own hears every finger with `InputKind.pinch`.
   A map or a canvas that fills a page leaves the page's edge to the swipe back
   (`Interaction.goesBeforeDrags`, `PointerDownInput.waitsForGestureAround`).

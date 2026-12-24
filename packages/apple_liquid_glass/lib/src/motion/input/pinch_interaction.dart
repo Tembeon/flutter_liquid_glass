@@ -108,8 +108,9 @@ final class const PinchInteractionDetails({
 /// two that pinch are the pinch's.
 ///
 /// A pinch or a turn on a trackpad and a wheel with Control held, or Command
-/// on Apple platforms, pinch too, unless [trackpadPinches] is false. The
-/// wheel's steps are one gesture until it rests for [wheelRest].
+/// on Apple platforms, pinch too, unless [trackpadPinches] is false, and a
+/// wheel with no key where [wheelZooms]. The wheel's steps are one gesture
+/// until it rests for [wheelRest].
 ///
 /// Two fingers are more than some people have to give, so offer the same
 /// another way: a `CommandInteraction` beside it whose `onAdjust` zooms
@@ -158,6 +159,11 @@ base class PinchInteraction({
 
   /// Whether a trackpad's pinch and turn, and a wheel that zooms, pinch too.
   final bool trackpadPinches = true,
+
+  /// Whether the wheel zooms with no key held too, as over a map: the region
+  /// then keeps it from the scroll views around it, so leave this out for
+  /// content in a page that scrolls.
+  final bool wheelZooms = false,
 
   /// Called when the pinch starts, with a scale of 1.
   final ValueChanged<PinchInteractionDetails>? onStart,
@@ -222,9 +228,12 @@ base class PinchInteraction({
   PointerDownInput? _waits;
 
   @override
-  Set<InputKind> get takes => trackpadPinches
-      ? const {InputKind.pointer, InputKind.trackpadPan, InputKind.pinch}
-      : const {InputKind.pointer, InputKind.pinch};
+  late final Set<InputKind> takes = {
+    InputKind.pointer,
+    InputKind.pinch,
+    if (trackpadPinches) InputKind.trackpadPan,
+    if (wheelZooms) InputKind.wheel,
+  };
 
   @override
   bool get dragged => _started;
@@ -376,6 +385,25 @@ base class PinchInteraction({
     );
   }
 
+  // A step of the wheel, the first of which starts the pinch they all make.
+  void _turnWheel(
+    double time,
+    Offset focal,
+    double scale,
+    PointerDeviceKind kind,
+  ) {
+    if (_wheelDue == null) {
+      _kind = kind;
+      _focal = focal;
+      _start(time);
+    }
+    _wheelDue = time + wheelRest;
+    _scale *= scale;
+    // The pointer moved with nothing held: the content did not go along.
+    _focal = focal;
+    _movedTo(time, focal);
+  }
+
   void _endWheel(double time) {
     _wheelDue = null;
     _started = false;
@@ -457,17 +485,21 @@ base class PinchInteraction({
         }
         return const InteractionUpdate(fails: true);
       case PointerScaleInput() when trackpadPinches && _fingers.isEmpty:
-        final focal = _at(input.position, input.globalPosition);
-        if (_wheelDue == null) {
-          _kind = input.kind;
-          _focal = focal;
-          _start(input.time);
-        }
-        _wheelDue = input.time + wheelRest;
-        _scale *= input.scale;
-        // The pointer moved with nothing held: the content did not go along.
-        _focal = focal;
-        _movedTo(input.time, focal);
+        _turnWheel(
+          input.time,
+          _at(input.position, input.globalPosition),
+          input.scale,
+          input.kind,
+        );
+        return InteractionUpdate.none;
+      case PointerScrollInput(:final scrollDelta)
+          when wheelZooms && _fingers.isEmpty && scrollDelta.dy != 0:
+        _turnWheel(
+          input.time,
+          _at(input.position, input.globalPosition),
+          math.exp(-scrollDelta.dy / kDefaultMouseScrollToScaleFactor),
+          input.kind,
+        );
         return InteractionUpdate.none;
       default:
         return InteractionUpdate.none;

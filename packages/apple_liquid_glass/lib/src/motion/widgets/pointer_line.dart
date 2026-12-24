@@ -388,6 +388,7 @@ abstract class PointerLine<P extends InputTarget>() {
           time: clock.stamp(event.timeStamp),
           position: event.localPosition,
           scrollDelta: event.scrollDelta,
+          globalPosition: event.position,
           kind: event.kind,
         ),
       );

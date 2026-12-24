@@ -398,6 +398,7 @@ final class const PointerScrollInput({
   /// How far the content would scroll, in logical pixels: positive `dy`
   /// scrolls down, toward the end.
   required final Offset scrollDelta,
+  final Offset? _globalPosition,
 
   /// What scrolled.
   final PointerDeviceKind kind = PointerDeviceKind.mouse,
@@ -405,11 +406,16 @@ final class const PointerScrollInput({
   /// Creates a scroll input.
   this;
 
+  /// Where the pointer is, in global coordinates; [position] when the input
+  /// did not say.
+  Offset get globalPosition => _globalPosition ?? position;
+
   @override
   InteractionInput _shifted(Offset offset) => PointerScrollInput(
     time: time,
     position: position + offset,
     scrollDelta: scrollDelta,
+    globalPosition: globalPosition,
     kind: kind,
   );
 }

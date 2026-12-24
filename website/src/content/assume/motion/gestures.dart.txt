@@ -5,6 +5,10 @@ class const ShareRow({super.key}) extends StatelessWidget {
 
 final _scale = MotionValue<double>(1);
 var _from = 1.0;
+final _place = MotionValue<Offset>(Offset.zero);
+final _zoom = MotionValue<double>(1);
+final _turn = MotionValue<double>(0);
+var _began = (zoom: 1.0, turn: 0.0);
 
 void _water() {}
 void _openSubmenu() {}

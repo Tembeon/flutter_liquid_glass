@@ -9221,6 +9221,7 @@ base class PinchInteraction extends Interaction
     bool contendsWithControls = ...,
     bool global = ...,
     bool trackpadPinches = ...,
+    bool wheelZooms = ...,
     void Function(PinchInteractionDetails)? onStart,
     void Function(PinchInteractionDetails)? onUpdate,
     void Function(PinchInteractionDetails)? onEnd,
@@ -9235,6 +9236,7 @@ base class PinchInteraction extends Interaction
   final double slop
   final bool trackpadPinches
   static const double wheelRest
+  final bool wheelZooms
   overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
   const PinchInteractionDetails({
@@ -9355,8 +9357,10 @@ final class PointerScrollInput extends InteractionInput
     required double time,
     required Offset position,
     required Offset scrollDelta,
+    Offset? globalPosition,
     PointerDeviceKind kind = ...,
   })
+  Offset get globalPosition
   final PointerDeviceKind kind
   final Offset position
   final Offset scrollDelta

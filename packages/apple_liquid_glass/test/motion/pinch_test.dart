@@ -793,6 +793,52 @@ void main() {
       expect(heard.last.velocity, Offset.zero);
     });
 
+    testWidgets('a wheel with no key zooms where the pinch says so, and the '
+        'page around it stays', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final interactions = [
+        PinchInteraction(
+          wheelZooms: true,
+          onStart: (_) => log.add('start'),
+          onUpdate: (pinch) {
+            log.add('update');
+            heard.add(pinch);
+          },
+          onEnd: (_) => log.add('end'),
+        ),
+      ];
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 300,
+            height: 300,
+            child: ListView(
+              controller: scroll,
+              children: [_region(interactions), const SizedBox(height: 900)],
+            ),
+          ),
+        ),
+      );
+      final wheel = TestPointer(1, PointerDeviceKind.mouse)
+        ..hover(const Offset(100, 80));
+      await tester.sendEventToBinding(wheel.scroll(const Offset(0, -100)));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.sendEventToBinding(wheel.scroll(const Offset(0, -100)));
+      expect(log, ['start', 'update', 'update']);
+      expect(heard.last.scale, closeTo(math.e, 1e-9));
+      expect(heard.last.focalPoint, const Offset(100, 80));
+      expect(
+        heard.last.carry(const Offset(120, 80), scaledBy: 2),
+        const Offset(140, 80),
+      );
+      await tester.sendEventToBinding(wheel.scroll(const Offset(30, 0)));
+      expect(heard, hasLength(2));
+      expect(scroll.offset, 0);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(log.last, 'end');
+    });
+
     testWidgets('Command zooms on Apple platforms alone', (tester) async {
       final interactions = [_pinch(heard, log)];
       await tester.pumpWidget(_app(_region(interactions)));
