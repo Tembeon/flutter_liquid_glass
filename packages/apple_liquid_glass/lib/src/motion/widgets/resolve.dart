@@ -172,10 +172,27 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     if (owner == null) return;
     owner._hosts.remove(host);
     owner._scheduled.remove(host);
-    if (owner._hosts.isNotEmpty) return;
-    _owners[view] = null;
-    view.dropChild(owner);
-    owner.dispose();
+    if (owner._hosts.isEmpty) owner._leave();
+  }
+
+  // Goes from the view with its last host. A host may be the last to go in a
+  // layout of the resolve phase, while Flutter flushes the view's children one
+  // by one: none may leave then, and this goes after the frame.
+  void _leave() {
+    if (_resolving) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (_hosts.isEmpty && identical(_owners[_view], this)) _leave();
+      });
+      return;
+    }
+    _owners[_view] = null;
+    // What joined this for a frame it could not join the view in.
+    final guests = <PipelineOwner>[];
+    visitChildren(guests.add);
+    guests.forEach(dropChild);
+    _view.dropChild(this);
+    guests.forEach(_view.adoptChild);
+    dispose();
     _releaseTransactions();
   }
 

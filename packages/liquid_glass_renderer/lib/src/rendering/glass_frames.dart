@@ -136,6 +136,12 @@ bool get plansImagesAsFrames => !kReleaseMode && debugPlansImagesAsFrames;
 /// that attaches there, tracked ([track]) or a host ([host]), and dropped and
 /// disposed when the last one detaches, so a view owner that is disposed never
 /// holds one.
+///
+/// Another child of the view's owner may lay the view out again while Flutter
+/// flushes the children one by one, and glass may come or go in that layout,
+/// where the view's owner can take no child and let none go. Glass that comes
+/// joins such a child for the frame, which flushes it in its own turn, and the
+/// view's owner after it; the last that goes leaves after the frame.
 @internal
 final class GlassFrames extends PipelineOwner {
   GlassFrames._(this._view) : super(onSemanticsUpdate: _noSemantics);
@@ -143,8 +149,49 @@ final class GlassFrames extends PipelineOwner {
   factory GlassFrames._adopt(PipelineOwner owner) {
     if (_of(owner) case final frames?) return frames;
     final frames = GlassFrames._(owner);
-    owner.adoptChild(frames);
+    final helper = _inFrame ? _helperOf(owner) : null;
+    if (helper == null) {
+      owner.adoptChild(frames);
+    } else {
+      helper.adoptChild(frames);
+      // After the frame: only then does nothing flush the view's children.
+      SchedulerBinding.instance.addPostFrameCallback((_) => frames._moveIn());
+    }
     return frames;
+  }
+
+  // The child of [view] that is no view's own: one that may lay [view] out
+  // again in its turn.
+  static PipelineOwner? _helperOf(PipelineOwner view) {
+    PipelineOwner? helper;
+    view.visitChildren((child) {
+      if (child is! GlassFrames && child.rootNode == null) helper ??= child;
+    });
+    return helper;
+  }
+
+  // The owner this is a child of: the view's, or in the frame it was made in a
+  // helper of the view's.
+  PipelineOwner? get _parent {
+    PipelineOwner? parent;
+    void look(PipelineOwner owner) => owner.visitChildren((child) {
+      if (identical(child, this)) parent = owner;
+    });
+    look(_view);
+    if (parent == null) {
+      _view.visitChildren((child) {
+        if (child.rootNode == null) look(child);
+      });
+    }
+    return parent;
+  }
+
+  // Moves from the helper that held this for its first frame to the view.
+  void _moveIn() {
+    final parent = _parent;
+    if (parent == null || identical(parent, _view)) return;
+    parent.dropChild(this);
+    _view.adoptChild(this);
   }
 
   /// How every view's glass is planned: [GlassPlanning.direct] until
@@ -257,7 +304,7 @@ final class GlassFrames extends PipelineOwner {
   ) {
     final frames = _of(owner);
     if (frames == null || !frames._tracked.remove(tracked)) return;
-    frames._dropIfEmpty(owner);
+    frames._dropIfEmpty();
   }
 
   /// Plans the scenes of [owner]'s view for [holder], a render object that
@@ -276,13 +323,31 @@ final class GlassFrames extends PipelineOwner {
   ) {
     final frames = _of(owner);
     if (frames == null || !frames._hosts.remove(holder)) return;
-    frames._dropIfEmpty(owner);
+    frames._dropIfEmpty();
   }
 
-  void _dropIfEmpty(PipelineOwner owner) {
+  // Whether the view's layout of this frame is over and its paint is not: a
+  // layout in between runs while Flutter flushes the view's children.
+  bool _laidOut = false;
+
+  void _dropIfEmpty() {
     if (_tracked.isNotEmpty || _hosts.isNotEmpty) return;
-    owner.dropChild(this);
+    if (_laidOut && _inFrame) {
+      // After the frame: only then does nothing flush the view's children.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _laidOut = false;
+        if (_parent != null) _dropIfEmpty();
+      });
+      return;
+    }
+    _parent?.dropChild(this);
     dispose();
+  }
+
+  @override
+  void flushLayout() {
+    super.flushLayout();
+    _laidOut = true;
   }
 
   // The pipeline owner of the view whose scene [layer] is in, if a view's.
@@ -293,9 +358,15 @@ final class GlassFrames extends PipelineOwner {
 
   static GlassFrames? _of(PipelineOwner owner) {
     GlassFrames? found;
-    owner.visitChildren((child) {
-      if (child is GlassFrames) found = child;
-    });
+    void look(PipelineOwner child) {
+      if (child is GlassFrames) {
+        found = child;
+      } else if (child.rootNode == null) {
+        child.visitChildren(look);
+      }
+    }
+
+    owner.visitChildren(look);
     return found;
   }
 
@@ -415,6 +486,7 @@ final class GlassFrames extends PipelineOwner {
   @override
   void flushPaint() {
     super.flushPaint();
+    _laidOut = false;
     census.frames++;
     census.tracked += _tracked.length;
     if (_root() case final root?) {

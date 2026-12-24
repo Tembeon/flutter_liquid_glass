@@ -280,6 +280,119 @@ void main() {
     a.dispose();
     b.dispose();
   });
+
+  for (final (name, inOverlay) in [
+    ('a LayoutBuilder', false),
+    ("an OverlayPortal's child", true),
+  ]) {
+    testWidgets('glass $name mounts as another owner lays the view out again '
+        'joins that frame, and its last leaves the same way', (tester) async {
+      final view = tester.binding.renderViews.first.owner!;
+      final relayout = _RelayoutOwner(view);
+      view.adoptChild(relayout);
+      final room = ValueNotifier<double>(50);
+      addTearDown(room.dispose);
+      late OverlayPortalController portal;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (context) => _Room(
+                  room: room,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) =>
+                        switch (constraints.maxWidth) {
+                          < 100 => const SizedBox(),
+                          _ when !inOverlay => const Center(
+                            child: regularGlass,
+                          ),
+                          _ => OverlayPortal(
+                            controller: portal,
+                            overlayChildBuilder: (context) =>
+                                const Center(child: regularGlass),
+                          ),
+                        },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      for (var i = 0; i < 2; i++) {
+        portal = OverlayPortalController()..show();
+        relayout.before = () => room.value = 150;
+        tester.binding.scheduleFrame();
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(RawGlass), findsOneWidget);
+        expect(glassFrames(), hasLength(1));
+        expect(glassFrames().single.census.frames, 1);
+        await tester.pump();
+
+        relayout.before = () => room.value = 50;
+        tester.binding.scheduleFrame();
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(RawGlass), findsNothing);
+        expect(glassFrames(), isEmpty);
+      }
+      view.dropChild(relayout);
+      relayout.dispose();
+    });
+  }
+}
+
+/// Lays its view out again after its layout, as a resolve phase does.
+final class _RelayoutOwner extends PipelineOwner {
+  _RelayoutOwner(this.view) : super(onSemanticsUpdate: (_) {});
+
+  final PipelineOwner view;
+  VoidCallback? before;
+
+  @override
+  void flushCompositingBits() {
+    if (before case final run?) {
+      before = null;
+      run();
+      view
+        ..flushLayout()
+        ..flushCompositingBits();
+    }
+    super.flushCompositingBits();
+  }
+}
+
+/// Lays its child out [room] wide, which it takes without a build.
+class _Room extends SingleChildRenderObjectWidget {
+  const _Room({required this.room, super.child});
+
+  final ValueNotifier<double> room;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderRoom(room);
+}
+
+class _RenderRoom extends RenderProxyBox {
+  _RenderRoom(this.room) {
+    room.addListener(markNeedsLayout);
+  }
+
+  final ValueNotifier<double> room;
+
+  @override
+  void performLayout() {
+    child!.layout(BoxConstraints.tightFor(width: room.value, height: 200));
+    size = constraints.biggest;
+  }
+
+  @override
+  void dispose() {
+    room.removeListener(markNeedsLayout);
+    super.dispose();
+  }
 }
 
 class _Site extends RenderProxyBox with TransformTrackingRenderObjectMixin {
