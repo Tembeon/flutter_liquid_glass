@@ -919,7 +919,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final first = await tester.startGesture(below);
-    final second = await tester.startGesture(below, pointer: 77);
+    final second = await tester.startGesture(below);
     await first.up();
     await second.up();
     await tester.pumpAndSettle();

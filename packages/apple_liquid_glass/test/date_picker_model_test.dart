@@ -665,7 +665,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         await tester.tap(find.text('>'));
       } else {
-        await tester.tap(find.text('>'), pointer: 7);
+        await tester.tap(find.text('>'));
         await tester.pump(const Duration(milliseconds: 500));
         await finger.up();
       }
