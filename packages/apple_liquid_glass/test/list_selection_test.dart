@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart' show RawGlassListRow;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -289,6 +291,24 @@ void main() {
     await _press(tester, LogicalKeyboardKey.tab);
     expect(after.hasPrimaryFocus, isTrue);
     expect(_names.where(ringed), isEmpty);
+  });
+
+  testWidgets('a screen reader hears the row the keys reach, as selected', (
+    tester,
+  ) async {
+    final selection = _selection();
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(GlassTestApp(home: _Plants(selection: selection)));
+    await _click(tester, 'Fig');
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    bool lives(String name) =>
+        tester.getSemantics(find.text(name)).flagsCollection.isLiveRegion;
+    expect(_names.where(lives), ['Jade']);
+    expect(
+      tester.getSemantics(find.text('Jade')).flagsCollection.isSelected,
+      Tristate.isTrue,
+    );
+    handle.dispose();
   });
 
   testWidgets('rows to drag are no Tab stops, and Space carries the selection '
