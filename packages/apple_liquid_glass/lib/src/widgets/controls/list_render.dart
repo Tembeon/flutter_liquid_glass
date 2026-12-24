@@ -763,9 +763,20 @@ class _RenderAccessoryRow(
   void paint(PaintingContext context, Offset offset) =>
       defaultPaint(context, offset);
 
+  // On its way the detail shows past the end of the text's box, which hits
+  // nothing there.
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (defaultHitTestChildren(result, position: position)) return true;
+    final row = _content;
+    if (row is! _RenderValueRow || row.detailTravel == 0) return false;
+    final detail = row._detail;
+    return result.addWithPaintTransform(
+      transform: detail.getTransformTo(this),
+      position: position,
+      hitTest: (result, local) => detail.hitTest(result, position: local),
+    );
+  }
 }
 
 /// A row's leading slot: [_Metrics.leadingWidth] wide with the symbol
