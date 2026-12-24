@@ -564,6 +564,14 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   bool get dragged => _dragging;
 
   @override
+  bool get goesBeforeDrags {
+    if (!_touching || !_fromEdge || _dragging) return false;
+    final travel = _last.dx - _start.dx;
+    final inward = _textDirection == TextDirection.rtl ? -travel : travel;
+    return inward > -InteractionSession.panHysteresis;
+  }
+
+  @override
   bool accepts(PointerDownInput down) => super.accepts(down) && _zoom._canPop;
 
   InteractionUpdate _fail() {

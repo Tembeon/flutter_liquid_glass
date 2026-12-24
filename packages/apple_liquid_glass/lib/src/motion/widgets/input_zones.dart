@@ -916,6 +916,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         children: [
           ContestScope(
             contested: _base.contestsBelow,
+            goesFirst: _base.goesFirst,
             child: widget.child,
           ),
           for (final (order, zone) in widget.zones.indexed)

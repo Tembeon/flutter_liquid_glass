@@ -218,6 +218,8 @@ base class PinchInteraction({
   // When fewer than two fingers were left; null while two are down.
   double? _aloneSince;
   double? _wheelDue;
+  // The touch of a finger alone, which a gesture around may take first.
+  PointerDownInput? _waits;
 
   @override
   Set<InputKind> get takes => trackpadPinches
@@ -401,6 +403,7 @@ base class PinchInteraction({
         }
         if (_wheelDue != null) _endWheel(input.time);
         if (!_started) _kind = input.kind;
+        _waits = role == .gesture ? input : null;
         _fingers[input.pointer] = _at(input.position, input.globalPosition);
         _pad = input.isTrackpadPan ? _padStill : null;
         _rebase();
@@ -418,6 +421,9 @@ base class PinchInteraction({
           return InteractionUpdate.none;
         }
         if (!_passes) return InteractionUpdate.none;
+        if (!_pair && (_waits?.waitsForGestureAround ?? false)) {
+          return InteractionUpdate.none;
+        }
         _start(input.time);
         return const InteractionUpdate(verdict: .recognized);
       case PointerUpInput(:final pointer) when _fingers.containsKey(pointer):

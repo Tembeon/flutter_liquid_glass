@@ -565,6 +565,9 @@ abstract class PointerLine<P extends InputTarget>() {
       null => const {},
     },
     contested: origin is! _Captured && ContestScope.of(context, listen: false),
+    waitsForGestureAround: origin is _Captured
+        ? null
+        : ContestScope.goesFirstAround(context),
     gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
     textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
   );

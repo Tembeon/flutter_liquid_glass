@@ -95,6 +95,7 @@ final class const PointerDownInput({
   /// A control that recognizes its gesture first, as a slider's pan along its
   /// track does, holds the touch all the same.
   final bool contested = false,
+  final ValueGetter<bool>? _waitsForGestureAround,
 
   /// The device's gesture settings where the region sits, or null where
   /// the platform gives none.
@@ -114,6 +115,14 @@ final class const PointerDownInput({
   /// An input host looks for them each time this is read, so an interaction
   /// that wants them reads them once, as it hears the down.
   Set<Axis> get innerScrollAxes => _innerScrollAxes?.call() ?? const {};
+
+  /// Whether a gesture around the region goes before its drags in this touch
+  /// for now ([Interaction.goesBeforeDrags]), as a page's swipe back does for a
+  /// finger on the page's edge; false when the input did not say.
+  ///
+  /// It is asked anew each time this is read: an interaction that drags keeps
+  /// the down, and does not start while this is true.
+  bool get waitsForGestureAround => _waitsForGestureAround?.call() ?? false;
 
   /// Whether this is no touch but a two-finger pan of a trackpad: it begins
   /// where the mouse pointer is, presses no button, moves by what the fingers
@@ -635,6 +644,7 @@ extension PointerDownInputInternal on PointerDownInput {
     scrollAxes: scrollAxes ?? this.scrollAxes,
     innerScrollAxes: _innerScrollAxes,
     contested: contested,
+    waitsForGestureAround: _waitsForGestureAround,
     gestureSettings: gestureSettings,
     textDirection: textDirection,
   );

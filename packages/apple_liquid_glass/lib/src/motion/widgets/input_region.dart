@@ -480,6 +480,7 @@ class _InputRegionState() extends State<InputRegion> {
             onFocusChange: _focusChanged,
             child: ContestScope(
               contested: target.contestsBelow,
+              goesFirst: target.goesFirst,
               child: widget.child,
             ),
           ),

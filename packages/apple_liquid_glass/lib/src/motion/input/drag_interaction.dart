@@ -138,6 +138,8 @@ base class DragInteraction({
   Set<Axis> _scrollAxes = const {};
   // Whether a scroll view under the finger scrolls along the axis.
   bool _yields = false;
+  // The touch, while a gesture around may go before a drag of its kind.
+  PointerDownInput? _waits;
 
   @override
   Set<InputKind> get takes => trackpadPans
@@ -192,6 +194,7 @@ base class DragInteraction({
         _startSlop = null;
         _arenaSlop = input.arenaSlop;
         _scrollAxes = input.scrollAxes;
+        _waits = role == .gesture && axis != Axis.vertical ? input : null;
         // A touch that a gesture before this one held is the region's already.
         _yields =
             input.time == input.contactTime &&
@@ -219,6 +222,11 @@ base class DragInteraction({
         );
         if (!_started) {
           if (travel == Offset.zero) return InteractionUpdate.none;
+          if (_waits?.waitsForGestureAround ?? false) {
+            // Let go later, it starts from where the finger is then.
+            _startSlop = _along(at - _origin).distance;
+            return InteractionUpdate.none;
+          }
           _started = true;
           _startSlop = _slop;
           tellApp(() => onStart?.call(details));

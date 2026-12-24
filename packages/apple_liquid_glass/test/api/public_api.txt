@@ -8425,6 +8425,7 @@ abstract base class Interaction
   Set<Axis> get dragAxes
   bool get dragged
   Interaction exclusively(Interaction other)
+  bool get goesBeforeDrags
   abstract InteractionUpdate handle(InteractionInput input)
   double? get nextDue
   bool get pressed
@@ -9285,6 +9286,7 @@ final class PointerDownInput extends TouchInput
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
     bool contested = ...,
+    bool Function()? waitsForGestureAround,
     DeviceGestureSettings? gestureSettings,
     TextDirection textDirection = ...,
   })
@@ -9304,6 +9306,7 @@ final class PointerDownInput extends TouchInput
   final Set<Axis> scrollAxes
   double get tapSlop
   final TextDirection textDirection
+  bool get waitsForGestureAround
 abstract base mixin class PointerFollower
   PointerFollower()
   abstract void cancel(PointerCancelInput input)

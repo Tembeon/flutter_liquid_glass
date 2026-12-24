@@ -152,6 +152,8 @@ Windows and Linux, with fake glass on the web.
 - **Two fingers:** `PinchInteraction` zooms and turns what they hold, one that
   joins or leaves included, with a trackpad's pinch and Control and the wheel.
   An interaction of an app's own hears every finger with `InputKind.pinch`.
+  A map or a canvas that fills a page leaves the page's edge to the swipe back
+  (`Interaction.goesBeforeDrags`, `PointerDownInput.waitsForGestureAround`).
 - **Where a finger is:** `FollowInteraction.callbacks` says it from the moment
   the finger lands, for a chart or a grid of an app's own.
 - **Where a drag is:** `DragInteractionDetails` has where the finger touched

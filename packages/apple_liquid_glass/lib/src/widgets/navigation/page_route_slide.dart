@@ -223,6 +223,15 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
   @override
   bool get dragged => _dragging;
 
+  // A finger on the edge is the pop's until it drifts along the edge or goes
+  // the other way.
+  @override
+  bool get goesBeforeDrags =>
+      _touching &&
+      _fromEdge &&
+      !_dragging &&
+      _last.dx - _start.dx > -InteractionSession.panHysteresis;
+
   @override
   bool accepts(PointerDownInput down) => super.accepts(down) && _slide._canPop;
 

@@ -119,6 +119,18 @@ abstract base class Interaction({
   /// recognizes its gesture first.
   bool get contendsWithControls => false;
 
+  /// Whether this interaction, before it has recognized its gesture, goes
+  /// before the drags inside its region in the touch it follows now: a
+  /// `DragInteraction` that may go sideways and a `PinchInteraction` below it
+  /// hold a finger back while it does
+  /// ([PointerDownInput.waitsForGestureAround]), and take it the moment this
+  /// turns false.
+  ///
+  /// A page's swipe back does for a finger on the page's edge, which would
+  /// lose it to a map under it otherwise: the swipe begins farther along than
+  /// a drag does. A control ([InteractionRole.control]) waits for nothing.
+  bool get goesBeforeDrags => false;
+
   /// The axes along which the interaction follows a dragging finger from its
   /// first move, as a slider's thumb, a switch's knob or a segmented
   /// control's lens does; none by default.

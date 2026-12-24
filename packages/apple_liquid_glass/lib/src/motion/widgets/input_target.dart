@@ -199,6 +199,12 @@ abstract class InputTarget(
       ContestScope.of(context) ||
       _interactions.any((i) => i.contendsWithControls);
 
+  /// Whether an interaction of the target, or of a host around it, goes before
+  /// the drags inside it now ([Interaction.goesBeforeDrags]).
+  bool goesFirst() =>
+      _interactions.any((i) => i.goesBeforeDrags) ||
+      mounted && (ContestScope.goesFirstAround(context)?.call() ?? false);
+
   /// Carries out what the session made of an input: plays the events'
   /// haptics, publishes pressed and dragged, hands over to rebuilt
   /// interactions once the session is idle, and waits for the next timed
