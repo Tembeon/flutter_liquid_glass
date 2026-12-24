@@ -49,9 +49,6 @@ Windows and Linux, with fake glass on the web.
   `cornerRadius`, `itemCount`, `statesListenable` and others. `dart fix` renames
   them, but not in a pattern: `GlassBarButton(:final selected)` is
   `GlassBarButton(:final isSelected)`.
-- `GlassScrollIndicatorStyle.automatic`, `.dark` and `.light` are
-  `GlassScrollIndicatorShade`, given to a `GlassScrollIndicator` as `shade`. The
-  name is now that of a style with a color and a thickness.
 - `GlassPageControlTimer.duration` and `GlassMenuMotionStyle.holdDelay` are a
   `Duration`, not a number of seconds.
 - `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and
@@ -66,6 +63,10 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
+- `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
+  of that name is `GlassScrollIndicatorShade`: `dart fix` renames its values, and
+  you rename the type where you wrote it out, and `style:` to `shade:` on
+  `GlassScrollIndicator`.
 - `GlassNavigationBar.itemBuilder` builds the back button too: a builder that
   reads `details.item` meets one the bar made, and gives back `details.child`
   where `details.isBackButton` to keep it.

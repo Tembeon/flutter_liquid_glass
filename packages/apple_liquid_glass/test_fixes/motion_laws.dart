@@ -10,3 +10,4 @@ ListRowHighlight? row;
 
 PopoverArrowDirection? side;
 MenuMetrics? menuMetrics;
+GlassScrollIndicatorStyle? shade;

@@ -1712,6 +1712,57 @@ transforms:
       - kind: 'rename'
         newName: 'maybeStackHostOf'
 
+  - title: "Rename to 'GlassScrollIndicatorShade'"
+    date: 2026-12-15
+    element:
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      enum: 'GlassScrollIndicatorStyle'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassScrollIndicatorShade'
+
+  - title: "Replace with 'GlassScrollIndicatorShade.automatic'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'automatic'
+      inClass: 'GlassScrollIndicatorStyle'
+      static: true
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          constant: 'automatic'
+          inEnum: 'GlassScrollIndicatorShade'
+
+  - title: "Replace with 'GlassScrollIndicatorShade.dark'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'dark'
+      inClass: 'GlassScrollIndicatorStyle'
+      static: true
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          constant: 'dark'
+          inEnum: 'GlassScrollIndicatorShade'
+
+  - title: "Replace with 'GlassScrollIndicatorShade.light'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'light'
+      inClass: 'GlassScrollIndicatorStyle'
+      static: true
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          constant: 'light'
+          inEnum: 'GlassScrollIndicatorShade'
+
   - title: "Rename to 'colorForShade'"
     date: 2026-12-15
     element:
