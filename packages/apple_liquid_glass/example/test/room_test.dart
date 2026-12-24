@@ -154,7 +154,9 @@ void main() {
 
   testWidgets(
     'the count beside the stepper has room at the largest text size',
-    (tester) async {
+    (
+      tester,
+    ) async {
       await _open(tester, const StepperPage(), textScale: _largest);
       final count = find.descendant(
         of: find.byKey(BenchPage.stageKey),
@@ -298,8 +300,9 @@ void main() {
       ),
     );
     await tester.settleMotion();
-    GlassTabStack.of(tester.element(find.byType(ComponentsPage)))
-        .push(const GlassPage<void>(title: 'Bars', child: NavigationBarPage()));
+    GlassTabStack.of(tester.element(find.byType(ComponentsPage))).push(
+      const GlassPage<void>(title: 'Bars', child: NavigationBarPage()),
+    );
     await tester.settleMotion();
     final page = tester.element(find.byType(NavigationBarPage));
     final sidebar = MediaQuery.paddingOf(page).left;
@@ -335,6 +338,32 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$page');
       await tester.pumpWidget(const SizedBox());
     }
+  }, variant: _ios);
+
+  testWidgets("the settings' glass slider has a length to drag at the largest "
+      'text size', (tester) async {
+    await _open(
+      tester,
+      const GalleryHome(),
+      window: _smallest,
+      textScale: _largest,
+    );
+    unawaited(
+      showGallerySettings(tester.element(find.byType(ComponentsPage))),
+    );
+    await tester.settleMotion();
+    final slider = find.byType(GlassSlider, skipOffstage: false);
+    await tester.scrollUntilVisible(
+      slider,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(RawGlassSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.getSize(slider).width, greaterThan(120));
   }, variant: _ios);
 
   testWidgets("the care log's rows stand on a grouped background", (
