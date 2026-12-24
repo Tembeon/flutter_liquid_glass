@@ -619,3 +619,38 @@ class _Matches {
 }
 
 final controller = _Matches();
+
+# lib/src/motion/input/point_interaction.dart
+late MotionValue<double> bubble;
+late MotionValue<double> spot;
+
+# lib/src/motion/input/turn_interaction.dart
+var from = 0.0;
+late MotionValue<double> angle;
+late double radius;
+double stopNear(double landing) => landing;
+
+# lib/src/motion/widgets/flight.dart
+late MotionSource button;
+late MotionSource count;
+var cheers = 0;
+late BuildContext context;
+void setState(VoidCallback change) {}
+
+# lib/src/motion/widgets/item_size.dart
+class Tile {
+  int get id => 0;
+  bool get isWide => false;
+  Widget get card => const SizedBox();
+}
+
+const tiles = <Tile>[];
+
+# lib/src/motion/widgets/snap_scroll_physics.dart
+late double width;
+
+class DayLabel extends _AppPage {
+  const DayLabel(this.day);
+
+  final int day;
+}
