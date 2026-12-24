@@ -713,6 +713,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                   ? LollipopControls(
                       handleColor ??
                           GlassColors.selectionHandleFor(cursorColor),
+                      textDirection: Directionality.of(context),
                       run: _handleRun,
                     )
                   : PointerSelectionControls.instance);

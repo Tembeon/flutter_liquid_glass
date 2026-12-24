@@ -7,12 +7,18 @@ import 'package:flutter/widgets.dart';
 ///
 /// A caret has none, but its box still takes a drag.
 ///
-/// Measured on the iOS 27.2 simulator (text field passport, "Selection").
+/// Measured on the iOS 27.2 simulator (text field passport, "Selection"). Not
+/// measured: a field written right to left, whose handles are the same, the
+/// start's at the right of its line.
 @internal
 @immutable
 class LollipopControls(
   /// The color of the stem and its dot.
   final Color color, {
+
+  /// The field's direction: Flutter calls the start's handle left or right by
+  /// it.
+  final TextDirection textDirection = TextDirection.ltr,
 
   /// Which of a field's handles these are: the field takes others where it
   /// hid some under a finger that dragged them, or Flutter's selection overlay
@@ -29,10 +35,18 @@ class LollipopControls(
       other is LollipopControls &&
       other.runtimeType == runtimeType &&
       other.color == color &&
+      other.textDirection == textDirection &&
       other.run == run;
 
   @override
-  int get hashCode => Object.hash(color, run);
+  int get hashCode => Object.hash(color, textDirection, run);
+
+  bool _starts(TextSelectionHandleType type) =>
+      type ==
+      switch (textDirection) {
+        TextDirection.ltr => TextSelectionHandleType.left,
+        TextDirection.rtl => TextSelectionHandleType.right,
+      };
 
   static const double _dot = 16.5;
   static const double _stem = 2;
@@ -58,7 +72,7 @@ class LollipopControls(
         painter: _Lollipop(
           color: color,
           line: textLineHeight,
-          dotFirst: type == TextSelectionHandleType.left,
+          dotFirst: _starts(type),
         ),
       ),
     };
@@ -68,8 +82,10 @@ class LollipopControls(
   Offset getHandleAnchor(TextSelectionHandleType type, double textLineHeight) {
     final size = getHandleSize(textLineHeight);
     return switch (type) {
-      TextSelectionHandleType.left => Offset(size.width / 2, size.height),
-      TextSelectionHandleType.right => Offset(size.width / 2, textLineHeight),
+      TextSelectionHandleType.left || TextSelectionHandleType.right => Offset(
+        size.width / 2,
+        _starts(type) ? size.height : textLineHeight,
+      ),
       TextSelectionHandleType.collapsed => Offset(
         size.width / 2,
         textLineHeight + (size.height - textLineHeight) / 2,
