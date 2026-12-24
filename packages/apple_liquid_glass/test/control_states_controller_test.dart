@@ -258,8 +258,8 @@ void main() {
     expect(find.text(_named(states.value)), findsOneWidget);
   });
 
-  testWidgets('a menu that opens with a row disabled tells the widget that '
-      "listens on the row's controller", (tester) async {
+  testWidgets('a menu that opens with a row disabled, and closes, tells the '
+      "widget that listens on the row's controller", (tester) async {
     final states = WidgetStatesController();
     final menu = GlassMenuController();
     addTearDown(states.dispose);
@@ -288,6 +288,11 @@ void main() {
     await tester.settleMotion();
     expect(tester.takeException(), isNull);
     expect(states.value, {WidgetState.disabled});
+    expect(find.text(_named(states.value)), findsOneWidget);
+    menu.close();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(states.value, isEmpty);
     expect(find.text(_named(states.value)), findsOneWidget);
   });
 

@@ -20,9 +20,9 @@ typedef ZoneStatesFollow<T extends Object> = ({
 /// It writes a controller only when what it shows there changes, once the
 /// frame is over for a change a build brings, as [ControlStates] does, and a
 /// state the app keeps there, such as selected or error, stays. A controller
-/// whose zone left loses what its input showed ([ControlStates.release]); one
-/// the app swapped out for another on the same zone is left as it was, so the
-/// app may dispose it at once. None is ever disposed here.
+/// whose zone left loses what it showed; one the app swapped out for another on
+/// the same zone is left as it was, so the app may dispose it at once. None is
+/// ever disposed here.
 @internal
 class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
   /// Creates a mirror of the zones of [_zones].
@@ -57,7 +57,8 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
     _followed.removeWhere((controller, mirror) {
       if (named.contains(controller)) return false;
       final swapped = zones.contains(mirror.zone);
-      mirror.leave(releases: !swapped);
+      mirror.leave();
+      if (!swapped) mirror.clear();
       return true;
     });
   }
@@ -66,7 +67,8 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
   /// loses what the input of its zone showed ([ControlStates.release]).
   void dispose() {
     for (final mirror in _followed.values) {
-      mirror.leave(releases: true);
+      mirror.leave();
+      ControlStates.release(mirror.controller, shown: mirror._written);
     }
     _followed.clear();
   }
@@ -86,10 +88,25 @@ class _ZoneMirror(final WidgetStatesController controller) {
 
   bool _left = false;
 
-  void leave({required bool releases}) {
+  void leave() {
     listenTo(null, null);
     _left = true;
-    if (releases) ControlStates.release(controller, shown: _written);
+  }
+
+  // The app may dispose the controller in the build its zone goes in.
+  void clear() => runAfterBuild(() {
+    if (_isDisposed) return;
+    final next = controller.value.difference(_written);
+    if (!setEquals(next, controller.value)) controller.value = next;
+  });
+
+  // Known in debug builds alone, as a write to it is an error there alone.
+  bool get _isDisposed {
+    try {
+      return !ChangeNotifier.debugAssertNotDisposed(controller);
+    } on Object {
+      return true;
+    }
   }
 
   void write() {
