@@ -3,7 +3,7 @@
 # (fusions: menu silhouettes fused on the UI thread, no worker).
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
 GlassActivityIndicator spinning 0 0 2 16 0 21
-GlassListEditing editing on change 831 667 430 102 0 1
+GlassListEditing editing on change 831 668 430 102 0 1
 GlassListEditing editing on moving 48 0 276 102 0 25
 GlassMenuAnchor open change 217 88 131 41 0 1
 GlassMenuAnchor open moving 20 9 80 42 1 51
@@ -15,21 +15,24 @@ GlassPicker fling settle 27 14 49 53 0 99
 GlassScope theme change 42 0 0 15 0 1
 GlassScope theme moving 51 0 24 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
-GlassSliverListSection reorder drag 83 19 38 79 0 15
-GlassSliverListSection reorder drop 417 0 38 79 0 21
+GlassSliverListSection reorder drag 79 20 38 79 0 15
+GlassSliverListSection reorder drop 453 0 38 79 0 21
 GlassSwipeActions swipe drag 8 11 21 19 0 12
 GlassSwipeActions swipe settle 2 11 19 19 0 47
-showGlassFullScreen zoom close 112 22 112 68 0 39
-showGlassFullScreen zoom drag 63 22 112 64 0 12
-showGlassFullScreen zoom drag return 64 9 70 64 0 32
-showGlassFullScreen zoom open 309 143 148 68 0 46
-showGlassSheet drag dragging 10 63 67 70 0 30
-showGlassSheet drag rest 0 0 0 58 0 1
-showGlassSheet drag settle 7 65 70 76 0 34
-showGlassSheet liquid close 92 19 104 66 1 47
-showGlassSheet liquid close docked 92 19 89 89 1 50
-showGlassSheet liquid open 384 251 152 66 1 44
-showGlassSheet zoom close 92 6 84 60 0 30
-showGlassSheet zoom open 321 197 157 60 0 38
-showGlassSheet zoom scrub 0 2 32 58 0 12
-showGlassSheet zoom scrub return 0 2 32 58 0 32
+showGlassFullScreen zoom close 113 22 112 68 0 39
+showGlassFullScreen zoom drag 64 22 112 64 0 12
+showGlassFullScreen zoom drag return 65 9 70 64 0 32
+showGlassFullScreen zoom open 310 143 148 68 0 46
+showGlassSheet drag dragging 10 64 68 71 0 30
+showGlassSheet drag rest 0 0 0 59 0 1
+showGlassSheet drag settle 7 66 71 77 0 34
+showGlassSheet liquid close 92 19 104 67 1 47
+showGlassSheet liquid close docked 92 19 89 90 1 50
+showGlassSheet liquid open 384 253 153 67 1 44
+showGlassSheet pull dragging 0 0 12 33 0 15
+showGlassSheet pull rest 0 0 0 33 0 1
+showGlassSheet pull settle 0 0 12 33 0 41
+showGlassSheet zoom close 92 6 84 61 0 30
+showGlassSheet zoom open 321 199 158 61 0 38
+showGlassSheet zoom scrub 0 2 32 59 0 12
+showGlassSheet zoom scrub return 0 2 32 59 0 32
