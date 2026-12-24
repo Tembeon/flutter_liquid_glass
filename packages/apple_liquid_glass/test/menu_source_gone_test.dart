@@ -385,4 +385,63 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Copy'), findsNothing);
   });
+
+  testWidgets('a menu whose row other rows push out of the list fades, and '
+      'the list is read on', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final menu = GlassMenuController();
+    var rows = [0, 1, 2];
+    late StateSetter set;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return CustomScrollView(
+              slivers: [
+                GlassSliverListSection(
+                  ids: rows,
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) => KeyedSubtree(
+                    key: ValueKey(rows[i]),
+                    child: rows[i] == 2
+                        ? GlassContextMenu(
+                            controller: menu,
+                            menuChildren: [
+                              GlassMenuItem(title: 'Copy', onPressed: () {}),
+                            ],
+                            child: const GlassListRow(title: Text('Fig')),
+                          )
+                        : GlassListRow(title: Text('Row ${rows[i]}')),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    menu.open();
+    await tester.settleMotion();
+    for (final first in [10, 40]) {
+      withSpring(
+        Spring.smooth,
+        () => set(
+          () => rows = [
+            0,
+            for (var i = 0; i < 30; i++) first + i,
+            ...rows.skip(1),
+          ],
+        ),
+      );
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.semantics.byLabel('Copy'), findsNothing);
+    expect(find.semantics.byLabel('Row 0'), findsOne);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Copy'), findsNothing);
+  });
 }

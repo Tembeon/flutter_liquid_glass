@@ -50,6 +50,9 @@ bool showPortalRemains({
   // The frame has built, so the overlay builds here, as a layout builder does.
   final element = overlay.context as Element;
   element.owner!.buildScope(element, () => overlay.insert(entry));
+  // Nothing reads it here, so nothing would unlink its semantics from the node
+  // of its old place, which it would be measured in.
+  key.currentContext?.findRenderObject()?.clearSemantics();
   return true;
 }
 
