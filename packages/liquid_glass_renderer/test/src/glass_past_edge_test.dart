@@ -12,9 +12,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
@@ -45,29 +47,30 @@ class const _Tiles() extends CustomPainter {
   bool shouldRepaint(_Tiles oldDelegate) => false;
 }
 
-Widget _scene(Rect glass, {double scale = 1}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: Stack(
-    children: [
-      const Positioned.fill(
-        child: RepaintBoundary(child: CustomPaint(painter: _Tiles())),
-      ),
-      Positioned.fromRect(
-        rect: glass,
-        child: Transform.scale(
-          scale: scale,
-          child: RawGlassLayer(
-            settings: const GlassOptics.ios27Regular().copyWith(blur: 0),
-            child: const RawGlass(
-              shape: LiquidRoundedSuperellipse(radius: 20),
-              child: SizedBox.expand(),
+Widget _scene(Rect glass, {double scale = 1, double? blur = 0}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: RepaintBoundary(child: CustomPaint(painter: _Tiles())),
+          ),
+          Positioned.fromRect(
+            rect: glass,
+            child: Transform.scale(
+              scale: scale,
+              child: RawGlassLayer(
+                settings: GlassOptics.ios27Regular(blur: blur),
+                child: const RawGlass(
+                  shape: LiquidRoundedSuperellipse(radius: 20),
+                  child: SizedBox.expand(),
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
-    ],
-  ),
-);
+    );
 
 void main() {
   for (final (name, glass, scale) in const [
@@ -103,6 +106,48 @@ void main() {
           await drawn(copies: false),
         ),
         lessThanOrEqualTo(3),
+      );
+    }, skip: skipProperGlassTests);
+  }
+
+  // Wide enough of the screen's pixels that its copy holds 2 x 2 of them a
+  // pixel, half of one of which the last column reads past.
+  for (final (name, glass) in const [
+    ('past the right edge', Rect.fromLTWH(100, 60, 90, 60)),
+    ('up to the right edge', Rect.fromLTWH(70, 60, 90, 60)),
+    ('past the bottom', Rect.fromLTWH(30, 170, 90, 60)),
+  ]) {
+    testWidgets('glass $name shows the same in the frame as from an image, to '
+        'the last pixel of the screen', (tester) async {
+      debugLiquidGlassReadsCopies = true;
+      late GlassPlan plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
+      addTearDown(() => GlassComposer.debugOnPlan = null);
+      final view = CapturingView(
+        tester,
+        physicalSize: _view * 3,
+        devicePixelRatio: 3,
+      );
+      Future<Uint8List> drawn(ReadForce source) async {
+        debugGlassPolicy = PlanPolicy(forceSource: (_, _) => source);
+        await tester.pumpWidget(
+          View(
+            key: ValueKey(source),
+            view: view,
+            child: _scene(glass, blur: null),
+          ),
+          wrapWithView: false,
+        );
+        expect(plan.reads.single.layout.share, 2);
+        return view.bytes(tester);
+      }
+
+      expect(
+        largestDifference(
+          await drawn(ReadForce.scene),
+          await drawn(ReadForce.image),
+        ),
+        lessThanOrEqualTo(4),
       );
     }, skip: skipProperGlassTests);
   }

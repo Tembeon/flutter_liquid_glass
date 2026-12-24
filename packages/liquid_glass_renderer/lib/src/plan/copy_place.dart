@@ -602,8 +602,23 @@ final class CornerPlace extends CopyPlace {
   Size get _copyBoxPixels => layout.copyBox.size / fragmentsPerTexel.toDouble();
 
   /// The screen rect (logical pixels) the copy covers, past which the read
-  /// holds nothing.
-  Rect get covers => layout.view.logical(device).intersect(layout.copyBounds);
+  /// holds nothing, as the final shader takes it: the shader keeps its reads
+  /// half a device pixel inside.
+  ///
+  /// A read between the copy's pixels takes in the next one half of its own
+  /// pixel from its edge, so a coarser copy ends that much sooner, at the last
+  /// pixel it covers whole. Glass over a copy of 2 x 2 device
+  /// pixels past the screen's right edge read a quarter of the empty pixel
+  /// beside the copy into the screen's last column, and showed the page
+  /// through it there, 40 levels off its image (glass_past_edge_test).
+  Rect get covers {
+    final whole = layout.view.logical(device).intersect(layout.copyBounds);
+    if (share == 1) return whole;
+    final pixels = CopyPlace._readable(held.scaled(1 / share)).scaled(
+      share.toDouble(),
+    );
+    return whole.intersect(pixels.inflate(0.5).scaled(1 / devicePixelRatio));
+  }
 
   @override
   Rect? fragmentsOf(Rect shown) {
