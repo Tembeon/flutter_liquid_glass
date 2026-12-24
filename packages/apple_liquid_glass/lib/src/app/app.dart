@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassBarColumnBehavior, GlassThemeData, GlassTraitsOverrideData;
-export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
+export 'package:apple_liquid_glass/liquid.dart' show Spring;
 export 'package:apple_liquid_glass/surfaces.dart' show GlassRenderer;
 
 /// An app of glass pages: a [WidgetsApp] with a [GlassScope] and a
