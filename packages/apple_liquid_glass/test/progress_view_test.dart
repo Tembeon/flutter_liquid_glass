@@ -230,10 +230,14 @@ void main() {
         width = (arguments[0] as RRect).width;
         return true;
       });
+    // The wall clock's time until the first build counts too: a view built
+    // before takes the compiling out of it.
+    await tester.pumpWidget(_app(const GlassProgressView(value: 0.5)));
     final now = DateTime.now();
     await tester.pumpWidget(
       _app(
         GlassProgressView.timer(
+          key: UniqueKey(),
           start: now.subtract(const Duration(seconds: 1)),
           end: now.add(const Duration(seconds: 1)),
         ),
