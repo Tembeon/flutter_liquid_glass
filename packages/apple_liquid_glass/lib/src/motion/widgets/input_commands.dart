@@ -37,6 +37,8 @@ class const InputCommands({
 
   @override
   Widget build(BuildContext context) => Shortcuts(
+    // With them it makes one node of all that [child] shows.
+    includeSemantics: false,
     shortcuts: shortcuts,
     child: Actions(actions: actions, child: child),
   );

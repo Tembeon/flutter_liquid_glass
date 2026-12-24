@@ -410,6 +410,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                       : GlassKeyboard.of(context).restHeight,
                   child: Semantics(
                     container: true,
+                    explicitChildNodes: true,
                     sortKey: const OrdinalSortKey(1),
                     child: capsule == null
                         ? content
@@ -444,6 +445,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                   searching: _searching,
                   child: Semantics(
                     container: true,
+                    explicitChildNodes: true,
                     sortKey: const OrdinalSortKey(0),
                     child: capsule == null
                         ? navigationBar
@@ -464,6 +466,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                   searching: _searching,
                   child: Semantics(
                     container: true,
+                    explicitChildNodes: true,
                     sortKey: const OrdinalSortKey(2),
                     child: capsule == null
                         ? toolbar

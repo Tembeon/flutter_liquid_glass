@@ -84,6 +84,7 @@ class const GlassKeyboardBar({
       rest: media.bottomPaddingWithoutKeyboard,
       bar: Semantics(
         container: true,
+        explicitChildNodes: true,
         sortKey: const OrdinalSortKey(2),
         child: GlassKeyboardInsets(
           data: media.removePadding(removeTop: true, removeBottom: true),
@@ -102,6 +103,7 @@ class const GlassKeyboardBar({
           restHeight: 0,
           child: Semantics(
             container: true,
+            explicitChildNodes: true,
             sortKey: const OrdinalSortKey(1),
             child: child,
           ),

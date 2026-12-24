@@ -1497,8 +1497,16 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
               direction: direction,
               clipsSecondary: background.a == 1,
               children: [
-                Semantics(container: true, child: secondary),
-                Semantics(container: true, child: primary),
+                Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  child: secondary,
+                ),
+                Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  child: primary,
+                ),
                 ?divider,
               ],
             ),

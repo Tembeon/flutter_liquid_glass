@@ -450,6 +450,7 @@ class _InputRegionState() extends State<InputRegion> {
       child: Actions(
         actions: target.actions,
         child: Shortcuts(
+          includeSemantics: false,
           shortcuts: target.shortcuts(
             Directionality.maybeOf(context) ?? TextDirection.ltr,
             grows: widget.adjustGrows,
@@ -541,13 +542,35 @@ class const _Region({
   SemanticsProperties get _properties =>
       state.widget.semantics ?? const SemanticsProperties();
 
+  // None without a text to read in it, as [Semantics]: a direction alone makes
+  // a node, and a region that only watches, as a page's or a sheet's, would
+  // join all it holds into that one.
+  TextDirection? _textDirection(BuildContext context) => switch (_properties) {
+    SemanticsProperties(textDirection: final direction?) => direction,
+    SemanticsProperties(
+      label: null,
+      attributedLabel: null,
+      value: null,
+      attributedValue: null,
+      increasedValue: null,
+      attributedIncreasedValue: null,
+      decreasedValue: null,
+      attributedDecreasedValue: null,
+      hint: null,
+      attributedHint: null,
+      tooltip: null,
+    ) =>
+      null,
+    _ => Directionality.maybeOf(context),
+  };
+
   @override
   _RenderRegion createRenderObject(BuildContext context) {
     final box = _RenderRegion(
       state,
       described,
       properties: _properties,
-      textDirection: Directionality.maybeOf(context),
+      textDirection: _textDirection(context),
     );
     state._box = box;
     return box;
@@ -558,7 +581,7 @@ class const _Region({
     renderObject.state = state;
     renderObject.described = described;
     renderObject.properties = _properties;
-    renderObject.textDirection = Directionality.maybeOf(context);
+    renderObject.textDirection = _textDirection(context);
     state._box = renderObject;
     renderObject.cursorChanged();
   }

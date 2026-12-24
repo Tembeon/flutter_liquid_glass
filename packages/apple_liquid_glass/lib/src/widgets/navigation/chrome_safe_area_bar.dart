@@ -143,6 +143,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
           id: _SafeAreaBarSlot.content,
           child: Semantics(
             container: true,
+            explicitChildNodes: true,
             sortKey: const OrdinalSortKey(1),
             child: LayoutBuilder(
               builder: (context, constraints) => clearOfBar(
@@ -160,6 +161,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
           id: _SafeAreaBarSlot.bar,
           child: Semantics(
             container: true,
+            explicitChildNodes: true,
             sortKey: OrdinalSortKey(top ? 0 : 2),
             child: MotionTransition(
               translateY: _rise,

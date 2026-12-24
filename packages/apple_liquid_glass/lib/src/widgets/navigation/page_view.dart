@@ -201,8 +201,13 @@ class _GlassPageViewState() extends State<GlassPageView> {
     final gap = horizontal
         ? EdgeInsets.symmetric(horizontal: spacing / 2)
         : EdgeInsets.symmetric(vertical: spacing / 2);
-    Widget spaced(Widget page) =>
-        spacing == 0 ? page : Padding(padding: gap, child: page);
+    // Each element of a page is a node of its own: the sliver would join
+    // all of them into the page's one.
+    Widget spaced(Widget page) => Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: spacing == 0 ? page : Padding(padding: gap, child: page),
+    );
     final builder = widget._itemBuilder;
     Widget pages = PageView.custom(
       controller: _controller,
