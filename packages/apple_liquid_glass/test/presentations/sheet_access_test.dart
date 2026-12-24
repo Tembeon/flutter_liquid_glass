@@ -276,4 +276,29 @@ void main() {
     expect(sheet.navigator.currentState!.userGestureInProgress, isFalse);
     expect(sheet.changes, isEmpty);
   });
+
+  testWidgets('a predictive back cancelled under a page that covered the sheet '
+      'it drags is over at once, and the app rests', (tester) async {
+    final sheet = await open(tester);
+    final navigator = sheet.navigator.currentState!;
+    final before = top(tester);
+    await backTo(tester, 0.5);
+    unawaited(
+      navigator.push(
+        PageRouteBuilder<void>(
+          transitionDuration: Duration.zero,
+          pageBuilder: (context, _, _) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
+    await backGesture(tester, 'cancelBackGesture');
+    expect(navigator.userGestureInProgress, isFalse);
+    await tester.settleMotion();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    navigator.pop();
+    await tester.settleMotion();
+    expect(top(tester), before);
+  });
 }
