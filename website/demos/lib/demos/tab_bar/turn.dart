@@ -146,16 +146,14 @@ class const Messages(final Photo photo, {super.key}) extends StatelessWidget {
         ),
       ),
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 90, 16, 120),
-        children: const [
-          Bubble('Is the path open this week?', mine: true),
-          Bubble('It is. I walked it this morning.'),
-          Bubble('How long is it?', mine: true),
-          Bubble('Three hours, and there is no shade. Start before seven.'),
-        ],
-      ),
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 90, 16, 120),
+      children: const [
+        Bubble('Is the path open this week?', mine: true),
+        Bubble('It is. I walked it this morning.'),
+        Bubble('How long is it?', mine: true),
+        Bubble('Three hours, and there is no shade. Start before seven.'),
+      ],
     ),
   );
 }

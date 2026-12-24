@@ -42,35 +42,33 @@ class _JournalPageState() extends State<JournalPage> {
 
 class const Entries({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
-    child: ListView(
-      children: [
-        for (final (photo, day) in const [
-          (Photo.coast, 'Sunday'),
-          (Photo.bloom, 'Saturday'),
-          (Photo.alpine, 'Friday'),
-        ])
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                ClipRSuperellipse(
-                  borderRadius: BorderRadius.circular(22),
-                  child: Image(
-                    image: photo.image,
-                    height: 150,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
+  Widget build(BuildContext context) => ListView(
+    children: [
+      for (final (photo, day) in const [
+        (Photo.coast, 'Sunday'),
+        (Photo.bloom, 'Saturday'),
+        (Photo.alpine, 'Friday'),
+      ])
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(22),
+                child: Image(
+                  image: photo.image,
+                  height: 150,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
                 ),
-                Text(day),
-              ],
-            ),
+              ),
+              Text(day),
+            ],
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }
 

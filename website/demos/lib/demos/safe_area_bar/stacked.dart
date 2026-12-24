@@ -28,13 +28,11 @@ class const BasketPage({super.key}) extends StatelessWidget {
       child: GlassSafeAreaBar(
         edge: AxisDirection.down,
         bar: const _Delivery('Tomorrow, 9 to 11'),
-        child: GlassContentScroll(
-          child: ListView(
-            children: [
-              for (final (name, price) in _basket)
-                GlassListRow(title: Text(name), detail: Text(price)),
-            ],
-          ),
+        child: ListView(
+          children: [
+            for (final (name, price) in _basket)
+              GlassListRow(title: Text(name), detail: Text(price)),
+          ],
         ),
       ),
     ),

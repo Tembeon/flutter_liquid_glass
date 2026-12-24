@@ -20,8 +20,7 @@ import ApiIndex from '~/components/ApiIndex.astro';
 - `edge` is `AxisDirection.up` for a bar under the navigation bar, `AxisDirection.down` for one above
   the toolbar, the tab bar or the home indicator.
 - `bar` is any widget. It gets the full width of the content and is as tall as it lays out.
-- `child` is the content, a `GlassContentScroll` around your list. It draws the edge effect and tells
-  the page how far you scrolled: a bare list only keeps clear of the bar.
+- `child` is the content, usually a list.
 
 Leave the bar without a background. The [scroll edge effect](/widgets/scroll-edge/) lies under it and
 keeps it readable: under a navigation bar the hard film grows down to your bar's far edge, and

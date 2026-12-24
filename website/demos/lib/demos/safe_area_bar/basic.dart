@@ -41,13 +41,11 @@ class _TripsPageState() extends State<TripsPage> {
           onChanged: (name) => setState(() => _shown = name),
         ),
       ),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            for (final (photo, place, dates) in _trips[_shown]!)
-              TripCard(photo: photo, place: place, dates: dates),
-          ],
-        ),
+      child: ListView(
+        children: [
+          for (final (photo, place, dates) in _trips[_shown]!)
+            TripCard(photo: photo, place: place, dates: dates),
+        ],
       ),
     ),
   );

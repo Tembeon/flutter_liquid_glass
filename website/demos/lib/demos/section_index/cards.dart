@@ -14,25 +14,22 @@ class const CrewPage(final Map<String, List<String>> crew, {super.key})
     child: GlassSectionIndex(
       titles: [...crew.keys],
       layout: GlassListLayout.insetGrouped,
-      child: GlassContentScroll(
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  for (final MapEntry(key: letter, value: names)
-                      in crew.entries)
-                    GlassSliverListSection(
-                      header: Text(letter),
-                      itemCount: names.length,
-                      itemBuilder: (context, i) =>
-                          GlassListRow(title: Text(names[i])),
-                    ),
-                ],
-              ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                for (final MapEntry(key: letter, value: names) in crew.entries)
+                  GlassSliverListSection(
+                    header: Text(letter),
+                    itemCount: names.length,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text(names[i])),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
     // #enddocregion look

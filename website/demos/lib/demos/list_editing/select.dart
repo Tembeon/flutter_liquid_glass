@@ -72,7 +72,7 @@ class _RecordingsPageState() extends State<RecordingsPage> {
       toolbar: _editing ? _actions(chosen) : null,
       child: list!,
     ),
-    child: GlassContentScroll(child: _list()),
+    child: _list(),
   );
 
   GlassToolbar _actions(Set<String> chosen) => GlassToolbar(

@@ -180,12 +180,10 @@ a `GlassListSection` do that by themselves. The rows of a plain `ListView` don't
 edge of the window, under the sidebar. Wrap them in a `SliverSafeArea`:
 
 ```dart
-GlassContentScroll(
-  child: CustomScrollView(
-    slivers: [
-      SliverSafeArea(sliver: SliverList.list(children: rows)),
-    ],
-  ),
+CustomScrollView(
+  slivers: [
+    SliverSafeArea(sliver: SliverList.list(children: rows)),
+  ],
 )
 ```
 

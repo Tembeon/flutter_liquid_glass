@@ -73,20 +73,18 @@ class const Letter({super.key}) extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
-    child: ListView(
-      children: [
-        Image(image: Photo.coast.image, height: 170, fit: BoxFit.cover),
-        for (final line in _lines)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Text(
-              line,
-              style: const TextStyle(fontSize: 18, height: 1.4),
-            ),
+  Widget build(BuildContext context) => ListView(
+    children: [
+      Image(image: Photo.coast.image, height: 170, fit: BoxFit.cover),
+      for (final line in _lines)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Text(
+            line,
+            style: const TextStyle(fontSize: 18, height: 1.4),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }
 // #enddocregion

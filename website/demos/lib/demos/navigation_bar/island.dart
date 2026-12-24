@@ -82,13 +82,11 @@ class const TimerCard({required final VoidCallback onDock, super.key})
 class const Steps(final List<String> steps, {super.key})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
-    child: ListView(
-      children: [
-        Image(image: Photo.dunes.image, height: 250, fit: BoxFit.cover),
-        for (final step in steps) GlassListRow(title: Text(step)),
-      ],
-    ),
+  Widget build(BuildContext context) => ListView(
+    children: [
+      Image(image: Photo.dunes.image, height: 250, fit: BoxFit.cover),
+      for (final step in steps) GlassListRow(title: Text(step)),
+    ],
   );
 }
 // #enddocregion
