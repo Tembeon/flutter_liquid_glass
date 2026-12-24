@@ -354,6 +354,13 @@ class _SliverRowsElement(_SliverRows super.widget)
       }
     });
   }
+
+  // A row kept alive out of view may keep the place it had in view.
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) =>
+      super.debugVisitOnstageChildren((child) {
+        if (!(_placeOf(child)?.keptAlive ?? false)) visitor(child);
+      });
 }
 
 class _RenderSliverRows({required super.childManager})
