@@ -869,32 +869,31 @@ class _RenderTextAndAction(var double _gap, var TextDirection _textDirection)
     }
   }
 
-  bool _beside(double maxWidth) {
-    final room =
-        maxWidth - _gap - _action.getMaxIntrinsicWidth(double.infinity);
-    return room >= maxWidth / 2 ||
-        room >= _text.getMaxIntrinsicWidth(double.infinity);
-  }
-
-  Size _layOut(BoxConstraints constraints, ChildLayouter layoutChild) {
+  // By the sizes the two take, not by their intrinsic ones, which a
+  // LayoutBuilder in the toast has not.
+  (Size, {bool beside}) _layOut(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+  ) {
     final room = constraints.loosen();
     final action = layoutChild(_action, room);
-    if (!_beside(constraints.maxWidth)) {
+    final left = constraints.maxWidth - _gap - action.width;
+    if (left < constraints.maxWidth / 2) {
       final text = layoutChild(_text, room);
-      return Size(
-        math.max(text.width, action.width),
-        text.height + action.height,
-      );
+      if (text.width > left) {
+        return (
+          Size(math.max(text.width, action.width), text.height + action.height),
+          beside: false,
+        );
+      }
     }
-    final text = layoutChild(
-      _text,
-      room.copyWith(
-        maxWidth: math.max(0, constraints.maxWidth - _gap - action.width),
+    final text = layoutChild(_text, room.copyWith(maxWidth: left));
+    return (
+      Size(
+        text.width + _gap + action.width,
+        math.max(text.height, action.height),
       ),
-    );
-    return Size(
-      text.width + _gap + action.width,
-      math.max(text.height, action.height),
+      beside: true,
     );
   }
 
@@ -920,17 +919,15 @@ class _RenderTextAndAction(var double _gap, var TextDirection _textDirection)
 
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
-    _layOut(constraints, ChildLayoutHelper.dryLayoutChild),
+    _layOut(constraints, ChildLayoutHelper.dryLayoutChild).$1,
   );
 
   @override
   void performLayout() {
-    size = constraints.constrain(
-      _layOut(constraints, ChildLayoutHelper.layoutChild),
-    );
+    final (own, :beside) = _layOut(constraints, ChildLayoutHelper.layoutChild);
+    size = constraints.constrain(own);
     final text = _text.size;
     final action = _action.size;
-    final beside = _beside(constraints.maxWidth);
     final rtl = _textDirection == TextDirection.rtl;
     void place(RenderBox child, double start, double top) =>
         (child.parentData! as _TextAndActionParentData).offset = Offset(

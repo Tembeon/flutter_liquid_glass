@@ -52,6 +52,30 @@ Rect _rect(WidgetTester tester, String title) => tester.getRect(
 Future<void> _pumpRest(WidgetTester tester) => tester.pumpMotionFrames(90);
 
 void main() {
+  testWidgets('a toast lays out what has no intrinsic width', (tester) async {
+    toastWindow.apply(tester);
+    Widget laidOut(String text) =>
+        LayoutBuilder(builder: (context, constraints) => Text(text));
+    for (final (title, action, beside) in [
+      ('Moved', 'Undo', true),
+      ('Moved to the archive of the year', 'Undo what I just did now', false),
+    ]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassToast(title: laidOut(title), action: laidOut(action)),
+          ),
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.text(action)).dx >
+            tester.getTopRight(find.text(title)).dx,
+        beside,
+        reason: title,
+      );
+    }
+  });
+
   testWidgets('a toast whose action a screen reader kept past its time goes '
       'once the screen reader is off', (tester) async {
     toastWindow.apply(tester);
