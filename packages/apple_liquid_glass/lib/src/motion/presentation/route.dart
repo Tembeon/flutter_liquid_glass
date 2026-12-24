@@ -799,7 +799,19 @@ Future<T?> showPresentation<T>(
 }) {
   final navigator = presentationNavigatorOf(context, level: level);
   if (navigator == null) {
-    throw FlutterError('showPresentation found no Navigator above $context.');
+    throw FlutterError.fromParts([
+      ErrorSummary('A presentation found no Navigator above its context.'),
+      ErrorDescription(
+        'A sheet, an alert, a popover or another presentation is pushed on '
+        'the navigator above the context it is shown from, and none is above '
+        '$context.',
+      ),
+      ErrorHint(
+        'The context of the widget that builds the app, and that of the '
+        "app's builder, are above the navigator. Give the context of a widget "
+        "in a page, or the navigator's own: navigatorKey.currentContext.",
+      ),
+    ]);
   }
   route._presentFrom(context, navigator);
   return navigator.push(route);
