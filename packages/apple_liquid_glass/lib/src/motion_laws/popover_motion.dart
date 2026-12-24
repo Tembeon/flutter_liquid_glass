@@ -133,9 +133,9 @@ abstract final class PopoverTuning() {
 }
 
 /// The motion of an iOS 27 popover: one progress that scales the popover
-/// about its arrow tip from [hiddenScale] and fades it in on a spring of
-/// response 0.345 s and damping 0.8, and shrinks and fades it back on one of
-/// 0.373 s and 0.85.
+/// about its arrow tip from a hundredth of its size and fades it in on a
+/// spring of response 0.345 s and damping 0.8, and shrinks and fades it back
+/// on one of 0.373 s and 0.85.
 ///
 /// Under Reduce Motion (the motion's [Motion.traits]) the popover keeps its
 /// size and only fades, on the same springs. UIKit's popover animation uses the
@@ -156,9 +156,6 @@ abstract final class PopoverTuning() {
 ///  * [placePopover], where the popover sits.
 ///  * `showGlassPopover` and `glassPopoverRoute`, which run it.
 final class PopoverMotion({
-  /// The scale of the hidden popover.
-  final double hiddenScale = PopoverTuning.hiddenScale,
-
   /// What the popover comes in on, the measured spring by default.
   super.openAnimation = PopoverTuning.presentSpring,
 
@@ -166,8 +163,8 @@ final class PopoverMotion({
   super.leaveAnimation = PopoverTuning.dismissSpring,
 
   /// The look of the popover at a progress in place of the scale from
-  /// [hiddenScale] and the fade: a pose about the arrow's tip, whose blur the
-  /// popover leaves out. Null for the measured one.
+  /// [PopoverTuning.hiddenScale] and the fade: a pose about the arrow's tip,
+  /// whose blur the popover leaves out. Null for the measured one.
   final MotionPose Function(double progress)? look,
   super.clock,
 }) extends PresentedProgress {
@@ -196,12 +193,14 @@ final class PopoverMotion({
   /// resting at 0.1 pt keeps an action sheet's dismissal 64 ms longer.
   static const double _rest = 1e-3;
 
+  static const double _hiddenScale = PopoverTuning.hiddenScale;
+
   /// The look the popover wears about its arrow tip: its scale and its
   /// opacity, or its [look]; under Reduce Motion its opacity alone.
   MotionPose get pose => switch (look) {
     final look? when !traits.reduceMotion => look(progress),
     _ => MotionPose(
-      scale: math.max(0, hiddenScale + (1 - hiddenScale) * progress),
+      scale: math.max(0, _hiddenScale + (1 - _hiddenScale) * progress),
       opacity: opacity,
     ).wornUnder(traits),
   };

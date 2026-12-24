@@ -380,9 +380,6 @@ final class PageControlMotion({
   /// of the last page, refusal, attached durations").
   double get timerProgress => _timer.valueAt(now).clamp(0.0, 1.0);
 
-  /// Whether a timer runs through the pages.
-  bool get isTiming => _timing;
-
   /// A page starts at time [t] for a timer: its progress goes back to 0,
   /// and it lasts [duration] seconds, running on if the timer runs.
   void startTimerPage(double t, double duration) {

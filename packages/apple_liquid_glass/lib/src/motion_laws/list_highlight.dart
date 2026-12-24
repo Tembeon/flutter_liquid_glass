@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
-import 'package:flutter/animation.dart';
 
 /// The highlight of a tappable list row (UIKit `UITableViewCell` in a
 /// table).
@@ -8,10 +7,9 @@ import 'package:flutter/animation.dart';
 /// Inside a scroll view the highlight waits [touchDelay] after the touch
 /// went down; a tap released sooner shows it at the release. It appears
 /// at full strength, without a fade. A scroll that takes the touch removes
-/// it at once. A tap's release fades it out over [fadeDuration] on
-/// [fadeCurve]: UIKit keeps the tapped row selected until the app
-/// deselects it, and this is `deselectRow(at:animated: true)`, the fade of
-/// the standard tap handler.
+/// it at once. A tap's release fades it out over [fadeDuration]: UIKit keeps
+/// the tapped row selected until the app deselects it, and this is
+/// `deselectRow(at:animated: true)`, the fade of the standard tap handler.
 ///
 /// As a [PointerFollower] it shows at the touch's arrival: a region inside
 /// a scroll view delivers the touch once the scroll's delay has passed, or
@@ -40,11 +38,8 @@ final class ListRowHighlightMotion({super.clock})
   /// The delay between a touch and the highlight inside a scroll view.
   static const double touchDelay = InteractionSession.scrollDelay;
 
-  /// The duration of the fade after a tap.
+  /// The duration of the fade after a tap, on UIKit's ease-in-ease-out.
   static const double fadeDuration = 0.5;
-
-  /// The curve of the fade after a tap: UIKit's ease-in-ease-out.
-  static const Curve fadeCurve = Curves.easeInOut;
 
   late final _opacity = own(MotionValue<double>(0));
   bool _shown = false;
@@ -93,7 +88,7 @@ final class ListRowHighlightMotion({super.clock})
 
   /// At [t] the row becomes [selected] (UIKit `setSelected(_:animated:)`):
   /// the highlight shows at once and stays, or fades out over
-  /// [fadeDuration] on [fadeCurve].
+  /// [fadeDuration].
   void setSelected(double t, {required bool selected}) {
     advance(t);
     if (_selected == selected) return;

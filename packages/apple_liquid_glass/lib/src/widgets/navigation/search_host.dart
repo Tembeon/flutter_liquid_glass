@@ -101,9 +101,6 @@ class const SearchHost({
   /// "Close" when null.
   final String? closeLabel,
 
-  /// The color of the close button's cross; the label color when null.
-  final Color? closeColor,
-
   /// The height of the field, or null for its own.
   final double? fieldHeight,
 
@@ -313,7 +310,7 @@ class _SearchHostState() extends State<SearchHost> {
   Widget build(BuildContext context) {
     final active = _active;
     final glyph = GlassDynamicColor.resolve(
-      widget.closeColor ?? GlassTheme.colorsOf(context).label,
+      GlassTheme.colorsOf(context).label,
       context,
     );
     final parts = SearchParts._(

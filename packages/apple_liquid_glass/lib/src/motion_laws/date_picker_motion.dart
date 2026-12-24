@@ -80,21 +80,8 @@ abstract final class DatePickerTuning() {
   /// before the center before it is moved inside the margins.
   static const double anchorOffset = 6;
 
-  /// The space the overlay keeps from the screen's sides on a wide phone:
-  /// UIKit's layout margin there.
-  static const double margin = GlassEnvironment.widePhoneMargin;
-
-  /// The space the overlay keeps from the screen's sides on a phone
-  /// narrower than [wideScreenWidth].
-  static const double compactMargin = GlassEnvironment.compactPhoneMargin;
-
-  /// The screen width from which the overlay keeps [margin] rather than
-  /// [compactMargin] from the sides: UIKit's system layout margins grow
-  /// from 16 to 20 points on the 414 point and wider phones.
-  static const double wideScreenWidth = GlassEnvironment.widePhoneWidth;
-
   /// The space the overlay keeps from the sides of a screen [width]
-  /// points wide.
+  /// points wide: UIKit's layout margin there.
   static double marginFor(double width) =>
       GlassEnvironment.phoneLayoutMargin(width);
 

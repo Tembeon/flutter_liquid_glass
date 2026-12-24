@@ -44,9 +44,6 @@ final class ActivityMotion({super.clock}) extends Motion {
   /// half spokes.
   int get image => _loop.image;
 
-  /// Whether the indicator turns.
-  bool get isTurning => _loop.turning;
-
   /// Turns on from the image shown, from [t].
   void start(double t) {
     _loop

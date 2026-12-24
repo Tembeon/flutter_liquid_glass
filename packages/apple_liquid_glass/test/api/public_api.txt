@@ -9288,7 +9288,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   bool get isDismissing
   @protected bool leave(DismissTrigger trigger)
   abstract Presentation<T, Presented> get presentation
-  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
+  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
 base mixin Presented on Motion
   bool get hidesSource
   abstract bool leave(double t)
@@ -9970,7 +9970,6 @@ final class ActivityMotion extends Motion
   static const double head
   int get image
   static const int images
-  bool get isTurning
   static const int spokes
   void start(double t)
   void stop()
@@ -10661,7 +10660,6 @@ final class ListReorderPlacement
 final class ListRowHighlightMotion extends Motion with PointerFollower
   ListRowHighlightMotion({MotionClock? clock})
   void clear(double t)
-  static const Curve fadeCurve
   static const double fadeDuration
   void fadeOut(double t)
   double get opacity
@@ -11096,7 +11094,6 @@ final class PageControlMotion extends Motion
   set indicatorSize(double value)
   static double indicatorSizeFor(double footnote)
   bool get isScrubbing
-  bool get isTiming
   bool get isTouched
   final void Function(PageControlEvent)? onEvent
   void Function(double)? onTimerEnd
@@ -11178,14 +11175,12 @@ abstract final class PartPresence
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
 final class PopoverMotion extends PresentedProgress
   PopoverMotion({
-    double hiddenScale = ...,
     MotionAnimation openAnimation = ...,
     MotionAnimation? leaveAnimation = ...,
     MotionPose Function(double)? look,
     MotionClock? clock,
   })
   static const Size defaultContentSize
-  final double hiddenScale
   final MotionPose Function(double)? look
   static const double margin
   static const double maxContentExtent
@@ -11738,6 +11733,7 @@ final class SwipeActionsMotion extends Motion
   void moveTo(double t, double value, {double velocity = ...})
   double get offset
   void open(double t, {GlassSwipeSide side = ...})
+  void performed(double t)
   SwipeReleaseResult release(
     double t,
     double velocity, {
