@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
@@ -396,7 +397,9 @@ class _RawGlassDatePickerState()
   void _report() {
     if (_month == _reported) return;
     _reported = _month;
-    widget.onDisplayedMonthChanged?.call(_month);
+    final month = _month;
+    // A turn of the calendar and a pick of its wheels go on after it.
+    runAfterBuild(() => widget.onDisplayedMonthChanged?.call(month));
   }
 
   void _keepMonth() {

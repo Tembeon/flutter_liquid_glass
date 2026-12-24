@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -546,7 +547,8 @@ class _RawGlassSearchFieldState()
 
   void _clear() {
     controller.clear();
-    widget.onChanged?.call('');
+    // A search that ends lets go of the focus after it.
+    runAfterBuild(() => widget.onChanged?.call(''));
   }
 
   Widget _text({

@@ -521,9 +521,15 @@ class _RawGlassPageControlState()
       if (!timer.resetsToInitialPageAfterEnd) return _stopTimer(timer, t);
       next = 0;
     }
-    if (timer.shouldAdvanceToPage?.call(next) == false) {
-      return _stopTimer(timer, t);
+    var advances = false;
+    try {
+      advances = timer.shouldAdvanceToPage?.call(next) ?? true;
+    } finally {
+      // An app that throws gave no page either: a timer that said it runs
+      // on would stand at its end, and resume nothing.
+      if (!advances) _stopTimer(timer, t);
     }
+    if (!advances) return;
     // A wait longer than the next page, as an app that was away has, turns one
     // page: the app shows none of those between, and the next starts now.
     final now = _motion.clock.frameTime;
