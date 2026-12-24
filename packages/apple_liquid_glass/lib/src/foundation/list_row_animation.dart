@@ -2,7 +2,8 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
-export 'package:apple_liquid_glass/motion/animation.dart' show MotionPose;
+export 'package:apple_liquid_glass/motion/animation.dart'
+    show MotionAnimation, MotionPose;
 
 /// How a list row that is deleted leaves, and one that is inserted
 /// arrives, while the rows around them make room: one of iOS's ways, or poses
@@ -21,11 +22,13 @@ final class GlassListRowAnimation {
   const GlassListRowAnimation._(this._kind)
     : insert = MotionPose.identity,
       remove = null,
+      animation = null,
       stagger = 0,
       appears = false;
 
   /// Rows come in from the pose [insert] and leave into [remove], or into
-  /// [insert] when it is null, while the others make room.
+  /// [insert] when it is null, while the others make room, all of them on
+  /// [animation].
   ///
   /// ```dart
   /// GlassListSection(
@@ -45,6 +48,7 @@ final class GlassListRowAnimation {
   const GlassListRowAnimation.pose({
     required this.insert,
     this.remove,
+    this.animation,
     this.stagger = 0,
     this.appears = false,
   }) : _kind = ListRowAnimationKind.pose,
@@ -89,6 +93,14 @@ final class GlassListRowAnimation {
   /// The pose a row leaves into, or null for [insert].
   final MotionPose? remove;
 
+  /// What the rows of a change move on, those that come, go and make room, and
+  /// the card and the sections below with them; null for the one spring of
+  /// iOS's tables, critically damped with a response of 0.3 seconds.
+  ///
+  /// The change still needs a `withSpring` around it, whose own spring the list
+  /// does not take: outside of one it jumps.
+  final MotionAnimation? animation;
+
   /// The seconds between two rows that come in at once; many of them share 0.6
   /// seconds.
   final double stagger;
@@ -103,16 +115,18 @@ final class GlassListRowAnimation {
       other._kind == _kind &&
       other.insert == insert &&
       other.remove == remove &&
+      other.animation == animation &&
       other.stagger == stagger &&
       other.appears == appears;
 
   @override
-  int get hashCode => Object.hash(_kind, insert, remove, stagger, appears);
+  int get hashCode =>
+      Object.hash(_kind, insert, remove, animation, stagger, appears);
 
   @override
   String toString() => _kind == ListRowAnimationKind.pose
       ? 'GlassListRowAnimation.pose(insert: $insert, remove: $remove, '
-            'stagger: $stagger, appears: $appears)'
+            'animation: $animation, stagger: $stagger, appears: $appears)'
       : 'GlassListRowAnimation.${_kind.name}';
 }
 
@@ -144,6 +158,7 @@ extension GlassListRowAnimationInternal on GlassListRowAnimation {
       : GlassListRowAnimation.pose(
           insert: insert.mirrored,
           remove: remove?.mirrored,
+          animation: animation,
           stagger: stagger,
           appears: appears,
         );

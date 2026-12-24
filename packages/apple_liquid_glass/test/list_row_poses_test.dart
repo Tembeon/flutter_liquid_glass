@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -42,6 +44,9 @@ Widget _list(
                     children: [for (final name in names) _row(name)],
                   ),
                 ),
+              const SliverToBoxAdapter(
+                child: SizedBox(key: ValueKey('below'), height: 20),
+              ),
             ],
           ),
         ),
@@ -86,6 +91,52 @@ void main() {
       expect(_at(tester, 'b').dy, greaterThan(b.dy + 10));
       await tester.settleMotion();
       expect(find.byKey(const ValueKey('b')), findsNothing);
+    });
+
+    testWidgets("the rows of $kind and what is below move on the app's spring, "
+        'and jump as ever without a withSpring', (tester) async {
+      GlassListRowAnimation on(MotionAnimation? animation) =>
+          GlassListRowAnimation.pose(
+            insert: const MotionPose(opacity: 0),
+            animation: animation,
+          );
+      // How far past their places the last row and what is below it go.
+      Future<({double row, double below})> past(
+        GlassListRowAnimation animation,
+      ) async {
+        await tester.pumpWidget(
+          _list(['a', 'c'], animation: animation, sliver: sliver),
+        );
+        await tester.settleMotion();
+        await _change(tester, ['a', 'b', 'c']);
+        var row = 0.0;
+        var below = 0.0;
+        for (var frame = 0; frame < 40; frame++) {
+          await tester.pump(glassPumpStep);
+          row = math.max(row, _at(tester, 'c').dy);
+          below = math.max(below, _at(tester, 'below').dy);
+        }
+        await tester.settleMotion();
+        return (
+          row: row - _at(tester, 'c').dy,
+          below: below - _at(tester, 'below').dy,
+        );
+      }
+
+      final table = await past(on(null));
+      expect(table.row, lessThan(0.1));
+      expect(table.below, lessThan(0.1));
+      final own = await past(on(const Spring(bounce: 0.4)));
+      expect(own.row, greaterThan(3));
+      expect(own.below, closeTo(own.row, 0.1));
+
+      final c = _at(tester, 'c');
+      _names.value = ['c'];
+      await tester.pump();
+      expect(_at(tester, 'c').dy, lessThan(c.dy - 80));
+      final home = _at(tester, 'c');
+      await tester.settleMotion();
+      expect(_at(tester, 'c'), home);
     });
 
     testWidgets('the rows $kind starts with come in one after another where '

@@ -12,7 +12,8 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// Plans a list change as UIKit's table animates it: every row moves on one
 /// critically damped spring of response 0.3 (stiffness 438.65, damping 41.89),
 /// whatever spring the change came with, and a row that leaves or arrives wears
-/// [rowAnimation]'s pose.
+/// [rowAnimation]'s pose. Poses of the app's own may bring a spring of their
+/// own ([GlassListRowAnimation.animation]).
 ///
 /// A deleted row stays while the rows below slide over it; one with none below
 /// it slides up with the end of the list, under the rows above. An inserted
@@ -95,7 +96,8 @@ final class const ListRowPlanner({
     };
   }
 
-  // The rows of [change] on [spring] in the poses the app gave.
+  // The rows of [change] in the poses the app gave, on its animation or on
+  // [spring]; a change with none jumps.
   Map<Object, LayoutPlan> _posed(LayoutChange change, Spring? spring) =>
       LayoutPlanner.flip(
         insert: rowAnimation.insert,
@@ -105,7 +107,7 @@ final class const ListRowPlanner({
         LayoutChange(
           time: change.time,
           entries: change.entries,
-          animation: spring,
+          animation: spring == null ? null : rowAnimation.animation ?? spring,
         ),
       );
 

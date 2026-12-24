@@ -2302,9 +2302,11 @@ final class GlassListRowAnimation
   const GlassListRowAnimation.pose({
     required MotionPose insert,
     MotionPose? remove,
+    MotionAnimation? animation,
     double stagger = ...,
     bool appears = ...,
   })
+  final MotionAnimation? animation
   final bool appears
   static const GlassListRowAnimation automatic
   static const GlassListRowAnimation bottom
@@ -7904,6 +7906,7 @@ class GlassTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
 class GlassWindowControls (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum PresenceStatus (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class PressReach
