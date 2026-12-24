@@ -524,7 +524,9 @@ void main() {
     expect(chosen, [55, 2]);
   });
 
-  testWidgets("an entry a submenu's card cuts off fails", (tester) async {
+  testWidgets("pickGlassMenuItem scrolls a submenu's card to its entry", (
+    tester,
+  ) async {
     GlassTestWindows.iPhone.apply(tester);
     final chosen = <int>[];
     await tester.pumpWidget(
@@ -540,17 +542,12 @@ void main() {
         ),
       ]),
     );
-    expect(
-      await _failureOf(
-        () => tester.pickGlassMenuItem(
-          find.text('Rows'),
-          'Row 55',
-          submenus: ['More'],
-        ),
-      ),
-      startsWith('The entry Row 55 is cut off by its card'),
+    await tester.pickGlassMenuItem(
+      find.text('Rows'),
+      'Row 55',
+      submenus: ['More'],
     );
-    expect(chosen, isEmpty);
+    expect(chosen, [55]);
   });
 
   testWidgets('pickGlassAlertAction scrolls a long alert to its action', (
@@ -576,5 +573,53 @@ void main() {
     await tester.settleMotion();
     await tester.pickGlassAlertAction('Three');
     expect(chosen, ['Three']);
+  });
+
+  testWidgets('a part of a menu or a row that takes no touch itself is '
+      'reached through it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const held = Key('held');
+    const box = SizedBox(key: held, width: 200, height: 60);
+    final picked = <String>[];
+    GlassMenuItem entry(String title) =>
+        GlassMenuItem(title: title, onPressed: () => picked.add(title));
+
+    await tester.pumpWidget(
+      _page([
+        GlassContextMenu(menuChildren: [entry('Copy')], child: box),
+      ]),
+    );
+    await tester.openGlassContextMenu(find.byKey(held));
+    await tester.dismissGlassPresentation();
+
+    await tester.pumpWidget(
+      _page([
+        GlassMenuAnchor(
+          menuChildren: [entry('Paste')],
+          builder: (context, controller, _) =>
+              GlassButton(onPressed: controller.open, child: box),
+        ),
+      ]),
+    );
+    await tester.pickGlassMenuItem(find.byKey(held), 'Paste');
+    expect(picked, ['Paste']);
+    await tester.holdAndSlideGlassMenu(find.byKey(held), 'Paste');
+    expect(picked, ['Paste', 'Paste']);
+
+    await tester.pumpWidget(
+      _page([
+        GlassSwipeActions(
+          trailing: [
+            GlassSwipeAction(
+              title: 'Flag',
+              onPressed: () => picked.add('Flag'),
+            ),
+          ],
+          child: box,
+        ),
+      ]),
+    );
+    await tester.pickGlassSwipeAction(find.byKey(held), 'Flag');
+    expect(picked.last, 'Flag');
   });
 }

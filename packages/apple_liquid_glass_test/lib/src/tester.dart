@@ -2146,7 +2146,7 @@ extension on WidgetTester {
     if (hit.firstOrNull case final first?
         when first is! RenderView &&
             _isUnder(box, first) &&
-            !_isCutOff(box, point)) {
+            !_isKept(box, point, under: first)) {
       return point;
     }
     final reached = element(finder);
@@ -2156,9 +2156,15 @@ extension on WidgetTester {
     );
   }
 
-  // Whether a clip above [box], such as a scroll view's, hides [point] of it.
-  bool _isCutOff(RenderObject box, Offset point) {
-    for (var child = box; child.parent != null; child = child.parent!) {
+  // Whether something between [box] and [under] keeps a finger at [point] from
+  // it: a clip, such as a scroll view's, or an [IgnorePointer].
+  bool _isKept(RenderObject box, Offset point, {required RenderObject under}) {
+    for (var child = box; !identical(child, under); child = child.parent!) {
+      if (child
+          case RenderIgnorePointer(ignoring: true) ||
+              RenderAbsorbPointer(absorbing: true)) {
+        return true;
+      }
       final parent = child.parent;
       if (parent is! RenderBox) continue;
       final clip = parent.describeApproximatePaintClip(child);
@@ -2587,8 +2593,8 @@ extension on WidgetTester {
           find.semantics.byPredicate(isGlassMenuItem),
         )}.',
     cutOff:
-        'The entry $title is cut off by its card: the menu itself scrolls, '
-        "a submenu's card does not.",
+        'The entry $title is cut off by its card, which does not scroll to '
+        'it.',
     disabled: _disabledEntry(title),
   );
 
