@@ -1636,6 +1636,33 @@ void main() {
       });
     }
 
+    testWidgets('its press as it leaves, though nothing builds the look', (
+      tester,
+    ) async {
+      final zones = InputZonesController<String>();
+      addTearDown(zones.dispose);
+      await tester.pumpWidget(page(zones));
+      final heard = <Set<WidgetState>>[];
+      final b = zones.states('b');
+      void hear() => heard.add({...b.value});
+      b.addListener(hear);
+      addTearDown(() => b.removeListener(hear));
+      final finger = await tester.startGesture(const Offset(150, 20));
+      expect(heard, [
+        {WidgetState.pressed},
+      ]);
+
+      await tester.pumpWidget(page(zones, live: ['a']));
+      expect(tester.takeException(), isNull);
+      expect(heard, [
+        {WidgetState.pressed},
+        <WidgetState>{},
+      ]);
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(heard, hasLength(2));
+    });
+
     testWidgets('the focus as it leaves', (tester) async {
       final zones = InputZonesController<String>();
       addTearDown(zones.dispose);
