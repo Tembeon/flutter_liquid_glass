@@ -218,9 +218,8 @@ themselves, so paste, autofill and the screen reader find one field, not five.
 - **Screen reader.** The field is named by `semanticLabel`, or by `labelText` without one. The
   placeholder is its hint, and the error is read after it.
 - **Keys.** Tab moves in, then to the clear button and the suffix. Focus from a keyboard draws a
-  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab can't leave a field that holds
-  text: the clear button goes away as it takes the focus, and the focus falls back into the field.
-  Where people work with a keyboard, use `always`.
+  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab passes the clear button by: it
+  shows only while the text has the focus. Where people clear a field from a keyboard, use `always`.
 - **Mouse.** The pointer turns into a text cursor. Nothing lights up under it unless you set
   `hoverColor`.
 - **Text size.** Text, field and clear button grow with it, without a cap.

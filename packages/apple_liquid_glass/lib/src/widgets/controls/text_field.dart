@@ -966,11 +966,16 @@ class const _TextFieldLook({
             padding: const EdgeInsetsDirectional.only(
               end: GlassTextField._clearButtonInset,
             ),
-            child: GlassClearButton.textField(
-              onPressed: clear,
-              focusColor: style.focusColor,
-              hoverColor: style.hoverColor,
-              fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),
+            // One that shows while the text has the focus goes as it takes it,
+            // and the focus falls back into the text: Tab passes it by.
+            child: ExcludeFocusTraversal(
+              excluding: clearButtonMode == GlassClearButtonMode.whileEditing,
+              child: GlassClearButton.textField(
+                onPressed: clear,
+                focusColor: style.focusColor,
+                hoverColor: style.hoverColor,
+                fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),
+              ),
             ),
           );
     // The same widgets with a clear button and without: only one that may
