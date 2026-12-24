@@ -72,11 +72,12 @@ void _settlesOnItsState(
   test('$name settles showing its state, whatever is asked of it', () {
     for (var seed = 0; seed < _seeds; seed++) {
       final random = math.Random(seed);
-      final clock = ManualMotionClock();
+      final rate = const [60.0, 90.0, 120.0][seed % 3];
+      final clock = ManualMotionClock(frameRate: rate);
       final (:motion, :commands, :letGo, :rest) = make(clock, random);
       void run(double seconds) {
         for (final end = clock.now + seconds; clock.now < end - 1e-9;) {
-          clock.advanceTo(math.min(end, clock.now + 1 / 60));
+          clock.advanceTo(math.min(end, clock.now + 1 / rate));
           motion.advance(clock.now);
         }
       }
