@@ -188,7 +188,7 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 
   /// The side whose actions show, or null while the row is closed or
   /// closing, or while no row holds the controller.
-  GlassSwipeSide? get openSide => _row?._side;
+  GlassSwipeSide? get openSide => _row?._stand.side;
 
   /// Opens the row on [side]'s actions, as a list row's delete control does.
   ///
@@ -566,22 +566,118 @@ final class _OpenRow() {
   }
 }
 
-/// Where a swiped row stands.
-enum _Place() {
-  /// In its place, or on its way there.
-  home,
+/// Where a swiped row stands: all that its widget knows of it beside where its
+/// motion has it.
+///
+/// [_RawGlassSwipeActionsState._stands] alone changes it, and tells the row's
+/// group and its controller what changed.
+@immutable
+sealed class const _Stand({
+  /// Whether an action's confirm is pending, which holds the row.
+  final bool asks = false,
+}) {
+  /// The side whose actions show, as the controller reports it.
+  GlassSwipeSide? get side => null;
 
-  /// Under the finger that drags it.
-  dragged,
+  /// Whether no finger moves the row and no action of it runs.
+  bool get taken => asks;
 
-  /// Open on its actions, or on its way there.
-  open,
+  /// The same place, with a confirm pending or answered.
+  _Stand asking(bool asks);
+}
 
-  /// Off its place, where a full swipe swept it.
-  swept,
+/// In its place, or on its way there.
+final class const _Home({
+  super.asks,
 
-  /// Out of its list, which draws it leaving.
-  gone,
+  /// Whether an action ran since the last frame, so that a row that leaves its
+  /// list now leaves in answer to it.
+  final bool answers = false,
+}) extends _Stand {
+  @override
+  _Home asking(bool asks) => _Home(asks: asks, answers: answers);
+}
+
+/// Off its place by its actions, the one row of its group that is.
+sealed class const _Shown({
+  super.asks,
+
+  /// What a finger or an opening did before the actions were first laid out.
+  /// Their widths say where the row opens and where a swipe commits, so it goes
+  /// there in the layout that tells them: a finger may come down, swipe and
+  /// lift between two frames.
+  final List<VoidCallback> early = const [],
+}) extends _Stand {
+  _Shown after(List<VoidCallback> early);
+}
+
+/// Under the finger that drags it, which has lost it once an action asks.
+final class const _Dragged(
+  /// The side the finger showed last, or null until it showed one.
+  @override final GlassSwipeSide? side, {
+  super.early,
+}) extends _Shown {
+  @override
+  _Dragged after(List<VoidCallback> early) => _Dragged(side, early: early);
+
+  @override
+  _Dragged asking(bool asks) {
+    assert(!asks, 'An action takes the row from its finger before it asks.');
+    return this;
+  }
+}
+
+/// Open on its actions, or on its way there.
+final class const _Open(
+  @override final GlassSwipeSide side, {
+  super.asks,
+  super.early,
+}) extends _Shown {
+  @override
+  _Open after(List<VoidCallback> early) =>
+      _Open(side, asks: asks, early: early);
+
+  @override
+  _Open asking(bool asks) => _Open(side, asks: asks, early: early);
+}
+
+/// Off its place, where a full swipe of a trailing action swept it.
+final class const _Swept({
+  super.asks,
+
+  /// Whether the action ran, which leaves the row to its app.
+  final bool ran = false,
+}) extends _Stand {
+  @override
+  GlassSwipeSide? get side => ran ? null : GlassSwipeSide.trailing;
+
+  @override
+  bool get taken => true;
+
+  @override
+  _Swept asking(bool asks) => _Swept(asks: asks, ran: ran);
+}
+
+/// Out of its list, which draws it leaving.
+final class const _Gone({super.asks}) extends _Stand {
+  @override
+  bool get taken => true;
+
+  @override
+  _Gone asking(bool asks) => _Gone(asks: asks);
+}
+
+/// How far a row is with its actions. A list has many rows, and few are swiped.
+enum _Actions() {
+  /// None is built, until a finger comes down on the row, a slop before it
+  /// swipes, or the row is first opened.
+  unbuilt,
+
+  /// They are built, and their first layout is to come.
+  built,
+
+  /// They were laid out, so the motion knows their widths.
+  laidOut,
 }
 
 class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
@@ -637,38 +733,31 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   ScrollableState? _list;
   ScrollPosition? _scroll;
 
-  // The open side as the controller reports it.
-  GlassSwipeSide? _side;
+  _Stand _stand = const _Home();
+  _Actions _actions = _Actions.unbuilt;
 
-  _Place _place = _Place.home;
-
-  // Whether the actions are built: from the first finger that comes down on the
-  // row, a slop before it swipes, or from the first opening. A list has many
-  // rows, and few are swiped.
-  bool _built = false;
-
-  // What a finger or an opening did before the actions were first laid out,
-  // null from then on. Their widths say where the row opens and where a swipe
-  // commits, so it goes there in the layout that tells them: a finger may come
-  // down, swipe and lift between two frames.
-  List<VoidCallback>? _early = [];
-
-  void _move(VoidCallback move) {
-    final early = _early;
-    early == null ? move() : early.add(move);
+  // The one door to [_stand].
+  void _stands(_Stand next) {
+    final from = _stand;
+    _stand = next;
+    if (next is! _Shown) {
+      _group?.closed(this);
+    } else if (from is! _Shown) {
+      _group?.opened(this);
+    }
+    if (next.side == from.side) return;
+    final controller = widget.controller;
+    if (controller != null && identical(controller._row, this)) {
+      controller._sideChanged();
+    }
   }
 
-  // Whether an action's confirm is pending, which holds the row.
-  bool _pending = false;
-
-  // Whether an action ran since the last frame, so that a row that leaves its
-  // list now leaves in answer to it.
-  bool _acted = false;
-
-  // Whether no finger moves the row and no action of it runs: a confirm holds
-  // it, a full swipe already ran one, or it is out of its list.
-  bool get _taken =>
-      _pending || _place == _Place.swept || _place == _Place.gone;
+  // [move] moves the row and says where it stands: now, or in the first layout
+  // of its actions, until which it stands at [meanwhile].
+  void _move(_Shown meanwhile, VoidCallback move) =>
+      _actions == _Actions.laidOut
+      ? move()
+      : _stands(meanwhile.after([...meanwhile.early, move]));
 
   List<GlassSwipeAction> _actionsOf({required bool leading}) =>
       leading ? widget.leading : widget.trailing;
@@ -717,9 +806,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _group?.closed(this);
       _group = group;
       // A row that moves to another group open is the open one there.
-      if (_place == _Place.dragged || _place == _Place.open) {
-        group?.opened(this);
-      }
+      if (_stand is _Shown) group?.opened(this);
     }
     _at = SwipePlace._of(context);
     _tellSwiped();
@@ -731,7 +818,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       scroll?.isScrollingNotifier.addListener(_scrolled);
     }
     final leaving = MotionLayout.leavingOf(context);
-    if (leaving != (_place == _Place.gone)) leaving ? _leave() : _goHome();
+    if (leaving != (_stand is _Gone)) leaving ? _leave() : _goHome();
   }
 
   @override
@@ -748,15 +835,6 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     super.dispose();
   }
 
-  void _report(GlassSwipeSide? side) {
-    if (side == _side) return;
-    _side = side;
-    final controller = widget.controller;
-    if (controller != null && identical(controller._row, this)) {
-      controller._sideChanged();
-    }
-  }
-
   void _tellSwiped([bool? swiped]) =>
       _group?.swipes(this, swiped: swiped ?? _swiped.value);
 
@@ -767,67 +845,68 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   // Settles the row closed from wherever it stands. A finger that drags it
   // has lost it, and takes it again only with its next touch.
   void _close() {
-    if (_pending || _place == _Place.home || _place == _Place.gone) return;
+    if (_stand.asks || _stand is _Home || _stand is _Gone) return;
     _goHome();
   }
 
-  void _goHome([void Function(double t)? move]) {
-    _early?.clear();
-    _place = _Place.home;
-    final now = _motion.clock.now;
-    move == null ? _motion.moveTo(now, 0) : move(now);
-    _closed();
-  }
-
-  void _closed() {
-    _group?.closed(this);
-    _report(null);
+  void _goHome() {
+    _motion.moveTo(_motion.clock.now, 0);
+    _stands(_Home(asks: _stand.asks));
   }
 
   // A row deleted off its place, or in answer to its action, goes off under
   // its actions. One on its way home goes on closing.
   void _leave() {
     final value = _offset.value;
-    if ((_acted || _place != _Place.home) &&
-        value != 0 &&
-        _actionsOf(leading: value > 0).isNotEmpty) {
+    final off = switch (_stand) {
+      _Home(:final answers) => answers,
+      _ => true,
+    };
+    if (off && value != 0 && _actionsOf(leading: value > 0).isNotEmpty) {
       _motion.leave(_motion.clock.now);
-      _closed();
     } else {
       _close();
     }
-    _place = _Place.gone;
+    _stands(_Gone(asks: _stand.asks));
   }
 
   void _openTo(GlassSwipeSide side) {
-    if (_taken || _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
+    if (_stand.taken ||
+        _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
       return;
     }
-    _place = _Place.open;
-    _group?.opened(this);
     final now = _motion.clock.now;
-    _early?.clear();
-    _move(() => _motion.open(now, side: side));
+    _move(_Open(side), () {
+      _motion.open(now, side: side);
+      _stands(_Open(side, asks: _stand.asks));
+    });
     _buildActions();
-    _report(side);
   }
 
   void _buildActions() {
-    if (_built) return;
+    if (_actions != _Actions.unbuilt) return;
     // The next frame, the first that moves the row, builds the actions, and
     // does so as it begins: an app may open the row as it builds. It wakes the
     // clock now, so the row moves from now on, as one whose actions are built.
     _motion.clock.schedulePublish(() {
-      if (mounted) setState(() => _built = true);
+      if (!mounted || _actions != _Actions.unbuilt) return;
+      setState(() => _actions = _Actions.built);
     });
   }
 
   void _laidOut() {
-    final early = _early;
-    if (early == null || !_built) return;
-    _early = null;
-    if (early.isEmpty) return;
-    for (final move in early) {
+    if (_actions != _Actions.built) {
+      assert(
+        _motion.held == (_stand is _Dragged),
+        'The motion of a row held: ${_motion.held}, which stands at $_stand.',
+      );
+      return;
+    }
+    _actions = _Actions.laidOut;
+    final shown = _stand;
+    if (shown is! _Shown || shown.early.isEmpty) return;
+    _stands(shown.after(const []));
+    for (final move in shown.early) {
       move();
     }
     _motion.advance(_motion.clock.now);
@@ -837,22 +916,30 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _start(DragInteractionDetails details) {
-    if (_taken) return;
+    if (_stand.taken) return;
     if (_bare) setState(() => _draw(all: true));
-    _place = _Place.dragged;
-    _group?.opened(this);
-    _move(() => _motion.grab(details.time));
+    final early = switch (_stand) {
+      _Shown(:final early) => early,
+      _ => const <VoidCallback>[],
+    };
+    _move(_Dragged(_stand.side, early: early), () {
+      if (_stand.taken) return;
+      _motion.grab(details.time);
+      _stands(_Dragged(_stand.side));
+    });
     _update(details);
   }
 
   void _update(DragInteractionDetails details) {
-    if (_place != _Place.dragged) return;
+    final dragged = _stand;
+    if (dragged is! _Dragged) return;
     final list = (_list?.context ?? context).findRenderObject()! as RenderBox;
     final x = list.globalToLocal(_drag.position).dx;
     final width = list.size.width;
     final touchX = context.isRightToLeft ? width - x : x;
     final velocity = _drag.velocity;
-    _move(() {
+    _move(dragged, () {
+      if (_stand is! _Dragged) return;
       final committed = _motion.isCommitted;
       _motion.drag(
         details.time,
@@ -869,16 +956,23 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       }
       final value = _motion.offsetValue.valueAt(details.time);
       if (value != 0) {
-        _report(value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing);
+        _stands(
+          _Dragged(
+            value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing,
+          ),
+        );
       }
     });
   }
 
   void _end(DragInteractionDetails details) {
-    if (_place == _Place.dragged) _move(() => _lift(details));
+    if (_stand case final _Dragged dragged) {
+      _move(dragged, () => _lift(details));
+    }
   }
 
   void _lift(DragInteractionDetails details) {
+    if (_stand is! _Dragged) return;
     final actions = _actionsOf(
       leading: _motion.offsetValue.valueAt(details.time) > 0,
     );
@@ -892,25 +986,28 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   // The finger lets go of the row, which goes where that sends it.
   SwipeRelease _letGo(double t, double velocity, {required bool canPerform}) {
-    final release = _motion
-        .release(t, velocity, canPerform: canPerform)
-        .release;
-    if (_motion.offsetValue.target == 0) {
-      _place = _Place.home;
-      _closed();
-    } else {
-      _place = release == SwipeRelease.performs ? _Place.swept : _Place.open;
-    }
+    final SwipeReleaseResult(:release, :side) = _motion.release(
+      t,
+      velocity,
+      canPerform: canPerform,
+    );
+    _stands(
+      _motion.offsetValue.target == 0
+          ? const _Home()
+          : release == SwipeRelease.performs
+          ? const _Swept()
+          : _Open(side),
+    );
     return release;
   }
 
   void _cancel(double t) {
-    if (_place == _Place.dragged) _close();
+    if (_stand is _Dragged) _close();
   }
 
   // An action is pressed, or called through accessibility.
   void _act(GlassSwipeAction action) {
-    if (!_taken) _run(action);
+    if (!_stand.taken) _run(action);
   }
 
   // Runs [action], asking its confirm first. A pending confirm holds the row:
@@ -922,12 +1019,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _perform(action);
       return;
     }
-    _pending = true;
-    if (_place == _Place.dragged) {
+    if (_stand is _Dragged) {
       final t = _motion.clock.now;
       _motion.grab(t);
       _letGo(t, 0, canPerform: false);
     }
+    _stands(_stand.asking(true));
     unawaited(_confirmed(action, confirm));
   }
 
@@ -949,28 +1046,34 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           ),
         ),
       );
-    } finally {
-      _pending = false;
     }
     if (!mounted) {
       if (yes) tellApp(action.onPressed);
       return;
     }
+    _stands(_stand.asking(false));
     yes ? _perform(action) : _close();
   }
 
   // A row its full swipe swept off stays there for the app to remove; any
   // other closes.
   void _perform(GlassSwipeAction action) {
-    if (_place == _Place.swept && !_bare) {
-      _closed();
-    } else if (_place != _Place.home && _place != _Place.gone) {
-      _goHome(_motion.performed);
+    switch (_stand) {
+      case _Gone():
+        break;
+      case _Swept() when !_bare:
+        _stands(const _Swept(ran: true));
+      case final stand:
+        if (stand is! _Home) _motion.performed(_motion.clock.now);
+        _stands(const _Home(answers: true));
+        // After the frame: a row that left in it left as this action's answer,
+        // a flag reset.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_stand case _Home(:final asks, answers: true)) {
+            _stands(_Home(asks: asks));
+          }
+        });
     }
-    _acted = true;
-    // After the frame: a row that left in it left as this action's answer, a
-    // flag reset.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _acted = false);
     tellApp(action.onPressed);
   }
 
@@ -988,7 +1091,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         role: InteractionRole.content,
         onTap: (t) {
           final actions = _actionsOf(leading: id.leading);
-          if (_place != _Place.home && id.index < actions.length) {
+          if (_stand is! _Home && id.index < actions.length) {
             _act(actions[id.index]);
           }
         },
@@ -1060,7 +1163,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         compact: _compact,
         onLayout: _laidOut,
         children: [
-          if (_built) ...[
+          if (_actions != _Actions.unbuilt) ...[
             for (var i = 0; i < trailing.length; i++) action(i, leading: false),
             for (var i = 0; i < leading.length; i++) action(i, leading: true),
           ],

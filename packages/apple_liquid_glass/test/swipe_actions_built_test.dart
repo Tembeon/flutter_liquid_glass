@@ -208,4 +208,34 @@ void main() {
       );
     }
   });
+
+  testWidgets('a finger that takes a row its last swipe let go of before a '
+      'frame has it, whether or not the row built its actions', (tester) async {
+    await show(tester, ['new', 'touched']);
+    await tester.tap(find.text('touched'));
+    await tester.settleMotion();
+
+    Future<List<double>> swipeTwice(String name) async {
+      final at = tester.getCenter(find.text(name));
+      final first = await tester.startGesture(at);
+      await first.moveBy(const Offset(-swipeOpen, 0));
+      await first.up();
+      final second = await tester.startGesture(at, pointer: 100);
+      await second.moveBy(const Offset(-60, 0));
+      final frames = <double>[];
+      for (var i = 0; i < 10; i++) {
+        await second.moveBy(const Offset(12, 0));
+        await tester.pump(glassPumpStep);
+        frames.add(leftOf(tester, name));
+      }
+      await second.up();
+      await tester.settleMotion();
+      return [...frames, leftOf(tester, name)];
+    }
+
+    final touched = await swipeTwice('touched');
+    final fresh = await swipeTwice('new');
+    expect(fresh, [for (final x in touched) closeTo(x, 1e-9)]);
+    expect(controllers['new']!.openSide, controllers['touched']!.openSide);
+  });
 }
