@@ -138,6 +138,9 @@ class GlassPageView extends StatefulWidget {
 }
 
 class _GlassPageViewState() extends State<GlassPageView> {
+  // The pages, which keep their state as a space comes between them or goes.
+  final _pages = GlobalKey();
+
   final _hold = _ArenaHold();
   late final _around = _DragAround(this);
   late final _physics = WholePixelScrollPhysics(
@@ -225,10 +228,11 @@ class _GlassPageViewState() extends State<GlassPageView> {
     Widget spaced(Widget page) => Semantics(
       container: true,
       explicitChildNodes: true,
-      child: spacing == 0 ? page : Padding(padding: gap, child: page),
+      child: Padding(padding: gap, child: page),
     );
     final builder = widget._itemBuilder;
     Widget pages = PageView.custom(
+      key: _pages,
       controller: _controller,
       scrollDirection: widget.scrollDirection,
       pageSnapping: false,

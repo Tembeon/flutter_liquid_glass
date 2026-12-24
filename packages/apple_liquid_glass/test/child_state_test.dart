@@ -104,6 +104,8 @@ final Map<String, Map<String, _Change>> _changes = {
             ? GlassScrollEdgeEffect.hidden
             : GlassScrollEdgeEffect.automatic,
       ),
+      child: ListView(children: const [_child]),
+    ),
     'keyboard dismiss behavior': ({required on}) => GlassContentScroll(
       keyboardDismissBehavior: on
           ? GlassKeyboardDismissBehavior.interactive
@@ -438,6 +440,10 @@ final Map<String, _Change> _parts = {
   'GlassListSection, layout': ({required on}) => GlassListSection(
     layout: on ? GlassListLayout.plain : GlassListLayout.insetGrouped,
     children: const [GlassListRow(title: _child)],
+  ),
+  'GlassPageView, page spacing': ({required on}) => GlassPageView(
+    pageSpacing: on ? 20 : 0,
+    children: const [_child, _other],
   ),
   'GlassToolbar, an item before': ({required on}) => GlassPageScaffold(
     toolbar: GlassToolbar(
