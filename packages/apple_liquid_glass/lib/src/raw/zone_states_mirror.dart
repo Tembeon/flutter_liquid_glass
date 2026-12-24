@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -16,11 +17,12 @@ typedef ZoneStatesFollow<T extends Object> = ({
 /// hovered, focused and dragged as each zone's input holds them, or disabled
 /// alone while its control is not enabled.
 ///
-/// It writes a controller only when what it shows there changes, and a state
-/// the app keeps there, such as selected or error, stays. A controller whose
-/// zone left loses what it showed; one the app swapped out for another on the
-/// same zone is left as it was, so the app may dispose it at once. None is
-/// ever disposed here.
+/// It writes a controller only when what it shows there changes, once the
+/// frame is over for a change a build brings, as [ControlStates] does, and a
+/// state the app keeps there, such as selected or error, stays. A controller
+/// whose zone left loses what its input showed ([ControlStates.release]); one
+/// the app swapped out for another on the same zone is left as it was, so the
+/// app may dispose it at once. None is ever disposed here.
 @internal
 class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
   /// Creates a mirror of the zones of [_zones].
@@ -55,8 +57,7 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
     _followed.removeWhere((controller, mirror) {
       if (named.contains(controller)) return false;
       final swapped = zones.contains(mirror.zone);
-      mirror.listenTo(null, null);
-      if (!swapped) mirror.show(const {});
+      mirror.leave(releases: !swapped);
       return true;
     });
   }
@@ -65,8 +66,7 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
   /// loses what the input of its zone showed ([ControlStates.release]).
   void dispose() {
     for (final mirror in _followed.values) {
-      mirror.listenTo(null, null);
-      ControlStates.release(mirror.controller, shown: mirror._written);
+      mirror.leave(releases: true);
     }
     _followed.clear();
   }
@@ -84,24 +84,38 @@ class _ZoneMirror(final WidgetStatesController controller) {
     _source = source?..addListener(write);
   }
 
-  void write() => show(
-    enabled
-        ? {
-            for (final state in _source?.value ?? const <WidgetState>{})
-              if (state != WidgetState.disabled &&
-                  state != WidgetState.selected)
-                state,
-          }
-        : const {WidgetState.disabled},
-  );
+  bool _left = false;
 
-  void show(Set<WidgetState> shown) {
-    final next = {
-      for (final state in controller.value)
-        if (!_written.contains(state)) state,
-      ...shown,
-    };
-    _written = shown;
-    if (!setEquals(next, controller.value)) controller.value = next;
+  void leave({required bool releases}) {
+    listenTo(null, null);
+    _left = true;
+    if (releases) ControlStates.release(controller, shown: _written);
   }
+
+  void write() {
+    if (setEquals(_next, controller.value)) {
+      _written = _shown;
+      return;
+    }
+    runAfterBuild(() {
+      if (_left) return;
+      final next = _next;
+      _written = _shown;
+      if (!setEquals(next, controller.value)) controller.value = next;
+    });
+  }
+
+  Set<WidgetState> get _next => {
+    for (final state in controller.value)
+      if (!_written.contains(state)) state,
+    ..._shown,
+  };
+
+  Set<WidgetState> get _shown => enabled
+      ? {
+          for (final state in _source?.value ?? const <WidgetState>{})
+            if (state != WidgetState.disabled && state != WidgetState.selected)
+              state,
+        }
+      : const {WidgetState.disabled};
 }

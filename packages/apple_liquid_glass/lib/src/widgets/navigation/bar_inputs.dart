@@ -98,17 +98,36 @@ final class _ItemInput(final Object id) {
     _highlighted = false;
   }
 
+  // A change a build brings is told once the frame is over, as what listens on
+  // the controller may be a widget that cannot build in it.
   void _write() {
-    final controller = _states;
-    if (controller == null) return;
-    final states = _itemStates(
+    if (_states case final states? when !setEquals(states.value, _next)) {
+      runAfterBuild(() {
+        if (identical(states, _states)) states.value = _next;
+      });
+    }
+  }
+
+  // What the item shows, with the states of the app's own on its controller.
+  Set<WidgetState> get _next => {
+    for (final state in _states!.value)
+      if (!_ownStates.contains(state)) state,
+    ..._itemStates(
       _zone?.value ?? const {},
       enabled: _enabled,
       selected: _selected,
       highlighted: _highlighted,
-    );
-    if (!setEquals(controller.value, states)) controller.value = states;
-  }
+    ),
+  };
+
+  static const _ownStates = {
+    WidgetState.pressed,
+    WidgetState.hovered,
+    WidgetState.focused,
+    WidgetState.dragged,
+    WidgetState.disabled,
+    WidgetState.selected,
+  };
 }
 
 // An item's states: what its zone hears but disabled and selected, pressed

@@ -77,6 +77,22 @@ void main() {
       statesController: states,
       onChanged: on ? (_) {} : null,
     ),
+    'a bar item enabled': (on, states) => SizedBox(
+      height: 400,
+      child: GlassPageScaffold(
+        toolbar: GlassToolbar(
+          items: [
+            GlassBarItem(
+              icon: const SizedBox.square(dimension: 22),
+              semanticLabel: 'Add',
+              statesController: states,
+              onPressed: on ? () {} : null,
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
     'a compact date picker enabled': (on, states) => GlassCompactDatePicker(
       value: _day,
       statesController: states,
@@ -178,6 +194,102 @@ void main() {
       expect(find.text(_named(states.value)), findsOneWidget);
     });
   }
+
+  testWidgets("a bar item leaves the app's own states on its controller", (
+    tester,
+  ) async {
+    final states = WidgetStatesController({WidgetState.error});
+    addTearDown(states.dispose);
+    Widget app({required bool enabled}) => GlassTestApp(
+      home: GlassPageScaffold(
+        toolbar: GlassToolbar(
+          items: [
+            GlassBarItem(
+              icon: const SizedBox.square(dimension: 22),
+              semanticLabel: 'Add',
+              statesController: states,
+              onPressed: enabled ? () {} : null,
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(app(enabled: false));
+    expect(states.value, {WidgetState.error, WidgetState.disabled});
+    await tester.pumpWidget(app(enabled: true));
+    expect(states.value, {WidgetState.error});
+  });
+
+  testWidgets('an alert that opens with an action disabled tells the widget '
+      "that listens on the action's controller", (tester) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) => Column(
+            children: [
+              _Beside(states),
+              GlassButton(
+                onPressed: () => showGlassAlert(
+                  context: context,
+                  title: const Text('Delete?'),
+                  actions: [
+                    GlassAlertAction(
+                      enabled: false,
+                      statesController: states,
+                      child: const Text('Delete'),
+                    ),
+                    GlassAlertAction(onPressed: () {}, child: const Text('No')),
+                  ],
+                ).ignore(),
+                child: const Text('Ask'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Ask'));
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(states.value, {WidgetState.disabled});
+    expect(find.text(_named(states.value)), findsOneWidget);
+  });
+
+  testWidgets('a menu that opens with a row disabled tells the widget that '
+      "listens on the row's controller", (tester) async {
+    final states = WidgetStatesController();
+    final menu = GlassMenuController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Column(
+          children: [
+            _Beside(states),
+            GlassMenuAnchor(
+              controller: menu,
+              menuChildren: [
+                GlassMenuItem(
+                  title: 'Copy',
+                  enabled: false,
+                  statesController: states,
+                ),
+                GlassMenuItem(title: 'Paste', onPressed: () {}),
+              ],
+              child: const Text('More'),
+            ),
+          ],
+        ),
+      ),
+    );
+    menu.open();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(states.value, {WidgetState.disabled});
+    expect(find.text(_named(states.value)), findsOneWidget);
+  });
 
   testWidgets('a button shows its own look in the build that changes it, and '
       "an app's own state stays on its controller", (tester) async {

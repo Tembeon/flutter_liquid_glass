@@ -414,7 +414,8 @@ final class GlassBarButton extends GlassBarItem {
   /// action or a menu, and selected while [selected]; in a navigation bar's
   /// overflow menu, pressed while its row is highlighted.
   ///
-  /// The bar writes it only when they change, and never disposes it.
+  /// The bar writes it only when they change, leaves the states of the app's
+  /// own there, such as error, and never disposes it.
   final WidgetStatesController? statesController;
 
   /// The node the button takes focus with; null for one of the bar's own.
