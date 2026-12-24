@@ -103,7 +103,6 @@ final class GlassPlanning {
 /// frame does, from the copies in it, and says nothing of glass that reads its
 /// own backdrop there: for a test that looks at a frame through `toImage`. Any
 /// other image draws such glass elsewhere.
-@visibleForTesting
 bool debugPlansImagesAsFrames = false;
 
 /// Whether an image of the whole view draws glass as the frame does
@@ -764,7 +763,9 @@ final class GlassFrames extends PipelineOwner {
       "elsewhere in an image of less than the whole view or at another "
       'pixelRatio than its own. Glass over copies draws right in any image: '
       'install the composer (installLiquidGlassComposer), and in a test set '
-      'debugLiquidGlassReadsCopies to true.',
+      'debugLiquidGlassReadsCopies to true. An image of the whole view at its '
+      'own pixelRatio is right as it is: set debugPlansImagesAsFrames around '
+      'it.',
     );
     return true;
   }

@@ -11,7 +11,9 @@
 /// `LiquidGlassGroundLayer` fills a page, a sheet or a card with an opaque
 /// color, and tells the composer that nothing below it shows there, so glass
 /// over it moves along with it as it was drawn.
-/// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass.
+/// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
+/// and `debugPlansImagesAsFrames` has a test's image of the whole view draw glass
+/// as the frame does.
 ///
 /// Where no composer is installed, every glass and every backdrop filter
 /// layer reads its own backdrop, as a `BackdropFilter` does. The backdrop
@@ -22,6 +24,7 @@ export 'src/rendering/backdrop_filter_layer.dart'
     show LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer;
 export 'src/rendering/bent_content.dart' show LiquidGlassBentContent;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
+export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
 export 'src/rendering/ground_layer.dart' show LiquidGlassGroundLayer;
 export 'src/rendering/render_backdrop_filter.dart'
     show RenderLiquidGlassBackdropFilter;

@@ -17,6 +17,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/rendering.dart'
+    show debugPlansImagesAsFrames;
 
 /// The step of every pump [GlassTester] makes, [GlassTester.settleMotion]'s
 /// by default: 16 ms of the binding's test time, about a frame of a 60 Hz
@@ -2026,7 +2028,14 @@ Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
   final scene = (await tester.runAsync(() async {
     await Future<void>(() {});
     await Future<void>.delayed(const Duration(milliseconds: 1));
-    return layer.toImage(whole);
+    // Of the whole view at its own pixels, so its glass draws as in the frame.
+    final asFrame = debugPlansImagesAsFrames;
+    debugPlansImagesAsFrames = true;
+    try {
+      return await layer.toImage(whole);
+    } finally {
+      debugPlansImagesAsFrames = asFrame;
+    }
   }))!;
   final ratio = view.devicePixelRatio;
   final cut = Rect.fromLTRB(

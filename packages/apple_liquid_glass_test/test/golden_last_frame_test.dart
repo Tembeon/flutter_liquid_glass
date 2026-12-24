@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,6 +61,10 @@ void main() {
       final comparator = goldenFileComparator;
       final kept = goldenFileComparator = _Keeping();
       addTearDown(() => goldenFileComparator = comparator);
+      final said = <String>[];
+      final print = debugPrint;
+      debugPrint = (message, {wrapWidth}) => said.add('$message');
+      addTearDown(() => debugPrint = print);
 
       await tester.pumpWidget(_screen(120));
       await tester.expectGlassGolden(find.byType(GlassTestApp), 'first.png');
@@ -68,6 +73,12 @@ void main() {
       await tester.expectGlassGolden(find.byType(GlassTestApp), 'moved.png');
       // Nothing changes any more: the geometry was drawn long ago.
       await tester.expectGlassGolden(find.byType(GlassTestApp), 'rested.png');
+      debugPrint = print;
+      expect(
+        said.where((message) => message.contains('an image was taken')),
+        isEmpty,
+        reason: 'it takes the whole view, where such glass is right',
+      );
       expect(kept.shots, hasLength(3));
       expect(kept.shots[1], isNot(kept.shots[0]));
       expect(kept.shots[1], kept.shots[2]);

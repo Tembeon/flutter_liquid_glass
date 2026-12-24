@@ -240,7 +240,7 @@ export const topics = [
         title: 'What glass costs',
         pages: [
           { slug: 'renderer/composer', title: 'The composer', api: ['renderer:composer/composer_install.dart', 'renderer:composer/glass_composer.dart', 'renderer:composer/liquid_glass_underlay.dart', 'renderer:composer/backdrop_warning.dart', 'renderer:painting/liquid_glass_backdrop.dart'] },
-          { slug: 'renderer/frame-report', title: 'Frame reports', api: ['renderer:composer/frame_report.dart', 'renderer:composer/liquid_glass_report_overlay.dart', 'renderer:painting/liquid_glass_backdrop_cause.dart', 'renderer:painting/liquid_glass_pass_work.dart'] },
+          { slug: 'renderer/frame-report', title: 'Frame reports', api: ['renderer:composer/frame_report.dart', 'renderer:composer/liquid_glass_report_overlay.dart', 'renderer:painting/liquid_glass_backdrop_cause.dart', 'renderer:painting/liquid_glass_pass_work.dart', 'renderer:rendering/glass_frames.dart'] },
           { slug: 'renderer/performance', title: 'Performance', api: ['renderer:rendering/ground_layer.dart', 'renderer:rendering/debug.dart'] },
           { slug: 'renderer/upgrading', title: 'Upgrading' },
         ],

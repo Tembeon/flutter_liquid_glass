@@ -1,6 +1,6 @@
 ---
 title: Frame reports
-names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPrintLiquidGlassFrameReports
+names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPlansImagesAsFrames, debugPrintLiquidGlassFrameReports
 ---
 
 # Frame reports
@@ -300,6 +300,10 @@ testWidgets('the list scrolls under one read', (tester) async {
 });
 ```
 
+To look at the pixels too, take a `toImage` of the whole view at its own pixel ratio, and set
+`debugPlansImagesAsFrames`, from `rendering.dart`, around it: its glass then draws as in the frame.
+`GlassTester.expectGlassGolden` does so by itself.
+
 Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](renderer/fake-glass#in-tests).
 
 ## Reference
@@ -346,4 +350,5 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - LiquidGlassReadReport: One backdrop read of a frame, and the glass that shares it.
 - LiquidGlassReadSource: Where a read's backdrop came from in a `LiquidGlassFrameReport`.
 - LiquidGlassReportOverlay: Shows the last `LiquidGlassFrameReport` over `child`, in debug and profile builds.
+- debugPlansImagesAsFrames: Has an image of the whole view, at its own pixel ratio, draw glass as the frame does, from the copies in it, and says nothing of glass that reads its own backdrop there: for a test that looks at a frame through `toImage`. Any other image draws such glass elsewhere.
 - debugPrintLiquidGlassFrameReports: Whether every frame with glass prints its `LiquidGlassFrameReport`, in debug and profile builds.

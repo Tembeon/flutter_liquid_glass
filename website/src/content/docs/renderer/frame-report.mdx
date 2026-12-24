@@ -199,6 +199,10 @@ testWidgets('the list scrolls under one read', (tester) async {
 });
 ```
 
+To look at the pixels too, take a `toImage` of the whole view at its own pixel ratio, and set
+`debugPlansImagesAsFrames`, from `rendering.dart`, around it: its glass then draws as in the frame.
+`GlassTester.expectGlassGolden` does so by itself.
+
 Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](/renderer/fake-glass/#in-tests).
 
 ## Reference

@@ -72,6 +72,7 @@ RenderLiquidGlassBackdropFilter
 debugLiquidGlassReadsCopies
 debugOverrideLiquidGlassSupport
 debugPaintLiquidGlassGeometry
+debugPlansImagesAsFrames
 debugPrintLiquidGlassFrameReports
 debugWarnLiquidGlassBackdropReads
 installLiquidGlassComposer
