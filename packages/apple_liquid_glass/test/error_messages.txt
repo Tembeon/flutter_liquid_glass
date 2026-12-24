@@ -201,7 +201,7 @@ GlassSheet.of() outside a sheet
   GlassSheet.of found no glass sheet.
   It looks for one above the context it is given, and there is none.
   Give it the context of a widget inside the sheet: the one showGlassSheet hands to its builder, and not the one it was shown from.
-  The ownership chain of the context given is: "Builder ← Builder ← SlotPage ← _Covered-[GlobalKey# GlassPageRoute page] ← _Card ← ContestScope ← _FocusInheritedScope ← Focus ← _FocusInheritedScope ← Focus ← ⋯"
+  The ownership chain of the context given is: "Builder ← ⋯"
 
 GlassListSection(ids: two alike)
   Two rows of a GlassListSection have the same id, a.
@@ -228,10 +228,10 @@ showGlassToast() without a toaster
   showGlassToast found no GlassToaster.
   It looks for one above the context it is given, and there is none.
   Put a GlassToaster above the navigator, in the builder of the app under the GlassScope, or make the app a GlassApp, which has one.
-  The ownership chain of the context given is: "Builder ← MotionDragScope ← DefaultTextStyle ← Builder ← IconTheme ← Builder ← GlassAmbientStyle ← DefaultTextStyle ← Builder ← MediaQuery ← ⋯"
+  The ownership chain of the context given is: "Builder ← ⋯"
 
 showGlassAlert() with no navigator
   showGlassAlert found no Navigator.
   It shows on a Navigator above the context it is given, and there is none.
   Give the context of a widget on a page of a GlassApp, a MaterialApp or a CupertinoApp.
-  The ownership chain of the context given is: "Builder ← MotionDragScope ← DefaultTextStyle ← Builder ← IconTheme ← Builder ← GlassAmbientStyle ← DefaultTextStyle ← Builder ← MediaQuery ← ⋯"
+  The ownership chain of the context given is: "Builder ← ⋯"

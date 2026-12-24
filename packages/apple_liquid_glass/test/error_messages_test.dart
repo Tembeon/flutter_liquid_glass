@@ -78,11 +78,14 @@ void main() {
   });
 }
 
+// The widgets above the context are Flutter's and the test's own: of that chain
+// only the widget it was asked from is kept.
 String _indented(String message) => message
     .trim()
     .split('\n')
     .join('\n  ')
-    .replaceAll(RegExp('#[0-9a-f]{5}'), '#');
+    .replaceAll(RegExp('#[0-9a-f]{5}'), '#')
+    .replaceAll(RegExp(' ← .* ← ⋯'), ' ← ⋯');
 
 // Keeps a wrong value out of the analyzer's constants.
 T _given<T>(T value) => value;
