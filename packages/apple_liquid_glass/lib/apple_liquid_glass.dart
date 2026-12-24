@@ -171,6 +171,7 @@ export 'motion.dart'
         MotionHaptic,
         MotionHapticScope,
         MotionIdle,
+        MotionItemSize,
         MotionKeyframes,
         MotionLayout,
         MotionNamespace,

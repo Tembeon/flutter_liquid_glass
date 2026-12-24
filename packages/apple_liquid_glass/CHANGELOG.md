@@ -273,6 +273,9 @@ Windows and Linux, with fake glass on the web.
   scroll view, newest first, as a chat or a log has it: a new row comes in and
   moves the others up, and a reader who has scrolled away stays with the rows
   in view.
+- **A tile that changes its size in a layout that moves:** `MotionItemSize` lays
+  it out at each size its frame has on the way, where it had the new one at
+  once and hung out of its place.
 - **A box that grows with its content:** `MotionSize` lets its size travel to
   its child's, so what stands below a card that opens moves along.
 - **A look that follows the build:** `MotionPosed` moves its child to the

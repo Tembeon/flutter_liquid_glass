@@ -23,7 +23,8 @@
 /// `MotionReaction`, which plays a movement and a haptic when a value changes;
 /// `MotionIdle`, which keeps a child moving for as long as something lasts;
 /// `MotionScrollPosed`, which gives a child the look of its place in a scroll
-/// view; `MotionSize`, whose size travels to its child's;
+/// view; `MotionSize`, whose size travels to its child's, and
+/// `MotionItemSize`, whose child takes each size its frame in a layout has;
 /// `MotionContentTransition` and its `ContentTransition`
 /// looks, which change one child for another; `MotionText`, which draws
 /// text in a style that moves, `MotionNumericText` with its
@@ -119,6 +120,7 @@ export '../src/motion/widgets/layout.dart'
         LayoutPlanner,
         MotionLayout,
         MotionLayoutBuilder;
+export '../src/motion/widgets/item_size.dart' show MotionItemSize;
 export '../src/motion/widgets/matched.dart' show Matched, MatchedParticipant;
 export '../src/motion/widgets/matched_identity.dart'
     show

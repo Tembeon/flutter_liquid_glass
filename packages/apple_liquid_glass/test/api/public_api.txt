@@ -9040,6 +9040,7 @@ enum MotionHitPolicy
   model,
   none,
 class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionItemSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionLayoutBuilder = Widget Function(BuildContext, List<Widget>)
@@ -10292,6 +10293,7 @@ class MotionHapticPlayer (see package:apple_liquid_glass/motion.dart)
 class MotionHapticScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionHitPolicy (see package:apple_liquid_glass/motion.dart)
 class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionItemSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionLayoutBuilder (see package:apple_liquid_glass/motion.dart)

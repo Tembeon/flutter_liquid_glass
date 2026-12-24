@@ -59,6 +59,7 @@ their speed when it changes on the way, and build nothing per frame:
 | something goes on: loading, playing | `MotionIdle(active: ..., keyframes: ...)` |
 | content is replaced, a number changes | `MotionContentTransition`, `MotionNumericText` |
 | content grows and pushes what is below | `MotionSize` |
+| a tile of a grid gets larger or smaller | `MotionItemSize` around it |
 | children come, go and change places | `MotionLayout`, `SliverMotionList` |
 | a list comes in one row after another | the same, with `LayoutPlanner.flip(appears: true, stagger: 0.05)` |
 | an item looks different by its place in a scroll view | `MotionScrollPosed(poseAt: ...)` |

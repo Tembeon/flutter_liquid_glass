@@ -48,8 +48,8 @@ rest of its line:
 />
 
 A child keeps its own size while it slides. It is laid out once, at the new size, and drawn around
-the center of its moving frame. For a tile that should stretch with its frame, see
-[Draw a child yourself](#draw-a-child-yourself).
+the center of its moving frame. That is right for a child that only moves. One that changes its size as
+well shows the new size at once, and needs a [`MotionItemSize`](#let-a-tile-change-its-size).
 
 ### What it doesn't do
 
@@ -178,6 +178,29 @@ and all.
 
 Every frame of a change lays out what is around the box. That is what moving the neighbors means, so
 keep it for small lists. For a long one there is `SliverMotionList`.
+
+## Let a tile change its size
+
+A tile goes from half the row to the whole of it. `MotionLayout` alone draws it at its new width from the
+first frame, around the middle of where the narrow one was, so half of it hangs out of the grid. Wrap the
+tile in a `MotionItemSize`, and it has every size on the way:
+
+<Demo
+  id="motion_layout/tiles"
+  region="look"
+  alt="Three tiles of a day's health. Tapped ones grow from half the row to all of it and back, pushing the others along; three quick taps turn one around on the way."
+/>
+
+- It is the child itself: put the key on it, and what sets the size inside. It works in a `MotionDragLayout`
+  and a `SliverMotionList` too, around what `itemBuilder` returns.
+- The tile is laid out in each frame of the change, so its text wraps and its corners stay round. The layout
+  around it is not, and nothing is built. A tile that keeps its size costs nothing more.
+- Its content has to fit every size between the two. A bouncy spring goes a little past them.
+- Inside its own `setState` a tile has the new size at the end of a change that is under way. Change the size
+  from the widget that builds the layout.
+
+A glass surface that turns from one shape into another takes its frame itself: see
+[Draw a child yourself](#draw-a-child-yourself).
 
 ## Animate a lazy list
 
@@ -322,6 +345,10 @@ Set values from it, not state: a build has already happened in this frame.
 ### MotionLayout
 
 <Params of="MotionLayout" />
+
+### MotionItemSize
+
+<Params of="MotionItemSize" />
 
 ### SliverMotionList
 

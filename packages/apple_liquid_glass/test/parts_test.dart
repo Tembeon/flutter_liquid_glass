@@ -299,6 +299,7 @@ final _drawNothing = {
     'MotionDropTarget',
     'MotionHapticScope',
     'MotionIdle',
+    'MotionItemSize',
     'MotionLayout',
     'MotionPosed',
     'MotionReaction',
