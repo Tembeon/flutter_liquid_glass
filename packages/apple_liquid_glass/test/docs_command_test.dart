@@ -271,8 +271,11 @@ class Card extends Object {
 
   test("a function shows a parameter named key, a constructor not a widget's, "
       'and neither how its body runs', () {
-    expect(command.run(['api', 'GlassTester.tapGlassBarItem']), 0);
-    expect('$out', contains('Future<void> tapGlassBarItem(LocalKey key);'));
+    expect(command.run(['api', 'GlassTester.expectGlassGolden']), 0);
+    expect(
+      '$out',
+      contains('Future<void> expectGlassGolden(Finder finder, Object key);'),
+    );
     out.clear();
     expect(command.run(['api', '--short', 'GlassTester']), 0);
     expect('$out', contains('selectGlassTab(Object tab);'));

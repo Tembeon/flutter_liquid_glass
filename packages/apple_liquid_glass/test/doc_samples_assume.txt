@@ -200,6 +200,10 @@ final class CardMotion extends Motion {
   void place(SourceGeometry? local) {}
 }
 
+# lib/src/motion/widgets/sliver_layout.dart
+late List<Object> newestFirst;
+Widget buildMessage(BuildContext context, Object message) => const SizedBox();
+
 # lib/src/motion/widgets/visible_ticker_mode.dart
 class PulsingDot extends _AppPage {
   const PulsingDot();
