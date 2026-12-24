@@ -136,8 +136,8 @@ The outline is measured once for each size, about 3 ms in a debug build for a bu
 Glass with the same function and size shares the result. Moving, turning or scaling the glass
 measures nothing.
 
-A morph measures every frame, and so does a size that animates. Keep such glass small, or move it by
-a scale. Details finer than about two pixels are rounded off in the glass, a little more on glass
+A morph measures every frame, and so does a size that animates: about 2.6 ms a frame at 160 by 90
+and 5 at 300 by 200, again in a debug build. Keep such glass small, or change its size by a scale. Details finer than about two pixels are rounded off in the glass, a little more on glass
 larger than 200 by 200.
 
 For full control, such as a thickness of your own or an outline you know as a formula, hand the layer

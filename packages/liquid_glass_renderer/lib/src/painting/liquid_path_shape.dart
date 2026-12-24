@@ -44,8 +44,9 @@ part of 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 /// a debug build, and holds 180 KB. Glass of one [pathOf] and one size shares
 /// what was measured, so keep the function outside `build`: a top-level or
 /// static function equals itself, and a closure made in `build` is measured
-/// anew each time. Moving, turning or scaling the glass measures nothing; a
-/// size that animates, or a morph, measures each frame.
+/// anew each time. Moving, turning or scaling the glass measures nothing. A
+/// size that animates, or a morph, measures each frame: a morph of 160 by 90
+/// takes about 2.6 ms a frame in a debug build, one of 300 by 200 about 5.
 ///
 /// ## Limits
 ///
