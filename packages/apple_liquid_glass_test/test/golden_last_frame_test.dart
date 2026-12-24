@@ -1,5 +1,4 @@
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`.
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
