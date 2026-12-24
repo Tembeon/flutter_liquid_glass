@@ -28,6 +28,7 @@ class const PackingList({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Packing'),
       trailing: [

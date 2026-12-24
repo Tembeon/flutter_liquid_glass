@@ -50,6 +50,7 @@ class const SettingsPage({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Radio')),
     toolbar: GlassToolbar(
       items: [

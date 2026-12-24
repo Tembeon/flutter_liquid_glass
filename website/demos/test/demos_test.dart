@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glass_docs_demos/registry.g.dart';
@@ -15,6 +16,19 @@ const _fps = 30;
 
 // Body text of 53 points for 17, the last of iOS's sizes.
 const _largestText = 53 / 17;
+
+/// The cards of a grouped list are white in light, so they show only on a
+/// page of the grouped background, or of a color of its own.
+void _expectCardsShow(WidgetTester tester, String id) {
+  for (final list in find.byType(GlassListSection).evaluate()) {
+    if ((list.widget as GlassListSection).layout == GlassListLayout.plain) {
+      continue;
+    }
+    final page = list.findAncestorWidgetOfExactType<GlassPageScaffold>();
+    if (page == null) continue;
+    expect(page.backgroundColor, isNotNull, reason: '$id has cards on white');
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,6 +82,7 @@ void main() {
               // scrolls.
             }
             await tester.pump(const Duration(microseconds: 1000000 ~/ _fps));
+            _expectCardsShow(tester, id);
           }
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump(const Duration(seconds: 6));

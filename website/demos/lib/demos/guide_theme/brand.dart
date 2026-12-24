@@ -102,6 +102,7 @@ class _BoxPageState() extends State<BoxPage> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Your box'),
       trailing: [

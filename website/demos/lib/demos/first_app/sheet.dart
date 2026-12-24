@@ -127,6 +127,7 @@ class _NewBedSheetState() extends State<NewBedSheet> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('New bed'),
       leading: [

@@ -45,6 +45,7 @@ class const StopKinds({required final VoidCallback onClose, super.key})
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('Add a stop'),
       trailing: [
@@ -83,6 +84,7 @@ class const Stops(final String kind, final List<String> stops, {super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(title: Text(kind)),
     child: ListView(
       controller: GlassSheet.scrollControllerOf(context),

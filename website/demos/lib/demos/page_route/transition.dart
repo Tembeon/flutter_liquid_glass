@@ -28,6 +28,7 @@ class const ChaptersPage({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Chapters')),
     child: ListView(
       children: [

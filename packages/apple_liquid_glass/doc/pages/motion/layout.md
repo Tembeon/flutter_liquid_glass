@@ -363,6 +363,7 @@ void _finish(Object id) =>
 
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
+  backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: GlassNavigationBar(
     title: const Text('Reminders'),
     trailing: [
