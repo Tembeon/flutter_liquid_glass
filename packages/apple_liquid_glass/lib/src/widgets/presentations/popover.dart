@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -54,6 +55,15 @@ final class const GlassPopoverStyle({
   /// sheet's own. The popover reads whether it dims once, as it shows, from the
   /// context it is shown from.
   final Color? dimmingColor,
+
+  /// How the popover comes and goes in place of growing out of its arrow's tip
+  /// and shrinking back into it; null for that.
+  ///
+  /// The arrow's tip stays the point a transition scales and turns the popover
+  /// about, whatever its [ContentTransition.alignment], and its blur is left
+  /// out. A popover that adapts to a sheet moves as a sheet
+  /// (`GlassSheetStyle.motion`).
+  final GlassPresentationMotionStyle? motion,
 
   /// How much further in from the screen's sides the popover keeps, past the 10
   /// points it always keeps and the safe area, as UIKit's
@@ -285,11 +295,14 @@ PresentationRoute<T> glassPopoverRoute<T>({
     );
   }
   final opening = anchorLaidOut(anchor, caller: 'showGlassPopover');
-  final dimmingColor = GlassTheme.givenStyle(context, style)?.dimmingColor;
+  final given = GlassTheme.givenStyle(context, style);
+  final dimmingColor = given?.dimmingColor;
+  final direction = Directionality.of(context);
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, PopoverMotion>(
-      motion: (environment) => PopoverMotion(clock: environment.clock),
+      motion: (environment) =>
+          popoverMotionOf(given?.motion, direction, environment.clock),
       builder: (context, motion) => GlassPresentationBoundary(
         level: GlassInterfaceLevel.elevated,
         child: _PopoverView(
@@ -323,6 +336,26 @@ PresentationRoute<T> glassPopoverRoute<T>({
     ),
   );
 }
+
+/// The motion of a popover on [clock]: the measured one, with what [style]
+/// gives in its place, across the screen as [direction] reads.
+@internal
+PopoverMotion popoverMotionOf(
+  GlassPresentationMotionStyle? style,
+  TextDirection direction,
+  MotionClock clock,
+) => PopoverMotion(
+  openAnimation: style?.open ?? PopoverTuning.presentSpring,
+  leaveAnimation: style?.close ?? PopoverTuning.dismissSpring,
+  look: switch (style?.transition) {
+    final transition? => (progress) => transition.wornAt(
+      progress,
+      direction: direction,
+    ),
+    null => null,
+  },
+  clock: clock,
+);
 
 /// [anchor] with where it is as [caller] shows what points at it; throws
 /// where it is not laid out: its widget is gone or has no size yet.
@@ -415,8 +448,11 @@ class const _PopoverView({
 }
 
 class _PopoverViewState() extends State<_PopoverView> {
-  late final MotionSelection<double> _opacity = widget.motion.select(
+  late final MotionSelection<double> _progress = widget.motion.select(
     (m) => m.opacity,
+  );
+  late final MotionSelection<double> _opacity = widget.motion.select(
+    (m) => m.pose.opacity,
   );
 
   @override
@@ -465,7 +501,7 @@ class _PopoverViewState() extends State<_PopoverView> {
         ),
       ),
     );
-    return GlassTintDimming(progress: _opacity, child: popover);
+    return GlassTintDimming(progress: _progress, child: popover);
   }
 }
 

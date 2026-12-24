@@ -5,11 +5,25 @@ part of 'alert.dart';
 // part of the view, or a popover at the anchor), the appear scale and the
 // result.
 class _AlertViewState() extends State<_AlertView> {
-  late final _opacity = widget.motion.select((m) => m.opacity);
-  // An alert's scale: a popover's is its core's.
-  late final _scale = widget.motion.select(
-    (m) => (m as AlertMotion).pose.scale,
+  late final _progress = widget.motion.select((m) => m.opacity);
+  late final _opacity = widget.motion.select(
+    (m) => switch (m) {
+      AlertMotion(:final pose) || PopoverMotion(:final pose) => pose.opacity,
+      _ => m.opacity,
+    },
   );
+  // Where an alert stands and how large: its body fades itself, and a
+  // popover's place is its core's.
+  late final _pose = widget.motion.select((m) {
+    final pose = (m as AlertMotion).pose;
+    return MotionPose(
+      offset: pose.offset,
+      offsetFraction: pose.offsetFraction,
+      scale: pose.scale,
+      rotation: pose.rotation,
+      blur: pose.blur,
+    );
+  });
   late GlassAlertStyle _look;
   ValueListenable<bool>? _cancelEnabling;
 
@@ -97,7 +111,7 @@ class _AlertViewState() extends State<_AlertView> {
       );
     }
     return GlassTintDimming(
-      progress: _opacity,
+      progress: _progress,
       child: PopScope(
         canPop:
             widget.form != GlassAlertForm.alert || (cancel?.isEnabled ?? true),
@@ -133,7 +147,11 @@ class _AlertViewState() extends State<_AlertView> {
     return Padding(
       padding: onPart + EdgeInsets.symmetric(horizontal: metrics.screenMargin),
       child: Center(
-        child: MotionTransition(scale: _scale, child: body),
+        child: MotionTransition(
+          pose: _pose,
+          alignment: widget.pivot,
+          child: body,
+        ),
       ),
     );
   }

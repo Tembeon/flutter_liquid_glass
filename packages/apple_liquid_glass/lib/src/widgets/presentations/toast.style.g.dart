@@ -20,6 +20,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
           other.subtitleTextStyle?.merge(self.subtitleTextStyle) ??
           self.subtitleTextStyle,
       metrics: self.metrics ?? other.metrics,
+      motion: self.motion?.merge(other.motion) ?? other.motion,
     );
   }
 
@@ -31,6 +32,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
     TextStyle? titleTextStyle,
     TextStyle? subtitleTextStyle,
     GlassToastMetrics? metrics,
+    GlassPresentationMotionStyle? motion,
   }) {
     final self = _self;
     return GlassToastStyle(
@@ -40,6 +42,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       subtitleTextStyle: subtitleTextStyle ?? self.subtitleTextStyle,
       metrics: metrics ?? self.metrics,
+      motion: motion ?? self.motion,
     );
   }
 
@@ -78,6 +81,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.metrics,
         t,
       ),
+      motion: GlassPresentationMotionStyle.lerp(self.motion, other.motion, t),
     );
   }
 
@@ -91,7 +95,8 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.subtitleColor == self.subtitleColor &&
         other.titleTextStyle == self.titleTextStyle &&
         other.subtitleTextStyle == self.subtitleTextStyle &&
-        other.metrics == self.metrics;
+        other.metrics == self.metrics &&
+        other.motion == self.motion;
   }
 
   @override
@@ -104,6 +109,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       self.titleTextStyle,
       self.subtitleTextStyle,
       self.metrics,
+      self.motion,
     );
   }
 
@@ -150,6 +156,13 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       DiagnosticsProperty<GlassToastMetrics>(
         'metrics',
         self.metrics,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassPresentationMotionStyle>(
+        'motion',
+        self.motion,
         defaultValue: null,
       ),
     );

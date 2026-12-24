@@ -1,7 +1,7 @@
 ---
 title: Page transitions
 words: MaterialPageRoute, CupertinoPageRoute, MaterialPage, Hero, swipe back, back gesture, container transform
-names: GlassPage, GlassPageRoute, GlassZoomSource
+names: GlassPage, GlassPageRoute, GlassPageStyle, GlassPresentationMotionStyle, GlassZoomSource
 ---
 
 # Page transitions
@@ -260,6 +260,63 @@ A page that refuses doesn't move under a finger either. No swipe begins on it, a
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
 
+## Come in your own way
+
+A `GlassPageStyle` replaces the slide with a `ContentTransition`: what changes places is the page and the
+one below. The new page comes in as the transition's incoming content does, the one below goes out as its
+outgoing content does, and a pop runs both back.
+
+*Recording: A tap on a chapter raises the next page from below while the list shrinks behind it. A finger pulls the page back from the edge, half way and home again, and a second swipe takes it away.*
+
+```dart
+static const _rise = GlassPageStyle(
+  motion: GlassPresentationMotionStyle(
+    open: Spring.response(0.5, dampingRatio: 0.86),
+    close: Spring.response(0.4),
+    transition: ContentTransition.pose(
+      insert: MotionPose(offsetFraction: Offset(0, 1)),
+      remove: MotionPose(scale: 0.88, opacity: 0.4),
+    ),
+  ),
+);
+```
+
+`ContentTransition.fade`, `ContentTransition.blurReplace`, `ContentTransition.scale` and
+`ContentTransition.slide` are there to take. `ContentTransition.pose` is made of two looks, as in the demo:
+`insert` is where a new page starts, `remove` where the old one ends. For a look that isn't a straight
+line between two poses, extend `ContentTransition` and answer a pose for each moment:
+
+```dart
+// The old page is gone before the new one shows.
+final class FadeThrough extends ContentTransition {
+  const FadeThrough();
+
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (incoming ? 2 * progress - 1 : 1 - 2 * progress).clamp(0, 1),
+    scale: incoming ? 0.96 + 0.04 * progress : 1,
+  );
+}
+```
+
+What a page of iOS's does stays. A swipe takes the page back, along the transition, as far as the finger
+has crossed the screen, and lets it return or go by the same rule. Android's back gesture does too. A pop
+in the middle of a push turns around where the page is. The bar's capsules still change in their place, and
+the page below keeps its state. Offsets across the screen are mirrored in a right-to-left language, and
+under Reduce Motion the pages cross-fade.
+
+Put the style in the theme to change every page, or pass it as the `style` of one `GlassPageRoute` or
+`GlassPage`. A page reads it as it is pushed. One with a `source` keeps its zoom.
+
+- `motion`: `GlassPresentationMotionStyle?`. How the page comes and goes in place of iOS's slide.
+
+An alert, a popover and the toasts take the same value as the `motion` of their style, and a
+[full-screen page](widgets/full-screen) takes a transition through `GlassFullScreenTransition.content`:
+
+- `open`: `MotionAnimation?`. What it comes in on: a `Spring` or a `TimingCurve`.
+- `close`: `MotionAnimation?`. What it leaves on.
+- `transition`: `ContentTransition?`. How it looks on the way in, and back out the same way.
+
 ## Zoom out of a card
 
 Give the route a `source` and the page grows out of a widget and shrinks back into it. Three
@@ -477,6 +534,7 @@ in place. `context.push` slides a new one over it.
 - `source`: `MotionSource?`. The source the page zooms out of and back into (`GlassPageRoute.source`), or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a gesture would start to shrink a zoomed page (`GlassPageRoute.zoomDismissShouldBegin`).
 - `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page (`GlassPageRoute.zoomDimmingColor`).
+- `style`: `GlassPageStyle?`. How the page comes and goes (`GlassPageRoute.style`).
 - `requestFocus`: `bool?`. Whether the page takes the focus when it is pushed ([`GlassPageRoute.requestFocus`](https://api.flutter.dev/flutter/widgets/Route/requestFocus.html)).
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. What Tab does at the page's edges (`GlassPageRoute.traversalEdgeBehavior`).
 - `directionalTraversalEdgeBehavior`: `TraversalEdgeBehavior?`. What the arrow keys do at the page's edges ([`GlassPageRoute.directionalTraversalEdgeBehavior`](https://api.flutter.dev/flutter/widgets/ModalRoute/directionalTraversalEdgeBehavior.html)).
@@ -540,6 +598,7 @@ a share of the way, for a test of what shows halfway.
 - `source`: `MotionSource?`. The source the page zooms out of and back into, shown by a `GlassZoomSource`, or a `GlassBarButton.zoomSource`, or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a finger's drag or a pinch would start to shrink a zoomed page; false keeps the page where it is, as UIKit's `ZoomOptions.interactiveDismissShouldBegin` does.
 - `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page at full strength, as UIKit's `ZoomOptions.dimmingColor`; null for the theme's `GlassColorScheme.dimming`, else black at 15 percent.
+- `style`: `GlassPageStyle?`. How the page comes and goes, over the theme's style and iOS's slide; a page that zooms out of a `source` keeps its zoom.
 - `settings`: `RouteSettings?`. The settings for this route.
 - `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).
@@ -551,4 +610,6 @@ on springs. Extend that one for a transition of your own:
 
 - GlassPage: A page of a navigator's page list: an iOS 27 page that slides in, or zooms out of a `source`, as a `GlassPageRoute` does.
 - GlassPageRoute: An iOS 27 page pushed onto a navigator: it slides in over the page below, which moves aside and dims under it.
+- GlassPageStyle: The look of a page's way in and out: of a `GlassPageRoute` and a `GlassPage`, a null field leaving it to the theme's style, then iOS's slide.
+- GlassPresentationMotionStyle: How a page, an alert or a popover comes and goes, in place of iOS's; a null field leaves it to the theme's style, then the measured motion.
 - GlassZoomSource: The widget a `GlassPageRoute` or a sheet with a `source` grows out of when it is shown and lands in when it goes (`showGlassSheet`).

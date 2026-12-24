@@ -12,6 +12,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     return GlassAlertStyle(
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
       dimmingColor: self.dimmingColor ?? other.dimmingColor,
+      motion: self.motion?.merge(other.motion) ?? other.motion,
       titleTextStyle:
           other.titleTextStyle?.merge(self.titleTextStyle) ??
           self.titleTextStyle,
@@ -37,6 +38,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   GlassAlertStyle copyWith({
     Color? backgroundColor,
     Color? dimmingColor,
+    GlassPresentationMotionStyle? motion,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -52,6 +54,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     return GlassAlertStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
       dimmingColor: dimmingColor ?? self.dimmingColor,
+      motion: motion ?? self.motion,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       messageTextStyle: messageTextStyle ?? self.messageTextStyle,
       actionTextStyle: actionTextStyle ?? self.actionTextStyle,
@@ -82,6 +85,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         other.dimmingColor,
         t,
       ),
+      motion: GlassPresentationMotionStyle.lerp(self.motion, other.motion, t),
       titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
@@ -138,6 +142,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     return other is GlassAlertStyle &&
         other.backgroundColor == self.backgroundColor &&
         other.dimmingColor == self.dimmingColor &&
+        other.motion == self.motion &&
         other.titleTextStyle == self.titleTextStyle &&
         other.messageTextStyle == self.messageTextStyle &&
         other.actionTextStyle == self.actionTextStyle &&
@@ -156,6 +161,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     return Object.hash(
       self.backgroundColor,
       self.dimmingColor,
+      self.motion,
       self.titleTextStyle,
       self.messageTextStyle,
       self.actionTextStyle,
@@ -184,6 +190,13 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       DiagnosticsProperty<Color>(
         'dimmingColor',
         self.dimmingColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassPresentationMotionStyle>(
+        'motion',
+        self.motion,
         defaultValue: null,
       ),
     );

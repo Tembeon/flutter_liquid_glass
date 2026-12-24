@@ -295,6 +295,7 @@ To change one popover, pass a `GlassPopoverStyle` as its `style`. For every popo
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.
 - `backgroundColor`: `Color?`. The tint of the popover's glass, or null for untinted glass (`popoverPresentationController.backgroundColor`); on a phone, where the popover presents as a sheet, the sheet's background.
 - `dimmingColor`: `Color?`. What the popover dims the page with at its full strength, alpha included; null for nothing, as iOS's, whatever the theme's `GlassColorScheme.dimming`.
+- `motion`: `GlassPresentationMotionStyle?`. How the popover comes and goes in place of growing out of its arrow's tip and shrinking back into it; null for that.
 - `margin`: `EdgeInsetsGeometry?`. How much further in from the screen's sides the popover keeps, past the 10 points it always keeps and the safe area, as UIKit's `popoverLayoutMargins` does; none by default.
 - `backgroundBuilder`: `GlassPopoverBackgroundBuilder?`. Builds what stands under the content and its arrow in place of `GlassPopoverBackground`, which it may keep, such as a speech bubble of the app's own drawn along the details' shape.
 
@@ -310,6 +311,10 @@ final style = GlassPopoverStyle(
       : const Color(0xFFE3F6E8),
 );
 ```
+
+`motion` changes how it comes and goes, with a spring for each way and a
+[transition](widgets/page-route#come-in-your-own-way). The tip of the arrow stays the point it grows from
+and turns about.
 
 ### Draw your own bubble
 

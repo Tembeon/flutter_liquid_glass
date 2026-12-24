@@ -402,9 +402,21 @@ extension PageMotionInternal on PageMotion {
 ///
 ///  * [PageMotion], what a navigator reads of it.
 ///  * [NavigationPopMotion], whether a released drag pops.
-final class PageSlideMotion({super.clock})
-    extends PageMotion
-    with PredictiveBack {
+final class PageSlideMotion({
+  /// What a push without a finger moves on, in place of the measured spring and
+  /// the speed it starts with; null for those.
+  final MotionAnimation? openAnimation,
+
+  /// What a pop without a finger moves on, as [openAnimation]; null for the
+  /// measured spring and its speed.
+  final MotionAnimation? closeAnimation,
+
+  /// Whether a push or pop without a finger cross-fades under Reduce Motion
+  /// too, whatever Prefer Cross-Fade Transitions says: for a page that moves in
+  /// a way of its own, where iOS's slide would stay.
+  final bool fadesUnderReduceMotion = false,
+  super.clock,
+}) extends PageMotion with PredictiveBack {
   /// Creates the slide of a page that is not shown yet, on [clock].
   this;
 
@@ -412,8 +424,11 @@ final class PageSlideMotion({super.clock})
   double width = 400;
 
   /// Whether a push or pop without a finger cross-fades: under Prefer
-  /// Cross-Fade Transitions ([MotionTraits.prefersCrossFade] of its traits).
-  bool get crossFades => traits.prefersCrossFade;
+  /// Cross-Fade Transitions ([MotionTraits.prefersCrossFade] of its traits),
+  /// and under Reduce Motion with [fadesUnderReduceMotion].
+  bool get crossFades =>
+      traits.prefersCrossFade ||
+      (fadesUnderReduceMotion && traits.reduceMotion);
 
   /// Called when a page a finger let go of has come back, or leaves
   /// before it did: the interaction the finger began ends.
@@ -434,6 +449,10 @@ final class PageSlideMotion({super.clock})
   bool _held = false;
   bool _returning = false;
   bool _leavesAfterPush = false;
+
+  // Whether a finger let the page go toward where it heads, on the measured
+  // spring.
+  bool _let = false;
 
   @override
   double get progress => _fades ? _fade.valueAt(now) : _slide.valueAt(now);
@@ -475,6 +494,10 @@ final class PageSlideMotion({super.clock})
     final end = _shown ? 1.0 : 0.0;
     if (_fades) {
       return _fadeNext == null && _fade.target == end && _fade.restsAt(now);
+    }
+    // One of the app's own may swing past its end before it rests there.
+    if (_animationTo(end) != null && !_let) {
+      return _slide.target == end && _slide.settledAt(now);
     }
     final p = _slide.valueAt(now);
     return (_shown ? p >= 1 : p <= 0) ||
@@ -560,9 +583,17 @@ final class PageSlideMotion({super.clock})
       _fades = false;
       _slide.snap(t, from);
     }
+    _let = false;
+    if (_animationTo(to) case final animation?) {
+      _slide.animate(t, to, animation: animation);
+      return;
+    }
     _slide.setVelocity(t, NavigationTuning.pushVelocity * (to - from));
     _slide.retarget(t, to, spring: NavigationTuning.pushSpring);
   }
+
+  MotionAnimation? _animationTo(double end) =>
+      end >= 1 ? openAnimation : closeAnimation;
 
   /// A finger takes the page at [t] where it is, and the share of its
   /// width the page is already out is returned: a page returning from a
@@ -594,6 +625,7 @@ final class PageSlideMotion({super.clock})
   void release(double t, {required bool pops, required double velocity}) {
     advance(t);
     _held = false;
+    _let = true;
     _slide.setVelocity(t, -velocity);
     if (pops || !_shown) {
       _slide.retarget(t, 0, spring: NavigationTuning.interactiveSpring);
@@ -607,6 +639,7 @@ final class PageSlideMotion({super.clock})
   /// was refused.
   void stay(double t) {
     advance(t);
+    _let = true;
     _slide.retarget(t, 1, spring: NavigationTuning.interactiveSpring);
     _returning = true;
   }
@@ -629,6 +662,7 @@ final class PageSlideMotion({super.clock})
     // presentation; the page returns without ending it a second time.
     advance(t);
     _held = false;
+    _let = true;
     _slide.setVelocity(t, -velocity);
     _slide.retarget(t, 1, spring: NavigationTuning.interactiveSpring);
     changed();

@@ -5,6 +5,7 @@ description: Pushes pages that slide in under one shared bar, follow a finger ba
 
 import { Aside } from '@astrojs/starlight/components';
 import Demo from '~/components/Demo.astro';
+import Fields from '~/components/Fields.astro';
 import Params from '~/components/Params.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
 
@@ -113,6 +114,52 @@ The back button, Escape, Android's back and a screen reader's dismiss go through
 A page that refuses doesn't move under a finger either. No swipe begins on it, and
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
+
+## Come in your own way
+
+A `GlassPageStyle` replaces the slide with a `ContentTransition`: what changes places is the page and the
+one below. The new page comes in as the transition's incoming content does, the one below goes out as its
+outgoing content does, and a pop runs both back.
+
+<Demo
+  id="page_route/transition"
+  region="look"
+  alt="A tap on a chapter raises the next page from below while the list shrinks behind it. A finger pulls the page back from the edge, half way and home again, and a second swipe takes it away."
+/>
+
+`ContentTransition.fade`, `ContentTransition.blurReplace`, `ContentTransition.scale` and
+`ContentTransition.slide` are there to take. `ContentTransition.pose` is made of two looks, as in the demo:
+`insert` is where a new page starts, `remove` where the old one ends. For a look that isn't a straight
+line between two poses, extend `ContentTransition` and answer a pose for each moment:
+
+```dart
+// The old page is gone before the new one shows.
+final class FadeThrough extends ContentTransition {
+  const FadeThrough();
+
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (incoming ? 2 * progress - 1 : 1 - 2 * progress).clamp(0, 1),
+    scale: incoming ? 0.96 + 0.04 * progress : 1,
+  );
+}
+```
+
+What a page of iOS's does stays. A swipe takes the page back, along the transition, as far as the finger
+has crossed the screen, and lets it return or go by the same rule. Android's back gesture does too. A pop
+in the middle of a push turns around where the page is. The bar's capsules still change in their place, and
+the page below keeps its state. Offsets across the screen are mirrored in a right-to-left language, and
+under Reduce Motion the pages cross-fade.
+
+Put the style in the theme to change every page, or pass it as the `style` of one `GlassPageRoute` or
+`GlassPage`. A page reads it as it is pushed. One with a `source` keeps its zoom.
+
+<Fields of="GlassPageStyle" />
+
+An alert, a popover and the toasts take the same value as the `motion` of their style, and a
+[full-screen page](/widgets/full-screen/) takes a transition through `GlassFullScreenTransition.content`:
+
+<Fields of="GlassPresentationMotionStyle" />
 
 ## Zoom out of a card
 

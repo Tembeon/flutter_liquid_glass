@@ -196,6 +196,22 @@ takes it. The measures are a value of their own, so you can change one and keep 
 
 <Fields of="GlassAlertMetrics" />
 
+### Its own way in and out
+
+`motion` replaces the fade and the settle: a spring or a curve for each way, and a
+[transition](/widgets/page-route/#come-in-your-own-way) the alert wears.
+
+```dart
+const GlassAlertStyle(
+  motion: GlassPresentationMotionStyle(
+    open: Spring.response(0.45, dampingRatio: 0.72),
+    transition: ContentTransition.slide(offset: Offset(0, 60)),
+  ),
+)
+```
+
+The page dims with the alert's progress either way, and under Reduce Motion the alert fades in its place.
+
 ### A body of your own
 
 `GlassAlertStyle.builder` replaces everything inside the alert. The dimming, the place on the screen, the

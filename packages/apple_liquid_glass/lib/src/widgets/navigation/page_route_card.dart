@@ -335,6 +335,7 @@ class _RenderCard({
 class const _Covered({
   required final ValueListenable<List<GlassPageRoute<Object?>>> covers,
   super.child,
+  super.key,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderCovered createRenderObject(BuildContext context) => _RenderCovered(
@@ -390,7 +391,11 @@ class _RenderCovered({
 
   // A zooming page above makes this one recede instead of moving it.
   void _covered() {
-    final covers = _covers.value;
+    // What a page with a transition of its own does to this one is around it.
+    final covers = [
+      for (final page in _covers.value)
+        if (page._transition == null) page,
+    ];
     final cover = covers.lastOrNull;
     final zooms = cover?._zooms ?? false;
     _leaving = [
@@ -463,5 +468,251 @@ class _RenderCovered({
   void detach() {
     _covers.removeListener(_covered);
     super.detach();
+  }
+}
+
+/// A page in the transition of the app's own that [route] comes in by: the page
+/// of [route] when [incoming], else the one it covers.
+class const _Posed({
+  required final GlassPageRoute<Object?> route,
+  required final ContentTransition transition,
+  required final bool incoming,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_Posed> createState() => _PosedState();
+}
+
+class _PosedState() extends State<_Posed> {
+  late MotionSelection<MotionPose> _pose;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(_Posed oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.route, widget.route)) _follow();
+  }
+
+  void _follow() {
+    final _Posed(:route, :incoming) = widget;
+    final direction = Directionality.of(context);
+    _pose = route._motion.select(
+      (_) =>
+          incoming ? _poseOf(route, direction) : _poseUnder(route, direction),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _InPose(
+    pose: _pose,
+    alignment: widget.transition.alignment,
+    child: widget.child,
+  );
+}
+
+// How the page of [route] looks in the transition of the app's own it comes in
+// by.
+MotionPose _poseOf(GlassPageRoute<Object?> route, TextDirection direction) =>
+    switch (route._motion) {
+      PageMotion(crossFade: final fade?) => MotionPose(opacity: fade.page),
+      // A cross-fade starts with the push's first frame, from nothing.
+      PageSlideMotion(crossFades: true, awaitsStart: true) => const MotionPose(
+        opacity: 0,
+      ),
+      // The ends stand still, whatever a transition answers there.
+      PageMotion(progress: 1) => MotionPose.identity,
+      PageMotion(:final progress) => route._transition!.wornAt(
+        progress,
+        direction: direction,
+      ),
+    };
+
+// How the page under that of [route] looks as it goes out by the transition,
+// [share] of the way there.
+MotionPose _poseUnder(
+  GlassPageRoute<Object?> route,
+  TextDirection direction, [
+  double share = 1,
+]) {
+  if (route._fade.value case final fade?) {
+    return MotionPose(opacity: 1 - (1 - fade.below) * share);
+  }
+  final progress = route._progress.value * share;
+  return switch (route._motion) {
+    PageSlideMotion(crossFades: true, awaitsStart: true) => MotionPose.identity,
+    _ when progress == 0 => MotionPose.identity,
+    _ => route._transition!.wornAt(
+      progress,
+      direction: direction,
+      incoming: false,
+    ),
+  };
+}
+
+/// A page under pages with transitions of the app's own: it goes out by each of
+/// them that still shows, in one place in the tree as they come and go.
+class const _PosedUnder({
+  required final ValueListenable<List<GlassPageRoute<Object?>>> covers,
+  required final MotionClock clock,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_PosedUnder> createState() => _PosedUnderState();
+}
+
+class _PosedUnderState() extends State<_PosedUnder> {
+  late final _over = MotionSignal(_posing(), clock: widget.clock);
+  late MotionSelection<MotionPose> _pose;
+  // The pivot of the latest one, which stays until another comes.
+  AlignmentGeometry _alignment = Alignment.center;
+
+  @override
+  void initState() {
+    super.initState();
+    _alignment = _over.value.lastOrNull?._transition!.alignment ?? _alignment;
+    widget.covers.addListener(_covered);
+  }
+
+  List<GlassPageRoute<Object?>> _posing() => [
+    for (final page in widget.covers.value)
+      if (page._transition != null) page,
+  ];
+
+  void _covered() {
+    final before = _over.value;
+    final posing = _posing();
+    _over.write(widget.clock.now, posing);
+    final latest = posing.lastOrNull;
+    // One that goes changes none: it may go as the tree is taken down.
+    if (latest == null || before.contains(latest)) return;
+    final alignment = latest._transition!.alignment;
+    if (alignment != _alignment) setState(() => _alignment = alignment);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final direction = Directionality.of(context);
+    _pose = MotionSelection(() => _under(direction), clock: widget.clock);
+  }
+
+  // The page above, last, has what it leaves of the way to those still on
+  // theirs out: it takes over from where they had this one.
+  MotionPose _under(TextDirection direction) {
+    var pose = MotionPose.identity;
+    var share = 1.0;
+    for (final page in _over.value.reversed) {
+      pose = pose.compose(_poseUnder(page, direction, share));
+      share *= 1 - page._progress.value.clamp(0.0, 1.0);
+    }
+    return pose;
+  }
+
+  @override
+  void dispose() {
+    widget.covers.removeListener(_covered);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _InPose(pose: _pose, alignment: _alignment, child: widget.child);
+}
+
+/// A page as [pose] has it, cut to the display's corners while it moves, where
+/// a page at rest is cut by the display itself.
+class const _InPose({
+  required final MotionSelection<MotionPose> pose,
+  required final AlignmentGeometry alignment,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => MotionTransition(
+    pose: pose,
+    alignment: alignment,
+    child: _Corners(
+      pose: pose,
+      radius: displayCornersOf(context),
+      child: child,
+    ),
+  );
+}
+
+class const _Corners({
+  required final ValueListenable<MotionPose> pose,
+  required final BorderRadius radius,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderCorners createRenderObject(BuildContext context) =>
+      _RenderCorners(pose, radius)..following = followsMotion(context);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCorners renderObject) =>
+      renderObject
+        ..cut(pose, radius)
+        ..following = followsMotion(context);
+}
+
+class _RenderCorners(
+  var ValueListenable<MotionPose> _pose,
+  var BorderRadius _radius,
+) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  final _clip = LayerHandle<ClipRSuperellipseLayer>();
+  bool _cuts = false;
+
+  void _hear() => motionFollow.hear([(_pose, _posed)]);
+
+  void _posed() {
+    if (_pose.value.isIdentity == _cuts) markNeedsPaint();
+  }
+
+  /// Cuts the page to [radius] while [pose] changes how it looks.
+  void cut(ValueListenable<MotionPose> pose, BorderRadius radius) {
+    if (identical(pose, _pose) && radius == _radius) return;
+    _pose = pose;
+    _radius = radius;
+    _hear();
+    markNeedsPaint();
+  }
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _cuts = !_pose.value.isIdentity;
+    if (!_cuts || _radius == BorderRadius.zero) {
+      _clip.layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    final box = Offset.zero & size;
+    _clip.layer = context.pushClipRSuperellipse(
+      needsCompositing,
+      offset,
+      box,
+      RSuperellipse.fromRectAndCorners(
+        box,
+        topLeft: _radius.topLeft,
+        topRight: _radius.topRight,
+        bottomLeft: _radius.bottomLeft,
+        bottomRight: _radius.bottomRight,
+      ),
+      super.paint,
+      oldLayer: _clip.layer,
+    );
   }
 }

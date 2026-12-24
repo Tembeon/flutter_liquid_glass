@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
         glassZoomedPage,
         navigatorRect,
         zoomSourceOf;
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -213,6 +214,8 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 /// }
 /// ```
 ///
+/// One made of poses needs no class: [GlassFullScreenTransition.content].
+///
 /// Fidelity. [coverVertical] is fitted to iOS 27.2 simulator frames
 /// (presentation passport, "Full-screen slide, frame by frame"). Not built:
 /// UIKit's `crossDissolve`, `flipHorizontal` and `partialCurl`, not measured.
@@ -225,6 +228,17 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 abstract base class const GlassFullScreenTransition() {
   /// Lets a subclass be constant.
   this;
+
+  /// The page in the pose [transition] gives incoming content, on the way in
+  /// and back out, running on [animation]: the transitions a `GlassPageRoute`
+  /// and a `MotionContentTransition` take.
+  ///
+  /// An offset across the screen goes with the reading direction. Under Reduce
+  /// Motion the page fades in place.
+  const factory GlassFullScreenTransition.content(
+    ContentTransition transition, {
+    MotionAnimation? animation,
+  }) = _ContentPageTransition;
 
   /// UIKit's `coverVertical`: the page slides up from below the screen, and
   /// back down when it closes, on the sheet's critically damped spring of
@@ -251,6 +265,29 @@ final class const _CoverVerticalTransition() extends GlassFullScreenTransition {
 
   @override
   String toString() => 'GlassFullScreenTransition.coverVertical';
+}
+
+final class const _ContentPageTransition(
+  final ContentTransition transition, {
+  @override final MotionAnimation? animation,
+}) extends GlassFullScreenTransition {
+  @override
+  Widget build(BuildContext context, FullScreenMotion motion, Widget page) {
+    final direction = Directionality.of(context);
+    return MotionTransition(
+      pose: motion.select(
+        (m) => m.traits.reduceMotion
+            ? MotionPose(opacity: m.opacity)
+            : transition.wornAt(m.progress, direction: direction),
+      ),
+      alignment: transition.alignment,
+      child: page,
+    );
+  }
+
+  @override
+  String toString() =>
+      'GlassFullScreenTransition.content($transition, animation: $animation)';
 }
 
 class _FullScreenRoute<T>({

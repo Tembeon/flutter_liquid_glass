@@ -338,6 +338,7 @@ void _ring(BuildContext context) => showGlassAlert(
 
 - `backgroundColor`: `Color?`. The tint of the platter's glass, or of the popover's for an action sheet that shows as one; null for untinted glass, the default.
 - `dimmingColor`: `Color?`. What the alert or the action sheet dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
+- `motion`: `GlassPresentationMotionStyle?`. How the alert or the action sheet comes and goes in place of the measured fade and the shrink from 1.2 of its size; null for that.
 - `titleTextStyle`: `TextStyle?`. The title, over the theme's headline style, 17 points in label, semibold above a message and regular alone.
 - `messageTextStyle`: `TextStyle?`. The message, over the theme's subheadline style, 15 points in secondaryLabel, under a title, or its body style, 17 points in label, without one.
 - `actionTextStyle`: `TextStyle?`. The action labels, over the theme's body style, 17 points, in medium.
@@ -369,6 +370,22 @@ takes it. The measures are a value of their own, so you can change one and keep 
 - `fieldInset`: `double`. The space between the platter's sides and its group of text fields, 15 by default.
 - `fieldsTop`: `double`. The space between the message and the first text field, 16.33 by default.
 - `buttonsBelowFields`: `double`. The space between the last text field and the buttons, 20 by default.
+
+### Its own way in and out
+
+`motion` replaces the fade and the settle: a spring or a curve for each way, and a
+[transition](widgets/page-route#come-in-your-own-way) the alert wears.
+
+```dart
+const GlassAlertStyle(
+  motion: GlassPresentationMotionStyle(
+    open: Spring.response(0.45, dampingRatio: 0.72),
+    transition: ContentTransition.slide(offset: Offset(0, 60)),
+  ),
+)
+```
+
+The page dims with the alert's progress either way, and under Reduce Motion the alert fades in its place.
 
 ### A body of your own
 

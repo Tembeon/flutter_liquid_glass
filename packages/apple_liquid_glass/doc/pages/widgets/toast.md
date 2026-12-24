@@ -229,6 +229,7 @@ visible. A null field falls through to the theme, then to the default.
 - `titleTextStyle`: `TextStyle?`. The title, over the theme's subheadline style, 15 points; semibold by default.
 - `subtitleTextStyle`: `TextStyle?`. The subtitle, over the theme's footnote style, 13 points regular.
 - `metrics`: `GlassToastMetrics?`. The geometry of the toast's body and, in the theme's style, of the toaster's stack; null leaves it to the theme, then the defaults of `GlassToastMetrics`.
+- `motion`: `GlassPresentationMotionStyle?`. How toasts come and go, and make room for each other, in place of dropping in from half their height above; null for that.
 
 `cornerRadius` is half the least height of a toast. That makes one line of text a capsule, and a toast
 that wraps a rounded card.
@@ -264,6 +265,24 @@ GlassScope(
 
 A toast that changes while it is up is a widget that rebuilds, such as a `ValueListenableBuilder`
 around a `GlassToast`. The toast keeps its place and its time.
+
+## Change how they come and go
+
+`GlassToastStyle.motion` belongs to the stack as well. `open` moves a toast in and makes room for it,
+`close` takes it away, and the `transition` says where it starts and ends:
+
+```dart
+const GlassToastStyle(
+  motion: GlassPresentationMotionStyle(
+    open: Spring.bouncy,
+    transition: ContentTransition.pose(
+      insert: MotionPose(offsetFraction: Offset(0, -1.5)),
+    ),
+  ),
+)
+```
+
+A swipe up still dismisses a toast, and under Reduce Motion toasts fade in their place.
 
 ## Draw your own
 

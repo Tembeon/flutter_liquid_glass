@@ -125,7 +125,7 @@ export const topics = [
           { slug: 'widgets/floating-tab-bar', foot: true, title: 'Floating tab bar', api: ['apple:widgets/navigation/floating_tab_bar.dart'] },
           { slug: 'widgets/safe-area-bar', foot: true, title: 'Bars of your own', api: ['apple:widgets/navigation/chrome_safe_area_bar.dart', 'apple:widgets/navigation/chrome_keyboard_bar.dart'] },
           { slug: 'widgets/scroll-edge', title: 'Scroll edge effects', api: ['apple:widgets/navigation/chrome.dart', 'apple:surfaces/scroll_edge.dart'] },
-          { slug: 'widgets/page-route', title: 'Page transitions', api: ['apple:widgets/navigation/page_route.dart'] },
+          { slug: 'widgets/page-route', title: 'Page transitions', api: ['apple:widgets/navigation/page_route.dart', 'apple:widgets/navigation/page_style.dart', 'apple:widgets/presentations/motion_style.dart'] },
           { slug: 'widgets/page-view', title: 'Page view', api: ['apple:widgets/navigation/page_view.dart', 'apple:widgets/navigation/page_scroll_physics.dart'] },
           { slug: 'widgets/split-view', title: 'Split view', api: ['apple:widgets/navigation/split_view.dart', 'apple:widgets/navigation/column_divider.dart'] },
           { slug: 'widgets/arrangement', title: 'Arrangements and panes', api: ['apple:widgets/navigation/arrangement.dart', 'apple:widgets/navigation/pane.dart'] },

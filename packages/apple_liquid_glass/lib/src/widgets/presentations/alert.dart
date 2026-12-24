@@ -10,7 +10,7 @@ import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
-    show AlertMotionInternal;
+    show AlertMotionInternal, AlertTuning;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_field.dart'
@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/text_field.dart'
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/popover.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -128,6 +129,13 @@ final class const GlassAlertStyle({
   ///
   /// An action sheet that shows as a popover dims nothing.
   final Color? dimmingColor,
+
+  /// How the alert or the action sheet comes and goes in place of the measured
+  /// fade and the shrink from 1.2 of its size; null for that.
+  ///
+  /// An action sheet that shows as a popover moves by it as
+  /// `GlassPopoverStyle.motion` says.
+  final GlassPresentationMotionStyle? motion,
 
   /// The title, over the theme's headline style, 17 points in label,
   /// semibold above a message and regular alone.
@@ -614,6 +622,7 @@ PresentationRoute<T> glassAlertRoute<T extends Object>({
   return PresentationRoute(
     settings: routeSettings,
     presentation: _alert(
+      context,
       title: title,
       message: message,
       textFields: textFields,
@@ -821,6 +830,7 @@ PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   return PresentationRoute(
     settings: routeSettings,
     presentation: _alert(
+      context,
       title: title,
       message: message,
       actions: actions,
@@ -837,7 +847,8 @@ PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   );
 }
 
-Presentation<T, PresentedProgress> _alert<T extends Object>({
+Presentation<T, PresentedProgress> _alert<T extends Object>(
+  BuildContext context, {
   required Widget? title,
   required Widget? message,
   required List<GlassAlertAction<T>> actions,
@@ -850,6 +861,8 @@ Presentation<T, PresentedProgress> _alert<T extends Object>({
   Set<GlassPopoverArrowDirection> permitted = GlassPopoverArrowDirection.any,
   VoidCallback? onDismissed,
 }) {
+  final given = GlassTheme.givenStyle(context, style)?.motion;
+  final direction = Directionality.of(context);
   final cancel = _cancelOf(actions);
   final actionSheet = form != GlassAlertForm.alert;
   // An alert without a cancel action waits for one of its buttons, and one
@@ -861,12 +874,24 @@ Presentation<T, PresentedProgress> _alert<T extends Object>({
   GlassAlertAction<Object>? chosen;
   return Presentation(
     motion: (environment) => anchor == null
-        ? AlertMotion(clock: environment.clock)
-        : PopoverMotion(clock: environment.clock),
+        ? AlertMotion(
+            openAnimation: given?.open ?? AlertTuning.spring,
+            leaveAnimation: given?.close ?? AlertTuning.spring,
+            look: switch (given?.transition) {
+              final transition? => (progress) => transition.wornAt(
+                progress,
+                direction: direction,
+              ),
+              null => null,
+            },
+            clock: environment.clock,
+          )
+        : popoverMotionOf(given, direction, environment.clock),
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.elevated,
       child: _AlertView(
         motion: motion,
+        pivot: given?.transition?.alignment ?? Alignment.center,
         title: title,
         message: message,
         textFields: textFields,
@@ -966,6 +991,8 @@ GlassAlertStyle _defaults(BuildContext context, GlassAlertStyle? own) {
 class const _AlertView({
   // An AlertMotion, or a PopoverMotion for an action sheet with a source.
   required final PresentedProgress motion,
+  // The point of an alert's body its motion scales and turns it about.
+  required final AlignmentGeometry pivot,
   required final Widget? title,
   required final Widget? message,
   required final List<GlassAlertTextField> textFields,

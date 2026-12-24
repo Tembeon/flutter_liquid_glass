@@ -116,6 +116,7 @@ Four transitions come ready:
 | `ContentTransition.fade` | fades one into the other in place |
 | `ContentTransition.scale` | shrinks the old one a little as it fades and grows the new one from there, about an `alignment` |
 | `ContentTransition.slide` | brings the new one in from an offset and sends the old one out the opposite way |
+| `ContentTransition.pose` | brings the new one in from a `MotionPose` of yours and sends the old one into another |
 
 Extend `ContentTransition` and override `poseAt` for one of your own; `progress` works as for a
 glyph above. If the content changes again before the swap is over, all of them carry on from where

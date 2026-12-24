@@ -256,6 +256,7 @@ export 'src/widgets/navigation/page_route.dart'
         PresentationPageRoute;
 export 'src/widgets/navigation/page_scroll_physics.dart'
     show GlassPageScrollPhysics;
+export 'src/widgets/navigation/page_style.dart' show GlassPageStyle;
 export 'src/widgets/navigation/page_view.dart'
     show GlassPageIndexDisplay, GlassPageView;
 export 'src/widgets/navigation/pane.dart' show GlassPane;
@@ -382,6 +383,14 @@ export 'src/widgets/presentations/menu_parts.dart'
         MenuPlaced;
 export 'src/widgets/presentations/menu_style.dart'
     show GlassMenuMotionStyle, GlassMenuStyle, Spring;
+export 'src/widgets/presentations/motion_style.dart'
+    show
+        ContentTransition,
+        GlassPresentationMotionStyle,
+        MotionAnimation,
+        MotionPose,
+        Spring,
+        TimingCurve;
 export 'src/widgets/presentations/pop_up_button.dart'
     show GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonDetails;
 export 'src/widgets/presentations/popover.dart'

@@ -162,7 +162,7 @@ class const RawGlassPopover({
 }
 
 class _RawGlassPopoverState() extends State<RawGlassPopover> {
-  late MotionSelection<double> _scale;
+  late MotionSelection<MotionPose> _pose;
   late MotionSelection<double> _opacity;
   late PopoverTurn _turn;
   late MotionSelection<double> _turned;
@@ -180,8 +180,8 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
   }
 
   void _select() {
-    _scale = widget.motion.select((m) => m.pose.scale);
-    _opacity = widget.motion.select((m) => m.opacity);
+    _pose = widget.motion.select((m) => m.pose);
+    _opacity = widget.motion.select((m) => m.pose.opacity);
     _turn = PopoverTurn(clock: widget.motion.clock);
     _turned = _turn.select((m) => m.progress);
   }
@@ -189,7 +189,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
   @override
   Widget build(BuildContext context) => _PopoverLayout(
     anchor: widget.anchor,
-    scale: _scale,
+    pose: _pose,
     opacity: _opacity,
     turned: _turned,
     turn: _turn,
@@ -217,7 +217,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
 
 class const _PopoverLayout._({
   required final GlassAnchor anchor,
-  required final ValueListenable<double> scale,
+  required final ValueListenable<MotionPose> pose,
   required final ValueListenable<double> opacity,
   required final ValueListenable<double> turned,
   required final PopoverTurn turn,
@@ -234,7 +234,7 @@ class const _PopoverLayout._({
 }) extends MultiChildRenderObjectWidget {
   factory _PopoverLayout({
     required GlassAnchor anchor,
-    required ValueListenable<double> scale,
+    required ValueListenable<MotionPose> pose,
     required ValueListenable<double> opacity,
     required ValueListenable<double> turned,
     required PopoverTurn turn,
@@ -251,7 +251,7 @@ class const _PopoverLayout._({
     required Widget card,
   }) => _PopoverLayout._(
     anchor: anchor,
-    scale: scale,
+    pose: pose,
     opacity: opacity,
     turned: turned,
     turn: turn,
@@ -270,7 +270,7 @@ class const _PopoverLayout._({
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderPopover(
     anchor: anchor,
-    scale: scale,
+    pose: pose,
     opacity: opacity,
     turned: turned,
     turn: turn,
@@ -288,7 +288,7 @@ class const _PopoverLayout._({
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as _RenderPopover)
-      ..runOn(scale: scale, opacity: opacity, turned: turned, turn: turn)
+      ..runOn(pose: pose, opacity: opacity, turned: turned, turn: turn)
       ..turns = turns
       ..update(
         anchor: anchor,
@@ -353,7 +353,7 @@ class _PopoverParentData() extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderPopover({
   required var GlassAnchor _anchor,
-  required var ValueListenable<double> _scale,
+  required var ValueListenable<MotionPose> _pose,
   required var ValueListenable<double> _opacity,
   required var ValueListenable<double> _turned,
   required var PopoverTurn _turn,
@@ -379,20 +379,20 @@ class _RenderPopover({
   }
 
   void _hear() => motionFollow.hear([
-    (_scale, _scaled),
+    (_pose, _scaled),
     (_opacity, markNeedsPaint),
     (_turned, _moved),
   ]);
 
   /// Takes the values of the state's motion, new ones where that changed.
   void runOn({
-    required ValueListenable<double> scale,
+    required ValueListenable<MotionPose> pose,
     required ValueListenable<double> opacity,
     required ValueListenable<double> turned,
     required PopoverTurn turn,
   }) {
-    if (identical(scale, _scale)) return;
-    _scale = scale;
+    if (identical(pose, _pose)) return;
+    _pose = pose;
     _opacity = opacity;
     _turned = turned;
     _turn = turn;
@@ -785,8 +785,11 @@ class _RenderPopover({
 
   Matrix4 _around(Offset at) {
     final anchor = _standing.anchor;
-    final s = _scale.value;
-    final m = Matrix4.translationValues(anchor.dx, anchor.dy, 0);
+    final pose = _pose.value;
+    final s = pose.scale;
+    final to = anchor + pose.offsetFor(_boundsOf(_standing).size);
+    final m = Matrix4.translationValues(to.dx, to.dy, 0);
+    if (pose.rotation != 0) m.rotateZ(pose.rotation);
     m.multiply(Matrix4.diagonal3Values(s, s, 1));
     m.multiply(
       Matrix4.translationValues(at.dx - anchor.dx, at.dy - anchor.dy, 0),

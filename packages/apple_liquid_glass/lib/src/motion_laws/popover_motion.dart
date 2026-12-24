@@ -158,13 +158,22 @@ abstract final class PopoverTuning() {
 final class PopoverMotion({
   /// The scale of the hidden popover.
   final double hiddenScale = PopoverTuning.hiddenScale,
+
+  /// What the popover comes in on, the measured spring by default.
+  super.openAnimation = PopoverTuning.presentSpring,
+
+  /// What the popover leaves on, the measured spring by default.
+  super.leaveAnimation = PopoverTuning.dismissSpring,
+
+  /// The look of the popover at a progress in place of the scale from
+  /// [hiddenScale] and the fade: a pose about the arrow's tip, whose blur the
+  /// popover leaves out. Null for the measured one.
+  final MotionPose Function(double progress)? look,
   super.clock,
 }) extends PresentedProgress {
   /// Creates the motion of a popover that is not shown yet, on [clock].
   this
     : super(
-        openAnimation: PopoverTuning.presentSpring,
-        leaveAnimation: PopoverTuning.dismissSpring,
         restDistance: () => _rest,
       );
 
@@ -188,11 +197,14 @@ final class PopoverMotion({
   static const double _rest = 1e-3;
 
   /// The look the popover wears about its arrow tip: its scale and its
-  /// opacity, under Reduce Motion its opacity alone.
-  MotionPose get pose => MotionPose(
-    scale: math.max(0, hiddenScale + (1 - hiddenScale) * progress),
-    opacity: opacity,
-  ).wornUnder(traits);
+  /// opacity, or its [look]; under Reduce Motion its opacity alone.
+  MotionPose get pose => switch (look) {
+    final look? when !traits.reduceMotion => look(progress),
+    _ => MotionPose(
+      scale: math.max(0, hiddenScale + (1 - hiddenScale) * progress),
+      opacity: opacity,
+    ).wornUnder(traits),
+  };
 }
 
 /// The way of an open popover from one side of its source to another, or to

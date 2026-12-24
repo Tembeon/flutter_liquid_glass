@@ -216,6 +216,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassColorScheme.background`: the page's color, once for every page, tab,
   sheet and list.
 - Tabs outside the lens take `GlassColorScheme.label`.
+- **Pages, alerts, popovers and toasts in your own motion:** the `motion` of
+  their style takes a spring or a curve for each way and a `ContentTransition`
+  they wear, `ContentTransition.pose` among them. A page (`GlassPageStyle`) moves
+  the one below along, and a swipe still takes it back.
+  `GlassFullScreenTransition.content` gives a full-screen page the same.
 - `GlassColorScheme.dimming`: what lies over the page behind sheets, alerts and
   context menus, once; the `dimmingColor` of a sheet's, an alert's, a menu's or a
   popover's style is one presentation's own. `Presentation.dimBuilder` draws the

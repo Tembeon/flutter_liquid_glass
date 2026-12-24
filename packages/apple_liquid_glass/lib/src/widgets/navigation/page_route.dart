@@ -21,6 +21,8 @@ import 'package:apple_liquid_glass/src/raw/source.dart'
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_style.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart'
     show GlassHighlightPaint, GlassSurface;
 import 'package:flutter/foundation.dart';
@@ -159,6 +161,13 @@ class GlassPageRoute<T>({
   ///
   /// Measured on an iPhone 16 Pro (navigation pages passport, "Push zoom").
   final Color? zoomDimmingColor,
+
+  /// How the page comes and goes, over the theme's style and iOS's slide; a
+  /// page that zooms out of a [source] keeps its zoom.
+  ///
+  /// The page reads it once, as it is pushed, with the theme around its
+  /// navigator.
+  final GlassPageStyle? style,
   super.settings,
 
   /// Whether the page takes the focus when it is pushed; null follows the
@@ -186,7 +195,22 @@ class GlassPageRoute<T>({
           commits: zoomSourceOf(source!)?.preview ?? false,
           clock: clock,
         )
-      : PageSlideMotion(clock: clock);
+      : PageSlideMotion(
+          openAnimation: _moves?.open,
+          closeAnimation: _moves?.close,
+          fadesUnderReduceMotion: _moves?.transition != null,
+          clock: clock,
+        );
+
+  // Fixed as the page is installed, as whether it zooms.
+  late final GlassPresentationMotionStyle? _moves = _zooms
+      ? null
+      : GlassTheme.givenStyle(navigator!.context, style)?.motion;
+
+  // The transition the page wears in place of the slide, and the page below
+  // with it.
+  ContentTransition? get _transition => _moves?.transition;
+
   late final MotionSelection<double> _progress = _motion.select(
     (m) => m.progress,
   );
@@ -243,9 +267,16 @@ class GlassPageRoute<T>({
 
   @override
   void install() {
-    _link = GlassBarHost.of(
-      navigator!,
-    ).attach(this, presence: _progress, title: title, slides: !_zooms);
+    _link =
+        GlassBarHost.of(
+          navigator!,
+        ).attach(
+          this,
+          presence: _progress,
+          title: title,
+          // A bar one of the pages lacks fades with a page that does not slide.
+          slides: !_zooms && _transition == null,
+        );
     super.install();
   }
 
@@ -271,14 +302,20 @@ class GlassPageRoute<T>({
   DelegatedTransitionBuilder? get delegatedTransition => _zooms
       ? null
       : (context, animation, secondaryAnimation, allowSnapshotting, child) =>
-            switch (ModalRoute.of(context)) {
-              GlassPageRoute() => null,
-              final route => _Card(
+            switch ((ModalRoute.of(context), _transition)) {
+              (GlassPageRoute(), _) => null,
+              (final route, null) => _Card(
                 presence: _progress,
                 fade: _fade,
                 top: false,
                 around: route,
                 child: child,
+              ),
+              (_, final transition?) => _Posed(
+                route: this,
+                transition: transition,
+                incoming: false,
+                child: child ?? const SizedBox.shrink(),
               ),
             };
 
@@ -864,11 +901,11 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 /// )
 /// ```
 ///
-/// A page of an equal key in a later page list updates the route it made:
-/// the route then shows the new page's [child], and its zoom reads the new
+/// A page of an equal key in a later page list updates the route it made: the
+/// route then shows the new page's [child], and its zoom reads the new
 /// [zoomDismissShouldBegin] and [zoomDimmingColor]. The route keeps the
-/// [title], the [source] and the focus flags of the page that made it, as
-/// its transition and its name to screen readers are fixed when it is
+/// [title], the [source], the [style] and the focus flags of the page that made
+/// it, as its transition and its name to screen readers are fixed when it is
 /// pushed.
 final class const GlassPage<T>({
   /// What the page shows.
@@ -888,6 +925,9 @@ final class const GlassPage<T>({
   /// The dim over the page underneath a zoomed page
   /// ([GlassPageRoute.zoomDimmingColor]).
   final Color? zoomDimmingColor,
+
+  /// How the page comes and goes ([GlassPageRoute.style]).
+  final GlassPageStyle? style,
 
   /// Whether the page takes the focus when it is pushed
   /// ([GlassPageRoute.requestFocus]).
@@ -926,6 +966,7 @@ extension GlassPageKeyed<T> on GlassPage<T> {
     source: source,
     zoomDismissShouldBegin: zoomDismissShouldBegin,
     zoomDimmingColor: zoomDimmingColor,
+    style: style,
     requestFocus: requestFocus,
     traversalEdgeBehavior: traversalEdgeBehavior,
     directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
@@ -942,6 +983,7 @@ final class _GlassPageRoute<T>(GlassPage<T> page) extends GlassPageRoute<T> {
         builder: _childOf,
         title: page.title,
         source: page.source,
+        style: page.style,
         requestFocus: page.requestFocus,
         traversalEdgeBehavior: page.traversalEdgeBehavior,
         directionalTraversalEdgeBehavior: page.directionalTraversalEdgeBehavior,

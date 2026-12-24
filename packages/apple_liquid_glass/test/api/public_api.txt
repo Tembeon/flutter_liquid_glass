@@ -222,6 +222,22 @@ final class BounceSymbolEffect extends SymbolEffect
   const BounceSymbolEffect({SymbolEffectDirection direction = ...})
   final SymbolEffectDirection direction
   overrides: ==, cycleDuration, hashCode, toString
+abstract base class ContentTransition
+  const factory ContentTransition.blurReplace({double blur, double scale})
+  const factory ContentTransition.fade()
+  const ContentTransition()
+  const factory ContentTransition.pose({
+    required MotionPose insert,
+    MotionPose? remove,
+    AlignmentGeometry alignment,
+  })
+  const factory ContentTransition.scale({
+    double scale,
+    AlignmentGeometry alignment,
+  })
+  const factory ContentTransition.slide({Offset offset})
+  AlignmentGeometry get alignment
+  abstract MotionPose poseAt(double progress, {required bool incoming})
 base class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
@@ -507,6 +523,7 @@ final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   const GlassAlertStyle({
     Color? backgroundColor,
     Color? dimmingColor,
+    GlassPresentationMotionStyle? motion,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -526,6 +543,7 @@ final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   GlassAlertStyle copyWith({
     Color? backgroundColor,
     Color? dimmingColor,
+    GlassPresentationMotionStyle? motion,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -543,6 +561,7 @@ final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   final Color? dimmingColor
   final TextStyle? messageTextStyle
   final GlassAlertMetrics? metrics
+  final GlassPresentationMotionStyle? motion
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 final class GlassAlertTextField
@@ -1930,6 +1949,10 @@ final class GlassFrame
   static double visibleBlur(double sigma)
   overrides: ==, hashCode, toString
 abstract base class GlassFullScreenTransition
+  const factory GlassFullScreenTransition.content(
+    ContentTransition transition, {
+    MotionAnimation? animation,
+  })
   const GlassFullScreenTransition()
   MotionAnimation? get animation
   abstract Widget build(
@@ -3041,6 +3064,7 @@ final class GlassPage<T> extends Page<T>
     MotionSource? source,
     bool Function()? zoomDismissShouldBegin,
     Color? zoomDimmingColor,
+    GlassPageStyle? style,
     bool? requestFocus,
     TraversalEdgeBehavior? traversalEdgeBehavior,
     TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
@@ -3053,6 +3077,7 @@ final class GlassPage<T> extends Page<T>
   final TraversalEdgeBehavior? directionalTraversalEdgeBehavior
   final bool? requestFocus
   final MotionSource? source
+  final GlassPageStyle? style
   final String? title
   final TraversalEdgeBehavior? traversalEdgeBehavior
   final Color? zoomDimmingColor
@@ -3187,6 +3212,7 @@ class GlassPageRoute<T> extends PresentationPageRoute<T>
     MotionSource? source,
     bool Function()? zoomDismissShouldBegin,
     Color? zoomDimmingColor,
+    GlassPageStyle? style,
     RouteSettings? settings,
     bool? requestFocus,
     TraversalEdgeBehavior? traversalEdgeBehavior,
@@ -3194,6 +3220,7 @@ class GlassPageRoute<T> extends PresentationPageRoute<T>
   })
   final Widget Function(BuildContext) builder
   final MotionSource? source
+  final GlassPageStyle? style
   final String? title
   final Color? zoomDimmingColor
   final bool Function()? zoomDismissShouldBegin
@@ -3220,6 +3247,11 @@ class GlassPageScrollPhysics extends ScrollPhysics
   static const Curve turnFromCodeCurve
   static const Duration turnFromCodeDuration
   overrides: allowImplicitScrolling, applyBoundaryConditions, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, spring
+final class GlassPageStyle extends GlassStyle<GlassPageStyle>
+  const GlassPageStyle({GlassPresentationMotionStyle? motion})
+  GlassPageStyle copyWith({GlassPresentationMotionStyle? motion})
+  final GlassPresentationMotionStyle? motion
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassPageView extends StatefulWidget
   const GlassPageView.builder({
     required int itemCount,
@@ -3454,6 +3486,7 @@ final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
     TextStyle? textStyle,
     Color? backgroundColor,
     Color? dimmingColor,
+    GlassPresentationMotionStyle? motion,
     EdgeInsetsGeometry? margin,
     Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
@@ -3463,13 +3496,36 @@ final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
     TextStyle? textStyle,
     Color? backgroundColor,
     Color? dimmingColor,
+    GlassPresentationMotionStyle? motion,
     EdgeInsetsGeometry? margin,
     Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
   final Color? dimmingColor
   final EdgeInsetsGeometry? margin
+  final GlassPresentationMotionStyle? motion
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+final class GlassPresentationMotionStyle with Diagnosticable
+  const GlassPresentationMotionStyle({
+    MotionAnimation? open,
+    MotionAnimation? close,
+    ContentTransition? transition,
+  })
+  final MotionAnimation? close
+  GlassPresentationMotionStyle copyWith({
+    MotionAnimation? open,
+    MotionAnimation? close,
+    ContentTransition? transition,
+  })
+  static GlassPresentationMotionStyle? lerp(
+    GlassPresentationMotionStyle? a,
+    GlassPresentationMotionStyle? b,
+    double t,
+  )
+  GlassPresentationMotionStyle merge(GlassPresentationMotionStyle? other)
+  final MotionAnimation? open
+  final ContentTransition? transition
+  overrides: ==, debugFillProperties, hashCode
 class GlassProgressBar extends StatelessWidget
   const GlassProgressBar({
     required GlassProgressViewDetails details,
@@ -6188,6 +6244,7 @@ final class GlassToastStyle extends GlassStyle<GlassToastStyle>
     TextStyle? titleTextStyle,
     TextStyle? subtitleTextStyle,
     GlassToastMetrics? metrics,
+    GlassPresentationMotionStyle? motion,
   })
   final Color? backgroundColor
   GlassToastStyle copyWith({
@@ -6197,9 +6254,11 @@ final class GlassToastStyle extends GlassStyle<GlassToastStyle>
     TextStyle? titleTextStyle,
     TextStyle? subtitleTextStyle,
     GlassToastMetrics? metrics,
+    GlassPresentationMotionStyle? motion,
   })
   final Color? foregroundColor
   final GlassToastMetrics? metrics
+  final GlassPresentationMotionStyle? motion
   final Color? subtitleColor
   final TextStyle? subtitleTextStyle
   final TextStyle? titleTextStyle
@@ -7170,6 +7229,58 @@ final class Spring extends MotionAnimation
 sealed class SymbolEffect
   const SymbolEffect()
   abstract double get cycleDuration
+final class TimingCurve extends MotionAnimation
+  const TimingCurve.ease({
+    double duration = ...,
+    bool additive = ...,
+    MotionAnimation? reduced,
+  })
+  const TimingCurve.easeIn({
+    double duration = ...,
+    bool additive = ...,
+    MotionAnimation? reduced,
+  })
+  const TimingCurve.easeInOut({
+    double duration = ...,
+    bool additive = ...,
+    MotionAnimation? reduced,
+  })
+  const TimingCurve.easeOut({
+    double duration = ...,
+    bool additive = ...,
+    MotionAnimation? reduced,
+  })
+  const TimingCurve.linear({
+    double duration = ...,
+    bool additive = ...,
+    MotionAnimation? reduced,
+  })
+  const TimingCurve({
+    double duration = ...,
+    Curve curve = ...,
+    bool additive = ...,
+    MotionAnimation? reduced,
+  })
+  const TimingCurve.sineInOut({
+    double duration = ...,
+    bool additive = ...,
+    MotionAnimation? reduced,
+  })
+  final bool additive
+  TimingCurve copyWith({
+    double? duration,
+    Curve? curve,
+    bool? additive,
+    MotionAnimation? reduced,
+  })
+  final Curve curve
+  static const double defaultDuration
+  final double duration
+  double progressAt(double elapsed)
+  double progressVelocityAt(double elapsed)
+  static const Curve uikitSharpEaseInOut
+  static const Curve uikitSineInOut
+  overrides: ==, hashCode, isImmediate, reduced, toString
 enum ValueCommand
   increase,
   decrease,
@@ -7733,17 +7844,7 @@ final class CommandInteraction extends Interaction
   final void Function(AdjustInput)? onAdjust
   final void Function(DismissInput)? onDismiss
   overrides: handle, takes
-abstract base class ContentTransition
-  const factory ContentTransition.blurReplace({double blur, double scale})
-  const factory ContentTransition.fade()
-  const ContentTransition()
-  const factory ContentTransition.scale({
-    double scale,
-    AlignmentGeometry alignment,
-  })
-  const factory ContentTransition.slide({Offset offset})
-  AlignmentGeometry get alignment
-  abstract MotionPose poseAt(double progress, {required bool incoming})
+class ContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class ContextMenuInput extends InteractionInput
   const ContextMenuInput({required double time, required Offset position})
   final Offset position
@@ -9404,58 +9505,7 @@ final class TextStyleMotionConverter extends MotionConverter<TextStyle>
   final TextStyle base
   final List<String> variationAxes
   overrides: dimensions, read, restFor, write
-final class TimingCurve extends MotionAnimation
-  const TimingCurve.ease({
-    double duration = ...,
-    bool additive = ...,
-    MotionAnimation? reduced,
-  })
-  const TimingCurve.easeIn({
-    double duration = ...,
-    bool additive = ...,
-    MotionAnimation? reduced,
-  })
-  const TimingCurve.easeInOut({
-    double duration = ...,
-    bool additive = ...,
-    MotionAnimation? reduced,
-  })
-  const TimingCurve.easeOut({
-    double duration = ...,
-    bool additive = ...,
-    MotionAnimation? reduced,
-  })
-  const TimingCurve.linear({
-    double duration = ...,
-    bool additive = ...,
-    MotionAnimation? reduced,
-  })
-  const TimingCurve({
-    double duration = ...,
-    Curve curve = ...,
-    bool additive = ...,
-    MotionAnimation? reduced,
-  })
-  const TimingCurve.sineInOut({
-    double duration = ...,
-    bool additive = ...,
-    MotionAnimation? reduced,
-  })
-  final bool additive
-  TimingCurve copyWith({
-    double? duration,
-    Curve? curve,
-    bool? additive,
-    MotionAnimation? reduced,
-  })
-  final Curve curve
-  static const double defaultDuration
-  final double duration
-  double progressAt(double elapsed)
-  double progressVelocityAt(double elapsed)
-  static const Curve uikitSharpEaseInOut
-  static const Curve uikitSineInOut
-  overrides: ==, hashCode, isImmediate, reduced, toString
+class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 sealed final class TouchInput extends InteractionInput
   const TouchInput({required double time, required int pointer})
   final int pointer
@@ -9580,7 +9630,7 @@ class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectOptions (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectRepeat (see package:apple_liquid_glass/motion.dart)
 class TextStyleMotionConverter (see package:apple_liquid_glass/motion.dart)
-class TimingCurve (see package:apple_liquid_glass/motion.dart)
+class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withSpring (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9695,7 +9745,7 @@ class AdjustValueIntent (see package:apple_liquid_glass/motion.dart)
 class AppearSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class BreatheSymbolEffect (see package:apple_liquid_glass/motion.dart)
-class ContentTransition (see package:apple_liquid_glass/motion.dart)
+class ContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ContextMenuIntent (see package:apple_liquid_glass/motion.dart)
 mixin ControlStates (see package:apple_liquid_glass/motion.dart)
 mixin ControlledValue (see package:apple_liquid_glass/motion.dart)
@@ -9822,8 +9872,15 @@ final class ActivityMotion extends Motion
   static const double tail
   static const double turn
 final class AlertMotion extends PresentedProgress
-  AlertMotion({MotionClock? clock})
+  AlertMotion({
+    MotionAnimation openAnimation = ...,
+    MotionAnimation leaveAnimation = ...,
+    MotionPose Function(double)? look,
+    MotionClock? clock,
+  })
   double get dimming
+  final MotionPose Function(double)? look
+  final MotionAnimation openAnimation
   MotionPose get pose
   overrides: needsFullFrameRate, open
 final class ColumnFold
@@ -10987,11 +11044,19 @@ abstract base class PageMotion extends Motion with Presented
   })
   overrides: needsFullFrameRate
 final class PageSlideMotion extends PageMotion with PredictiveBack
-  PageSlideMotion({MotionClock? clock})
+  PageSlideMotion({
+    MotionAnimation? openAnimation,
+    MotionAnimation? closeAnimation,
+    bool fadesUnderReduceMotion = ...,
+    MotionClock? clock,
+  })
+  final MotionAnimation? closeAnimation
   bool get crossFades
   void drag(double t, double travel)
+  final bool fadesUnderReduceMotion
   double hold(double t)
   void Function()? onReturned
+  final MotionAnimation? openAnimation
   void release(double t, {required bool pops, required double velocity})
   void stay(double t)
   bool get takesSwipe
@@ -11007,9 +11072,16 @@ abstract final class PartPresence
   static Presence scrollEdge({MotionClock? clock})
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
 final class PopoverMotion extends PresentedProgress
-  PopoverMotion({double hiddenScale = ..., MotionClock? clock})
+  PopoverMotion({
+    double hiddenScale = ...,
+    MotionAnimation openAnimation = ...,
+    MotionAnimation? leaveAnimation = ...,
+    MotionPose Function(double)? look,
+    MotionClock? clock,
+  })
   static const Size defaultContentSize
   final double hiddenScale
+  final MotionPose Function(double)? look
   static const double margin
   static const double maxContentExtent
   MotionPose get pose
@@ -13097,6 +13169,7 @@ re-exported from package:liquid_glass_renderer:
 
 # package:apple_liquid_glass/widgets.dart
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class EdgeAttachedSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FloatingSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FormSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13237,6 +13310,7 @@ enum GlassPageIndexDisplay (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageScaffold (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPageStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPane (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13254,6 +13328,7 @@ class GlassPopoverBackground (see package:apple_liquid_glass/apple_liquid_glass.
 typedef GlassPopoverBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPresentationMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassProgressViewBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13406,6 +13481,7 @@ class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13420,6 +13496,7 @@ mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass
 class ScrollIndicatorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassActionSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

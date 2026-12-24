@@ -50,6 +50,23 @@ abstract base class const ContentTransition() {
   const factory ContentTransition.slide({Offset offset}) =
       _SlideContentTransition;
 
+  /// Content that comes in starts in [insert], and content that goes out ends
+  /// in [remove], or in [insert] when it is null, straight between it and
+  /// rest: the poses a `LayoutPlanner.flip` takes for a list's items.
+  ///
+  /// ```dart
+  /// // Up from below, over content that stays as it is.
+  /// const ContentTransition.pose(
+  ///   insert: MotionPose(offsetFraction: Offset(0, 1)),
+  ///   remove: MotionPose.identity,
+  /// )
+  /// ```
+  const factory ContentTransition.pose({
+    required MotionPose insert,
+    MotionPose? remove,
+    AlignmentGeometry alignment,
+  }) = _PoseContentTransition;
+
   /// The pose of content [progress] of the way in when [incoming], or of
   /// the way out otherwise; a spring carries [progress] past 1 as it
   /// overshoots.
@@ -151,6 +168,43 @@ final class const _SlideContentTransition({
 
   @override
   String toString() => 'ContentTransition.slide(offset: $offset)';
+}
+
+final class const _PoseContentTransition({
+  required final MotionPose insert,
+  final MotionPose? remove,
+  @override final AlignmentGeometry alignment = Alignment.center,
+}) extends ContentTransition {
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) {
+    final (:away, shown: _) = standInChange(progress, incoming: incoming);
+    final far = incoming ? insert : remove ?? insert;
+    final pose = MotionPose.lerp(MotionPose.identity, far, away)!;
+    // A spring that overshoots carries the move past rest, not the opacity.
+    return MotionPose(
+      offset: pose.offset,
+      offsetFraction: pose.offsetFraction,
+      scale: pose.scale,
+      rotation: pose.rotation,
+      opacity: pose.opacity.clamp(0.0, 1.0),
+      blur: away < 0 ? 0 : pose.blur,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PoseContentTransition &&
+      other.insert == insert &&
+      other.remove == remove &&
+      other.alignment == alignment;
+
+  @override
+  int get hashCode => Object.hash(insert, remove, alignment);
+
+  @override
+  String toString() =>
+      'ContentTransition.pose(insert: $insert, remove: $remove, '
+      'alignment: $alignment)';
 }
 
 /// Transitions whenever [child] changes identity (`Widget.canUpdate` is

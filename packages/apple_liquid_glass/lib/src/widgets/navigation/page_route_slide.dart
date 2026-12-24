@@ -55,6 +55,8 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
   void initState() {
     super.initState();
     motion.onReturned = route.endInteraction;
+    route._covers.addListener(_coversChanged);
+    _posed = _coveredByPoser;
     // A page added without a push, as a navigator's first, stands in place.
     if (route.animation?.status == AnimationStatus.completed) {
       motion.showInPlace(motion.clock.now);
@@ -71,6 +73,7 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
   @override
   void dispose() {
     _cancelStart?.call();
+    route._covers.removeListener(_coversChanged);
     motion.onReturned = null;
     super.dispose();
   }
@@ -114,18 +117,45 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
     motion.width = MediaQuery.sizeOf(context).width;
     _phone = GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
     _portraitWidth = MediaQuery.sizeOf(context).shortestSide;
+    final page = _Covered(
+      key: _page,
+      covers: route._covers,
+      child: SlotPage(child: widget.child),
+    );
+    // Once a page with a transition of its own has covered this one, the look
+    // such pages give stays around it, identity while none covers it.
+    final below = _posed
+        ? _PosedUnder(covers: route._covers, clock: motion.clock, child: page)
+        : page;
     return InputRegion(
       interactions: _interactions,
-      child: _Card(
-        presence: route._progress,
-        fade: route._fade,
-        top: true,
-        child: _Covered(
-          covers: route._covers,
-          child: SlotPage(child: widget.child),
+      child: switch (route._transition) {
+        final transition? => _Posed(
+          route: route,
+          transition: transition,
+          incoming: true,
+          child: below,
         ),
-      ),
+        null => _Card(
+          presence: route._progress,
+          fade: route._fade,
+          top: true,
+          child: below,
+        ),
+      },
     );
+  }
+
+  final _page = GlobalKey(debugLabel: 'GlassPageRoute page');
+
+  // Whether a page with a transition of its own has covered this one.
+  bool _posed = false;
+
+  bool get _coveredByPoser =>
+      route._covers.value.any((page) => page._transition != null);
+
+  void _coversChanged() {
+    if (!_posed && _coveredByPoser) setState(() => _posed = true);
   }
 }
 

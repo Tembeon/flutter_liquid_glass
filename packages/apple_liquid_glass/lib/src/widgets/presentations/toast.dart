@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -248,9 +249,8 @@ class _GlassToasterState() extends State<GlassToaster> {
   @override
   Widget build(BuildContext context) {
     final routes = _routesScope;
-    final metrics =
-        GlassTheme.styleOf<GlassToastStyle>(context)?.metrics ??
-        const GlassToastMetrics();
+    final style = GlassTheme.styleOf<GlassToastStyle>(context);
+    final metrics = style?.metrics ?? const GlassToastMetrics();
     return _ToasterScope(
       state: this,
       child: Stack(
@@ -267,6 +267,7 @@ class _GlassToasterState() extends State<GlassToaster> {
                 entries: List.of(_entries),
                 alignment: widget.alignment,
                 metrics: metrics,
+                motion: style?.motion,
               ),
             ),
           ),
@@ -284,8 +285,52 @@ class const _ToasterScope({
   bool updateShouldNotify(_ToasterScope oldWidget) => false;
 }
 
+/// The toasts of a toaster in the app's own motion: [style] over
+/// [ToastMotion.planner].
+@immutable
+final class const _ToastPlanner(
+  final GlassPresentationMotionStyle style,
+  final TextDirection direction,
+) extends LayoutPlanner {
+  @override
+  MotionAnimation get animation => style.open ?? ToastMotion.planner.animation!;
+
+  @override
+  Map<Object, LayoutPlan> plan(LayoutChange change) {
+    final plans = ToastMotion.planner.plan(change);
+    final away = style.transition?.wornAt(0, direction: direction);
+    return {
+      for (final MapEntry(:key, :value) in change.entries.entries)
+        key: switch (value) {
+          LayoutStaying() => LayoutPlan(animation: change.animation),
+          LayoutEntering() => LayoutPlan(
+            animation: change.animation,
+            absent: away ?? plans[key]!.absent,
+          ),
+          LayoutLeaving() => LayoutPlan(
+            // Null jumps, as a change without an animation does.
+            animation: change.animation == null
+                ? null
+                : style.close ?? ToastMotion.planner.animation,
+            absent: away ?? plans[key]!.absent,
+          ),
+        },
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ToastPlanner &&
+      other.style == style &&
+      other.direction == direction;
+
+  @override
+  int get hashCode => Object.hash(style, direction);
+}
+
 class const _ToastStack({
   required final List<GlassToastEntry> entries,
+  required final GlassPresentationMotionStyle? motion,
   required final AlignmentGeometry alignment,
   required final GlassToastMetrics metrics,
 }) extends StatelessWidget {
@@ -302,7 +347,13 @@ class const _ToastStack({
           // that leaves and the toasts that stay move in it, not with it.
           child: SizedBox.expand(
             child: MotionLayout(
-              planner: ToastMotion.planner,
+              planner: switch (motion) {
+                final motion? => _ToastPlanner(
+                  motion,
+                  Directionality.of(context),
+                ),
+                null => ToastMotion.planner,
+              },
               // The oldest toasts run past a room too low for them all, as
               // a keyboard leaves on a phone in landscape, until newer ones
               // leave.
@@ -658,7 +709,7 @@ final class const GlassToastMetrics({
 ///
 /// The theme's style also places the toaster's stack: its [metrics] give
 /// the stack's margin, the gap between toasts and the widest a toast grows
-/// ([GlassToaster]).
+/// ([GlassToaster]), and its [motion] how they come and go.
 ///
 /// See also:
 ///
@@ -692,6 +743,15 @@ final class const GlassToastStyle({
   /// toaster's stack; null leaves it to the theme, then the defaults of
   /// [GlassToastMetrics].
   final GlassToastMetrics? metrics,
+
+  /// How toasts come and go, and make room for each other, in place of dropping
+  /// in from half their height above; null for that.
+  ///
+  /// Like the stack's margin it is the theme's to set, above the toaster: a
+  /// toast's own style does not change it. A toast runs straight between its
+  /// place and the pose its [GlassPresentationMotionStyle.transition] gives
+  /// content that has not come in yet.
+  final GlassPresentationMotionStyle? motion,
 }) extends GlassStyle<GlassToastStyle> with _$GlassToastStyle {
   /// Creates a style.
   this;

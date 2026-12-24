@@ -128,6 +128,24 @@ GlassScope(
 A toast that changes while it is up is a widget that rebuilds, such as a `ValueListenableBuilder`
 around a `GlassToast`. The toast keeps its place and its time.
 
+## Change how they come and go
+
+`GlassToastStyle.motion` belongs to the stack as well. `open` moves a toast in and makes room for it,
+`close` takes it away, and the `transition` says where it starts and ends:
+
+```dart
+const GlassToastStyle(
+  motion: GlassPresentationMotionStyle(
+    open: Spring.bouncy,
+    transition: ContentTransition.pose(
+      insert: MotionPose(offsetFraction: Offset(0, -1.5)),
+    ),
+  ),
+)
+```
+
+A swipe up still dismisses a toast, and under Reduce Motion toasts fade in their place.
+
 ## Draw your own
 
 `toast` may be any widget. The toaster drops it in, stacks it, times it and lets a finger

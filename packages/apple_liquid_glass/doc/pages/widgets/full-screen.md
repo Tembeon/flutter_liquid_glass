@@ -185,6 +185,16 @@ listens, such as a clipper's `reclip`, a `MotionTransition` or a painter. `selec
 its own. `GlassFullScreenTransition.animation` is the spring it runs on, and the sheet's when you leave
 it out.
 
+Where poses are enough, `GlassFullScreenTransition.content` takes a `ContentTransition`, the same one a
+[pushed page](widgets/page-route#come-in-your-own-way) or an alert may wear, and an `animation`:
+
+```dart
+const GlassFullScreenTransition.content(
+  ContentTransition.scale(scale: 0.92),
+  animation: Spring.response(0.4),
+)
+```
+
 `select` needs one more import, `package:apple_liquid_glass/motion.dart`. With a `source` on screen the page
 zooms, and the transition is for when there is none.
 

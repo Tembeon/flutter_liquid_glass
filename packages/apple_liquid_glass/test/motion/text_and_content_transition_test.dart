@@ -9,6 +9,30 @@ import '../support/roboto.dart';
 import 'fixtures/described.dart';
 
 void main() {
+  test('a transition of poses runs straight between them and rest, in the '
+      'pose of the way it goes', () {
+    const transition = ContentTransition.pose(
+      insert: MotionPose(offsetFraction: Offset(0, 1), opacity: 0.5, blur: 4),
+      remove: MotionPose(scale: 0.8),
+    );
+    expect(
+      transition.poseAt(0.5, incoming: true),
+      const MotionPose(offsetFraction: Offset(0, 0.5), opacity: 0.75, blur: 2),
+    );
+    expect(
+      transition.poseAt(0.5, incoming: false),
+      const MotionPose(scale: 0.9),
+    );
+    expect(transition.poseAt(1, incoming: true), MotionPose.identity);
+    expect(transition.poseAt(0, incoming: false), MotionPose.identity);
+    final past = transition.poseAt(1.25, incoming: true);
+    expect(past.offsetFraction, const Offset(0, -0.25));
+    expect(past.opacity, 1);
+    expect(past.blur, 0);
+    const both = ContentTransition.pose(insert: MotionPose(opacity: 0));
+    expect(both.poseAt(1, incoming: false), const MotionPose(opacity: 0));
+  });
+
   testWidgets('MotionText animates TextStyle and FontVariation with zero '
       'widget rebuilds per frame', (tester) async {
     final clock = ManualMotionClock();
