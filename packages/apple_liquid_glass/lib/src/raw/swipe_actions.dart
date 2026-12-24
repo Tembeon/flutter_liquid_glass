@@ -485,13 +485,16 @@ class const SwipePlace({
 /// that the next row already has.
 typedef _RowAt = ({Element row, int index});
 
+/// A row that is swiped, and its [SwipePlace] where it has one.
+typedef _Swiped = ({_RawGlassSwipeActionsState by, _RowAt? at});
+
 /// The line under a row of a list, which hides while that row or the next one
 /// of its [SwipeGroup] is swiped.
 @internal
 @immutable
 final class const SwipeLine._({
   /// The swiped row of the group, which the line changes with.
-  required final ValueListenable<_RowAt?> swiped,
+  required final ValueListenable<_Swiped?> swiped,
   required final _RowAt _under,
 }) {
   /// The line under the row at [context], or null for a row without a
@@ -506,7 +509,7 @@ final class const SwipeLine._({
       };
 
   /// Whether the line hides now.
-  bool get hides => switch (swiped.value) {
+  bool get hides => switch (swiped.value?.at) {
     null => false,
     (:final row, :final index) =>
       identical(row, _under.row) || index == _under.index + 1,
@@ -526,7 +529,7 @@ final class _OpenRow() {
   _RawGlassSwipeActionsState? _row;
 
   /// The row that is swiped, the last that started where several are.
-  final swiped = ValueNotifier<_RowAt?>(null);
+  final swiped = ValueNotifier<_Swiped?>(null);
 
   void opened(_RawGlassSwipeActionsState row) {
     final open = _row;
@@ -538,10 +541,10 @@ final class _OpenRow() {
     if (identical(_row, row)) _row = null;
   }
 
-  void swipes(_RowAt place, {required bool swiped}) {
+  void swipes(_RawGlassSwipeActionsState row, {required bool swiped}) {
     if (swiped) {
-      this.swiped.value = place;
-    } else if (identical(this.swiped.value?.row, place.row)) {
+      this.swiped.value = (by: row, at: row._at);
+    } else if (identical(this.swiped.value?.by, row)) {
       this.swiped.value = null;
     }
   }
@@ -654,7 +657,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _group = _OpenRowScope.maybeOf(context);
+    final group = _OpenRowScope.maybeOf(context);
+    if (!identical(group, _group)) _tellSwiped(false);
+    _group = group;
     _at = SwipePlace._of(context);
     _tellSwiped();
     _list = Scrollable.maybeOf(context);
@@ -691,9 +696,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     }
   }
 
-  void _tellSwiped([bool? swiped]) {
-    if (_at case final at?) _group?.swipes(at, swiped: swiped ?? _swiped.value);
-  }
+  void _tellSwiped([bool? swiped]) =>
+      _group?.swipes(this, swiped: swiped ?? _swiped.value);
 
   void _scrolled() {
     if (_scroll?.isScrollingNotifier.value ?? false) _close();
