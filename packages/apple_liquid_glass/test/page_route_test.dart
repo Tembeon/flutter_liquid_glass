@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'conformance/harness.dart' show globalRect;
 import 'support/device_time.dart';
 import 'support/fixtures.dart';
 import 'support/windows.dart';
@@ -18,6 +19,7 @@ Widget _app(
   TextDirection direction = TextDirection.ltr,
   GlassFormFactor? formFactor,
   bool liquid = false,
+  Widget home = const Text('Home'),
 }) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
@@ -35,9 +37,9 @@ Widget _app(
       ),
     ),
   ),
-  home: const ColoredBox(
-    color: Color(0xFFFFFFFF),
-    child: Center(child: Text('Home')),
+  home: ColoredBox(
+    color: const Color(0xFFFFFFFF),
+    child: Center(child: home),
   ),
 );
 
@@ -697,6 +699,28 @@ void main() {
       PageMotion.transitionOrigin(call: 1, firstFrame: 1.1, framePeriod: null),
       1,
     );
+  });
+
+  testWidgets('a screen reader finds the page below in its place where the '
+      'page over it goes before its slide has come to rest', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(
+        navigator,
+        home: Semantics(container: true, child: const Text('Home')),
+      ),
+    );
+    final home = find.text('Home');
+    final stands = globalRect(tester, tester.getSemantics(home));
+    final page = GlassPageRoute<void>(builder: (_) => _page('Next'));
+    unawaited(navigator.currentState!.push(page));
+    await tester.pump();
+    await tester.pumpMotionFrames(4);
+    navigator.currentState!.removeRoute(page);
+    await tester.settleMotion();
+    expect(globalRect(tester, tester.getSemantics(home)), stands);
+    semantics.dispose();
   });
 
   testWidgets('right to left, the page slides in from the left', (
