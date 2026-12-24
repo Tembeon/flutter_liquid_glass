@@ -212,7 +212,7 @@ class Card extends Object {
   for (final MapEntry(key: name, value: page) in const {
     'blur': 'renderer/backdrop-filters',
     'chips': 'gallery/filter-chips',
-    'drag and drop': 'motion/layout',
+    'drag and drop': 'motion/drag-and-drop',
     'glass card': 'glass/surface',
     'keyboard': 'guide/environment',
     'loading': 'widgets/progress',
