@@ -55,7 +55,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// claim the touch first keep it: the page follows the finger, rubber bands
 /// past either end, and on release pops or returns as UIKit predicts from the
 /// finger's last speeds, on a spring of response 0.3 and damping 0.85. With
-/// Prefer Cross-Fade Transitions, which iOS turns on with Reduce Motion, a push
+/// Prefer Cross-Fade Transitions, which iOS offers under Reduce Motion, a push
 /// or pop without a finger cross-fades over 0.5 s instead, the page coming in
 /// on top; a pop asked during the cross-fade waits for its end, and no finger
 /// takes the page meanwhile. A pop asked while the page slides in turns it
