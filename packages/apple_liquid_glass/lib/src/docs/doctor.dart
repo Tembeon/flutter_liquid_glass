@@ -186,6 +186,32 @@ Finding _gpuFinding(
   );
 }
 
+/// The package whose delegates Flutter's gen-l10n writes into the app's
+/// localizations while its `MaterialApp` or `CupertinoApp` is still that of
+/// `package:flutter`, which knows no delegate of the package; null where the
+/// two agree. The generator goes by the names in pubspec.yaml alone.
+String? _strayUiPackage(
+  Directory app, {
+  required String code,
+  required String pubspec,
+}) {
+  bool names(String pattern) =>
+      RegExp(pattern, multiLine: true).hasMatch(pubspec);
+  final generates =
+      _file(app, 'l10n.yaml').existsSync() || names(r'^\s+generate:\s*true\b');
+  final isOnFlutters =
+      RegExp(r'\b(?:Material|Cupertino)App(?:\.router)?\(').hasMatch(code) &&
+      RegExp(
+        r'''import\s+['"]package:flutter/(?:material|cupertino)\.dart''',
+      ).hasMatch(code);
+  if (!generates || !isOnFlutters) return null;
+  // The generator's own order.
+  for (final package in const ['material_ui', 'cupertino_ui']) {
+    if (names('^\\s+$package:')) return package;
+  }
+  return null;
+}
+
 String _withoutComments(String source) => source
     .replaceAll(RegExp('<!--.*?-->', dotAll: true), '')
     .replaceAll(RegExp('^ *//.*', multiLine: true), '');
@@ -250,6 +276,16 @@ List<Finding> _sourceFindings(Directory app) {
       const Finding(
         'CupertinoIcons are used without their font: they draw as boxes.',
         todo: 'flutter pub add cupertino_icons',
+      ),
+    if (_strayUiPackage(app, code: code, pubspec: pubspec) case final package?)
+      Finding(
+        'pubspec.yaml names $package, and the app is on '
+        "Flutter's own library: gen-l10n takes\n    the delegates of $package, "
+        'and in a language other than English the app throws.',
+        todo:
+            'Take $package out, and CupertinoIcons from '
+            'package:flutter/cupertino.dart.\n'
+            'Or move every import of the app to material_ui and cupertino_ui.',
       ),
   ];
 }

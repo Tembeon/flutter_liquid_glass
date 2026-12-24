@@ -172,6 +172,39 @@ void main() {
     expect(run().$1, 0);
   });
 
+  test("a UI package beside Flutter's own library is named where gen-l10n "
+      'goes by it', () {
+    const old =
+        "import 'package:flutter/material.dart';\n"
+        'Future<void> main() async {\n'
+        '  await precacheGlass();\n'
+        '  runApp(MaterialApp(\n'
+        '    builder: (_, child) => GlassScope(child: child!),\n'
+        '  ));\n'
+        '}\n';
+    const names = 'names cupertino_ui';
+    const pubspec =
+        'name: x\ndependencies:\n  cupertino_ui: ^1.1.6\n'
+        'flutter:\n  generate: true\n';
+    writeApp(main: old, pubspec: pubspec);
+    final (code, said) = run();
+    expect(code, 1);
+    expect(said, contains(names));
+    expect(said, contains('Take cupertino_ui out'));
+
+    writeApp(main: old, pubspec: pubspec.replaceFirst('cupertino_ui', 'intl'));
+    expect(run().$1, 0, reason: 'no package to go by');
+    writeApp(main: old, pubspec: pubspec.replaceFirst('  generate: true', ''));
+    expect(run().$1, 0, reason: 'nothing is generated');
+    write('l10n.yaml', 'arb-dir: lib/l10n\n');
+    expect(run().$2, contains(names));
+    writeApp(
+      main: old.replaceFirst('flutter/material', 'material_ui/material_ui'),
+      pubspec: '$pubspec  material_ui: ^1.0.0\n',
+    );
+    expect(run().$1, 0, reason: 'the app and the delegates agree');
+  });
+
   test('a workspace is no app', () {
     write('pubspec.yaml', 'name: all\nworkspace:\n  - apps/one\n');
     final (code, says) = run();
