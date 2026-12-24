@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show File, Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -90,6 +91,29 @@ final class RgbaImage {
   }
 }
 
+/// What [run] gives in a task of its own, in real time, after every task
+/// posted before it.
+///
+/// `flutter_tester` rasters on the thread it runs Dart on and draws an image
+/// as it is taken, while from Flutter 3.52 on a submitted Flutter GPU pass
+/// waits there for the thread's next task (gpu_image_order_test.dart). An
+/// image taken in the task that pumped a frame so lacks the geometry of the
+/// frame's glass, which the frame itself, a later task, shows.
+///
+/// A task handles the first message that waits, so a timer that fired while
+/// the frame's task still ran is handled by whatever task was posted before
+/// the passes. This waits for the frame's task to end, and then for the tasks
+/// behind it.
+Future<T> afterTasks<T>(FutureOr<T> Function() run) => Zone.root.run(() async {
+  await Future<void>(() {});
+  return Future.delayed(const Duration(milliseconds: 1), run);
+});
+
+/// What the scene of [root] showed when it was built, for an image taken once
+/// that scene is disposed; the caller disposes it.
+ui.Scene sceneAgain(ui.EngineLayer root) =>
+    (ui.SceneBuilder()..addRetained(root)).build();
+
 /// The pixels of [image], which stays the caller's to dispose.
 Future<RgbaImage> rgbaImageOf(WidgetTester tester, ui.Image image) async {
   final data = (await tester.runAsync(image.toByteData))!;
@@ -109,7 +133,7 @@ Future<RgbaImage> boundaryImage(
 }) async {
   final render = tester.renderObject<RenderRepaintBoundary>(boundary);
   final image = (await tester.runAsync(
-    () => render.toImage(pixelRatio: pixelRatio),
+    () => afterTasks(() => render.toImage(pixelRatio: pixelRatio)),
   ))!;
   final pixels = await rgbaImageOf(tester, image);
   image.dispose();
@@ -123,7 +147,9 @@ Future<RgbaImage> pumpViewImage(WidgetTester tester, Widget scene) async {
   await tester.pump();
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   final image = (await tester.runAsync(
-    () => layer.toImage(Offset.zero & tester.view.physicalSize),
+    () => afterTasks(
+      () => layer.toImage(Offset.zero & tester.view.physicalSize),
+    ),
   ))!;
   final pixels = await rgbaImageOf(tester, image);
   image.dispose();
@@ -131,7 +157,7 @@ Future<RgbaImage> pumpViewImage(WidgetTester tester, Widget scene) async {
 }
 
 /// A view of [physicalSize] device pixels at [devicePixelRatio] that keeps
-/// the image of every scene it is given.
+/// the last scene it is given.
 final class CapturingView extends TestFlutterView {
   /// Creates the view over the tester's.
   CapturingView(
@@ -145,24 +171,33 @@ final class CapturingView extends TestFlutterView {
        ) {
     this.physicalSize = physicalSize;
     this.devicePixelRatio = devicePixelRatio;
+    addTearDown(() => _last?.dispose());
   }
 
-  /// The image of the last scene.
-  ui.Image? last;
+  ui.Scene? _last;
 
   @override
   void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      physicalSize.width.toInt(),
-      physicalSize.height.toInt(),
-    );
+    _last?.dispose();
+    final root = RendererBinding.instance.renderViews
+        .firstWhere((renderView) => identical(renderView.flutterView, this))
+        .debugLayer!;
+    _last = sceneAgain(root.engineLayer!);
   }
 
-  /// The RGBA bytes of [last].
+  /// The RGBA bytes of the last scene.
   Future<Uint8List> bytes(WidgetTester tester) async {
-    final data = (await tester.runAsync(last!.toByteData))!;
-    return data.buffer.asUint8List();
+    final image = (await tester.runAsync(
+      () => afterTasks(
+        () => _last!.toImage(
+          physicalSize.width.toInt(),
+          physicalSize.height.toInt(),
+        ),
+      ),
+    ))!;
+    final pixels = await rgbaImageOf(tester, image);
+    image.dispose();
+    return pixels.bytes;
   }
 }
 

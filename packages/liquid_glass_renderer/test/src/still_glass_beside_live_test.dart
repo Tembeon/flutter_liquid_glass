@@ -18,6 +18,7 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
 import 'shared.dart';
+import 'submitted_scene_binding.dart';
 
 const _view = Size(320, 640);
 const _key = ValueKey('page');
@@ -91,6 +92,7 @@ Widget _page(ValueNotifier<int> video, ScrollController scroll) =>
     );
 
 void main() {
+  SubmittedSceneBinding();
   late LiquidGlassFrameReport report;
   void hear(LiquidGlassFrameReport heard) => report = heard;
   setUp(() {
