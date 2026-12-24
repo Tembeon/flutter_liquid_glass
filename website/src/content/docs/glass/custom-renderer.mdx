@@ -99,8 +99,8 @@ It goes through the same steps a renderer of yours will:
 
 `GlassRole.lens` is the one role that has to change as it lifts. Text and icons are painted over it by
 the control, and what lies under it should come through, so go from a solid platter to something the
-eye can pass. Ink fades its paper by the lift. `GlassFrame.glassnessAt` gives the moment iOS makes the
-change: all of it in the first quarter of the lift. To bend the selected content too, see
+eye can pass. Ink fades its paper by the lift. The package's own renderers follow
+`GlassFrame.glassnessAt`, which makes the whole change in the first quarter of the lift. To bend the selected content too, see
 [Lenses](/glass/lenses/#draw-a-lens-in-your-own-renderer).
 
 A `GlassRole.track` is a groove in the page. Fill it, and leave out the shadow.
@@ -161,10 +161,8 @@ renderers go wrong, resting, moving and settled:
 testWidgets('a held switch paints under ink', (tester) async {
   await tester.pumpWidget(
     GlassTestApp(
-      home: GlassRendererScope(
-        renderer: const InkRenderer(),
-        child: Center(child: GlassSwitch(value: true, onChanged: (_) {})),
-      ),
+      renderer: const InkRenderer(),
+      home: Center(child: GlassSwitch(value: true, onChanged: (_) {})),
     ),
   );
   final finger = await tester.startGesture(
