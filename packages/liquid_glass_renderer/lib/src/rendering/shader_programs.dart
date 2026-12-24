@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:liquid_glass_renderer/src/rendering/zone_loads.dart';
 
 /// The fragment programs glass draws with, loaded once per asset key and
 /// kept for the life of the process.
 abstract final class GlassShaderPrograms {
   static final Map<String, ui.FragmentProgram> _programs = {};
   static final Set<String> _failed = {};
-  static final Map<String, Future<void>> _pending = {};
+  static final _pending = ZoneLoads<void>();
   static final Map<String, ui.FragmentShader> _shared = {};
 
   /// Loads the program of [assetKey], once however often it is asked.
@@ -20,21 +21,18 @@ abstract final class GlassShaderPrograms {
     if (_programs.containsKey(assetKey) || _failed.contains(assetKey)) {
       return Future<void>.value();
     }
-    // In the root zone, for every zone that waits for it: in the one that
-    // asked first, a widget test's, it would stand still with the test.
-    return _pending[assetKey] ??= Zone.root.run(() => _load(assetKey));
+    return _pending.of(assetKey, () => _load(assetKey));
   }
 
   static Future<void> _load(String assetKey) async {
     try {
-      _programs[assetKey] = await ui.FragmentProgram.fromAsset(assetKey);
+      final program = await ui.FragmentProgram.fromAsset(assetKey);
+      _programs[assetKey] ??= program;
     } on Object catch (error, stackTrace) {
-      _failed.add(assetKey);
+      if (!_failed.add(assetKey)) return;
       FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stackTrace),
       );
-    } finally {
-      unawaited(_pending.remove(assetKey));
     }
   }
 
