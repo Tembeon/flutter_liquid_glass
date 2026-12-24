@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/caret_fade.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -713,6 +714,11 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       textAlign: textAlign,
       scrollPhysics: scrollPhysics,
       scrollController: scrollController,
+      // Only the field that holds the focus is scrolled to its caret, and the
+      // bars may move at every frame of the keyboard's.
+      scrollPadding: focusNode.hasFocus
+          ? _caretClear + RevealInsets.of(context)
+          : _caretClear,
       expands: expands,
       autofocus: autofocus,
       style: style,
@@ -840,6 +846,9 @@ final _oneLine = FilteringTextInputFormatter.deny(
 
 // What a RenderEditable leaves between its text and the caret after it.
 const double _caretGap = 1;
+
+// What stays free around the caret as it is scrolled into view, Flutter's own.
+const _caretClear = EdgeInsets.all(20);
 
 // Measured on the iOS 27.2 simulator (text field passport, "Caret").
 const double _caretRadius = 1;

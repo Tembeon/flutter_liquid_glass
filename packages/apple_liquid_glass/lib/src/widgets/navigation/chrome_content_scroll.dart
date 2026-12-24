@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
@@ -492,7 +493,10 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
             ? ScrollViewKeyboardDismissBehavior.onDrag
             : null,
       ),
-      child: widget.child,
+      child: RevealInsets(
+        insets: EdgeInsets.only(top: _covered.$1, bottom: _covered.$2),
+        child: widget.child,
+      ),
     );
     final content =
         widget.keyboardDismissBehavior ==

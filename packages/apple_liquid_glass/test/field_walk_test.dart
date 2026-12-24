@@ -32,11 +32,12 @@ final class _Form() {
   Widget field(
     int i, {
     GlassClearButtonMode clear = GlassClearButtonMode.never,
+    TextInputAction action = TextInputAction.next,
   }) => GlassTextField(
     focusNode: nodes[i],
     controller: texts[i],
     clearButtonMode: clear,
-    textInputAction: TextInputAction.next,
+    textInputAction: action,
   );
 }
 
@@ -111,4 +112,155 @@ void main() {
       isNotNull,
     );
   });
+
+  for (final (name, bottom) in [
+    ('a navigation bar', null),
+    ('a navigation bar and a toolbar', _toolbar),
+  ]) {
+    testWidgets("the keyboard's Next and Previous walk a long form with each "
+        'field clear of the keyboard and of $name', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final form = _Form();
+      Widget page(TextInputAction action) => _page(
+        form,
+        toolbar: bottom,
+        action: action,
+      );
+      await tester.pumpWidget(page(TextInputAction.next));
+      await tester.settleMotion();
+      final bar = tester.getRect(find.byType(GlassNavigationBar)).bottom;
+      void expectClear(int i, double end) {
+        expect(form.focused, i);
+        final field = form.nodes[i].rect;
+        expect(field.top, greaterThanOrEqualTo(bar), reason: 'field $i');
+        expect(field.bottom, lessThanOrEqualTo(end), reason: 'field $i');
+      }
+
+      await tester.tap(find.byType(GlassTextField).first);
+      await tester.pump();
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 336 * tester.view.devicePixelRatio,
+      );
+      await tester.pumpAndSettle();
+      for (var i = 1; i < _count; i++) {
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pumpAndSettle();
+        expectClear(i, 874 - 336);
+      }
+      await tester.pumpWidget(page(TextInputAction.previous));
+      for (var i = _count - 2; i >= 0; i--) {
+        await tester.testTextInput.receiveAction(TextInputAction.previous);
+        await tester.pumpAndSettle();
+        expectClear(i, 874 - 336);
+      }
+
+      // Put away, the keyboard leaves the toolbar over the end of the page.
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      final end = bottom == null
+          ? 874.0
+          : tester.getRect(find.byType(GlassToolbar)).top;
+      for (var i = 1; i < _count; i++) {
+        form.nodes[i].requestFocus();
+        await tester.pumpAndSettle();
+        expectClear(i, end);
+      }
+    });
+  }
+
+  testWidgets('the keyboard that rises with a bar on it brings the field clear '
+      'of the bar', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final form = _Form();
+    const bar = Key('bar');
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          resizeToAvoidBottomInset: false,
+          child: GlassKeyboardBar(
+            bar: const SizedBox(key: bar, height: 50),
+            child: _fields(form),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    form.nodes[7].requestFocus();
+    await tester.pumpAndSettle();
+    for (final keyboard in [120.0, 240.0, 336.0]) {
+      tester.setGlassKeyboardInset(keyboard);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    expect(
+      form.nodes[7].rect.bottom,
+      lessThanOrEqualTo(tester.getRect(find.byKey(bar)).top),
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(form.focused, 8);
+    expect(
+      form.nodes[8].rect.bottom,
+      lessThanOrEqualTo(tester.getRect(find.byKey(bar)).top),
+    );
+  });
+
+  testWidgets('what is typed in a field scrolled under a bar brings it out', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final form = _Form();
+    await tester.pumpWidget(_page(form));
+    await tester.settleMotion();
+    form.nodes[2].requestFocus();
+    await tester.pumpAndSettle();
+    final list = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    list.jumpTo(list.pixels + form.nodes[2].rect.top - 60);
+    await tester.pump();
+    expect(form.nodes[2].rect.top, closeTo(60, 0.1));
+    tester.testTextInput.enterText('Text 23');
+    await tester.pumpAndSettle();
+    expect(
+      form.nodes[2].rect.top,
+      greaterThan(tester.getRect(find.byType(GlassNavigationBar)).bottom),
+    );
+  });
 }
+
+final _toolbar = GlassToolbar(
+  items: [GlassBarItem(label: const Text('Save'), onPressed: () {})],
+);
+
+Widget _page(
+  _Form form, {
+  GlassToolbar? toolbar,
+  TextInputAction action = TextInputAction.next,
+}) => GlassTestApp(
+  home: GlassPageScaffold(
+    navigationBar: const GlassNavigationBar(title: Text('Form')),
+    toolbar: toolbar,
+    child: _fields(form, action: action),
+  ),
+);
+
+Widget _fields(_Form form, {TextInputAction action = TextInputAction.next}) =>
+    GlassContentScroll(
+      child: SingleChildScrollView(
+        child: Builder(
+          builder: (context) => Padding(
+            padding: MediaQuery.paddingOf(context),
+            child: Column(
+              children: [
+                for (var i = 0; i < _count; i++)
+                  Padding(
+                    padding: const EdgeInsets.all(40),
+                    child: form.field(i, action: action),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
