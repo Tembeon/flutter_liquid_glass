@@ -1687,6 +1687,66 @@ void main() {
     expect(drawn.leaving.map((body) => body.opacity), everyElement(0));
   });
 
+  testWidgets('under Reduce Motion the glass of an island that joins a union '
+      'goes along as its row closes up before the body is there', (
+    tester,
+  ) async {
+    final row = ValueNotifier((ids: const ['a', 'b', 'c'], united: false));
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (_, row, _) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final id in row.ids)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.all(4),
+                        child: GlassIsland(
+                          id: id,
+                          union: row.united || id == 'b' ? 'one' : null,
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Center(child: Text(id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    withGlassContainerAnimation(
+      () => row.value = (ids: const ['b', 'c'], united: true),
+    );
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+    row.value = (ids: const ['a', 'b', 'c'], united: false);
+    await _frames(tester, probe, 90);
+    probe.takeJumps();
+    withGlassContainerAnimation(
+      () => row.value = (ids: const ['a', 'b', 'c'], united: true),
+    );
+    await _frames(tester, probe, 5);
+    withGlassContainerAnimation(
+      () => row.value = (ids: const ['b', 'c'], united: true),
+    );
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the content of a member that leaves its union goes on from '
       'where it is drawn', (tester) async {
     final column = ValueNotifier((ids: const ['a', 'c', 'd'], wide: false));

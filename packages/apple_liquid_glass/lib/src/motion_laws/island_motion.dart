@@ -1818,6 +1818,27 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   }
 }
 
+/// Package-internal members of [GlassIslandLeaveMotion]: the glass of an island
+/// that joined a union going into its body.
+@internal
+extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
+  /// Heads at [t] for a place inside the bounds [body] comes to rest at, on the
+  /// animation that takes it there, where it does not head for one.
+  void keepIn(double t, GlassUnionMotion body) {
+    final to = _rect.target;
+    final rest = body._bounds.target;
+    final animation = body._animation;
+    double within(double from, double end, double low, double high) =>
+        end > high ? math.max(high - end, low - from) : math.max(0, low - from);
+    final by = Offset(
+      within(to.left, to.right, rest.left, rest.right),
+      within(to.top, to.bottom, rest.top, rest.bottom),
+    );
+    if (animation == null || by.distance < 0.5) return;
+    _rect.retarget(t, to.shift(by), animation: animation);
+  }
+}
+
 // Where content is at one end of its way, in its box, and how it draws there.
 typedef _ContentEnd = ({Rect rect, double opacity, double blur});
 

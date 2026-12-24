@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
         GlassBodyPart,
         GlassContainerMotion,
         GlassHandOver,
+        GlassIslandLeaveMotionInternal,
         GlassIslandMomentumInternal,
         GlassIslandMotionInternal,
         GlassMemberLeavesMotion,
@@ -656,14 +657,16 @@ final class _LeaveSlot(
 
   // Whether it stands where the body of the union has yet to come, as under
   // Reduce Motion, where nothing fades or shrinks: gone at once, it would
-  // leave its member's content over no glass.
+  // leave its member's content over no glass. It goes along to where that body
+  // comes to rest, wherever later changes send it.
   bool holdsAt(double t) {
     final body = into?._unionSlot?.motion;
     if (body == null || (motion.momentumAt(t)?.presence ?? 0) < 0.5) {
       return false;
     }
+    motion.keepIn(t, body);
     final bounds = body.boundsAt(t);
-    return !body.settledAt(t) &&
+    return !(body.settledAt(t) && motion.settledAt(t)) &&
         bounds != null &&
         bounds.expandToInclude(motion.rectAt(t).deflate(0.5)) != bounds;
   }

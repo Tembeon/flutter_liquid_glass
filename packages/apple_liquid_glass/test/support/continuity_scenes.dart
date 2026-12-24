@@ -270,9 +270,9 @@ class TurnedIslands(final Stage stage, final Scene scene) {
     _shown = _shownNow();
   }
 
-  // How long the scenes' islands may hold, and how long they materialize, in
-  // frames.
-  static const _hold = 6;
+  // How long an island may hold, 0.249 s, and how long the scenes' islands
+  // materialize, in frames.
+  static const _hold = 16;
   static const _materialize = 60;
 
   final Map<String, int> _came = {};
