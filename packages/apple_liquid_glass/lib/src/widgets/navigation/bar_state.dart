@@ -959,6 +959,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// a finger drags its page, in the island's coordinates: null while the
   /// capsule stands where it is laid out.
   Matrix4? leanOf(Object item) {
+    // Asked of every island in every frame, mostly with no finger on a page.
+    if (!motion.isDrifting) return null;
     final slice = islandSlices[item];
     if (slice == null) return null;
     for (final capsule in islandLayout) {

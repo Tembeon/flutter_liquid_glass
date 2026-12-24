@@ -70,7 +70,7 @@ mixin MotionResolveHost on RenderObject {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _ResolveOwner.of(owner)._hosts.add(this);
+    _ResolveOwner.of(owner)._add(this);
   }
 
   @override
@@ -175,12 +175,18 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
 
   final Set<MotionResolveHost> _hosts = {};
   final Set<MotionResolveHost> _scheduled = {};
+
+  // The hosts from the shallowest down, or null once one came or went: a
+  // frame in which none resolves only walks them.
+  List<MotionResolveHost>? _inOrder;
+
   final List<VoidCallback> _afterLayout = [];
 
   static void _release(PipelineOwner view, MotionResolveHost host) {
     final owner = _owners[view];
     if (owner == null) return;
     owner._hosts.remove(host);
+    owner._inOrder = null;
     owner._scheduled.remove(host);
     if (owner._idle) owner._leave();
   }
@@ -225,7 +231,29 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     scheduler.scheduleFrame();
   }
 
+  void _add(MotionResolveHost host) {
+    _hosts.add(host);
+    _inOrder = null;
+  }
+
   void _schedule(MotionResolveHost host) => _scheduled.add(host);
+
+  List<MotionResolveHost> _hostsInOrder() {
+    final last = _inOrder;
+    if (last != null) {
+      // A host moved in the tree changes its depth and tells nobody.
+      var deepest = 0;
+      for (final MotionResolveHost(:depth) in last) {
+        if (depth < deepest) return _sortHosts();
+        deepest = depth;
+      }
+      return last;
+    }
+    return _sortHosts();
+  }
+
+  List<MotionResolveHost> _sortHosts() =>
+      _inOrder = _hosts.toList()..sort((a, b) => a.depth - b.depth);
 
   bool _resolving = false;
 
@@ -263,11 +291,8 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       bool inView(MotionResolveHost host) =>
           host.attached && identical(host.owner, _view);
       bool asks(MotionResolveHost host) =>
-          scheduled.contains(host) || host.resolvesEveryFrame;
-      final hosts = [
-        for (final host in _hosts)
-          if (inView(host)) host,
-      ]..sort((a, b) => a.depth - b.depth);
+          inView(host) && (scheduled.contains(host) || host.resolvesEveryFrame);
+      final hosts = _hostsInOrder();
       final first = hosts.indexWhere(asks);
       if (first < 0) {
         if (round == 0) return;
@@ -277,7 +302,7 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
         hosts[first].resolve,
         for (final host in hosts.skip(first + 1))
           () {
-            if (inView(host) && asks(host)) host.resolve();
+            if (asks(host)) host.resolve();
           },
       ], 'while resolving a layout motion');
       _view.flushLayout();

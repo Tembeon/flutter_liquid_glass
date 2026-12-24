@@ -14,6 +14,7 @@ class const _Probe(
   final String name, {
   final void Function(_RenderProbe probe)? onResolve,
   super.child,
+  super.key,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderProbe createRenderObject(BuildContext context) =>
@@ -297,6 +298,45 @@ void main() {
     await tester.pump();
     expect(tester.binding.hasScheduledFrame, isFalse);
     cancel();
+  });
+
+  testWidgets('hosts resolve from the shallowest down, one that comes over '
+      'the others or changes its depth too', (tester) async {
+    final deep = GlobalKey();
+    Future<List<String>> resolved(Widget child) async {
+      _log.clear();
+      await tester.pumpWidget(child);
+      return [
+        for (final entry in _log)
+          if (entry.startsWith('resolve ')) entry.substring(8),
+      ];
+    }
+
+    // Anew each time, so each frame lays it out.
+    Widget inner() => _Probe('deep', key: deep);
+    expect(await resolved(inner()), ['deep']);
+    expect(
+      await resolved(_Probe('over', child: inner())),
+      ['over', 'deep'],
+    );
+    expect(
+      await resolved(
+        Stack(
+          textDirection: TextDirection.ltr,
+          children: [
+            Padding(
+              padding: EdgeInsets.zero,
+              child: Padding(
+                padding: EdgeInsets.zero,
+                child: _Probe('beside', child: inner()),
+              ),
+            ),
+            const _Probe('last'),
+          ],
+        ),
+      ),
+      ['last', 'beside', 'deep'],
+    );
   });
 
   testWidgets('hosts that keep marking each other finish in the next '
