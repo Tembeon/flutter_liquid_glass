@@ -109,4 +109,9 @@ class _StillElement(super.widget) extends StatelessElement {
 
   @override
   BuildScope get buildScope => _never;
+
+  // It builds as its widget changes, and stands in that scope itself: marked by
+  // a hot reload, it would wait there and be marked once more by the next.
+  @override
+  void markNeedsBuild() {}
 }

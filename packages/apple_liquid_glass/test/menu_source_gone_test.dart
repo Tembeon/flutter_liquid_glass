@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'conformance/harness.dart' show hotReload;
+
 /// What a page puts around its rows, which the root overlay knows nothing of:
 /// reading it from there throws, as a provider's lookup does.
 class const _PageScope({required super.child}) extends InheritedWidget {
@@ -209,6 +211,24 @@ void main() {
       await tester.settleMotion();
       expect(find.text('Copy'), findsNothing);
       semantics.dispose();
+    });
+
+    // What fades keeps a build scope that no one builds, where the first reload
+    // marks it and the second would mark it again.
+    testWidgets('$name that fades without its source fades on through hot '
+        'reloads', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_page(row: row));
+      await show(tester);
+      _delete('Fig');
+      await tester.pumpMotionFrames(2);
+      for (var i = 0; i < 3; i++) {
+        expect(find.text('Copy'), findsOneWidget);
+        await hotReload(tester);
+        await tester.pumpMotionFrames(1);
+      }
+      await tester.settleMotion();
+      expect(find.text('Copy'), findsNothing);
     });
 
     testWidgets('$name whose source goes gives the focus back', (tester) async {

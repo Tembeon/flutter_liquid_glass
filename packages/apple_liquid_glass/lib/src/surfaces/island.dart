@@ -1644,6 +1644,13 @@ class _GlassContainerState()
     );
   }
 
+  // A hot reload lays everything out again, whatever changed for it.
+  @override
+  void reassemble() {
+    super.reassemble();
+    _recordAfterFrame();
+  }
+
   // This frame may move what its ledger holds: it is taken after it.
   void _recordAfterFrame() {
     _frame.marked = true;

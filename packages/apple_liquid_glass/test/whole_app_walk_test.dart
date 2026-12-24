@@ -2,9 +2,10 @@
 // stack and a split view, on a phone and a tablet; rows that come, go and take
 // their open menu with them, a list put in place of another under a finger,
 // the system's back in the frame of a push, back gestures given up, the
-// keyboard, sheets, alerts, popovers and pages over it all. No frame throws,
-// and once the fingers are up and what was presented is closed the app rests,
-// no navigator holds a gesture, and it reads as one built where it ended.
+// keyboard, sheets, alerts, popovers and pages over it all, each walk once more
+// with hot reloads in any of its frames. No frame throws, a reload moves
+// nothing, and once the fingers are up and what was presented is closed the app
+// rests, no navigator holds a gesture, and it reads as one built where it ended.
 //
 // A failure names its seed and lists the steps. To run more of them:
 // --dart-define=APP_SEEDS=200, from another seed with APP_FROM.
@@ -18,7 +19,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'conformance/harness.dart' show globalRect, semanticsNodes;
+import 'conformance/harness.dart' show globalRect, hotReload, semanticsNodes;
 import 'presentations/support.dart' show backGesture;
 import 'support/device_time.dart';
 
@@ -192,12 +193,35 @@ List<String> _screen(WidgetTester tester) => [
       ].join(', '),
 ]..sort();
 
-class _Walk(final WidgetTester tester, final int seed) {
+// Every text and where it is drawn in this frame: what assistive technology is
+// told of a thing that moves may be a frame old.
+List<(String, Rect)> _drawn(WidgetTester tester) => [
+  for (final element in find.byType(RichText).evaluate())
+    if (element.renderObject case final RenderBox box
+        when box.attached && box.hasSize)
+      (
+        (element.widget as RichText).text.toPlainText(),
+        MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        ),
+      ),
+];
+
+class _Walk(
+  final WidgetTester tester,
+  final int seed, {
+
+  /// Whether the app is hot reloaded in some of the frames.
+  final bool reloads = false,
+}) {
   // Another for each step, so that a failure can be cut down step by step.
   late math.Random random = math.Random(seed);
   final app = _App();
   late final Duration Function() now = pinDeviceTime(tester);
   final log = <String>[];
+
+  late final math.Random _stops = math.Random(seed);
   TestGesture? finger;
   Offset at = Offset.zero;
   bool backing = false;
@@ -223,6 +247,31 @@ class _Walk(final WidgetTester tester, final int seed) {
       await tester.pump(glassPumpStep);
       final error = tester.takeException();
       if (error != null) fail('$error\n$why');
+      if (reloads && _stops.nextInt(30) == 0) await reload();
+    }
+  }
+
+  // A reload with no new code changes nothing: whichever frame of a drag, a
+  // push or a menu it comes in, nothing jumps.
+  Future<void> reload() async {
+    await tester.pump();
+    final before = _drawn(tester);
+    await hotReload(tester);
+    log.add('  hot reload');
+    final error = tester.takeException();
+    if (error != null) fail('$error\n$why');
+    final after = _drawn(tester);
+    expect(
+      [for (final (text, _) in after) text],
+      [for (final (text, _) in before) text],
+      reason: why,
+    );
+    for (final (i, (text, rect)) in before.indexed) {
+      expect(
+        after[i].$2,
+        rectMoreOrLessEquals(rect, epsilon: 0.01),
+        reason: '$text\n$why',
+      );
     }
   }
 
@@ -459,11 +508,16 @@ class _Walk(final WidgetTester tester, final int seed) {
 }
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (final (seed, reloads) in [
+    for (var seed = _from; seed < _from + _seeds; seed++)
+      for (final reloads in [false, true]) (seed, reloads),
+  ]) {
     testWidgets('whatever happens to an app, no frame throws, and it ends as '
-        'one built where it ended ($seed)', (tester) async {
+        'one built where it ended ($seed${reloads ? ', hot reloaded' : ''})', (
+      tester,
+    ) async {
       final semantics = tester.ensureSemantics();
-      final walk = _Walk(tester, seed);
+      final walk = _Walk(tester, seed, reloads: reloads);
       final app = walk.app;
       walk.size();
       await tester.pumpWidget(_shell(app));
