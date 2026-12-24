@@ -115,8 +115,8 @@ void main() {
     }
   }
 
-  testWidgets("a tab bar's search that opened and closed under a page clears "
-      'its text without an error once it shows, or the keyboard goes', (
+  testWidgets("a tab bar's search that opens and closes under a page clears its "
+      'text there, and keeps that of a search opened again', (
     tester,
   ) async {
     // A container out of sight resolves nothing: a search that opens there lays
@@ -160,6 +160,15 @@ void main() {
       search.closeView();
       await tester.pumpMotionFrames(9);
       expect(tester.takeException(), isNull);
+      expect(search.text, isEmpty);
+      search
+        ..openView()
+        ..text = 'again';
+      await tester.pumpMotionFrames(9);
+      expect(tester.takeException(), isNull);
+      expect(search.text, 'again');
+      search.closeView();
+      await tester.pumpMotionFrames(9);
       if (keyboardGoes) {
         tester.setGlassKeyboardInset(0);
         await tester.pumpMotionFrames(2);

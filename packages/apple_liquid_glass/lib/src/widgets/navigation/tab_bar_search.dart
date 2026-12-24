@@ -249,6 +249,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   void dispose() {
     widget.search.controller.removeListener(_changed);
     _activated.removeListener(_activate);
+    _cancelClear?.call();
     _field.dispose();
     super.dispose();
   }
@@ -259,21 +260,23 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     }
   }
 
+  VoidCallback? _cancelClear;
+
   void _changed() {
     final open = widget.search.controller.isOpen;
     if (open == _motion.isOpen) return;
+    _cancelClear?.call();
+    _cancelClear = null;
     setState(() => _motion.turn(_now, open: open));
     if (!open) {
       _field.unfocus();
       // The query clears after the frame that closed the search, as the
-      // field turns back; under a page, once the motion comes to that frame,
-      // which may be as a build or a layout shows it again.
-      _motion.afterFrame(
-        _now,
-        () => tellApp(() {
-          if (mounted && !_motion.isOpen) widget.search.controller.clear();
-        }),
-      );
+      // field turns back. On the clock, which goes on under a page, where the
+      // motion stands still.
+      _cancelClear = _motion.clock.schedule(_now + 1e-6, (_) {
+        _cancelClear = null;
+        widget.search.controller.clear();
+      });
     }
   }
 
