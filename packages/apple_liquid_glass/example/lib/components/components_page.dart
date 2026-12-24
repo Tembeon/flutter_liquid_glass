@@ -277,11 +277,11 @@ class const ComponentsPage({
     ),
   ];
 
-  // [classes] with room to break inside a name, which a column beside the
-  // component is too narrow for: GlassKeyboard-DismissBehavior.
+  // [classes] with room to break before the last word of a name too long for
+  // the column beside the component, as in GlassKeyboardDismiss-Behavior.
   static String _atWords(String classes) => classes.replaceAllMapped(
-    RegExp('(?<=[a-z])(?=[A-Z])'),
-    (_) => '\u200B',
+    RegExp(r'(\w{17,}[a-z])([A-Z][a-z]+)\b'),
+    (name) => '${name[1]}\u200B${name[2]}',
   );
 
   /// Every component, in the catalog's order.
