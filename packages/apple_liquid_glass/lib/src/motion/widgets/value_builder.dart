@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/tracker.dart';
 import 'package:apple_liquid_glass/src/motion/animation/value_motion.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
@@ -146,22 +147,22 @@ class _MovedState<T>() extends State<_Moved<T>> {
     );
   }
 
-  // Whether the builder read where the value is, and so has to run again as it
-  // moves.
+  // Hears the value while the builder read where it is, and so has to run again
+  // as it moves.
+  final MotionFollow _follow = MotionFollow.widget(following: false)..attach();
   bool _read = false;
 
-  void _follow({required bool read}) {
-    if (read == _read) return;
-    _read = read;
-    final value = widget.motion.value;
-    read ? value.addListener(_moved) : value.removeListener(_moved);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follow.following = followsMotion(context);
   }
 
   void _moved() => setState(() {});
 
   @override
   void dispose() {
-    _follow(read: false);
+    _follow.detach();
     super.dispose();
   }
 
@@ -173,7 +174,8 @@ class _MovedState<T>() extends State<_Moved<T>> {
       reads,
       () => widget.host.builder(context, value, widget.host.child),
     );
-    _follow(read: reads.contains(value));
+    final read = reads.contains(value);
+    if (read != _read) _follow.hear([if (_read = read) (value, _moved)]);
     return TransactionReader(child: built);
   }
 }
