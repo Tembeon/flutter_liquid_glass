@@ -596,18 +596,21 @@ base class GlassSheetController() extends ChangeNotifier {
   ///
   /// It tells its listeners in the frame the sheet moves in, and a
   /// `MotionSelection` that reads it follows it, so what stands on the page
-  /// rides on the sheet's edge without a build. Here a column of buttons whose
-  /// bottom is laid out 16 points over the bottom of a page as large as the
-  /// window:
+  /// rides on the sheet's edge without a build. Here `child` is laid out at the
+  /// bottom of a page as tall as the window:
   ///
   /// ```dart
-  /// late final rise = MotionSelection(() {
-  ///   final rect = sheet.rect.value;
-  ///   return rect == null ? 0.0 : math.min(0.0, rect.top - pageHeight);
-  /// });
-  ///
-  /// Widget build(BuildContext context) =>
-  ///     MotionTransition(translateY: rise, child: buttons);
+  /// Widget onSheet(
+  ///   GlassSheetController sheet, {
+  ///   required double pageHeight,
+  ///   required Widget child,
+  /// }) => MotionTransition(
+  ///   translateY: MotionSelection(() {
+  ///     final rect = sheet.rect.value;
+  ///     return rect == null ? 0 : math.min(0, rect.top - pageHeight);
+  ///   }),
+  ///   child: child,
+  /// );
   /// ```
   ///
   /// The top edge is not all there is to ask: in a wide window a sheet floats

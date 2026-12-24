@@ -77,6 +77,9 @@ class _SheetViewState()
   // The sheet's container, whose place on the screen a source the sheet
   // zooms out of is placed against.
   final _container = GlobalKey();
+  // How the container lies on the screen, read as its size reaches the law:
+  // a build may have it out of the tree, on its way to another place.
+  Matrix4 _toScreen = Matrix4.identity();
   final _contentKey = GlobalKey();
   // The source's look while the sheet zooms, stretched over the container:
   // its size and how opaque it is, and the container in the sheet's
@@ -578,7 +581,11 @@ class _SheetViewState()
     if (!mounted) return;
     final box = _container.currentContext?.findRenderObject();
     if (box is RenderBox && box.attached) {
-      widget.sheet.motion.origin = box.localToGlobal(Offset.zero);
+      _toScreen = box.getTransformTo(null);
+      widget.sheet.motion.origin = MatrixUtils.transformPoint(
+        _toScreen,
+        Offset.zero,
+      );
     }
     _layout(t, size);
     _publish();
@@ -777,16 +784,14 @@ class _SheetViewState()
     );
     _fill.value = motion.fill;
     _glassShare.value = 1 - motion.fill;
-    _controller?._drawnAt(this, _now, () {
-      final drawn = MatrixUtils.transformRect(transform, Offset.zero & body);
-      return switch (_container.currentContext?.findRenderObject()) {
-        final RenderBox box when box.attached => MatrixUtils.transformRect(
-          box.getTransformTo(null),
-          drawn,
-        ),
-        _ => drawn,
-      };
-    });
+    _controller?._drawnAt(
+      this,
+      _now,
+      () => MatrixUtils.transformRect(
+        _toScreen,
+        MatrixUtils.transformRect(transform, Offset.zero & body),
+      ),
+    );
   }
 
   void _down(PointerDownInput input) {

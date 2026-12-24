@@ -152,4 +152,53 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  testWidgets(
+    'the rect goes along with a window that changes under the sheet',
+    (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await open(tester);
+      controller.animateTo(_half);
+      await tester.pumpMotionFrames(4);
+      for (final window in [
+        GlassTestWindows.iPadFull,
+        GlassTestWindows.iPhoneLandscape,
+        GlassTestWindows.duoInnerHalfOpen,
+        GlassTestWindows.iPhone,
+      ]) {
+        window.apply(tester);
+        await tester.pumpMotionFrames(3);
+        expect(tester.takeException(), isNull);
+        await tester.settleMotion();
+        expect(
+          controller.rect.value,
+          rectMoreOrLessEquals(_drawn(tester), epsilon: 0.6),
+          reason: '$window',
+        );
+      }
+    },
+  );
+
+  testWidgets('and is in global coordinates where the app is drawn scaled', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      Transform.scale(
+        scale: 0.5,
+        alignment: Alignment.topLeft,
+        child: GlassTestApp(
+          home: _Page(controller: controller, onBuild: () {}),
+        ),
+      ),
+    );
+    tester.state<_PageState>(find.byType(_Page)).show();
+    await tester.settleMotion();
+    expect(
+      controller.rect.value,
+      rectMoreOrLessEquals(_drawn(tester), epsilon: 0.6),
+    );
+  });
 }
