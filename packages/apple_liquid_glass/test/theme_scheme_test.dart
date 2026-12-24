@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart'
+    show GlassSheetStyleInternal;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,6 +236,51 @@ void main() {
         ),
       );
       expect(fills(tester, 'Here'), [isSameColorAs(own), isSameColorAs(own)]);
+    });
+
+    testWidgets("a page asked for iOS's grouped gray stands on it, as a "
+        'grouped list does', (tester) async {
+      Future<List<Color>> fillsUnder(GlassColorScheme? scheme) async {
+        await tester.pumpWidget(
+          _app(
+            key: ValueKey(scheme),
+            scheme: scheme,
+            child: const GlassPageScaffold(
+              backgroundColor: GlassColors.systemGroupedBackground,
+              child: Text('Here'),
+            ),
+          ),
+        );
+        return fills(tester, 'Here');
+      }
+
+      expect(await fillsUnder(scheme), [isSameColorAs(paper.color)]);
+      expect(await fillsUnder(null), [
+        isSameColorAs(GlassColors.systemGroupedBackground.color),
+      ]);
+    });
+
+    testWidgets("a sheet asked for iOS's grouped gray docks into it", (
+      tester,
+    ) async {
+      late Color docked;
+      await tester.pumpWidget(
+        _app(
+          scheme: scheme,
+          child: Builder(
+            builder: (context) {
+              docked = GlassSheetStyleInternal.resolve(
+                context,
+                const GlassSheetStyle(
+                  backgroundColor: GlassColors.systemGroupedBackground,
+                ),
+              ).backgroundColor!;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(docked, isSameColorAs(paper.color));
     });
 
     testWidgets('without one a page is white and a grouped list gray', (

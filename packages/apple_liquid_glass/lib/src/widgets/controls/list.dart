@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
@@ -72,9 +73,7 @@ class const GlassListBackground({
   @override
   Widget build(BuildContext context) => GlassVibrantFill(
     color: GlassDynamicColor.resolve(
-      color == GlassColors.systemGroupedBackground
-          ? _pageColor(context, color)
-          : color,
+      glassPageColorOf(context, color),
       context,
     ),
     child: child,

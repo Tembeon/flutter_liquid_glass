@@ -546,6 +546,7 @@ final greenhouseTheme = GlassThemeData(
       color: Color(0xFF232B1C),
       darkColor: Color(0xFFF0F3E8),
     ),
+    background: paper,
   ),
   styles: [
     GlassNavigationBar.styleFrom(foregroundColor: moss),
@@ -582,17 +583,14 @@ class const GreenhouseApp({super.key}) extends StatelessWidget {
 
 - `primaryColor` is the accent: buttons, the selected tab, the cursor in a text field.
 - `colorScheme` replaces colors of the system wherever the widgets use them. `label` is the color of
-  text.
+  text, `background` what every page stands on. Your pages keep their
+  `GlassColors.systemGroupedBackground`: it gives way to a `background` of yours.
 - `styles` holds one entry for each kind of widget you want to change, made by that widget's
   `styleFrom`, and says only what differs from iOS. The switch needs one, since on iOS it is green
   whatever the accent is.
 
 `moss` is a light and a dark color again, this time of your own, so dark mode is done too: the
 recording follows the theme of this site.
-
-The background of a page is not part of the theme. Pass `paper` as the `backgroundColor` of the
-devices page, the beds page and the page of one bed, in place of
-`GlassColors.systemGroupedBackground`.
 
 ## Where to go from here
 

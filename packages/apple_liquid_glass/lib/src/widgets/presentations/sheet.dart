@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
@@ -233,7 +234,9 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
       ),
     );
     final result = look.copyWith(
-      backgroundColor: resolved(look.backgroundColor!),
+      backgroundColor: resolved(
+        glassPageColorOf(context, look.backgroundColor!),
+      ),
       dragHandleColor: resolved(look.dragHandleColor!),
     );
     _resolved[result] = true;

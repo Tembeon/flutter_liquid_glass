@@ -27,6 +27,7 @@ final greenhouseTheme = GlassThemeData(
       color: Color(0xFF232B1C),
       darkColor: Color(0xFFF0F3E8),
     ),
+    background: paper,
   ),
   styles: [
     GlassNavigationBar.styleFrom(foregroundColor: moss),
@@ -99,7 +100,7 @@ class _BedsPageState() extends State<BedsPage> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: paper,
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Beds'),
       trailing: [
@@ -200,7 +201,7 @@ class _NewBedSheetState() extends State<NewBedSheet> {
 class const BedPage(final Bed bed, {super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: paper,
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(title: Text(bed.name)),
     child: GlassContentScroll(
       child: ListView(
@@ -275,7 +276,7 @@ class _DevicesPageState() extends State<DevicesPage> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: paper,
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Devices')),
     child: GlassContentScroll(
       child: ListView(

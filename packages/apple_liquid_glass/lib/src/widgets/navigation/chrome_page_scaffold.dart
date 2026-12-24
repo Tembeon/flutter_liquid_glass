@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
@@ -105,6 +106,9 @@ class const GlassPageScaffold({
   /// such as the tinted sidebar of a `GlassSplitView`'s primary column, and
   /// [GlassColorScheme.background] of the theme elsewhere, systemBackground
   /// where the app sets none.
+  ///
+  /// [GlassColors.systemGroupedBackground], for a page of cards, gives way to
+  /// the theme's background too, as it does in a `GlassListBackground`.
   final Color? backgroundColor,
 
   /// Whether the content ends at the top of the on-screen keyboard, as under
@@ -347,9 +351,12 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       ),
     };
     final background = GlassDynamicColor.resolve(
-      widget.backgroundColor ??
+      switch (widget.backgroundColor) {
+        final color? => glassPageColorOf(context, color),
+        null =>
           GlassPageBackground.maybeOf(context) ??
-          GlassTheme.colorsOf(context).background,
+              GlassTheme.colorsOf(context).background,
+      },
       context,
     );
     // In a sheet that becomes a capsule a floating toolbar takes the

@@ -141,7 +141,8 @@ const GlassThemeData(
 )
 ```
 
-A page with a `backgroundColor` keeps its own. The cards of a grouped list are the
+A page with a `backgroundColor` of its own keeps it. `GlassColors.systemGroupedBackground`, which most
+samples here pass, only says that the page holds cards, and gives way to your `background`. The cards of a grouped list are the
 `backgroundColor` of `GlassListStyle`.
 
 ### Styles

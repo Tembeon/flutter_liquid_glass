@@ -52,8 +52,9 @@ final class const GlassColorScheme({
   /// ground of pages, tabs and full-screen presentations, the rows of a plain
   /// list, and what a sheet docks into.
   ///
-  /// A page's own `backgroundColor` wins over it. The cards of a grouped list
-  /// keep their own fill, `GlassListStyle.backgroundColor`.
+  /// A page's or a sheet's own `backgroundColor` wins over it, except for
+  /// [GlassColors.systemGroupedBackground], which gives way. The cards of a
+  /// grouped list keep their own fill, `GlassListStyle.backgroundColor`.
   final Color? background,
 }) with Diagnosticable, _$GlassColorScheme {
   /// Creates a scheme; every field defaults to the native color.
@@ -973,6 +974,15 @@ class _GlassThemeState() extends State<GlassTheme> {
     );
   }
 }
+
+/// The ground a page or a sheet [given] a color stands on: iOS's gray behind
+/// a grouped list gives way to the app's [GlassColorScheme.background], any
+/// other color holds.
+@internal
+Color glassPageColorOf(BuildContext context, Color given) =>
+    given == GlassColors.systemGroupedBackground
+    ? GlassTheme.colorSchemeOf(context)?.background ?? given
+    : given;
 
 /// The [GlassTextTheme.base] at [context], or null.
 @internal
