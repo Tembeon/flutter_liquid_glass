@@ -514,7 +514,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final content = Builder(builder: buildContent);
+    Widget content = Builder(builder: buildContent);
+    if (this is PageRoute<T>) content = _PageHeroes(this, child: content);
     return _themes?.wrap(content) ?? content;
   }
 
@@ -614,7 +615,8 @@ class PresentationRoute<T>({
 /// [PresentationRoute], and is a [PageRoute] to `RouteAware` observers and
 /// to its neighbours. Its [animation]'s value stays 1: a neighbour's
 /// secondary transition jumps to its end (a page below that should stay
-/// put returns false from `canTransitionTo` for it), and no `Hero` flies.
+/// put returns false from `canTransitionTo` for it), and no `Hero` flies to it
+/// or from it as it comes and goes.
 ///
 /// A subclass describes its [presentation], as a [PageRoute] describes its
 /// page in `buildPage`: a page's motion often needs the route itself.
@@ -639,6 +641,20 @@ abstract class PresentationPageRoute<T>({
 
   @override
   bool get maintainState => true;
+}
+
+/// The heroes of a page, which stay in it while its own motion takes it out:
+/// a flight runs on the route's `animation`, whose value stays 1, so a
+/// hero would hang where it took off until the page has gone. Those of a page
+/// that another route comes over or leaves fly on that route's animation.
+class const _PageHeroes(
+  final PresentationRouteMixin<Object?> _route, {
+  required super.child,
+}) extends HeroMode {
+  // Read as the flight starts, which a build after the pop or the gesture
+  // would come too late for.
+  @override
+  bool get enabled => !_route.isDismissing && !_route._interacting;
 }
 
 class const _ContentRoot({
