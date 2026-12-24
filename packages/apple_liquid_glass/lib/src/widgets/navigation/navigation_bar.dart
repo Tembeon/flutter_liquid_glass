@@ -965,8 +965,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final link = _bar.target;
     final given = GlassBarSupplement.maybeOf(context);
     final leads = _place?.leads(this) ?? true;
+    final trails = _place?.trails(leads: leads) ?? true;
     final around = leads ? given : null;
-    final supplement = (_bar.link?.hasPageBelow ?? false) ? null : around;
+    final hasPageBelow = _bar.link?.hasPageBelow ?? false;
+    final supplement = hasPageBelow ? null : around;
+    final trailingSupplement = hasPageBelow || !trails ? null : given?.trailing;
     assert(
       ![...widget.leading, ...widget.trailing].any(
         (entry) => entry is GlassBarSearchItem,
@@ -982,7 +985,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           leading: widget.leading,
           trailing: [
             ...widget.trailing,
-            if (supplement?.trailing case final item?) ...[
+            if (trailingSupplement case final item?) ...[
               if (widget.trailing.isNotEmpty) const GlassBarSpacer(),
               item,
             ],

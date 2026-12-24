@@ -143,28 +143,34 @@ class _GlassArrangementState() extends State<GlassArrangement> {
   }
 
   // Gives [child] its bars: the page's where it has the page to itself, else
-  // its own, of which the first in the row has the page's leading end.
+  // its own, of which the first in the row has the page's leading end. The
+  // trailing end is the last child's side by side, and that first bar's where
+  // the children stand one over the other.
   Widget _barsOf(
     GlassArrangementState state,
     Widget child, {
-    required bool alone,
+    required Axis? axis,
   }) {
     final around = GlassBarSupplement.maybeOf(context);
     final page = GlassPageBarLink.maybeOf(context);
     final pops = page != null && page.hasPageBelow;
-    final own = !state.shown || !alone;
-    final last = state.placement == GlassArrangementPlacement.secondary;
+    final own = !state.shown || axis != null;
+    final stacked = axis == Axis.vertical;
+    final ends =
+        state.shown &&
+        (stacked || state.placement == GlassArrangementPlacement.secondary);
     return GlassOwnBars(
       own: own,
       child: GlassBarSupplement(
         leading: own && pops ? null : around?.leading,
-        trailing: own && (pops || !last) ? null : around?.trailing,
+        trailing: own && (pops || !ends) ? null : around?.trailing,
         beforeBack: around?.beforeBack,
         back: own && pops ? page.goBack : around?.back,
         child: GlassBarPlace(
           row: _row,
           at: state.placement.index,
           alone: !own,
+          stacked: stacked,
           turn: _turn,
           child: child,
         ),
@@ -217,7 +223,7 @@ class _GlassArrangementState() extends State<GlassArrangement> {
             child: _barsOf(
               state,
               child,
-              alone: states.splitAxis == null,
+              axis: states.splitAxis,
             ),
           ),
         ),

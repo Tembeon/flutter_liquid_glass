@@ -99,6 +99,9 @@ class const GlassBarPlace({
   /// Whether they stand beside no others now, and so lead at any place.
   required final bool alone,
 
+  /// Whether they stand one over the other, each as wide as the row.
+  required final bool stacked,
+
   /// How often the row has changed: its bars build again as it does.
   required final int turn,
   required super.child,
@@ -114,11 +117,17 @@ class const GlassBarPlace({
   /// [bar] stands here; whether it is the one that leads.
   bool leads(Object bar) => row.stands(bar, at) || alone;
 
+  /// Whether a bar that [leads] or not has what a container gives the trailing
+  /// end: of bars one over the other the first has both ends, and of bars side
+  /// by side the one that was given it.
+  bool trails({required bool leads}) => leads || !stacked;
+
   @override
   bool updateShouldNotify(GlassBarPlace oldWidget) =>
       row != oldWidget.row ||
       at != oldWidget.at ||
       alone != oldWidget.alone ||
+      stacked != oldWidget.stacked ||
       turn != oldWidget.turn;
 }
 

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -209,5 +210,145 @@ void main() {
       await tester.settleMotion();
       expect(navigator.currentState!.canPop(), isFalse);
     }
+  });
+
+  testWidgets('the back button goes to the bar that leads now as the first '
+      'child gives its bar up, and back as it has one again', (tester) async {
+    await show(tester, _page('Inbox'));
+    late StateSetter change;
+    var barred = true;
+    navigator.currentState!.push<void>(
+      GlassPageRoute(
+        builder: (_) => GlassArrangement(
+          primary: StatefulBuilder(
+            builder: (context, setState) {
+              change = setState;
+              return barred ? _page('Notes') : const SizedBox.expand();
+            },
+          ),
+          secondary: _page('Photo'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final photo = tester.getRect(find.byKey(const ValueKey('Photo')));
+    double back() {
+      expect(find.backButton().hitTestable(), findsOneWidget);
+      return tester.getCenter(find.backButton().hitTestable()).dx;
+    }
+
+    expect(back(), lessThan(70));
+    change(() => barred = false);
+    await tester.settleMotion();
+    expect(back(), inInclusiveRange(photo.left, photo.left + 70));
+    change(() => barred = true);
+    await tester.settleMotion();
+    expect(back(), lessThan(70));
+    await tester.tap(find.backButton().hitTestable());
+    await tester.settleMotion();
+    expect(navigator.currentState!.canPop(), isFalse);
+  });
+
+  testWidgets('a split view keeps its sidebar button over children that stand '
+      'one over the other in the sidebar', (tester) async {
+    _resize(tester, _wide);
+    final sidebar = GlassSplitViewController();
+    addTearDown(sidebar.dispose);
+    Finder button() =>
+        find.bySemanticsLabel(RegExp('sidebar', caseSensitive: false));
+    Future<Offset> place(Widget primary) async {
+      await tester.pumpWidget(
+        GlassApp(
+          home: GlassSplitView(
+            controller: sidebar,
+            primary: primary,
+            secondary: _page('Mail'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(button(), findsOneWidget);
+      return tester.getCenter(button());
+    }
+
+    final semantics = tester.ensureSemantics();
+    final plain = await place(_page('Boxes'));
+    final stacked = await place(
+      GlassArrangement(
+        layout: _stacks,
+        primary: _page('Boxes'),
+        secondary: _page('Tags'),
+      ),
+    );
+    expect(at(tester, 'tags'), lessThan(plain.dx + 30), reason: 'below');
+    expect(stacked, plain);
+    // The first child has no bar: the button is in that of the second.
+    final below = await place(
+      GlassArrangement(
+        layout: _stacks,
+        primary: const SizedBox.expand(),
+        secondary: _page('Tags'),
+      ),
+    );
+    expect(below.dx, plain.dx);
+    expect(below.dy, greaterThan(plain.dy + 300));
+    await tester.tapAt(below);
+    await tester.settleMotion();
+    expect(
+      tester.getRect(find.byKey(const ValueKey('Mail'))).left,
+      lessThan(1),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets("what a container gives the ends of a page's bar stands at the "
+      'ends of the row of bars, once each', (tester) async {
+    GlassBarItem item(String name) => GlassBarItem(
+      key: ValueKey('item $name'),
+      icon: _glyph(name),
+      semanticLabel: name,
+      onPressed: () {},
+    );
+    Widget around({Widget? primary}) => GlassBarSupplement(
+      leading: item('in'),
+      trailing: item('out'),
+      child: GlassArrangement(
+        primary: primary ?? _page('Boxes'),
+        secondary: _page('Inbox'),
+      ),
+    );
+    _resize(tester, _wide);
+    await tester.pumpWidget(GlassApp(navigatorKey: navigator, home: around()));
+    await tester.settleMotion();
+    final inbox = tester.getRect(find.byKey(const ValueKey('Inbox')));
+    void once(String name) =>
+        expect(find.byKey(ValueKey(name)).hitTestable(), findsOneWidget);
+    once('in');
+    once('out');
+    expect(at(tester, 'in'), lessThan(70));
+    expect(at(tester, 'out'), greaterThan(inbox.right - 70));
+    expect(at(tester, 'boxes'), inInclusiveRange(70, inbox.left));
+
+    // Alone over a compact window the one bar has both.
+    _resize(tester, _narrow);
+    await tester.settleMotion();
+    once('in');
+    once('out');
+    expect(at(tester, 'in'), lessThan(70));
+    expect(at(tester, 'out'), greaterThan(_narrow.width - 120));
+
+    // On a page of its own the back button leads, and the container's items
+    // stay with the page below.
+    _resize(tester, _wide);
+    await tester.settleMotion();
+    navigator.currentState!.push<void>(
+      GlassPageRoute(
+        builder: (_) => around(primary: _page('Notes')),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.byKey(const ValueKey('in')).hitTestable(), findsNothing);
+    expect(find.byKey(const ValueKey('out')).hitTestable(), findsNothing);
+    expect(find.backButton().hitTestable(), findsOneWidget);
   });
 }
