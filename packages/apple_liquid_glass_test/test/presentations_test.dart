@@ -1020,4 +1020,86 @@ void main() {
     );
     expect(sheet.detent, GlassSheetDetent.medium);
   });
+
+  testWidgets('selectGlassSheetDetent in landscape says that a phone gives a '
+      'sheet one height there', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const Text('Filters'),
+      ),
+    );
+    await tester.settleMotion();
+    final filters = find.text('Filters');
+    await tester.selectGlassSheetDetent(filters, GlassSheetDetent.medium);
+    await expectLater(
+      tester.selectGlassSheetDetent(filters, GlassSheetDetent.large),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          allOf(
+            startsWith('The sheet rests at GlassSheetDetent.medium'),
+            contains('compact in height'),
+          ),
+        ),
+      ),
+    );
+    await tester.dragGlassSheetAway(filters);
+    expect(filters, findsNothing);
+  });
+
+  testWidgets('an action on a sheet fails where the finder finds nothing in '
+      'one, and under an alert', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(_app(const Center(child: Text('Home'))));
+    final actions = <Future<void> Function(Finder)>[
+      (sheet) => tester.selectGlassSheetDetent(sheet, GlassSheetDetent.large),
+      (sheet) => tester.dragGlassSheet(sheet, 40),
+      (sheet) => tester.flingGlassSheet(sheet, 900),
+      tester.dragGlassSheetAway,
+    ];
+    for (final act in actions) {
+      for (final finder in [find.text('Home'), find.text('Filters')]) {
+        await expectLater(
+          act(finder),
+          throwsGlassFailure(
+            'An action takes one widget inside an open sheet, and the finder '
+            'finds none',
+          ),
+        );
+      }
+    }
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const Text('Filters'),
+      ),
+    );
+    await tester.settleMotion();
+    unawaited(
+      showGlassAlert(
+        context: _context,
+        title: const Text('Reset?'),
+        actions: const [GlassAlertAction(child: Text('OK'))],
+      ),
+    );
+    await tester.settleMotion();
+    for (final act in actions) {
+      await expectLater(
+        act(find.text('Filters')),
+        throwsA(
+          isA<FlutterError>().having(
+            (error) => error.message,
+            'message',
+            contains('alert over it that shows "Reset?"'),
+          ),
+        ),
+      );
+    }
+  });
 }

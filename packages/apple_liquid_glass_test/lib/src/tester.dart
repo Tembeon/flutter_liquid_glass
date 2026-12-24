@@ -159,6 +159,7 @@ extension GlassTester on WidgetTester {
   /// });
   /// ```
   Future<void> expectGlassGolden(Finder finder, Object key) async {
+    _oneOf(finder, 'widget to picture');
     await _loadGlass(this);
     await runAsync(() => Future<void>.delayed(_glassLoadWait));
     await settleMotion();
@@ -331,7 +332,7 @@ extension GlassTester on WidgetTester {
     String title, {
     List<String> submenus = const [],
   }) async {
-    await tapAt(_reached(anchor));
+    await tapAt(_reached(_oneOf(anchor, "menu's anchor")));
     await settleMotion();
     await _pickInMenu(title, submenus);
   }
@@ -347,13 +348,18 @@ extension GlassTester on WidgetTester {
   Future<void> openGlassContextMenu(Finder target) async {
     final semantics = await _readSemantics();
     try {
+      _oneOf(target, 'child of a context menu');
       final gesture = await startGesture(_reached(target));
       final entries = find.semantics.byPredicate(isGlassMenuItem);
       var held = Duration.zero;
       while (entries.evaluate().isEmpty) {
         if (held > const Duration(seconds: 3)) {
           await gesture.up();
-          throw FlutterError('No menu showed after a hold of $held.');
+          throw FlutterError(
+            'No menu showed after a hold of $held: is '
+            '${_nameOf(element(target))} in an enabled GlassContextMenu, or a '
+            'GlassListRow under a GlassListContextMenu?',
+          );
         }
         await pump(glassPumpStep);
         held += glassPumpStep;
@@ -400,6 +406,7 @@ extension GlassTester on WidgetTester {
   }) async {
     final semantics = await _readSemantics();
     try {
+      _oneOf(anchor, "menu's anchor");
       final menuAnchor = find.ancestor(
         of: anchor,
         matching: find.byType(GlassMenuAnchor),
@@ -413,7 +420,8 @@ extension GlassTester on WidgetTester {
       await _holdUntil(
         gesture,
         find.semantics.byPredicate(isGlassMenuItem),
-        'No menu showed',
+        'No menu showed on ${_nameOf(element(anchor))}, which lies in no '
+        'enabled GlassMenuAnchor or menu button',
       );
       await settleMotion();
       final path = [...submenus, title];
@@ -1102,28 +1110,35 @@ extension GlassTester on WidgetTester {
   /// waits after each tap.
   ///
   /// The drag handle is found as a screen reader finds it, which reaches only
-  /// the topmost sheet: a sheet under another is not stepped.
+  /// the topmost sheet: a sheet under another is not stepped. In a window
+  /// compact in height, such as a phone in landscape, every detent has one
+  /// height and the sheet no drag handle: there it fails, but for the detent
+  /// the sheet rests at.
   Future<void> selectGlassSheetDetent(
     Finder inSheet,
     GlassSheetDetent detent,
   ) async {
     final semantics = await _readSemantics();
     try {
-      final sheet = GlassSheet.of(element(inSheet));
+      final found = _inSheet(inSheet);
+      final sheet = GlassSheet.of(element(found));
       if (!sheet.detents.contains(detent)) {
         throw FlutterError('The sheet has no $detent among ${sheet.detents}.');
       }
-      final dragHandle = find.semantics.byLabel(
-        GlassLocalizations.of(element(inSheet)).sheetDragHandleLabel,
-      );
+      final label = GlassLocalizations.of(element(found)).sheetDragHandleLabel;
+      final dragHandle = find.semantics.byLabel(label);
       for (var taps = 0; taps <= sheet.detents.length; taps++) {
         if (sheet.detent == detent) return;
+        final handle = dragHandle.evaluate().lastOrNull;
+        if (handle == null) throw FlutterError(_whyNoDragHandle(found, sheet));
         await tapAt(
-          _onScreen(dragHandle.evaluate().last).topCenter + const Offset(0, 4),
+          _onScreen(handle).topCenter + const Offset(0, 4),
         );
         await settleMotion();
       }
-      throw FlutterError('The sheet did not come to $detent.');
+      throw FlutterError(
+        'The sheet did not come to $detent: it rests at ${sheet.detent}.',
+      );
     } finally {
       semantics.dispose();
     }
@@ -1141,8 +1156,8 @@ extension GlassTester on WidgetTester {
   /// points short. The sheet's frame is the dialog a screen reader hears
   /// it as.
   Future<void> dragGlassSheet(Finder inSheet, double by) async {
-    final frame = await _sheetFrame(_inSheet(inSheet));
-    final top = frame.topCenter + const Offset(0, 8);
+    final sheet = _inSheet(inSheet);
+    final top = _grip(sheet, await _sheetFrame(sheet));
     final travel = by + by.sign * InteractionSession.panHysteresis;
     final (gesture, time) = await _stampedDrag(top, [
       for (var i = 0; i < 24; i++) Offset(0, travel / 24),
@@ -1161,8 +1176,8 @@ extension GlassTester on WidgetTester {
   /// apart, and lifts with the last move, so the sheet reads [velocity] as
   /// the release's.
   Future<void> flingGlassSheet(Finder inSheet, double velocity) async {
-    final frame = await _sheetFrame(_inSheet(inSheet));
-    final top = frame.topCenter + const Offset(0, 8);
+    final sheet = _inSheet(inSheet);
+    final top = _grip(sheet, await _sheetFrame(sheet));
     final step = velocity * glassPumpStep.inMicroseconds / 1e6;
     final (gesture, time) = await _stampedDrag(top, [
       Offset(0, velocity.sign * 20),
@@ -1182,11 +1197,12 @@ extension GlassTester on WidgetTester {
   /// shown with `isDismissible` false or under a `PopScope` that vetoes it
   /// does, springing back to its detent.
   Future<void> dragGlassSheetAway(Finder inSheet) async {
+    _inSheet(inSheet);
     if (_zoomedSheet(inSheet)) {
       await dragGlassZoomClosed(inSheet);
       return;
     }
-    final frame = await _sheetFrame(_inSheet(inSheet));
+    final frame = await _sheetFrame(inSheet);
     await dragGlassSheet(inSheet, frame.height);
     if (inSheet.evaluate().isNotEmpty &&
         GlassSheet.maybeOf(element(inSheet)) != null) {
@@ -1657,12 +1673,13 @@ extension GlassTester on WidgetTester {
   /// page does whose scroll view [inPage] lies in stands scrolled down: the
   /// scroll view keeps that drag.
   Future<void> dragGlassZoomClosed(Finder inPage) async {
+    _oneOf(inPage, 'widget on a page or in a sheet');
     final route = ModalRoute.of(element(inPage));
     final (from, travel) = switch (route) {
       GlassPageRoute(source: _?) => (getCenter(inPage), _zoomTravel),
       _ when _zoomedSheet(inPage) => switch (await _sheetFrame(inPage)) {
         final frame => (
-          frame.topCenter + const Offset(0, 8),
+          _grip(inPage, frame),
           frame.height + _zoomTravel,
         ),
       },
@@ -2092,6 +2109,23 @@ extension on WidgetTester {
   Finder _oneOf(Finder finder, String what) =>
       _single(finder, what, (found) => found.evaluate().firstOrNull);
 
+  // Why the sheet around [inSheet] offers no drag handle to tap.
+  String _whyNoDragHandle(Finder inSheet, GlassSheet sheet) {
+    final at =
+        'The sheet rests at ${sheet.detent}, and no finger moves it to '
+        'another of its detents: ';
+    if (GlassEnvironment.of(element(inSheet)).verticalSizeClass ==
+        GlassSizeClass.compact) {
+      final window = view.physicalSize / view.devicePixelRatio;
+      return '${at}the window, $window, is compact in height, as a phone in '
+          'landscape is, where every detent has one height. Test them in a '
+          'taller window, such as GlassTestWindows.iPhone.';
+    }
+    final top = getRect(inSheet).center;
+    return '$at${_routeOver(element(inSheet), top) ?? 'its drag handle does '
+            'not show to a screen reader.'}';
+  }
+
   // The one widget [inSheet] finds, once it lies in a sheet.
   Finder _inSheet(Finder inSheet) => _single(
     inSheet,
@@ -2345,6 +2379,16 @@ extension on WidgetTester {
       await pump(glassPumpStep);
       held += glassPumpStep;
     }
+  }
+
+  // Where a finger takes the sheet around [inSheet], just below the top edge
+  // of its [frame], once nothing lies over the sheet.
+  Offset _grip(Finder inSheet, Rect frame) {
+    final top = frame.topCenter + const Offset(0, 8);
+    if (_routeOver(element(inSheet), top) case final over?) {
+      throw FlutterError('A finger does not reach the sheet at $top: $over');
+    }
+    return top;
   }
 
   // The frame on screen of the sheet [inSheet] lies in: the node under
