@@ -462,6 +462,11 @@ int levelBelow(double variance, {required int share}) {
 
 const int _sourceCell = 1 << coarseSourceLevel;
 
+/// The pixels along each side of a cell over which the sparse taps of a frost
+/// mirror (`frostMirror` in frost.glsl).
+@internal
+const int frostMirrorCell = 2;
+
 // The cells a fill's window takes past those its reads weigh along each
 // side: a read's place among the cells, worked out in the shader's floats,
 // may round across a cell's middle.
@@ -1013,8 +1018,13 @@ final class ReadLayout {
     final view = ViewPixels(devicePixelRatio);
     final share = atScreen ? 1 : askedShare;
     final imageSigma = (imageBlur ?? 0) * devicePixelRatio / share;
+    // The taps of a frost mirror from pixel to pixel, counted from the corner
+    // of the texture they read. On whole cells of the screen's a copy in the
+    // frame, and an image of more than it holds, mirror them alike; one that
+    // a clip cuts starts at the clip.
+    final grid = share == 1 && shaderFrost > 0 ? frostMirrorCell : share;
     final copyBox = view
-        .cover(reads, share: share)
+        .cover(reads, share: grid)
         .intersect(view.cover(screen));
     final cut = clip?.intersect(screen);
     final bound = cut ?? screen;
@@ -1049,7 +1059,7 @@ final class ReadLayout {
       levels: drawn,
       levelSide: levelSide,
       band: band,
-      imageGrid: share * ImpellerBlur.share(imageSigma),
+      imageGrid: max(grid, share * ImpellerBlur.share(imageSigma)),
       imageFilterBlurs:
           imageBlur != null && ImpellerBlur.imageFilterMatches(imageSigma),
       halvings: nestsGlass ? 0 : _halvingsOf(share),
@@ -1212,7 +1222,8 @@ final class ReadLayout {
 
   /// How many device pixels along each side a cell of the grid holds that an
   /// image of the read starts on and spans whole cells of: the copy's pixels,
-  /// or for an image Impeller blurs, the cells its blur averages the image
+  /// the cells a frost's taps mirror over ([frostMirrorCell]), or for an
+  /// image Impeller blurs, the cells its blur averages the image
   /// into first.
   ///
   /// Impeller averages an image it blurs into cells from the image's corner

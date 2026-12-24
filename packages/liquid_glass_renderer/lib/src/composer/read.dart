@@ -434,6 +434,10 @@ final class _ImageCopies {
     _pack(runs.values.toList());
   }
 
+  // [pixels] and what is left of the last cell the taps of a frost mirror
+  // over: every copy starts on one, as in the frame.
+  static int _onCell(int pixels) => pixels + pixels % frostMirrorCell;
+
   void _pack(List<List<_Tile>> runs) {
     final batch = [for (final run in runs) ...run];
     final starts = Set<_Tile>.identity();
@@ -451,7 +455,7 @@ final class _ImageCopies {
         final limit = tile.width > _rowWidth ? tile.width : _rowWidth;
         if (x > 0 && (x + tile.width > limit || starts.contains(tile))) {
           x = 0;
-          y += row + _gap;
+          y += _onCell(row) + _gap;
           row = 0;
         }
         if (tiles.isNotEmpty && y + tile.height > _maxHeight) break;
@@ -460,8 +464,8 @@ final class _ImageCopies {
           Offset(x.toDouble(), y.toDouble()),
         );
         tiles.add(tile);
-        x += tile.width + _gap;
-        if (x - _gap > width) width = x - _gap;
+        width = max(width, x + tile.width);
+        x += _onCell(tile.width) + _gap;
         if (tile.height > row) row = tile.height;
       }
       start += tiles.length;

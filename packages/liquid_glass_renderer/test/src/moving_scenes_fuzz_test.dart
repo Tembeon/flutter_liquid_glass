@@ -46,9 +46,8 @@ const _compared = 4;
 // How far the two may lie apart, and how many channels of pixels further.
 //
 // NEAR: a frost drawn into a copy reads sparse taps where an image holds it
-// blurred whole, 16 levels off at the steps of a hard edge, and mirrors them by
-// the pixel it draws, which an image counts from elsewhere (seed 52). A frost's
-// or a clip's edge between pixels takes its row from one or the other (seeds 67
+// blurred whole, 16 levels off at the steps of a hard edge. A frost's or a
+// clip's edge between pixels takes its row from one or the other (seeds 52, 67
 // and 83).
 const _tolerance = 16;
 const _strays = 60;
