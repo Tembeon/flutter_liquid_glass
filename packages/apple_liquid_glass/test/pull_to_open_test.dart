@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'presentations/support.dart' show sheetMotion;
 import 'support/device_time.dart';
+import 'support/trackpad.dart';
 
 // A source that a finger pulls open (GlassZoomSource.pullToOpen): the route is
 // pushed as the pull begins, the touch goes on into it, and a release opens it
@@ -320,6 +321,18 @@ void main() {
     await finger.up();
     await tester.settleMotion();
     expect(taps, 1);
+    expect(_pageRect(tester), _screen);
+  });
+
+  testWidgets('two fingers on a trackpad pull it open too', (tester) async {
+    await _show(tester);
+    final mini = tester.getRect(_miniBar);
+    final fingers = await TrackpadFingers.down(tester, mini.center);
+    await fingers.moveBy(const Offset(0, -300));
+    await tester.pumpMotionFrames(30);
+    expect(_pageRect(tester).top, moreOrLessEquals(mini.top - 290, epsilon: 1));
+    await fingers.lift();
+    await tester.settleMotion();
     expect(_pageRect(tester), _screen);
   });
 

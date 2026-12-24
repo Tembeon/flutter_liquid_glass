@@ -12,7 +12,7 @@ final class _ZoomPull(final _GlassZoomSourceState _source) extends Interaction {
   Offset _start = Offset.zero;
   double _arenaSlop = 0;
   bool _accepted = false;
-  // The travel the drag began past, and what it opened.
+  // What the finger pulls open, null until it leans the way of the pull.
   _Pulled? _pulled;
 
   static Axis _axisOf(AxisDirection direction) =>
