@@ -70,30 +70,28 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final (photo, name) in places)
-            Container(
-              height: 440,
-              padding: const EdgeInsets.all(20),
-              alignment: Alignment.bottomLeft,
-              decoration: BoxDecoration(
-                image: DecorationImage(image: photo.image, fit: BoxFit.cover),
-              ),
-              child: Text(
-                name,
-                style: const TextStyle(
-                  color: Color(0xFFFFFFFF),
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                  shadows: [Shadow(blurRadius: 24)],
-                ),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final (photo, name) in places)
+          Container(
+            height: 440,
+            padding: const EdgeInsets.all(20),
+            alignment: Alignment.bottomLeft,
+            decoration: BoxDecoration(
+              image: DecorationImage(image: photo.image, fit: BoxFit.cover),
+            ),
+            child: Text(
+              name,
+              style: const TextStyle(
+                color: Color(0xFFFFFFFF),
+                fontSize: 30,
+                fontWeight: FontWeight.w700,
+                shadows: [Shadow(blurRadius: 24)],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }
@@ -278,8 +276,8 @@ minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
 - `onScrollDown`: The bar minimizes when the content scrolls down.
 - `onScrollUp`: The bar minimizes when the content scrolls up, mirroring `onScrollDown`; for content aligned to the bottom (a chat).
 
-The bar follows the page's `GlassContentScroll`, so wrap the scroll view in one. After 64 points of a
-finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
+The bar follows the scroll view of the `GlassPageScaffold` over it, and on any other page the one in a
+`GlassContentScroll`. After 64 points of a finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
 content that scrolls at least 96 points, and a scroll from code never minimizes it. `automatic` is the
 default and leaves the bar as it is. `GlassTabBarMinimizeBehavior.minimizes` tells whether a value
 ever shrinks the bar.

@@ -351,12 +351,12 @@ The navigation bar and the toolbar hold the look of their items in one field of 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
 | `showGlassSheet`<br />`GlassSheetStyle` | `backgroundBuilder`: `GlassSheetBackground`; `dragHandleBuilder`: `GlassSheetDragHandle` | `RawGlassSheet` |
-| `showGlassPopover`<br />`GlassPopoverStyle` | - | `RawGlassPopover` |
+| `showGlassPopover`<br />`GlassPopoverStyle` | `backgroundBuilder`: `GlassPopoverBackground` | `RawGlassPopover` |
 | `showGlassAlert`, `showGlassActionSheet`<br />`GlassAlertStyle` | `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | - |
 | `GlassMenuAnchor`<br />`GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `highlightBuilder`: `GlassMenuHighlight` | - |
 | `GlassPopUpButton`<br />`GlassMenuStyle` for its menu | `builder`\* for the button | - |
 | `GlassTooltip`<br />`GlassTooltipStyle` | `builder` | - |
-| `GlassToast`<br />`GlassToastStyle` | `builder`\* of `showGlassToast` | - |
+| `GlassToast`<br />`GlassToastStyle` | `toast` of `showGlassToast` | - |
 
 The navigation bar and the toolbar have no raw core. `GlassSafeAreaBar` holds a bar of your own at
 an edge of the page, with the scroll edge effect under it. For glass that isn't one of these

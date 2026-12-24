@@ -140,7 +140,7 @@ and yours sits in the middle of it at its own size.
 
 ```dart
 GlassPickerColumn.builder(
-  count: Transport.values.length,
+  itemCount: Transport.values.length,
   value: _by.index,
   onChanged: (row) => setState(() => _by = Transport.values[row]),
   semanticLabel: 'Transport',
@@ -401,7 +401,7 @@ RawGlassWheel(
   value: size,
   onChanged: (row) => setState(() => size = row),
   cylinder: const GlassPickerCylinder(height: 160, row: 40),
-  animatesValue: true,
+  animated: true,
   rowsKey: 'percent',
   rowLabel: (row) => '$row percent',
   rowBuilder: (context, row) => Center(child: Text('$row')),
@@ -411,7 +411,7 @@ RawGlassWheel(
 - `looping` is on unless you turn it off, the other way around from a picker's column.
 - `rowsKey` stands for what the rows show. While it stays equal, a rebuild keeps the rows it has.
   Leave it out only if the rows are cheap or change with every build.
-- `animatesValue` turns the wheel to a new `value` in 0.3 seconds instead of jumping.
+- `animated` turns the wheel to a new `value` in 0.3 seconds instead of jumping.
 - `onRowChanged` runs as each row arrives in the middle, but not for a turn from code. Its second
   argument is 1 when a looping wheel has just gone from the last row on to the first, -1 when it has
   come back, and 0 otherwise. Use it for what follows the wheel while it turns, such as a unit beside it.
@@ -476,7 +476,7 @@ It fails when the wheel doesn't stay on the row, which means the page didn't tak
 
 It takes these in place of `titles`:
 
-- `count`: `int`. How many rows the wheel has.
+- `itemCount`: `int`. How many rows the wheel has.
 - `itemBuilder`: `IndexedWidgetBuilder`
 - `rowLabel`: `String Function(int row)`
 - `value`: `int`. The selected row.
@@ -501,7 +501,7 @@ It takes these in place of `titles`:
 - `magnification`: `double`, by default `1`. How much larger the selected row draws than the others.
 - `overAndUnderCenterOpacity`: `double`, by default `1`. The opacity of the rows outside the selected one.
 - `rowsKey`: `Object?`. What the rows show, or null to build them each time the wheel builds: while it stays equal, along with `count`, `looping` and the cylinder, a new `value` or a rebuild of the wheel builds no row.
-- `animatesValue`: `bool`, by default `false`. Whether a new `value` turns the wheel in a short step instead of jumping to it.
+- `animated`: `bool`, by default `false`. Whether a new `value` turns the wheel in a short step instead of jumping to it.
 - `decelerationRate`: `ScrollDecelerationRate`, by default `ScrollDecelerationRate.normal`. How fast a fling of the wheel slows down.
 - `selectionBuilder`: `GlassWheelSelectionBuilder?`. Builds what the wheel draws over its selected row, or null for nothing.
 - `semanticLabel`: `String?`. What accessibility reads for the wheel.

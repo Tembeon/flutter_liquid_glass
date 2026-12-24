@@ -145,7 +145,7 @@ Widget build(BuildContext context) => GlassTooltip(
     shortcutColor: Color(0xFFFFA7A0),
     waitDuration: Duration(milliseconds: 250),
     metrics: GlassTooltipMetrics(
-      radius: 14,
+      cornerRadius: 14,
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       gap: 10,
     ),
@@ -170,7 +170,7 @@ looks and waits the same.
 - `metrics`: `GlassTooltipMetrics?`. The geometry of the panel and of its place; null leaves it to the theme, then the defaults of `GlassTooltipMetrics`.
 - `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel, or null for the default.
 
-- `radius`: `double`. The radius of the panel's corners, 10 by default.
+- `cornerRadius`: `double`. The radius of the panel's corners, 10 by default.
 - `padding`: `EdgeInsets`. The space around the panel's text, 10 across and 6 down by default.
 - `shortcutGap`: `double`. The space between the message and the shortcut, 12 by default.
 - `maxWidth`: `double`. The widest the panel grows, 320 by default.
@@ -236,7 +236,7 @@ Widget build(BuildContext context) => GlassTooltip(
     shortcutColor: Color(0xFFFFA7A0),
     waitDuration: Duration(milliseconds: 250),
     metrics: GlassTooltipMetrics(
-      radius: 14,
+      cornerRadius: 14,
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       gap: 10,
     ),
@@ -313,7 +313,7 @@ The builder gets a `GlassTooltipDetails`:
 - `metrics`: `GlassTooltipMetrics`. The tooltip's geometry: the tooltip places the panel by its `GlassTooltipMetrics.gap`, `GlassTooltipMetrics.margin` and `GlassTooltipMetrics.maxWidth`, and the panel draws by the rest.
 - `shortcut`: `Widget?`. What follows `message`, such as the keys of the command, or null for none (`GlassTooltip.shortcut`).
 
-Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `radius`, `padding` and
+Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `cornerRadius`, `padding` and
 `shortcutGap` are yours to read or to ignore, and so are the colors and the text style. The panel
 stands below its child and above it where the room below runs out. The details don't say which, so
 an arrow that points up, as in the yellow bubble, needs a child with room below.

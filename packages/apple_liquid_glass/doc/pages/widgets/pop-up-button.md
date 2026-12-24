@@ -187,7 +187,7 @@ testWidgets('watering can be set to daily', (tester) async {
 - `onChanged`: `ValueChanged<T>?`. Called with the value of an option chosen from the menu; null disables the button.
 - `builder`: `GlassPopUpButtonBuilder?`. Builds the button around its label, or null for a `GlassButton`.
 - `style`: `GlassMenuStyle?`. The look of the menu this button opens, over the theme's `GlassMenuStyle`.
-- `order`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. The order of the menu's entries when opening upward or downward.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. The order of the menu's entries when opening upward or downward.
 - `controller`: `GlassMenuController?`. Opens and closes the button's menu from code, or null.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.

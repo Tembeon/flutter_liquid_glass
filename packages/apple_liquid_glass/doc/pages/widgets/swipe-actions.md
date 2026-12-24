@@ -35,17 +35,15 @@ class _InboxPageState() extends State<InboxPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Inbox')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            ids: [for (final (sender, _) in _letters) sender],
-            children: [
-              for (final (sender, text) in _letters) _letter(sender, text),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          ids: [for (final (sender, _) in _letters) sender],
+          children: [
+            for (final (sender, text) in _letters) _letter(sender, text),
+          ],
+        ),
+      ],
     ),
   );
 
@@ -547,7 +545,7 @@ testWidgets('a letter is deleted', (tester) async {
 - `statesController`: `WidgetStatesController?`. Where the row publishes its states, or null.
 
 - GlassSwipeAction: One swipe action of a row.
-- GlassSwipeActionBuilder: Builds one action of a swiped row from `details`; it runs when the row builds, not when the action's states change.
+- GlassSwipeActionBuilder: Builds one action of a swiped row from `details`; it runs when the row builds, from the first touch on the row or its first opening on, not when the action's states change.
 - GlassSwipeActionButton: An action of a `GlassSwipeActions` row in UIKit 27.2's look, the part a `GlassSwipeActionsStyle.builder` may keep: its fill on a rounded rectangle (beside a title alone) or a capsule, its label centered and cut by the edge while it grows, or, a destructive action stretched by a full swipe, at its edge toward the row; an action with an icon and a title also stands its title beneath its icon where the room calls for it.
 - GlassSwipeActionDetails: What a `GlassSwipeActionBuilder` builds an action from.
 - GlassSwipeActions: A row that a finger swipes sideways to show its actions: `trailing` toward its trailing edge, `leading` toward its leading edge.

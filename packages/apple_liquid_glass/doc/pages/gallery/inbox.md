@@ -46,7 +46,7 @@ class _InboxPageState() extends State<InboxPage> {
     Chat(
       'Noor Haddad',
       const Color(0xFF1B7FB0),
-      'Your seats are 14 and 15, by the window',
+      'Seats 14 and 15',
       '9:13',
       unread: 1,
     ),

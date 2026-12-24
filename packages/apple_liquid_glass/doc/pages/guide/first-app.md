@@ -172,20 +172,18 @@ class _DevicesPageState() extends State<DevicesPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Devices')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Water'),
-            children: [for (final device in _water) _row(device)],
-          ),
-          GlassListSection(
-            header: const Text('Climate'),
-            footer: const Text('The vents close when it rains.'),
-            children: [for (final device in _climate) _row(device)],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Water'),
+          children: [for (final device in _water) _row(device)],
+        ),
+        GlassListSection(
+          header: const Text('Climate'),
+          footer: const Text('The vents close when it rains.'),
+          children: [for (final device in _climate) _row(device)],
+        ),
+      ],
     ),
   );
 }
@@ -195,9 +193,8 @@ class _DevicesPageState() extends State<DevicesPage> {
 puts each part in its place. `GlassSwitchRow` is one with a switch at its end. Any other control goes into
 a row's `accessories`, where the row centers it and keeps its text clear of it.
 
-`GlassContentScroll` around the list tells the page's bars how far it has scrolled. That is what
-folds the large title into the bar and blurs the rows that pass under it. Give one to every page that
-scrolls.
+The page's bars follow the list by themselves: the large title folds into the bar as it scrolls, and
+the rows that pass under the bar blur.
 
 `GlassColors.systemBlue` is a light and a dark color in one. The glass widgets pick the right one
 themselves, but `Icon` and `Text` are Flutter's and cannot, so they get theirs from
@@ -258,25 +255,23 @@ class const BedsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Beds')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            children: [
-              for (final bed in planted)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          children: [
+            for (final bed in planted)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -302,29 +297,27 @@ class const BedsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Beds')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            children: [
-              for (final bed in planted)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
-                  accessories: const [GlassListAccessory.disclosureIndicator()],
-                  onPressed: () => GlassTabStack.of(context).push(
-                    GlassPage(title: bed.name, child: BedPage(bed)),
-                  ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          children: [
+            for (final bed in planted)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => GlassTabStack.of(context).push(
+                  GlassPage(title: bed.name, child: BedPage(bed)),
+                ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -334,35 +327,32 @@ class const BedPage(final Bed bed, {super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(title: Text(bed.name)),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil'),
-            children: [
-              GlassListRow(
-                title: const Text('Moisture'),
-                detail: Text('${bed.moisture}%'),
-              ),
-              const GlassListRow(
-                title: Text('Last watered'),
-                detail: Text('Yesterday'),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(GlassListSection.margin),
-            child: GlassButton.prominent(
-              onPressed: () => showGlassToast(
-                context: context,
-                builder: (context, toast) =>
-                    GlassToast(title: Text('${bed.name} watered')),
-              ),
-              child: const Text('Water now'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil'),
+          children: [
+            GlassListRow(
+              title: const Text('Moisture'),
+              detail: Text('${bed.moisture}%'),
             ),
+            const GlassListRow(
+              title: Text('Last watered'),
+              detail: Text('Yesterday'),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.all(GlassListSection.margin),
+          child: GlassButton.prominent(
+            onPressed: () => showGlassToast(
+              context: context,
+              toast: GlassToast(title: Text('${bed.name} watered')),
+            ),
+            child: const Text('Water now'),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
@@ -417,30 +407,28 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            ids: _beds,
-            children: [
-              for (final bed in _beds)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
-                  accessories: const [GlassListAccessory.disclosureIndicator()],
-                  onPressed: () => GlassTabStack.of(context).push(
-                    GlassPage(title: bed.name, child: BedPage(bed)),
-                  ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          ids: _beds,
+          children: [
+            for (final bed in _beds)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => GlassTabStack.of(context).push(
+                  GlassPage(title: bed.name, child: BedPage(bed)),
+                ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -516,8 +504,7 @@ things are new:
   changes at once.
 
 The sheet's own bar is the same `GlassNavigationBar`, and the prominent button is the check mark
-people know from iOS 27 for "done". A form of one row has nowhere to scroll, so this list goes without
-a `GlassContentScroll`.
+people know from iOS 27 for "done".
 
 ## 6. A theme of its own
 

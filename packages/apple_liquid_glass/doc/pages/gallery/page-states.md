@@ -66,42 +66,40 @@ class _OrdersPageState() extends State<OrdersPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Orders')),
-    child: GlassContentScroll(
-      child: MotionContentTransition(
-        transition: const ContentTransition.fade(),
-        child: switch (_orders) {
-          Loading() => const LoadingRows(label: 'Loading your orders'),
-          Failed() => Notice(
-            key: const ValueKey('failed'),
-            icon: CupertinoIcons.wifi_slash,
-            title: 'You are offline',
-            text: 'Your orders show up here once you are connected.',
-            action: 'Try again',
-            onAction: _fetch,
-          ),
-          Loaded(value: []) => const Notice(
-            key: ValueKey('empty'),
-            icon: CupertinoIcons.bag,
-            title: 'No orders yet',
-            text: 'What you buy shows up here, from the oven to your door.',
-          ),
-          Loaded(:final value) => ListView(
-            children: [
-              GlassListSection(
-                children: [
-                  for (final order in value)
-                    GlassListRow(
-                      leading: OrderIcon(order),
-                      title: Text(order.title),
-                      subtitle: Text(order.when),
-                      detail: Text(order.price),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        },
-      ),
+    child: MotionContentTransition(
+      transition: const ContentTransition.fade(),
+      child: switch (_orders) {
+        Loading() => const LoadingRows(label: 'Loading your orders'),
+        Failed() => Notice(
+          key: const ValueKey('failed'),
+          icon: CupertinoIcons.wifi_slash,
+          title: 'You are offline',
+          text: 'Your orders show up here once you are connected.',
+          action: 'Try again',
+          onAction: _fetch,
+        ),
+        Loaded(value: []) => const Notice(
+          key: ValueKey('empty'),
+          icon: CupertinoIcons.bag,
+          title: 'No orders yet',
+          text: 'What you buy shows up here, from the oven to your door.',
+        ),
+        Loaded(:final value) => ListView(
+          children: [
+            GlassListSection(
+              children: [
+                for (final order in value)
+                  GlassListRow(
+                    leading: OrderIcon(order),
+                    title: Text(order.title),
+                    subtitle: Text(order.when),
+                    detail: Text(order.price),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      },
     ),
   );
 }
@@ -354,42 +352,40 @@ loaded. Leave one out and the code does not compile:
 Widget build(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(title: Text('Orders')),
-  child: GlassContentScroll(
-    child: MotionContentTransition(
-      transition: const ContentTransition.fade(),
-      child: switch (_orders) {
-        Loading() => const LoadingRows(label: 'Loading your orders'),
-        Failed() => Notice(
-          key: const ValueKey('failed'),
-          icon: CupertinoIcons.wifi_slash,
-          title: 'You are offline',
-          text: 'Your orders show up here once you are connected.',
-          action: 'Try again',
-          onAction: _fetch,
-        ),
-        Loaded(value: []) => const Notice(
-          key: ValueKey('empty'),
-          icon: CupertinoIcons.bag,
-          title: 'No orders yet',
-          text: 'What you buy shows up here, from the oven to your door.',
-        ),
-        Loaded(:final value) => ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final order in value)
-                  GlassListRow(
-                    leading: OrderIcon(order),
-                    title: Text(order.title),
-                    subtitle: Text(order.when),
-                    detail: Text(order.price),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      },
-    ),
+  child: MotionContentTransition(
+    transition: const ContentTransition.fade(),
+    child: switch (_orders) {
+      Loading() => const LoadingRows(label: 'Loading your orders'),
+      Failed() => Notice(
+        key: const ValueKey('failed'),
+        icon: CupertinoIcons.wifi_slash,
+        title: 'You are offline',
+        text: 'Your orders show up here once you are connected.',
+        action: 'Try again',
+        onAction: _fetch,
+      ),
+      Loaded(value: []) => const Notice(
+        key: ValueKey('empty'),
+        icon: CupertinoIcons.bag,
+        title: 'No orders yet',
+        text: 'What you buy shows up here, from the oven to your door.',
+      ),
+      Loaded(:final value) => ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final order in value)
+                GlassListRow(
+                  leading: OrderIcon(order),
+                  title: Text(order.title),
+                  subtitle: Text(order.when),
+                  detail: Text(order.price),
+                ),
+            ],
+          ),
+        ],
+      ),
+    },
   ),
 );
 ```

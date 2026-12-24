@@ -50,7 +50,7 @@ GlassBarItem(
     color: liked ? const Color(0xFF7A1F3D) : null,
   ),
   semanticLabel: 'Like',
-  selected: liked,
+  isSelected: liked,
   tint: liked ? const Color(0x00FFFFFF) : null,
   onPressed: toggle,
 )

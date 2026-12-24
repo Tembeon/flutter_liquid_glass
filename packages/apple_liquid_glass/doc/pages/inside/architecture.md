@@ -58,13 +58,16 @@ so they cannot fall behind the code.
 ## Which library to import
 
 One import is enough for an app: `package:apple_liquid_glass/apple_liquid_glass.dart` exports the
-widgets and what you need to theme, place and move them. The rest are for closer work:
+widgets and what you need to theme, place and move them. The rest are for closer work, and stand
+beside it in one file. After an upgrade, `dart fix` adds the import of a name that moved:
 
 | Import | When |
 | --- | --- |
 | `apple_liquid_glass/motion.dart` | A control or an overlay of your own that moves as these do. The four parts can be imported alone |
 | `apple_liquid_glass/motion_laws.dart` | The measured laws, to run the switch's or the sheet's motion under a widget of yours |
-| `apple_liquid_glass/raw.dart`, `surfaces.dart`, `foundation.dart` | One layer, for a design system that shares the behavior and brings its own look |
+| `apple_liquid_glass/raw.dart` | The `Raw*` cores and what they give their builders, for a control with your look |
+| `apple_liquid_glass/surfaces.dart`, `liquid.dart` | What a renderer of your own takes, such as `GlassSurfaceDetails`, the laws of the lenses, and the report of a frame |
+| `apple_liquid_glass/foundation.dart` | The values glass is described with, such as `GlassOutline`, and the keyboard's frames |
 | `apple_liquid_glass/motion/testing.dart` | A clock a test moves, a recorder of haptics |
 | `liquid_glass_renderer/liquid_glass_renderer.dart` | Glass alone, without the controls |
 | `liquid_glass_renderer/composer.dart` | The composer, which copies what lies under glass so that several glasses share one read. `apple_liquid_glass` installs it for you. An app on the renderer alone installs it from here |

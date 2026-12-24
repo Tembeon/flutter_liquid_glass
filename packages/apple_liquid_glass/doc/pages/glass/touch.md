@@ -227,7 +227,7 @@ own box, as far as the widgets around it leave room: a `Row` no taller than the 
 - `focusColor`: `Color?`. The ring's color, or null for the one derived from `tint`.
 - `hoverColor`: `Color?`. The hover's color, or null for the default described above.
 - `tint`: `Color?`. The tint of the part, which the ring derives from when `focusColor` is null; the system blue when null.
-- `shape`: `LiquidShape`, by default `LiquidRoundedSuperellipse.capsule`. The part's shape in its box.
+- `shape`: `LiquidShape`, by default `LiquidShape.capsule`. The part's shape in its box.
 - `inside`: `bool`, by default `false`. Whether the ring lies inside the part, for a part clipped at its edge.
 - `wash`: `bool`, by default `false`. Whether the hover adds to the part's colors over it, as a glass body's does, rather than filling under it.
 - `pressColor`: `Color?`. What fills the part's shape under it while it is pressed, or null for no press fill.

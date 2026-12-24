@@ -423,7 +423,7 @@ is empty in a release build.
 - `id`: `Object?`. The identity the island morphs by, equal by `==`, or null for none.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the container's.
 - `union`: `Object?`. The union the island joins, equal by `==` in `namespace`, or null for none: the islands of one union in a container draw one glass body over their bounding box (`GlassIslandLaw.unionRect`), however far apart, in the shape, corner curve and glass of the union's first island, and each draws only its content. The first island is the earliest to join; a clear and a regular island are never one union.
-- `shape`: `LiquidShape`, by default `LiquidRoundedSuperellipse.capsule`. The outline of the glass.
+- `shape`: `LiquidShape`, by default `LiquidShape.capsule`. The outline of the glass.
 - `glass`: `Glass`, by default `const Glass.regular()`. The glass it is made of.
 - `transition`: `GlassIslandTransition`, by default `GlassIslandTransition.matched`. How the island comes and goes when no island hands it its identity.
 - `interactive`: `bool`, by default `false`. Whether a touch lifts the glass: it grows, stretches and leans after a finger and glows under it, and the content takes the touch.

@@ -53,16 +53,14 @@ class const TripsPage({super.key}) extends StatelessWidget {
         GlassBarButton(label: const Text('Plan a trip'), onPressed: () {}),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final (name, note, photo) in _trips)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: TripCard(name: name, note: note, photo: photo),
-            ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final (name, note, photo) in _trips)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: TripCard(name: name, note: note, photo: photo),
+          ),
+      ],
     ),
   );
 }
@@ -116,7 +114,7 @@ class const TripCard({
 
 - `navigationBar`, usually a `GlassNavigationBar`.
 - `toolbar`, usually a `GlassToolbar`.
-- `child`, the content. Wrap the page's main scroll view in a `GlassContentScroll`.
+- `child`, the content. The bars follow its scroll view by themselves.
 
 The content fills the whole page and scrolls under both bars. The scaffold adds the bars' heights to
 `MediaQuery` padding, so the first row starts below the navigation bar and the last one stops above
@@ -129,17 +127,15 @@ margins on the children instead. A `CustomScrollView` takes no padding, so wrap 
 ```dart
 GlassPageScaffold(
   navigationBar: const GlassNavigationBar(largeTitle: Text('Plants')),
-  child: GlassContentScroll(
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverList.builder(
-            itemCount: 40,
-            itemBuilder: (context, index) => GlassListRow(title: Text('Plant $index')),
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverList.builder(
+          itemCount: 40,
+          itemBuilder: (context, index) => GlassListRow(title: Text('Plant $index')),
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 )
 ```
@@ -158,10 +154,10 @@ next page. On any other route they slide with the page.
   for columns a [`GlassSplitView`](widgets/split-view): both give each part bars of its own. In a
   layout of yours, give each part a `Navigator` whose pages are `GlassPageRoute`s.
 
-## Tell the bars what scrolls
+## How the page scrolls
 
-`GlassContentScroll` connects a scroll view to the page's bars. It needs no `ScrollController`. With
-it in place:
+The bars follow the page's scroll view: the outermost vertical one that passes under them. It needs no
+`ScrollController` and no wrapper:
 
 - A large title folds into the bar and comes back. Let go halfway and it springs to the nearer end.
 - Content blurs and fades where it runs under a bar, so titles and icons stay readable. This is the
@@ -169,8 +165,13 @@ it in place:
 - On iOS, a tap on the status bar scrolls to the top and expands a minimized tab bar.
 - An iOS scroll indicator replaces the platform's scrollbar. Hold it to scrub through the page.
 
-It follows the first scroll view below it. If yours sits inside another one, say which to follow with
-`notificationPredicate`.
+A text view, a wheel or a list that stands clear of the bars is left alone, and a page whose list makes
+way for something else gets its large title back.
+
+Put the scroll view in a `GlassContentScroll` to change any of this. It also says which scroll view to
+follow where yours sits inside another one: each page of a `PageView` takes one of its own, and
+`notificationPredicate` picks among nested ones. Outside a `GlassPageScaffold`, as on a page under a
+`GlassFloatingTabBar`, it is what connects a scroll view to the bar.
 
 Pass `onScrollToTop` to replace the scroll to the top. A chat might load older messages instead:
 
@@ -247,7 +248,7 @@ Two things keep a pinned header readable, and the demo does both:
 - Set a soft top edge in `edgeEffects`. The effect grows by the header's height while a header is
   pinned and lies over the header too, and the hard one washes its text out.
 
-Outside a `GlassContentScroll` the header pins at the top of the scroll view, with no edge effect.
+Outside a page the header pins at the top of the scroll view, with no edge effect.
 
 ## Hide the tab bar
 

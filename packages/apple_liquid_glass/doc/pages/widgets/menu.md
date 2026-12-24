@@ -813,12 +813,12 @@ testWidgets('trips sort by distance', (tester) async {
 - `onClose`: `VoidCallback?`. Called when the menu has gone.
 - `enabled`: `bool`, by default `true`. Whether a hold and the controller open the menu.
 - `semanticLabel`: `String?`. What accessibility calls the menu; null names it after the control's `GlassSourceDescription.semanticLabel`, or the menu's default name.
-- `order`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens upward.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens upward.
 - `style`: `GlassMenuStyle?`. The look of the menu's rows, over the theme's.
 - `sourceOf`: `MenuSource? Function(RenderBox overlay)?`. What the menu grows out of, in the coordinates of the overlay it is given, when that is not the control; null, or a call that returns null, grows it out of the control. It is read where the menu lays out, before it shows (`heldSource` carries it along after that).
 - `sourceLook`: `Widget?`. A picture of what `sourceOf` grows the menu out of, which the menu's glass carries as it grows out of it, such as the glyphs of a bar's capsule; null draws the control live.
 - `heldSource`: `MotionSource?`. What the open menu holds in place of the control, which then stays in view: whatever shows it hides it, as a bar hides the capsule of the item whose zone's source this is; null holds the control.
-- `scalesOnPress`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does, as a bar's capsule does.
+- `scalesOnTouch`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does, as a bar's capsule does.
 - `selection`: `GlassMenuSelection?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
 
 `sourceOf`, `sourceLook` and `heldSource` are for a control that is part of a larger piece of glass,

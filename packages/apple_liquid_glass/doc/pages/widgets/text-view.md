@@ -57,8 +57,9 @@ page. Straight in a column or a list it is as tall as its text and never scrolls
 
 It draws no border, no fill and no placeholder. The text stands 8 points inside the top and bottom
 and 5 inside the sides, and scrolls when there is more of it than fits. A thin indicator shows while
-it moves. On a desktop Flutter adds its own scrollbar to that one; a `ScrollConfiguration` around the
-view takes it away, with a `ScrollBehavior` whose `buildScrollbar` returns its child.
+it moves and for a second after, and a finger held on it scrubs the text. It is the
+[scroll indicator](widgets/scroll-indicator) of a page, and the only one the view draws, on a
+desktop too.
 
 Like a [text field](widgets/text-field), it keeps its own text. `onChanged` gets it after every
 edit; pass a `controller` to fill it or read it from code, and a `scrollController` to scroll it.

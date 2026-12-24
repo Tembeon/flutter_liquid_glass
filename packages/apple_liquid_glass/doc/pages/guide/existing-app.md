@@ -95,41 +95,39 @@ class _NewPlaybackPageState() extends State<NewPlaybackPage> {
       ],
       title: const Text('Playback'),
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              GlassListRow(
-                title: const Text('Gapless'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _gapless,
-                      onChanged: (on) => setState(() => _gapless = on),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          GlassListSection(
-            header: const Text('Volume limit'),
-            children: [
-              GlassListRow(
-                child: ValueListenableBuilder(
-                  valueListenable: _volume,
-                  builder: (context, volume, _) => GlassSlider(
-                    value: volume,
-                    onChanged: (volume) => _volume.value = volume,
-                    semanticLabel: 'Volume limit',
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Gapless'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: _gapless,
+                    onChanged: (on) => setState(() => _gapless = on),
                   ),
                 ),
+              ],
+            ),
+          ],
+        ),
+        GlassListSection(
+          header: const Text('Volume limit'),
+          children: [
+            GlassListRow(
+              child: ValueListenableBuilder(
+                valueListenable: _volume,
+                builder: (context, volume, _) => GlassSlider(
+                  value: volume,
+                  onChanged: (volume) => _volume.value = volume,
+                  semanticLabel: 'Volume limit',
+                ),
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -466,9 +464,7 @@ class const GardenList(
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(title: Text(title)),
-    child: GlassContentScroll(
-      child: ListView(children: [GlassListSection(children: rows)]),
-    ),
+    child: ListView(children: [GlassListSection(children: rows)]),
   );
 }
 

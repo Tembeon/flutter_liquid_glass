@@ -47,16 +47,14 @@ class _AlbumPageState() extends State<AlbumPage> {
               ),
             ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final photo in [Photo.bloom, Photo.coast, Photo.alpine])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Image(image: photo.image, height: 320, fit: BoxFit.cover),
-            ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final photo in [Photo.bloom, Photo.coast, Photo.alpine])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Image(image: photo.image, height: 320, fit: BoxFit.cover),
+          ),
+      ],
     ),
   );
 }
@@ -76,8 +74,8 @@ Icons next to each other share one capsule of glass, and a text button has one o
 list changes, the capsules change with it: they split, merge and stretch, and an item that stays moves
 to its new place. You rebuild with the new list and the bar works out the rest.
 
-The bar has no background. Its page scrolls under it, so put the page's scroll view in a
-`GlassContentScroll`, which gives the bar its edge effect and tells the large title when to fold.
+The bar has no background. Its page scrolls under it, and the page draws an edge effect there that keeps
+the title readable, and folds the large title as the content scrolls.
 
 ## Pick a title
 
@@ -221,7 +219,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
       ),
     ],
   ),
-  child: const GlassContentScroll(child: Paper()),
+  child: const Paper(),
 );
 ```
 
@@ -308,16 +306,14 @@ Widget build(BuildContext context) => GlassPageScaffold(
       ),
     ],
   ),
-  child: GlassContentScroll(
-    child: ListenableBuilder(
-      listenable: _query,
-      builder: (context, _) => ListView(
-        children: [
-          for (final (name, water) in _plants)
-            if (name.toLowerCase().contains(_query.text.toLowerCase()))
-              GlassListRow(title: Text(name), subtitle: Text(water)),
-        ],
-      ),
+  child: ListenableBuilder(
+    listenable: _query,
+    builder: (context, _) => ListView(
+      children: [
+        for (final (name, water) in _plants)
+          if (name.toLowerCase().contains(_query.text.toLowerCase()))
+            GlassListRow(title: Text(name), subtitle: Text(water)),
+      ],
     ),
   ),
 );
@@ -445,7 +441,7 @@ static const _picked = GlassDynamicColor.withBrightness(
 
 static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
   final accent = GlassDynamicColor.resolve(_picked, context);
-  final on = details.item.selected;
+  final on = details.item.isSelected;
   final pressed = details.states.contains(WidgetState.pressed);
   return SizedBox(
     width: 46,
@@ -494,7 +490,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
         GlassBarButton(
           icon: Icon(icon),
           semanticLabel: label,
-          selected: index == _layer,
+          isSelected: index == _layer,
           onPressed: () => setState(() => _layer = index),
         ),
       const GlassBarSpacer.flexible(),

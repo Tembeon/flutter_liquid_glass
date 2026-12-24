@@ -219,6 +219,13 @@ control, [a style](guide/customization) is less work.
 
 ## Use it
 
+The cores have an import of their own, beside the main one:
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+```
+
 A core takes the values and callbacks its glass control takes, and most ask for a `builder` in place
 of a style. The smallest one reads the states and draws a box:
 
@@ -1809,9 +1816,8 @@ class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
 | `RawGlassSheet` | [Sheet](widgets/sheet) | Builders for the background, the drag handle and the content |
 | `RawGlassPopover` | [Popover](widgets/popover) | The outline with its arrow, for the glass behind your content |
 
-Every page in the middle column has a raw demo, and explains its details field by field. Alone they
-come from `package:apple_liquid_glass/raw.dart`, for a design system that shouldn't see the glass
-widgets.
+Every page in the middle column has a raw demo, and explains its details field by field. A design
+system that shouldn't see the glass widgets imports `raw.dart` alone.
 
 The last two are not widgets to put on a page. They stand in a route or an overlay that you show, and
 take the motion that opens and closes them: a `SheetMotion` and a `PopoverMotion`. For a sheet of your

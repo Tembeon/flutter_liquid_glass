@@ -267,6 +267,7 @@ translating: for the person who hears it, it is the whole button.
 - `sheetMediumDetentValue`: `String`. The value a sheet's drag handle reads at the medium detent, half the height.
 - `backButtonLabel`: `String`. The label of the button that goes back a page.
 - `closeButtonLabel`: `String`. The label of a button that closes what it sits in.
+- `cancelButtonLabel`: `String`. The button of a question that leaves everything as it is, which `showGlassConfirmation` shows unless it is given another, as `CupertinoLocalizations.cancelButtonLabel` is.
 - `searchLabel`: `String`. The label of a search field and of the button that opens one.
 - `sectionIndexLabel`: `String`. The label of a list's section index, the strip of its section titles.
 - `loadingLabel`: `String`. The title of the row a menu shows while a deferred group loads.

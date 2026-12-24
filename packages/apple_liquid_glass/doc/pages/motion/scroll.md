@@ -354,7 +354,7 @@ Flutter moves a list by fractions of a pixel, and iOS by whole ones. Glass cares
 with it, a whole step shows the picture of the frame before, so the glass is moved and not drawn. A fraction
 of a step changes every pixel under it.
 
-The scroll views inside a `GlassContentScroll` and a `GlassPageView` move by whole pixels already. Give any
+The scroll views of a `GlassPageScaffold`, a `GlassContentScroll` and a `GlassPageView` move by whole pixels already. Give any
 other one `WholePixelScrollPhysics`, over the physics it had:
 
 ```dart
@@ -365,7 +365,7 @@ ListView(
 ```
 
 A list with physics of its own that answer a drag, such as `BouncingScrollPhysics`, keeps to those alone, inside
-a `GlassContentScroll` too. So wrap them there as well.
+one of these too. So wrap them there as well.
 
 What a finger moves short of a pixel counts toward its next step, and the content is never more than half a
 pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content as they say.

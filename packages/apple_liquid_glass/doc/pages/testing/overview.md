@@ -53,7 +53,6 @@ class _BedsPageState() extends State<BedsPage> {
     title: Text('Remove $bed?'),
     message: const Text('Its watering schedule goes with it.'),
     confirmLabel: const Text('Remove'),
-    cancelLabel: const Text('Cancel'),
     destructive: true,
   );
 
@@ -71,17 +70,15 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Watered today'),
-            ids: _watered.keys.toList(),
-            children: [for (final bed in _watered.keys) _bed(bed)],
-          ),
-          const LitresSection(),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Watered today'),
+          ids: _watered.keys.toList(),
+          children: [for (final bed in _watered.keys) _bed(bed)],
+        ),
+        const LitresSection(),
+      ],
     ),
   );
 

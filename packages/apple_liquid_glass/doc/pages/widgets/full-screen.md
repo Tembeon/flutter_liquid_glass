@@ -225,7 +225,7 @@ showGlassFullScreen<void>(
   context: context,
   onDismissAttempt: () => showGlassToast(
     context: context,
-    builder: (context, toast) => const GlassToast(title: Text('Save the photo first')),
+    toast: const GlassToast(title: Text('Save the photo first')),
   ),
   builder: (context) => PopScope(canPop: saved, child: const PhotoPage()),
 )

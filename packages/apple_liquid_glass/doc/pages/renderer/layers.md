@@ -59,7 +59,7 @@ shapes lay out as they always do.
 
 - `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`, or
   `LiquidRoundedSuperellipse.vertical` with a radius for the top pair and another for the bottom
-  pair. `LiquidRoundedSuperellipse.capsule` is as round as its box allows.
+  pair. `LiquidShape.capsule` is as round as its box allows.
 - `LiquidRoundedRectangle` has circular corners of one radius.
 - `LiquidOval` fills its box with an ellipse.
 - `LiquidPathShape` takes any path: see [A shape from a path](renderer/path-shapes).
@@ -90,7 +90,7 @@ Stack(
       child: Align(
         alignment: Alignment.bottomCenter,
         child: LiquidGlass(
-          shape: LiquidRoundedSuperellipse.capsule,
+          shape: LiquidShape.capsule,
           child: const Text('Sorted by date'),
         ),
       ),
@@ -116,7 +116,7 @@ child: Stack(
   children: [
     LiquidGlassLayer(
       child: LiquidGlass(
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
         child: SizedBox(
           height: 84,
           child: Row(
@@ -143,7 +143,7 @@ child: Stack(
       child: const LiquidGlassLayer(
         settings: LiquidGlassSettings.ios27Clear(),
         child: LiquidGlass(
-          shape: LiquidRoundedSuperellipse.capsule,
+          shape: LiquidShape.capsule,
           child: SizedBox(width: 176, height: 112),
         ),
       ),

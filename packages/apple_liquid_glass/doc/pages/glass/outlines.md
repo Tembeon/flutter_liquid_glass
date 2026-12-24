@@ -40,7 +40,7 @@ Glass takes its edge from one of two places: a `shape` for everything round-corn
 *Recording: Five pieces of glass over a rocky coast: a capsule, a rounded box, one with wide top corners and tight bottom ones, one with circular corners and an oval.*
 
 ```dart
-_sample('Capsule', LiquidRoundedSuperellipse.capsule),
+_sample('Capsule', LiquidShape.capsule),
 _sample('Radius 24', const LiquidRoundedSuperellipse(radius: 24)),
 _sample(
   '36 over 12',
@@ -50,7 +50,7 @@ _sample('Circular 24', const LiquidRoundedRectangle(radius: 24)),
 _sample('Oval', const LiquidOval()),
 ```
 
-`LiquidRoundedSuperellipse.capsule` is the default and what buttons and bars wear. The corners of a
+`LiquidShape.capsule` is the default and what buttons and bars wear. The corners of a
 superellipse run into the sides without a visible start, which is the iOS corner.
 `LiquidRoundedRectangle` has plain circular ones. A radius larger than the box allows is cut down to
 half its short side.

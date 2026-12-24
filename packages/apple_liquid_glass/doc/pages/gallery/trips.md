@@ -78,29 +78,27 @@ class _TripsPageState() extends State<TripsPage> {
   Widget build(BuildContext context) => GlassSplitView(
     controller: _columns,
     primaryWidth: const GlassWidthRange(
-      minimum: 230,
+      min: 230,
       preferred: 264,
-      maximum: 340,
+      max: 340,
     ),
     resizable: true,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final shelf in Shelf.values)
-                  GlassListRow(
-                    leading: Icon(shelf.icon),
-                    title: Text(shelf.title),
-                    selected: shelf == _shelf,
-                    onPressed: () => _choose(shelf),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final shelf in Shelf.values)
+                GlassListRow(
+                  leading: Icon(shelf.icon),
+                  title: Text(shelf.title),
+                  selected: shelf == _shelf,
+                  onPressed: () => _choose(shelf),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: GlassPageScaffold(
@@ -114,9 +112,7 @@ class _TripsPageState() extends State<TripsPage> {
           ),
         ],
       ),
-      child: GlassContentScroll(
-        child: ListView(children: [_cards()]),
-      ),
+      child: ListView(children: [_cards()]),
     ),
   );
 
@@ -404,29 +400,27 @@ of its own:
 Widget build(BuildContext context) => GlassSplitView(
   controller: _columns,
   primaryWidth: const GlassWidthRange(
-    minimum: 230,
+    min: 230,
     preferred: 264,
-    maximum: 340,
+    max: 340,
   ),
   resizable: true,
   primary: GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final shelf in Shelf.values)
-                GlassListRow(
-                  leading: Icon(shelf.icon),
-                  title: Text(shelf.title),
-                  selected: shelf == _shelf,
-                  onPressed: () => _choose(shelf),
-                ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final shelf in Shelf.values)
+              GlassListRow(
+                leading: Icon(shelf.icon),
+                title: Text(shelf.title),
+                selected: shelf == _shelf,
+                onPressed: () => _choose(shelf),
+              ),
+          ],
+        ),
+      ],
     ),
   ),
   secondary: GlassPageScaffold(
@@ -440,9 +434,7 @@ Widget build(BuildContext context) => GlassSplitView(
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(children: [_cards()]),
-    ),
+    child: ListView(children: [_cards()]),
   ),
 );
 ```

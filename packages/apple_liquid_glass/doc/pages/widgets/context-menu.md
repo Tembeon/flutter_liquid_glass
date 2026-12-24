@@ -328,7 +328,7 @@ testWidgets('a held photo can be deleted', (tester) async {
 - `onClose`: `VoidCallback?`. Called when the menu has gone.
 - `enabled`: `bool`, by default `true`. Whether a hold opens the menu.
 - `semanticLabel`: `String?`. What accessibility reads for the menu.
-- `order`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens above the preview: in their own order by default, as UIKit's context menus keep them.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens above the preview: in their own order by default, as UIKit's context menus keep them.
 - `style`: `GlassMenuStyle?`. The look of the menu's rows, over the theme's.
 - `onPreviewPressed`: `ValueChanged<MotionSource>?`. Called with the open preview as a source when a tap lands on it, as UIKit calls `willPerformPreviewActionForMenuWith`; null leaves a tap there closing the menu.
 - `statesController`: `WidgetStatesController?`. Receives the states of the held view's region: hovered, focused and pressed as input sets them, and any an app sets itself, such as selected, which input leaves; null for the menu's own.

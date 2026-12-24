@@ -42,7 +42,7 @@ class _TasksPageState() extends State<TasksPage> {
           key: const ValueKey('filter'),
           icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
           semanticLabel: 'Due today',
-          selected: _dueOnly,
+          isSelected: _dueOnly,
           onPressed: () => setState(() => _dueOnly = !_dueOnly),
         ),
         GlassBarButton(
@@ -75,18 +75,16 @@ class _TasksPageState() extends State<TasksPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.bloom.image, height: 170, fit: BoxFit.cover),
-          for (final (task, due) in _tasks)
-            if (due || !_dueOnly)
-              GlassListRow(
-                title: Text(task),
-                detail: due ? const Text('Today') : null,
-              ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        Image(image: Photo.bloom.image, height: 170, fit: BoxFit.cover),
+        for (final (task, due) in _tasks)
+          if (due || !_dueOnly)
+            GlassListRow(
+              title: Text(task),
+              detail: due ? const Text('Today') : null,
+            ),
+      ],
     ),
   );
 }
@@ -442,7 +440,7 @@ static const _picked = GlassDynamicColor.withBrightness(
 
 static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
   final accent = GlassDynamicColor.resolve(_picked, context);
-  final on = details.item.selected;
+  final on = details.item.isSelected;
   final pressed = details.states.contains(WidgetState.pressed);
   return SizedBox(
     width: 46,
@@ -491,7 +489,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
         GlassBarButton(
           icon: Icon(icon),
           semanticLabel: label,
-          selected: index == _layer,
+          isSelected: index == _layer,
           onPressed: () => setState(() => _layer = index),
         ),
       const GlassBarSpacer.flexible(),
@@ -561,11 +559,11 @@ for the menu to close. `find.glassBarItem` finds an item by its key.
 - `semanticLabel`: `String?`. What screen readers announce; the label's text by default.
 - `menuChildren`: `List<GlassMenuEntry>?`. The menu of this button: a tap opens it, or a hold when `onPressed` takes the tap.
 - `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How `menuChildren` order when the menu opens upward, as from a toolbar (UIKit `preferredMenuElementOrder`).
-- `selected`: `bool`, by default `false`. Whether the button shows selected (UIKit `isSelected`): its glyph in white, or the color that reads on the tint, on a capsule of the tint 7 points past the glyph at each side and 35.33 tall. Screen readers hear it.
+- `isSelected`: `bool`, by default `false`. Whether the button shows selected (UIKit `isSelected`): its glyph in white, or the color that reads on the tint, on a capsule of the tint 7 points past the glyph at each side and 35.33 tall. Screen readers hear it.
 - `badge`: `Widget?`. A badge on the button, usually a `GlassBadge` (UIKit `UIBarButtonItem.badge`): centered 2.83 points past the glyph's trailing edge and 2.5 above its top, over the capsule's rim.
-- `tint`: `Color?`. The color of the button's glyph or label, and of its capsule while `selected`, as UIKit's `tintColor` on an item and SwiftUI's `tint` on a toolbar button; null for the bar's.
+- `tint`: `Color?`. The color of the button's glyph or label, and of its capsule while `isSelected`, as UIKit's `tintColor` on an item and SwiftUI's `tint` on a toolbar button; null for the bar's.
 - `zoomSource`: `MotionSource?`. The source a `GlassPageRoute` or a sheet zooms out of and back into: the button's capsule, glass and glyphs, as UIKit's `.zoom(sourceBarButtonItemProvider:)` zooms from a bar button; null for none.
-- `statesController`: `WidgetStatesController?`. The button's states as it shows, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, disabled without an action or a menu, and selected while `selected`; in a navigation bar's overflow menu, pressed while its row is highlighted.
+- `statesController`: `WidgetStatesController?`. The button's states as it shows, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, disabled without an action or a menu, and selected while `isSelected`; in a navigation bar's overflow menu, pressed while its row is highlighted.
 - `focusNode`: `FocusNode?`. The node the button takes focus with; null for one of the bar's own.
 - `sharesBackground`: `bool`, by default `true`. Whether the item stands in a glass capsule, shared with the items beside it; false stands it alone with no glass of its own, splitting the items around it into capsules of their own, as UIKit's `hidesSharedBackground` and SwiftUI's `sharedBackgroundVisibility` do.
 - `visibilityPriority`: `GlassBarItemPriority`, by default `GlassBarItemPriority.normal`. Whether the item keeps its place before others when a navigation bar's trailing side, or a run of a toolbar's items, has no room for them all; one that does not goes into the bar's overflow menu, as its `menuRepresentation`, else a row of its title (its semantic label, else its label's text, else its icon's) and its icon.

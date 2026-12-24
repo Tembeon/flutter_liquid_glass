@@ -228,7 +228,7 @@ with or without the composer:
 LiquidGlassLayer(
   backdrop: const LiquidGlassBackdrop.solid(Color(0xFFF2F2F7)),
   child: LiquidGlass(
-    shape: LiquidRoundedSuperellipse.capsule,
+    shape: LiquidShape.capsule,
     child: const Text('Save'),
   ),
 )

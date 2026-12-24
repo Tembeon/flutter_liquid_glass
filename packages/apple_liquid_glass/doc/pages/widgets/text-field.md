@@ -220,9 +220,9 @@ smart dashes and quotes are off in it.
 `textInputAction` names the action key. `TextInputAction.next` moves the focus to the next field and
 `done`, `go`, `search` and `send` give it up, with nothing to wire.
 
-**Next can stop at a button** Next goes to whatever takes the focus next, and a clear button or a button in `suffix` does. The
-  keyboard then closes, or, with `GlassClearButtonMode.whileEditing`, the focus falls back into the
-  same field. In such a field say where to go: `onEditingComplete: passwordFocus.requestFocus`.
+**Next can stop at a button** Next passes by a field's own clear button and what stands in its `prefix` and `suffix`. Past the
+  field it goes to whatever takes the focus next, and the keyboard closes at a button between two
+  fields. Before such a button say where to go: `onEditingComplete: passwordFocus.requestFocus`.
 
 On a phone a tap beside the field leaves the keyboard up, as with Flutter's own fields; on a desktop
 a click beside it drops the focus. To close the keyboard on any tap outside:
@@ -346,8 +346,8 @@ static Widget _underlined(
                 focused && details.controller.text.isNotEmpty
                 ? GlassClearButton.searchField(
                     onPressed: details.clear,
-                    fill: _ink,
-                    cross: const Color(0xFF10222B),
+                    backgroundColor: _ink,
+                    foregroundColor: const Color(0xFF10222B),
                   )
                 : const SizedBox.square(dimension: 20),
           ),
@@ -450,9 +450,8 @@ themselves, so paste, autofill and the screen reader find one field, not five.
 - **Screen reader.** The field is named by `semanticLabel`, or by `labelText` without one. The
   placeholder is its hint, and the error is read after it.
 - **Keys.** Tab moves in, then to the clear button and the suffix. Focus from a keyboard draws a
-  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab can't leave a field that holds
-  text: the clear button goes away as it takes the focus, and the focus falls back into the field.
-  Where people work with a keyboard, use `always`.
+  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab passes the clear button by: it
+  shows only while the text has the focus. Where people clear a field from a keyboard, use `always`.
 - **Mouse.** The pointer turns into a text cursor. Nothing lights up under it unless you set
   `hoverColor`.
 - **Text size.** Text, field and clear button grow with it, without a cap.
@@ -512,7 +511,7 @@ testWidgets('a short code is refused', (tester) async {
 - `undoController`: `UndoHistoryController?`. The undo and redo history of the text, or null for the field's own.
 - `selectionControls`: `TextSelectionControls?`. The handles of a selection, or null for UIKit's on a touch platform and none elsewhere.
 - `cursorWidth`: `double`, by default `2`. The width of the cursor.
-- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for square ones.
+- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for iOS's 1 point; [`Radius.zero`](https://api.flutter.dev/flutter/dart-ui/Radius/zero-constant.html) squares them.
 - `mouseCursor`: `MouseCursor?`. The cursor over the field, or null for the text cursor, and the arrow while it is disabled.
 - `onChanged`: `ValueChanged<String>?`. Called with the text as the user edits it.
 - `onEditingComplete`: `VoidCallback?`. Called when the user finishes editing with the keyboard's action key, before `onSubmitted`; null lets the field submit and give up the focus.

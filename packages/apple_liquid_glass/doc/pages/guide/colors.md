@@ -413,29 +413,27 @@ class const PackingList({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final (icon, title, detail) in _things)
-                GlassListRow(
-                  leading: Icon(icon),
-                  title: Text(title),
-                  detail: Text(detail),
-                ),
-            ],
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final (icon, title, detail) in _things)
+              GlassListRow(
+                leading: Icon(icon),
+                title: Text(title),
+                detail: Text(detail),
+              ),
+          ],
+        ),
+        const SizedBox(height: 300),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GlassButton.prominent(
+            onPressed: () {},
+            child: const Text('Add something'),
           ),
-          const SizedBox(height: 300),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GlassButton.prominent(
-              onPressed: () {},
-              child: const Text('Add something'),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

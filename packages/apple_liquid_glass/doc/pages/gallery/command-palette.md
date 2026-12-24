@@ -305,7 +305,7 @@ class const Workspace({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     void say(String what) => showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(title: Text(what)),
+      toast: GlassToast(title: Text(what)),
     );
     void open() => unawaited(
       showCommandPalette(context, [
@@ -354,28 +354,26 @@ class const NotesPage({required final VoidCallback onCommands, super.key})
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) => ListView(
-          padding: MediaQuery.paddingOf(
-            context,
-          ).add(const EdgeInsets.symmetric(horizontal: 120, vertical: 12)),
-          children: [
-            const Text(
-              'Friday to Monday. The key is under the third stone, the boat '
-              'needs oars from the shed, and whoever is up first makes coffee.',
+    child: Builder(
+      builder: (context) => ListView(
+        padding: MediaQuery.paddingOf(
+          context,
+        ).add(const EdgeInsets.symmetric(horizontal: 120, vertical: 12)),
+        children: [
+          const Text(
+            'Friday to Monday. The key is under the third stone, the boat '
+            'needs oars from the shed, and whoever is up first makes coffee.',
+          ),
+          const SizedBox(height: 16),
+          ClipRSuperellipse(
+            borderRadius: BorderRadius.circular(24),
+            child: Image(
+              image: Photo.alpine.image,
+              height: 460,
+              fit: BoxFit.cover,
             ),
-            const SizedBox(height: 16),
-            ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(24),
-              child: Image(
-                image: Photo.alpine.image,
-                height: 460,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

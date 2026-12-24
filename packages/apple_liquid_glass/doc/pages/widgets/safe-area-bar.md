@@ -252,12 +252,12 @@ testWidgets('the composer rides on the keyboard', (tester) async {
 
 - `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under the navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) above the toolbar or tab bar.
 - `bar`: `Widget`. The bar, as wide as the content and as tall as it lays out: its ends lie under a sidebar or a notch, which a [`SafeArea`](https://api.flutter.dev/flutter/widgets/SafeArea-class.html) in it keeps clear of.
-- `child`: `Widget`. The content, usually a `GlassContentScroll`.
+- `child`: `Widget`. The content, usually a scroll view.
 
 ### GlassKeyboardBar
 
 - `bar`: `Widget`. The bar.
-- `child`: `Widget`. The content, usually a `GlassContentScroll`.
+- `child`: `Widget`. The content, usually a scroll view.
 - `gap`: `double`, by default `8`. The space between the keyboard and the bar; 8 points by default.
 
 - GlassKeyboardBar: A bar of the app's own that rides on the software keyboard at the bottom of its content, such as a message composer or a toolbar of its own: the content keeps clear of the bar and of the keyboard under it.

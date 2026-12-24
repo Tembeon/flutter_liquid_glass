@@ -304,42 +304,40 @@ class _TagPageState() extends State<TagPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('New list')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          const SizedBox(height: 20),
-          Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(color: _color, shape: BoxShape.circle),
-              child: const Icon(
-                CupertinoIcons.leaf_arrow_circlepath,
-                size: 46,
-                color: Color(0xFFFFFFFF),
-              ),
+    child: ListView(
+      children: [
+        const SizedBox(height: 20),
+        Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(color: _color, shape: BoxShape.circle),
+            child: const Icon(
+              CupertinoIcons.leaf_arrow_circlepath,
+              size: 46,
+              color: Color(0xFFFFFFFF),
             ),
           ),
-          GlassListSection(
-            children: [
-              const GlassListRow(title: Text('Name'), detail: Text('Garden')),
-              GlassListRow(
-                title: const Text('Color'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    ColorWell(
-                      label: 'Color',
-                      color: _color,
-                      onChanged: (color) => setState(() => _color = color),
-                    ),
+        ),
+        GlassListSection(
+          children: [
+            const GlassListRow(title: Text('Name'), detail: Text('Garden')),
+            GlassListRow(
+              title: const Text('Color'),
+              accessories: [
+                GlassListAccessory.custom(
+                  ColorWell(
+                    label: 'Color',
+                    color: _color,
+                    onChanged: (color) => setState(() => _color = color),
                   ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }

@@ -79,7 +79,7 @@ class _TimerPageState() extends State<TimerPage> {
   void _ring() {
     showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(title: Text('$_name: ready')),
+      toast: GlassToast(title: Text('$_name: ready')),
     );
     _stop();
   }

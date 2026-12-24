@@ -194,6 +194,7 @@ so `onPressed` pours one glass instead:
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// A capsule of tinted glass that works for as long as a finger holds it:
@@ -432,11 +433,10 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     showGlassToast(
       context: context,
       duration: const Duration(seconds: 3),
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         title: Text('Poured $poured ml'),
-        action: GlassButton.plain(
+        action: GlassToastAction(
           onPressed: () {
-            toast.dismiss();
             // The toast outlives the page.
             if (!mounted) return;
             setState(() => _log.remove(entry));
@@ -474,22 +474,20 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           automaticallyImplyLeading: false,
           title: Text('Care log'),
         ),
-        child: GlassContentScroll(
-          child: ListView(
-            controller: GlassSheet.scrollControllerOf(context),
-            children: [
-              GlassListSection(
-                children: [
-                  for (final entry in _log)
-                    GlassListRow(
-                      leading: Icon(entry.icon),
-                      title: Text(entry.title),
-                      detail: Text(entry.when),
-                    ),
-                ],
-              ),
-            ],
-          ),
+        child: ListView(
+          controller: GlassSheet.scrollControllerOf(context),
+          children: [
+            GlassListSection(
+              children: [
+                for (final entry in _log)
+                  GlassListRow(
+                    leading: Icon(entry.icon),
+                    title: Text(entry.title),
+                    detail: Text(entry.when),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     ),

@@ -146,7 +146,7 @@ want, you go one layer down and keep everything else.
 | **Renderer** | `LiquidGlassLayer`, `LiquidGlass` and their settings | You want the material and no part of iOS. [Renderer](renderer/overview) |
 
 One import, `package:apple_liquid_glass/apple_liquid_glass.dart`, has what an app needs from all of
-them. None of its names clash with Material, Cupertino or go_router, so it can stand beside any of
+them. The raw cores come from `raw.dart` beside it, the gestures and overlays from `motion.dart`. None of its names clash with Material, Cupertino or go_router, so it can stand beside any of
 them in one file.
 
 Before you go down a layer, look at [Four levels of customization](guide/customization): most

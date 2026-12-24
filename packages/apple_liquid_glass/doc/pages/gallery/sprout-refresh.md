@@ -61,7 +61,7 @@ whatever box it gets, which is handy for an empty state.
 ```dart
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// A refresh control whose pull grows a sprout; it sways until the refresh

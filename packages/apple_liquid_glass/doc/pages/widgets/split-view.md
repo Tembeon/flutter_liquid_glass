@@ -48,22 +48,20 @@ class _TravelGuideState() extends State<TravelGuide> {
     controller: _columns,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Places')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final place in _places.keys)
-                  GlassListRow(
-                    leading: const Icon(CupertinoIcons.map_pin_ellipse),
-                    title: Text(place),
-                    selected: place == _place,
-                    onPressed: () => _open(place),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final place in _places.keys)
+                GlassListRow(
+                  leading: const Icon(CupertinoIcons.map_pin_ellipse),
+                  title: Text(place),
+                  selected: place == _place,
+                  onPressed: () => _open(place),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: PlacePage(_place, _places[_place]!),
@@ -231,7 +229,7 @@ With `resizable`, the line between the columns can be dragged.
 ```dart
 Widget build(BuildContext context) => const GlassSplitView(
   resizable: true,
-  primaryWidth: GlassWidthRange(minimum: 240, preferred: 320, maximum: 480),
+  primaryWidth: GlassWidthRange(min: 240, preferred: 320, max: 480),
   primary: NotesPage(),
   secondary: NotePage(),
 );
@@ -245,7 +243,7 @@ Widget build(BuildContext context) => const GlassSplitView(
 
 `primaryWidth` is a `GlassWidthRange`: where the sidebar starts and how far a hand takes it.
 `GlassWidthRange.fraction` starts it at a share of the view, such as half, and `preferredIn` is the
-width that comes to. `minimumSecondaryWidth` is what the content keeps beside it: the sidebar stops
+width that comes to. `minSecondaryWidth` is what the content keeps beside it: the sidebar stops
 there even short of its `maximum`.
 
 The slide of the sidebar, its fold and the divider are this package's own; iOS was not measured for
@@ -497,7 +495,7 @@ testWidgets('the sidebar makes room', (tester) async {
 - `controller`: `GlassSplitViewController?`. Which columns show and how wide the primary is, or null for the view's own.
 - `mode`: `GlassSplitViewMode?`. How the view shows its columns, or null for UIKit's mode at its width past `leadingInset` (`GlassSplitViewMode.automatic`).
 - `primaryWidth`: `GlassWidthRange`, by default `defaultPrimaryWidth`. The primary column's widths: where it starts while no hand or code gave it a width, a fixed width or a share of the view past `leadingInset`, and the narrowest and widest a hand makes it.
-- `minimumSecondaryWidth`: `double`, by default `defaultMinimumSecondaryWidth`. The width the secondary column keeps however wide the primary is asked to be.
+- `minSecondaryWidth`: `double`, by default `defaultMinSecondaryWidth`. The width the secondary column keeps however wide the primary is asked to be.
 - `resizable`: `bool`, by default `false`. Whether a divider between the columns resizes them.
 - `showsSidebarButton`: `bool`, by default `true`. Whether the sidebar button shows (UIKit `displayModeButtonVisibility`).
 - `style`: `GlassSplitViewStyle?`. The view's look over the theme's (`GlassSplitViewStyle`), or null for the theme's, then the default.
@@ -522,4 +520,4 @@ testWidgets('the sidebar makes room', (tester) async {
 - GlassSplitViewState: What a hand or code chose of a `GlassSplitView`'s primary column, as `GlassSplitViewController.state` keeps it across launches.
 - GlassSplitViewStyle: The look of a `GlassSplitView`; a null field leaves it to the theme's style, then the default.
 - GlassToggleSidebarIntent: Shows or hides the sidebar closest to the focus: the primary column of a `GlassSplitView`, or the tab sidebar of a `GlassTabScaffold`.
-- GlassWidthRange: A width a hand drags between `minimum` and `maximum`, starting at a preferred width in points or at a fraction of what holds it until it does (`preferredIn`).
+- GlassWidthRange: A width a hand drags between `min` and `max`, starting at a preferred width in points or at a fraction of what holds it until it does (`preferredIn`).

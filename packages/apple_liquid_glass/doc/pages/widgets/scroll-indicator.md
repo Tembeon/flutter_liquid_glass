@@ -29,13 +29,11 @@ class const FieldNotes({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Field notes')),
-    child: GlassContentScroll(
-      child: ListView.builder(
-        itemCount: 48,
-        itemBuilder: (context, i) => GlassListRow(
-          title: Text(_seen[i % _seen.length]),
-          subtitle: Text('Day ${48 - i}'),
-        ),
+    child: ListView.builder(
+      itemCount: 48,
+      itemBuilder: (context, i) => GlassListRow(
+        title: Text(_seen[i % _seen.length]),
+        subtitle: Text('Day ${48 - i}'),
       ),
     ),
   );
@@ -44,19 +42,17 @@ class const FieldNotes({super.key}) extends StatelessWidget {
 
 ## Use it
 
-A page has one already. `GlassContentScroll` puts an indicator over every vertical scroll view inside
+A page has one already. `GlassPageScaffold` puts an indicator over every vertical scroll view inside
 it, and keeps it between the bars and out of the round corners of the display:
 
 ```dart
 GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Field notes')),
-  child: GlassContentScroll(
-    child: ListView(children: notes),
-  ),
+  child: ListView(children: notes),
 )
 ```
 
-`GlassContentScroll.showsIndicators` set to false leaves them out. A scroll view nested in the page
+A `GlassContentScroll` around the scroll view with `showsIndicators` set to false leaves them out. A scroll view nested in the page
 gets an indicator in its own box.
 
 Outside a page, wrap a scroll view in a `GlassScrollIndicator` and give both the same controller:

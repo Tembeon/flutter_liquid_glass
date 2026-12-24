@@ -140,15 +140,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
       placeholder: 'Name, country or month',
     ),
   ),
-  child: GlassContentScroll(
-    child: ListenableBuilder(
-      listenable: _query,
-      builder: (context, _) => ListView(
-        children: [
-          for (final place in Place.values)
-            if (place.matches(_query.text)) PlaceCard(place),
-        ],
-      ),
+  child: ListenableBuilder(
+    listenable: _query,
+    builder: (context, _) => ListView(
+      children: [
+        for (final place in Place.values)
+          if (place.matches(_query.text)) PlaceCard(place),
+      ],
     ),
   ),
 );
@@ -190,15 +188,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
       ),
     ],
   ),
-  child: GlassContentScroll(
-    child: ListenableBuilder(
-      listenable: _search,
-      builder: (context, _) => ListView(
-        children: [
-          for (final place in Place.values)
-            if (place.matches(_search.text)) PlaceCard(place),
-        ],
-      ),
+  child: ListenableBuilder(
+    listenable: _search,
+    builder: (context, _) => ListView(
+      children: [
+        for (final place in Place.values)
+          if (place.matches(_search.text)) PlaceCard(place),
+      ],
     ),
   ),
 );
@@ -349,8 +345,8 @@ static Widget _lens(BuildContext context, GlassSearchFieldDetails details) {
           if (details.controller.text.isNotEmpty)
             GlassClearButton.searchField(
               onPressed: details.clear,
-              fill: ink,
-              cross: const Color(0xFF5B2A08),
+              backgroundColor: ink,
+              foregroundColor: const Color(0xFF5B2A08),
             ),
           const SizedBox(width: 14),
         ],
@@ -445,8 +441,10 @@ a look of your own.
 
 - **Screen reader.** The field is named by `semanticLabel`, or by the localized "Search". The clear
   button says "Clear text" unless you set `clearSemanticLabel`.
-- **Text size.** Text stops growing at 1.5 times, and the field stays as tall as it is: 48 points on
-  its own, 44 under a navigation bar's title.
+- **Text size.** On a page the text, the magnifier and the field grow with the reader's text size: 44
+  points tall by default, 96 at the third of the accessibility sizes. In a bar text stops growing at
+  1.5 times, and the field stays as tall as it is: 48 points in a toolbar or a tab bar, 44 under a
+  navigation bar's title.
 - **Keys.** Tab reaches the field, then the clear button. In any of the three bars Escape does what
   the close button does.
 - **Focus.** The field draws no ring, as on iOS: the cursor shows where you are. `focusColor` rings
@@ -500,7 +498,7 @@ testWidgets('search finds a lake', (tester) async {
 - `scrollController`: `ScrollController?`. The controller of the query's own scroll, or null for its own; the field never disposes a given one.
 - `selectionControls`: `TextSelectionControls?`. The handles of a selection, or null for UIKit's on a touch platform and none elsewhere.
 - `cursorWidth`: `double`, by default `2`. The width of the cursor.
-- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for square ones.
+- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for iOS's 1 point; [`Radius.zero`](https://api.flutter.dev/flutter/dart-ui/Radius/zero-constant.html) squares them.
 - `mouseCursor`: `MouseCursor?`. The cursor over the field, or null for the text cursor, and the arrow while it is disabled.
 - `style`: `GlassSearchFieldStyle?`. The look, over the theme's and the field's defaults.
 - `semanticLabel`: `String?`. What accessibility reads for the field; the localized "Search" when null.

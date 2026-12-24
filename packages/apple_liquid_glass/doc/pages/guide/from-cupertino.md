@@ -141,13 +141,13 @@ it looks a few years old, which is the reason to swap.
 | `CupertinoFormRow` | `GlassListRow`, `GlassTextFieldRow` | `prefix` is `title` or `leading` |
 | `CupertinoExpansionTile` | `GlassListRow` | With a `GlassListAccessory.outlineDisclosure`, whose arrow turns when the row is `expanded`. You add and remove the rows under it |
 | `CupertinoSliverRefreshControl` | `GlassSliverRefreshControl` | Same place, first in a `CustomScrollView` |
-| `CupertinoScrollbar` | None needed | `GlassContentScroll` puts an indicator on every vertical scroll view in it |
+| `CupertinoScrollbar` | None needed | A page puts an indicator on every vertical scroll view in it |
 
 ## Pages, bars and tabs
 
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
-| `CupertinoPageScaffold` | `GlassPageScaffold` | Put a `GlassContentScroll` around the scroll view, so the bars can follow it |
+| `CupertinoPageScaffold` | `GlassPageScaffold` | The bars follow the page's scroll view by themselves |
 | `CupertinoNavigationBar` | `GlassNavigationBar` | `middle` is `title`. `leading` and `trailing` are lists of `GlassBarButton`, and icons side by side share a capsule of glass. `backgroundColor` is in its style, as a fill behind the bar. No `border` or `heroTag` |
 | `CupertinoNavigationBarBackButton` | None needed | A `GlassNavigationBar` draws one when the page below is glass. Over an old page, [put your own](guide/existing-app#move-a-page-at-a-time) in `leading` |
 | `CupertinoSliverNavigationBar` | `GlassNavigationBar` with a `largeTitle` | It is no longer a sliver: it goes into the scaffold, and your `CustomScrollView` loses its first child |
@@ -193,24 +193,22 @@ Widget page(BuildContext context) => CupertinoPageScaffold(
 Widget page(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(largeTitle: Text('Settings')),
-  child: GlassContentScroll(
-    child: ListView(
-      children: [
-        GlassListSection(
-          children: [
-            GlassListRow(
-              title: const Text('Playback'),
-              detail: const Text('Gapless'),
-              accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => Navigator.push(
-                context,
-                GlassPageRoute<void>(builder: (_) => const Player()),
-              ),
+  child: ListView(
+    children: [
+      GlassListSection(
+        children: [
+          GlassListRow(
+            title: const Text('Playback'),
+            detail: const Text('Gapless'),
+            accessories: const [GlassListAccessory.disclosureIndicator()],
+            onPressed: () => Navigator.push(
+              context,
+              GlassPageRoute<void>(builder: (_) => const Player()),
             ),
-          ],
-        ),
-      ],
-    ),
+          ),
+        ],
+      ),
+    ],
   ),
 );
 ```
@@ -239,7 +237,6 @@ Future<bool> askToDelete(BuildContext context) => showGlassConfirmation(
   title: const Text('Delete the album?'),
   message: const Text('The songs stay in your library.'),
   confirmLabel: const Text('Delete'),
-  cancelLabel: const Text('Cancel'),
   destructive: true,
 );
 ```

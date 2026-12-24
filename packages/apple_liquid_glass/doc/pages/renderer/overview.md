@@ -16,7 +16,7 @@ child: LiquidGlassLayer(
     spacing: 12,
     children: [
       LiquidGlass(
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
         child: SizedBox(
           width: 220,
           height: 72,
@@ -65,7 +65,7 @@ class const Sorting({super.key}) extends StatelessWidget {
       Library(),
       LiquidGlassLayer(
         child: LiquidGlass(
-          shape: LiquidRoundedSuperellipse.capsule,
+          shape: LiquidShape.capsule,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             child: Text('Sorted by date'),
@@ -179,7 +179,7 @@ ValueListenableBuilder(
     LiquidGlassAvailableSupport(deviceClass: LiquidGlassDeviceClass.capable) =>
       LiquidGlassLayer(
         child: LiquidGlass(
-          shape: LiquidRoundedSuperellipse.capsule,
+          shape: LiquidShape.capsule,
           child: bar!,
         ),
       ),

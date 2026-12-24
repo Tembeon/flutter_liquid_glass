@@ -216,7 +216,7 @@ what a hand may do:
 - `sidebarFolds`: `bool`. Whether the sidebar folds into a rail of icons.
 - `sidebarWidth`: `GlassWidthRange`. The sidebar's widths.
 - `railWidth`: `double`. The width of the sidebar folded into a rail.
-- `minimumContentWidth`: `double`. The width the sidebar leaves the content beside it at the least.
+- `minContentWidth`: `double`. The width the sidebar leaves the content beside it at the least.
 - `sidebarPanel`: `GlassTabSidebarPanel`. What the sidebar stands on.
 - `sidebarMargin`: `double`. The room between a floating sidebar and the window's edges, and between it and the content beside it.
 - `list`: `GlassSplitViewMode`. How a tab with a `GlassTab.detailPlaceholderBuilder` shows its root page, the list, beside the pages it opens: as one stack where its pages cover it, or as a split view's primary column.
@@ -256,7 +256,7 @@ It also keeps them clear of the bars at the top and the bottom.
 
 ```dart
 layout: const GlassTabLayoutPolicy.desktop(
-  sidebarWidth: GlassWidthRange(minimum: 220, preferred: 260, maximum: 340),
+  sidebarWidth: GlassWidthRange(min: 220, preferred: 260, max: 340),
   railWidth: 76,
 ),
 ```
@@ -378,7 +378,7 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 - `selected`: `bool`. Whether the row's tab is the selected one.
 - `quietSelection`: `bool`. Whether the selection is quiet (`GlassTabSidebar.quietSelection`).
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states as they change: pressed, hovered, focused, disabled.
-- `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minimumWidth` up, and between them while a fold springs the sidebar's width.
+- `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minWidth` up, and between them while a fold springs the sidebar's width.
 - `openWidth`: `double`. The row's width at the narrowest sidebar with titles: content laid out at it and clipped by the row folds into the rail without reflowing, as the default row's title does.
 - `style`: `GlassTabSidebarStyle`. The sidebar's style, its own over the theme's and the defaults, which a `GlassTabSidebarRow` draws the row in.
 
@@ -526,7 +526,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `onToggle`: `VoidCallback?`. Called when the sidebar's button at the top is pressed, which hides the sidebar or folds it into the rail; null leaves the button out.
 - `toggleSemanticLabel`: `String?`. What accessibility reads for the sidebar's button; null reads Show Sidebar on the rail and Hide Sidebar elsewhere.
 - `railWidth`: `double`, by default `GlassTabLayout.defaultRailWidth`. The width at which, and below which, the sidebar is a rail.
-- `minimumWidth`: `double?`. The width from which the sidebar shows its titles, or null for the narrowest of `GlassTabLayout.defaultSidebarWidth`.
+- `minWidth`: `double?`. The width from which the sidebar shows its titles, or null for the narrowest of `GlassTabLayout.defaultSidebarWidth`.
 - `panel`: `GlassTabSidebarPanel?`, by default `GlassTabSidebarPanel.glass`. What the sidebar stands on, filling its box, or null for nothing: a floating panel's corners are concentric with the window's (`GlassEnvironment.windowCornerRadius`) at `GlassTabLayout.defaultSidebarMargin` from its edges, where they are known.
 - `besideContent`: `bool`, by default `false`. Whether the sidebar stands beside the content, as a `GlassTabScaffold`'s does in a wide window, rather than over it: its button at the top then stands 10 points from its trailing side instead of 16.
 

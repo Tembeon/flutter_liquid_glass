@@ -55,92 +55,90 @@ class _CabinPageState() extends State<CabinPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              Image(image: Photo.alpine.image, height: 170, fit: BoxFit.cover),
-              GlassListRow(
-                title: const Text('Birch Lake'),
-                subtitle: const Text('Clear until Sunday'),
-                detail: const Text('-4 C'),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () => _open('Birch Lake'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            Image(image: Photo.alpine.image, height: 170, fit: BoxFit.cover),
+            GlassListRow(
+              title: const Text('Birch Lake'),
+              subtitle: const Text('Clear until Sunday'),
+              detail: const Text('-4 C'),
+              accessories: const [GlassListAccessory.disclosureIndicator()],
+              onPressed: () => _open('Birch Lake'),
+            ),
+          ],
+        ),
+        GlassListSection(
+          header: const Text('Warmth'),
+          footer: const Text('The floor starts two hours before you arrive.'),
+          children: [
+            _device(
+              CupertinoIcons.thermometer,
+              GlassColors.systemOrange,
+              'Living room',
+              '19 C',
+            ),
+            _device(
+              CupertinoIcons.flame_fill,
+              GlassColors.systemRed,
+              'Stove',
+              'Off',
+            ),
+            _device(
+              CupertinoIcons.square_stack_3d_up_fill,
+              GlassColors.systemPink,
+              'Floor',
+              'Fri 16:00',
+            ),
+          ],
+        ),
+        GlassListSection(
+          header: const Text('Power'),
+          children: [
+            _device(
+              CupertinoIcons.sun_max_fill,
+              GlassColors.systemYellow,
+              'Roof',
+              '1.2 kW',
+            ),
+            GlassListRow(
+              leading: const IconTile(
+                icon: CupertinoIcons.car_detailed,
+                color: GlassColors.systemGreen,
               ),
-            ],
-          ),
-          GlassListSection(
-            header: const Text('Warmth'),
-            footer: const Text('The floor starts two hours before you arrive.'),
-            children: [
-              _device(
-                CupertinoIcons.thermometer,
-                GlassColors.systemOrange,
-                'Living room',
-                '19 C',
-              ),
-              _device(
-                CupertinoIcons.flame_fill,
-                GlassColors.systemRed,
-                'Stove',
-                'Off',
-              ),
-              _device(
-                CupertinoIcons.square_stack_3d_up_fill,
-                GlassColors.systemPink,
-                'Floor',
-                'Fri 16:00',
-              ),
-            ],
-          ),
-          GlassListSection(
-            header: const Text('Power'),
-            children: [
-              _device(
-                CupertinoIcons.sun_max_fill,
-                GlassColors.systemYellow,
-                'Roof',
-                '1.2 kW',
-              ),
-              GlassListRow(
-                leading: const IconTile(
-                  icon: CupertinoIcons.car_detailed,
-                  color: GlassColors.systemGreen,
-                ),
-                title: const Text('Charge the car'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _charging,
-                      semanticLabel: 'Charge the car',
-                      onChanged: (on) => setState(() => _charging = on),
-                    ),
+              title: const Text('Charge the car'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: _charging,
+                    semanticLabel: 'Charge the car',
+                    onChanged: (on) => setState(() => _charging = on),
                   ),
-                ],
-                onPressed: () => setState(() => _charging = !_charging),
-              ),
-            ],
-          ),
-          GlassListSection(
-            header: const Text('Doors'),
-            children: [
-              _device(
-                CupertinoIcons.lock_fill,
-                GlassColors.systemBlue,
-                'Front door',
-                'Locked',
-              ),
-              _device(
-                CupertinoIcons.house_fill,
-                GlassColors.systemIndigo,
-                'Boathouse',
-                'Locked',
-              ),
-            ],
-          ),
-        ],
-      ),
+                ),
+              ],
+              onPressed: () => setState(() => _charging = !_charging),
+            ),
+          ],
+        ),
+        GlassListSection(
+          header: const Text('Doors'),
+          children: [
+            _device(
+              CupertinoIcons.lock_fill,
+              GlassColors.systemBlue,
+              'Front door',
+              'Locked',
+            ),
+            _device(
+              CupertinoIcons.house_fill,
+              GlassColors.systemIndigo,
+              'Boathouse',
+              'Locked',
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -175,23 +173,21 @@ A list is made of three things: a page in the grouped background color, a scroll
 GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(title: Text('Tent')),
-  child: GlassContentScroll(
-    child: ListView(
-      children: [
-        GlassListSection(
-          header: const Text('Tonight'),
-          footer: const Text('Quiet hours start at 22:00.'),
-          children: [
-            GlassListRow(
-              title: const Text('Pitch 14'),
-              detail: const Text('By the river'),
-              accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => debugPrint('open the pitch'),
-            ),
-          ],
-        ),
-      ],
-    ),
+  child: ListView(
+    children: [
+      GlassListSection(
+        header: const Text('Tonight'),
+        footer: const Text('Quiet hours start at 22:00.'),
+        children: [
+          GlassListRow(
+            title: const Text('Pitch 14'),
+            detail: const Text('By the river'),
+            accessories: const [GlassListAccessory.disclosureIndicator()],
+            onPressed: () => debugPrint('open the pitch'),
+          ),
+        ],
+      ),
+    ],
   ),
 )
 ```
@@ -346,8 +342,8 @@ Its headers stand closer to their rows, and sections without a header or footer 
 
 ## Let rows pass under the bars
 
-`GlassContentScroll` tells the bars of a page which scroll view they stand over. The rows then start
-below the bars, scroll under their glass, and the large title collapses with the offset.
+In a `GlassPageScaffold` the rows start below the bars and scroll under their glass, and the large
+title collapses with the offset.
 
 A `ListView` takes the room of the bars by itself. A `CustomScrollView` does not, so wrap its slivers
 in a `SliverSafeArea`, as the songs below do.
@@ -364,23 +360,21 @@ sliver, so it goes into a `CustomScrollView`.
 *Recording: A library of 5,200 songs flies past under a navigation bar and a toolbar of glass, and back to the top.*
 
 ```dart
-child: GlassContentScroll(
-  child: CustomScrollView(
-    slivers: [
-      SliverSafeArea(
-        sliver: GlassSliverListSection(
-          layout: GlassListLayout.plain,
-          itemCount: 5200,
-          itemBuilder: (context, i) => GlassListRow(
-            leading: Cover(Photo.values[i % Photo.values.length]),
-            title: Text(_title(i)),
-            subtitle: Text(_artists[i % _artists.length]),
-            onPressed: () {},
-          ),
+child: CustomScrollView(
+  slivers: [
+    SliverSafeArea(
+      sliver: GlassSliverListSection(
+        layout: GlassListLayout.plain,
+        itemCount: 5200,
+        itemBuilder: (context, i) => GlassListRow(
+          leading: Cover(Photo.values[i % Photo.values.length]),
+          title: Text(_title(i)),
+          subtitle: Text(_artists[i % _artists.length]),
+          onPressed: () {},
         ),
       ),
-    ],
-  ),
+    ),
+  ],
 ),
 ```
 

@@ -37,19 +37,18 @@ page's background.
 
 ## Use it
 
-Wrap the page's scroll view in a `GlassContentScroll` inside a `GlassPageScaffold`. That is all a
-page needs: the band appears when content lies under the bar and goes when none does.
+A `GlassPageScaffold` draws it by itself: the band appears when content lies under the bar and goes when
+none does.
 
 ```dart
 GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Diary')),
-  child: GlassContentScroll(
-    child: ListView(children: days),
-  ),
+  child: ListView(children: days),
 )
 ```
 
-To choose the effect yourself, set `edgeEffects`. Each edge has its own:
+To choose the effect yourself, put the scroll view in a `GlassContentScroll` and set its `edgeEffects`.
+Each edge has its own:
 
 ```dart
 GlassContentScroll(
@@ -131,8 +130,8 @@ What drives it is the position of the scroll view, and nothing else:
 - A list that grows from the bottom (`reverse: true`) works the same way: the top edge answers to the
   content above, the bottom edge to the content below. A horizontal scroll view gets no band.
 
-**No band at all?** The band belongs to `GlassContentScroll`. A bare `ListView` in a `GlassPageScaffold` scrolls under the
-bar with nothing drawn there, and a large title does not fold either.
+**No band at all?** A page follows the outermost vertical scroll view that passes under its bar. One inside a `PageView`, or
+on a page without a `GlassPageScaffold`, needs a `GlassContentScroll` of its own.
 
 ## Under a pinned header
 
@@ -153,13 +152,11 @@ toward. The content itself fades out instead, and the glass shows through where 
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Stops')),
-  child: GlassContentScroll(
-    child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
-      children: [
-        for (final stop in _stops) GlassListRow(title: Text(stop)),
-      ],
-    ),
+  child: ListView(
+    controller: GlassSheet.scrollControllerOf(context),
+    children: [
+      for (final stop in _stops) GlassListRow(title: Text(stop)),
+    ],
   ),
 );
 ```

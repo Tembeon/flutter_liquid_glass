@@ -278,7 +278,7 @@ Stack(
 ## Reference
 
 - `child`: `Widget`. The content drawn over the body.
-- `shape`: `LiquidShape`, by default `LiquidRoundedSuperellipse.capsule`
+- `shape`: `LiquidShape`, by default `LiquidShape.capsule`
 - `outline`: `ShapeBorder?`. The outline of a still body that no `LiquidShape` describes, in the box `child` takes, or null to draw the shape: one of Flutter's borders, such as a [`StarBorder`](https://api.flutter.dev/flutter/painting/StarBorder-class.html), or any path as a `GlassPathBorder`.
 - `role`: `GlassRole`, by default `GlassRole.control`. The glass family of the surface.
 - `glass`: `Glass`, by default `const Glass.regular()`. The glass it is made of.

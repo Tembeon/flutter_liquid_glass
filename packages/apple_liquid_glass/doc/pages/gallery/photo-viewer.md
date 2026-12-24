@@ -319,16 +319,14 @@ class const _Album() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Summer')),
-    child: GlassContentScroll(
-      child: PhotoGrid(
-        shots: [
-          for (var i = 0; i < 18; i++)
-            (
-              image: Photo.values[(i * 5 + i ~/ 6) % 6].image,
-              name: Photo.values[(i * 5 + i ~/ 6) % 6].name,
-            ),
-        ],
-      ),
+    child: PhotoGrid(
+      shots: [
+        for (var i = 0; i < 18; i++)
+          (
+            image: Photo.values[(i * 5 + i ~/ 6) % 6].image,
+            name: Photo.values[(i * 5 + i ~/ 6) % 6].name,
+          ),
+      ],
     ),
   );
 }

@@ -1,7 +1,7 @@
 ---
 title: Toast
 words: SnackBar, ScaffoldMessenger, notification, undo
-names: GlassToast, GlassToastAction, GlassToastBuilder, GlassToastEntry, GlassToastMetrics, GlassToastStyle, GlassToaster, showGlassToast
+names: GlassToast, GlassToastAction, GlassToastEntry, GlassToastMetrics, GlassToastStyle, GlassToaster, showGlassToast
 ---
 
 # Toast
@@ -28,7 +28,7 @@ class _PhotoViewerState() extends State<PhotoViewer> {
     setState(() => _photos.remove(photo));
     showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         icon: const Icon(CupertinoIcons.trash),
         title: const Text('Photo deleted'),
         action: GlassToastAction(
@@ -79,7 +79,7 @@ CupertinoApp(
 ```
 
 From then on `showGlassToast` works from any context under it, and throws where no toaster is above.
-The builder returns what the toast shows, usually a `GlassToast`, and gets the `GlassToastEntry` that
+`toast` is what it shows, usually a `GlassToast`. The function returns the `GlassToastEntry` that
 dismisses it.
 
 - `title` is the one line everybody reads. `subtitle` adds a second, smaller one.
@@ -89,7 +89,7 @@ dismisses it.
 - `action` stands at the end, or under the text where it would leave the text less than half the room.
   A `GlassToastAction` with an `onPressed` is a plain button that dismisses the toast and then calls
   you. For another look give it a widget of your own: keep it without glass, since a glass button on
-  glass looks like a second toast, and dismiss the toast from it.
+  glass looks like a second toast, and dismiss the toast from it with `GlassToastEntry.of(context)`.
 
 The toast belongs to the toaster and not to the page that showed it. A page can show one and pop in
 the same tap, and the toast stays.
@@ -106,7 +106,7 @@ that it worked shouldn't:
 void _fail(BuildContext context) => showGlassToast(
   context: context,
   duration: null,
-  builder: (context, toast) => GlassToast(
+  toast: GlassToast(
     icon: Icon(
       CupertinoIcons.exclamationmark_triangle_fill,
       color: GlassColors.systemOrange.resolveFrom(context),
@@ -125,14 +125,14 @@ The time stops while a mouse rests on the toast or a finger holds it, and starts
 once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early: 16 points are enough, or a flick faster than
 300 points a second. A shorter drag springs back, and a drag down resists.
 
-`showGlassToast` returns the entry too, so other code can take the toast back. `dismiss` is safe to
+Other code takes a toast back through the entry `showGlassToast` returned. `dismiss` is safe to
 call twice, or after the toast left by itself, and `isShown` turns false the moment it is dismissed:
 
 ```dart
 final offline = showGlassToast(
   context: context,
   duration: null,
-  builder: (context, toast) => const GlassToast(title: Text('No connection')),
+  toast: const GlassToast(title: Text('No connection')),
 );
 connection.then((_) => offline.dismiss());
 ```
@@ -167,8 +167,7 @@ class _DeliveryState() extends State<Delivery> {
     final (icon, title) = _news[_next++ % _news.length];
     showGlassToast(
       context: context,
-      builder: (context, toast) =>
-          GlassToast(icon: Icon(icon), title: Text(title)),
+      toast: GlassToast(icon: Icon(icon), title: Text(title)),
     );
   }
 
@@ -200,7 +199,7 @@ static const _style = GlassToastStyle(
   subtitleColor: Color(0xFFF3B9A6),
   titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
   metrics: GlassToastMetrics(
-    radius: 16,
+    cornerRadius: 16,
     iconSize: 26,
     iconGap: 14,
     verticalInset: 14,
@@ -231,10 +230,10 @@ visible. A null field falls through to the theme, then to the default.
 - `subtitleTextStyle`: `TextStyle?`. The subtitle, over the theme's footnote style, 13 points regular.
 - `metrics`: `GlassToastMetrics?`. The geometry of the toast's body and, in the theme's style, of the toaster's stack; null leaves it to the theme, then the defaults of `GlassToastMetrics`.
 
-`radius` is half the least height of a toast. That makes one line of text a capsule, and a toast
+`cornerRadius` is half the least height of a toast. That makes one line of text a capsule, and a toast
 that wraps a rounded card.
 
-- `radius`: `double`. The radius of the body's corners, 22 by default: half the least height of a toast, so a toast of one line is a capsule.
+- `cornerRadius`: `double`. The radius of the body's corners, 22 by default: half the least height of a toast, so a toast of one line is a capsule.
 - `iconSize`: `double`. The size of the icon at the default text size, 20 by default; it grows with the text size setting as the title does.
 - `iconGap`: `double`. The space between the icon and the text, 10 by default.
 - `actionGap`: `double`. The space between the text and the action, 8 by default.
@@ -263,9 +262,12 @@ GlassScope(
 )
 ```
 
+A toast that changes while it is up is a widget that rebuilds, such as a `ValueListenableBuilder`
+around a `GlassToast`. The toast keeps its place and its time.
+
 ## Draw your own
 
-The builder may return any widget. The toaster drops it in, stacks it, times it and lets a finger
+`toast` may be any widget. The toaster drops it in, stacks it, times it and lets a finger
 swipe it away. Here the ring around the undo arrow runs out with the time left to press it:
 
 *Recording: Send is tapped. A glass toast says Sent to Ida beside a yellow ring with an undo arrow. The ring empties in three seconds and the toast leaves with it.*
@@ -273,11 +275,8 @@ swipe it away. Here the ring around the undo arrow runs out with the time left t
 ```dart
 /// A toast of an app's own: the ring around Unsend runs out with the time
 /// left to press it.
-class const UnsendToast({
-  required final Duration within,
-  required final VoidCallback onUnsend,
-  super.key,
-}) extends StatelessWidget {
+class const UnsendToast({required final Duration within, super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface(
     child: Padding(
@@ -292,7 +291,7 @@ class const UnsendToast({
           ),
           GlassToastAction(
             child: GlassButton.plain(
-              onPressed: onUnsend,
+              onPressed: GlassToastEntry.of(context).dismiss,
               semanticLabel: 'Unsend',
               child: TweenAnimationBuilder(
                 tween: Tween<double>(begin: 1, end: 0),
@@ -309,11 +308,13 @@ class const UnsendToast({
 }
 ```
 
-Two things are yours to do:
+Three things are yours to do:
 
 - **Mark the action** with a `GlassToastAction` that has no `onPressed`. It keeps the toast on screen
   while a screen reader is in use, and `GlassToast` does it for its own `action`.
   `GlassToastEntry.hasAction` tells whether a toast has one.
+- **Dismiss it.** `GlassToastEntry.of(context).dismiss()` sends the toast away from any widget inside
+  it, as the ring above does.
 - **Keep the time.** The toaster doesn't tell the content how long it has left, so give both the same
   duration. They part when a finger or a mouse holds the toast: the toaster's time stops and starts
   over, and the ring above runs on. The same happens with a screen reader in use, where the toast
@@ -326,7 +327,7 @@ As iOS draws it:
 void _fail(BuildContext context) => showGlassToast(
   context: context,
   duration: null,
-  builder: (context, toast) => GlassToast(
+  toast: GlassToast(
     icon: Icon(
       CupertinoIcons.exclamationmark_triangle_fill,
       color: GlassColors.systemOrange.resolveFrom(context),
@@ -350,7 +351,7 @@ static const _style = GlassToastStyle(
   subtitleColor: Color(0xFFF3B9A6),
   titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
   metrics: GlassToastMetrics(
-    radius: 16,
+    cornerRadius: 16,
     iconSize: 26,
     iconGap: 14,
     verticalInset: 14,
@@ -376,11 +377,8 @@ Your parts:
 ```dart
 /// A toast of an app's own: the ring around Unsend runs out with the time
 /// left to press it.
-class const UnsendToast({
-  required final Duration within,
-  required final VoidCallback onUnsend,
-  super.key,
-}) extends StatelessWidget {
+class const UnsendToast({required final Duration within, super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface(
     child: Padding(
@@ -395,7 +393,7 @@ class const UnsendToast({
           ),
           GlassToastAction(
             child: GlassButton.plain(
-              onPressed: onUnsend,
+              onPressed: GlassToastEntry.of(context).dismiss,
               semanticLabel: 'Unsend',
               child: TweenAnimationBuilder(
                 tween: Tween<double>(begin: 1, end: 0),
@@ -463,9 +461,8 @@ notices in, and its sizes, springs and times are the package's. In Flutter the s
 
 - GlassToast: The look of a toast: an `icon`, a `title` with a `subtitle` under it, and an `action` at its end, on a body of glass.
 - GlassToastAction: The action of the toast it stands in, such as an undo.
-- GlassToastBuilder: Builds the content of a toast, usually a `GlassToast`; `toast` dismisses it, as its action does.
 - GlassToastEntry: A toast `showGlassToast` showed.
 - GlassToastMetrics: The geometry of a `GlassToast` and of the stack a `GlassToaster` shows toasts in.
 - GlassToastStyle: The look of a `GlassToast`; a null field leaves it to the theme's style, then the default.
 - GlassToaster: Where the toasts of `showGlassToast` show: over `child`, at the top center of its safe area.
-- showGlassToast: Shows `builder`'s toast on the nearest `GlassToaster` above `context`, for `duration` or, when `duration` is null, until it is dismissed.
+- showGlassToast: Shows `toast` on the nearest `GlassToaster` above `context`, for `duration` or, when `duration` is null, until it is dismissed.

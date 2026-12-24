@@ -93,7 +93,6 @@ final agreed = await showGlassConfirmation(
   title: const Text('Delete this trip?'),
   message: const Text('Its 48 photos stay in your library.'),
   confirmLabel: const Text('Delete'),
-  cancelLabel: const Text('Cancel'),
   destructive: true,
 );
 if (agreed) deleteTrip();
@@ -454,7 +453,7 @@ testWidgets('a trip can be deleted', (tester) async {
 - `context`: `BuildContext`
 - `title`: `Widget`
 - `confirmLabel`: `Widget`
-- `cancelLabel`: `Widget`
+- `cancelLabel`: `Widget?`
 - `message`: `Widget?`
 - `destructive`: `bool`, by default `false`
 - `anchor`: `GlassAnchor?`
