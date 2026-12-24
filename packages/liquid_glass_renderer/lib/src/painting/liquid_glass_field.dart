@@ -230,6 +230,52 @@ final class LiquidGlassField {
       'LiquidGlassField($columns x $rows nodes, origin: $origin, step: $step)';
 }
 
+/// The box around what [path] draws, or a little more: at most half the way
+/// between two of the points looked at, about two pixels of a body 150 across.
+///
+/// [Path.getBounds] counts the points that pull a curve, which may lie far
+/// outside of it: a heart of two curves has them a third of its width to
+/// either side, and glass measured and drawn there costs as much as glass that
+/// shows. Where the outline itself touches those bounds, as a polygon, an oval
+/// or a rounded box does, the answer is theirs to the bit.
+@internal
+Rect outlineBounds(Path path) {
+  final bounds = path.getBounds();
+  if (!bounds.isFinite || bounds.isEmpty) return bounds;
+  Rect? around;
+  for (final contour in path.computeMetrics()) {
+    final length = contour.length;
+    if (length <= 0) continue;
+    var (left, top) = (double.infinity, double.infinity);
+    var (right, bottom) = (double.negativeInfinity, double.negativeInfinity);
+    for (var k = 0; k <= _boundsPoints; k++) {
+      final at = contour
+          .getTangentForOffset(length * k / _boundsPoints)!
+          .position;
+      left = math.min(left, at.dx);
+      top = math.min(top, at.dy);
+      right = math.max(right, at.dx);
+      bottom = math.max(bottom, at.dy);
+    }
+    // No point of the contour is farther from one of these, along it, than
+    // half the way between two. The side that closes an open one lies between
+    // its ends.
+    final reached = Rect.fromLTRB(
+      left,
+      top,
+      right,
+      bottom,
+    ).inflate(length / _boundsPoints / 2);
+    around = around?.expandToInclude(reached) ?? reached;
+  }
+  return around?.intersect(bounds) ?? bounds;
+}
+
+// How many points of a contour are looked at for its bounds.
+//
+// NEAR, ours: not measured.
+const int _boundsPoints = 128;
+
 /// The nodes a measured field has around the bounds of its path, at least.
 @internal
 const int measuredFieldMargin = 3;
@@ -243,7 +289,7 @@ LiquidGlassField? measuredField(
   double? thickness,
   int margin = measuredFieldMargin,
 }) {
-  final bounds = path.getBounds();
+  final bounds = outlineBounds(path);
   if (!bounds.isFinite || bounds.isEmpty) return null;
   // The edge as short straight pieces, x0 y0 x1 y1 each.
   final spacing = math.min(step / 2, 1);

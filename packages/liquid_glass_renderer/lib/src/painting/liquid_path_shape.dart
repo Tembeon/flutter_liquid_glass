@@ -197,8 +197,8 @@ final class PathShapeBody {
   /// The outline: one path for the life of the body, which no one changes.
   final Path path;
 
-  /// The rect around the outline.
-  late final Rect bounds = path.getBounds();
+  /// The rect around the outline ([outlineBounds]).
+  late final Rect bounds = outlineBounds(path);
 
   /// The outline measured, or null where it encloses nothing.
   LiquidGlassField? get field => fieldFusing(0);
