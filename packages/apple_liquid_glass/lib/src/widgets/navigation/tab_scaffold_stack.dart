@@ -42,7 +42,12 @@ final class const GlassTab({
   /// The tab's title.
   required super.label,
 
-  /// Builds the tab's root page.
+  /// Builds the tab's root page, the first time the tab is selected and
+  /// again with each new widget the app gives the scaffold.
+  ///
+  /// A change of tab or the search does not build it again: a page that
+  /// shows either listens to the [GlassTabController] or reads
+  /// [GlassSearchController.of].
   required final WidgetBuilder builder,
 
   /// Builds what the detail column shows while nothing is pushed on the root,

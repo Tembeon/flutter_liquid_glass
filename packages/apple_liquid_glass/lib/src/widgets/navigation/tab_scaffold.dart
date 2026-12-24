@@ -415,6 +415,11 @@ class _GlassTabScaffoldState()
   final _built = <String>{};
   final _focus = <String, _TabFocus>{};
   final _roots = <String, GlobalKey>{};
+  // The root page of each tab and the search's page as [widget] builds them:
+  // the scaffold shows another tab or lays itself out anew around the same
+  // widgets, so their pages are not built again.
+  final _rootPages = <String, Widget>{};
+  Widget? _searchPage;
   final _stacks = <String, GlobalKey<NavigatorState>>{};
   // How deep the page of each route stood while the route was on its stack,
   // for a route on its way out, which keeps its stack until it is gone,
@@ -461,6 +466,8 @@ class _GlassTabScaffoldState()
   @override
   void didUpdateWidget(GlassTabScaffold oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _rootPages.clear();
+    _searchPage = null;
     final oldController = oldWidget.controller ?? _own;
     if (!identical(oldController, _controller)) {
       oldController?.removeListener(_changed);
@@ -764,7 +771,7 @@ class _GlassTabScaffoldState()
     final id = _ids[index];
     final controller = _controller;
     final entries = _navigatorPages(tab);
-    final root = GlassMovableSubtree(
+    final root = _rootPages[id] ??= GlassMovableSubtree(
       key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $id')),
       child: _GlassTabStackScope(
         stack: GlassTabStack._(this, id, 0),
@@ -954,7 +961,9 @@ class _GlassTabScaffoldState()
                                 child: Focus(
                                   debugLabel: 'GlassTabScaffold search page',
                                   includeSemantics: false,
-                                  child: Builder(builder: searchBuilder),
+                                  child: _searchPage ??= Builder(
+                                    builder: searchBuilder,
+                                  ),
                                 ),
                               ),
                             ),
