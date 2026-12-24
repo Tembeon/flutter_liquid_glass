@@ -3517,10 +3517,20 @@ final class GlassProgressViewStyle extends GlassStyle<GlassProgressViewStyle>
   final Color? progressColor
   final Color? trackColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+typedef GlassRefreshBuilder = Widget Function(BuildContext, GlassRefreshDetails)
 final class GlassRefreshControlStyle extends GlassStyle<GlassRefreshControlStyle>
-  const GlassRefreshControlStyle({Color? color, TextStyle? titleTextStyle})
+  const GlassRefreshControlStyle({
+    Color? color,
+    TextStyle? titleTextStyle,
+    Widget Function(BuildContext, GlassRefreshDetails)? builder,
+  })
+  final Widget Function(BuildContext, GlassRefreshDetails)? builder
   final Color? color
-  GlassRefreshControlStyle copyWith({Color? color, TextStyle? titleTextStyle})
+  GlassRefreshControlStyle copyWith({
+    Color? color,
+    TextStyle? titleTextStyle,
+    Widget Function(BuildContext, GlassRefreshDetails)? builder,
+  })
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 base class GlassRefreshController extends ChangeNotifier
@@ -3528,6 +3538,15 @@ base class GlassRefreshController extends ChangeNotifier
   void beginRefreshing()
   void endRefreshing()
   bool get isRefreshing
+final class GlassRefreshDetails
+  const GlassRefreshDetails({
+    required MotionSelection<double> reveal,
+    required MotionSelection<GlassRefreshSpin> spin,
+    required bool refreshing,
+  })
+  final bool refreshing
+  final MotionSelection<double> reveal
+  final MotionSelection<GlassRefreshSpin> spin
 class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassRendererScope extends InheritedTheme
   const GlassRendererScope({
@@ -11791,18 +11810,10 @@ class GlassPickerCylinder (see package:apple_liquid_glass/motion_laws.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPopoverBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassRefreshBuilder = Widget Function(BuildContext, GlassRefreshDetails)
+typedef GlassRefreshBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassRefreshCallback = Future<void> Function()
 class GlassRefreshController (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassRefreshDetails
-  const GlassRefreshDetails({
-    required MotionSelection<double> reveal,
-    required MotionSelection<GlassRefreshSpin> spin,
-    required bool refreshing,
-  })
-  final bool refreshing
-  final MotionSelection<double> reveal
-  final MotionSelection<GlassRefreshSpin> spin
+class GlassRefreshDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassRefreshSpin
   const GlassRefreshSpin({
     required double turns,
@@ -13044,8 +13055,10 @@ typedef GlassProgressViewBuilder (see package:apple_liquid_glass/apple_liquid_gl
 class GlassProgressViewDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassProgressViewKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassRefreshBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassRefreshDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSafeAreaBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScaffoldBar (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -131,8 +131,10 @@ export 'src/widgets/controls/progress_view.dart'
         GlassProgressViewStyle;
 export 'src/widgets/controls/refresh_control.dart'
     show
+        GlassRefreshBuilder,
         GlassRefreshControlStyle,
         GlassRefreshController,
+        GlassRefreshDetails,
         GlassSliverRefreshControl;
 export 'src/widgets/controls/scroll_indicator.dart'
     show

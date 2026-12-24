@@ -146,6 +146,8 @@ Windows and Linux, with fake glass on the web.
   popovers, sheets and toasts do theirs.
 - `GlassPopoverStyle.backgroundBuilder` draws a popover's background in place of
   its glass, such as a speech bubble, along the content and its arrow.
+- `GlassRefreshControlStyle.builder` draws the pull and the spin in place of the
+  ticks.
 - `GlassAlertStyle.backgroundColor` tints the glass of an alert and an action
   sheet.
 - `GlassColorScheme.destructive`: a brand's red, once for alerts, menus,

@@ -14,15 +14,21 @@ base mixin _$GlassRefreshControlStyle on GlassStyle<GlassRefreshControlStyle> {
       titleTextStyle:
           other.titleTextStyle?.merge(self.titleTextStyle) ??
           self.titleTextStyle,
+      builder: self.builder ?? other.builder,
     );
   }
 
   /// A copy of this style with the given fields replaced.
-  GlassRefreshControlStyle copyWith({Color? color, TextStyle? titleTextStyle}) {
+  GlassRefreshControlStyle copyWith({
+    Color? color,
+    TextStyle? titleTextStyle,
+    GlassRefreshBuilder? builder,
+  }) {
     final self = _self;
     return GlassRefreshControlStyle(
       color: color ?? self.color,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
+      builder: builder ?? self.builder,
     );
   }
 
@@ -37,6 +43,7 @@ base mixin _$GlassRefreshControlStyle on GlassStyle<GlassRefreshControlStyle> {
         other.titleTextStyle,
         t,
       ),
+      builder: t < 0.5 ? self.builder : other.builder,
     );
   }
 
@@ -46,13 +53,14 @@ base mixin _$GlassRefreshControlStyle on GlassStyle<GlassRefreshControlStyle> {
     final self = _self;
     return other is GlassRefreshControlStyle &&
         other.color == self.color &&
-        other.titleTextStyle == self.titleTextStyle;
+        other.titleTextStyle == self.titleTextStyle &&
+        other.builder == self.builder;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.color, self.titleTextStyle);
+    return Object.hash(self.color, self.titleTextStyle, self.builder);
   }
 
   @override
@@ -68,6 +76,9 @@ base mixin _$GlassRefreshControlStyle on GlassStyle<GlassRefreshControlStyle> {
         self.titleTextStyle,
         defaultValue: null,
       ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassRefreshBuilder>.has('builder', self.builder),
     );
   }
 }

@@ -14,6 +14,7 @@ import 'support/windows.dart';
 Widget _app(
   GlassRefreshCallback onRefresh, {
   Widget? title,
+  GlassRefreshControlStyle? style,
   MotionHapticPlayer? player,
   double height = 874,
   TextScaler textScaler = TextScaler.noScaling,
@@ -36,7 +37,11 @@ Widget _app(
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
-              GlassSliverRefreshControl(onRefresh: onRefresh, title: title),
+              GlassSliverRefreshControl(
+                onRefresh: onRefresh,
+                title: title,
+                style: style,
+              ),
               SliverList.builder(
                 itemCount: 40,
                 itemBuilder: (context, i) => SizedBox(
@@ -211,6 +216,45 @@ void main() {
     );
     await gesture.up();
     await tester.pumpMotionFrames(90);
+  });
+
+  testWidgets("a style's builder draws the pull in place of the ticks, above "
+      'the title', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    GlassRefreshDetails? details;
+    Future<Rect> pulled({Widget? title}) async {
+      await tester.pumpWidget(
+        _app(
+          () async {},
+          title: title,
+          style: GlassRefreshControlStyle(
+            builder: (context, given) {
+              details = given;
+              return const ColoredBox(
+                key: Key('drop'),
+                color: Color(0xFF0000FF),
+              );
+            },
+          ),
+        ),
+      );
+      final gesture = await pullRefresh(tester, 120);
+      expect(details!.reveal.value, greaterThan(0));
+      final box = tester.getRect(find.byKey(const Key('drop')));
+      if (title != null) {
+        expect(tester.getTopLeft(find.byWidget(title)).dy, box.bottom);
+      }
+      await gesture.up();
+      await tester.pumpMotionFrames(90);
+      await tester.pumpWidget(const SizedBox());
+      return box;
+    }
+
+    expect((await pulled()).size, const Size(402, 60));
+    expect(
+      (await pulled(title: const Text('Updated now'))).height,
+      closeTo(59.17, 0.01),
+    );
   });
 
   testWidgets('the title keeps 12 points at every text size', (tester) async {

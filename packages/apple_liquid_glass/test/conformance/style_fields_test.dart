@@ -1080,6 +1080,8 @@ final List<_Subject<_Style>> _subjects = [
         'color': (c, n) => GlassRefreshControlStyle(color: c),
         'titleTextStyle': (c, n) =>
             GlassRefreshControlStyle(titleTextStyle: _text(n / 2)),
+        'builder': (c, n) =>
+            GlassRefreshControlStyle(builder: (_, _) => _box(c)),
       },
     },
   ),

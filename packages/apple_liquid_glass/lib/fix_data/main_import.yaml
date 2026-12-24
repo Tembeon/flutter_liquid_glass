@@ -404,34 +404,12 @@ transforms:
     date: 2026-12-24
     element:
       uris: ['apple_liquid_glass.dart']
-      typedef: 'GlassRefreshBuilder'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          typedef: 'GlassRefreshBuilder'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
       typedef: 'GlassRefreshCallback'
     changes:
       - kind: 'replacedBy'
         newElement:
           uris: ['raw.dart']
           typedef: 'GlassRefreshCallback'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassRefreshDetails'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'GlassRefreshDetails'
 
   - title: "Import 'raw.dart'"
     date: 2026-12-24
