@@ -1042,38 +1042,13 @@ class _RenderLiftShadow(
   @override
   void paint(PaintingContext context, Offset offset) {
     final lift = _lift?.value ?? 0;
+    // A canvas no one draws on is a layer of its own.
     if (lift > 0) {
-      final box = offset & size;
       final card = LiquidRoundedSuperellipse.vertical(
         top: _radius.topLeft.x,
         bottom: _radius.bottomLeft.x,
       );
-      const reach = _Metrics.liftShadowBlur * 3;
-      final outside = Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(box.inflate(reach))
-        ..addPath(card.getOuterPath(box), Offset.zero);
-      final canvas = context.canvas;
-      canvas.save();
-      canvas.clipPath(outside);
-      final shadow = Paint();
-      shadow.color = Color.fromRGBO(
-        0,
-        0,
-        0,
-        _Metrics.liftShadowOpacity * lift,
-      );
-      shadow.maskFilter = MaskFilter.blur(
-        BlurStyle.normal,
-        _Metrics.liftShadowBlur * lift,
-      );
-      canvas.drawPath(
-        card.getOuterPath(
-          box.shift(Offset(0, _Metrics.liftShadowOffset * lift)),
-        ),
-        shadow,
-      );
-      canvas.restore();
+      paintLiftShadow(context.canvas, offset & size, card.getOuterPath, lift);
     }
     super.paint(context, offset);
     _edges?.paint(context.canvas, offset & size);

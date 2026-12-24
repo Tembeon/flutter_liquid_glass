@@ -186,7 +186,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 late WidgetTester tester;
 
-# lib/src/motion/presentation/route.dart
+# lib/src/motion/widgets/keep_touch.dart
 late PointerMoveInput input;
 late Route<void> route;
 

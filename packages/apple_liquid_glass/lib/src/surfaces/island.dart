@@ -4136,7 +4136,11 @@ class _RenderLeavingContent(
     ValueListenable<GlassFrame> frame,
     ValueListenable<GlassFrame>? body,
   ) {
-    if ((content, frame, body) == (_content, _frame, _body)) return;
+    if (identical(content, _content) &&
+        identical(frame, _frame) &&
+        identical(body, _body)) {
+      return;
+    }
     _content = content;
     _frame = frame;
     _body = body;

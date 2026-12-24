@@ -9960,6 +9960,7 @@ class WholePixelScrollPhysics (see package:apple_liquid_glass/motion.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/motion.dart)
+function keepTouch (see package:apple_liquid_glass/motion.dart)
 function readerTextStyleOf (see package:apple_liquid_glass/motion.dart)
 function scrollOffsetOf (see package:apple_liquid_glass/motion.dart)
 

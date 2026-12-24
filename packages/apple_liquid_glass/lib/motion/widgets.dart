@@ -91,6 +91,7 @@ export '../src/motion/widgets/input_zone.dart'
     show InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops;
 export '../src/motion/widgets/input_zones.dart'
     show InputZones, InputZonesController;
+export '../src/motion/widgets/keep_touch.dart' show keepTouch;
 export '../src/motion/widgets/keyboard_use.dart' show KeyboardUse;
 export '../src/motion/widgets/last_presented.dart' show RenderLastPresented;
 export '../src/motion/widgets/layout.dart'

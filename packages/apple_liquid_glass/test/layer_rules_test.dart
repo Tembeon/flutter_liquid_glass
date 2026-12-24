@@ -646,11 +646,11 @@ const _glassBans = [
     r'\bBlurStyle\.|\bMaskFilter\.blur\(',
     reason:
         'Glass casts its shadows as the renderer does '
-        '(LiquidGlassSilhouette.paintShadows); only a page or a list row '
-        'lifted under a finger, which are no glass, blur a shadow of '
+        '(LiquidGlassSilhouette.paintShadows); only a page and what a '
+        'finger lifts, which are no glass, blur a shadow of '
         'their own.',
     allowedIn: {
-      'lib/src/widgets/controls/list_render.dart',
+      'lib/src/surfaces/lift_shadow.dart',
       'lib/src/widgets/navigation/page_route_card.dart',
       'lib/src/widgets/navigation/page_route_zoom.dart',
     },

@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/raw/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 

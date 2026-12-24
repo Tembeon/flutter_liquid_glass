@@ -193,7 +193,7 @@ export const topics = [
       {
         title: 'Presentations',
         pages: [
-          { slug: 'motion/presentations', title: 'Presentations of your own', api: ['motion:presentation/presentation.dart', 'motion:presentation/route.dart', 'motion:presentation/portal.dart', 'motion:presentation/level.dart', 'motion:presentation/dismiss.dart', 'motion:animation/presented.dart', 'motion:widgets/last_presented.dart', 'motion:widgets/inherited_theme_chain.dart'] },
+          { slug: 'motion/presentations', title: 'Presentations of your own', api: ['motion:presentation/presentation.dart', 'motion:presentation/route.dart', 'motion:presentation/portal.dart', 'motion:presentation/level.dart', 'motion:presentation/dismiss.dart', 'motion:animation/presented.dart', 'motion:widgets/keep_touch.dart', 'motion:widgets/last_presented.dart', 'motion:widgets/inherited_theme_chain.dart'] },
           { slug: 'motion/motions', title: 'Motions of many parts', api: ['motion:animation/motion.dart', 'motion:animation/part.dart', 'motion:animation/animator.dart', 'motion:animation/rest.dart', 'motion:animation/signal.dart'] },
         ],
       },

@@ -24,6 +24,7 @@ import 'package:apple_liquid_glass/src/raw/list.dart'
     show ListRowEnds, listRowEndsOf;
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
+import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
@@ -1352,12 +1353,6 @@ abstract final class _Metrics() {
   /// dark, the card 0.06 either way, so over the card the press shifts it
   /// the rest of the way.
   static const pressVibrancy = GlassVibrancy(light: -15.3, dark: 12.75);
-
-  /// A lifted row's shadow: black at 0.2, a blur of 16, 2 down (UIKit's
-  /// lift view, list API passport).
-  static const double liftShadowOpacity = 0.2;
-  static const double liftShadowBlur = 16;
-  static const double liftShadowOffset = 2;
 
   /// UIKit's reorder control: 27 wide, the row's height, its end 20 from the
   /// card's edge in every layout, with a value ending 8 before it; its glyph
