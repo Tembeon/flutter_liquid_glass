@@ -45,6 +45,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   DismissTrigger _trigger = DismissTrigger.programmatic;
   _Exit _exit = _Exit.none;
   CapturedThemes? _themes;
+  // Where the route was shown from, kept in debug mode for a hot reload.
+  BuildContext? _from;
+  late final GlobalKey? _content = kDebugMode ? GlobalKey() : null;
   ({MotionClock clock, MotionTraits traits})? _presenter;
   MotionClock? _clock;
 
@@ -366,12 +369,24 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   void _presentFrom(BuildContext from, NavigatorState to) {
     _themes = InheritedTheme.capture(from: from, to: to.context);
+    if (kDebugMode) _from = from;
     _presenter = (
       clock: MotionClockScope.of(from),
       traits: MotionTraitsOverride.of(from),
     );
     _session.followScrollable(Scrollable.maybeOf(from)?.position);
   }
+
+  // The captured themes are values of the frame the route was shown in, which a
+  // hot reload changes in the page: it brings them to what is up, once the page
+  // has built them.
+  void _reassembled() => SchedulerBinding.instance.addPostFrameCallback((_) {
+    final navigator = this.navigator;
+    final from = _from;
+    if (navigator == null || from == null || !from.mounted) return;
+    _themes = InheritedTheme.capture(from: from, to: navigator.context);
+    changedExternalState();
+  }, debugLabel: 'PresentationRoute.reassembled');
 
   /// How focus traversal behaves at the content's edges: as given, or a
   /// closed loop while a popup presentation ([PopupRoute]) is modal
@@ -546,7 +561,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    Widget content = Builder(builder: buildContent);
+    Widget content = Builder(key: _content, builder: buildContent);
     if (this is PageRoute<T>) content = _PageHeroes(this, child: content);
     return _themes?.wrap(content) ?? content;
   }
@@ -704,6 +719,12 @@ class _ContentRootState()
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    widget.route._reassembled();
   }
 
   // Whether a back gesture that this content heard begin goes on.

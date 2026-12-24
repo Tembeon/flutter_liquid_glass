@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'conformance/harness.dart' show hotReload;
 import 'presentations/support.dart';
 
 typedef _Seen = ({Color? accent, bool reduceTransparency, bool reduceMotion});
@@ -16,6 +17,7 @@ _Seen _seen(BuildContext context) => (
   reduceMotion: MotionTraitsOverride.of(context).reduceMotion,
 );
 
+final _page = GlobalKey();
 const _accent = Color(0xFFFF2D55);
 
 void main() {
@@ -103,6 +105,75 @@ void main() {
     await tester.pumpWidget(app(_accent));
     await tester.pumpAndSettle();
     expect((seen?.primaryColor, seen?.fontFamily), (_accent, 'Nested'));
+  });
+
+  // As an app's developer changes a theme in the code of the page and reloads.
+  for (final wraps in [true, false]) {
+    testWidgets('a hot reload brings a sheet that is up the nested theme that '
+        '${wraps ? 'changed' : 'went'}, and the content keeps its '
+        'State', (tester) async {
+      Widget app(GlassThemeData? theme) => GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            final page = Builder(
+              key: _page,
+              builder: (_) => const SizedBox.expand(),
+            );
+            return theme == null ? page : GlassTheme(data: theme, child: page);
+          },
+        ),
+      );
+      await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'Old')));
+      String? seen;
+      unawaited(
+        showGlassSheet<void>(
+          context: _page.currentContext!,
+          builder: (context) {
+            seen = GlassTheme.of(context).fontFamily;
+            return const GlassTextField(autofocus: true);
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(seen, 'Old');
+      final field = tester.state(find.byType(EditableText));
+
+      await tester.pumpWidget(
+        app(wraps ? const GlassThemeData(fontFamily: 'New') : null),
+      );
+      await hotReload(tester);
+      await tester.pump();
+      expect(seen, wraps ? 'New' : null);
+      expect(tester.state(find.byType(EditableText)), same(field));
+    });
+  }
+
+  testWidgets('a hot reload leaves a sheet the themes of the page it was '
+      'shown from where that page has gone', (tester) async {
+    Widget app({required bool page}) => GlassTestApp(
+      home: page
+          ? GlassTheme(
+              data: const GlassThemeData(fontFamily: 'Nested'),
+              child: Builder(key: _page, builder: (_) => const SizedBox()),
+            )
+          : const SizedBox(),
+    );
+    await tester.pumpWidget(app(page: true));
+    String? seen;
+    unawaited(
+      showGlassSheet<void>(
+        context: _page.currentContext!,
+        builder: (context) {
+          seen = GlassTheme.of(context).fontFamily;
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(app(page: false));
+    await hotReload(tester);
+    await tester.pump();
+    expect(seen, 'Nested');
   });
 
   testWidgets("a popover's content keeps them too", (tester) async {
