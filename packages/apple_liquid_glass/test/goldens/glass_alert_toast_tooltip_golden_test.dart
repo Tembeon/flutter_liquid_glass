@@ -290,7 +290,7 @@ GoldenCell _toast(
       showGlassToast(
         context: tester.element(find.byKey(_page)),
         duration: null,
-        builder: (context, toast) => switch (kind) {
+        toast: switch (kind) {
           _Toast.title => const GlassToast(title: Text('Copied')),
           _Toast.subtitle => const GlassToast(
             icon: _Checkmark(),

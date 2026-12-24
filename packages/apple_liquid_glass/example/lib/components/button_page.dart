@@ -226,8 +226,7 @@ class _ButtonPageState() extends State<ButtonPage> {
       withSpring(Spring.smooth, () => _tank.target = 0);
       showGlassToast(
         context: context,
-        builder: (context, toast) =>
-            const GlassToast(title: Text('The pot is empty')),
+        toast: const GlassToast(title: Text('The pot is empty')),
       );
     },
     child: const Icon(CupertinoIcons.trash),

@@ -110,11 +110,10 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     showGlassToast(
       context: context,
       duration: const Duration(seconds: 3),
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         title: Text('Poured $poured ml'),
-        action: GlassButton.plain(
+        action: GlassToastAction(
           onPressed: () {
-            toast.dismiss();
             // The toast outlives the page.
             if (!mounted) return;
             setState(() => _log.remove(entry));

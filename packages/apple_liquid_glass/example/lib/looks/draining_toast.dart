@@ -3,13 +3,15 @@ import 'package:flutter/widgets.dart';
 
 /// A toast whose color drains away with the time left to take it back.
 ///
-/// `showGlassToast` shows whatever its builder returns, so this is a
+/// `showGlassToast` shows any widget, so this is a
 /// `GlassSurface` of the app's own; the toaster keeps the place, the springs,
 /// the swipe and the timer. `GlassToastAction` marks the button, so a screen
 /// reader's toast waits for it.
 class const DrainingToast({
   required final String message,
   required final String action,
+
+  /// Called once the action dismissed the toast.
   required final VoidCallback onAction,
 
   /// How long the toast stays, or null where it stays full.
@@ -62,7 +64,10 @@ class _DrainingToastState()
             const SizedBox(width: 6),
             GlassToastAction(
               child: GlassButton.plain(
-                onPressed: widget.onAction,
+                onPressed: () {
+                  GlassToastEntry.of(context).dismiss();
+                  widget.onAction();
+                },
                 style: GlassButton.styleFrom(
                   foregroundColor: GlassColors.label,
                 ),

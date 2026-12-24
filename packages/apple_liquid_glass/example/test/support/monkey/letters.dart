@@ -209,10 +209,15 @@ class _LettersState() extends ChangeNotifier {
 
 void _toast(BuildContext context, String text) => showGlassToast(
   context: context,
-  builder: (context, toast) => GlassToast(
+  toast: GlassToast(
     title: Text(text),
     action: GlassToastAction(
-      child: GlassButton(onPressed: toast.dismiss, child: const Text('Undo')),
+      child: Builder(
+        builder: (context) => GlassButton(
+          onPressed: GlassToastEntry.of(context).dismiss,
+          child: const Text('Undo'),
+        ),
+      ),
     ),
   ),
 );

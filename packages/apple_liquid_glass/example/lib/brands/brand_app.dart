@@ -301,12 +301,12 @@ class const BrandDetail({required final Brand brand, super.key})
 
   void _tell(BuildContext context) => showGlassToast(
     context: context,
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       icon: const Icon(CupertinoIcons.check_mark_circled),
       title: const Text('Saved'),
       subtitle: Text(brand.items.first.title),
-      action: GlassButton.plain(
-        onPressed: toast.dismiss,
+      action: GlassToastAction(
+        onPressed: () {},
         child: const Text('Undo'),
       ),
     ),

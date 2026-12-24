@@ -306,7 +306,7 @@ class const Workspace({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) {
     void say(String what) => showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(title: Text(what)),
+      toast: GlassToast(title: Text(what)),
     );
     void open() => unawaited(
       showCommandPalette(context, [

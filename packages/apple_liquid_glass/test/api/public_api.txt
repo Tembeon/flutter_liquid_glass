@@ -6501,11 +6501,12 @@ class GlassToastAction extends StatefulWidget
   final Widget child
   final void Function()? onPressed
   overrides: createState
-typedef GlassToastBuilder = Widget Function(BuildContext, GlassToastEntry)
 final class GlassToastEntry
   void dismiss()
   bool get hasAction
   bool get isShown
+  static GlassToastEntry? maybeOf(BuildContext context)
+  static GlassToastEntry of(BuildContext context)
 final class GlassToastMetrics with Diagnosticable
   const GlassToastMetrics({
     double radius = ...,
@@ -8663,7 +8664,7 @@ Future<T?> showGlassSheet<T>({
 })
 GlassToastEntry showGlassToast({
   required BuildContext context,
-  required Widget Function(BuildContext, GlassToastEntry) builder,
+  required Widget toast,
   Duration? duration = ...,
 })
 void withAnimation(
@@ -13254,7 +13255,6 @@ class GlassTextViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassTimePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToast (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassToastBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

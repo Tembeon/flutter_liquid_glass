@@ -23,7 +23,7 @@ void main() {
 
   GlassToastEntry show(String title) => showGlassToast(
     context: page,
-    builder: (context, entry) => GlassToast(title: Text(title)),
+    toast: GlassToast(title: Text(title)),
   );
 
   // Waits [time] in steps of [step], as a test waits: by its pumps.

@@ -27,7 +27,7 @@ void _show(WidgetTester tester, Widget title, {GlassToastStyle? style}) =>
     showGlassToast(
       context: tester.element(find.byKey(_page)),
       duration: null,
-      builder: (context, toast) => GlassToast(title: title, style: style),
+      toast: GlassToast(title: title, style: style),
     );
 
 void main() {
@@ -47,7 +47,7 @@ void main() {
         showGlassToast(
           context: tester.element(find.byKey(_page)),
           duration: null,
-          builder: (context, toast) => Directionality(
+          toast: Directionality(
             textDirection: direction,
             child: GlassToast(
               icon: const SizedBox.square(dimension: 20),
@@ -91,7 +91,7 @@ void main() {
         showGlassToast(
           context: tester.element(find.byKey(_page)),
           duration: null,
-          builder: (context, toast) => GlassToast(
+          toast: GlassToast(
             title: const Text('Nachricht archiviert und verschoben'),
             action: GlassButton.plain(
               onPressed: () {},
@@ -136,7 +136,7 @@ void main() {
     showGlassToast(
       context: tester.element(find.byKey(_page)),
       duration: null,
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         icon: Builder(
           builder: (context) {
             icon = IconTheme.of(context).size;

@@ -56,8 +56,7 @@ void main() {
           builder: (context) => GlassButton(
             onPressed: () => showGlassToast(
               context: context,
-              builder: (context, toast) =>
-                  const GlassToast(title: Text('Saved')),
+              toast: const GlassToast(title: Text('Saved')),
             ),
             child: const Text('Save'),
           ),

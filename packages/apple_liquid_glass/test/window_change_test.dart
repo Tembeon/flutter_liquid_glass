@@ -351,7 +351,7 @@ final List<_Scene> _scenes = [
     open: (stage) => showGlassToast(
       context: stage.anchor.currentContext!,
       duration: null,
-      builder: (_, _) => const GlassToast(title: Text('A toast with words')),
+      toast: const GlassToast(title: Text('A toast with words')),
     ),
   ),
   _Scene(

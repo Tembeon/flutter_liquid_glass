@@ -56,7 +56,7 @@ class _SettingsPageState() extends State<SettingsPage> {
     );
     showGlassToast(
       context: context,
-      builder: (context, toast) => const GlassToast(title: Text('Saved')),
+      toast: const GlassToast(title: Text('Saved')),
     );
   }
 
@@ -233,13 +233,10 @@ class _MailPageState() extends State<MailPage> {
     setState(() => _mails.remove(mail));
     showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         title: Text('$mail archived'),
-        action: GlassButton.plain(
-          onPressed: () {
-            toast.dismiss();
-            setState(() => _mails.insert(0, mail));
-          },
+        action: GlassToastAction(
+          onPressed: () => setState(() => _mails.insert(0, mail)),
           child: const Text('Undo'),
         ),
       ),

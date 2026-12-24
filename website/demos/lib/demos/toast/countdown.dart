@@ -15,8 +15,7 @@ class const Outbox({super.key}) extends StatelessWidget {
       onPressed: () => showGlassToast(
         context: context,
         duration: _grace,
-        builder: (context, toast) =>
-            UnsendToast(within: _grace, onUnsend: toast.dismiss),
+        toast: const UnsendToast(within: _grace),
       ),
       child: const Text('Send'),
     ),
@@ -26,11 +25,8 @@ class const Outbox({super.key}) extends StatelessWidget {
 // #docregion look
 /// A toast of an app's own: the ring around Unsend runs out with the time
 /// left to press it.
-class const UnsendToast({
-  required final Duration within,
-  required final VoidCallback onUnsend,
-  super.key,
-}) extends StatelessWidget {
+class const UnsendToast({required final Duration within, super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface(
     child: Padding(
@@ -45,7 +41,7 @@ class const UnsendToast({
           ),
           GlassToastAction(
             child: GlassButton.plain(
-              onPressed: onUnsend,
+              onPressed: GlassToastEntry.of(context).dismiss,
               semanticLabel: 'Unsend',
               child: TweenAnimationBuilder(
                 tween: Tween<double>(begin: 1, end: 0),

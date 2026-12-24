@@ -9,7 +9,7 @@ class const Upload({super.key}) extends StatelessWidget {
   void _fail(BuildContext context) => showGlassToast(
     context: context,
     duration: null,
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       icon: Icon(
         CupertinoIcons.exclamationmark_triangle_fill,
         color: GlassColors.systemOrange.resolveFrom(context),
@@ -27,7 +27,7 @@ class const Upload({super.key}) extends StatelessWidget {
   void _finish(BuildContext context) => showGlassToast(
     context: context,
     duration: const Duration(seconds: 1),
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       icon: Icon(
         CupertinoIcons.checkmark_circle_fill,
         color: GlassColors.systemGreen.resolveFrom(context),

@@ -22,6 +22,10 @@ Windows and Linux, with fake glass on the web.
   controllers, renderers, transitions and interactions are `base`. A class of
   yours that extends one is `final` or `base` too, and a motion takes a finger
   `with PointerFollower`.
+- `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
+  `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
+  itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
+  while it is up is a widget that rebuilds.
 - Built on the `liquid_glass_renderer` beta; requires Flutter 3.47 and
   Dart 3.13.
 

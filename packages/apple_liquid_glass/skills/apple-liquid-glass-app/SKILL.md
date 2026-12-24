@@ -241,8 +241,7 @@ class _PlantsPageState extends State<PlantsPage> {
     if (!agreed || !mounted) return;
     showGlassToast(
       context: context,
-      builder: (context, toast) =>
-          const GlassToast(title: Text('Every plant deleted')),
+      toast: const GlassToast(title: Text('Every plant deleted')),
     );
   }
 

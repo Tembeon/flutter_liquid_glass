@@ -28,7 +28,7 @@ CupertinoApp(
 ```
 
 From then on `showGlassToast` works from any context under it, and throws where no toaster is above.
-The builder returns what the toast shows, usually a `GlassToast`, and gets the `GlassToastEntry` that
+`toast` is what it shows, usually a `GlassToast`. The function returns the `GlassToastEntry` that
 dismisses it.
 
 - `title` is the one line everybody reads. `subtitle` adds a second, smaller one.
@@ -38,7 +38,7 @@ dismisses it.
 - `action` stands at the end, or under the text where it would leave the text less than half the room.
   A `GlassToastAction` with an `onPressed` is a plain button that dismisses the toast and then calls
   you. For another look give it a widget of your own: keep it without glass, since a glass button on
-  glass looks like a second toast, and dismiss the toast from it.
+  glass looks like a second toast, and dismiss the toast from it with `GlassToastEntry.of(context)`.
 
 The toast belongs to the toaster and not to the page that showed it. A page can show one and pop in
 the same tap, and the toast stays.
@@ -59,14 +59,14 @@ The time stops while a mouse rests on the toast or a finger holds it, and starts
 once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early: 16 points are enough, or a flick faster than
 300 points a second. A shorter drag springs back, and a drag down resists.
 
-`showGlassToast` returns the entry too, so other code can take the toast back. `dismiss` is safe to
+Other code takes a toast back through the entry `showGlassToast` returned. `dismiss` is safe to
 call twice, or after the toast left by itself, and `isShown` turns false the moment it is dismissed:
 
 ```dart
 final offline = showGlassToast(
   context: context,
   duration: null,
-  builder: (context, toast) => const GlassToast(title: Text('No connection')),
+  toast: const GlassToast(title: Text('No connection')),
 );
 connection.then((_) => offline.dismiss());
 ```
@@ -125,9 +125,12 @@ GlassScope(
 )
 ```
 
+A toast that changes while it is up is a widget that rebuilds, such as a `ValueListenableBuilder`
+around a `GlassToast`. The toast keeps its place and its time.
+
 ## Draw your own
 
-The builder may return any widget. The toaster drops it in, stacks it, times it and lets a finger
+`toast` may be any widget. The toaster drops it in, stacks it, times it and lets a finger
 swipe it away. Here the ring around the undo arrow runs out with the time left to press it:
 
 <Demo
@@ -136,11 +139,13 @@ swipe it away. Here the ring around the undo arrow runs out with the time left t
   alt="Send is tapped. A glass toast says Sent to Ida beside a yellow ring with an undo arrow. The ring empties in three seconds and the toast leaves with it."
 />
 
-Two things are yours to do:
+Three things are yours to do:
 
 - **Mark the action** with a `GlassToastAction` that has no `onPressed`. It keeps the toast on screen
   while a screen reader is in use, and `GlassToast` does it for its own `action`.
   `GlassToastEntry.hasAction` tells whether a toast has one.
+- **Dismiss it.** `GlassToastEntry.of(context).dismiss()` sends the toast away from any widget inside
+  it, as the ring above does.
 - **Keep the time.** The toaster doesn't tell the content how long it has left, so give both the same
   duration. They part when a finger or a mouse holds the toast: the toaster's time stops and starts
   over, and the ring above runs on. The same happens with a screen reader in use, where the toast

@@ -193,8 +193,7 @@ class const BedPage(final Bed bed, {super.key}) extends StatelessWidget {
             child: GlassButton.prominent(
               onPressed: () => showGlassToast(
                 context: context,
-                builder: (context, toast) =>
-                    GlassToast(title: Text('${bed.name} watered')),
+                toast: GlassToast(title: Text('${bed.name} watered')),
               ),
               child: const Text('Water now'),
             ),

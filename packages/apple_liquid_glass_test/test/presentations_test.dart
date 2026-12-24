@@ -283,7 +283,7 @@ void main() {
     await tester.pumpWidget(_app(const SizedBox.expand()));
     final toast = showGlassToast(
       context: _context,
-      builder: (context, entry) => const GlassToast(title: Text('Copied')),
+      toast: const GlassToast(title: Text('Copied')),
     );
     final frames = await tester.settleMotion();
     expect(glassPumpStep * frames, lessThan(GlassToaster.duration));

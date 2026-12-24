@@ -319,15 +319,17 @@ void main() {
           (context) => showGlassToast(
             context: context,
             duration: const Duration(seconds: 3),
-            builder: (context, toast) => GlassToast(
+            toast: GlassToast(
               title: const Text('Deleted'),
-              action: GlassButton(
-                onPressed: () {
-                  app.add('undo');
-                  if (app.ignores) return;
-                  toast.dismiss();
-                },
-                child: const Text('Undo'),
+              action: Builder(
+                builder: (context) => GlassButton(
+                  onPressed: () {
+                    app.add('undo');
+                    if (app.ignores) return;
+                    GlassToastEntry.of(context).dismiss();
+                  },
+                  child: const Text('Undo'),
+                ),
               ),
             ),
           ),

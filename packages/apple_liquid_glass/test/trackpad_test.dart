@@ -282,7 +282,7 @@ void main() {
     final toast = showGlassToast(
       context: tester.element(find.byKey(_page)),
       duration: null,
-      builder: (context, toast) => const GlassToast(title: Text('Copied')),
+      toast: const GlassToast(title: Text('Copied')),
     );
     await tester.pumpMotionFrames(90);
     final fingers = await TrackpadFingers.down(

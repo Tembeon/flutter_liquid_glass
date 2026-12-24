@@ -286,7 +286,7 @@ final _built =
               showGlassToast(
                 context: context,
                 duration: const Duration(milliseconds: 500),
-                builder: (_, _) => part(),
+                toast: part(),
               );
             },
           ),

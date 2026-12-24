@@ -391,7 +391,7 @@ void main() {
       showGlassToast(
         context: page,
         duration: null,
-        builder: (context, toast) => const GlassToast(title: Text('Saved')),
+        toast: const GlassToast(title: Text('Saved')),
       );
       await tester.settleMotion();
       expect(

@@ -36,8 +36,12 @@ GlassToastEntry _toast(
 }) => showGlassToast(
   context: context,
   duration: duration,
-  builder: (context, toast) =>
-      GlassToast(title: Text(title), action: action?.call(toast)),
+  toast: Builder(
+    builder: (context) => GlassToast(
+      title: Text(title),
+      action: action?.call(GlassToastEntry.of(context)),
+    ),
+  ),
 );
 
 BuildContext _context(WidgetTester tester) => tester.element(find.byKey(_page));
@@ -580,11 +584,11 @@ void main() {
     );
     final undo = showGlassToast(
       context: context,
-      builder: (context, toast) => body(
+      toast: body(
         'Moved to Archive',
         GlassToastAction(
           child: GlassButton.plain(
-            onPressed: toast.dismiss,
+            onPressed: () {},
             child: const Text('Undo'),
           ),
         ),
@@ -592,13 +596,50 @@ void main() {
     );
     final notice = showGlassToast(
       context: context,
-      builder: (context, toast) => body('Copied', null),
+      toast: body('Copied', null),
     );
     await _pumpRest(tester);
     expect([undo.hasAction, notice.hasAction], [isTrue, isFalse]);
     await tester.pump(GlassToaster.duration * 2);
     expect(undo.isShown, isTrue);
     expect(notice.isShown, isFalse);
+  });
+
+  testWidgets('a toast of the app dismisses itself through its entry', (
+    tester,
+  ) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    final page = _context(tester);
+    final toast = showGlassToast(
+      context: page,
+      duration: null,
+      toast: Builder(
+        builder: (context) => GlassButton.plain(
+          onPressed: GlassToastEntry.of(context).dismiss,
+          child: const Text('Close'),
+        ),
+      ),
+    );
+    await _pumpRest(tester);
+    final inside = tester.element(find.text('Close'));
+    expect(GlassToastEntry.maybeOf(inside), same(toast));
+    expect(GlassToastEntry.maybeOf(page), isNull);
+    expect(
+      () => GlassToastEntry.of(page),
+      throwsA(
+        isFlutterError.having(
+          (error) => '$error',
+          'says where the entry comes from',
+          contains('showGlassToast returns'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Close'));
+    expect(toast.isShown, isFalse);
+    await _pumpRest(tester);
+    expect(find.text('Close'), findsNothing);
   });
 
   testWidgets('a toast whose action goes before it times out leaves under a '
@@ -613,7 +654,7 @@ void main() {
     addTearDown(undoable.dispose);
     final toast = showGlassToast(
       context: _context(tester),
-      builder: (context, toast) => ValueListenableBuilder(
+      toast: ValueListenableBuilder(
         valueListenable: undoable,
         builder: (context, undoable, _) => undoable
             ? GlassToast(
@@ -676,8 +717,7 @@ void main() {
       showGlassToast(
         context: _context(tester),
         duration: null,
-        builder: (_, _) =>
-            GlassToast(title: Text(title), subtitle: const Text('In Mail')),
+        toast: GlassToast(title: Text(title), subtitle: const Text('In Mail')),
       );
     }
     await _pumpRest(tester);

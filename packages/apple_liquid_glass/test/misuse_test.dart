@@ -134,7 +134,7 @@ void main() {
     ) async {
       void show(BuildContext context) => showGlassToast(
         context: context,
-        builder: (_, _) => const GlassToast(title: Text('Hi')),
+        toast: const GlassToast(title: Text('Hi')),
       );
       final context = await pumpPage(tester);
       expect(

@@ -15,16 +15,6 @@ import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/toast.style.g.dart';
 
-/// Builds the content of a toast, usually a [GlassToast]; [toast]
-/// dismisses it, as its action does.
-///
-/// It takes the toast's entry rather than a details value: the entry
-/// outlives the build, so the content can dismiss its toast later.
-typedef GlassToastBuilder = Widget Function(
-  BuildContext context,
-  GlassToastEntry toast,
-);
-
 /// A toast [showGlassToast] showed.
 ///
 /// See also:
@@ -33,7 +23,7 @@ typedef GlassToastBuilder = Widget Function(
 ///  * [GlassToaster], where the toast shows.
 final class GlassToastEntry._(
   var _GlassToasterState? _host,
-  final GlassToastBuilder _builder,
+  final Widget _toast,
   final Duration? _duration,
 ) {
   int _actions = 0;
@@ -55,15 +45,36 @@ final class GlassToastEntry._(
     _host = null;
     host?._remove(this);
   }
+
+  /// The toast [context] is in, for a toast of the app's own that dismisses
+  /// itself.
+  ///
+  /// The context is one of a widget in the toast, not the one [showGlassToast]
+  /// was given, whose entry that function returns. It throws outside a toast.
+  static GlassToastEntry of(BuildContext context) =>
+      maybeOf(context) ??
+      (throw debugNoneAbove(
+        context,
+        caller: 'GlassToastEntry.of',
+        needs: 'toast',
+        hint:
+            'Give the context of a widget in the toast, such as one from its '
+            'build method or a Builder. Where the toast is shown, use the '
+            'entry that showGlassToast returns.',
+      ));
+
+  /// The toast [context] is in, or null outside one.
+  static GlassToastEntry? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ToastScope>()?.entry;
 }
 
-/// Shows [builder]'s toast on the nearest [GlassToaster] above [context],
-/// for [duration] or, when [duration] is null, until it is dismissed.
+/// Shows [toast] on the nearest [GlassToaster] above [context], for
+/// [duration] or, when [duration] is null, until it is dismissed.
 ///
 /// ```dart
 /// showGlassToast(
 ///   context: context,
-///   builder: (context, toast) => GlassToast(
+///   toast: GlassToast(
 ///     title: const Text('Moved to Archive'),
 ///     action: GlassToastAction(
 ///       onPressed: unarchive,
@@ -77,6 +88,12 @@ final class GlassToastEntry._(
 /// toast belongs to the toaster and outlives the page that showed it. It
 /// throws without a toaster.
 ///
+/// [toast] is usually a [GlassToast] and may be any widget. The entry this
+/// returns dismisses it from outside, a [GlassToastAction] and
+/// [GlassToastEntry.of] from within. A toast that changes while it is up is a
+/// widget that rebuilds, such as a [ValueListenableBuilder] or one with a
+/// state.
+///
 /// See also:
 ///
 ///  * [GlassToaster], where its toasts show.
@@ -84,7 +101,7 @@ final class GlassToastEntry._(
 ///  * `ScaffoldMessenger.showSnackBar`, Flutter's way to the same.
 GlassToastEntry showGlassToast({
   required BuildContext context,
-  required GlassToastBuilder builder,
+  required Widget toast,
   Duration? duration = GlassToaster.duration,
 }) {
   assert(debugCheckMounted(context, 'showGlassToast'), 'a place to show it');
@@ -103,7 +120,7 @@ GlassToastEntry showGlassToast({
                 'one.',
     );
   }
-  return scope.state._show(context, builder, duration);
+  return scope.state._show(context, toast, duration);
 }
 
 /// Where the toasts of [showGlassToast] show: over [child], at the top
@@ -174,10 +191,10 @@ class _GlassToasterState() extends State<GlassToaster> {
 
   GlassToastEntry _show(
     BuildContext context,
-    GlassToastBuilder builder,
+    Widget toast,
     Duration? duration,
   ) {
-    final entry = GlassToastEntry._(this, builder, duration);
+    final entry = GlassToastEntry._(this, toast, duration);
     final routes = Navigator.maybeOf(context, rootNavigator: true);
     _change(() {
       _entries.insert(0, entry);
@@ -434,9 +451,7 @@ class _ToastViewState() extends State<_ToastView> {
             interactions: _interactions,
             child: _ToastScope(
               entry: entry,
-              child: Builder(
-                builder: (context) => entry._builder(context, entry),
-              ),
+              child: entry._toast,
             ),
           ),
         ),
@@ -466,9 +481,6 @@ class const _ToastScope({
   required final GlassToastEntry entry,
   required super.child,
 }) extends InheritedWidget {
-  static GlassToastEntry? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ToastScope>()?.entry;
-
   @override
   bool updateShouldNotify(_ToastScope oldWidget) => entry != oldWidget.entry;
 }
@@ -981,17 +993,19 @@ class _RenderTextAndAction(var double _gap, var TextDirection _textDirection)
 /// marks nothing.
 ///
 /// ```dart
-/// showGlassToast(
-///   context: context,
-///   builder: (context, toast) => MyNotice(
-///     undo: GlassToastAction(
+/// class MyNotice extends StatelessWidget {
+///   const MyNotice({super.key});
+///
+///   @override
+///   Widget build(BuildContext context) => GlassSurface(
+///     child: GlassToastAction(
 ///       child: GlassButton.plain(
-///         onPressed: toast.dismiss,
-///         child: const Text('Undo'),
+///         onPressed: () => GlassToastEntry.of(context).dismiss(),
+///         child: const Text('Close'),
 ///       ),
 ///     ),
-///   ),
-/// );
+///   );
+/// }
 /// ```
 ///
 /// See also:
@@ -1020,7 +1034,7 @@ class _GlassToastActionState() extends State<GlassToastAction> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final entry = _ToastScope.maybeOf(context);
+    final entry = GlassToastEntry.maybeOf(context);
     if (identical(entry, _entry)) return;
     _entry?._actions -= 1;
     entry?._actions += 1;

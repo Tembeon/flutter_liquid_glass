@@ -20,14 +20,11 @@ class _LetterBoxState() extends State<LetterBox> {
     showGlassToast(
       context: context,
       duration: _stays,
-      builder: (context, toast) => DrainingToast(
+      toast: DrainingToast(
         message: 'Moved to Archive',
         action: 'Undo',
         duration: _stays,
-        onAction: () {
-          toast.dismiss();
-          setState(() => _archived = false);
-        },
+        onAction: () => setState(() => _archived = false),
       ),
     );
   }

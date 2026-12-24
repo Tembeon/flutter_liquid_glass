@@ -62,7 +62,7 @@ class _NotesPageState() extends State<NotesPage> {
           semanticLabel: 'New note',
           onPressed: () => showGlassToast(
             context: context,
-            builder: (context, toast) => const GlassToast(title: Text('Added')),
+            toast: const GlassToast(title: Text('Added')),
           ),
         ),
       ],

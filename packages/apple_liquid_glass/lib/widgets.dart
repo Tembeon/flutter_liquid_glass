@@ -415,7 +415,6 @@ export 'src/widgets/presentations/toast.dart'
     show
         GlassToast,
         GlassToastAction,
-        GlassToastBuilder,
         GlassToastEntry,
         GlassToastMetrics,
         GlassToastStyle,
