@@ -126,13 +126,33 @@ class MenuContent({
     }
   }
 
-  /// Tells the items behind [from] and [to] that the highlight moved.
-  void highlight(MenuTarget? from, MenuTarget? to) {
-    final left = from?.entry;
-    final entered = to?.entry;
+  // The item told last that the highlight is on it.
+  GlassMenuItem? _lit;
+
+  /// The highlight moved to [to]: tells the item it was on and the one behind
+  /// [to].
+  void highlight(MenuTarget? to) {
+    final left = _lit;
+    final entered = switch (to?.entry) {
+      final GlassMenuItem item => item,
+      _ => null,
+    };
     if (identical(left, entered)) return;
-    if (left is GlassMenuItem) left.onHighlightChanged?.call(false);
-    if (entered is GlassMenuItem) entered.onHighlightChanged?.call(true);
+    _lit = entered;
+    left?.onHighlightChanged?.call(false);
+    entered?.onHighlightChanged?.call(true);
+  }
+
+  /// The highlight stands on [now], where the entries may have changed under
+  /// it: tells of another row there as [highlight] does, but not of the same
+  /// one, by its title, that a build gave anew.
+  void relight(MenuTarget? now) {
+    final entry = now?.entry;
+    if (entry is GlassMenuItem && entry.title == _lit?.title) {
+      _lit = entry;
+    } else {
+      highlight(now);
+    }
   }
 
   /// Records the laid out height of the free-form row [key].

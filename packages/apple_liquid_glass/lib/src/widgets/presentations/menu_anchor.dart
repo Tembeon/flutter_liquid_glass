@@ -135,6 +135,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   double? _tapAt;
 
   bool _delivering = false;
+  VoidCallback? _cancelDelivery;
 
   // The room the menu was laid out in, and whether it closes because that
   // room changed: it then follows the source while it closes, and takes no
@@ -291,6 +292,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _pointer = null;
     _capture?.dispose();
     _cancelChange?.call();
+    _cancelDelivery?.call();
     _steps?.removeListener(_stepped);
     _content.dispose();
     _menuFocus.dispose();
@@ -327,11 +329,24 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _deliver(motion);
   }
 
+  static bool get _building =>
+      SchedulerBinding.instance.schedulerPhase ==
+      SchedulerPhase.persistentCallbacks;
+
   // Events a callback raises while others are delivered follow them, in
-  // order, instead of interrupting them.
+  // order, instead of interrupting them. Those a build brings about, such as
+  // the highlight of a row it takes away, wait for the next frame: what the
+  // app does on them may set its state.
   void _deliver(MenuMotion motion) {
     if (motion.isOpen) _show();
     if (_delivering) return;
+    if (_building) {
+      _cancelDelivery ??= motion.clock.schedule(motion.clock.now, (_) {
+        _cancelDelivery = null;
+        if (mounted) _deliver(_motion!);
+      });
+      return;
+    }
     _delivering = true;
     try {
       for (
@@ -343,6 +358,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
           _receive(event);
         }
       }
+      _content.relight(motion.highlightedTarget);
     } finally {
       _delivering = false;
     }
@@ -350,8 +366,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   void _receive(MenuEvent event) {
     switch (event) {
-      case MenuHighlightChanged(:final from, :final to):
-        _content.highlight(from, to);
+      case MenuHighlightChanged(:final to):
+        _content.highlight(to);
       case MenuActivated(:final target):
         if (_motion?.isAboutToClose ?? false) _portal.releaseBack();
         _content.activate(target);
@@ -594,8 +610,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (motion == null) return;
     // A build that turns the menu off closes it in the next frame: its rows
     // would go in this one, before its presentation says that it leaves.
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
+    if (_building) {
       motion.clock.schedule(motion.clock.now, (_) {
         if (mounted) _close();
       });

@@ -91,6 +91,85 @@ void main() {
     expect(find.semantics.byLabel('Copy').evaluate(), hasLength(1));
   });
 
+  testWidgets('a row taken away while the highlight is on it says so once the '
+      'build that took it is over', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    var highlighted = false;
+    var last = true;
+    late StateSetter set;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(highlighted ? 'lit' : 'dark'),
+                  GlassMenuAnchor(
+                    controller: controller,
+                    menuChildren: [
+                      const GlassMenuItem(title: 'Copy'),
+                      if (last)
+                        GlassMenuItem(
+                          title: 'Paste',
+                          onHighlightChanged: (value) =>
+                              setState(() => highlighted = value),
+                        ),
+                    ],
+                    child: const SizedBox(width: 90, height: 44),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Paste')),
+    );
+    await tester.pumpMotionFrames(10);
+    expect(find.text('lit'), findsOneWidget);
+    set(() => last = false);
+    await tester.pumpMotionFrames(2);
+    expect(tester.takeException(), isNull);
+    expect(find.text('dark'), findsOneWidget);
+    await finger.up();
+    await tester.settleMotion();
+  });
+
+  testWidgets('a row pushed away from under the highlight loses it to the one '
+      'that takes its place, and one given anew hears nothing', (tester) async {
+    final heard = <String>[];
+    GlassMenuItem item(String title) => GlassMenuItem(
+      title: title,
+      onHighlightChanged: (value) => heard.add('$title $value'),
+    );
+    final rows = await open(tester, GlassMenuController(), [
+      item('Copy'),
+      item('Paste'),
+    ]);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Paste')),
+    );
+    await tester.pumpMotionFrames(10);
+    expect(heard, ['Paste true']);
+    rows.value = [item('Copy'), item('Paste')];
+    await tester.pumpMotionFrames(3);
+    expect(heard, ['Paste true']);
+    rows.value = [item('Cut'), item('Copy'), item('Paste')];
+    await tester.pumpMotionFrames(3);
+    expect(heard, ['Paste true', 'Paste false', 'Copy true']);
+    await finger.cancel();
+    await tester.pumpMotionFrames(3);
+    expect(heard.skip(3), ['Copy false']);
+  });
+
   testWidgets('a menu of a free-form row that says nothing opens for a screen '
       'reader', (tester) async {
     await open(tester, GlassMenuController(), [

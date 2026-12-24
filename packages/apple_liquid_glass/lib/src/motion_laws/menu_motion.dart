@@ -1658,6 +1658,9 @@ extension MenuMotionInternal on MenuMotion {
   /// choice: the newest one that is not on its way back.
   int get topCard => _stack.top;
 
+  /// The target [MenuMotion.highlighted] names, or null for none.
+  MenuTarget? get highlightedTarget => _targetOf(_highlightCard, _highlighted);
+
   /// The measured behavior this motion reproduces.
   MenuTuning get tuning => _tuning;
 }
