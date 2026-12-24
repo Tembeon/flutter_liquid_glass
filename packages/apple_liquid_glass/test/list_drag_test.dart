@@ -379,6 +379,35 @@ void main() {
     expect(find.text('Delete'), findsOneWidget);
   });
 
+  testWidgets('a row swiped open closes in the hand', (tester) async {
+    final state = await open(
+      tester,
+      _Lists(
+        row: (item) => GlassSwipeActions(
+          trailing: [GlassSwipeAction(title: 'Delete', onPressed: () {})],
+          child: GlassListRow(title: Text(item), onPressed: () {}),
+        ),
+      ),
+    );
+    final home = tester.getTopLeft(find.text('a1')).dx;
+    await tester.swipeGlassRow(find.text('a1'));
+    expect(tester.getTopLeft(find.text('a1')).dx, lessThan(home));
+    final mouse = await tester.startGesture(
+      Offset(200, tester.getCenter(find.text('a1')).dy),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(0, 10));
+    await tester.settleMotion();
+    expect(held(tester)?.lead.value, 'a1');
+    expect(find.text('Delete'), findsNothing);
+    await mouse.moveTo(tester.getCenter(find.text('b1')));
+    await tester.settleMotion();
+    await mouse.up();
+    await tester.settleMotion();
+    expect(state.lists['Two'], contains('a1'));
+    expect(tester.getTopLeft(find.text('a1')).dx, home);
+  });
+
   test('rows give way to a drag on the spring they do to a reorder', () {
     expect(DragSprings.giveWay, ListRowPlannerInternal.tableSpring);
   });

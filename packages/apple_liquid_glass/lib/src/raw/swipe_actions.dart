@@ -288,8 +288,9 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// the sides swap.
 ///
 /// A tap on the open row away from its actions closes it, and the row's content
-/// does not hear it; so does a scroll of the scroll view around the row, or a
-/// swipe of another row of the same [SwipeGroup]. A row that closes under the
+/// does not hear it; so does a scroll of the scroll view around the row, a
+/// swipe of another row of the same [SwipeGroup], or a drag that picks the row
+/// up (`MotionDragSource`). A row that closes under the
 /// finger that drags it stays closed until the next touch. A row that leaves
 /// its list (`MotionLayout`) open, under a finger or swept off, or as the
 /// answer to its action, goes on off its place, and the first action of its
@@ -743,6 +744,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   ValueListenable<LayoutItem>? _item;
   LayoutLeave? _leaves;
 
+  // How far a drag has lifted the row, or null where none can.
+  ValueListenable<double>? _lifted;
+
   _Stand _stand = const _Home();
   _Actions _actions = _Actions.unbuilt;
 
@@ -827,6 +831,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _scroll = scroll;
       scroll?.isScrollingNotifier.addListener(_scrolled);
     }
+    _hearLift(MotionDragSource.liftOf(context));
     final leaving = MotionLayout.leavingOf(context);
     _follow(leaving ? MotionLayout.maybeItemOf(context) : null);
     if (leaving != (_stand is _Gone)) leaving ? _leave() : _return();
@@ -839,12 +844,25 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _group?.closed(this);
     _swiped.removeRenderListener(_tellSwiped);
     _follow(null);
+    _hearLift(null);
     _tellSwiped(false);
     _zones.dispose();
     _unstretched.dispose();
     _compact.trailing.dispose();
     _compact.leading.dispose();
     super.dispose();
+  }
+
+  // An open row that a drag picks up closes in the hand, as one closes that
+  // scrolls. Not measured.
+  void _hearLift(ValueListenable<double>? lift) {
+    if (identical(lift, _lifted)) return;
+    _lifted?.removeListener(_pickedUp);
+    _lifted = lift?..addListener(_pickedUp);
+  }
+
+  void _pickedUp() {
+    if ((_lifted?.value ?? 0) > 0) _close();
   }
 
   // The list plans the leave of its row in the layout after the build that lets
