@@ -279,8 +279,8 @@ GlassPopoverAdaptation
 GlassPopoverAdaptsTo
 GlassPopoverArrowDirection
 GlassPopoverBackground
+GlassPopoverBackgroundBuilder
 GlassPopoverDetails
-GlassPopoverGlassBuilder
 GlassPopoverStyle
 GlassPresentationBoundary
 GlassPressContent

@@ -22,7 +22,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     TextStyle? textStyle,
     Color? backgroundColor,
     EdgeInsets? margin,
-    GlassPopoverGlassBuilder? backgroundBuilder,
+    GlassPopoverBackgroundBuilder? backgroundBuilder,
   }) {
     final self = _self;
     return GlassPopoverStyle(
@@ -103,7 +103,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
       ),
     );
     properties.add(
-      ObjectFlagProperty<GlassPopoverGlassBuilder>.has(
+      ObjectFlagProperty<GlassPopoverBackgroundBuilder>.has(
         'backgroundBuilder',
         self.backgroundBuilder,
       ),

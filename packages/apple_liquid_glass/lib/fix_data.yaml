@@ -800,7 +800,7 @@ transforms:
         oldName: 'permitted'
         newName: 'permittedArrowDirections'
 
-  - title: "Rename to 'glassBuilder'"
+  - title: "Rename to 'backgroundBuilder'"
     date: 2026-12-15
     element:
       uris: ['raw.dart', 'apple_liquid_glass.dart']
@@ -809,9 +809,9 @@ transforms:
     changes:
       - kind: 'renameParameter'
         oldName: 'glass'
-        newName: 'glassBuilder'
+        newName: 'backgroundBuilder'
 
-  - title: "Rename to 'glassBuilder'"
+  - title: "Rename to 'backgroundBuilder'"
     date: 2026-12-15
     element:
       uris: ['raw.dart', 'apple_liquid_glass.dart']
@@ -819,7 +819,7 @@ transforms:
       inClass: 'RawGlassPopover'
     changes:
       - kind: 'rename'
-        newName: 'glassBuilder'
+        newName: 'backgroundBuilder'
 
   - title: "Rename to 'GlassDatePickerArrowDetails'"
     date: 2026-12-15
@@ -2344,3 +2344,33 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'scalesOnTouch'
+
+  - title: "Rename to 'GlassPopoverBackgroundBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      typedef: 'GlassPopoverGlassBuilder'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassPopoverBackgroundBuilder'
+
+  - title: "Rename to 'backgroundBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassPopover'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'glassBuilder'
+        newName: 'backgroundBuilder'
+
+  - title: "Rename to 'backgroundBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'glassBuilder'
+      inClass: 'RawGlassPopover'
+    changes:
+      - kind: 'rename'
+        newName: 'backgroundBuilder'

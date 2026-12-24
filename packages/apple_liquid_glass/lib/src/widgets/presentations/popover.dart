@@ -18,7 +18,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassEnvironment;
 export 'package:apple_liquid_glass/raw.dart'
-    show GlassPopoverDetails, GlassPopoverGlassBuilder;
+    show GlassPopoverBackgroundBuilder, GlassPopoverDetails;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart';
 
@@ -66,7 +66,7 @@ final class const GlassPopoverStyle({
   /// sheet's background.
   ///
   /// Null leaves it to the theme's builder, then [GlassPopoverBackground].
-  final GlassPopoverGlassBuilder? backgroundBuilder,
+  final GlassPopoverBackgroundBuilder? backgroundBuilder,
 }) extends GlassStyle<GlassPopoverStyle> with _$GlassPopoverStyle {
   /// Creates a style.
   this;
@@ -415,7 +415,7 @@ class _PopoverViewState() extends State<_PopoverView> {
       permittedArrowDirections: widget.permitted,
       canOverlapAnchor: widget.canOverlapSource,
       margin: look.margin ?? EdgeInsets.zero,
-      glassBuilder: (context, details) =>
+      backgroundBuilder: (context, details) =>
           look.backgroundBuilder?.call(context, details) ??
           GlassPopoverBackground(details: details, color: look.backgroundColor),
       child: MotionTransition(

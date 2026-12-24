@@ -10,3 +10,16 @@ Widget wheel(ValueChanged<int> onChanged) => RawGlassWheel(
 );
 
 bool turns(RawGlassWheel wheel) => wheel.animatesValue;
+
+Widget bubble(
+  RawGlassPopover shown,
+  GlassPopoverGlassBuilder draw,
+) => RawGlassPopover(
+  anchor: shown.anchor,
+  motion: shown.motion,
+  glassBuilder: draw,
+  child: shown.child,
+);
+
+GlassPopoverGlassBuilder drawnBy(RawGlassPopover popover) =>
+    popover.glassBuilder;

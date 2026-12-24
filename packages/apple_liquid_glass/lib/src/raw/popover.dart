@@ -20,7 +20,7 @@ export 'package:apple_liquid_glass/motion_laws.dart'
     show PopoverMotion, PopoverShape;
 
 /// Builds a popover's glass from [GlassPopoverDetails].
-typedef GlassPopoverGlassBuilder = Widget Function(
+typedef GlassPopoverBackgroundBuilder = Widget Function(
   BuildContext context,
   GlassPopoverDetails details,
 );
@@ -41,7 +41,7 @@ final class const GlassPopoverDetails({
 
 /// The core of an iOS 27 popover: lays out [child] next to its [anchor] as
 /// UIKit places a popover, joins an arrow to it, and draws the glass
-/// [glassBuilder] builds under it, both growing out of the arrow's tip as
+/// [backgroundBuilder] builds under it, both growing out of the arrow's tip as
 /// [motion] runs.
 ///
 /// UIKit: `UIPopoverPresentationController`'s layout. Flutter: none.
@@ -69,7 +69,7 @@ final class const GlassPopoverDetails({
 /// The content is clipped to the popover's body, the shape the glass
 /// draws. Neither paints nor takes touches while [motion]'s opacity is 0.
 ///
-/// A core has no look of its own: [glassBuilder] draws the glass from the
+/// A core has no look of its own: [backgroundBuilder] draws the glass from the
 /// popover's shape, and the content's look is [child]'s.
 ///
 /// See also:
@@ -86,7 +86,7 @@ class const RawGlassPopover({
   required final PopoverMotion motion,
 
   /// Builds the popover's glass.
-  required final GlassPopoverGlassBuilder glassBuilder,
+  required final GlassPopoverBackgroundBuilder backgroundBuilder,
 
   /// The popover's content.
   required final Widget child,
@@ -203,7 +203,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
     permittedArrowDirections: widget.permittedArrowDirections,
     canOverlapAnchor: widget.canOverlapAnchor,
     glass: LayoutBuilder(
-      builder: (context, box) => widget.glassBuilder(
+      builder: (context, box) => widget.backgroundBuilder(
         context,
         GlassPopoverDetails(
           shape: (box as _PopoverConstraints).shape,

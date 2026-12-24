@@ -385,8 +385,8 @@ export 'src/widgets/presentations/popover.dart'
         GlassPopoverAdaptation,
         GlassPopoverAdaptsTo,
         GlassPopoverBackground,
+        GlassPopoverBackgroundBuilder,
         GlassPopoverDetails,
-        GlassPopoverGlassBuilder,
         GlassPopoverStyle,
         glassPopoverRoute,
         showGlassPopover;

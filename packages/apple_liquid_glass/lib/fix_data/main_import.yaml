@@ -389,28 +389,6 @@ transforms:
           uris: ['foundation.dart']
           class: 'GlassPlatformScope'
 
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassPopoverDetails'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'GlassPopoverDetails'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      typedef: 'GlassPopoverGlassBuilder'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          typedef: 'GlassPopoverGlassBuilder'
-
   - title: "Import 'surfaces.dart'"
     date: 2026-12-24
     element:

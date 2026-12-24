@@ -27,7 +27,7 @@ PresentationRoute<void> _speechRoute(GlassAnchor anchor) => PresentationRoute(
     builder: (context, motion) => RawGlassPopover(
       anchor: anchor,
       motion: motion,
-      glassBuilder: (context, details) => MotionTransition(
+      backgroundBuilder: (context, details) => MotionTransition(
         opacity: details.opacity,
         child: CustomPaint(painter: _Speech(details.shape)),
       ),

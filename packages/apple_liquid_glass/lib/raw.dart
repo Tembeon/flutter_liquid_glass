@@ -66,8 +66,8 @@ export 'src/raw/page_control.dart'
 export 'src/raw/popover.dart'
     show
         GlassPopoverArrowDirection,
+        GlassPopoverBackgroundBuilder,
         GlassPopoverDetails,
-        GlassPopoverGlassBuilder,
         PopoverMotion,
         PopoverShape,
         RawGlassPopover;

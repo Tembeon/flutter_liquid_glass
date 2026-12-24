@@ -3390,6 +3390,7 @@ class GlassPopoverBackground extends StatefulWidget
   final Color? color
   final GlassPopoverDetails details
   overrides: createState
+typedef GlassPopoverBackgroundBuilder = Widget Function(BuildContext, GlassPopoverDetails)
 final class GlassPopoverDetails
   const GlassPopoverDetails({
     required PopoverShape shape,
@@ -3397,7 +3398,6 @@ final class GlassPopoverDetails
   })
   final MotionSelection<double> opacity
   final PopoverShape shape
-typedef GlassPopoverGlassBuilder = Widget Function(BuildContext, GlassPopoverDetails)
 final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   const GlassPopoverStyle({
     TextStyle? textStyle,
@@ -11767,8 +11767,8 @@ final class GlassPageControlPose
 class GlassPageControlTimer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/motion_laws.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassPopoverBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassPopoverGlassBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassRefreshBuilder = Widget Function(BuildContext, GlassRefreshDetails)
 typedef GlassRefreshCallback = Future<void> Function()
 class GlassRefreshController (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12100,7 +12100,7 @@ class RawGlassPopover extends StatefulWidget
   const RawGlassPopover({
     required GlassAnchor anchor,
     required PopoverMotion motion,
-    required Widget Function(BuildContext, GlassPopoverDetails) glassBuilder,
+    required Widget Function(BuildContext, GlassPopoverDetails) backgroundBuilder,
     required Widget child,
     Set<GlassPopoverArrowDirection> permittedArrowDirections = ...,
     bool canOverlapAnchor = ...,
@@ -12110,10 +12110,10 @@ class RawGlassPopover extends StatefulWidget
     Key? key,
   })
   final GlassAnchor anchor
+  final Widget Function(BuildContext, GlassPopoverDetails) backgroundBuilder
   final bool canOverlapAnchor
   final Widget child
   final Size? defaultContentSize
-  final Widget Function(BuildContext, GlassPopoverDetails) glassBuilder
   final EdgeInsets margin
   final double? maxWidth
   final PopoverMotion motion
@@ -13012,8 +13012,8 @@ class GlassPopoverAdaptation (see package:apple_liquid_glass/apple_liquid_glass.
 enum GlassPopoverAdaptsTo (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassPopoverBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassPopoverGlassBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressView (see package:apple_liquid_glass/apple_liquid_glass.dart)
