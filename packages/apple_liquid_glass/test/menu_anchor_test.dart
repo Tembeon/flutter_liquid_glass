@@ -917,6 +917,62 @@ void main() {
     }
   });
 
+  for (final (what, held, change) in [
+    (
+      'its menu is turned off as it is pressed',
+      const Duration(milliseconds: 100),
+      (enabled: false, style: null),
+    ),
+    (
+      'its menu is turned off under the finger that opened it',
+      const Duration(milliseconds: 500),
+      (enabled: false, style: null),
+    ),
+    (
+      'its menu closes for a style of another width',
+      const Duration(milliseconds: 500),
+      (
+        enabled: true,
+        style: const GlassMenuStyle(metrics: GlassMenuMetrics(width: 200)),
+      ),
+    ),
+  ]) {
+    testWidgets('a control lets go of its press as $what', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      const control = Key('control');
+      final set = ValueNotifier<({bool enabled, GlassMenuStyle? style})>(
+        (enabled: true, style: null),
+      );
+      addTearDown(set.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: ValueListenableBuilder(
+              valueListenable: set,
+              builder: (context, set, _) => GlassMenuAnchor(
+                enabled: set.enabled,
+                style: set.style,
+                menuChildren: const [GlassMenuItem(title: 'Copy')],
+                child: const SizedBox(key: control, width: 90, height: 44),
+              ),
+            ),
+          ),
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(control)),
+      );
+      await tester.pump(glassPumpStep);
+      await tester.pump(held);
+      set.value = change;
+      await tester.pumpMotionFrames(4);
+      await finger.up();
+      await tester.settleMotion();
+      expect(find.text('Copy'), findsNothing);
+      expect(tester.getRect(find.byKey(control)).width, closeTo(90, 0.1));
+    });
+  }
+
   testWidgets("an app's anchor grows its menu out of the source it names, in "
       'the look it gives, and hides its held source while the menu shows, '
       "as a bar item's menu", (tester) async {

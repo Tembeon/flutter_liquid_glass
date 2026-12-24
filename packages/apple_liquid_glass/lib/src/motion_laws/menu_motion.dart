@@ -1059,6 +1059,8 @@ final class MenuMotion._({
     }
     _pointer = null;
     advance(t);
+    // The menu follows a finger still down on the source no more.
+    _press.release(t);
     _close(t);
   }
 
