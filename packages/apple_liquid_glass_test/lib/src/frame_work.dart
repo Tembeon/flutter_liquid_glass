@@ -90,7 +90,7 @@ extension GlassFrameWorkTester on WidgetTester {
   ///
   /// Give [framesPerSecond] for a screen that moves on purpose: a
   /// `GlassActivityIndicator` changes 20 times a second, and the caret of a
-  /// focused text field blinks about twice.
+  /// focused text field, which fades out and in by steps, 9 times.
   Future<void> expectFramesRest({
     int framesPerSecond = 0,
     Duration watch = const Duration(seconds: 2),

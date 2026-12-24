@@ -121,6 +121,17 @@ void main() {
     expect(failure.message, contains('GlassActivityIndicator'));
   });
 
+  testWidgets('a focused field passes at the rate of its caret', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const GlassTestApp(home: Center(child: GlassTextField())),
+    );
+    await tester.tap(find.byType(GlassTextField));
+    await tester.expectFramesRest(framesPerSecond: 9);
+    await _failure(() => tester.expectFramesRest(framesPerSecond: 8));
+  });
+
   testWidgets('a drag counts what it builds again and names where from', (
     tester,
   ) async {

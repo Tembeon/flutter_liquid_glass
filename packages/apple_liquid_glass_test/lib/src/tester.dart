@@ -197,7 +197,8 @@ extension GlassTester on WidgetTester {
   /// The load is the process's, and a load started in a test's fake time
   /// completes only in that test: where a test before this one pumped liquid
   /// glass and this call came after it, this fails after 10 s. Such a file
-  /// awaits `precacheGlass()` in `setUpAll`, outside any test.
+  /// calls `setUpGlassGoldens`, or awaits `precacheGlass()` in `setUpAll`,
+  /// outside any test.
   ///
   /// ```dart
   /// testWidgets('the alarms page', (tester) async {

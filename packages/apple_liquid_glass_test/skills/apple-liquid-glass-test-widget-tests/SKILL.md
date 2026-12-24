@@ -141,4 +141,5 @@ void main() {
   `GlassTestApp`, sets its file up with `setUpGlassGoldens`, and runs with
   `flutter test --enable-impeller --enable-flutter-gpu`. Without the flags it
   draws fake glass, and nothing fails until a golden differs. Compare its goldens
-  on one OS version and GPU, such as one CI image.
+  on one OS version, such as one CI image. The GPU plays no part: the tester
+  draws on the processor.

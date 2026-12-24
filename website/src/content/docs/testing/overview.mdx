@@ -200,12 +200,10 @@ testWidgets('the beds work with a mouse', (tester) async {
 
 `PointerDeviceKind` comes from `package:flutter/gestures.dart`.
 
-### Verbs
-
-The actions follow three verbs: `select` chooses among stops, `set` gives a continuous value, `pick`
-performs an entry.
-
 ### Controls
+
+Three verbs return in the names below: `select` chooses among stops, `set` gives a continuous value,
+`pick` performs an entry.
 
 The page under this test holds one of each control, and a line of text that says what they are set to:
 
@@ -351,8 +349,8 @@ testWidgets('a plant opens, and a swipe goes back', (tester) async {
 });
 ```
 
-A plain `tap` starts the push here, so the test waits by itself. A test that taps and expects at once
-finds the page still on its way in.
+The push starts with flutter_test's own `tap`, which waits for nothing, so the test calls `settleMotion`
+after it.
 
 <Rows
   caption="Actions on bars, tabs and pages"
