@@ -2614,7 +2614,7 @@ class _GlassContainerState()
         )
         ..comeInFrom(
           now,
-          glass.momentum,
+          glass,
           animation: animation.center,
           delay: change.wait,
         )

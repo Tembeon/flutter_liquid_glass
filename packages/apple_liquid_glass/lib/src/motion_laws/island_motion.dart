@@ -2205,8 +2205,9 @@ final class const GlassBodyPart._(final Rect _part) {
 }
 
 /// The glass of a body that another goes on from: how present it is and how
-/// fast it moves, the [shape] it draws at its [size], its [tint], and the
-/// motions that still swell and press it, which the other takes over.
+/// fast it moves, the [shape] it draws at its [size], its [tint], how it still
+/// [materializes], apart from its neighbours, or null, and the motions that
+/// still swell and press it, which the other takes over.
 @internal
 final class const GlassHandOver({
   required final GlassIslandMomentum momentum,
@@ -2215,6 +2216,7 @@ final class const GlassHandOver({
   required final Color? tint,
   required final GlassPartnerMotion partner,
   required final GlassPressMotion press,
+  final GlassIslandAppearance? materializes,
 }) {
   /// This glass as it shows under an [opacity] of its own.
   GlassHandOver under(double opacity) => opacity >= 1
@@ -2226,6 +2228,7 @@ final class const GlassHandOver({
           tint: tint,
           partner: partner,
           press: press,
+          materializes: materializes,
         );
 }
 
@@ -2493,6 +2496,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     tint: _tint.drawnAt(t),
     partner: _partner,
     press: press,
+    materializes: _apart ? _materializing : null,
   );
 
   /// Goes on at [t] from [glass], which stood at [bounds] and moved at
@@ -2514,21 +2518,26 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     changed();
   }
 
-  /// Comes fully in at [t] from the presence and at the speed [momentum] has,
-  /// on [animation] after [delay] seconds, as glass the body goes on from
-  /// ([goOnFrom]) was still on its way in or out.
+  /// Comes fully in at [t] from the presence and at the speed [glass] has, on
+  /// [animation] after [delay] seconds, as the glass the body goes on from
+  /// ([goOnFrom]) was still on its way in or out, and goes on materializing
+  /// where that did.
   void comeInFrom(
     double t,
-    GlassIslandMomentum momentum, {
+    GlassHandOver glass, {
     required MotionAnimation animation,
     double delay = 0,
-  }) => _presence
-    ..setPresentation(
-      t,
-      momentum.presence,
-      velocity: momentum.presenceVelocity,
-    )
-    ..animate(t, 1, animation: animation, delay: delay);
+  }) {
+    _materializing = glass.materializes;
+    _apart = glass.materializes != null;
+    _presence
+      ..setPresentation(
+        t,
+        glass.momentum.presence,
+        velocity: glass.momentum.presenceVelocity,
+      )
+      ..animate(t, 1, animation: animation, delay: delay);
+  }
 
   /// Turns the outline and the tint of [glass], which the body goes on from
   /// ([goOnFrom]), into [shape] at [size], where the body comes to rest, and

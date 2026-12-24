@@ -1001,7 +1001,7 @@ void main() {
       ),
     );
     final probe = GlassContinuityProbe(tester);
-    for (final frames in [1, 3, 5]) {
+    for (final frames in [1, 3, 5, 8, 12]) {
       joined.value = false;
       search.openView();
       await tester.settleMotion();
