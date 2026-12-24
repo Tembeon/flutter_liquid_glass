@@ -37,7 +37,7 @@ const _walked = {
   'controls': [0],
   'islands': [8, 13],
   'a column of islands': [0, 3, 8],
-  'a layout of islands': [6, 8, 9],
+  'a layout of islands': [6, 8, 10],
   'a split view': [13],
   'a chat': [10],
   'a form': [0],

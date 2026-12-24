@@ -5011,7 +5011,11 @@ class _GlassIslandState() extends State<GlassIsland> {
   }) {
     final now = _clock.now;
     final holds = _motion.holdsAt(now);
-    final box = _motion.flies ? null : _container!._frame.last.boxOf(this);
+    // The identity flies on the screen, but one still built draws the flight in
+    // its own box.
+    final box = _motion.flies && !live
+        ? null
+        : _container!._frame.last.boxOf(this);
     final velocity = presented.velocity;
     final stood = _stands && !live
         ? (Offset.zero & _motion.size).shift(
