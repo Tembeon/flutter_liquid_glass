@@ -1,5 +1,5 @@
 // What an app gives the renderer and breaks: its shader's images and
-// uniforms, and its painters under glass.
+// uniforms, its painters under glass and the listeners of the reports.
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -134,6 +134,36 @@ void main() {
       expect(reported, everyElement(isStateError));
       expect(await _draw(tester, 3, _scene), isEmpty);
       _expectSound(tester, readsCopies: true);
+    },
+    skip: skipProperGlassTests,
+    tags: 'composer',
+  );
+
+  testWidgets(
+    'a listener of the reports that throws or takes its neighbour away '
+    'leaves the others',
+    (tester) async {
+      debugLiquidGlassReadsCopies = true;
+      useView(tester, _view);
+      final told = <String>[];
+      void neighbour(LiquidGlassFrameReport report) => told.add('neighbour');
+      void failing(LiquidGlassFrameReport report) {
+        told.add('failing');
+        LiquidGlassFrameReports.removeListener(neighbour);
+        throw StateError('a listener');
+      }
+
+      void last(LiquidGlassFrameReport report) => told.add('last');
+      LiquidGlassFrameReports.addListener(failing);
+      LiquidGlassFrameReports.addListener(neighbour);
+      LiquidGlassFrameReports.addListener(last);
+      addTearDown(() {
+        LiquidGlassFrameReports.removeListener(failing);
+        LiquidGlassFrameReports.removeListener(last);
+      });
+      final reported = await _draw(tester, 1, _scene);
+      expect(reported, [isStateError]);
+      expect(told, ['failing', 'last']);
     },
     skip: skipProperGlassTests,
     tags: 'composer',

@@ -361,8 +361,23 @@ void reportGlassFrame({
     GlassWork.clear();
     for (final report in reports) {
       if (_printReports) debugPrint('$report');
-      for (final listener in [...LiquidGlassFrameReports._listeners]) {
-        listener(report);
+      final listeners = LiquidGlassFrameReports._listeners;
+      for (final listener in [...listeners]) {
+        // As a ChangeNotifier: one that let go meanwhile hears nothing, and
+        // one that throws does not stop the others.
+        if (!listeners.contains(listener)) continue;
+        try {
+          listener(report);
+        } on Object catch (error, stackTrace) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stackTrace,
+              library: 'liquid_glass_renderer',
+              context: ErrorDescription('while telling a frame report'),
+            ),
+          );
+        }
       }
     }
   });
