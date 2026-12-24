@@ -351,7 +351,26 @@ void main() {
         rtl ? 402 - 21 - home : home - 21,
         closeTo(24 + item / 2, 0.01),
       );
-      expect(2 * 24 + 32 + 2 * item, lessThan(290));
+      final width = 2 * 24 + 32 + 2 * item;
+      expect(width, lessThan(290));
+
+      // The glass stands behind its tabs.
+      final glass = tester
+          .probeGlassContainer(
+            find.ancestor(
+              of: find.byType(RawGlassSelector),
+              matching: find.byType(GlassContainer),
+            ),
+          )
+          .island(
+            find.ancestor(
+              of: find.text('Home').first,
+              matching: find.byType(GlassIsland),
+            ),
+          )!
+          .rect;
+      expect(glass.width, closeTo(width, 0.01));
+      expect(rtl ? 402 - glass.right : glass.left, closeTo(21, 0.01));
     });
   }
 

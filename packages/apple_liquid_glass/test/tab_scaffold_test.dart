@@ -761,6 +761,7 @@ void main() {
       for (final (count, direction) in [
         (2, TextDirection.ltr),
         (3, TextDirection.ltr),
+        (2, TextDirection.rtl),
         (3, TextDirection.rtl),
       ]) {
         await tester.pumpWidget(
@@ -790,7 +791,11 @@ void main() {
         } else {
           expect(round.left, 21);
           expect(tabs.right, 402 - 21);
-          expect(tabs.left, round.right + 8);
+          if (count == 3) {
+            expect(tabs.left, round.right + 8);
+          } else {
+            expect(tabs.left, greaterThan(round.right + 8));
+          }
         }
         expect(
           find.ancestor(

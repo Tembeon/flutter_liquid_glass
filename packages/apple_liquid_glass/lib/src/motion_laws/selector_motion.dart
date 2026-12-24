@@ -501,6 +501,16 @@ final class SelectorMotion._({
     MotionAnimation? animation,
   }) {
     final before = size;
+    // The bar where it is drawn, as [rects] are: the geometry runs in reading
+    // order.
+    final drawn = mirrored
+        ? geometry.bar.shift(
+            Offset(
+              geometry.size.width - geometry.bar.left - geometry.bar.right,
+              0,
+            ),
+          )
+        : geometry.bar;
     _anchor += shift;
     items.planner = tabBar
         ? _TabChangePlanner(_bounds, mirrored: mirrored)
@@ -510,7 +520,7 @@ final class SelectorMotion._({
       {
         for (final MapEntry(:key, :value) in rects.entries)
           key: value.shift(_anchor),
-        _bounds: geometry.bar.shift(_anchor),
+        _bounds: drawn.shift(_anchor),
       },
       animation: animation,
     );
@@ -522,7 +532,7 @@ final class SelectorMotion._({
       glow.flex = FlexSpec.forSize(geometry.bar.size);
     }
     size = geometry.size;
-    bar = geometry.bar;
+    bar = drawn;
     _lenses = geometry.lenses;
     final pending = _pending;
     _pending = null;
