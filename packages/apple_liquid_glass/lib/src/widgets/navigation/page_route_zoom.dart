@@ -529,7 +529,8 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   /// pinch ends.
   void yieldToPinch() => _touching = false;
 
-  bool get _mayBegin => _zoom.host.dismissShouldBegin();
+  // Another page may have come over this one since the touch.
+  bool get _mayBegin => _zoom._canPop && _zoom.host.dismissShouldBegin();
 
   @override
   InteractionUpdate handle(InteractionInput input) {

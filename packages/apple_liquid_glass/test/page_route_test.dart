@@ -1127,6 +1127,62 @@ void main() {
     );
   }
 
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a finger that rests on a page that $name as another covers '
+        'it, then moves, leaves the page on top to touch', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      final pages = ValueNotifier(['A']);
+      addTearDown(pages.dispose);
+      var taps = 0;
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: pages,
+            builder: (context, pages, child) => Navigator(
+              onDidRemovePage: (_) {},
+              pages: [
+                GlassPage<void>(
+                  child: Center(
+                    child: GlassZoomSource(
+                      source: link,
+                      child: const SizedBox.square(dimension: 100),
+                    ),
+                  ),
+                ),
+                for (final page in pages)
+                  GlassPage<void>(
+                    key: ValueKey(page),
+                    source: zooms && page == 'A' ? link : null,
+                    child: GestureDetector(
+                      onTap: () => taps++,
+                      child: _page(page),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final navigator = Navigator.of(tester.element(find.text('A')));
+      final finger = await tester.startGesture(const Offset(150, 300));
+      await tester.pumpMotionFrames(3);
+      pages.value = ['A', 'B'];
+      await tester.pumpMotionFrames(30);
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pump(glassPumpStep);
+      }
+      await tester.settleMotion();
+      await finger.up();
+      await tester.settleMotion();
+      expect(navigator.userGestureInProgress, isFalse);
+      await tester.tap(find.text('B'));
+      expect(taps, 1);
+    });
+  }
+
   for (final removed in [false, true]) {
     testWidgets('a page is read where it stands once the page over it was '
         '${removed ? 'removed' : 'swiped back'}', (tester) async {

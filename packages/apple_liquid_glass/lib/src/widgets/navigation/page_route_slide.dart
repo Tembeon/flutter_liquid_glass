@@ -221,6 +221,11 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
             }
             if (travel < NavigationPopMotion.contentHysteresis) break;
           }
+          // Another page may have come over this one since the touch.
+          if (!_slide._canPop) {
+            _touching = false;
+            return const InteractionUpdate(fails: true);
+          }
           _dragging = true;
           // UIKit's edge pan takes its hysteresis out of the travel at the
           // touch before the one that begins it, so the page starts a
