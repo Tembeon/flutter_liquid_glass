@@ -1628,10 +1628,38 @@ extension GlassTester on WidgetTester {
     Duration timeout = const Duration(seconds: 10),
   }) async {
     final scrollable = _inside<Scrollable>(scrollView);
+    final control = find.descendant(
+      of: scrollable,
+      matching: find.byType(RawGlassSliverRefreshControl, skipOffstage: false),
+      skipOffstage: false,
+    );
+    if (control.evaluate().isEmpty) {
+      throw FlutterError(
+        '${_nameOf(element(scrollable), public: true)} holds no '
+        'GlassSliverRefreshControl to pull.',
+      );
+    }
+    final position = state<ScrollableState>(scrollable).position;
     final gesture = await startGesture(_reached(scrollable));
     for (var moved = 0; moved < 1000; moved += 20) {
       await gesture.moveBy(const Offset(0, 20));
       await pump(glassPumpStep);
+    }
+    if (position.pixels >= position.minScrollExtent) {
+      final at = position.pixels - position.minScrollExtent;
+      await gesture.up();
+      await settleMotion();
+      throw FlutterError(
+        at > 0
+            ? 'No refresh started: the content is scrolled '
+                  '${at.toStringAsFixed(0)} points down after a pull of 1000. '
+                  'Scroll it to its top first, with scrollGlassContent.'
+            : 'No refresh started: the content does not follow a pull past '
+                  'its top. Its physics clamp, as every scroll view does by '
+                  'default on Android, the platform of a test: give it '
+                  'BouncingScrollPhysics or GlassPageScrollPhysics, or run '
+                  'the test as iOS with a TargetPlatformVariant.',
+      );
     }
     await gesture.up();
     await settleMotion(timeout: timeout);

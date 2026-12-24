@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/glass_failure.dart';
+
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     GlassTestApp(
       textDirection: direction,
@@ -458,4 +460,50 @@ void main() {
       expect(wheel, findsOneWidget);
     });
   }
+
+  testWidgets('pullGlassRefresh says why no refresh starts', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var refreshes = 0;
+    Widget list({ScrollPhysics? physics, bool refresh = true}) => _app(
+      SizedBox.expand(
+        child: CustomScrollView(
+          physics: physics,
+          slivers: [
+            if (refresh)
+              GlassSliverRefreshControl(onRefresh: () async => refreshes++),
+            SliverList.builder(
+              itemCount: 100,
+              itemBuilder: (context, i) =>
+                  SizedBox(height: 44, child: Text('Row $i')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final view = find.byType(CustomScrollView);
+    await tester.pumpWidget(list());
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure(
+        'No refresh started: the content does not follow a pull past its top',
+      ),
+    );
+    await tester.pumpWidget(list(refresh: false));
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure(
+        'CustomScrollView holds no GlassSliverRefreshControl',
+      ),
+    );
+    await tester.pumpWidget(list(physics: const GlassPageScrollPhysics()));
+    await tester.scrollGlassContent(view, 1500);
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure('No refresh started: the content is scrolled '),
+    );
+    expect(refreshes, 0);
+    await tester.scrollGlassContent(view, -2000);
+    await tester.pullGlassRefresh(view);
+    expect(refreshes, 1);
+  });
 }
