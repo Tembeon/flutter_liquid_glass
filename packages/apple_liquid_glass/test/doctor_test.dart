@@ -171,6 +171,64 @@ void main() {
     expect(run().$1, 0);
   });
 
+  test('a workspace is no app', () {
+    write('pubspec.yaml', 'name: all\nworkspace:\n  - apps/one\n');
+    final (code, says) = run();
+    expect(code, 64);
+    expect(says, contains('no app here'));
+  });
+
+  test('a module is told of the app that hosts it', () {
+    writeApp(pubspec: 'name: x\nflutter:\n  module:\n    androidX: true\n');
+    write('.ios/Runner/Info.plist', _runners['ios/Runner/Info.plist']!);
+    final (code, says) = run();
+    expect(code, 1);
+    expect(says, contains('was not checked in the app that hosts it'));
+    expect(says, contains('FLTEnableFlutterGPU'));
+    expect(says, contains('EnableFlutterGPU"'));
+  });
+
+  test('Impeller turned off is named, and left as it is', () {
+    writeApp();
+    _runners.forEach(write);
+    run(['--fix']);
+    for (final (path, before, off) in [
+      (
+        'android/app/src/main/AndroidManifest.xml',
+        '    </application>',
+        '<meta-data android:value="false"\n'
+            'android:name="io.flutter.embedding.android.EnableImpeller" />\n',
+      ),
+      (
+        'macos/Runner/Info.plist',
+        '</dict>\n</plist>',
+        '<key>FLTEnableImpeller</key>\n<false/>\n',
+      ),
+    ]) {
+      final on = fileOf(path).readAsStringSync();
+      final text = on.replaceFirst(before, '$off$before');
+      write(path, text);
+      final (code, says) = run(['--fix']);
+      expect(code, 1, reason: path);
+      expect(says, contains('Impeller is off'));
+      expect(fileOf(path).readAsStringSync(), text);
+      write(path, text.replaceFirst('false', 'true'));
+      expect(run().$1, 0, reason: path);
+    }
+  });
+
+  test('files in another encoding do not stop it', () {
+    writeApp();
+    fileOf('lib/old.dart').writeAsBytesSync([0x2F, 0x2F, 0xE9, 0x0A]);
+    expect(run().$1, 0);
+    fileOf('ios/Runner/Info.plist')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([0x62, 0x70, 0x6C, 0xD1, 0x01]);
+    final (code, says) = run(['--fix']);
+    expect(code, 1);
+    expect(says, contains('is not plain text'));
+  });
+
   test('a folder that is no app, and an option it has not, are refused', () {
     expect(run().$1, 64);
     writeApp();

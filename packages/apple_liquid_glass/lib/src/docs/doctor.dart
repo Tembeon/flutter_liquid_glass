@@ -2,6 +2,7 @@
 /// step fails nowhere, the app draws a simpler glass, so something has to ask.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:apple_liquid_glass/src/docs/gpu_platform.dart';
@@ -38,6 +39,17 @@ int runDoctor(
     out.writeln('There is no pubspec.yaml here. Run it in the root of an app.');
     return _misused;
   }
+  final platforms = [
+    for (final platform in GpuPlatform.values)
+      if (Directory('${app.path}/${platform.name}').existsSync()) platform,
+  ];
+  if (platforms.isEmpty && !Directory('${app.path}/lib').existsSync()) {
+    out.writeln(
+      'There is no app here, only a pubspec.yaml, as in the root of a '
+      'workspace. Run it\nin the root of an app.',
+    );
+    return _misused;
+  }
 
   var problems = 0;
   void tell(Finding finding) {
@@ -49,9 +61,9 @@ int runDoctor(
   }
 
   [
-    for (final platform in GpuPlatform.values)
-      if (Directory('${app.path}/${platform.name}').existsSync())
-        _gpuFinding(platform, app, fixes: fixes),
+    for (final platform in platforms)
+      ..._platformFindings(platform, app, fixes: fixes),
+    if (_isModule(app)) _hostFinding,
     ..._sourceFindings(app),
   ].forEach(tell);
   out.writeln(
@@ -82,20 +94,72 @@ final class const Finding(
 
 File _file(Directory app, String path) => File('${app.path}/$path');
 
-Finding _gpuFinding(
+// Flutter's files are UTF-8; null for one that is not, as a binary Info.plist.
+String? _textOf(File file) {
+  try {
+    return utf8.decode(file.readAsBytesSync());
+  } on FormatException {
+    return null;
+  }
+}
+
+/// Whether [app] is a module, which the app of a team's own hosts.
+bool _isModule(Directory app) => RegExp(
+  r'^\s+module:\s*(?:#.*)?$',
+  multiLine: true,
+).hasMatch(_pubspecOf(app));
+
+String _pubspecOf(Directory app) => utf8.decode(
+  _file(app, 'pubspec.yaml').readAsBytesSync(),
+  allowMalformed: true,
+);
+
+/// A module's own runners are made anew by Flutter: the switches belong to the
+/// app that hosts it, which is not here.
+final _hostFinding = Finding(
+  'This is a module: Flutter GPU was not checked in the app that hosts it.',
+  todo:
+      "Add this to the host's Info.plist, ${GpuPlatform.ios.place}:\n"
+      '${GpuPlatform.ios.lines}\n'
+      "and this to its AndroidManifest.xml, ${GpuPlatform.android.place}:\n"
+      '${GpuPlatform.android.lines}',
+);
+
+List<Finding> _platformFindings(
   GpuPlatform platform,
   Directory app, {
   required bool fixes,
 }) {
   final GpuPlatform(:name, file: path, :lines, :place) = platform;
   final file = _file(app, path);
-  if (!file.existsSync()) {
-    return Finding(
-      '$name: $path is not there, so Flutter GPU was not checked.',
-      todo: 'Add this where the runner is set up:\n$lines',
-    );
+  final source = file.existsSync() ? _textOf(file) : null;
+  if (source == null) {
+    return [
+      Finding(
+        '$name: $path is not ${file.existsSync() ? 'plain text' : 'there'}, so '
+        'Flutter GPU was not checked.',
+        todo: 'Add this where the runner is set up:\n$lines',
+      ),
+    ];
   }
-  final source = file.readAsStringSync();
+  final impellerOff = platform.impellerOffIn(source);
+  return [
+    _gpuFinding(platform, file, source, fixes: fixes),
+    if (impellerOff != null)
+      Finding(
+        '$name: Impeller is off, and liquid glass draws with nothing else.',
+        todo: 'Take $impellerOff out of $path.',
+      ),
+  ];
+}
+
+Finding _gpuFinding(
+  GpuPlatform platform,
+  File file,
+  String source, {
+  required bool fixes,
+}) {
+  final GpuPlatform(:name, file: path, :lines, :place) = platform;
   if (platform.isOnIn(source)) return Finding('$name: Flutter GPU is on.');
   final fixed = fixes ? platform.turnedOnIn(source) : null;
   if (fixed != null) {
@@ -125,10 +189,12 @@ List<Finding> _sourceFindings(Directory app) {
   final code = [
     for (final file in lib.listSync(recursive: true))
       if (file is File && file.path.endsWith('.dart'))
-        _withoutComments(file.readAsStringSync()),
+        _withoutComments(
+          utf8.decode(file.readAsBytesSync(), allowMalformed: true),
+        ),
   ].join('\n');
   bool has(String pattern) => RegExp(pattern).hasMatch(code);
-  final pubspec = _file(app, 'pubspec.yaml').readAsStringSync();
+  final pubspec = _pubspecOf(app);
   // A GlassApp has the scope and the toaster and waits for the shaders.
   final hasApp = has(r'\bGlassApp(?:\.router)?\(');
   return [

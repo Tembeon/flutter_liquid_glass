@@ -89,6 +89,7 @@ enum GpuPlatform({
   );
 
   static const _androidName = 'io.flutter.embedding.android.EnableFlutterGPU';
+  static const _androidImpeller = 'io.flutter.embedding.android.EnableImpeller';
 
   static const _plistLines = '<key>FLTEnableFlutterGPU</key>\n<true/>';
   static const _plistPlace = 'inside the outermost <dict>';
@@ -117,6 +118,23 @@ enum GpuPlatform({
     ios || macos || android => true,
     windows || linux => false,
   };
+
+  /// The setting in [source], the text of [file], that turns Impeller off,
+  /// which full glass draws with, or null for none.
+  ///
+  /// Only Android and macOS are asked: an iPhone has no other renderer.
+  String? impellerOffIn(String source) {
+    final setting = switch (this) {
+      android =>
+        '<meta-data(?=[^>]*"$_androidImpeller")'
+            r'(?=[^>]*\bandroid:value\s*=\s*"false")',
+      macos => r'<key>FLTEnableImpeller</key>\s*<false\s*/>',
+      ios || windows || linux => null,
+    };
+    if (setting == null) return null;
+    if (!RegExp(setting).hasMatch(_withoutComments(source))) return null;
+    return this == android ? _androidImpeller : 'FLTEnableImpeller';
+  }
 
   /// Whether [source], the text of [file], turns Flutter GPU on.
   bool isOnIn(String source) => _valueIn(_withoutComments(source))?[1] == _on;
