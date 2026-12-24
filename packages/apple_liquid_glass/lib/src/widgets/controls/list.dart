@@ -891,6 +891,13 @@ class const GlassListSection({
         ),
       )
       ..add(
+        DiagnosticsProperty<GlassListDrag<Object>>(
+          'drag',
+          drag,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<bool>(
           'showsSeparators',
           showsSeparators,
@@ -1093,6 +1100,13 @@ class const GlassSliverListSection({
         ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
           'onReorderItem',
           onReorderItem,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListDrag<Object>>(
+          'drag',
+          drag,
+          defaultValue: null,
         ),
       )
       ..add(

@@ -91,6 +91,8 @@ class _ListsState() extends State<_Lists> {
   );
 }
 
+const _none = SizedBox.shrink();
+
 void main() {
   DragSession? held(WidgetTester tester) => DragPlaces.of(tester.view).held;
 
@@ -125,6 +127,30 @@ void main() {
 
   for (final box in [false, true]) {
     for (final layout in GlassListLayout.values) {
+      test('a section tells the inspector that its rows are dragged', () {
+        final drag = GlassListDrag<String>(onDrop: (_) {});
+        for (final section in [
+          GlassListSection(
+            ids: const ['a'],
+            drag: drag,
+            children: const [_none],
+          ),
+          GlassSliverListSection(
+            ids: const ['a'],
+            drag: drag,
+            itemCount: 1,
+            itemBuilder: (_, _) => _none,
+          ),
+        ]) {
+          expect(
+            section.toDiagnosticsNode().getProperties().map(
+              (each) => each.name,
+            ),
+            contains('drag'),
+          );
+        }
+      });
+
       testWidgets('a row goes from one section into another without a jump, '
           '${layout.name}${box ? ' in a box' : ''}', (tester) async {
         final state = await open(tester, _Lists(box: box, layout: layout));

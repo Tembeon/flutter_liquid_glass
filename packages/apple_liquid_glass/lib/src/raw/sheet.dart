@@ -331,6 +331,7 @@ class const RawGlassSheet({
           defaultValue: GlassSheetPlacement.automatic,
         ),
       )
+      ..add(ColorProperty('dimmingColor', dimmingColor, defaultValue: null))
       ..add(DoubleProperty('cornerRadius', cornerRadius, defaultValue: null))
       ..add(DiagnosticsProperty<Size>('formSize', formSize, defaultValue: null))
       ..add(
