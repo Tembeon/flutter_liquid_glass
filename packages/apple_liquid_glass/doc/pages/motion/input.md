@@ -373,6 +373,10 @@ where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to fol
 - `longPress`: The accessibility long press, as a `LongPressInput`.
 - `dismiss`: The accessibility dismiss (`SemanticsAction.dismiss`, the escape gesture of VoiceOver), as a `DismissInput`.
 
+For a gesture of several fingers, take `InputKind.pointer` and `InputKind.pinch` together. With the first alone a
+second finger is turned away, and with the second alone no finger arrives at all. Each finger then comes with its own
+`TouchInput.pointer`, so keep them in a map.
+
 Each input is a value with a `time` in seconds and a source, an `InputSource`. Leave a `default` in
 your switch, since kinds may be added.
 

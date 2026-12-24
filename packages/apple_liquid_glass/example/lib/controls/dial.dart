@@ -104,8 +104,7 @@ final class DialMotion(int start, final int last, {super.clock})
   late final RubberBand _band = RubberBand(0, last.toDouble(), dimension: 1.6);
   late final _turn = own(MotionValue<double>(_start));
   late final _press = own(MotionValue<double>(0));
-  double _raw = 0;
-  double _finger = 0;
+  double _grabbed = 0;
   bool held = false;
 
   /// How far a finger on the rim goes from one stop to the next.
@@ -120,28 +119,26 @@ final class DialMotion(int start, final int last, {super.clock})
   bool get driving => held || (_flung && !_turn.restsAt(now, 0.4));
   bool _flung = false;
 
-  void grab(double t, Offset arm) {
+  void grab(double t) {
     advance(t);
     held = true;
     _flung = false;
-    _finger = arm.direction;
-    _raw = _band.invert(_turn.valueAt(t));
+    _grabbed = _band.invert(_turn.valueAt(t));
     _turn.snap(t, _turn.valueAt(t));
     _press.retarget(t, 1, spring: Spring.snappy);
     changed();
   }
 
-  void follow(double t, Offset arm) {
+  /// The finger has turned by [rotation] radians since it took the dial.
+  void follow(double t, double rotation) {
     advance(t);
-    final turned =
-        (arm.direction - _finger + math.pi) % (2 * math.pi) - math.pi;
-    _raw += last * turned / _sweep;
-    _finger = arm.direction;
-    _turn.snap(t, _band.apply(_raw));
+    _turn.snap(t, _band.apply(_grabbed + last * rotation / _sweep));
   }
 
-  void release(double t, double speed) {
+  /// The finger let go at [velocity] radians a second.
+  void release(double t, double velocity) {
     advance(t);
+    final speed = last * velocity / _sweep;
     held = false;
     _flung = true;
     final lands = Projection.normal.landing(_turn.valueAt(t), speed);
@@ -160,60 +157,6 @@ final class DialMotion(int start, final int last, {super.clock})
     advance(t);
     _flung = false;
     _turn.retarget(t, step.clamp(0, last).toDouble(), spring: Spring.snappy);
-  }
-}
-
-final class _DialInteraction(
-  final DialMotion motion,
-  final ValueChanged<int> onKey,
-) extends Interaction {
-  this : super(role: InteractionRole.control);
-
-  Offset _center = Offset.zero;
-  Offset _arm = Offset.zero;
-
-  @override
-  Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput() when accepts(input):
-        _center = input.regionSize.center(Offset.zero);
-        _arm = input.position - _center;
-        motion.grab(input.time, _arm);
-        return const InteractionUpdate(verdict: InteractionVerdict.claimed);
-      case PointerMoveInput():
-        _arm = input.position - _center;
-        motion.follow(input.time, _arm);
-      case PointerUpInput(:final velocity):
-        final around = _arm.dx * velocity.dy - _arm.dy * velocity.dx;
-        motion.release(
-          input.time,
-          input.heldStill
-              ? 0
-              : motion.last *
-                    around /
-                    math.max(_arm.distanceSquared, 400) /
-                    _sweep,
-        );
-      case PointerCancelInput():
-        motion.release(input.time, 0);
-      case AdjustInput(:final command):
-        final at = motion.heading;
-        final to = switch (command) {
-          ValueCommand.increase => at + 1,
-          ValueCommand.decrease => at - 1,
-          ValueCommand.increaseLarge => at + 3,
-          ValueCommand.decreaseLarge => at - 3,
-          ValueCommand.toMinimum => 0,
-          ValueCommand.toMaximum => motion.last,
-        }.clamp(0, motion.last);
-        motion.turnTo(input.time, to);
-        onKey(to);
-      default:
-    }
-    return InteractionUpdate.none;
   }
 }
 
@@ -249,7 +192,27 @@ class _GlassDialState()
     clock: MotionClockScope.of(context),
   );
   late final _interactions = <Interaction>[
-    _DialInteraction(_motion, _report),
+    TurnInteraction(
+      onStart: (turn) => _motion.grab(turn.time),
+      onUpdate: (turn) => _motion.follow(turn.time, turn.rotation),
+      onEnd: (turn) => _motion.release(turn.time, turn.velocity),
+      onCancel: (t) => _motion.release(t, 0),
+    ),
+    CommandInteraction(
+      onAdjust: (input) {
+        final at = _motion.heading;
+        final to = switch (input.command) {
+          ValueCommand.increase => at + 1,
+          ValueCommand.decrease => at - 1,
+          ValueCommand.increaseLarge => at + 3,
+          ValueCommand.decreaseLarge => at - 3,
+          ValueCommand.toMinimum => 0,
+          ValueCommand.toMaximum => _motion.last,
+        }.clamp(0, _motion.last);
+        _motion.turnTo(input.time, to);
+        _report(to);
+      },
+    ),
   ];
   late final _position = _motion.select((m) => m.shown);
   late final _passing = _motion.select((m) => m.passing);

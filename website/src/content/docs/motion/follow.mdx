@@ -67,7 +67,7 @@ from rest. One that hits the end of the row passes the last stop a little and co
 any point, and goes on from there at its speed.
 
 A dial that counts stops and not points says how far apart they are for the finger, since that decides how
-slow is at rest:
+slow is at rest. A finger that turns it has its speed from a [`TurnInteraction`](/motion/gestures/#turn):
 
 ```dart
 void _spin(double stopsPerSecond) {
@@ -236,7 +236,8 @@ late final List<Interaction> _reads = [
 `onMoved` hears the place the finger touched and each one it moves to, `onLeft` that it lifted or was taken
 away. With the role of a control it waits, as a press does, for a scroll view to begin a scroll, so a page
 of charts still scrolls. The [scrub chart](/gallery/scrub-chart/) and the [color
-picker](/gallery/color-picker/) are built on it.
+picker](/gallery/color-picker/) are built on it. A chart that also zooms or scrolls sideways waits for the finger to
+rest, with a [`PointInteraction`](/motion/gestures/#point).
 
 ## Follow a finger without taking it
 

@@ -217,6 +217,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/poured-page](pages/gallery/poured-page.md): A page poured from its button. An app with no round corner and no iOS page. A cut plate of glass grows into its page under a finger, on the app's own spring, and is pulled back into its place.
 - [gallery/assistant](pages/gallery/assistant.md): Assistant. A question and an answer that is written as you watch. The words fade in at an even pace, the page follows them, and Send turns into Stop.
 - [gallery/scrub-chart](pages/gallery/scrub-chart.md): A chart to slide over. Bars that tell their value to a finger. The value rides over the picked bar in a glass bubble, and the bars spring to another week.
+- [gallery/year-chart](pages/gallery/year-chart.md): A year in a chart. Bars that one finger reads, two fingers span and a pinch takes from days to months. The reading rides over the bars in a bubble of glass.
 - [gallery/slide-to-pay](pages/gallery/slide-to-pay.md): Slide to pay. A hand of cards that fans out at a tap, and a payment that waits for a finger to slide a knob to the end of its track.
 - [gallery/note-editor](pages/gallery/note-editor.md): Note editor. A note with headings, lists and names that complete under the caret, and a bar whose styles take the place of the keyboard.
 - [gallery/token-field](pages/gallery/token-field.md): Token field. Names that turn into tokens in a text field, as in the To line of a mail, with suggestions below. Backspace marks the last one, then deletes it.

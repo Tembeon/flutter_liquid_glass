@@ -210,6 +210,12 @@ Windows and Linux, with fake glass on the web.
   An interaction of an app's own hears every finger with `InputKind.pinch`.
   A map or a canvas that fills a page leaves the page's edge to the swipe back
   (`Interaction.goesBeforeDrags`, `PointerDownInput.waitsForGestureAround`).
+- **A finger that reads a chart:** `PointInteraction` says where a finger that
+  rests is and goes, and a second one makes it a span. A mouse points by
+  resting and spans by dragging. A pinch, a drag and a scroll keep the fingers
+  that move at once.
+- **A finger that turns a dial:** `TurnInteraction` counts the angle about the
+  middle through whole turns, and has the speed around it at the release.
 - **Where a finger is:** `FollowInteraction.callbacks` says it from the moment
   the finger lands, for a chart or a grid of an app's own.
 - **Where a drag is:** `DragInteractionDetails` has where the finger touched

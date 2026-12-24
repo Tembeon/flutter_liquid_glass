@@ -242,6 +242,8 @@ Widget _pot() => MotionDragLayout<String>(
   and `MotionDrop.outOf` leaves a list alone after a copy.
 - All that `layoutBuilder` builds takes a drop. Put the padding and a `minHeight` in there, as here, and
   an empty box has room to drop on.
+- A card that one can make larger in its grid goes into a
+  [`MotionItemSize`](motion/layout#let-a-tile-change-its-size), or it jumps to the new size.
 - A layout that shrinks as a chip leaves takes its children along when it stands in a `Center` or a
   centered `Column`. Give it the full width.
 

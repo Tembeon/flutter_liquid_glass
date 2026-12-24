@@ -9386,6 +9386,37 @@ final class PinchInteractionDetails
   final double scaleVelocity
   final double time
   final Offset velocity
+base class PointInteraction extends Interaction
+  PointInteraction({
+    InteractionRole role = ...,
+    double duration = ...,
+    double slop = ...,
+    bool hovers = ...,
+    void Function(PointInteractionDetails)? onStart,
+    void Function(PointInteractionDetails)? onUpdate,
+    void Function(PointInteractionDetails)? onEnd,
+    void Function(double)? onCancel,
+  })
+  final double duration
+  final bool hovers
+  final void Function(double)? onCancel
+  final void Function(PointInteractionDetails)? onEnd
+  final void Function(PointInteractionDetails)? onStart
+  final void Function(PointInteractionDetails)? onUpdate
+  final double slop
+  overrides: advance, dragged, handle, nextDue, takes
+final class PointInteractionDetails
+  const PointInteractionDetails({
+    required double time,
+    required Offset position,
+    Offset? other,
+    PointerDeviceKind kind = ...,
+  })
+  bool get isSpan
+  final PointerDeviceKind kind
+  final Offset? other
+  final Offset position
+  final double time
 final class PointerAcceptedInput extends TouchInput
   const PointerAcceptedInput({required double time, required int pointer})
 final class PointerCancelInput extends TouchInput
@@ -10002,6 +10033,38 @@ final class TravelLimit
   })
   static const TravelLimit touchSlop
   overrides: ==, hashCode, toString
+base class TurnInteraction extends Interaction
+  TurnInteraction({
+    InteractionRole role = ...,
+    Alignment center = ...,
+    double innerRadius = ...,
+    void Function(TurnInteractionDetails)? onStart,
+    void Function(TurnInteractionDetails)? onUpdate,
+    void Function(TurnInteractionDetails)? onEnd,
+    void Function(double)? onCancel,
+  })
+  final Alignment center
+  final double innerRadius
+  final void Function(double)? onCancel
+  final void Function(TurnInteractionDetails)? onEnd
+  final void Function(TurnInteractionDetails)? onStart
+  final void Function(TurnInteractionDetails)? onUpdate
+  overrides: dragAxes, dragged, handle
+final class TurnInteractionDetails
+  const TurnInteractionDetails({
+    required double time,
+    required double rotation,
+    required double angle,
+    required Offset position,
+    double velocity = ...,
+    bool heldStill = ...,
+  })
+  final double angle
+  final bool heldStill
+  final Offset position
+  final double rotation
+  final double time
+  final double velocity
 class TypeSelectFocus extends StatelessWidget
   const TypeSelectFocus({
     required FocusNode focusNode,
@@ -10148,6 +10211,8 @@ class LongPressStartEvent (see package:apple_liquid_glass/motion.dart)
 class PanVelocityTracker (see package:apple_liquid_glass/motion.dart)
 class PinchInteraction (see package:apple_liquid_glass/motion.dart)
 class PinchInteractionDetails (see package:apple_liquid_glass/motion.dart)
+class PointInteraction (see package:apple_liquid_glass/motion.dart)
+class PointInteractionDetails (see package:apple_liquid_glass/motion.dart)
 class PointerAcceptedInput (see package:apple_liquid_glass/motion.dart)
 class PointerCancelInput (see package:apple_liquid_glass/motion.dart)
 enum PointerCancelReason (see package:apple_liquid_glass/motion.dart)
@@ -10167,6 +10232,8 @@ class SessionOutput (see package:apple_liquid_glass/motion.dart)
 class TapInteraction (see package:apple_liquid_glass/motion.dart)
 class TouchInput (see package:apple_liquid_glass/motion.dart)
 class TravelLimit (see package:apple_liquid_glass/motion.dart)
+class TurnInteraction (see package:apple_liquid_glass/motion.dart)
+class TurnInteractionDetails (see package:apple_liquid_glass/motion.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/motion/presentation.dart

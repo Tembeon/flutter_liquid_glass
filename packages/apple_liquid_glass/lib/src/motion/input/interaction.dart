@@ -30,6 +30,8 @@ enum InputKind() {
   ///
   /// Once such an interaction recognizes its gesture, the region holds every
   /// finger it hears, and a finger that lands later too.
+  ///
+  /// The fingers come only to an interaction that takes [pointer] beside it.
   pinch,
 
   /// Space, Enter and the accessibility tap, as [ActivateInput]s.

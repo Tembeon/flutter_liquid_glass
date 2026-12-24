@@ -380,8 +380,9 @@ class const _Page() extends StatelessWidget {
 }
 ```
 
-`DayChart` takes days with a name and a number, and draws with one painter. For axes, several series or
-zooming, take a chart package and lay the bubble of this page over it.
+`DayChart` takes days with a name and a number, and draws with one painter. [A year in a
+chart](gallery/year-chart) zooms, scrolls and lets two fingers choose a span. For axes and several series,
+take a chart package and lay the bubble of this page over it.
 
 ## How it is built
 

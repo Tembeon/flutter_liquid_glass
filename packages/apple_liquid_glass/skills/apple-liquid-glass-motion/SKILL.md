@@ -96,6 +96,11 @@ several widgets draw it.
   and screen readers.
 - What answers from the moment a finger lands, such as a chart that reads out a
   value, is `FollowInteraction.callbacks`: a drag starts after 10 points.
+- A chart that also zooms or scrolls is read by a `PointInteraction`: a finger that
+  rests points, a second one makes a span (`other`), a mouse points by resting.
+- One finger that turns a dial or a knob is a `TurnInteraction`: `rotation` since
+  it landed and `velocity` around the middle, in radians. Never write the
+  `atan2` yourself.
 - A throw that should rest on a stop (a dial, a ruler, a row of cards) lands on
   the one nearest `Projection.normal.landing(place, velocity)`, inside
   `withAnimation(ScrollDeceleration.normal.glide(), ...)` and not a spring.

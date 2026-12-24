@@ -46,8 +46,8 @@ void main() {
 
     test('runs on past a fast release and rests on a stop', () {
       final dial = DialMotion(3, 12)
-        ..grab(0, const Offset(0, -60))
-        ..follow(0.1, const Offset(30, -52))
+        ..grab(0)
+        ..follow(0.1, 0.52)
         ..release(0.1, 12)
         ..advance(3);
       expect(dial.heading, greaterThan(7));

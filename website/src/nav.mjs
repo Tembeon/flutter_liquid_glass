@@ -184,7 +184,7 @@ export const topics = [
         title: 'Fingers',
         pages: [
           { slug: 'motion/input', title: 'Input regions', api: ['motion:widgets/input_region.dart', 'motion:widgets/input_capture.dart', 'motion:input/port.dart', 'motion:input/interaction.dart', 'motion:input/interaction_event.dart', 'motion:input/interaction_input.dart', 'motion:input/interaction_session.dart', 'motion:input/interaction_values.dart', 'motion:input/press_reach.dart'] },
-          { slug: 'motion/gestures', title: 'Presses, drags and holds', api: ['motion:input/press_interaction.dart', 'motion:input/tap_interaction.dart', 'motion:input/drag_interaction.dart', 'motion:input/pinch_interaction.dart', 'motion:input/long_press_interaction.dart', 'motion:input/dwell_interaction.dart', 'motion:input/secondary_click_interaction.dart', 'motion:input/command_interaction.dart', 'motion:input/travel_limit.dart'] },
+          { slug: 'motion/gestures', title: 'Presses, drags and holds', api: ['motion:input/press_interaction.dart', 'motion:input/tap_interaction.dart', 'motion:input/drag_interaction.dart', 'motion:input/turn_interaction.dart', 'motion:input/pinch_interaction.dart', 'motion:input/point_interaction.dart', 'motion:input/long_press_interaction.dart', 'motion:input/dwell_interaction.dart', 'motion:input/secondary_click_interaction.dart', 'motion:input/command_interaction.dart', 'motion:input/travel_limit.dart'] },
           { slug: 'motion/drag-and-drop', title: 'Drag and drop', api: ['motion:widgets/drag.dart', 'motion:widgets/drag_list.dart', 'motion:widgets/drag_target.dart', 'motion:widgets/edge_scroll.dart', 'apple:surfaces/drag_look.dart'] },
           { slug: 'motion/follow', title: 'Velocity, projection and follow', api: ['motion:input/follow.dart', 'motion:input/pan_velocity.dart', 'motion:animation/projection.dart', 'motion:animation/rubber_band.dart'] },
           { slug: 'motion/keyboard', title: 'Keys, commands and zones', api: ['motion:widgets/input_commands.dart', 'motion:widgets/input_intents.dart', 'motion:widgets/input_zone.dart', 'motion:widgets/input_zones.dart', 'motion:widgets/key_shortcut.dart', 'motion:widgets/keyboard_use.dart', 'motion:widgets/type_select_focus.dart', 'motion:widgets/control_states.dart'] },
@@ -312,6 +312,7 @@ export const topics = [
           { slug: 'gallery/poured-page', title: 'A page poured from its button' },
           { slug: 'gallery/assistant', title: 'Assistant' },
           { slug: 'gallery/scrub-chart', title: 'A chart to slide over' },
+          { slug: 'gallery/year-chart', title: 'A year in a chart' },
           { slug: 'gallery/slide-to-pay', title: 'Slide to pay' },
           { slug: 'gallery/note-editor', title: 'Note editor' },
           { slug: 'gallery/token-field', title: 'Token field' },

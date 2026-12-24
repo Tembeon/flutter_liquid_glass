@@ -1,7 +1,7 @@
 ---
 title: Presses, drags and holds
-words: GestureDetector, ScaleGestureRecognizer, onScaleUpdate, pinch to zoom, rotate gesture, drag, long press to drag, double tap
-names: CommandInteraction, DragInteraction, DragInteractionDetails, DwellInteraction, LongPressInteraction, PinchInteraction, PinchInteractionDetails, PressInteraction, SecondaryClickInteraction, TapInteraction, TravelLimit
+words: GestureDetector, ScaleGestureRecognizer, onScaleUpdate, pinch to zoom, rotate gesture, turn a dial, rotary knob, chart selection, chartXSelection, select a range, drag, long press to drag, double tap
+names: CommandInteraction, DragInteraction, DragInteractionDetails, DwellInteraction, LongPressInteraction, PinchInteraction, PinchInteractionDetails, PointInteraction, PointInteractionDetails, PressInteraction, SecondaryClickInteraction, TapInteraction, TravelLimit, TurnInteraction, TurnInteractionDetails
 ---
 
 # Presses, drags and holds
@@ -37,7 +37,9 @@ not when the frame ran.
 | A button that lights up under the finger | `PressInteraction` |
 | One or more taps, with nothing shown before the release | `TapInteraction` |
 | Something that follows the finger | `DragInteraction` |
+| A dial that one finger turns | `TurnInteraction` |
 | Something two fingers zoom and turn | `PinchInteraction` |
+| A chart that a resting finger reads, and two measure | `PointInteraction` |
 | A press held still | `LongPressInteraction` |
 | A pointer that rests, without taking the touch | `DwellInteraction` |
 | A right click | `SecondaryClickInteraction` |
@@ -173,6 +175,68 @@ Once a drag has started, `onCancel` runs in place of `onEnd` when a scroll view 
 finger, or when the region is turned off. Send the value home there too, or it stays where the finger
 left it. It also runs as the page goes away under the finger, so leave the `context` alone in there: a haptic
 or a theme read from it throws then.
+
+## Turn
+
+*Recording: A disc of glass with a ring of ticks. A finger turns it to the right and the minutes in its middle climb. A flick to the left lets it run back, slower and slower, to rest on a tick.*
+
+```dart
+/// The turn of one minute, in radians.
+static const _minute = 2 * math.pi / 60;
+static const _band = RubberBand(_least, _most, dimension: 12);
+
+final _minutes = MotionValue<double>(30);
+var _from = 0.0;
+
+late final _turn = TurnInteraction(
+  onStart: (_) {
+    _minutes.target = _minutes.value;
+    _from = _band.invert(_minutes.value);
+  },
+  onUpdate: (turn) =>
+      _minutes.target = _band.apply(_from + turn.rotation / _minute),
+  onEnd: (turn) => _run(turn.velocity / _minute),
+  onCancel: (_) => _run(0),
+);
+
+void _run(double perSecond) {
+  final lands = Projection.normal.landing(_minutes.value, perSecond);
+  _minutes.velocity = perSecond;
+  withAnimation(
+    ScrollDeceleration.normal.glide(pointsPerUnit: _minute * _radius),
+    () => _minutes.target = lands.roundToDouble().clamp(_least, _most),
+  );
+}
+```
+
+A finger on a dial goes around, and a `DragInteraction` measures along a line. `TurnInteraction` counts the angle
+about the middle of its region, in radians and clockwise: through as many turns as the finger makes, with no jump
+where an angle starts over.
+
+- It takes the finger at contact, as a slider's thumb does. In a scroll view the scroll has 0.15 s to begin first.
+- `TurnInteractionDetails.velocity` is the speed around the middle. A finger that leaves outward has none. Give it to
+  the value and [glide to a stop](motion/follow#glide-to-a-stop), and the dial runs out like a wheel with a
+  weight. `pointsPerUnit` is what the rim travels for one unit of your value.
+- A finger that crosses the middle would throw the dial half around, so within `innerRadius` it turns nothing.
+- `center` moves what it turns about, for a half dial at the foot of a page.
+
+Keys don't turn: the dial above has a [`CommandInteraction`](#keys-and-screen-readers-alone) beside it. To see how
+such a gesture is written, or for one that listens for more, go through [Build a control](motion/own-control).
+
+- `role`: `InteractionRole`, by default `InteractionRole.control`. How the interaction takes part in a touch that may also scroll.
+- `center`: `Alignment`, by default `Alignment.center`. What the finger turns about, in the region's box.
+- `innerRadius`: `double`, by default `16`. How near the middle a finger turns nothing, in logical pixels.
+- `onStart`: `ValueChanged<TurnInteractionDetails>?`. Called as the finger is taken, with a rotation of 0.
+- `onUpdate`: `ValueChanged<TurnInteractionDetails>?`. Called on every move of the finger.
+- `onEnd`: `ValueChanged<TurnInteractionDetails>?`. Called on the release, with the speed of the turn.
+- `onCancel`: `void Function(double t)?`. Called when the turn ends without a release, with the time.
+
+- `time`: `double`. The input's motion time.
+- `rotation`: `double`. How far the finger has turned since it landed, in radians, clockwise when positive; past a whole turn too.
+- `angle`: `double`. Where the finger is from the middle, as [`Offset.direction`](https://api.flutter.dev/flutter/dart-ui/Offset/direction.html) counts: 0 to the right of it, half a pi below it.
+- `position`: `Offset`. Where the finger is, in the region's coordinates.
+- `velocity`: `double`. How fast the finger turned at the release, in radians per second, clockwise when positive; zero before it and for a finger that rested.
+- `heldStill`: `bool`. Whether the finger stayed still before the release (`PointerUpInput.heldStill`); false before it.
 
 ## Pinch and turn
 
@@ -333,6 +397,78 @@ A finger that lands during the glide catches it. In `onStart` set each target to
 - `heldStill`: `bool`. Whether the fingers stayed still before the release, as `DragInteractionDetails.heldStill`; false before it.
 - `kind`: `PointerDeviceKind`. What pinches: fingers on the screen, on a trackpad, or a wheel, which scales in steps ([`PointerDeviceKind.mouse`](https://api.flutter.dev/flutter/dart-ui/PointerDeviceKind.html#mouse)).
 
+## Point
+
+*Recording: A chart of a week. A finger rests on a bar and a glass bubble with its minutes springs up and rides along with it. Two fingers rest and a blue band shows the span between them.*
+
+```dart
+late final _point = PointInteraction(
+  onStart: _follow,
+  onUpdate: _follow,
+  onEnd: (_) => _leave(),
+  onCancel: (_) => _leave(),
+);
+
+void _follow(PointInteractionDetails at) {
+  final one = _barAt(_dayAt(at.position.dx));
+  final other = at.isSpan ? _barAt(_dayAt(at.other!.dx)) : one;
+  final span = (math.min(one, other), math.max(one, other));
+  if (_bubble.target == 0 && _band.target == 0) {
+    _at.target = one.toDouble();
+    _from.target = _row[span.$1].from.toDouble();
+    _to.target = _row[span.$2].to.toDouble();
+  }
+  withSpring(Spring.snappy, () {
+    _at.target = one.toDouble();
+    _from.target = _row[span.$1].from.toDouble();
+    _to.target = _row[span.$2].to.toDouble();
+    _band.target = at.isSpan ? 1 : 0;
+    _bubble.target = at.isSpan ? 0 : 1;
+  });
+  final said = at.isSpan ? span : null;
+  if (one == _read && said == _span) return;
+  MotionHaptic.selection.play(context);
+  setState(() {
+    _read = one;
+    _span = said;
+  });
+}
+
+void _leave() {
+  withSpring(Spring.smooth, () => _band.target = _bubble.target = 0);
+  if (_span != null && mounted) setState(() => _span = null);
+}
+```
+
+A finger that rests on a chart wants to know what is there. `PointInteraction` starts after 0.2 s of rest, holds the
+finger from then on and says where it goes. A second finger makes the place a span:
+`PointInteractionDetails.other` is where it is, and null while one finger points alone.
+
+- A finger that moves at once isn't pointing. The page scrolls, a `DragInteraction` beside it drags, and two fingers
+  that part are a `PinchInteraction`'s. All of them can share a chart.
+- The first finger that lifts from a span ends it, and `onEnd` hears both places, for a span that should stay.
+- A mouse points where it rests, with no button held, and chooses a span by dragging. A click is left to a press
+  beside it. `hovers: false` leaves the resting mouse out.
+
+A chart that should answer at the touch, and that nobody zooms, is served by a
+[`FollowInteraction`](motion/follow#hear-where-the-finger-is). Give either one a `CommandInteraction` for the arrow
+keys and a screen reader.
+
+- `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
+- `duration`: `double`, by default `0.2`. How long a finger rests before it points, in seconds.
+- `slop`: `double`, by default `InteractionSession.panHysteresis`. How far a finger may stray while it rests, in logical pixels.
+- `hovers`: `bool`, by default `true`. Whether a mouse points with no button held.
+- `onStart`: `ValueChanged<PointInteractionDetails>?`. Called when the pointing starts: after the rest, or as the mouse comes over the region.
+- `onUpdate`: `ValueChanged<PointInteractionDetails>?`. Called when a place that is pointed at moves, and when a second one comes.
+- `onEnd`: `ValueChanged<PointInteractionDetails>?`. Called when a finger lifts, or the mouse leaves, with what was pointed at last.
+- `onCancel`: `void Function(double t)?`. Called when the pointing ends without a release, with the time.
+
+- `time`: `double`. The input's motion time.
+- `position`: `Offset`. Where the first finger is, or the mouse, in the region's coordinates.
+- `other`: `Offset?`. Where the second finger is, or null while one points alone: the two choose what lies between them.
+- `kind`: `PointerDeviceKind`. What points: a finger, a stylus or a mouse.
+- `isSpan`: `bool`. Whether two places are pointed at, and with them a span.
+
 ## Hold
 
 *Recording: A glass padlock over dunes with four chips below it. A long hold lights onArmed, onStart and, when the finger leaves, onCommit, and the padlock opens. A tap lights onFail. A second hold closes it.*
@@ -459,7 +595,11 @@ holds nothing else lets every touch through to what lies below.
 - LongPressInteraction: A press held still long enough.
 - PinchInteraction: Two or more fingers that move apart, together or around each other, and carry what they hold.
 - PinchInteractionDetails: Details of a pinch at one input.
+- PointInteraction: A finger that rests on a chart and reads it, and a second one that makes the place a span.
+- PointInteractionDetails: What a `PointInteraction` points at, at one input.
 - PressInteraction: A press that highlights while the finger is inside and activates on a release inside.
 - SecondaryClickInteraction: A press of the secondary button: a right click, or a two-finger click on a trackpad.
 - TapInteraction: Taps in a row.
 - TravelLimit: How far a finger may stray from where a tap or a long press started and still count for it.
+- TurnInteraction: One finger that turns what it holds around the middle of the region: a knob, a dial, a wheel seen from the front.
+- TurnInteractionDetails: How far a finger has turned what it holds, at one input.

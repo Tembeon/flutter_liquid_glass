@@ -1,7 +1,7 @@
 ---
 title: Layouts that animate
-words: AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, reorder grid, stagger, grid, kanban, drag and drop
-names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeave, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
+words: resize a tile, widget grid, AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, reorder grid, stagger, grid, kanban, drag and drop
+names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeave, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionItemSize, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
 ---
 
 # Layouts that animate
@@ -99,8 +99,8 @@ void _arrange(bool grid) =>
 `image` is in a file beside this one.
 
 A child keeps its own size while it slides. It is laid out once, at the new size, and drawn around
-the center of its moving frame. For a tile that should stretch with its frame, see
-[Draw a child yourself](#draw-a-child-yourself).
+the center of its moving frame. That is right for a child that only moves. One that changes its size as
+well shows the new size at once, and needs a [`MotionItemSize`](#let-a-tile-change-its-size).
 
 ### What it doesn't do
 
@@ -293,6 +293,55 @@ and all.
 
 Every frame of a change lays out what is around the box. That is what moving the neighbors means, so
 keep it for small lists. For a long one there is `SliverMotionList`.
+
+## Let a tile change its size
+
+A tile goes from half the row to the whole of it. `MotionLayout` alone draws it at its new width from the
+first frame, around the middle of where the narrow one was, so half of it hangs out of the grid. Wrap the
+tile in a `MotionItemSize`, and it has every size on the way:
+
+*Recording: Three tiles of a day's health. Tapped ones grow from half the row to all of it and back, pushing the others along; three quick taps turn one around on the way.*
+
+```dart
+void _resize(String name) => withSpring(
+  Spring.snappy,
+  () => setState(() => _wide.remove(name) || _wide.add(name)),
+);
+
+@override
+Widget build(BuildContext context) => SizedBox(
+  width: 320,
+  child: MotionLayout(
+    layoutBuilder: (context, children) =>
+        Wrap(spacing: 10, runSpacing: 10, children: children),
+    children: [
+      for (final MapEntry(key: name, value: tile) in _tiles.entries)
+        MotionItemSize(
+          key: ValueKey(name),
+          child: SizedBox(
+            width: _wide.contains(name) ? 320 : 155,
+            height: 76,
+            child: GestureDetector(
+              onTap: () => _resize(name),
+              child: _Tile(name, icon: tile.icon, says: tile.says),
+            ),
+          ),
+        ),
+    ],
+  ),
+);
+```
+
+- It is the child itself: put the key on it, and what sets the size inside. It works in a `MotionDragLayout`
+  and a `SliverMotionList` too, around what `itemBuilder` returns.
+- The tile is laid out in each frame of the change, so its text wraps and its corners stay round. The layout
+  around it is not, and nothing is built. A tile that keeps its size costs nothing more.
+- Its content has to fit every size between the two. A bouncy spring goes a little past them.
+- Inside its own `setState` a tile has the new size at the end of a change that is under way. Change the size
+  from the widget that builds the layout.
+
+A glass surface that turns from one shape into another takes its frame itself: see
+[Draw a child yourself](#draw-a-child-yourself).
 
 ## Animate a lazy list
 
@@ -539,6 +588,10 @@ Set values from it, not state: a build has already happened in this frame.
 - `still`: `Set<Object>`, by default `const {}`. The keys of the children that a change puts in their places at once, whatever the planner says, such as those a finger carries.
 - `raised`: `Object?`. The key of the child drawn above the others, as one lifted under a finger, or null to draw them as the layout does.
 
+### MotionItemSize
+
+- `child`: `Widget`. The child, whose size changes.
+
 ### SliverMotionList
 
 - `ids`: `List<Object>`. The rows' ids, in order: the whole data, built or not.
@@ -569,6 +622,7 @@ Set values from it, not state: a build has already happened in this frame.
 - LayoutPlan: How one item of a change animates.
 - LayoutPlanner: Plans how a change of layout animates.
 - LayoutStaying: An item that was there before and is still there.
+- MotionItemSize: Lays `child` out at the size its moving frame has, for a child of a `MotionLayout`, a `MotionDragLayout` or a `SliverMotionList` whose size changes too: a tile that goes from half the row to the whole of it.
 - MotionLayout: Animates whatever layout did to its children.
 - MotionLayoutBuilder: Builds a `MotionLayout`'s layout around its `children`, which are the layout's children wrapped for motion.
 - MotionMeasure: Tells `onSize` the size layout gave [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html), in the frame that laid it out, before paint: a motion that sizes itself from its content, such as a menu card from its rows or a sheet from its fitted content, commands from it in that frame and draws the new size at once.

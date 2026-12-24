@@ -299,7 +299,8 @@ This version stops being enough when
 - keys and screen readers should turn it too: a drag hears neither;
 - the app has to hear of a new value, and may refuse it.
 
-The knob of the next seven steps does all of this.
+The knob of the next seven steps does all of this. It writes its own gesture, to show how one is made. For the turn
+alone there is a ready one, [`TurnInteraction`](motion/gestures#turn).
 
 ## Before you start
 

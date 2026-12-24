@@ -712,6 +712,8 @@ PanVelocityTracker
 PartPresence
 PinchInteraction
 PinchInteractionDetails
+PointInteraction
+PointInteractionDetails
 PointerAcceptedInput
 PointerCancelInput
 PointerCancelReason
@@ -865,6 +867,8 @@ ToastMotion
 TouchGlowMotion
 TouchInput
 TravelLimit
+TurnInteraction
+TurnInteractionDetails
 TypeSelectFocus
 ValueCommand
 VisibleTickerMode
