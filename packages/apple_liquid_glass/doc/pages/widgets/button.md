@@ -1,7 +1,6 @@
 ---
 title: Button
 words: ElevatedButton, FilledButton, TextButton, OutlinedButton, IconButton, CupertinoButton, FloatingActionButton, fab, round button, circle button
-names: GlassButton, GlassButtonBuilder, GlassButtonDetails, GlassButtonFill, GlassButtonLabel, GlassButtonRole, GlassButtonStyle, GlassClearButton, GlassControlSize, RawGlassButton
 ---
 
 # Button
@@ -9,36 +8,6 @@ names: GlassButton, GlassButtonBuilder, GlassButtonDetails, GlassButtonFill, Gla
 Runs an action. A glass body that lifts toward the finger, leans after it and glows under it, in eight kinds from clear glass to plain text.
 
 *Recording: A finger holds a glass Shuffle button, which swells and leans after it as it drags away. On release the button springs back, Play turns into Pause, and a tap turns it back.*
-
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/widgets.dart';
-
-class const AlbumActions({super.key}) extends StatefulWidget {
-  @override
-  State<AlbumActions> createState() => _AlbumActionsState();
-}
-
-class _AlbumActionsState() extends State<AlbumActions> {
-  var _playing = false;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      GlassButton(
-        onPressed: () => setState(() => _playing = true),
-        child: const Text('Shuffle'),
-      ),
-      GlassButton.prominent(
-        onPressed: () => setState(() => _playing = !_playing),
-        child: Text(_playing ? 'Pause' : 'Play'),
-      ),
-    ],
-  );
-}
-```
 
 ## Use it
 
@@ -69,23 +38,6 @@ Each kind is a constructor, and all of them take the same parameters.
 
 *Recording: Four glass buttons over a photo of sand dunes: regular, prominent in blue, clear, and clear under a gray. Each swells as a finger holds it.*
 
-```dart
-children: [
-  GlassButton(onPressed: () {}, child: const Text('Regular')),
-  GlassButton.prominent(onPressed: () {}, child: const Text('Prominent')),
-  GlassButton.clear(
-    onPressed: () {},
-    style: _overPhoto,
-    child: const Text('Clear'),
-  ),
-  GlassButton.prominentClear(
-    onPressed: () {},
-    style: _overPhoto,
-    child: const Text('Prominent clear'),
-  ),
-],
-```
-
 | Constructor | Its glass | For |
 | --- | --- | --- |
 | `GlassButton` | Regular, blurs what is behind it | Any action over content |
@@ -101,39 +53,17 @@ label no such help: it stays the label color of the theme, which may be lost in 
 
 *Recording: Plain, gray, tinted and filled buttons in a row, and the same four disabled below.*
 
-```dart
-children: [
-  GlassButton.plain(onPressed: onPressed, child: const Text('Plain')),
-  GlassButton.gray(onPressed: onPressed, child: const Text('Gray')),
-  GlassButton.tinted(onPressed: onPressed, child: const Text('Tinted')),
-  GlassButton.filled(onPressed: onPressed, child: const Text('Filled')),
-],
-```
-
 `GlassButton.plain`, `GlassButton.gray`, `GlassButton.tinted` and `GlassButton.filled` draw no glass.
 Use them inside content: in a list, on a card, or on something that is glass already. Under a finger
 they dim and stay where they are.
 
-A filled button writes in white on any accent, as iOS does. On a light one, such as yellow, white is
-hard to read: give the theme a `primaryContrastingColor` beside its `primaryColor`, or the button a
+A filled button writes in white on any accent, as iOS does, and in black on a light one once Increase
+Contrast is on. Before that, white on a light accent such as yellow is hard to read: give the theme a `primaryContrastingColor` beside its `primaryColor`, or the button a
 `foregroundColor`.
 
 ## Show an icon
 
 *Recording: Three round glass buttons over a city at night: previous, play and next. A tap turns play into pause, and the next button leans after a finger.*
-
-```dart
-Widget _round(IconData icon, String label, VoidCallback onPressed) =>
-    GlassButton(
-      onPressed: onPressed,
-      semanticLabel: label,
-      style: GlassButton.styleFrom(
-        padding: EdgeInsets.zero,
-        minimumSize: const Size.square(48),
-      ),
-      child: Icon(icon),
-    );
-```
 
 An `Icon` draws at 22 points in the color of the label. In the default padding it makes a capsule
 46 points wide. For a circle, drop the padding and give the button a square `minimumSize`: the glass
@@ -156,15 +86,6 @@ GlassButton(
 ## Change its size
 
 *Recording: The same glass button in three sizes, small, medium and large.*
-
-```dart
-for (final size in GlassControlSize.values)
-  GlassButton(
-    onPressed: () {},
-    style: GlassButton.styleFrom(controlSize: size),
-    child: const Text('Add stop'),
-  ),
-```
 
 A `GlassControlSize` sets the text and the space around it, as on iOS:
 
@@ -191,15 +112,6 @@ GlassTheme(
 ### A second line
 
 *Recording: Two buttons side by side. The prominent one has a bold title and a smaller second line about the price.*
-
-```dart
-GlassButton.prominent(
-  onPressed: () {},
-  role: GlassButtonRole.primary,
-  subtitle: const Text('Then 24.99 a year'),
-  child: const Text('Try a month free'),
-),
-```
 
 `subtitle` puts a 13 point line under the title. `role: GlassButtonRole.primary` draws the title
 semibold, which is how iOS marks the button people are most likely to want. The role changes nothing
@@ -230,14 +142,6 @@ The button plays no haptic. If yours should, call one in `onPressed`.
 
 *Recording: A finger holds a plus 30 seconds button, and the time beside it climbs from 1:30, every half second and then faster.*
 
-```dart
-GlassButton(
-  autorepeat: true,
-  onPressed: () => setState(() => _seconds += 30),
-  child: const Text('+30 s'),
-),
-```
-
 With `autorepeat`, a held button runs `onPressed` every half second. After six times it goes ten
 times a second, and from the twentieth on twenty times. The release that ends a repeat adds nothing.
 A quick tap still counts as one.
@@ -251,17 +155,6 @@ Without `onPressed` the button takes no touch, key or focus, and its label turns
 keeps its glass, a prominent one trades its tint for gray.
 
 *Recording: A tap on Sync now puts a spinner in front of the label for two seconds.*
-
-```dart
-Future<void> _sync() => Future<void>.delayed(const Duration(seconds: 2));
-
-@override
-Widget build(BuildContext context) => GlassButton.prominent(
-  onPressed: _sync,
-  awaitsOnPressed: true,
-  child: const Text('Sync now'),
-);
-```
 
 With `awaitsOnPressed` the button waits for the future your `onPressed` returns. A spinner stands before
 the text until then, in place of the `child` when that is an `Icon`, and further taps do nothing. If the
@@ -277,20 +170,6 @@ color, or pass a null `onPressed` and it turns gray as every disabled button doe
 
 *Recording: Bold and italic buttons under a line of text. Each tap changes the line and fills or empties the button.*
 
-```dart
-Widget _toggle(
-  IconData icon,
-  String label, {
-  required bool isOn,
-  required ValueChanged<bool> onChanged,
-}) => GlassButton(
-  isSelected: isOn,
-  onPressed: () => onChanged(!isOn),
-  semanticLabel: label,
-  child: Icon(icon),
-);
-```
-
 `isSelected` makes the button a toggle: true and false are its two states, and null, the default, is
 a button that only acts. The button does not flip it. Your `onPressed` does.
 
@@ -302,67 +181,12 @@ way, so tell the states apart by the icon.
 
 *Recording: A tap on Sort trips grows a menu out of the button's glass. A tap on a row closes it back into the button.*
 
-```dart
-Widget build(BuildContext context) => GlassMenuAnchor(
-  menuChildren: [
-    for (final by in const ['Date', 'Distance', 'Name'])
-      GlassMenuItem(
-        title: by,
-        state: by == _by ? GlassMenuItemState.on : GlassMenuItemState.off,
-        onPressed: () => setState(() => _by = by),
-      ),
-  ],
-  builder: (context, controller, child) => GlassButton(
-    onPressed: controller.open,
-    child: const Text('Sort trips'),
-  ),
-);
-```
-
 A `GlassMenuAnchor` around the button gives it a menu. The menu grows out of the button's own glass
 and takes its tint and label along. [Menu](widgets/menu) has the rest.
 
 ## Share one glass
 
 *Recording: One glass capsule over a coast with three icons: zoom out, zoom in and location. A tapped icon dims, and a tap on the location fills it with a pale blue until the next one.*
-
-```dart
-static final _tool = GlassButtonStyle(
-  foregroundColor: WidgetStateProperty.resolveWith(
-    (states) =>
-        states.contains(WidgetState.selected) ? null : GlassColors.label,
-  ),
-  minimumSize: const WidgetStatePropertyAll(Size(56, 48)),
-);
-
-@override
-Widget build(BuildContext context) => GlassSurface(
-  child: Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      GlassButton.plain(
-        onPressed: () => debugPrint('Zoom out'),
-        style: _tool,
-        semanticLabel: 'Zoom out',
-        child: const Icon(CupertinoIcons.minus),
-      ),
-      GlassButton.plain(
-        onPressed: () => debugPrint('Zoom in'),
-        style: _tool,
-        semanticLabel: 'Zoom in',
-        child: const Icon(CupertinoIcons.plus),
-      ),
-      GlassButton.plain(
-        isSelected: _follows,
-        onPressed: () => setState(() => _follows = !_follows),
-        style: _tool,
-        semanticLabel: 'Follow me',
-        child: const Icon(CupertinoIcons.location_fill),
-      ),
-    ],
-  ),
-);
-```
 
 Buttons that belong together stand in one body: put plain buttons in a
 [`GlassSurface`](glass/surface). Each dims under a finger, and the glass holds still. A
@@ -395,28 +219,6 @@ liquid glass. [Containers and islands](glass/containers) shows what else it does
 
 *Recording: Two glass tokens, Low light and Pet safe, each with a small round cross at its end.*
 
-```dart
-GlassSurface(
-  child: Padding(
-    padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        GlassDefaultTextStyle(
-          role: GlassTextRole.body,
-          child: Text(filter),
-        ),
-        GlassClearButton.textField(
-          onPressed: () => setState(() => _filters.remove(filter)),
-          semanticLabel: 'Remove $filter',
-        ),
-      ],
-    ),
-  ),
-),
-```
-
 `GlassClearButton` is the cross iOS draws in a text field, for a field or a token of your own.
 `GlassTextField` and `GlassSearchField` bring theirs along.
 
@@ -434,20 +236,6 @@ something else, say what in `semanticLabel`. A null `onPressed` disables them.
 the theme, then from iOS.
 
 *Recording: A dark green glass button with rounded corners and a bold label leans after a finger.*
-
-```dart
-Widget build(BuildContext context) => GlassButton(
-  onPressed: () => debugPrint('watering'),
-  style: GlassButton.styleFrom(
-    backgroundColor: const Color(0xFF2F7D4F),
-    foregroundColor: const Color(0xFFF4FFE8),
-    shape: const LiquidRoundedSuperellipse(radius: 14),
-    textStyle: const TextStyle(fontWeight: FontWeight.w700),
-    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-  ),
-  child: const Text('Water now'),
-);
-```
 
 `backgroundColor` tints glass and fills a button without any. `shape` replaces the capsule, and the
 glass bends light along the new edge.
@@ -490,117 +278,10 @@ buttons take the tint that only prominent ones had. `primaryColor` reaches the k
 
 Each level below keeps the touch, the keys, the lift and the screen reader of the one before it.
 
-As iOS draws it:
-
-```dart
-class const AlbumActions({super.key}) extends StatefulWidget {
-  @override
-  State<AlbumActions> createState() => _AlbumActionsState();
-}
-
-class _AlbumActionsState() extends State<AlbumActions> {
-  var _playing = false;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      GlassButton(
-        onPressed: () => setState(() => _playing = true),
-        child: const Text('Shuffle'),
-      ),
-      GlassButton.prominent(
-        onPressed: () => setState(() => _playing = !_playing),
-        child: Text(_playing ? 'Pause' : 'Play'),
-      ),
-    ],
-  );
-}
-```
-
-Style:
-
-```dart
-Widget build(BuildContext context) => GlassButton(
-  onPressed: () => debugPrint('watering'),
-  style: GlassButton.styleFrom(
-    backgroundColor: const Color(0xFF2F7D4F),
-    foregroundColor: const Color(0xFFF4FFE8),
-    shape: const LiquidRoundedSuperellipse(radius: 14),
-    textStyle: const TextStyle(fontWeight: FontWeight.w700),
-    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-  ),
-  child: const Text('Water now'),
-);
-```
-
-Your parts:
-
-```dart
-Widget build(BuildContext context) => GlassButton(
-  onPressed: _pour,
-  style: GlassButtonStyle(
-    controlSize: GlassControlSize.large,
-    builder: (context, details) => GlassSurface.live(
-      frame: details.body,
-      statesListenable: details.statesListenable,
-      child: CustomPaint(
-        painter: _Water(_level),
-        child: GlassButtonLabel(
-          foregroundColor: GlassDynamicColor.resolve(
-            GlassColors.label,
-            context,
-          ),
-          controlSize: GlassControlSize.large,
-          child: details.label,
-        ),
-      ),
-    ),
-  ),
-  child: const Text('Fill the tank'),
-);
-```
-
-Raw:
-
-```dart
-Widget build(BuildContext context) => RawGlassButton(
-  onPressed: () => setState(() => _recording = !_recording),
-  shape: const LiquidOval(),
-  semanticLabel: _recording ? 'Stop recording' : 'Record',
-  builder: (context, details) => GlassSurface.live(
-    frame: details.body,
-    statesListenable: details.statesListenable,
-    glass: const Glass.clear(),
-    child: SizedBox.square(
-      dimension: 76,
-      child: Center(child: details.label),
-    ),
-  ),
-  child: AnimatedContainer(
-    duration: const Duration(milliseconds: 250),
-    curve: Curves.easeInOut,
-    width: _recording ? 28 : 58,
-    height: _recording ? 28 : 58,
-    decoration: BoxDecoration(
-      color: const Color(0xFFFF3B30),
-      borderRadius: BorderRadius.circular(_recording ? 7 : 29),
-    ),
-  ),
-);
-```
-
 `GlassButtonStyle.builder` replaces the look inside a `GlassButton`, so it can live in the theme. The
 style's `shape` still shapes `body`. The other fields, the kind and `loading` describe the stock look,
 and nothing draws them for a builder of your own. `RawGlassButton` has no look and asks you for one.
 Both call the same `GlassButtonBuilder` with a `GlassButtonDetails`:
-
-- `body`: `MotionSelection<GlassFrame>`. The frames of the button's body: the measured lift, lean and touch glow, in the button's own box.
-- `states`: `Set<WidgetState>`. The states the button is in.
-- `label`: `Widget`. The button's label.
-- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The button's states as they change, or null for a body that shows neither focus nor hover: a builder hands it to the `GlassSurface` of its body, whose renderer then draws the focus ring and the hover response.
-- `role`: `GlassButtonRole`. The button's role (`RawGlassButton.role`).
 
 `body` changes every frame of a press and the builder does not run for it. Hand it to
 `GlassSurface.live`, which draws the glass where the press has it. A look that draws no glass can
@@ -666,42 +347,4 @@ loads, pump the time the work takes, then settle.
 
 ## Reference
 
-- `onPressed`: `VoidCallback?`. Called when the button is pressed; null disables it.
-- `child`: `Widget`. The label.
-- `style`: `GlassButtonStyle?`. The look, over the theme's and the button's defaults.
-- `statesController`: `WidgetStatesController?`. Where the button writes its states, or null for its own.
-- `isSelected`: `bool?`. Whether the button is a toggle that is on, as UIKit's `isSelected`; null for a button that is not a toggle (`RawGlassButton.isSelected`).
-- `focusNode`: `FocusNode?`. The button's focus node, or null for its own.
-- `autofocus`: `bool`, by default `false`. Whether the button takes focus when it first appears.
-- `semanticLabel`: `String?`. What accessibility reads for the button; null lets its label speak.
-- `loading`: `bool`, by default `false`. Whether a spinning `GlassActivityIndicator` shows in the label: in place of an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html) label, else before the label, the button growing by its width, as UIKit's `showsActivityIndicator` puts its spinner in the image's place: a 75 point medium button turns 95.33 wide.
-- `awaitsOnPressed`: `bool`, by default `false`. Whether the button waits for the future `onPressed` returns.
-- `autorepeat`: `bool`, by default `false`. Whether a held button presses again 0.5 s after the touch and on UIKit's autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)` (`RawGlassButton.autorepeat`).
-- `subtitle`: `Widget?`. A second line under `child`, as UIKit's `UIButton.Configuration` `subtitle`: footnote text, 13 points regular at the default text size, 1 point under the title (its `titlePadding`), centered with it: a medium button with a subtitle is 51 tall.
-- `role`: `GlassButtonRole`, by default `GlassButtonRole.normal`. What the button does in its group, as UIKit's `UIButton.role`: a `GlassButtonRole.primary` button draws its title semibold in its control size's text role, so it grows by the wider text, and nothing else changes; a `GlassButtonStyle.textStyle` merges over that text, so only a weight of its own replaces the semibold. A style's builder reads the role as `GlassButtonDetails.role`.
-
 What `GlassButtonStyle` holds:
-
-- `backgroundColor`: `WidgetStateProperty<Color?>?`. The tint of a glass button's glass, or the fill of a gray, tinted or filled one; an untinted glass button's resolves to null, and a plain button draws no body to color but the fill of its selected state.
-- `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of the label's text, and of its icons without `iconColor`.
-- `iconColor`: `WidgetStateProperty<Color?>?`. The color of the label's icons.
-- `textStyle`: `WidgetStateProperty<TextStyle?>?`. The style of the label's text, merged over the text style of the `controlSize`'s role from the theme; its color comes from `foregroundColor`.
-- `controlSize`: `GlassControlSize?`. The preset size, as UIKit's `buttonSize` and SwiftUI's `controlSize`: the text role and the insets the button takes where `textStyle` and `padding` leave them, and the corner of a flat fill; null is `GlassControlSize.medium`, UIKit's default.
-- `padding`: `WidgetStateProperty<EdgeInsetsGeometry?>?`. The space around the label.
-- `minimumSize`: `WidgetStateProperty<Size?>?`. The smallest size of the button.
-- `iconSize`: `WidgetStateProperty<double?>?`. The size of the label's icons.
-- `shape`: `LiquidShape?`. The outline of the button's glass, or of its fill, as UIKit's `cornerStyle` and SwiftUI's `buttonBorderShape` set it; null keeps a glass button's capsule and a gray, tinted or filled button's dynamic corner.
-- `focusColor`: `Color?`. The ring around a button focused from the keyboard; null derives it from the glass's tint as Flutter's Cupertino button does, and a transparent color draws none.
-- `hoverColor`: `Color?`. What a mouse over the button adds to its glass; null for a pressed glass's wash at half strength, and a transparent color shows none.
-- `builder`: `GlassButtonBuilder?`. Builds the button's look in place of the default one; the button then ignores the other fields but `shape`, still its outline, and `backgroundColor`, still the tint a menu or a sheet that grows out of it starts from.
-
-- GlassButton: An iOS 27 button: a glass capsule around a text or icon label.
-- GlassButtonBuilder: Builds a glass button from `details`; it runs when the button builds, such as when its states change, never on a frame of its motion.
-- GlassButtonDetails: What a `GlassButtonBuilder` builds a button from.
-- GlassButtonFill: The fill of a gray, tinted or filled glass button, a part of its look a raw button's builder may keep: `color` at `opacity` in `shape`, else in iOS 27's rounded rectangle whose corner is `controlSize`'s own radius (`GlassControlSize.cornerRadius`), at most half the height; `child` over it.
-- GlassButtonLabel: The label of a glass button, a part of its look a raw button's builder may keep: `child` centered in `padding`, at least `minimumSize`, its text in `textStyle` over `controlSize`'s role and in `foregroundColor`, grown on that role's curve, its icons `iconSize` in `iconColor`; while `loading`, an activity indicator before it, in place of an icon. A text that wraps centers its lines, as a subtitle is centered (not measured).
-- GlassButtonRole: What a glass button does in its group, as UIKit's `UIButton.Role`.
-- GlassButtonStyle: The look of a `GlassButton`, like Flutter's `ButtonStyle`.
-- GlassClearButton: The clear button of a field, a part of its look a raw field's builder may keep: a cross on a disc that calls `onPressed` (usually the details' `clear`) and reads as a button labeled `semanticLabel`, by default `GlassLocalizations.clearTextLabel`.
-- GlassControlSize: The preset sizes of a button: its text, insets and corners (UIKit `UIButton.Configuration.Size`, SwiftUI `controlSize`). Medium is the default, as in UIKit.
-- RawGlassButton: Anything pressable with the measured press of an iOS 27 glass button and no look of its own: `builder` decides how it looks.

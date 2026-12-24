@@ -1,6 +1,5 @@
 ---
 title: Glass that moves
-names: LiquidGlassLayerFrame, LiquidGlassShapeFrame, LiquidGlassVisibility
 ---
 
 # Glass that moves
@@ -8,92 +7,6 @@ names: LiquidGlassLayerFrame, LiquidGlassShapeFrame, LiquidGlassVisibility
 Move, stretch, tint and fade glass by writing a value every frame. No widget rebuilds and nothing lays out again.
 
 *Recording: A finger pulls a glass player pill over a photo of an aurora. The pill follows, stretches along the pull, and springs back when the finger lets go.*
-
-```dart
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/physics.dart';
-import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-
-class const PlayerPill({super.key}) extends StatefulWidget {
-  @override
-  State<PlayerPill> createState() => _PlayerPillState();
-}
-
-class _PlayerPillState()
-    extends State<PlayerPill>
-    with SingleTickerProviderStateMixin {
-  static const _size = Size(260, 88);
-  static const _shape = LiquidRoundedSuperellipse(radius: 44);
-
-  final _frame = ValueNotifier(const LiquidGlassShapeFrame(shape: _shape));
-  late final AnimationController _home = AnimationController.unbounded(
-    vsync: this,
-  )..addListener(() => _place(_from * _home.value));
-  var _pull = Offset.zero;
-  var _from = Offset.zero;
-
-  void _place(Offset pull) {
-    _pull = pull;
-    final along = pull.dx.abs() / 1000;
-    final across = pull.dy.abs() / 1000;
-    _frame.value = LiquidGlassShapeFrame(
-      shape: _shape,
-      rect: pull * 0.6 & _size,
-      scaleX: 1 + along - across,
-      scaleY: 1 + across - along,
-    );
-  }
-
-  void _letGo(DragEndDetails _) {
-    _from = _pull;
-    _home.animateWith(
-      SpringSimulation(
-        SpringDescription.withDurationAndBounce(bounce: 0.5),
-        1,
-        0,
-        0,
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _home.dispose();
-    _frame.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onPanDown: (_) => _home.stop(),
-    onPanUpdate: (drag) => _place(_pull + drag.delta),
-    onPanEnd: _letGo,
-    child: LiquidGlassLayer(
-      child: LiquidGlass.live(
-        frame: _frame,
-        child: SizedBox.fromSize(size: _size, child: const Transport()),
-      ),
-    ),
-  );
-}
-
-class const Transport({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const IconTheme(
-    data: IconThemeData(size: 34, color: Color(0xFFFFFFFF)),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        Icon(CupertinoIcons.backward_fill),
-        Icon(CupertinoIcons.play_fill, size: 42),
-        Icon(CupertinoIcons.forward_fill),
-      ],
-    ),
-  );
-}
-```
 
 ## Use it
 
@@ -156,25 +69,6 @@ it, so its text never wraps differently on the way:
 
 *Recording: A tap on a small glass capsule with a running time grows it into a panel with a title and three buttons. A second tap closes it.*
 
-```dart
-static const _open = Size(320, 200);
-static const _closed = Rect.fromLTWH(92, 74, 136, 52);
-
-late final _frame = ValueNotifier(_frameAt(0));
-late final AnimationController _openness = AnimationController(
-  vsync: this,
-  duration: const Duration(milliseconds: 420),
-)..addListener(() => _frame.value = _frameAt(_openness.value));
-
-LiquidGlassShapeFrame _frameAt(double value) {
-  final t = Curves.easeInOutCubicEmphasized.transform(value);
-  return LiquidGlassShapeFrame(
-    shape: LiquidRoundedSuperellipse(radius: 26 + 18 * t),
-    rect: Rect.lerp(_closed, Offset.zero & _open, t),
-  );
-}
-```
-
 Two things follow from the box staying where it is:
 
 - **Touches** land where the glass was laid out. The closed timer opens on a tap anywhere in the open
@@ -201,30 +95,9 @@ goes to the layer, the place to the shape.
 
 *Recording: A finger holds the selection on a bar with Day, Week, Month and Year. It lifts into a clear lens, bends the words as it slides over them, and settles on Year.*
 
-```dart
-static LiquidGlassLayerFrame _lifted(double lift) => LiquidGlassLayerFrame(
-  settings: LiquidGlassSettings.ios27Lens(lift: lift),
-);
-
-static LiquidGlassShapeFrame _at(double x, {double lift = 0}) =>
-    LiquidGlassShapeFrame(
-      shape: _shape,
-      rect: Rect.fromLTWH(x + 8, 8, 100, 68).inflate(6 * lift),
-    );
-
-void _write() {
-  _lens.value = _at(_x, lift: _lift.value);
-  _glass.value = _lifted(_lift.value);
-}
-```
-
 *Live glass on the page: A selection lens over large type, with a slider for its lift*
 
 At 0 the lens rests. As it lifts, its edge starts to bend what lies under it and to pull in its surroundings.
-
-- `settings`: `LiquidGlassSettings`. The layer's glass this frame.
-- `field`: `LiquidGlassField?`. The distance field of the one body the layer's shapes form, as `LiquidGlassLayer.field`.
-- `contentBlurSigma`: `double`. The sigma, in logical pixels, of a Gaussian blur over the layer's glass and its child together, as glass that appears in place blurs on iOS; zero for none.
 
 `LiquidGlassLayerFrame.contentBlurSigma` is for glass that dissolves: it blurs the glass and its child
 together, after the glass is drawn. It needs a copy of the page to do so, which means
@@ -239,16 +112,6 @@ that was last built. Give it its own `LiquidGlassLayer` if it has to follow.
 nothing, the light and the blur fade, and the child fades with them:
 
 *Recording: Four round clear glass buttons over a city at night dissolve into the photo on a tap and form again on the next.*
-
-```dart
-child: TweenAnimationBuilder(
-  tween: Tween(end: _shown ? 1.0 : 0.0),
-  duration: const Duration(milliseconds: 450),
-  builder: (context, visibility, tools) =>
-      LiquidGlassVisibility(visibility: visibility, child: tools!),
-  child: const ToolRow(),
-),
-```
 
 It works above a layer, between a layer and its shapes, and around one shape. Nested ones multiply:
 0.5 inside 0.4 shows 0.2. It has no duration of its own, so animate the number. A frame's own `LiquidGlassShapeFrame.visibility` multiplies in too.
@@ -288,21 +151,6 @@ itself is cheapest on a layer by itself. In a blend group it can't be, see
 
 ### `LiquidGlass.live`
 
-- `frame`: `ValueListenable<LiquidGlassShapeFrame>`. The frames of a live shape.
-- `child`: `Widget`. What the glass lies behind.
-- `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How the child is clipped to the shape.
-
 ### `LiquidGlassLayer.live`
 
-- `frame`: `ValueListenable<LiquidGlassLayerFrame>`. The frames of a live layer.
-- `child`: `Widget`. The layer's content, among it the `LiquidGlass` shapes it draws.
-- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
-
 ### `LiquidGlassVisibility`
-
-- `visibility`: `double`. Visibility multiplier applied to descendant glass materials.
-- `child`: `Widget`. Subtree containing glass shapes.
-
-- LiquidGlassLayerFrame: One frame of a live `LiquidGlassLayer`: its glass, where its shapes form one body that body's field, and the blur over all it draws. A lifted lens writes its lift here every frame.
-- LiquidGlassShapeFrame: One frame of a live `LiquidGlass`: its geometry, what is the shape's own (its tint and how far it has materialized), and its glow. Its look is its layer's.
-- LiquidGlassVisibility: Multiplies the material visibility of descendant glass shapes.

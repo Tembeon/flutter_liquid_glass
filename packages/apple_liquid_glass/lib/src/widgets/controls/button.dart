@@ -351,14 +351,16 @@ class GlassButton extends StatelessWidget {
   /// shape, the press and the disabled look are [GlassButton.gray]'s.
   ///
   /// The label is white on every tint, as UIKit's, also where white reads
-  /// badly: on yellow or another light one. For those, set the
+  /// badly: on yellow or another light one. Only Increase Contrast turns it
+  /// black there, by the rule of [GlassButton.prominent]. For those, set the
   /// theme's [GlassThemeData.primaryContrastingColor] beside its
   /// [GlassThemeData.primaryColor], or [GlassButtonStyle.foregroundColor] on
   /// the button. [GlassButton.prominent] turns its label black there by itself.
   ///
   /// Measured on the iOS 27.2 simulator: white on system blue in light, in
   /// dark and under Increase Contrast in light. Measured under Mac Catalyst:
-  /// white on other tints. NEAR: Increase Contrast in dark, not measured.
+  /// white on other tints. Not measured: Increase Contrast in dark, where white
+  /// on the lighter system blue would read at 2.2 to 1, and black reads at 9.8.
   const GlassButton.filled({
     required this.onPressed,
     required this.child,
@@ -643,7 +645,11 @@ class GlassButton extends StatelessWidget {
     final label = GlassTheme.colorsOf(context).label;
     if (_flat) {
       final solid = _variant != _Variant.gray;
-      final onTint = GlassTheme.primaryContrastingColorOf(context) ?? _white;
+      final onTint =
+          GlassTheme.primaryContrastingColorOf(context) ??
+          ((MediaQuery.maybeHighContrastOf(context) ?? false)
+              ? content(tint)
+              : _white);
       return sized.copyWith(
         backgroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: _disabledFill,

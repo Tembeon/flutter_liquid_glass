@@ -10,132 +10,6 @@ Run one test under every text size, trait and window a user may have, and under 
 
 One page under six settings. A loop in a test covers twenty-five.
 
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/widgets.dart';
-
-class const SettingsTour({super.key}) extends StatefulWidget {
-  @override
-  State<SettingsTour> createState() => _SettingsTourState();
-}
-
-class _SettingsTourState() extends State<SettingsTour> {
-  static const _settings = [
-    (name: 'Large', scale: 1.0, rtl: false, traits: GlassTraitsOverrideData()),
-    (
-      name: 'AX3',
-      scale: 40 / 17,
-      rtl: false,
-      traits: GlassTraitsOverrideData(),
-    ),
-    (
-      name: 'Bold Text',
-      scale: 1.0,
-      rtl: false,
-      traits: GlassTraitsOverrideData(boldText: true),
-    ),
-    (
-      name: 'Dark',
-      scale: 1.0,
-      rtl: false,
-      traits: GlassTraitsOverrideData(brightness: Brightness.dark),
-    ),
-    (
-      name: 'Reduce Transparency',
-      scale: 1.0,
-      rtl: false,
-      traits: GlassTraitsOverrideData(reduceTransparency: true),
-    ),
-    (
-      name: 'Right to left',
-      scale: 1.0,
-      rtl: true,
-      traits: GlassTraitsOverrideData(),
-    ),
-  ];
-
-  var _at = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final setting = _settings[_at];
-    return MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(setting.scale)),
-      child: Directionality(
-        textDirection: setting.rtl ? TextDirection.rtl : TextDirection.ltr,
-        child: GlassTraitsOverride(
-          data: setting.traits,
-          child: BasilPage(
-            setting: setting.name,
-            onNext: () => setState(() => _at = (_at + 1) % _settings.length),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class const BasilPage({
-  required final String setting,
-  required final VoidCallback onNext,
-  super.key,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: GlassColors.systemGroupedBackground,
-    navigationBar: const GlassNavigationBar(largeTitle: Text('Basil')),
-    toolbar: GlassToolbar(
-      items: [
-        const GlassBarSpacer.flexible(),
-        GlassBarItem(label: Text(setting), onPressed: onNext),
-        const GlassBarSpacer.flexible(),
-      ],
-    ),
-    child: ListView(
-      children: [
-        GlassListSection(
-          header: const Text('Today'),
-          children: [
-            GlassListRow(
-              leading: const Icon(CupertinoIcons.drop),
-              title: const Text('Water at noon'),
-              accessories: [
-                GlassListAccessory.custom(
-                  GlassSwitch(
-                    value: true,
-                    semanticLabel: 'Water at noon',
-                    onChanged: (_) {},
-                  ),
-                ),
-              ],
-            ),
-            const GlassListRow(
-              leading: Icon(CupertinoIcons.sun_max),
-              title: Text('Light'),
-              detail: Text('6 h'),
-            ),
-            const GlassListRow(
-              leading: Icon(CupertinoIcons.thermometer),
-              title: Text('Soil'),
-              subtitle: Text('A little dry'),
-            ),
-          ],
-        ),
-        Center(
-          child: GlassButton.prominent(
-            onPressed: () {},
-            child: const Text('Water now'),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-```
-
 ## Run a screen under every setting
 
 A page breaks at sizes its author never sees. `GlassAccessibilitySettings.all` lists the text sizes
@@ -185,11 +59,6 @@ const large = GlassAccessibilitySetting(
   traits: GlassTraitsOverrideData(boldText: true, highContrast: true),
 );
 ```
-
-- `name`: `String`. What a test calls the setting, such as `AX5` or `Bold Text`.
-- `textScale`: `double`. The scale of text: the body text's size at this setting over its size at Large, the default; 1 is Large.
-- `direction`: `TextDirection`. The reading direction.
-- `traits`: `GlassTraitsOverrideData`. The traits the setting sets, such as Bold Text, or dark through `GlassTraitsOverrideData.brightness`; a null field keeps the enclosing value.
 
 `GlassAccessibilitySetting.wrap` lays the setting over what is there: a `MediaQuery` with the text
 scale, a `Directionality`, a `GlassTraitsOverride` with the traits. Under a plain `WidgetsApp` it goes
@@ -259,13 +128,6 @@ testWidgets('the garden fits its smallest window', (tester) async {
   expect(find.byType(BedsPage), findsOneWidget);
 });
 ```
-
-- `name`: `String`. What a test calls the window, such as `iPhone portrait`.
-- `size`: `Size`. The window's size, in points.
-- `padding`: `EdgeInsets`. The window's safe area, in points, which `apply` sets as both the view's padding and its view padding.
-- `devicePixelRatio`: `double`. The device pixels of a point.
-- `displayFeatures`: `List<DisplayFeature>`. The view's display features, in points, such as a fold.
-- `display`: `Size`. The size of the display the window lies on, in points.
 
 ## The keyboard
 

@@ -1,7 +1,6 @@
 ---
 title: Velocity, projection and follow
 words: snap, FrictionSimulation, FixedExtentScrollPhysics, targetContentOffset, momentum
-names: FollowInteraction, PanVelocityTracker, PointerFollower, Projection, ProjectionDirection, ProjectionExit, RubberBand
 ---
 
 # Velocity, projection and follow
@@ -9,30 +8,6 @@ names: FollowInteraction, PanVelocityTracker, PointerFollower, Projection, Proje
 Follow a finger, resist past an end, and work out from the speed of a release where the thing you let go should land.
 
 *Recording: A small video window in a glass frame floats over a coast. A finger flicks it left and it flies to the bottom left corner, then up to the top right, then a slow drag brings it back to the bottom right.*
-
-```dart
-late final List<Interaction> _interactions = [
-  DragInteraction(
-    onStart: (drag) => _grabbed = _place.value,
-    onUpdate: (drag) => _place.target = _grabbed + drag.translation,
-    onEnd: (drag) => _throw(drag.velocity),
-    onCancel: (t) => _throw(Offset.zero),
-  ),
-];
-
-void _throw(Offset velocity) {
-  final from = _place.value;
-  final lands = Offset(
-    Projection.normal.landing(from.dx, velocity.dx),
-    Projection.normal.landing(from.dy, velocity.dy),
-  );
-  _place.velocity = velocity;
-  withSpring(
-    const Spring(duration: 0.55, bounce: 0.2),
-    () => _place.target = _nearestCorner(lands),
-  );
-}
-```
 
 ## Let a throw decide
 
@@ -66,48 +41,11 @@ void _release(DragInteractionDetails drag) {
 speed on it goes one stop further anyway, because a flick that ends where it began feels broken. List the
 stops in ascending order for this. An empty list throws.
 
-- `lookahead`: `double`. How many seconds of the release velocity the landing adds.
-- `minDistance`: `double`, by default `0`. The shortest projected travel that counts.
-- `minSpeed`: `double`, by default `0`. The slowest release, in units a second, that projects at all.
-
 `Projection.copyWith` changes one of them on a ready projection.
 
 ## Glide to a stop
 
 *Recording: A ruler of thin lines under a blue mark, and 25 min above it. A flick to the left sends the lines past, they slow down, and one comes to rest under the mark. A flick back does the same the other way.*
-
-```dart
-late final List<Interaction> _interactions = [
-  DragInteraction(
-    axis: Axis.horizontal,
-    followsTextDirection: true,
-    onStart: (_) => _from = _band.invert(_tape.value),
-    onUpdate: (drag) =>
-        _tape.target = _band.apply(_from - drag.translation.dx),
-    onEnd: (drag) => _glide(-drag.velocity.dx),
-    onCancel: (_) => _glide(0),
-  ),
-  CommandInteraction(
-    onAdjust: (input) => _turnTo(switch (input.command) {
-      ValueCommand.increase => _minuteAt(_tape.target) + 1,
-      ValueCommand.decrease => _minuteAt(_tape.target) - 1,
-      ValueCommand.increaseLarge => _minuteAt(_tape.target) + 5,
-      ValueCommand.decreaseLarge => _minuteAt(_tape.target) - 5,
-      ValueCommand.toMinimum => 0,
-      ValueCommand.toMaximum => _last,
-    }),
-  ),
-];
-
-void _glide(double speed) {
-  final stop = _minuteAt(Projection.normal.landing(_tape.value, speed));
-  _tape.velocity = speed;
-  withAnimation(
-    ScrollDeceleration.normal.glide(),
-    () => _tape.target = stop * _apart,
-  );
-}
-```
 
 A spring reaches its stop in the time it was given, however hard the throw was. A ruler, a dial or a row of
 cards that somebody spins should run out like a scroll view, and still rest on a mark. Pick the stop
@@ -136,10 +74,6 @@ void _spin(double stopsPerSecond) {
 `ScrollDeceleration.fast` runs out sooner; project with `Projection.fast` then. For pages that turn one at a
 time take `PagingPhysics`: see [Moving with a scroll](motion/scroll).
 
-- `deceleration`: `ScrollDeceleration`, by default `ScrollDeceleration.normal`. The deceleration of a throw left to itself.
-- `pointsPerUnit`: `double`, by default `1`. How many logical pixels one unit of the value covers, by which the glide knows how slow is at rest.
-- `reduced`: `MotionAnimation?`. The alternative animation to use under Reduce Motion, or null to keep this animation.
-
 ## Close it or bring it back
 
 A card dragged down either leaves or returns. A `ProjectionExit` is that line, and `Projection.exitFor`
@@ -157,29 +91,9 @@ The threshold is compared with the landing. `flickVelocity` is a speed that leav
 lands. Pass several exits, each with its own `ProjectionDirection`, and you get back the first that the
 release takes: up for one thing, down for another.
 
-- `threshold`: `double`. The landing past which the release exits.
-- `direction`: `ProjectionDirection`, by default `ProjectionDirection.forward`. The direction of the exit along the axis.
-- `flickVelocity`: `double?`. The speed in `direction` that exits wherever the release lands; none when null.
-
 ## Resist past an end
 
 *Recording: A glass card is dragged right, then left. Two bars above it show the finger's travel and the card's. Up to a line at 60 points they match. Past it the finger goes on to 200 and the card slows down.*
-
-```dart
-static const _band = RubberBand(-60, 60, dimension: 120);
-
-late final List<Interaction> _interactions = [
-  DragInteraction(
-    axis: Axis.horizontal,
-    onUpdate: (drag) {
-      _finger.target = drag.translation.dx;
-      _card.target = _band.apply(drag.translation.dx);
-    },
-    onEnd: (drag) => _home(),
-    onCancel: (t) => _home(),
-  ),
-];
-```
 
 A drag that stops dead at its end feels like a failure. A `RubberBand` lets it go on and shows less and
 less of it. Inside `min` and `max` it changes nothing. Past an end the first point shows 55 % of itself,
@@ -214,11 +128,6 @@ void _letGo(PointerUpInput input) {
     ..retarget(input.time, 0);
 }
 ```
-
-- `min`: `double`. The lower end; `double.negativeInfinity` for none.
-- `max`: `double`. The upper end; `double.infinity` for none.
-- `dimension`: `double`. How far past an end a raw position can ever show.
-- `coefficient`: `double`, by default `defaultCoefficient`. The slope at the edge.
 
 ## Drag a drawer, in both reading directions
 
@@ -382,11 +291,3 @@ final speed = tracker.velocity.dx; // 800, in points per second
 ```
 
 ## All names
-
-- FollowInteraction: Feeds one pointer at a time to `follower`, and the hover, as they come; it claims nothing.
-- PanVelocityTracker: The velocity a touch releases at, as UIKit's pan recognizer reports it: a fifth of the velocity of its last move and four fifths of the move before, each move's distance over its time.
-- PointerFollower: What follows one touch as it goes: a press body, a lens, a slider's knob, a menu's card.
-- Projection: Where a release lands and what it does there: the position plus the velocity times `lookahead`, an exit it takes (a sheet's dismiss, a page's pop) or the stop it settles on.
-- ProjectionDirection: Direction along an axis in which a `ProjectionExit` triggers.
-- ProjectionExit: A way out of a release: a landing past `threshold` in `direction`, or a flick that way faster than `flickVelocity`.
-- RubberBand: A range that resists past its ends: a raw position drawn beyond `min` or `max` shows only part of the way, `x * d * c / (d + c * x)` past the edge for an overshoot `x`.

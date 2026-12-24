@@ -1,6 +1,5 @@
 ---
 title: The clock
-names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionClock, MotionClockScope, MotionPlatformTraits, MotionResolveHost, MotionScope, MotionTraitsOverride, VisibleTickerMode, debugWarnWastedFrames
 ---
 
 # The clock
@@ -8,27 +7,6 @@ names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionClock, Moti
 One clock steps every value of the app before the frame is built, and sleeps when nothing moves.
 
 *Recording: A finger moves over a field of colored dots. The dots under it are pushed aside and grow, and swing back in a ring when it leaves.*
-
-```dart
-final _pushes = [
-  for (var i = 0; i < _columns * _rows; i++) MotionValue(Offset.zero),
-];
-
-void _push(Offset finger, Size size) =>
-    withSpring(const Spring(duration: 0.45, bounce: 0.45), () {
-      for (final (i, push) in _pushes.indexed) {
-        final away = _homeOf(i, size) - finger;
-        final near = (1 - away.distance / 130).clamp(0.0, 1.0);
-        push.target = away * near * 0.9;
-      }
-    });
-
-void _release() => withSpring(const Spring(duration: 0.8, bounce: 0.6), () {
-  for (final push in _pushes) {
-    push.target = Offset.zero;
-  }
-});
-```
 
 Each of the 275 dots is a `MotionValue` with a spring of its own, and one `MotionClock` moves them
 all. Every frame it steps them to the same time and calls their listeners once, so the painter
@@ -126,31 +104,6 @@ four steps.
 
 *Recording: Four boxes for a code. A blue caret blinks in the first empty one, and stays solid while digits come in.*
 
-```dart
-final _caret = CaretBlinkMotion(visible: true);
-var _typed = '';
-
-void _type() {
-  _caret.reset(_caret.clock.now);
-  setState(
-    () =>
-        _typed = _typed == _code ? '' : _code.substring(0, _typed.length + 1),
-  );
-}
-
-Widget _box(int i) => _DigitBox(
-  child: i == _typed.length
-      ? MotionScope(
-          motion: _caret,
-          child: MotionTransition(
-            opacity: _caret.opacityListenable,
-            child: const _Caret(),
-          ),
-        )
-      : Text(i < _typed.length ? _typed[i] : ''),
-);
-```
-
 The caret starts hidden unless you pass `visible: true`. `show` and `hide` follow the focus, and
 `reset` at every key holds the caret solid while someone types. All three take the time, `clock.now`.
 Hold the motion in a `MotionScope` and give its `opacityListenable` to a transition.
@@ -212,18 +165,3 @@ laying you out, such as a box under a scroll view.
 ## Reference
 
 ### CaretBlinkMotion
-
-- `visible`: `bool`, by default `false`
-- `clock`: `MotionClock?`. The clock that steps the root on screen; the ambient forms of its values read it too.
-
-- CaretBlinkMotion: The blink of the iOS text cursor.
-- FrameCadenceScope: Runs the app's frame cadence while it is in the tree and tells it the scrolls below.
-- ManualMotionClock: A clock that moves only when told to: for tests.
-- MotionClock: Owns motion time and the frame: the one ordered step in which every value of the app advances.
-- MotionClockScope: Gives the widgets under it the clock their motions run on.
-- MotionPlatformTraits: Reports to `MotionTraitsOverride.of` below it the motion preferences of the platform, with what Flutter does not report: Reduce Motion where the embedder does not send it, and Prefer Cross-Fade Transitions (`MotionTraits.prefersCrossFade`).
-- MotionResolveHost: A render object that places its presentation from this frame's layout, in the frame's resolve phase: after the whole view is laid out, before paint.
-- MotionScope: Holds `motion` on its clock while this widget is in the tree, so the clock steps it whenever it moves, and gives it the motion preferences of its place (`MotionTraitsOverride.of`).
-- MotionTraitsOverride: Gives the motions under it these motion preferences instead of the platform's.
-- VisibleTickerMode: A [`TickerMode`](https://api.flutter.dev/flutter/widgets/TickerMode-class.html) that mutes `child`'s animations while no part of it is on the screen, and lets them run again when it comes back.
-- debugWarnWastedFrames: Whether a debug build prints, once for each control and each motion, that its frames do work that shows nothing, with what to change.

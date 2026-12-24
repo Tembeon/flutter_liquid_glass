@@ -1,7 +1,6 @@
 ---
 title: Traits
 words: dark mode, dark theme, brightness, reduce transparency, increase contrast
-names: GlassInterfaceLevel, GlassTraits, GlassTraitsOverride, GlassTraitsOverrideData
 ---
 
 # Traits
@@ -9,14 +8,6 @@ names: GlassInterfaceLevel, GlassTraits, GlassTraitsOverride, GlassTraitsOverrid
 What the system says about how a screen should look and move, read in one call, and how to set it for an app or one part of it.
 
 *Recording: A slider turns the glass of a reader's controls from clear to tinted, then a tap on Dark turns them dark, and both go back.*
-
-```dart
-Widget build(BuildContext context) => GlassTraitsOverride(
-  data: GlassTraitsOverrideData(
-    brightness: _theme.brightness,
-    glassSliderPosition: _tint,
-  ),
-```
 
 ## Read them
 
@@ -35,20 +26,6 @@ Widget build(BuildContext context) {
 A widget that asks builds again when one of them changes, and only then: a keyboard that slides in or
 a window that moves its insets costs it nothing. Nothing above the widget has to be there. Without a
 `GlassScope` you get what `MediaQuery` knows, and the defaults for the rest.
-
-- `brightness`: `Brightness`. Light or dark.
-- `interfaceLevel`: `GlassInterfaceLevel`. Whether the content is presented over other content.
-- `highContrast`: `bool`. Increase Contrast (iOS) or high contrast text (Android).
-- `boldText`: `bool`. Bold Text.
-- `onOffSwitchLabels`: `bool`. On/Off Labels: a switch marks its state with a bar or a ring.
-- `reduceMotion`: `bool`. Reduce Motion.
-- `reduceTransparency`: `bool`. Reduce Transparency: the liquid renderer draws iOS 27's glass for it (`LiquidGlassThemeData.reduceTransparency`: no refraction, a wide blur, a nearly flat face), a lifted lens keeps its glass without its bend, and a scroll edge covers its bar with the background over a hairline.
-- `prefersCrossFade`: `bool`. Prefer Cross-Fade Transitions, which iOS offers with Reduce Motion: pages cross-fade instead of sliding.
-- `showBorders`: `bool`. Show Borders: glass surfaces draw a hairline around their bodies, an unmeasured stand-in for iOS's (the label color at 35 percent, one point).
-- `reduceHighlighting`: `bool`. Reduce Highlighting Effects: a pressed glass surface keeps its flex and lift but raises no glow under the finger, as iOS skips the glows of a glass press.
-- `glassSliderPosition`: `double`. Where the Liquid Glass slider of iOS 27 (Settings, Appearance) stands, from 0 (Clear) to 1 (Tinted): the liquid renderer's glass takes its wash and blur from it (`LiquidGlassThemeData.sliderPosition`).
-- `prefersReducedResourceUsage`: `bool`. Whether the system prefers that the app scale back resource-intensive work, such as live effects: `AdaptiveGlassRenderer` draws its fallback while it is on.
-- `viewPixelRatio`: `double`. The device pixels per logical pixel of the view the glass draws into: the view's own ratio, not a `MediaQuery`'s; 1 outside a view.
 
 If you come from UIKit, this is `UITraitCollection`. The size classes it also holds are on
 `GlassEnvironment` here, because they describe the window and not the person. See
@@ -72,27 +49,6 @@ GlassScope(
 its controls should be dark whatever the app is.
 
 *Recording: A light list whose first cell is a photo of a city at night. The glass player buttons over the photo are dark, the row below is light.*
-
-```dart
-GlassTraitsOverride(
-  data: const GlassTraitsOverrideData(brightness: Brightness.dark),
-  child: SizedBox(
-    height: 170,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        Image(image: Photo.city.image, fit: BoxFit.cover),
-        const Align(
-          alignment: Alignment(0, 0.8),
-          child: PlayerControls(),
-        ),
-      ],
-    ),
-  ),
-),
-```
-
-`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 Overrides nest, field by field: the nearest one that sets a field decides it, and a field no override
 sets comes from the system. In code you can do the same with `GlassTraitsOverrideData.merge`, which
@@ -153,9 +109,6 @@ The slider then reads 0 unless you set it.
 A sheet in dark mode is a shade lighter than the page under it, so its edge shows. iOS calls that the
 elevated level, and `GlassTraits.interfaceLevel` says which one a widget stands on.
 
-- `base`: The app's own pages.
-- `elevated`: Content presented over them.
-
 Sheets, popovers, alerts and the date picker's calendar are elevated. A full screen is at the base
 again, since it replaces the page. A menu keeps the level of the button that opened it.
 
@@ -180,8 +133,3 @@ your app has work of its own to drop, such as a video that plays behind the page
 the platforms that report each.
 
 ## Reference
-
-- GlassInterfaceLevel: How far forward an interface sits.
-- GlassTraits: The traits glass widgets resolve their looks against: appearance, contrast and the accessibility settings.
-- GlassTraitsOverride: Sets traits for the subtree below it (`data`); a null field keeps the enclosing value, or the platform's.
-- GlassTraitsOverrideData: The traits a `GlassTraitsOverride` sets for its subtree; a null field keeps the enclosing value, or the platform's.

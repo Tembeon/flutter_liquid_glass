@@ -52,40 +52,6 @@ being built, and late ones on the raster thread are drawing.
 
 *Recording: A list of photos scrolls under a navigation bar and a toolbar. A dark box over it counts what the glass of each frame read and how many passes it took.*
 
-```dart
-Widget build(BuildContext context) => LiquidGlassReportOverlay(
-  alignment: const Alignment(0, 0.72),
-  child: GlassPageScaffold(
-    navigationBar: GlassNavigationBar(
-      title: const Text('Roll 12'),
-      trailing: [
-        GlassBarItem(
-          icon: const Icon(CupertinoIcons.ellipsis),
-          semanticLabel: 'More',
-          onPressed: () {},
-        ),
-      ],
-    ),
-    toolbar: GlassToolbar(
-      items: [
-        GlassBarItem(
-          icon: const Icon(CupertinoIcons.share),
-          semanticLabel: 'Share',
-          onPressed: () {},
-        ),
-        const GlassBarSpacer.flexible(),
-        GlassBarItem(
-          icon: const Icon(CupertinoIcons.trash),
-          semanticLabel: 'Delete',
-          onPressed: () {},
-        ),
-      ],
-    ),
-    child: const Frames(),
-  ),
-);
-```
-
 To read the numbers in the console, set `debugPrintLiquidGlassFrameReports` to true.
 [Frame reports](renderer/frame-report) goes through every line and shows how to listen to them in code.
 

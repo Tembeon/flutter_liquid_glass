@@ -1,7 +1,6 @@
 ---
 title: Testing an app
 words: widget test, WidgetTester, pumpAndSettle, unit test
-names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody, GlassContainerBodyKind, GlassContainerProbe, GlassContainerProbing, GlassContinuityProbe, GlassCost, GlassCostTester, GlassFinders, GlassFrameWork, GlassFrameWorkTester, GlassJump, GlassKeyboardTester, GlassSemanticsFinders, GlassTestApp, GlassTestKeyboard, GlassTestScope, GlassTestWindow, GlassTestWindows, GlassTester, MotionClockTester, glassPumpStep, setUpGlassGoldens
 ---
 
 # Testing an app
@@ -15,121 +14,6 @@ the parts they draw themselves.
 *Recording: A finger turns on the switch of the Basil row, swipes the Mint row open, taps Remove, and removes the row in the alert that asks.*
 
 The page most tests here run on. Its code is what they test.
-
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/widgets.dart';
-
-class const BedsPage({super.key}) extends StatefulWidget {
-  @override
-  State<BedsPage> createState() => _BedsPageState();
-}
-
-class _BedsPageState() extends State<BedsPage> {
-  final _watered = {'Tomatoes': true, 'Basil': false, 'Mint': true};
-
-  Future<void> _add() async {
-    final name = await showGlassSheet<String>(
-      context: context,
-      detents: const [GlassSheetDetent.medium],
-      semanticLabel: 'New bed',
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: GlassTextField(
-            placeholder: 'Name the bed',
-            onSubmitted: (name) => Navigator.pop(context, name),
-          ),
-        ),
-      ),
-    );
-    if (name != null && mounted) setState(() => _watered[name] = false);
-  }
-
-  Future<bool> _confirmRemoval(String bed) => showGlassConfirmation(
-    context: context,
-    title: Text('Remove $bed?'),
-    message: const Text('Its watering schedule goes with it.'),
-    confirmLabel: const Text('Remove'),
-    destructive: true,
-  );
-
-  @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: GlassColors.systemGroupedBackground,
-    navigationBar: GlassNavigationBar(
-      largeTitle: const Text('Beds'),
-      trailing: [
-        GlassBarItem(
-          key: const ValueKey('add'),
-          icon: const Icon(CupertinoIcons.plus),
-          semanticLabel: 'New bed',
-          onPressed: _add,
-        ),
-      ],
-    ),
-    child: ListView(
-      children: [
-        GlassListSection(
-          header: const Text('Watered today'),
-          ids: _watered.keys.toList(),
-          children: [for (final bed in _watered.keys) _bed(bed)],
-        ),
-        const LitresSection(),
-      ],
-    ),
-  );
-
-  Widget _bed(String bed) => GlassSwipeActions(
-    trailing: [
-      GlassSwipeAction(
-        title: 'Remove',
-        destructive: true,
-        confirm: () => _confirmRemoval(bed),
-        onPressed: () => setState(() => _watered.remove(bed)),
-      ),
-    ],
-    child: GlassListRow(
-      title: Text(bed),
-      accessories: [
-        GlassListAccessory.custom(
-          GlassSwitch(
-            value: _watered[bed]!,
-            semanticLabel: 'Water $bed',
-            onChanged: (on) => setState(() => _watered[bed] = on),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class const LitresSection({super.key}) extends StatefulWidget {
-  @override
-  State<LitresSection> createState() => _LitresSectionState();
-}
-
-class _LitresSectionState() extends State<LitresSection> {
-  var _litres = 4.0;
-
-  @override
-  Widget build(BuildContext context) => GlassListSection(
-    header: Text('${_litres.round()} litres a bed'),
-    children: [
-      GlassListRow(
-        title: GlassSlider(
-          value: _litres,
-          max: 10,
-          semanticLabel: 'Litres a bed',
-          onChanged: (litres) => setState(() => _litres = litres),
-        ),
-      ),
-    ],
-  );
-}
-```
 
 ## Write a first test
 
@@ -207,15 +91,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 `GlassPageRoute`, under a `GlassTestScope`, which is a `GlassScope` that draws its glass flat. Flat
 glass reads nothing of the GPU, so the pixels are the same on every machine. Layout, motion, input
 and semantics are those of any app.
-
-- `home`: `Widget`. The first page.
-- `navigatorKey`: `GlobalKey<NavigatorState>?`. The key of the app's navigator, to push and pop pages from a test.
-- `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls, as an app gives it (`GlassScope.theme`).
-- `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The settings the pages see in place of the platform's, such as Reduce Motion or another place of the Liquid Glass slider (`GlassScope.traits`).
-- `keyboardReader`: `GlassKeyboardReader?`. What reads the software keyboard in place of the platform, such as a `GlassTestKeyboard` the test moves, or null for the default (`GlassScope.keyboardReader`).
-- `renderer`: `GlassRenderer`, by default `const FlatGlassRenderer()`. What draws the glass, flat by default. A `FakeGlassRenderer` or a `LiquidGlassRenderer` draws what the pages present too, but other pixels on other machines.
-- `textDirection`: `TextDirection`, by default `TextDirection.ltr`. The reading direction of the pages.
-- `builder`: `TransitionBuilder?`. Wraps every page under the scope and above the navigator. Its context stands under the scope too, as that of `GlassApp.builder` does.
 
 `builder` wraps every page under the scope and above the navigator, so a sheet or a menu the page
 shows takes the wrap too. A page that shows toasts needs a `GlassToaster` there, since `showGlassToast`
@@ -460,51 +335,9 @@ containers too, so name yours with a key. `GlassContainerProbing.probeGlassConta
 container the finder finds.
 `GlassContainerProbe.island` gives the body of one island, or null while a union draws it.
 
-- `bodies`: `List<GlassContainerBody>`. Every body the container draws now: islands that draw their own glass, then unions, then islands leaving, whatever their opacity.
-- `islands`: `List<GlassContainerBody>`. The bodies of the islands that draw glass of their own.
-- `unions`: `List<GlassContainerBody>`. The bodies of the unions.
-- `leaving`: `List<GlassContainerBody>`. The bodies of the islands that are leaving.
-- `shownByContainer`: `List<GlassContainerBody>`. The bodies the container draws itself, the unions and the islands leaving, that show now: `GlassContainerBody.opacity` above 0. The islands' own bodies are in `islands`.
-
 Each `GlassContainerBody` says where it is and how far it has come:
-
-- `kind`: `GlassContainerBodyKind`. What drew the body.
-- `frame`: `GlassFrame`. The frame the body draws, as the surface under it follows it.
-- `rect`: `Rect`. Where the body is drawn, in global coordinates, before `scaleX` and `scaleY`.
-- `id`: `Object?`. The `GlassIsland.id` of an `GlassContainerBodyKind.island`, or null for a body that has none or of another kind.
-- `opacity`: `double`. How present the body is, 0 gone to 1 fully there.
-- `scaleX`: `double`. The horizontal scale of the body about the center of `rect`.
-- `scaleY`: `double`. The vertical scale of the body about the center of `rect`.
-- `swell`: `double`. The larger of `scaleX` and `scaleY`.
-- `scaledRect`: `Rect`. Where the body shows: `rect` scaled by `scaleX` and `scaleY` about its center.
-- `isShown`: `bool`. Whether the body shows at all: its `opacity` is above 0.
 
 Its `kind` is a `GlassContainerBodyKind`: `island`, `union`, or `leaving` for an island that is gone
 from the tree and still fades out where it was.
 
 ## Reference
-
-- GlassAccessibilitySetting: One setting a test runs a screen under: a Dynamic Type size, a reading direction and the traits a `GlassTraitsOverride` sets, dark among them.
-- GlassAccessibilitySettings: The accessibility settings iOS offers, one row each, for a test to run a screen under: each Dynamic Type size and each trait a `GlassTraitsOverrideData` carries.
-- GlassContainerBody: One glass body a `GlassContainer` draws now: where it is, how present it is and how far it is scaled.
-- GlassContainerBodyKind: What drew a `GlassContainerBody`.
-- GlassContainerProbe: What one `GlassContainer` draws now, as a test reads it.
-- GlassContainerProbing: The probe of a container.
-- GlassContinuityProbe: Reads what each frame of a test draws, and names what jumped: what stands, fades, blurs or is colored far from where the frame before had it while the frames around it do not move it as fast.
-- GlassCost: What the glass of a stretch of a test took of the GPU, from `GlassCostTester.watchGlassCost`: the most any one of its frames did.
-- GlassCostTester: Counts what the glass of a screen costs the GPU, so that a test can hold it.
-- GlassFinders: Finders for the widgets of `apple_liquid_glass`.
-- GlassFrameWork: What the frames of a stretch of a test did on the UI thread, from `GlassFrameWorkTester.watchFrameWork`.
-- GlassFrameWorkTester: Checks on what a screen costs while nothing changes on it and while a finger moves.
-- GlassJump: One step a `GlassContinuityProbe` found no motion for.
-- GlassKeyboardTester: Moves a `GlassTestKeyboard` as iOS moves the software keyboard.
-- GlassSemanticsFinders: Finders for what the widgets of `apple_liquid_glass` read to assistive technology, for what is not one widget of its own.
-- GlassTestApp: The shell a test pumps a screen in: a [`WidgetsApp`](https://api.flutter.dev/flutter/widgets/WidgetsApp-class.html) that pushes every route as a `GlassPageRoute`, under a `GlassTestScope`.
-- GlassTestKeyboard: A software keyboard a test moves, which the `GlassScope` given it (`GlassScope.keyboardReader`) reads as it reads iOS's.
-- GlassTestScope: A `GlassScope` whose glass draws the same on every machine, for goldens and pixel tests: the flat renderer, which reads nothing of the GPU.
-- GlassTestWindow: A window of an iPhone, an iPhone Duo or an iPad as iOS 27.2 reports it to an app, in points: its size, its safe area, the display it lies on and the display's pixel ratio. `apply` lays a test's view out as the window.
-- GlassTestWindows: The windows iOS 27.2 gives an app on an iPhone, an iPhone Duo and an iPad, as `GlassTestWindow`s, one row each: the device in each orientation, and an iPad's narrowest and widest app windows.
-- GlassTester: What the widgets of `apple_liquid_glass` take from a test, as a user gives it.
-- MotionClockTester: What a test of a tree that moves on a `ManualMotionClock` takes from it: frames on that clock, and checks that the tree moves on it alone.
-- glassPumpStep: The step of every pump `GlassTester` makes, `GlassTester.settleMotion`'s by default: 16 ms of the binding's test time, about a frame of a 60 Hz display.
-- setUpGlassGoldens: Sets a test file up for goldens of an app, in one line at the top of its `main`, or of the `testExecutable` of its `flutter_test_config.dart`:

@@ -1,6 +1,5 @@
 ---
 title: Glow and shadow
-names: LiquidGlassGlow, LiquidGlassPathSilhouette, LiquidGlassShadow, LiquidGlassShapeSilhouette, LiquidGlassSilhouette
 ---
 
 # Glow and shadow
@@ -8,96 +7,6 @@ names: LiquidGlassGlow, LiquidGlassPathSilhouette, LiquidGlassShadow, LiquidGlas
 A glow follows the finger inside the glass, and shadows lift it off the page.
 
 *Recording: Fingers press and slide on four glass drum pads over a city at night. A soft light follows each finger inside its pad and fades when it leaves.*
-
-```dart
-import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-
-class const DrumPad(final String name, {super.key}) extends StatefulWidget {
-  @override
-  State<DrumPad> createState() => _DrumPadState();
-}
-
-class _DrumPadState()
-    extends State<DrumPad>
-    with SingleTickerProviderStateMixin {
-  static const _shape = LiquidRoundedSuperellipse(radius: 36);
-
-  final _frame = ValueNotifier(const LiquidGlassShapeFrame(shape: _shape));
-  late final AnimationController _touch = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 90),
-    reverseDuration: const Duration(milliseconds: 600),
-  )..addListener(_light);
-  var _finger = Offset.zero;
-
-  void _light() => _frame.value = LiquidGlassShapeFrame(
-    shape: _shape,
-    glow: LiquidGlassGlow(
-      center: _finger,
-      sigma: 44,
-      gain: 0.9 * _touch.value,
-      wash: 0.08 * _touch.value,
-    ),
-  );
-
-  void _follow(PointerEvent event) {
-    _finger = event.localPosition;
-    _light();
-  }
-
-  @override
-  void dispose() {
-    _touch.dispose();
-    _frame.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Listener(
-    behavior: HitTestBehavior.opaque,
-    onPointerDown: (event) {
-      _follow(event);
-      _touch.forward();
-    },
-    onPointerMove: _follow,
-    onPointerUp: (_) => _touch.reverse(),
-    onPointerCancel: (_) => _touch.reverse(),
-    child: LiquidGlass.live(
-      frame: _frame,
-      child: SizedBox.square(
-        dimension: 150,
-        child: Center(
-          child: Text(
-            widget.name,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFFFFFFFF),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class const DrumPads({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const LiquidGlassLayer(
-    child: Wrap(
-      spacing: 16,
-      runSpacing: 16,
-      children: [
-        DrumPad('Kick'),
-        DrumPad('Snare'),
-        DrumPad('Hat'),
-        DrumPad('Clap'),
-      ],
-    ),
-  );
-}
-```
 
 ## Light glass under a finger
 
@@ -161,33 +70,6 @@ Custom glass takes a list of `LiquidGlassShadow`. The fields mean what they mean
 
 *Recording: Three cards of the same glass on a pale green page: one without a shadow, one with a tight contact shadow, one lifted by a wide green shadow.*
 
-```dart
-const swatches = [
-  Swatch('No shadow'),
-  Swatch(
-    'Contact',
-    shadows: [
-      LiquidGlassShadow(
-        color: Color(0x33000000),
-        offset: Offset(0, 2),
-        blurRadius: 6,
-      ),
-    ],
-  ),
-  Swatch(
-    'Lifted',
-    shadows: [
-      LiquidGlassShadow(
-        color: Color(0x3D0B3A2E),
-        offset: Offset(0, 18),
-        blurRadius: 36,
-        spreadRadius: -6,
-      ),
-    ],
-  ),
-];
-```
-
 The shadow is cut out behind the glass. You don't see it through the glass, which would turn the face
 gray, and it stays outside every other shape of the layer too. A shadow you paint yourself with a
 `DecoratedBox` under the glass shows through it.
@@ -233,25 +115,6 @@ size, has no public form.
 
 ### `LiquidGlassGlow`
 
-- `center`: `Offset`, by default `Offset.zero`. The center of the spot.
-- `sigma`: `double`, by default `0`. The standard deviation of the spot's falloff.
-- `gain`: `double`, by default `0`. How much the spot brightens its center: there the channels are multiplied by `1 + gain`.
-- `wash`: `double`, by default `0`. How much every color channel rises, in `[0, 1]` units.
-
 ### `LiquidGlassShadow`
 
-- `color`: `Color`, by default `const Color(0xFF000000)`. The color of the shadow.
-- `offset`: `Offset`, by default `Offset.zero`. How far the shadow lies from the body that casts it.
-- `blurRadius`: `double`, by default `0`. How far the shadow is blurred, as [`BoxShadow.blurRadius`](https://api.flutter.dev/flutter/dart-ui/Shadow/blurRadius.html).
-- `spreadRadius`: `double`, by default `0`. How far the shadow grows before it is blurred.
-
 ### `LiquidGlassSilhouette`
-
-- LiquidGlassPathSilhouette: The `LiquidGlassSilhouette` a path fills (`LiquidGlassSilhouette.path`).
-- LiquidGlassShapeSilhouette: The `LiquidGlassSilhouette` of a shape filling a rect (`LiquidGlassSilhouette.shape`).
-
-- LiquidGlassGlow: The glow a finger raises on one glass shape, for `LiquidGlassShapeFrame.glow`, in the shape's own space: the body the frame draws, from its top left corner, so it moves and scales with the body.
-- LiquidGlassPathSilhouette: The `LiquidGlassSilhouette` a path fills (`LiquidGlassSilhouette.path`).
-- LiquidGlassShadow: A shadow custom glass casts (`LiquidGlassSettings.custom`), as given at every size, with the meanings these fields have in a [`BoxShadow`](https://api.flutter.dev/flutter/painting/BoxShadow-class.html).
-- LiquidGlassShapeSilhouette: The `LiquidGlassSilhouette` of a shape filling a rect (`LiquidGlassSilhouette.shape`).
-- LiquidGlassSilhouette: The outline a glass body casts its shadows by: a `LiquidShape` filling a rect (`LiquidGlassSilhouette.shape`), or a path (`LiquidGlassSilhouette.path`), such as a field's edge (`LiquidGlassField.edge`).

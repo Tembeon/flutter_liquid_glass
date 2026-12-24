@@ -1,6 +1,5 @@
 ---
 title: Motion under test
-names: MotionHapticCall, MotionHapticEvent, MotionHapticRecorder
 ---
 
 # Motion under test
@@ -119,72 +118,6 @@ part of the way back and gives you the finger:
 
 What GlassTester.startGlassPageBackSwipe(0.5) holds on to: two pages, two titles, one bar between them.
 
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/widgets.dart';
-
-class const PlantsPage({super.key}) extends StatelessWidget {
-  static const _plants = {
-    'Basil': 'Full sun, water every day',
-    'Fern': 'Shade, water twice a week',
-    'Mint': 'Half shade, water every day',
-  };
-
-  @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: GlassColors.systemGroupedBackground,
-    navigationBar: const GlassNavigationBar(largeTitle: Text('Plants')),
-    child: ListView(
-      children: [
-        GlassListSection(
-          children: [
-            for (final MapEntry(key: name, value: care) in _plants.entries)
-              GlassListRow(
-                title: Text(name),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () => Navigator.push(
-                  context,
-                  GlassPageRoute<void>(
-                    title: name,
-                    builder: (context) => PlantPage(name, care),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
-}
-
-class const PlantPage(final String name, final String care, {super.key})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: GlassColors.systemGroupedBackground,
-    navigationBar: GlassNavigationBar(
-      title: Text(name),
-      trailing: [
-        GlassBarItem(
-          icon: const Icon(CupertinoIcons.heart),
-          semanticLabel: 'Favorite',
-          onPressed: () {},
-        ),
-      ],
-    ),
-    child: ListView(
-      children: [
-        GlassListSection(
-          header: const Text('Care'),
-          children: [GlassListRow(title: Text(care))],
-        ),
-      ],
-    ),
-  );
-}
-```
-
 ```dart {8,12}
 testWidgets('half way back, both pages show', (tester) async {
   GlassTestWindows.iPhone.apply(tester);
@@ -247,13 +180,6 @@ final probe = GlassContinuityProbe(tester)
 ```
 
 It reads what widgets draw. The inside of a shader or a platform view it does not see.
-
-- `frame`: `int`. The number of the frame that drew it first, from 0 for the first sampled.
-- `widget`: `String`. What jumped: the text it draws or the kind of draw, such as a fill, and in brackets the render object and the widgets it is in, the nearest first.
-- `value`: `String`. What of it jumped: a side (`left`, `top`, `right`, `bottom`), its `opacity`, its `blur`, the `radius` of its corners, a channel of its color (`red`, `green`, `blue`), how much of it its clips let through (`reveal`), or all of it, where it `appears` or `vanishes`.
-- `from`: `double`. The `value` in the frame before, in points, or from 0 to 1 for an opacity or a color.
-- `to`: `double`. The `value` in the frame that jumps.
-- `size`: `double`. How far it jumped, in the unit of `from` and `to`.
 
 ## Move a finger by hand
 
@@ -375,11 +301,6 @@ The slider called `setState` on the page, so each step of the thumb built the ba
 With the litres in a section of their own, a frame builds 48 widgets at most. A drag on a control
 builds some tens of widgets a frame. Hundreds mean that a page builds with it.
 
-- `frames`: `int`. The frames drawn.
-- `mostRebuilt`: `int`. The most widgets one frame built again: a widget built for the first time, such as a row that scrolls in, does not count.
-- `rebuiltFrom`: `Map<String, int>`. The widgets a frame began to build again at, most often first, with how many times each did: where a `setState` ran, or what an inherited widget or a listenable reached. Everything else that was built again was built under one of them.
-- `repainted`: `Map<String, int>`. The layers painted again, most often first, with how many times each was: a repaint boundary, then the widgets around it. Glass over a layer reads its backdrop again when the layer paints.
-
 ## Hold what the glass costs
 
 Glass that turns, or a row that got a button of glass, looks right on your phone and drops frames on a slower
@@ -404,13 +325,4 @@ of a `GlassTestApp` is flat and costs nothing. In both cases the test fails and 
 high, the `reason` shows the frame that took the most, and [Keeping it fast](guide/performance) says what
 its lines mean.
 
-- `passes`: `int`. The most passes a frame took for its glass: textures the GPU drew into before it could go on. An image that glass reads for many frames is drawn aside once, and `worstFrame` tells of it, not this.
-- `reads`: `int`. The most areas of the page a frame's glass read, one for each cluster of glass where neighbors share.
-- `backdropReads`: `int`. The most reads of a frame that took the whole screen, which is 0 on a page whose glass can be drawn from copies.
-- `worstFrame`: `String`. The report of the frame that took the most passes, as `debugPrintLiquidGlassFrameReports` prints it.
-
 ## Reference
-
-- MotionHapticCall: Which of a `MotionHapticPlayer`'s calls a `MotionHapticEvent` records.
-- MotionHapticEvent: One call a `MotionHapticRecorder` received.
-- MotionHapticRecorder: A `MotionHapticPlayer` that plays nothing and records each call it receives, in order: what a test checks its controls play.

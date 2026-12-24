@@ -1,7 +1,6 @@
 ---
 title: Lenses and magnifiers
 words: magnifier, loupe, zoom lens, RawMagnifier
-names: FlatMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
 ---
 
 # Lenses and magnifiers
@@ -9,30 +8,6 @@ names: FlatMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows,
 Glass that lifts off what it covers and bends it. The lens under a selection, the thumbs of a switch and a slider, and a loupe that magnifies the page.
 
 *Recording: A finger drags a round reading glass over a page of letters. The letters under it are larger, and they bend and split into colors at its rim.*
-
-```dart
-final _center = MotionValue(const Offset(230, 150));
-
-@override
-Widget build(BuildContext context) => GestureDetector(
-  behavior: HitTestBehavior.opaque,
-  dragStartBehavior: DragStartBehavior.down,
-  onPanUpdate: (drag) => withSpring(
-    Spring.interactive,
-    () => _center.target += drag.delta,
-    tracking: true,
-  ),
-  child: GlassLoupe(
-    at: _center,
-    open: const AlwaysStoppedAnimation(1),
-    zoom: 1.7,
-    size: const Size.square(184),
-    lift: 0,
-    shape: const LiquidOval(),
-    child: const SizedBox.expand(),
-  ),
-);
-```
 
 A lens is a glass body with two states. At rest it is an opaque platter, like the white thumb of a
 switch. Lifted, it is clear glass that bends what lies under it. `GlassFrame.lift` takes it from one
@@ -47,43 +22,8 @@ see-through platter with a rim, so a lens has to make sense by its place alone.
 
 *Recording: Four lenses over colored stripes. A slider lifts them together: the platters of the selection and the two thumbs turn into clear glass that bends the stripes, and the loupe fades in as glass.*
 
-```dart
-late final _lifting = MotionSelection(() => GlassFrame(lift: _lift.value));
-late final _opening = MotionSelection(
-  () => GlassFrame(lift: 1, opacity: _lift.value),
-);
-
-Widget _sample(String name, GlassLens lens, Size size) => Column(
-  mainAxisSize: MainAxisSize.min,
-  spacing: 10,
-  children: [
-    CustomPaint(
-      painter: const _Stripes(),
-      child: SizedBox(
-        width: 108,
-        height: 90,
-        child: Center(
-          child: GlassSurface.live(
-            role: GlassRole.lens,
-            lens: lens,
-            frame: lens.kind == GlassLensKind.loupe ? _opening : _lifting,
-            child: SizedBox.fromSize(size: size),
-          ),
-        ),
-      ),
-    ),
-    Text(name, style: const TextStyle(fontSize: 12)),
-  ],
-);
-```
-
 Give a surface `role: GlassRole.lens` and a `GlassLens`. Each one is measured from the control it is
 named after:
-
-- `selection`: The selection lens UIKit lifts out of a held tab bar or segmented control: lifted, it bends what lies under it, pulls in its surroundings and parts colors at its rim.
-- `switchThumb`: A held switch's thumb: its glass bends and frosts what lies under it strongly as it starts to lift and is clear once lifted, pulling in its surroundings as a selection does.
-- `sliderThumb`: A held slider's thumb: a small lens, as `switchThumb` is, that pulls nothing in.
-- `loupe`: The loupe a text field raises over its caret: glass of its own that bends what lies under it straight in at its rim, pulls nothing in and parts colors at its rim. Draw it at `GlassFrame.lift` 1: its frame's `GlassFrame.opacity` is how far it is open.
 
 - `GlassLensKind.small` is true for the two thumbs. Their glass is strongest right after it leaves the
   platter, then clears.
@@ -96,58 +36,6 @@ glass has taken the platter's place.
 ## Choose something with it
 
 *Recording: A strip of four photos, the chosen one bright and the others dimmed. A finger drags a glass lens from the first to the last and back, and each photo brightens and curves at the rim as the lens crosses it.*
-
-```dart
-Widget build(BuildContext context) => SizedBox(
-  width: 340,
-  child: RawGlassSelector(
-    itemCount: _shots.length,
-    selectedIndex: _shot,
-    onChanged: (shot) => setState(() => _shot = shot),
-    semanticLabel: 'Photo',
-    itemLabels: [for (final (name, _) in _shots) name],
-    layout: const SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: 76, inset: 0, padding: 0),
-    ),
-    itemBuilder: (context, item) => ClipRRect(
-      borderRadius: BorderRadius.horizontal(
-        left: item.index == 0 ? _end : Radius.zero,
-        right: item.index == _shots.length - 1 ? _end : Radius.zero,
-      ),
-      child: Image(
-        image: _shots[item.index].$2.image,
-        fit: BoxFit.cover,
-        width: 85,
-        height: 76,
-        color: item.states.contains(WidgetState.selected)
-            ? null
-            : const Color(0x66000000),
-        colorBlendMode: BlendMode.srcATop,
-      ),
-    ),
-    builder: (context, details) => Stack(
-      children: [
-        Positioned.fill(
-          child: GlassSurface.live(
-            frame: details.body,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        details.items(
-          lens: GlassSurface.live(
-            role: GlassRole.lens,
-            lensContent: details.lensContent,
-            frame: details.lens,
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ],
-    ),
-  ),
-);
-```
-
-`image` is in a file beside this one.
 
 `RawGlassSelector` owns the part that is hard to get right: where the lens is, how it lifts, stretches
 and lands, and which item it picked. You bring the items and the glass. A strip of photos, a row of
@@ -166,35 +54,6 @@ To move a lens yourself, [Controls and lenses](motion/laws-controls) has the mot
 ## Magnify your content
 
 *Recording: A thin blue tide curve. A finger lands on it, a glass capsule springs up above the finger and shows the curve there enlarged. It slides along with the finger and shrinks back as the finger leaves.*
-
-```dart
-final _at = MotionValue(Offset.zero);
-final _open = MotionValue<double>(0);
-
-late final List<Interaction> _interactions = [
-  FollowInteraction.callbacks(
-    onMoved: (t, position) {
-      _at.target = position;
-      withSpring(Spring.snappy, () => _open.target = 1);
-    },
-    onLeft: (t) => withSpring(Spring.snappy, () => _open.target = 0),
-    role: InteractionRole.control,
-  ),
-];
-
-@override
-Widget build(BuildContext context) => InputRegion(
-  interactions: _interactions,
-  child: GlassLoupe(
-    at: _at,
-    open: _open,
-    child: CustomPaint(
-      size: const Size(320, 180),
-      painter: _Tide(GlassTheme.tintOf(context)),
-    ),
-  ),
-);
-```
 
 `GlassLoupe` lays a loupe over a chart, a map or a photo. `at` is the spot, in the content's own coordinates,
 and `open` goes from 0 to 1 as it grows out of the spot. Both are listenables, so nothing is built while a
@@ -270,34 +129,6 @@ and a weak inner shadow falls in from above:
 
 ### GlassLoupe
 
-- `at`: `ValueListenable<Offset>`. The spot it enlarges, in `child`'s coordinates.
-- `open`: `ValueListenable<double>`. How far it is open: 0 gone, 1 open.
-- `child`: `Widget`. The content the spot is in.
-- `zoom`: `double`, by default `1.8`. How many times larger it shows the spot.
-- `size`: `Size`, by default `TextLoupeMotion.size`. The size of the open loupe.
-- `lift`: `double`, by default `TextLoupeMotion.lift`. How far above the spot the middle of the open loupe stands; 0 lays it over the spot, as a reading glass.
-- `shape`: `LiquidShape?`. The loupe's shape: a capsule when null.
-
 ### GlassMagnifier
 
-- `frame`: `MotionSelection<GlassFrame>`. The frames of the body.
-- `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view: a point of the page goes where it shows in the magnifier.
-- `origin`: `Offset`, by default `Offset.zero`. Where the box `frame`'s frames are laid out in lies in the view, which `lens` counts.
-
 ### GlassMagnifierDetails
-
-- `frame`: `MotionSelection<GlassFrame>`. The frames of the body the magnifier fills.
-- `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view: a point of the screen goes where it shows in the magnifier.
-- `origin`: `Offset`. Where the box `frame`'s frames are laid out in lies in the view, which `lens` counts.
-- `filter`: `ImageFilter`. The filter that magnifies and fades what lies under the body now.
-- `reach`: `double`. How far past the body as drawn, in logical pixels, `filter` reads what lies under it now: the distance from the body to where `lens` takes its pixels from, both in the view, and the 2 pixels around each of them it samples.
-- `clipper`: `CustomClipper<Path>`. Clips to the body of `frame`, following it.
-
-- FlatMagnifier: The flat renderer's magnifier: a backdrop filter of its own, whose magnification counts from the view's corner wherever it stands, in a row of a list too.
-- GlassLensContentLaw: How a lifted lens shows what it selects, as iOS 27 does.
-- GlassLensShadowLaw: The shadows iOS 27 gives a lifted lens: a ring shadow and a weak inner shadow, and no drop shadow.
-- GlassLensShadows: Draws the shadows of the lifted lens `details` describes over its glass (`GlassLensShadowLaw`), in the brightness of the `GlassTraits` where it builds. It paints nothing at rest.
-- GlassLoupe: A loupe over content of an app's own: a chart, a map, a photo, a line of small print. It shows the spot `at` in `child` enlarged, under the loupe's glass and clear of the finger.
-- GlassMagnifier: What lies under `frame`'s body magnified as `lens` maps it, drawn by the renderer above (`GlassRenderer.buildMagnifier`).
-- GlassMagnifierDetails: What a renderer needs to draw a magnifier: what lies under the body of `frame` at the place `lens` maps there, clipped to the body and faded with its `GlassFrame.drawnOpacity`.
-- LiquidLensContent: Bends what a control selects over the lifted lens `details` describes (`GlassLensContentLaw`) wherever liquid glass draws, and builds `child` as it is.

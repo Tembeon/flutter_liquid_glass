@@ -1,7 +1,6 @@
 ---
 title: Tint and color
 words: tint color, saturation
-names: LiquidGlassColorModel, LiquidGlassDirectColorModel, LiquidGlassIos27ColorModel, LiquidGlassIos27LensColorModel
 ---
 
 # Tint and color
@@ -9,36 +8,6 @@ names: LiquidGlassColorModel, LiquidGlassDirectColorModel, LiquidGlassIos27Color
 Give a shape its own tint, choose the face glass wears, and set how it colors the page and lights its rim.
 
 *Recording: A finger pushes a red and a blue drop of glass into a yellow one. The colors flow over into each other where the drops join.*
-
-```dart
-Widget build(BuildContext context) => LiquidGlassLayer(
-  child: LiquidGlassBlendGroup(
-    blend: 36,
-    child: SizedBox.expand(
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          for (final (index, (color, offset)) in _drops.indexed)
-            Transform.translate(
-              offset: offset,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onPanUpdate: (drag) => setState(
-                  () => _drops[index] = (color, offset + drag.delta),
-                ),
-                child: LiquidGlass(
-                  tint: color,
-                  shape: const LiquidOval(),
-                  child: const SizedBox.square(dimension: 116),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  ),
-);
-```
 
 Color comes from two places. A tint belongs to one shape. The face, which decides how the page looks
 through the glass, belongs to the layer.
@@ -132,19 +101,6 @@ surface Flutter draws into:
 
 ### LiquidGlassColorModel.direct
 
-- `saturation`: `double`, by default `1`. The saturation of what the glass shows: `1` keeps a muted color, `0` greys it.
-- `transmissionGamma`: `double`, by default `1`. The gamma each channel of what the glass shows is raised to.
-- `vibrancy`: `double`, by default `0`. How far full glass brightens the colorful parts of what it shows: every channel rises by this times the difference between the pixel's highest and lowest channel, so greys stay as they are.
-- `glintStrength`: `double?`. The strength of the glint, or null for regular glass's.
-- `contourStrength`: `double?`. The strength of the dark contour, or null for regular glass's in the theme's brightness.
-- `contourDirectionality`: `double?`. How far the contour follows the light axis, or null for regular glass's in the theme's brightness.
-- `bevelShadowStrength`: `double?`. The strength of the inner shadow the rim casts, or null for regular glass's.
-
 The values are the fields of `LiquidGlassDirectColorModel`. The iOS faces take no parameters. Read
 back, regular and clear glass are a `LiquidGlassIos27ColorModel` with `clear`, and the lenses' faces a
 `LiquidGlassIos27LensColorModel` with `small`.
-
-- LiquidGlassColorModel: The face and rim of custom glass (`LiquidGlassSettings.custom`).
-- LiquidGlassDirectColorModel: The `LiquidGlassColorModel` that applies its numbers directly (`LiquidGlassColorModel.direct`).
-- LiquidGlassIos27ColorModel: The face of iOS 27 regular or clear glass (`LiquidGlassColorModel.ios27Regular`, `LiquidGlassColorModel.ios27Clear`).
-- LiquidGlassIos27LensColorModel: The face of a lens iOS 27 lifts out of a held control (`LiquidGlassColorModel.ios27Lens`, `LiquidGlassColorModel.ios27SmallLens`).

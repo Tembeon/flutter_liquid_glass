@@ -1,6 +1,5 @@
 ---
 title: Following the system
-names: LiquidGlassFallback, LiquidGlassTheme, LiquidGlassThemeData
 ---
 
 # Following the system
@@ -8,59 +7,6 @@ names: LiquidGlassFallback, LiquidGlassTheme, LiquidGlassThemeData
 LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and when to draw fake glass.
 
 *Recording: Four cards of the same regular glass over large type. The clear one shows the letters, the tinted one covers them, Increase Contrast strengthens the face and Reduce Transparency blurs the letters away.*
-
-```dart
-import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-
-class const ThemedCard(
-  final String label, {
-  final double? sliderPosition,
-  final bool? highContrast,
-  final bool? reduceTransparency,
-  super.key,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => LiquidGlassTheme.merge(
-    sliderPosition: sliderPosition,
-    highContrast: highContrast,
-    reduceTransparency: reduceTransparency,
-    child: LiquidGlassLayer(
-      child: LiquidGlass(
-        shape: const LiquidRoundedSuperellipse(radius: 32),
-        child: SizedBox(
-          width: 162,
-          height: 150,
-          child: Center(child: CardLabel(label)),
-        ),
-      ),
-    ),
-  );
-}
-
-const cards = [
-  ThemedCard('Clear'),
-  ThemedCard('Tinted', sliderPosition: 1),
-  ThemedCard('Increase\nContrast', highContrast: true),
-  ThemedCard('Reduce\nTransparency', reduceTransparency: true),
-];
-
-class const CardLabel(final String text, {super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    textAlign: TextAlign.center,
-    style: TextStyle(
-      fontSize: 18,
-      fontWeight: FontWeight.w600,
-      color: switch (LiquidGlassTheme.of(context).brightness) {
-        Brightness.dark => const Color(0xFFFFFFFF),
-        _ => const Color(0xFF101815),
-      },
-    ),
-  );
-}
-```
 
 ## Use it
 
@@ -111,26 +57,6 @@ dark look in a light app too:
 
 *Recording: A mountain photo with dark glass buttons on it beside a light page of notes with the same buttons in light glass.*
 
-```dart
-class const TripPhoto({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => LiquidGlassTheme.merge(
-    brightness: Brightness.dark,
-    child: Stack(
-      alignment: const Alignment(0, 0.8),
-      children: [
-        Positioned.fill(
-          child: Image(image: Photo.alpine.image, fit: .cover),
-        ),
-        const RoundButtons(ink: Color(0xFFFFFFFF)),
-      ],
-    ),
-  );
-}
-```
-
-`Photo` is this site's set of pictures. Put an image of yours in its place.
-
 `LiquidGlassTheme` without `merge` replaces the theme above it as a whole. What you leave out goes back
 to its default, the slider to 0 and Reduce Transparency to off. Use it at the root of an app, and
 `merge` below.
@@ -175,22 +101,6 @@ two that change the face most, so look at your labels there first.
 
 ### `LiquidGlassTheme`
 
-- `data`: `LiquidGlassThemeData`. The system state for glass below.
-- `child`: `Widget`. The widget below this widget in the tree.
-
 `LiquidGlassTheme.merge` takes the fields of a `LiquidGlassThemeData` one by one, each of them optional.
 
 ### `LiquidGlassThemeData`
-
-- `brightness`: `Brightness?`. Light or dark glass, or null for the platform's (`MediaQuery.platformBrightnessOf`).
-- `highContrast`: `bool?`. Whether glass draws the face iOS 27 gives it under Increase Contrast, or null for the platform's (`MediaQuery.highContrastOf`).
-- `sliderPosition`: `double`. Position of the iOS 27 Liquid Glass slider in Settings, from `0` (Clear) to `1` (Tinted), drawn at the 0.05 steps the slider takes: a value between steps draws as the nearest step, one outside the range as the nearest end.
-- `reduceTransparency`: `bool`. Whether glass draws as iOS 27 draws it under Reduce Transparency: it refracts nothing, a blur left to the glass blurs what it shows widely (35 to 50 points deep inside it, 5 at its edge) from a coarse copy, and the iOS 27 faces lie nearly flat, with no ring shadow or veil; the rim highlight, dark edge and shadows stay.
-- `reduceMotion`: `bool?`. Whether glass draws as iOS 27 draws it under Reduce Motion: the text loupe (`LiquidGlassSettings.ios27Loupe`) bends nothing and parts no colours; other glass draws as it does without it. Null follows the platform's (`MediaQuery.disableAnimationsOf`, which iOS sets from Reduce Motion).
-- `prefersReducedResourceUsage`: `bool`. Whether the system prefers that the app scale back resource-intensive work, such as live effects: glass draws fake glass everywhere while it is on, whatever `fallback` says (`effectiveFallback`).
-- `fallback`: `LiquidGlassFallback`. Where glass draws fake glass, as the app chose it.
-- `effectiveFallback`: `LiquidGlassFallback`. Where glass draws fake glass now: everywhere while the system prefers reduced resource usage, else `fallback`.
-
-- LiquidGlassFallback: Where glass draws fake glass (a blurred backdrop under a painted surface, with no refraction) instead of full glass.
-- LiquidGlassTheme: The system state glass below draws under, and where it draws fake glass: the appearance, Increase Contrast, the Liquid Glass slider, Reduce Transparency, Reduce Motion, the system's wish for less resource use and the fallback policy (`LiquidGlassThemeData`).
-- LiquidGlassThemeData: What the system asks of glass, and where it draws fake glass: the one owner of the appearance, Increase Contrast, the Liquid Glass slider, Reduce Transparency, Reduce Motion, the system's wish for less resource use and the fallback policy. Glass values carry none of these, so every shape of a layer draws under one system state.

@@ -1,7 +1,6 @@
 ---
 title: Drag and drop
 words: Draggable, DragTarget, LongPressDraggable, drag, drop, dnd, kanban, board, move between lists, drag between lists, drag into folder, spring loading, dropDestination, UIDragInteraction
-names: GlassDragLook, MotionCarried, MotionDragLayout, MotionDragLook, MotionDragNews, MotionDragOperation, MotionDragRows, MotionDragScope, MotionDragSource, MotionDrop, MotionDropPhase, MotionDropTarget, MotionEdgeScroll, MotionPickUpIntent, MotionSpringLoading, SliverMotionDragList
 ---
 
 # Drag and drop
@@ -9,79 +8,6 @@ names: GlassDragLook, MotionCarried, MotionDragLayout, MotionDragLook, MotionDra
 Carry things from one place into another - cards between columns, mail into a folder, a photo onto a tab - with gaps that open under the finger.
 
 *Recording: A finger holds a card, which lifts with a shadow. It is carried into the next column, whose cards part to make room, and lands in the gap. The first column closes up behind it.*
-
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/widgets.dart';
-
-class const ChoresBoard({super.key}) extends StatefulWidget {
-  @override
-  State<ChoresBoard> createState() => _ChoresBoardState();
-}
-
-class _ChoresBoardState() extends State<ChoresBoard> {
-  final _columns = {
-    'To do': ['Water the ferns', 'Repot the fig', 'Buy soil'],
-    'Done': ['Sweep the shed', 'Label the seeds'],
-  };
-
-  Widget _column(String name) => CustomScrollView(
-    slivers: [
-      SliverMotionDragList<String>(
-        label: name,
-        items: _columns[name]!,
-        margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-        borderRadius: BorderRadius.circular(16),
-        itemBuilder: (context, chore) => ChoreCard(chore),
-        onDrop: (drop) => setState(() {
-          _columns.updateAll((_, chores) => drop.outOf(chores));
-          _columns[name] = drop.into(_columns[name]!);
-        }),
-      ),
-    ],
-  );
-
-  @override
-  Widget build(BuildContext context) => Row(
-    spacing: 12,
-    children: [
-      for (final name in _columns.keys)
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              GlassDefaultTextStyle(
-                role: GlassTextRole.headline,
-                child: Text(name),
-              ),
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: GlassColors.tertiarySystemFill.resolveFrom(context),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: _column(name),
-                ),
-              ),
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
-class const ChoreCard(final String chore, {super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: GlassColors.tertiarySystemBackground.resolveFrom(context),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Padding(padding: const EdgeInsets.all(14), child: Text(chore)),
-  );
-}
-```
 
 Each column is a `SliverMotionDragList` in a scroll view of its own. Give all of them the same type and
 they take each other's cards; nothing connects them but that type. A finger lifts a card by a hold, so
@@ -162,30 +88,6 @@ themselves stay what they are:
 
 *Recording: A mail is lifted out of an inset list, carried up onto a folder, which lights up, and shrinks into it. The rows below close up and the folder counts one more.*
 
-```dart
-Widget _message(String mail) => MotionDragSource<String>(
-  item: mail,
-  borderRadius: BorderRadius.circular(26),
-  child: GlassListRow(
-    leading: const Icon(CupertinoIcons.envelope),
-    title: Text(mail),
-  ),
-);
-
-Widget _folder(String name) => MotionDropTarget<String>(
-  label: name,
-  onDrop: (drop) => setState(() {
-    _mail = drop.outOf(_mail);
-    _folders[name] = drop.into(_folders[name]!);
-  }),
-  child: GlassListRow(
-    leading: const Icon(CupertinoIcons.folder),
-    title: Text(name),
-    detail: Text('${_folders[name]!.length}'),
-  ),
-);
-```
-
 What is dropped on a target flies into it and is gone there. A target has no items, so
 `MotionDrop.index` is 0. The rows close up as your list changes, here without a `withSpring`. Around the
 `setState` in `onDrop`, one slides them.
@@ -202,40 +104,6 @@ With `MotionDragOperation.copy` the thing stays where it was, and the hand has a
 
 *Recording: A green chip stays in the tray while a second one is carried into a box below, where the chips part for it.*
 
-```dart
-Widget _shelf() => Wrap(
-  spacing: 8,
-  runSpacing: 8,
-  children: [
-    for (final herb in _herbs)
-      MotionDragSource<String>(
-        item: herb,
-        operations: const {MotionDragOperation.copy},
-        borderRadius: BorderRadius.circular(20),
-        child: HerbChip(herb),
-      ),
-  ],
-);
-
-Widget _pot() => MotionDragLayout<String>(
-  label: 'the pot',
-  items: _tea,
-  borderRadius: BorderRadius.circular(20),
-  itemBuilder: (context, herb) => HerbChip(herb),
-  // All of what is built here takes a drop, the padding too.
-  layoutBuilder: (context, chips) => Container(
-    constraints: const BoxConstraints(minHeight: 108),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: GlassColors.tertiarySystemFill.resolveFrom(context),
-      borderRadius: BorderRadius.circular(28),
-    ),
-    child: Wrap(spacing: 8, runSpacing: 8, children: chips),
-  ),
-  onDrop: (drop) => setState(() => _tea = drop.into(_tea)),
-);
-```
-
 - A copy goes only where there isn't one already, since a list has each thing once.
 - With both operations, `{MotionDragOperation.move, MotionDragOperation.copy}`, a drag moves, and copies while
   Option (Control outside of Apple's platforms) is held at the lift. `MotionDrop.operation` says which it was,
@@ -251,31 +119,6 @@ A `MotionDropTarget` with `opens` calls it once a thing has been held over it fo
 keeps what it carries and goes on in what has opened:
 
 *Recording: A photo is lifted out of a grid and let go on a tab, whose count goes up by one. The tab opens and shows it.*
-
-```dart
-Widget _tab(String album) => MotionDropTarget<Photo>(
-  label: album,
-  borderRadius: BorderRadius.circular(20),
-  opens: () => setState(() => _shown = album),
-  onDrop: (drop) => _put(drop, album),
-  child: GlassButton(
-    onPressed: () => setState(() => _shown = album),
-    child: Text('$album ${_albums[album]!.length}'),
-  ),
-);
-
-Widget _grid() => MotionDragLayout<Photo>(
-  key: ValueKey(_shown),
-  items: _albums[_shown]!,
-  borderRadius: BorderRadius.circular(18),
-  itemBuilder: (context, photo) => PhotoTile(photo),
-  layoutBuilder: (context, tiles) =>
-      Wrap(spacing: 8, runSpacing: 8, children: tiles),
-  onDrop: (drop) => _put(drop, _shown),
-);
-```
-
-`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 `opens` may push a page, show a sheet or switch a tab. The drag outlives the widget it started from:
 when the row or its page leaves the tree, the hand keeps what it looked like last. Leave `onDrop` out for
@@ -381,10 +224,6 @@ MotionDropTarget<Message>(
 )
 ```
 
-- `idle`: Nothing is carried that the place would take.
-- `offered`: Something the place would take is carried, elsewhere.
-- `over`: It is held over the place, which takes it on release.
-
 `MotionDropPhase.offered` comes with the lift, on every place that would take the thing.
 
 For another shadow, badge or highlight everywhere, extend `GlassDragLook`, or `MotionDragLook` to start from
@@ -451,11 +290,6 @@ The names of the actions come from `GlassLocalizations.moveToLabel`, `GlassLocal
 `GlassLocalizations.moveUpLabel` and `GlassLocalizations.moveDownLabel`. What is said comes from `pickedUpLabel`,
 `movedToLabel`, `copiedToLabel`, `positionLabel` and `putBackLabel` there, or from your own `MotionDragLook.tell`:
 
-- `lifted`: The things were picked up.
-- `over`: They are held over a place, or over another gap of one.
-- `dropped`: They were dropped there.
-- `returned`: They go back where they came from.
-
 ## Test it
 
 ```dart
@@ -491,114 +325,20 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 ### SliverMotionDragList
 
-- `items`: `List<T>`. The things of the list, in order.
-- `itemBuilder`: `Widget Function(BuildContext context, T item)`. Builds the row of a thing: also of one that is carried here from elsewhere and that `items` does not have.
-- `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a list that gives and takes nothing.
-- `label`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
-- `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
-- `carries`: `List<T> Function(T item)?`. Everything that is carried when an item is picked up, such as all that is selected if it is among them; the item alone when null.
-- `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag from here may do, as `MotionDragSource.operations` says.
-- `previewBuilder`: `Widget Function(BuildContext context, T item)?`. Draws what the hand has instead of an item's row.
-- `borderRadius`: `BorderRadiusGeometry?`. The corners of the rows, as `MotionDragSource.borderRadius` says.
-- `margin`: `EdgeInsetsGeometry`, by default `EdgeInsets.zero`. The room around each row: no part of what is lifted, as padding that `itemBuilder` puts around it would be.
-- `canLift`: `bool Function(T item)?`. Whether an item can be picked up; all can when null.
-- `planner`: `LayoutPlanner`, by default `const LayoutPlanner.flip()`. How a change of the items that no drag made animates, when the list keeps its own `motion`.
-- `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it, such as one that draws a card under the rows, and lays out on its own planner; one of the list's on `planner` when null.
-- `rowsBuilder`: `Widget Function(BuildContext context, MotionDragRows rows)?`. Makes the sliver of the rows, in place of a `SliverMotionList` of them, for an owner that puts something around each.
-
 ### GlassListDrag
-
-- `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped on the list; null for one that gives and takes nothing.
-- `label`: `String?`. The list's name, such as "Today": a screen reader offers "Move to Today" on everything that can be dropped here. Null offers nothing.
-- `accepts`: `bool Function(List<T> items)?`. Whether the list takes these things; it takes every `T` when null.
-- `carries`: `List<T> Function(T item)?`. Everything that is carried when a row is picked up, such as all that is selected if it is among them; the row alone when null.
-- `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag from here may do; the first is what it does by itself.
-- `canLift`: `bool Function(T item)?`. Whether a row can be picked up; all can when null.
 
 ### MotionDragLayout
 
-- `items`: `List<T>`. The things of the layout, in order.
-- `itemBuilder`: `Widget Function(BuildContext context, T item)`. Builds the child of a thing: also of one that is carried here from elsewhere and that `items` does not have.
-- `layoutBuilder`: `MotionLayoutBuilder`. Lays the children out.
-- `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a layout that gives and takes nothing.
-- `label`: `String?`. Its name, such as "Favorites": a screen reader offers "Move to Favorites" on everything that can be dropped here. Null offers nothing.
-- `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
-- `carries`: `List<T> Function(T item)?`. Everything that is carried when an item is picked up, such as all that is selected if it is among them; the item alone when null.
-- `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag from here may do, as `MotionDragSource.operations` says.
-- `previewBuilder`: `Widget Function(BuildContext context, T item)?`. Draws what the hand has instead of an item's child.
-- `borderRadius`: `BorderRadiusGeometry?`. The corners of the children, as `MotionDragSource.borderRadius` says.
-- `canLift`: `bool Function(T item)?`. Whether an item can be picked up; all can when null.
-- `planner`: `LayoutPlanner`, by default `const LayoutPlanner.flip()`. How a change of the items that no drag made animates.
-
 ### MotionDragSource
-
-- `item`: `T`. What is carried, as places receive it.
-- `child`: `Widget`. What is picked up.
-- `carries`: `ValueGetter<List<T>>?`. Everything that is carried when `item` is picked up, such as all that is selected; `item` alone when null.
-- `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag may do; the first is what it does by itself.
-- `preview`: `WidgetBuilder?`. Draws what the hand has instead of `child`, which turns into it as it is lifted.
-- `borderRadius`: `BorderRadiusGeometry?`. The corners of `child`: a look lays a lifted thing whose corners it knows on a platter with a shadow.
-- `enabled`: `bool`, by default `true`. Whether it can be picked up.
 
 ### MotionDropTarget
 
-- `child`: `Widget`, by default `const SizedBox.shrink()`. The place.
-- `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a place that only `opens`.
-- `label`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
-- `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
-- `opens`: `VoidCallback?`. What a thing held over it for a moment opens, such as a folder's page or a tab: the finger goes on carrying it there.
-- `builder`: `Widget Function(BuildContext context, MotionDropPhase phase, Widget child)?`. Builds the place in each phase of a drag, in place of the highlight the `MotionDragScope` gives it.
-- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of its highlight.
-- `reach`: `EdgeInsets`, by default `EdgeInsets.zero`. How far past its box it still takes a drop: for a small `child`, such as the symbol of a tab.
-
 ### MotionSpringLoading
-
-- `child`: `Widget`. The controls that open.
-- `accepts`: `bool Function(List<T> items)?`. Whether they open for these things; they do for all of the type when null.
-- `enabled`: `bool`, by default `true`. Whether they open at all.
 
 ### GlassTabDrop
 
-- `onDrop`: `ValueChanged<MotionDrop<T>>`. Called when something is dropped on the tab.
-- `accepts`: `bool Function(List<T> items)?`. Whether the tab takes these things; it takes every `T` when null.
-- `label`: `String?`. The name a screen reader offers the tab by, as in "Move to Favorites"; the tab's own by default.
-
 ### MotionDrop
-
-- `items`: `List<T>`. The things dropped, in the order they were carried in.
-- `index`: `int`. Where they go among the items of a list or a layout, counted without `items` themselves: take them out of the list first, then insert them here. Zero on a `MotionDropTarget`, which has no items.
-- `operation`: `MotionDragOperation`. Whether they move or are copied.
 
 ### MotionDragRows
 
-- `ids`: `List<Object>`. Every row in the order it shows, the gap of what is held over the list among them: the ids of a `SliverMotionList`.
-- `motion`: `LayoutMotion`. The motion the rows are to be laid out by.
-- `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds a row, the same widget as last time where nothing changed.
-- `away`: `Set<Object>`. Those of `ids` that take no room: a drag has them elsewhere.
-- `still`: `Set<Object>`. Those of `ids` a drag has, here or elsewhere, which take their places at once: `SliverMotionList.still`.
-- `guests`: `Map<Object, Size>`. The size where they lay of those of `ids` that come from elsewhere and that the list's items do not have.
-- `parted`: `ValueListenable<bool>`. Whether a drag parts the rows, until they lie edge to edge again: when a card under them shows, for the gap, and what a row that slides has left or not come to yet, is a part of it. The sliver ends where the last row is drawn to end.
-
 ### MotionCarried
-
-- `lift`: `ValueListenable<double>`. How far it is lifted: 0 where it lay, 1 in the hand, and back to 0 as it lands.
-- `count`: `int`. How many things are carried, on the one on top; 1 on those under it.
-- `operation`: `MotionDragOperation`. What the drag does.
-- `borderRadius`: `BorderRadius?`. Its corners, or null where the app does not say them.
-
-- GlassDragLook: The look `MotionDragScope` has under a `GlassScope`: a lifted thing grows a little, and where its corners are known it lies on a platter that throws a shadow; a stack says how many it is of, a place that would take what is held over it fills with the tint, and what the keyboard has shows the focus ring.
-- MotionCarried: A thing in the hand, as `MotionDragLook.carried` draws it.
-- MotionDragLayout: A layout whose children can be picked up, that makes room for what is held over it and takes what is dropped: a grid of photos, a tray of chips.
-- MotionDragLook: How a drag looks and what it is called: the lifted thing, the places that take it, and the words a screen reader offers.
-- MotionDragNews: What a drag has just done, for `MotionDragLook.tell`.
-- MotionDragOperation: What a drag does with the things it carries.
-- MotionDragRows: The rows of a `SliverMotionDragList` as it shows them now, for `SliverMotionDragList.rowsBuilder`.
-- MotionDragScope: Gives the drags below it a `look`.
-- MotionDragSource: Lets `child` be picked up and carried to a place that takes `item`.
-- MotionDrop: What was dropped, and where: what an app changes its data by, once, as the finger lets go.
-- MotionDropPhase: How a place that takes drops stands to the drag that runs.
-- MotionDropTarget: A place that takes what a drag carries: a folder, an album, a trash, a tab.
-- MotionEdgeScroll: Scrolls a scroll view while something a finger carries is held at an end of what it shows between the bars.
-- MotionPickUpIntent: Asks the thing that has the focus to be picked up by the keyboard.
-- MotionSpringLoading: Lets what is held over a control in `child` open it: a tab, a row of a sidebar, a segment, a back button, a folder.
-- SliverMotionDragList: A lazy list whose rows can be picked up, that makes room for what is held over it and takes what is dropped: a column of a board, a section of a list.

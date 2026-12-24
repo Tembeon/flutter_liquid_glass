@@ -8,76 +8,6 @@ Animations that people can interrupt. A value keeps its place and its speed when
 
 *Recording: Five photos lie in a pile. A tap fans them out like a hand of cards, and further taps turn them around halfway without a jolt.*
 
-```dart
-import 'package:apple_liquid_glass/motion.dart';
-import 'package:flutter/widgets.dart';
-
-class const PhotoHand({super.key}) extends StatefulWidget {
-  @override
-  State<PhotoHand> createState() => _PhotoHandState();
-}
-
-class _PhotoHandState() extends State<PhotoHand> {
-  static const _photos = [
-    Photo.dunes,
-    Photo.coast,
-    Photo.aurora,
-    Photo.bloom,
-    Photo.alpine,
-  ];
-
-  final _spread = MotionValue<double>(0.12);
-
-  late final _angles = [
-    for (var i = 0; i < _photos.length; i++)
-      MotionSelection(() => (i - 2) * 0.24 * _spread.value),
-  ];
-
-  void _toggle() => withSpring(
-    Spring.bouncy,
-    () => _spread.target = _spread.target == 1 ? 0.12 : 1,
-  );
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: _toggle,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        for (final (i, photo) in _photos.indexed)
-          MotionTransition(
-            rotation: _angles[i],
-            alignment: const Alignment(0, 3),
-            child: _Card(photo),
-          ),
-      ],
-    ),
-  );
-}
-
-class const _Card(final Photo photo) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 118,
-    height: 164,
-    decoration: BoxDecoration(
-      image: DecorationImage(image: photo.image, fit: BoxFit.cover),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFFFFFFF), width: 4),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x33000000),
-          blurRadius: 14,
-          offset: Offset(0, 5),
-        ),
-      ],
-    ),
-  );
-}
-```
-
-`Photo` is this site's set of pictures. Put an image of yours in its place.
-
 People interrupt animations all the time. They tap twice, close a menu that is still opening, or
 catch a card on its way and throw it back. An `AnimationController` plays from a start to an end. When
 the end changes halfway, you have to find out where the card is and how fast it goes, and start the
@@ -114,34 +44,6 @@ curve, the lower one a `MotionValue` on a spring, and each draws the line it has
 
 Every upright line is a tap. A corner in the curve is a speed that changed in no time.
 
-```dart
-late final _controller = AnimationController(
-  vsync: this,
-  duration: const Duration(milliseconds: 700),
-);
-late final _curved = CurvedAnimation(
-  parent: _controller,
-  curve: Curves.easeInOut,
-);
-
-final _value = MotionValue<double>(0);
-
-void _toggle() {
-  _controller.toggle();
-  withSpring(
-    const Spring(duration: 0.7, bounce: 0.3),
-    () => _value.target = 1 - _value.target,
-  );
-}
-
-@override
-void dispose() {
-  _curved.dispose();
-  _controller.dispose();
-  super.dispose();
-}
-```
-
 A controller runs a progress from 0 to 1 along a curve. Reverse it halfway and the dot that was
 going up is going down in the next frame, at the same speed. Start a new curve from there instead
 and the dot stops dead first, since a curve has no idea how fast its value was moving. You see
@@ -160,35 +62,6 @@ every child slides from where it was drawn to where the new layout puts it. With
 it, and no other widget.
 
 *Recording: Items of a packing list are ticked off. Each one slides to the end of the list and the others close the gap.*
-
-```dart
-void _toggle(String thing) => withSpring(
-  Spring.snappy,
-  () => setState(() {
-    if (!_packed.remove(thing)) _packed.add(thing);
-  }),
-);
-
-@override
-Widget build(BuildContext context) => MotionLayout(
-  layoutBuilder: (context, rows) => Column(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 6,
-    children: rows,
-  ),
-  children: [
-    for (final packed in const [false, true])
-      for (final thing in _things)
-        if (_packed.contains(thing) == packed)
-          _Row(
-            thing,
-            key: ValueKey(thing),
-            packed: packed,
-            onTap: () => _toggle(thing),
-          ),
-  ],
-);
-```
 
 The spring belongs to the change, so the same list can shuffle on a bouncy spring in one place and
 jump inside `withoutAnimation` in another. [Layouts that animate](motion/layout) has the grids and

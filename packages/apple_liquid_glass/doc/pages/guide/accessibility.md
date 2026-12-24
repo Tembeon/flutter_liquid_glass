@@ -9,24 +9,6 @@ What the widgets do by themselves when someone turns on Reduce Transparency, Inc
 
 *Recording: Four switches beside a trip's screen. Reduce Transparency turns its glass into a flat pane, Increase Contrast sets its text and tints further off the glass, and Larger Text grows the card.*
 
-```dart
-MediaQuery(
-  data: MediaQuery.of(context).copyWith(
-    textScaler: TextScaler.linear(_text ? 23 / 17 : 1),
-  ),
-  child: GlassTraitsOverride(
-    data: GlassTraitsOverrideData(
-      reduceTransparency: _transparency,
-      highContrast: _contrast,
-      reduceMotion: _motion,
-    ),
-    child: SizedBox.fromSize(size: tripSize, child: const TripScreen()),
-  ),
-),
-```
-
-`TripScreen` is in a file beside this one.
-
 ## What you get without asking
 
 Put a `GlassScope` over your app and every widget of the package follows the system's settings, also
@@ -65,28 +47,6 @@ In code each of these is a field of `GlassTraits`, except the text size, which s
 
 *Recording: The trip's screen twice. On the left its glass shows the coast behind it, on the right the buttons and the card are nearly flat panes.*
 
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/widgets.dart';
-import 'package:glass_docs_demos/demos/guide_accessibility/_trip.dart';
-
-class const ReduceTransparency({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const SideBySide(
-    left: ('Default', TripScreen()),
-    right: (
-      'Reduce Transparency',
-      GlassTraitsOverride(
-        data: GlassTraitsOverrideData(reduceTransparency: true),
-        child: TripScreen(),
-      ),
-    ),
-  );
-}
-```
-
-`SideBySide` and `TripScreen` are in a file beside this one.
-
 The glass stops bending what lies behind it and blurs it so widely that no shape survives, under a
 face that is nearly flat. This is iOS 27's own look for the setting, so a hint of the color behind
 still comes through.
@@ -103,28 +63,6 @@ Around the glass, more turns solid:
 
 *Recording: The trip's screen twice. On the right the secondary text, the switch's track and the blue button stand out more from the glass.*
 
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/widgets.dart';
-import 'package:glass_docs_demos/demos/guide_accessibility/_trip.dart';
-
-class const IncreaseContrast({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const SideBySide(
-    left: ('Default', TripScreen()),
-    right: (
-      'Increase Contrast',
-      GlassTraitsOverride(
-        data: GlassTraitsOverrideData(highContrast: true),
-        child: TripScreen(),
-      ),
-    ),
-  );
-}
-```
-
-`SideBySide` and `TripScreen` are in a file beside this one.
-
 Most colors of `GlassColors` have a variant for it, and so does the glass. Secondary text goes from 60
 to 80 percent of its color in light and to 70 in dark. System colors step to darker ones in light and
 lighter ones in dark. Text on a tinted surface turns black at a lower brightness of the tint, and the
@@ -133,29 +71,6 @@ ring of keyboard focus is drawn solid.
 ## Larger text
 
 *Recording: The trip's screen twice. On the right the title, the rows and the buttons are about twice as large and the card has grown to hold them.*
-
-```dart
-import 'package:flutter/widgets.dart';
-import 'package:glass_docs_demos/demos/guide_accessibility/_trip.dart';
-
-class const LargerText({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => SideBySide(
-    left: ('Default', const TripScreen()),
-    right: (
-      'Larger text',
-      MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: const TextScaler.linear(33 / 17),
-        ),
-        child: const TripScreen(),
-      ),
-    ),
-  );
-}
-```
-
-`SideBySide` and `TripScreen` are in a file beside this one.
 
 Labels, rows, fields and menus grow with the text size setting, and their controls grow around them. iOS gives each text style its own curve over the twelve sizes, and the widgets follow
 it: at the largest one, body text goes from 17 to 53 points. From the first of the five accessibility
@@ -178,28 +93,6 @@ Bold Text sets the same labels bolder, except in tab bars and segmented controls
 ## Reduce Motion
 
 *Recording: The same touches on both screens. On the left a menu grows out of its button and the switch's thumb lifts into a lens. On the right the menu fades in at its place and the thumb slides flat.*
-
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/widgets.dart';
-import 'package:glass_docs_demos/demos/guide_accessibility/_trip.dart';
-
-class const ReduceMotion({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const SideBySide(
-    left: ('Default', TripScreen()),
-    right: (
-      'Reduce Motion',
-      GlassTraitsOverride(
-        data: GlassTraitsOverrideData(reduceMotion: true),
-        child: TripScreen(),
-      ),
-    ),
-  );
-}
-```
-
-`SideBySide` and `TripScreen` are in a file beside this one.
 
 What a finger does still answers it. What goes is everything that zooms, stretches or bounces:
 

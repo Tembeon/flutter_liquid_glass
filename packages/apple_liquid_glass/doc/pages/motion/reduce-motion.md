@@ -1,6 +1,5 @@
 ---
 title: Reduce Motion
-names: MotionTraits
 ---
 
 # Reduce Motion
@@ -8,33 +7,6 @@ names: MotionTraits
 What grows calmer by itself when a person asks for less motion, and how to give your own movement a calmer version.
 
 *Recording: Two copies of a parcel card come and go at the same taps. The left one drops in, turning and sharpening; under Reduce Motion the right one only fades.*
-
-```dart
-static const _arrival = LayoutPlanner.flip(
-  animation: Spring(duration: 0.6, bounce: 0.35),
-  insert: MotionPose(
-    offset: Offset(0, -50),
-    scale: 0.6,
-    rotation: -0.3,
-    blur: 10,
-    opacity: 0,
-  ),
-  remove: MotionPose(offset: Offset(0, 40), scale: 0.8, opacity: 0),
-);
-
-Widget _slot({required bool reduceMotion}) => MotionTraitsOverride(
-  reduceMotion: reduceMotion,
-  child: MotionLayout(
-    planner: _arrival,
-    layoutBuilder: (context, children) =>
-        Stack(alignment: Alignment.center, children: children),
-    children: [
-      const SizedBox(key: ValueKey('room'), width: 168, height: 130),
-      if (_arrived) const _Parcel(key: ValueKey('parcel')),
-    ],
-  ),
-);
-```
 
 Some people get dizzy or ill from things that fly, zoom and bounce, and turn on Reduce Motion in the
 system settings. Both cards above run the same code. The one on the right stands under a
@@ -133,8 +105,3 @@ for every page.
 ## Reference
 
 ### MotionTraits
-
-- `reduceMotion`: `bool`, by default `false`. Whether motion values move on their animations' Reduce Motion alternatives (`MotionAnimation.reduced`): a change inside a transaction and a `MotionValue.retarget` alike.
-- `prefersCrossFade`: `bool?`. Prefer Cross-Fade Transitions: a transition that would move a view from one place to another, such as a page's push or a matched identity's flight, cross-fades the two instead.
-
-- MotionTraits: The motion preferences a motion honors.

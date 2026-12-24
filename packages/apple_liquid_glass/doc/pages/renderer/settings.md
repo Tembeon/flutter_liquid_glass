@@ -1,6 +1,5 @@
 ---
 title: Kinds of glass
-names: LiquidGlassCustomSettings, LiquidGlassIos27LensSettings, LiquidGlassIos27LoupeSettings, LiquidGlassIos27Settings, LiquidGlassSettings
 ---
 
 # Kinds of glass
@@ -8,23 +7,6 @@ names: LiquidGlassCustomSettings, LiquidGlassIos27LensSettings, LiquidGlassIos27
 The glass of iOS 27, the lenses it lifts out of a control, and glass of your own numbers, all as one value you give a layer.
 
 *Recording: Photos scroll under three glass squares. Regular glass frosts them, clear glass only bends their edges, and custom glass strengthens their colors.*
-
-```dart
-static const _kinds = <(String, LiquidGlassSettings)>[
-  ('Regular', LiquidGlassSettings.ios27Regular()),
-  ('Clear', LiquidGlassSettings.ios27Clear()),
-  (
-    'Custom',
-    LiquidGlassSettings.custom(
-      colorModel: LiquidGlassColorModel.direct(saturation: 1.4),
-      refractionHeight: 30,
-      refractionAmount: 44,
-      lens: LiquidGlassLens(dispersion: -0.2),
-      blur: 1.5,
-    ),
-  ),
-];
-```
 
 `LiquidGlassLayer.settings` takes a `LiquidGlassSettings`. Leave it out and you get iOS 27 regular
 glass.
@@ -69,35 +51,6 @@ and a thumb that rests frosted clears. `lift` runs from 0 at rest to 1. The rend
 so you write the lift of every frame, best through `LiquidGlassLayer.live`, which needs no rebuild:
 
 *Recording: A finger holds a frosted capsule over large words. It clears into a lens while it is held and frosts over when it is let go.*
-
-```dart
-late final _lift = AnimationController(
-  vsync: this,
-  duration: const Duration(milliseconds: 500),
-)..addListener(_draw);
-final _frame = ValueNotifier(_at(0));
-
-static LiquidGlassLayerFrame _at(double lift) => LiquidGlassLayerFrame(
-  settings: LiquidGlassSettings.ios27SwitchThumb(lift: lift),
-);
-
-void _draw() => _frame.value = _at(Curves.easeOut.transform(_lift.value));
-
-@override
-Widget build(BuildContext context) => GestureDetector(
-  behavior: HitTestBehavior.opaque,
-  onTapDown: (_) => _lift.forward(),
-  onTapUp: (_) => _lift.reverse(),
-  onTapCancel: _lift.reverse,
-  child: LiquidGlassLayer.live(
-    frame: _frame,
-    child: const LiquidGlass(
-      shape: LiquidShape.capsule,
-      child: SizedBox(width: 280, height: 184),
-    ),
-  ),
-);
-```
 
 *Live glass on the page: A lens over ruled paper with a choice of two kinds, its lift and its width*
 
@@ -164,34 +117,9 @@ across takes a sigma of 4.5 with the slider at 0, 6.9 in the middle and 18.7 at 
 
 ### LiquidGlassSettings.custom
 
-- `colorModel`: `LiquidGlassColorModel`. The face and rim of the glass, and its blur where `blur` is null.
-- `refractionHeight`: `double`, by default `20`. Width of the refracting bevel in logical pixels, measured inward from the silhouette.
-- `refractionAmount`: `double`, by default `60`. How far inside the silhouette, in logical pixels, the outermost pixel of the glass samples the backdrop.
-- `refractionFitsShape`: `bool`, by default `true`. Whether small shapes shrink the bevel to fit.
-- `lens`: `LiquidGlassLens`, by default `LiquidGlassLens.none`. What the glass does as a lens to what lies under it: its pull, shrink, colour parting and dispersion, about the middle of the layer's glass.
-- `blur`: `double?`. How far the glass blurs what it shows, as the sigma of a Gaussian in logical pixels, or null for `colorModel`'s blur and fill, which follow the slider, the size of the glass and the display. A number blurs the whole face as `ImageFilter.blur` of that sigma draws on Impeller and fills nothing; `0` does not blur.
-- `shadows`: `List<LiquidGlassShadow>`, by default `const []`. The shadows every shape of the layer casts.
-
 ### LiquidGlassSettings.ios27Regular
-
-- `castsShadow`: `bool`, by default `true`. Whether every shape casts the shadow iOS 27 casts under regular glass: a faint contact shadow up to 64 points on the shorter side, the full one from 160. Clear glass casts none.
 
 `LiquidGlassSettings.ios27Clear` takes no parameters. The three lenses take `lift` and the loupe
 `open`, both required.
 
 ### Fields of the iOS kinds
-
-- `clear`: `bool`. Whether this is `Glass.clear`.
-- `castsShadow`: `bool`. Whether every shape casts the shadow iOS 27 casts under regular glass: a faint contact shadow up to 64 points on the shorter side, the full one from 160. Clear glass casts none.
-
-- `lift`: `double`. How far the lens is lifted, from 0 at rest to 1, drawn past either end as that end.
-- `small`: `bool`. Whether the lens is a switch's or a slider's thumb.
-- `pulls`: `bool`. Whether the lens pulls in its surroundings as it lifts.
-
-- `open`: `double`. How far the loupe is open, from 0 closed to 1, drawn past either end as that end.
-
-- LiquidGlassCustomSettings: Glass of your own (`LiquidGlassSettings.custom`).
-- LiquidGlassIos27LensSettings: One of the lenses iOS lifts out of a held control (`LiquidGlassSettings.ios27Lens`, `LiquidGlassSettings.ios27SwitchThumb`, `LiquidGlassSettings.ios27SliderThumb`): a closed set.
-- LiquidGlassIos27LoupeSettings: The loupe iOS raises over a text field's caret (`LiquidGlassSettings.ios27Loupe`).
-- LiquidGlassIos27Settings: iOS 27 regular or clear glass (`LiquidGlassSettings.ios27Regular`, `LiquidGlassSettings.ios27Clear`).
-- LiquidGlassSettings: The whole glass of one `LiquidGlassLayer`: its kind, optics, blur, face, rim, shadows and lens. Every shape on the layer is this glass; a shape picks only its tint.

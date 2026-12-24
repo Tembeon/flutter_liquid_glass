@@ -1,7 +1,6 @@
 ---
 title: Matched geometry
 words: Hero, shared element
-names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MatchedZoom, MatchedZoomPart, MatchedZoomScope, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced
 ---
 
 # Matched geometry
@@ -9,51 +8,6 @@ names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, Match
 Give two widgets the same id and the one that appears flies in from where the other one was, across lists, pages and overlays.
 
 *Recording: Four record covers on a shelf. A tapped one grows into the player above, while the one that played shrinks back into its gap, even when a second tap comes halfway.*
-
-```dart
-Widget _cover(Photo record, {required double corner}) => Matched(
-  key: ValueKey(record),
-  id: record,
-  namespace: _shelf,
-  child: ClipRRect(
-    borderRadius: BorderRadius.circular(corner),
-    child: Image(image: record.image, fit: BoxFit.cover),
-  ),
-);
-
-void _play(Photo record) => withSpring(
-  const Spring(duration: 0.55, bounce: 0.2),
-  () => setState(() => _playing = record),
-);
-
-@override
-Widget build(BuildContext context) => Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    SizedBox.square(dimension: 178, child: _cover(_playing, corner: 24)),
-    const SizedBox(height: 12),
-    MotionContentTransition(
-      child: _Title(_records[_playing]!, key: ValueKey(_playing)),
-    ),
-    const SizedBox(height: 18),
-    Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 12,
-      children: [
-        for (final record in _records.keys)
-          GestureDetector(
-            onTap: () => _play(record),
-            child: _Slot(
-              child: record == _playing ? null : _cover(record, corner: 10),
-            ),
-          ),
-      ],
-    ),
-  ],
-);
-```
-
-`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 A cover on the shelf and the cover in the player are two widgets in two places. `Matched` gives them
 one identity. When the build that a tap causes has the record in the player and no longer on the
@@ -109,45 +63,6 @@ and follows wherever the id goes:
 
 *Recording: A yellow pill behind the selected of four seasons slides to the one that is tapped, stretching to its width.*
 
-```dart
-final _namespace = MotionNamespace();
-
-Widget _tab(String season) => GestureDetector(
-  onTap: () => withSpring(
-    const Spring(duration: 0.45, bounce: 0.3),
-    () => setState(() => _season = season),
-  ),
-  child: Stack(
-    children: [
-      if (season == _season)
-        Positioned.fill(
-          child: Matched(
-            id: 'selection',
-            namespace: _namespace,
-          ),
-        ),
-      _Label(season),
-    ],
-  ),
-);
-
-@override
-Widget build(BuildContext context) => Stack(
-  children: [
-    Matched(
-      id: 'selection',
-      namespace: _namespace,
-      role: MatchRole.follower,
-      child: const _Pill(),
-    ),
-    Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [for (final season in _seasons) _tab(season)],
-    ),
-  ],
-);
-```
-
 No position is measured and no index is multiplied by a width, so every label can have a width of its
 own. The pill is stretched to the frame like any other child, and its round ends with it.
 
@@ -155,10 +70,6 @@ own. The pill is stretched to the frame like any other child, and its round ends
 
 As a rule the newest `Matched` of an id owns it, and one that lost it stays hidden until the id comes
 back. `role` says something else:
-
-- `automatic`: Owns the identity while it is the latest owner attached: a new owner takes it and flies from where the identity was, and the one it took it from paints nothing until the identity comes back to it.
-- `source`: Owns the identity ahead of `automatic` participants.
-- `follower`: Paints its child at the identity's geometry, wherever its owner is or flies, and never owns it.
 
 The pill above is a follower. Use a source where several that would own the id stay on the screen and
 one of them should win. Two sources of one id are an error.
@@ -274,39 +185,4 @@ uses all of it.
 
 ### Matched
 
-- `id`: `Object`. The identity, equal by `==`.
-- `namespace`: `MotionNamespace?`. The space of `id`, or null for the `MotionNamespaceScope`'s.
-- `role`: `MatchRole`, by default `MatchRole.automatic`. What this participant does with the identity.
-- `policy`: `MatchPolicy`, by default `const MatchPolicy()`. How the identity flies to this participant when it takes it.
-- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of this participant, which a flight turns from and to.
-- `participant`: `MatchedParticipant?`. What this box takes part as, or null for a participant that moves its child to the identity: one that answers how the identity comes in and goes, or draws its flight itself (`MatchedParticipant.drawsFlight`).
-- `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.model`. Where the child takes touches while the identity flies or cross-fades here: by default where layout put it, as UIKit hit-tests a view's model layer during an animation.
-- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.everyFrame`. When accessibility reads the child while the identity flies here: by default where it is drawn, in every frame.
-- `child`: `Widget?`. The widget below this widget in the tree.
-
 ### MotionSourceBox
-
-- `source`: `MotionSource`. The source shown.
-- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners.
-- `measureBorderRadius`: `BorderRadius? Function(RenderBox box)?`. Measures the source's corners where only layout tells them, as those of a capsule in [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html): given the render box of this widget, laid out, each time a presentation asks where the source is. Where it answers null, or is null, the corners are `borderRadius`.
-- `child`: `Widget?`. The widget below this widget in the tree.
-
-- MatchMembership: A `MatchParticipant`'s place in the identity it takes part in, from `MatchMembership.join` to `leave`.
-- MatchParticipant: A participant of a matched identity that is no box of its own, such as one shape among those a render object draws: it says where it is and draws the identity where its `MatchMembership` presents it.
-- MatchPolicy: How a matched identity's geometry moves when its owner changes: the animations its rect and corners fly on.
-- MatchRole: What a `Matched` does with its identity.
-- Matched: Gives [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) an identity, `id` in `namespace`, that its geometry keeps across the tree: when another `Matched` with the same identity appears, it takes the identity and flies from where this one was presented to where it is laid out.
-- MatchedParticipant: What a `Matched` takes part in its identity as: its box says where it is laid out, presented and shown, and a subclass answers what `MatchParticipant` leaves open, how the identity comes in and goes.
-- MatchedZoom: The parts a zoom's source and its page share, such as a cover and a title: each `Matched` of the `MatchedZoomPart.look` and the one of the same identity in the `MatchedZoomPart.page` stand at one place, `progress` of the way from the first to the second.
-- MatchedZoomPart: Which part of a zoom a `MatchedZoomScope` holds.
-- MatchedZoomScope: Puts [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) in a zoom out of `source`, as the `part` it is.
-- MotionNamespace: A space of identities for `Matched`: the same id in two namespaces is two identities.
-- MotionNamespaceScope: Gives the `Matched` widgets below it a `namespace` of their own.
-- MotionRect: A rect on a `RectAnimation`: its center, width and height each on their own animation.
-- MotionSource: The identity of what a presentation grows out of, held like a `LayerLink`: a `MotionSourceBox` or a zone of an `InputZones` host (`InputZonesController.sourceOf`) shows it, a presentation leases it.
-- MotionSourceBox: Shows `source` around [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html): it reports where the source is and paints nothing while a presentation leases it.
-- MotionSourceView: A view of a `MotionSource`: it shows where the source is and hides while a presentation leases it.
-- RectAnimation: The animations of a rect, per axis: the center on one, the width and the height on their own (a pulse that swells one axis, a height that settles as it is measured).
-- RectVelocity: How fast a rect moves, per second: its `center` and its `size`, each axis on its own.
-- SourceGeometry: A place on screen and how it moves: where a presentation grows from, where a matched identity is presented.
-- Sourced: A motion that grows out of a source and back into it: the shell tells it where the source is when it commits and in every frame's resolve phase after that, before paint.

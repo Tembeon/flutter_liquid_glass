@@ -1,7 +1,6 @@
 ---
 title: Renderers
 words: turn off glass, disable glass, flat, fallback, no glass
-names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSurface, GlassRendererScope, LiquidGlassRenderer, precacheGlass
 ---
 
 # Renderers
@@ -9,22 +8,6 @@ names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSur
 Components say where glass goes and a renderer draws it. Liquid, fake and flat glass, the adaptive renderer that picks one for the device, and how it decides.
 
 *Recording: The same round button and label over the same photo, four times: liquid, fake, flat and adaptive. A finger drags the photos sideways. Liquid glass bends the city at its rim, fake glass only blurs it, flat glass is a plain fill.*
-
-```dart
-Widget build(BuildContext context) => GestureDetector(
-  onHorizontalDragUpdate: (drag) => _pan.value += drag.delta.dx / 140,
-  child: Row(
-    spacing: 12,
-    children: [
-      for (final MapEntry(key: name, value: renderer) in _renderers.entries)
-        GlassRendererScope(
-          renderer: renderer,
-          child: PlayerCard(name, pan: _pan),
-        ),
-    ],
-  ),
-);
-```
 
 No component in this package draws glass itself. A button describes a body, its shape, its tint and
 how far a finger has lifted it, and hands that to the renderer above it. Change the renderer and
@@ -118,14 +101,6 @@ ValueListenableBuilder<LiquidGlassSupport>(
 )
 ```
 
-- LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
-- LiquidGlassPendingSupport: The `LiquidGlassSupport` before full glass has loaded (`LiquidGlassSupport.pending`).
-- LiquidGlassUnavailableSupport: The `LiquidGlassSupport` of a process that draws no full glass (`LiquidGlassSupport.unavailable`).
-
-- `capable`: Vulkan, Metal on a Mac or an Apple GPU from the A13, or OpenGL ES on a desktop.
-- `gles`: Impeller's OpenGL ES fallback on an Android device without a usable Vulkan driver. Full glass costs more frame time there than on Vulkan, and such devices usually have little to spare.
-- `appleBeforeA13`: An Apple GPU before the A13.
-
 ## Name one yourself
 
 Give the scope a renderer to take the choice away:
@@ -143,47 +118,12 @@ nothing more. Every control keeps what it was doing:
 
 *Recording: A panel with a slider and a segmented control over a photo of dunes. Taps switch it between liquid, blurred and flat, and the slider keeps its value and still drags.*
 
-```dart
-Widget build(BuildContext context) => GlassRendererScope(
-  renderer: _choice.renderer,
-  child: GlassSurface(
-    role: GlassRole.panel,
-    shape: const LiquidRoundedSuperellipse(radius: 30),
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 16,
-        children: [
-          GlassSlider(
-            value: _volume,
-            onChanged: (volume) => setState(() => _volume = volume),
-            semanticLabel: 'Volume',
-          ),
-          GlassSegmentedControl<GlassChoice>(
-            groupValue: _choice,
-            onChanged: (choice) => setState(() => _choice = choice),
-            segments: [
-              for (final choice in GlassChoice.values)
-                GlassSegment(value: choice, label: Text(choice.title)),
-            ],
-          ),
-        ],
-      ),
-    ),
-  ),
-);
-```
-
 `GlassRendererScope` changes the renderer for one part of the tree. Use it where one place draws too
 much glass for its worth, such as a grid of cards that scrolls, and leave the bars above it liquid.
 A sheet or a menu shown from that part uses its renderer too.
 
 `GlassRendererScope.of` gives you the renderer at a place. With no scope at all it is the flat one,
 which is why a control tested by itself draws flat.
-
-- `renderer`: `GlassRenderer`. The renderer of the glass below.
-- `child`: `Widget`. The widget below this widget in the tree.
 
 ## What each one leaves out
 
@@ -210,14 +150,3 @@ To draw glass your own way, extend `GlassRenderer`:
 it has no glass to draw.
 
 ## Reference
-
-- `capable`: `GlassRenderer`, by default `const LiquidGlassRenderer()`. The renderer for a GPU that draws full glass well.
-- `fallback`: `GlassRenderer`, by default `const FakeGlassRenderer()`. The renderer for any other device.
-
-- AdaptiveGlassRenderer: Draws with `capable` where the renderer's fallback policy draws full glass on this device and with `fallback` elsewhere: the policy is the one `LiquidGlassTheme` gives its glass (`LiquidGlassFallback`, by default full glass where it runs well), as `liquidGlassSupport` says. `capable` draws until full glass has loaded, which the first adaptive surface starts if `precacheGlass` has not. Where the engine draws no shader filters, as on the web, `fallback` draws from the first frame.
-- FakeGlassRenderer: The liquid renderer on fake glass: every surface blurred and lit, with no refraction.
-- FlatGlassRenderer: The flat renderer: a fill per role and glass, a hairline rim on all but a track and a resting lens or knob, a soft shadow under floating roles; no backdrop reads, no glow.
-- FlatGlassSurface: The flat body of a surface, as `FlatGlassRenderer` draws it: a fill, a hairline and a shadow in the colors of its role and glass, which follow the traits, under `GlassSurfaceDetails.child` where `GlassSurfaceDetails.frame` draws the body.
-- GlassRendererScope: Sets the `GlassRenderer` that draws every glass surface, group and scroll edge below it.
-- LiquidGlassRenderer: The liquid renderer: every surface is liquid glass, and the members of a group share one glass layer.
-- precacheGlass: Readies the glass before its first frame, so that an `AdaptiveGlassRenderer` draws its pick from that frame on, and gives what this device supports; it may be awaited before `runApp`. It is `precacheLiquidGlass`, whose docs say what `warmUp` costs and how failures are reported, with the renderer's composer installed first, so a warm-up draws the pipelines of glass over copies too.

@@ -1,6 +1,5 @@
 ---
 title: Performance
-names: LiquidGlassGroundLayer, debugPaintLiquidGlassGeometry
 ---
 
 # Performance
@@ -10,36 +9,6 @@ What a frame of glass costs, what makes it cheap, and how to see the difference 
 *Recording: A finger swipes between a page with a mountain lake and a page with garden flowers. Each page carries its glass toolbar along.*
 
 Each page says that it is opaque. As long as it moves by whole pixels, its glass is moved with it and not drawn again.
-
-```dart
-class const Ground({super.key, required final Color color, super.child})
-    extends SingleChildRenderObjectWidget {
-  @override
-  RenderObject createRenderObject(BuildContext context) => RenderGround(color);
-
-  @override
-  void updateRenderObject(BuildContext context, RenderGround renderObject) =>
-      renderObject.color = color;
-}
-
-class RenderGround(var Color _color) extends RenderProxyBox {
-  Color get color => _color;
-  set color(Color value) {
-    if (value == _color) return;
-    _color = value;
-    markNeedsPaint();
-  }
-
-  @override
-  bool get alwaysNeedsCompositing => true;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    context.addLayer(LiquidGlassGroundLayer(offset & size, color: _color));
-    super.paint(context, offset);
-  }
-}
-```
 
 ## What a frame of glass costs
 
@@ -183,6 +152,3 @@ place of the glass. The outlines are stored cut into tiles, so it shows whether 
 they look like. It is for work on the renderer, in debug builds.
 
 ## Reference
-
-- LiquidGlassGroundLayer: The opaque ground of a page, a sheet or a card: a layer that fills `rect` with one opaque `color`.
-- debugPaintLiquidGlassGeometry: Whether to paint the liquid glass geometry texture for debugging purposes.

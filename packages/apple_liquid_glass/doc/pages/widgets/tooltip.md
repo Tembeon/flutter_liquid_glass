@@ -1,7 +1,6 @@
 ---
 title: Tooltip
 words: hint, Tooltip, help tag
-names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawTooltipClaim, RawTooltipScope
 ---
 
 # Tooltip
@@ -9,46 +8,6 @@ names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassToolti
 Names what a mouse rests on, with the keys that do the same, and names it for screen readers too.
 
 *Recording: A mouse rests on the pencil of a row of round glass buttons and a small glass hint says Pencil P under it. It moves to the scissors, and after half a second the hint there says Cut out C.*
-
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/widgets.dart';
-import 'package:glass_docs_demos/demos/tooltip/_mouse.dart';
-
-class const DrawingTools({super.key}) extends StatefulWidget {
-  @override
-  State<DrawingTools> createState() => _DrawingToolsState();
-}
-
-class _DrawingToolsState() extends State<DrawingTools> {
-  static const _tools = [
-    (CupertinoIcons.pencil, 'Pencil', 'P'),
-    (CupertinoIcons.paintbrush, 'Brush', 'B'),
-    (CupertinoIcons.scissors, 'Cut out', 'C'),
-    (CupertinoIcons.eyedropper, 'Pick a color', 'I'),
-  ];
-  var _tool = 0;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      for (final (i, (icon, name, key)) in _tools.indexed)
-        GlassTooltip(
-          message: name,
-          shortcut: Text(key),
-          child: GlassButton(
-            onPressed: () => setState(() => _tool = i),
-            isSelected: i == _tool,
-            child: Icon(icon),
-          ),
-        ),
-    ],
-  );
-}
-```
 
 ## Use it
 
@@ -76,34 +35,6 @@ child and answers with a `GlassTooltipConfiguration`: what to say there, and the
 by. Return null where there is nothing to name.
 
 *Recording: A mouse rests on a bar of a rainfall chart and the hint under it says October, 83 mm. It moves to July, and after half a second the hint there says July, 18 mm.*
-
-```dart
-static Rect _barOf(int month) {
-  const slot = 26.0;
-  final height = _size.height * _rain[month] / 100;
-  return Rect.fromLTWH(
-    month * slot + 3,
-    _size.height - height,
-    slot - 6,
-    height,
-  );
-}
-
-@override
-Widget build(BuildContext context) => GlassTooltip(
-  message: 'Rain by month',
-  configurationAt: (position) {
-    final month = position.dx ~/ 26;
-    final bar = _barOf(month);
-    if (position.dy < bar.top) return null;
-    return GlassTooltipConfiguration(
-      '${_months[month]}, ${_rain[month]} mm',
-      rect: bar,
-    );
-  },
-  child: const CustomPaint(size: _size, painter: _Chart(_barOf)),
-);
-```
 
 Moving to another region hides the hint and starts the wait again. Two answers are the same region
 when their `message` and `rect` are equal, so return the rect of the bar and not one around the mouse:
@@ -134,188 +65,15 @@ GlassTooltip(
 
 *Recording: A mouse rests on a round glass button with a red microphone. The hint under it is dark blue with white text: Record a voice note, and Cmd R in pink.*
 
-```dart
-@override
-Widget build(BuildContext context) => GlassTooltip(
-  message: 'Record a voice note',
-  shortcut: const Text('Cmd R'),
-  style: const GlassTooltipStyle(
-    backgroundColor: Color(0xF21B2440),
-    textStyle: TextStyle(
-      color: Color(0xFFFFFFFF),
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-    ),
-    shortcutColor: Color(0xFFFFA7A0),
-    waitDuration: Duration(milliseconds: 250),
-    metrics: GlassTooltipMetrics(
-      cornerRadius: 14,
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      gap: 10,
-    ),
-  ),
-  child: GlassButton(
-    onPressed: () {},
-    child: Icon(
-      CupertinoIcons.mic,
-      color: GlassColors.systemRed.resolveFrom(context),
-    ),
-  ),
-);
-```
-
 `GlassTooltipStyle` belongs in the theme more often than on one tooltip, so that every hint of an app
 looks and waits the same.
-
-- `backgroundColor`: `Color?`. The tint of the panel's glass, or null for untinted glass, the default.
-- `textStyle`: `TextStyle?`. The panel's text, the message and the shortcut, over the theme's footnote style, 13 points regular; its color is the message's.
-- `shortcutColor`: `Color?`. The shortcut; the secondary label of `GlassTheme.colorsOf` by default.
-- `waitDuration`: `Duration?`. How long a mouse is over the child, moving or still, before the hint shows, half a second by default.
-- `metrics`: `GlassTooltipMetrics?`. The geometry of the panel and of its place; null leaves it to the theme, then the defaults of `GlassTooltipMetrics`.
-- `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel, or null for the default.
-
-- `cornerRadius`: `double`. The radius of the panel's corners, 10 by default.
-- `padding`: `EdgeInsetsGeometry`. The space around the panel's text, 10 across and 6 down by default.
-- `shortcutGap`: `double`. The space between the message and the shortcut, 12 by default.
-- `maxWidth`: `double`. The widest the panel grows, 320 by default.
-- `gap`: `double`. The space between the child and the panel, 6 by default.
-- `margin`: `double`. The least space between the panel and the edges of the safe area, 8 by default.
 
 ## Make it yours
 
 `GlassTooltipStyle.builder` draws the whole panel. The tooltip keeps the wait, the place and the
 name for screen readers, and your panel lets the mouse through as the glass one does.
 
-As iOS draws it:
-
-```dart
-class const DrawingTools({super.key}) extends StatefulWidget {
-  @override
-  State<DrawingTools> createState() => _DrawingToolsState();
-}
-
-class _DrawingToolsState() extends State<DrawingTools> {
-  static const _tools = [
-    (CupertinoIcons.pencil, 'Pencil', 'P'),
-    (CupertinoIcons.paintbrush, 'Brush', 'B'),
-    (CupertinoIcons.scissors, 'Cut out', 'C'),
-    (CupertinoIcons.eyedropper, 'Pick a color', 'I'),
-  ];
-  var _tool = 0;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      for (final (i, (icon, name, key)) in _tools.indexed)
-        GlassTooltip(
-          message: name,
-          shortcut: Text(key),
-          child: GlassButton(
-            onPressed: () => setState(() => _tool = i),
-            isSelected: i == _tool,
-            child: Icon(icon),
-          ),
-        ),
-    ],
-  );
-}
-```
-
-Style:
-
-```dart
-@override
-Widget build(BuildContext context) => GlassTooltip(
-  message: 'Record a voice note',
-  shortcut: const Text('Cmd R'),
-  style: const GlassTooltipStyle(
-    backgroundColor: Color(0xF21B2440),
-    textStyle: TextStyle(
-      color: Color(0xFFFFFFFF),
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-    ),
-    shortcutColor: Color(0xFFFFA7A0),
-    waitDuration: Duration(milliseconds: 250),
-    metrics: GlassTooltipMetrics(
-      cornerRadius: 14,
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      gap: 10,
-    ),
-  ),
-  child: GlassButton(
-    onPressed: () {},
-    child: Icon(
-      CupertinoIcons.mic,
-      color: GlassColors.systemRed.resolveFrom(context),
-    ),
-  ),
-);
-```
-
-Your parts:
-
-```dart
-/// A tooltip that shows its shortcut as the key to press.
-class const KeycapHint({
-  required final GlassTooltipDetails details,
-  super.key,
-}) extends StatelessWidget {
-  static const _ink = Color(0xFF26221C);
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: const _Bubble(Color(0xFFFFD84D)),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 15, 9, 9),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 10,
-        children: [
-          Text(
-            details.message,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (details.shortcut case final key?)
-            DecoratedBox(
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFFBEF),
-                borderRadius: BorderRadius.all(Radius.circular(6)),
-                boxShadow: [BoxShadow(color: _ink, offset: Offset(0, 3))],
-                border: Border.fromBorderSide(
-                  BorderSide(color: _ink, width: 1.5),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                child: DefaultTextStyle.merge(
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  child: key,
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-```
-
 The builder gets a `GlassTooltipDetails`:
-
-- `message`: `String`. What the hint says: the message of the region the mouse rests on (`GlassTooltipConfiguration.message`), or the tooltip's own.
-- `metrics`: `GlassTooltipMetrics`. The tooltip's geometry: the tooltip places the panel by its `GlassTooltipMetrics.gap`, `GlassTooltipMetrics.margin` and `GlassTooltipMetrics.maxWidth`, and the panel draws by the rest.
-- `shortcut`: `Widget?`. What follows `message`, such as the keys of the command, or null for none (`GlassTooltip.shortcut`).
 
 Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `cornerRadius`, `padding` and
 `shortcutGap` are yours to read or to ignore, and so are the colors and the text style. The panel
@@ -415,19 +173,3 @@ Pass `at` for a point in the child, as `configurationAt` gets it.
 
 UIKit calls this `UIToolTipInteraction`, SwiftUI `help(_:)` and Flutter `Tooltip`. The wait, the
 sizes and the place are the package's: nothing here is measured on iOS.
-
-- `message`: `String`. What the hint says, and what screen readers read as the tooltip of `child`.
-- `child`: `Widget`. What the hint names.
-- `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, in the style's `GlassTooltipStyle.shortcutColor`, the secondary label by default; null for none. It follows the message of every region `configurationAt` gives without a shortcut of its own.
-- `enabled`: `bool`, by default `true`. Whether a resting mouse shows the hint; screen readers read `message` either way.
-- `style`: `GlassTooltipStyle?`. The look, over the theme's and the tooltip's defaults.
-- `configurationAt`: `GlassTooltipConfiguration? Function(Offset position)?`. The hint for the region of `child` at a mouse's position, in `child`'s own box, or null for no hint there; with no function the hint says `message` for the whole of `child`.
-
-- GlassTooltip: A hint that names `child` while a mouse is over it.
-- GlassTooltipBuilder: Builds the panel of a `GlassTooltip` from `GlassTooltipDetails`.
-- GlassTooltipConfiguration: What a `GlassTooltip` shows over one region of its child: a message and the rect the hint stands by.
-- GlassTooltipDetails: What a `GlassTooltip` gives the builder of its panel.
-- GlassTooltipMetrics: The geometry of a `GlassTooltip`: its panel and where the panel stands.
-- GlassTooltipStyle: The look of a `GlassTooltip`; a null field leaves it to the theme's style, then the default.
-- RawTooltipClaim: Takes the message of the `RawTooltipScope` around a control as its own, counted while it stands there.
-- RawTooltipScope: The message a tooltip names its child with, for a control under it that reads it as its own tooltip: a glass button's semantics node is its own, and a tooltip around it would name a node the screen reader passes by.

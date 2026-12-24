@@ -421,7 +421,7 @@ final class const GlassThemeData({
   /// fill's luma passes a threshold, a lower one under Increase Contrast.
   /// Content on any other fill keeps that rule, and a component's own
   /// foreground color wins over both. A filled button without glass keeps
-  /// white on every fill, as UIKit's.
+  /// white on every fill, as UIKit's, but under Increase Contrast.
   final Color? primaryContrastingColor,
 
   /// The font of every label, or null for the system font.

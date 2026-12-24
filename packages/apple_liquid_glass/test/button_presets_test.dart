@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -32,6 +34,12 @@ int? _label(WidgetTester tester) => tester
     .style
     .color
     ?.toARGB32();
+
+// The contrast ratio of WCAG between two opaque colors.
+double _contrast(Color a, Color b) {
+  final (one, other) = (a.computeLuminance(), b.computeLuminance());
+  return (math.max(one, other) + 0.05) / (math.min(one, other) + 0.05);
+}
 
 PaintPattern _fills(Color color) => paints
   ..something(
@@ -109,7 +117,8 @@ void main() {
   });
 
   testWidgets('a filled button, and a tinted toggle that is on, keep a white '
-      "title on every tint, else the theme's contrasting color", (
+      'title on every tint, or under Increase Contrast one that reads on it, '
+      "else the theme's contrasting color", (
     tester,
   ) async {
     const yellow = Color(0xFFFFCC00);
@@ -148,11 +157,21 @@ void main() {
                 ),
               ),
             );
-            expect(
-              _label(tester),
-              title.toARGB32(),
-              reason: '$primary, $brightness, contrast $highContrast',
+            final fill = GlassDynamicColor.resolve(
+              primary ?? GlassColors.systemBlue,
+              tester.element(find.text('Go')),
             );
+            final drawn = Color(_label(tester)!);
+            final where = '$primary, $brightness, contrast $highContrast';
+            if (highContrast && contrasting == null) {
+              expect(
+                _contrast(drawn, fill),
+                greaterThanOrEqualTo(4.5),
+                reason: where,
+              );
+            } else {
+              expect(drawn, title, reason: where);
+            }
           }
         }
       }

@@ -1,6 +1,5 @@
 ---
 title: Blending
-names: LiquidGlassBlendGroup
 ---
 
 # Blending
@@ -8,33 +7,6 @@ names: LiquidGlassBlendGroup
 Shapes in a LiquidGlassBlendGroup reach for each other and join like drops of water once they are close enough.
 
 *Recording: A finger pulls one of two joined glass drops away. The bridge between them thins and snaps, and forms again as the drop returns.*
-
-```dart
-Widget build(BuildContext context) => LiquidGlassLayer(
-  child: LiquidGlassBlendGroup(
-    blend: 40,
-    child: SizedBox.expand(
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Transform.translate(
-            offset: const Offset(-52, 0),
-            child: const _Drop(CupertinoIcons.sun_max_fill),
-          ),
-          Transform.translate(
-            offset: const Offset(52, 0) + _pulled,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanUpdate: (drag) => setState(() => _pulled += drag.delta),
-              child: const _Drop(CupertinoIcons.moon_fill),
-            ),
-          ),
-        ],
-      ),
-    ),
-  ),
-);
-```
 
 Wrap the shapes in a `LiquidGlassBlendGroup` below their `LiquidGlassLayer`. The group lays nothing
 out: its child is any widget, and every `LiquidGlass` in it, however deep, joins in. You move the
@@ -65,36 +37,6 @@ Shapes that lie on each other are one drop. Move them apart and they separate, s
 can start as a single button.
 
 *Recording: A tap on a round plus button sends three more drops out of it. Another tap draws them back in.*
-
-```dart
-Widget build(BuildContext context) => LiquidGlassLayer(
-  child: LiquidGlassBlendGroup(
-    blend: 28,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        for (final (index, icon) in _actions.indexed)
-          AnimatedSlide(
-            offset: _open ? Offset((index - 1) * 1.35, -1.3) : Offset.zero,
-            duration: Duration(milliseconds: 500 + index * 60),
-            curve: Curves.easeInOutCubic,
-            child: _Drop(icon, shown: _open),
-          ),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _open = !_open),
-          child: AnimatedRotation(
-            turns: _open ? 0.125 : 0,
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeInOutCubic,
-            child: const _Drop(CupertinoIcons.add, shown: true),
-          ),
-        ),
-      ],
-    ),
-  ),
-);
-```
 
 The three drops stay in the tree while they are under the button. If a shape grows or shrinks instead, lay it
 out at its full size and draw it smaller with a [live frame](renderer/live). The group sizes its lens by the
@@ -132,8 +74,3 @@ whole group, as a scroll does, only moves the finished outline. So keep a group 
 meet, and put glass that never touches it outside.
 
 ## Reference
-
-- `child`: `Widget`. The child widget containing liquid glass shapes.
-- `blend`: `double`, by default `20`. How far apart, in logical pixels, two shapes of the group start to blend, as the spacing of a UIKit glass container does: edges facing each other closer than `blend` bulge toward each other, and closer than half of it they join; edges that run side by side stay straight.
-
-- LiquidGlassBlendGroup: A widget that groups multiple liquid glass shapes for blending.

@@ -1,7 +1,6 @@
 ---
 title: Theme
 words: ThemeData, dark mode, dark theme, light mode, accent color, primary color, brand color, brand background
-names: GlassColorScheme, GlassResolvedColorScheme, GlassStyle, GlassTheme, GlassThemeData
 ---
 
 # Theme
@@ -9,13 +8,6 @@ names: GlassColorScheme, GlassResolvedColorScheme, GlassStyle, GlassTheme, Glass
 One value holds the accent, the text colors, the fonts and the look of every component, and an app moves from one theme to another on a spring.
 
 *Recording: An order page in iOS's blue and green. A tap on the paintbrush turns it to a beet red accent, green switches and sliders, cream rows, a heavier title and a squarer button, and a second tap turns it back.*
-
-```dart
-Widget build(BuildContext context) => GlassScope(
-  theme: _branded ? harvest : ios,
-  child: BoxPage(onBrand: () => setState(() => _branded = !_branded)),
-);
-```
 
 A `GlassThemeData` holds what differs from iOS. Every field is optional, and a theme with none of
 them set is iOS as it is. The page above has no colors in it. Only the theme above it changes.
@@ -25,57 +17,6 @@ them set is iOS as it is. The page above has no colors in it. Only the theme abo
 Build the theme once, outside `build`, and give it to the `GlassScope` at the root:
 
 `website/demos/lib/demos/guide_theme/brand.dart`
-
-```dart
-const _beet = GlassDynamicColor.withBrightness(
-  color: Color(0xFFB4235A),
-  darkColor: Color(0xFFFF6FA0),
-);
-const _leaf = GlassDynamicColor.withBrightness(
-  color: Color(0xFF3F7D3A),
-  darkColor: Color(0xFF8CCB6E),
-);
-
-final harvest = GlassThemeData(
-  primaryColor: _beet,
-  colorScheme: const GlassColorScheme(
-    label: GlassDynamicColor.withBrightness(
-      color: Color(0xFF3B1A28),
-      darkColor: Color(0xFFFFEDE0),
-    ),
-  ),
-  textTheme: const GlassTextTheme(
-    headline: TextStyle(fontWeight: FontWeight.w800),
-  ),
-  styles: [
-    GlassSwitch.styleFrom(activeTrackColor: _leaf),
-    GlassSlider.styleFrom(activeTrackColor: _leaf),
-    GlassButton.styleFrom(shape: const LiquidRoundedSuperellipse(radius: 14)),
-    GlassListSection.styleFrom(
-      backgroundColor: const GlassDynamicColor.withBrightness(
-        color: Color(0xFFFFFBF2),
-        darkColor: Color(0xFF38202A),
-      ),
-      iconColor: _leaf,
-      titleTextStyle: const TextStyle(fontWeight: FontWeight.w600),
-    ),
-    const GlassNavigationBarStyle(
-      largeTitleTextStyle: TextStyle(
-        fontWeight: FontWeight.w900,
-        letterSpacing: -1.5,
-      ),
-    ),
-  ],
-);
-```
-
-- `primaryColor`: `Color?`. The accent, UIKit's `tintColor`; `GlassColors.systemBlue` when null.
-- `primaryContrastingColor`: `Color?`. The text and glyphs on a fill of `primaryColor` (Flutter: `CupertinoThemeData.primaryContrastingColor`, `ColorScheme.onPrimary`), such as a prominent button's label, the selected row of a tab sidebar, a prominent bar item, an alert's default action and a calendar's chosen day when it is today.
-- `fontFamily`: `String?`. The font of every label, or null for the system font.
-- `textTheme`: `GlassTextTheme?`. The app's text styles, one per `GlassTextRole`.
-- `colorScheme`: `GlassColorScheme?`. The app's semantic colors.
-- `styles`: `List<GlassStyle<Object>>`. The looks of the components, one per style type; of two with one type, the later wins.
-- `variants`: `Map<Object, List<GlassStyle<Object>>>`. The app's named looks, each a list of styles as `styles` is: a danger that a button and a list row wear alike, a quiet row, a second card.
 
 `primaryColor` is the accent. It paints prominent buttons and bar items, slider fills, progress
 bars, list icons, the selected tab and the chosen date, so an app that sets one thing sets this.
@@ -104,8 +45,8 @@ worked out for that page.
 
 White text on yellow can't be read, so a component picks white or black by how light the fill under
 it is. Every system accent but yellow takes white. With Increase Contrast on, black comes sooner,
-and in the dark every system accent takes it. Only `GlassButton.filled` writes in white on every fill,
-as iOS does. Set `primaryContrastingColor` when your brand has its
+and in the dark every system accent takes it. Only `GlassButton.filled` writes in white on every fill
+until then, as iOS does. Set `primaryContrastingColor` when your brand has its
 own answer for text on the accent.
 
 ### The color of danger
@@ -245,25 +186,6 @@ rest when the theme changes.
 replacing it: what it leaves null stays. Flutter's `CupertinoTheme` replaces.
 
 *Recording: Two cards with a slider and a button, the left one blue and the right one orange. A finger drags the orange slider down and up.*
-
-```dart
-Widget build(BuildContext context) => Row(
-  mainAxisSize: MainAxisSize.min,
-  spacing: 20,
-  children: [
-    const RoomCard('Nursery', light: 0.4),
-    GlassTheme(
-      data: GlassThemeData(
-        primaryColor: GlassColors.systemOrange,
-        styles: [
-          GlassSlider.styleFrom(inactiveTrackColor: const Color(0x33FF8D28)),
-        ],
-      ),
-      child: const RoomCard('Sauna', light: 0.8),
-    ),
-  ],
-);
-```
 
 A sheet, an alert or a popover shown from the orange card is orange too. It takes the nested theme
 of the place it was shown from, even though it is drawn far above it.
@@ -436,25 +358,8 @@ and resolves what it gives for light, dark and contrast.
 
 ## Reference
 
-- `data`: `GlassThemeData`. The theme.
-- `child`: `Widget`. The subtree the theme applies to.
-
 ### The color scheme
 
 `GlassThemeData.colorScheme` takes a `GlassColorScheme`, the colors that several components share.
 Fills and separators belong to the components, so you change those in a style.
 `GlassTheme.colorsOf` gives the scheme back resolved, as a `GlassResolvedColorScheme`.
-
-- `label`: `Color?`. Primary text, in place of `GlassColors.label`.
-- `secondaryLabel`: `Color?`. Secondary text, in place of `GlassColors.secondaryLabel`.
-- `tertiaryLabel`: `Color?`. Tertiary text and disabled labels, in place of `GlassColors.tertiaryLabel`.
-- `quaternaryLabel`: `Color?`. Quaternary text, in place of `GlassColors.quaternaryLabel`.
-- `destructive`: `Color?`. What deletes or went wrong, in place of `GlassColors.systemRed`: a destructive action of an alert, a menu or a swiped row, a destructive row of a list, the minus of one in editing and a text field's error.
-- `background`: `Color?`. The page under everything, in place of `GlassColors.systemBackground`, and of `GlassColors.systemGroupedBackground` behind a grouped list: the ground of pages, tabs and full-screen presentations, the rows of a plain list, and what a sheet docks into.
-- `dimming`: `Color?`. What lies over the page behind a sheet, an alert, an action sheet, a context menu's preview, a page that zooms out of its source and a sidebar over its content, at its full strength, alpha included; black at the opacity each has on iOS where it is null (`GlassColors.dimmingOpacityOf` for the first four, 0.15 and 0.2 for the other two).
-
-- GlassColorScheme: The app's overrides of the iOS semantic colors.
-- GlassResolvedColorScheme: The colors at a place: a `GlassColorScheme` over the native colors, every one set and resolved for the traits there.
-- GlassStyle: The look of one component, kept in a `GlassThemeData` under its type `T`.
-- GlassTheme: Sets the look of the glass widgets below it.
-- GlassThemeData: The look of the glass widgets below a `GlassTheme`.
