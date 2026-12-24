@@ -104,3 +104,16 @@ class const _Lollipop({
       line != oldDelegate.line ||
       dotFirst != oldDelegate.dotFirst;
 }
+
+/// No handles, for a platform whose selections a pointer drags.
+///
+/// Without any controls `EditableText` takes its menu for one the controls
+/// draw: it never sees the menu up, so it cannot hide it once the system
+/// closed it, and offers Cut and Copy with nothing selected.
+@internal
+final class PointerSelectionControls._()
+    extends EmptyTextSelectionControls
+    with TextSelectionHandleControls {
+  /// The one instance.
+  static final instance = PointerSelectionControls._();
+}

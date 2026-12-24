@@ -154,6 +154,11 @@ class _PlatformEditMenuState() extends State<PlatformEditMenu> {
         ))
           SystemEditMenuItem(type: item.type, label: label, onPressed: pressed),
     ];
+    if (items.isEmpty) {
+      _session?.close();
+      _session = null;
+      return const SizedBox.shrink();
+    }
     final rect = _selectionRectOf(editable);
     final anchor = editable.contextMenuAnchors.primaryAnchor;
     final devicePixelRatio = GlassTraits.of(context).viewPixelRatio;

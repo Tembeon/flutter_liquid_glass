@@ -505,6 +505,9 @@ void main() {
         if (call.method == 'Clipboard.setData') {
           copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
         }
+        if (call.method == 'Clipboard.hasStrings') {
+          return <String, Object?>{'value': true};
+        }
         return null;
       },
     );
@@ -544,8 +547,13 @@ void main() {
     var copied = false;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
-      (call) async =>
-          call.method == 'Clipboard.hasStrings' ? {'value': copied} : null,
+      (call) async {
+        if (call.method != 'Clipboard.hasStrings') return null;
+        final answer = {'value': copied};
+        // As a real clipboard's, the answer comes after the menu has opened.
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        return answer;
+      },
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -569,5 +577,80 @@ void main() {
     await tester.pump(Duration.zero);
     await tester.pump(Duration.zero);
     expect(menu.opened.single.titles, contains('Paste'));
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    await tester.pump(const Duration(seconds: 1));
+  }, variant: TargetPlatformVariant.desktop());
+
+  group('where a secondary click toggles the menu', () {
+    const desktops = TargetPlatformVariant({
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+    });
+
+    Future<void> click(WidgetTester tester) async {
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(15, 11),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pump();
+    }
+
+    testWidgets('a click opens it again once the system closed it', (
+      tester,
+    ) async {
+      final menu = _fakeAndroidMenu();
+      final controller = TextEditingController(text: 'Hello world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await click(tester);
+      menu.shown.single.onClosed();
+      await tester.pump();
+      expect(menu.shown.single.closed, isTrue);
+      await click(tester);
+      expect(menu.shown, hasLength(2));
+      expect(menu.shown.last.closed, isFalse);
+    }, variant: desktops);
+
+    testWidgets('it cuts and copies only a selection', (tester) async {
+      final menu = _fakeAndroidMenu();
+      final controller = TextEditingController(text: 'Hello world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await click(tester);
+      expect(controller.selection.isCollapsed, isTrue);
+      expect(menu.shown.single.labels, isNot(contains('Cut')));
+      expect(menu.shown.single.labels, isNot(contains('Copy')));
+      menu.shown.single.onClosed();
+      await tester.pump();
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 5,
+      );
+      await tester.pump();
+      await click(tester);
+      expect(menu.shown.last.labels, containsAllInOrder(['Cut', 'Copy']));
+    }, variant: desktops);
+
+    testWidgets('with nothing to do it does not open', (tester) async {
+      final menu = _fakeAndroidMenu();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.hasStrings'
+            ? <String, Object?>{'value': false}
+            : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await click(tester);
+      expect(menu.shown.where((session) => !session.closed), isEmpty);
+    }, variant: desktops);
+  });
 }

@@ -593,7 +593,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                       handleColor ??
                           GlassColors.selectionHandleFor(cursorColor),
                     )
-                  : null);
+                  : PointerSelectionControls.instance);
     final text = EditableText(
       key: _editableKey,
       controller: controller,
@@ -652,7 +652,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       onSubmitted: onSubmitted,
       onTapOutside: onTapOutside,
       selectionControls: controls,
-      showSelectionHandles: _handles,
+      // Handles that draw nothing would still take a drag.
+      showSelectionHandles: _handles && (touch || selectionControls != null),
       onSelectionChanged: (selection, cause) {
         if (cause == SelectionChangedCause.forcePress && _caretDrag == null) {
           _showCaret();
@@ -683,57 +684,15 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
               : null,
           onDidLoseAccessibilityFocus: followsReader ? focusNode.unfocus : null,
           child: editable
-              ? switch (_gestures.buildGestureDetector(
+              ? _gestures.buildGestureDetector(
                   behavior: HitTestBehavior.translucent,
                   child: text,
-                )) {
-                  final gestures when controls == null => _withClipboard(
-                    readOnly: readOnly,
-                    obscureText: obscureText,
-                    child: gestures,
-                  ),
-                  final gestures => gestures,
-                }
+                )
               : IgnorePointer(child: ExcludeFocus(child: text)),
         ),
       ),
     );
   }
-
-  // Cut, copy and paste for a screen reader, which Flutter offers only for a
-  // text with selection controls: a desktop's has none, as it shows no
-  // handles, and controls that draw nothing would take Paste out of its menu
-  // wherever the clipboard was empty when the field last asked.
-  Widget _withClipboard({
-    required bool readOnly,
-    required bool obscureText,
-    required Widget child,
-  }) => ListenableBuilder(
-    listenable: controller,
-    builder: (context, child) {
-      final selection = controller.selection;
-      final offered = focusNode.hasFocus;
-      final copies =
-          offered &&
-          !obscureText &&
-          selection.isValid &&
-          !selection.isCollapsed;
-      const cause = SelectionChangedCause.toolbar;
-      return Semantics(
-        onCopy: copies
-            ? () => _editableKey.currentState?.copySelection(cause)
-            : null,
-        onCut: copies && !readOnly
-            ? () => _editableKey.currentState?.cutSelection(cause)
-            : null,
-        onPaste: offered && !readOnly
-            ? () => _editableKey.currentState?.pasteText(cause)
-            : null,
-        child: child,
-      );
-    },
-    child: child,
-  );
 }
 
 // The line breaks text on one line takes besides the line feed, which Flutter
@@ -762,6 +721,22 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   void onSecondaryTapDown(TapDownDetails details) {
     _owner._mouseDown = details.kind == PointerDeviceKind.mouse;
     super.onSecondaryTapDown(details);
+  }
+
+  // A desktop's menu opens with the items it has at the click, before the
+  // clipboard is asked again, and the last answer may be from before a copy
+  // elsewhere in the app: the menu offers Paste unless the clipboard says in
+  // time that it holds no text.
+  @override
+  void onSecondaryTap() {
+    if (defaultTargetPlatform
+        case TargetPlatform.macOS ||
+            TargetPlatform.windows ||
+            TargetPlatform.linux) {
+      _owner._editableKey.currentState?.clipboardStatus.value =
+          ClipboardStatus.pasteable;
+    }
+    super.onSecondaryTap();
   }
 
   // Flutter's drag over the text, which raises the loupe, ends here when the
