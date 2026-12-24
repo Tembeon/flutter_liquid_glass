@@ -82,6 +82,7 @@ Future<List<int> Function(int x, int y)> _pixels(
   List<Rect> marks, {
   double lift = 1,
   Color color = _red,
+  LiquidShape shape = LiquidRoundedSuperellipse.capsule,
 }) async {
   await tester.runAsync(precacheLiquidGlass);
   tester.view.physicalSize = const Size(200, 140);
@@ -93,8 +94,8 @@ Future<List<int> Function(int x, int y)> _pixels(
       child: ColoredBox(
         color: const Color(0xFF000000),
         child: _Shown(
-          key: ValueKey((marks, lift, color)),
-          frame: GlassFrame(rect: _lens, lift: lift),
+          key: ValueKey((marks, lift, color, shape)),
+          frame: GlassFrame(shape: shape, rect: _lens, lift: lift),
           marks: marks,
           color: color,
         ),
@@ -364,6 +365,27 @@ void main() {
       }
       expect(reds(column, row(29)), lessThan(3));
       expect(reds(column, row(40)), lessThan(3));
+    });
+
+    testWidgets('a lens in the shape of a path bends by the rim of its path', (
+      tester,
+    ) async {
+      // A box: its content bends at its square corners too.
+      final pixels = await _pixels(
+        tester,
+        const [Rect.fromLTWH(0, 0, 48, 140)],
+        shape: LiquidPathShape(
+          (size) => Path()..addRect(Offset.zero & size),
+        ),
+      );
+      final deepest = _shownDepth(0, shortSide: _lens.height);
+      expect(deepest, greaterThan(8), reason: 'the rim shows past the mark');
+      // The mark ends 8 deep: the rim shows what lies past it.
+      final row = _lens.center.dy.round();
+      expect(pixels(_lens.left.round() + 1, row)[0], lessThan(40));
+      // The top edge bends downward, along the mark, up to its corner.
+      expect(pixels(20, row)[0], 0, reason: 'nothing outside the lens');
+      expect(pixels(_lens.left.round() + 30, row)[0], 0);
     });
 
     testWidgets('nothing shows outside the lens', (tester) async {

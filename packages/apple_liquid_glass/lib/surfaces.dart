@@ -38,6 +38,7 @@ export 'src/surfaces/highlight.dart'
         GlassHighlights,
         GlassOutline,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape,

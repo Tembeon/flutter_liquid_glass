@@ -93,6 +93,7 @@ export 'src/motion_laws/island_motion.dart'
         GlassIslandTransition,
         GlassPartnerMotionStyle,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape,

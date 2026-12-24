@@ -18,6 +18,7 @@ export 'package:apple_liquid_glass/raw.dart' show GlassButtonRole;
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;

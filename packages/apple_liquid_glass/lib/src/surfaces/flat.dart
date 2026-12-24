@@ -519,9 +519,10 @@ class RenderFlatGlass({
     ),
   ]);
 
-  // An outline body strokes its own edge: the rim is too thin for the
-  // stroke's straddle of the edge to show.
-  static Path _rimPath(GlassBody body, double inset) => body.outline != null
+  // An outline body and one of a path stroke their own edge: the rim is too
+  // thin for the stroke's straddle of the edge to show.
+  static Path _rimPath(GlassBody body, double inset) =>
+      body.outline != null || body.shape is LiquidPathShape
       ? body.edge
       : body.shape.getOuterPath(body.bounds.deflate(inset));
 

@@ -147,6 +147,7 @@ export 'src/raw/source.dart'
         GlassSourceDescription,
         GlassSourceScope,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;

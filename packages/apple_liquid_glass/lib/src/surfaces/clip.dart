@@ -50,6 +50,10 @@ class GlassClip extends StatelessWidget {
         child: child,
       ),
       LiquidOval() => ClipOval(child: child),
+      final LiquidPathShape shape => ClipPath(
+        clipper: ShapeBorderClipper(shape: shape),
+        child: child,
+      ),
       null => ClipPath(clipper: GlassFrameClipper(frame!), child: child),
     };
   }

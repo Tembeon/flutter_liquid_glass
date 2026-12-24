@@ -12,6 +12,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;
@@ -2659,7 +2660,8 @@ final class _BodyTint() extends Motion {
 
 /// The outline of a body that turns from another's into its own: a body round
 /// at both ends stays round on its way, two shapes of one kind mix by the
-/// corners they draw at their sizes, and others turn at once.
+/// corners they draw at their sizes, a path mixes with any, and others turn at
+/// once.
 final class _BodyShape() extends Motion {
   this;
 
@@ -2682,12 +2684,20 @@ final class _BodyShape() extends Motion {
     double delay = 0,
   }) {
     final (start, end) = switch ((_cornersOf(from), _cornersOf(to))) {
+      // A path mixes with any shape as it is.
+      _ when from.$1 is LiquidPathShape || to.$1 is LiquidPathShape => (
+        from.$1,
+        to.$1,
+      ),
       (null, null) => (_round(to.$1), _round(to.$1)),
       (null, final own?) => (_fitted(from, own), own),
       (final was?, null) => (was, _fitted(to, was)),
       (final was?, final own?) => (was, own),
     };
-    final mixes = start.runtimeType == end.runtimeType;
+    final mixes =
+        start.runtimeType == end.runtimeType ||
+        start is LiquidPathShape ||
+        end is LiquidPathShape;
     _from = mixes ? start : null;
     _to = mixes ? end : null;
     _mix.snap(t, 0);

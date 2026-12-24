@@ -33,7 +33,23 @@ export 'package:apple_liquid_glass/foundation.dart'
 /// )
 /// ```
 ///
-/// An [outline] gives the body any shape Flutter draws, or any path:
+/// A `shape` of [LiquidPathShape] gives the body any outline, which it keeps
+/// while a touch lifts it and beside other glass in a group:
+///
+/// ```dart
+/// Path star(Size size) => const StarBorder(
+///   points: 5,
+///   pointRounding: 0.4,
+/// ).getOuterPath(Offset.zero & size);
+///
+/// const favorite = GlassSurface.interactive(
+///   shape: LiquidPathShape(star),
+///   child: SizedBox.square(dimension: 120),
+/// );
+/// ```
+///
+/// An [outline] takes one of Flutter's borders as it is, for a body that
+/// holds still and stands alone:
 ///
 /// ```dart
 /// const GlassSurface(
@@ -151,7 +167,8 @@ class GlassSurface extends StatefulWidget {
   /// not for an equal border, and shade the body from a layer of its own: in
   /// a `GlassGroup` or a `GlassContainer` the body draws flat. Where a
   /// [LiquidShape] describes the body, pass that, which costs no measuring
-  /// and joins groups.
+  /// and joins groups; a [LiquidPathShape] is measured as an outline is, and
+  /// draws as glass in a group too.
   ///
   /// A body that moves or that a touch lifts takes a [LiquidShape], or the
   /// [GlassFrame.outline] of its own frames.
@@ -378,7 +395,7 @@ class _Border({
       alpha: color.a * now.drawnOpacity,
     );
     final body = GlassBody.of(now, size);
-    if (body.outline != null) {
+    if (body.outline != null || body.shape is LiquidPathShape) {
       canvas.drawPath(body.edgeInBox, paint);
       return;
     }

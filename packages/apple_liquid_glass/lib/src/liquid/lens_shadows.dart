@@ -228,7 +228,9 @@ class RenderGlassLensShadows({
   _Shade? _inner;
 
   static double _shownOf(GlassFrame frame) =>
-      frame.outline != null ? 0 : frame.lensVisibility;
+      frame.outline != null || frame.shape is LiquidPathShape
+      ? 0
+      : frame.lensVisibility;
 
   void _changed() {
     if (_painted || _shownOf(_frame.value) > 0) markNeedsPaint();

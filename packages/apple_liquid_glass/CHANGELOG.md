@@ -56,7 +56,8 @@ Windows and Linux, with fake glass on the web.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.
 - `showGlassConfirmation` asks a yes or no and answers with a `bool`.
 - **Glass of your own:** `GlassSurface`, in any shape Flutter or a path draws
-  (`outline`), `GlassContainer` and `GlassIsland` (glass that merges, splits
+  (`outline`, or `LiquidPathShape` wherever a `shape` goes: a button, an
+  island, a surface a touch lifts), `GlassContainer` and `GlassIsland` (glass that merges, splits
   and flies between places), also between containers that take turns in one
   place (`GlassContainer.slot`) and on the body of a control
   (`GlassIsland.live`), and uncovers content that stays in its place

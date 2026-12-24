@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;

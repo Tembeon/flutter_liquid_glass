@@ -8728,6 +8728,7 @@ re-exported from package:liquid_glass_renderer:
   LiquidGlassSupport
   LiquidGlassUnavailableSupport
   LiquidOval
+  LiquidPathShape
   LiquidRoundedRectangle
   LiquidRoundedSuperellipse
   LiquidShape
@@ -8813,6 +8814,7 @@ re-exported from package:liquid_glass_renderer:
   LiquidGlassShapeSilhouette
   LiquidGlassSilhouette
   LiquidOval
+  LiquidPathShape
   LiquidRoundedRectangle
   LiquidRoundedSuperellipse
   LiquidShape
@@ -12785,6 +12787,7 @@ TabBarGroupGeometry tabBarGroupGeometry({
 })
 re-exported from package:liquid_glass_renderer:
   LiquidOval
+  LiquidPathShape
   LiquidRoundedRectangle
   LiquidRoundedSuperellipse
   LiquidShape
@@ -12918,6 +12921,7 @@ class SwipeGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarSelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidOval
+  LiquidPathShape
   LiquidRoundedRectangle
   LiquidRoundedSuperellipse
   LiquidShape
@@ -12984,6 +12988,7 @@ re-exported from package:liquid_glass_renderer:
   LiquidGlassHardFrostBand
   LiquidGlassSoftFrostBand
   LiquidOval
+  LiquidPathShape
   LiquidRoundedRectangle
   LiquidRoundedSuperellipse
   LiquidShape
@@ -13318,6 +13323,7 @@ function showGlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassToast (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidOval
+  LiquidPathShape
   LiquidRoundedRectangle
   LiquidRoundedSuperellipse
   LiquidShape

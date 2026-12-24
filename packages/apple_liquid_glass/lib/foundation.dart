@@ -57,6 +57,7 @@ export 'src/foundation/body.dart'
         LiquidGlassShapeSilhouette,
         LiquidGlassSilhouette,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape,

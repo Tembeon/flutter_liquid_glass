@@ -253,6 +253,7 @@ final class BentLensContent() implements GlassLensContent {
       rect: drawn,
       radius: placed.drawnRadius,
       clip: placed.edgeInBox.shift(offset),
+      shape: _pathOf(placed),
       bends: GlassLensContentLaw.bends(
         body.shortestSide,
         lift: lift,
@@ -265,5 +266,21 @@ final class BentLensContent() implements GlassLensContent {
       devicePixelRatio: _devicePixelRatio,
       content: content,
     );
+  }
+
+  // The outline of a path as the lens draws it. A path need not grow with its
+  // box, so a scaled one is a path of its own.
+  static LiquidPathShape? _pathOf(GlassBody placed) {
+    final shape = placed.shape;
+    if (shape is! LiquidPathShape) return null;
+    if (placed.scaleX == 1 && placed.scaleY == 1) return shape;
+    final drawn = placed.edge.transform(
+      Matrix4.diagonal3Values(
+        placed.scaleX.abs(),
+        placed.scaleY.abs(),
+        1,
+      ).storage,
+    );
+    return LiquidPathShape((_) => drawn);
   }
 }

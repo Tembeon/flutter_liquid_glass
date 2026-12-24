@@ -15,6 +15,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;
@@ -330,19 +331,22 @@ final class GlassHighlight({
     final paint = Paint();
     paint.color = ring.withValues(alpha: ring.a * opacity);
     const width = GlassHighlightLook._ringWidth;
-    if (outline != null) {
+    if (outline != null || shape is LiquidPathShape) {
+      final edge = outline?.path ?? shape.getOuterPath(body);
       paint.style = PaintingStyle.stroke;
       paint.strokeWidth = width * 2;
+      // As wide around a path's points as along its sides.
+      if (outline == null) paint.strokeJoin = StrokeJoin.round;
       canvas.save();
-      var clip = outline.path;
+      var clip = edge;
       if (!inside) {
         clip = Path();
         clip.fillType = PathFillType.evenOdd;
-        clip.addRect(outline.bounds.inflate(width + 1));
-        clip.addPath(outline.path, Offset.zero);
+        clip.addRect(edge.getBounds().inflate(width + 1));
+        clip.addPath(edge, Offset.zero);
       }
       canvas.clipPath(clip);
-      canvas.drawPath(outline.path, paint);
+      canvas.drawPath(edge, paint);
       canvas.restore();
       return;
     }
@@ -368,7 +372,7 @@ final class GlassHighlight({
       LiquidRoundedRectangle() => LiquidRoundedRectangle(
         radius: grown(drawn.top),
       ),
-      LiquidOval() => shape,
+      LiquidOval() || LiquidPathShape() => shape,
     }.getOuterPath(box);
   }
 }

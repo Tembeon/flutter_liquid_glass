@@ -62,6 +62,7 @@ export 'src/widgets/controls/button.dart'
         GlassControlSize,
         GlassTextRole,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;
