@@ -426,9 +426,12 @@ void main() {
     // Where the capsule stood before the change under test.
     for (final (how, before) in [
       ('came in place', <GlassBarCapsuleLayout>[]),
-      ('came from another place', [
-        _capsule('c', trailing, 300, 48, 24, ['old'], anonymous: false),
-      ]),
+      (
+        'came from another place',
+        [
+          _capsule('c', trailing, 300, 48, 24, ['old'], anonymous: false),
+        ],
+      ),
     ]) {
       test('an item that takes the place of another grows out of the middle of '
           'a capsule that keeps its box, also in one that $how', () {
@@ -448,6 +451,50 @@ void main() {
           moreOrLessEquals(BarTransition.standard.appearScale),
         );
         expect(frame.center.dx, 100);
+      });
+    }
+
+    for (final (name, motionOf, disturb) in [
+      (
+        'Reduce Motion goes off',
+        () => BarItemMotion()..traits = const MotionTraits(reduceMotion: true),
+        (BarItemMotion motion) => motion.traits = const MotionTraits(),
+      ),
+      (
+        'a change of another look comes',
+        BarItemMotion.new,
+        (BarItemMotion motion) => motion.setLayout(1.1, [
+          _capsule('b', trailing, 200, 180, 24, ['b'], anonymous: false),
+        ], transition: BarTransition.standard),
+      ),
+    ]) {
+      test('what comes and goes in a bar looks as it set out to while $name in '
+          'the middle', () {
+        final motion = motionOf();
+        GlassBarCapsuleLayout one(String item) => _capsule(
+          item,
+          trailing,
+          200,
+          180,
+          24,
+          [item],
+          anonymous: false,
+        );
+        motion.setLayout(0, [one('a')]);
+        motion.setLayout(1, [one('b')], transition: BarTransition.search);
+        motion.advance(1.1);
+        List<double> looks() => [
+          for (final item in motion.items) ...[item.scale, item.blur],
+          for (final capsule in motion.capsules) capsule.rect.width,
+        ];
+        final before = looks();
+        disturb(motion);
+        motion.advance(1.1001);
+        final after = looks();
+        expect(after, hasLength(before.length));
+        for (final (i, look) in after.indexed) {
+          expect(look, moreOrLessEquals(before[i], epsilon: 0.05));
+        }
       });
     }
 

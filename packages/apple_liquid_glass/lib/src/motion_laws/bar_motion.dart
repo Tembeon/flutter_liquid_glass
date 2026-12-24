@@ -19,6 +19,10 @@ final class _Capsule(
   // Whether, leaving apart, it carries its items at its own opacity: they
   // do not fade on their own as well. Items born in place already show.
   bool carries = false;
+
+  // The spec of the change it comes or goes apart in, whose looks it has to the
+  // end of that way.
+  BarTransition look = BarTransition.standard;
 }
 
 // [moves] is whether the change has the item elsewhere than it was drawn, where
@@ -74,9 +78,13 @@ final class BarItemMotion({
   /// Creates the motion with [spec].
   this;
 
-  // The spec a change runs on: [spec], or its reduced form under Reduce
-  // Motion.
-  BarTransition get _spec => traits.reduceMotion ? spec.reduced : spec;
+  // The spec the latest change runs on: [spec], or its reduced form where it
+  // came under Reduce Motion.
+  BarTransition _spec = BarTransition.standard;
+
+  // The spec of the change each item comes or goes in, whose looks it has to
+  // the end of that way.
+  final Map<Object, BarTransition> _looks = {};
 
   late final LayoutMotion _capsules = own(
     LayoutMotion(planner: _Planner(_planCapsules)),
@@ -441,8 +449,12 @@ final class BarItemMotion({
     List<GlassBarCapsuleLayout> from = const [],
   }) {
     if (transition != null) spec = transition;
+    _spec = traits.reduceMotion ? spec.reduced : spec;
     advance(t);
     _capsuleOf.removeWhere((id, _) => !_items.contains(id));
+    _looks.removeWhere(
+      (id, _) => _items.presence(id) == 0 || _there(_items, id),
+    );
     if (!_hasLayout || !animated) {
       _hasLayout = true;
       _snap(t, layout);
@@ -516,6 +528,9 @@ final class BarItemMotion({
         for (final item in capsule.items) item.id: item.rect,
       },
     };
+    for (final c in {..._all, ...resolved}) {
+      if (!_capsules.contains(c) || _there(_capsules, c)) c.look = _spec;
+    }
     // Where no capsule moves none is planned, and the items change in those
     // that stand.
     _births = const {};
@@ -533,12 +548,20 @@ final class BarItemMotion({
         for (final item in c.items) item.id: item.rect,
     }, animation: _spec.contentAnimation);
     _capsuleOf.addAll(_nextCapsuleOf);
+    for (final id in _items.ids) {
+      _looks.putIfAbsent(id, () => _spec);
+    }
     _cross(t, drawn);
     _layoutOf = const {};
     _nextCapsuleOf = const {};
     _swapCenters = const {};
     _froms = const {};
   }
+
+  // Whether [id] shows whole, so that another look of its coming or going
+  // changes nothing.
+  static bool _there(LayoutMotion layout, Object id) =>
+      (layout.presence(id) - 1).abs() < MotionRest.opacity;
 
   // Has every item that was [drawn] in another state than its capsule now
   // gives it go on from there.
@@ -865,8 +888,8 @@ final class BarItemMotion({
     final rest = 1 - _capsules.presence(c);
     final target = _capsules.laidOut(c)!;
     return Offset(
-      1 + (_spec.pulseScaleFor(target.width) - 1) * rest,
-      1 + (_spec.pulseScaleFor(target.height) - 1) * rest,
+      1 + (c.look.pulseScaleFor(target.width) - 1) * rest,
+      1 + (c.look.pulseScaleFor(target.height) - 1) * rest,
     );
   }
 
@@ -907,14 +930,15 @@ final class BarItemMotion({
     final leaving = _items.isLeaving(id);
     final riding = present && !_capsules.isLeaving(capsule);
     final p = _items.presence(id);
+    final look = _looks[id] ?? _spec;
     var center =
         _items.item(id).rect.center +
         (riding && !leaving ? _driftOf(capsule) : Offset.zero);
     var scale =
-        lerpDouble(_spec.appearScale, 1, p)! *
+        lerpDouble(look.appearScale, 1, p)! *
         (present ? _pulseAt(capsule).height : 1);
     var presence = p.clamp(0.0, 1.0);
-    var blur = math.max<double>(0, _spec.appearBlur * (1 - p));
+    var blur = math.max<double>(0, look.appearBlur * (1 - p));
     if (capsule.apart) {
       final q = _capsules.presence(capsule);
       final f = _apartScale(capsule);
@@ -931,11 +955,11 @@ final class BarItemMotion({
       if (capsule.carries) {
         scale = f.dy;
         presence = q.clamp(0.0, 1.0);
-        blur = _spec.appearBlur * (1 - q).clamp(0.0, 1.0);
+        blur = capsule.look.appearBlur * (1 - q).clamp(0.0, 1.0);
       } else {
         scale *= f.dy;
         presence *= q.clamp(0.0, 1.0);
-        blur = math.max(blur, _spec.appearBlur * (1 - q));
+        blur = math.max(blur, capsule.look.appearBlur * (1 - q));
       }
       // One that stands stays as the glass under it changes; one that moves
       // fades out where it was, then in where it goes.
