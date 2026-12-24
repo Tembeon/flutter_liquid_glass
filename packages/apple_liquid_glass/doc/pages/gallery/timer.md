@@ -1,5 +1,6 @@
 ---
 title: Timer
+words: countdown, stopwatch
 ---
 
 # Timer

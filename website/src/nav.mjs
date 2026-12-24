@@ -299,6 +299,7 @@ export const topics = [
           { slug: 'gallery/page-states', title: 'Loading, empty, offline' },
           { slug: 'gallery/filter-chips', title: 'Filter chips' },
           { slug: 'gallery/photo-viewer', title: 'Photo viewer' },
+          { slug: 'gallery/pull-up-player', title: 'A player to pull up' },
           { slug: 'gallery/assistant', title: 'Assistant' },
           { slug: 'gallery/scrub-chart', title: 'A chart to slide over' },
           { slug: 'gallery/slide-to-pay', title: 'Slide to pay' },

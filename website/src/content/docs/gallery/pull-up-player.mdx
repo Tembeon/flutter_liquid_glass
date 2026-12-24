@@ -1,0 +1,68 @@
+---
+title: A player to pull up
+description: A mini player that a finger pulls open over the whole app, or a tap. The cover flies to its place, the lyrics follow the song, and a flick down puts it away.
+---
+
+import Demo from '~/components/Demo.astro';
+import Source from '~/components/Source.astro';
+
+<Demo
+  id="blocks/pull_up_player"
+  alt="A finger pulls a glass mini player up from the foot of the dunes. It grows into a card under the finger, its cover grows with it, and it opens to the whole screen as the finger lets go. A line of the lyrics is bright, then the next. A flick down shrinks the player back into its bar."
+/>
+
+A page that [zooms out of a bar](/gallery/now-playing/) opens on a tap, and a finger only takes it back.
+Take that one where a tap is enough: it is a few lines, and it brings the drag back and the accessibility
+along. This block is for a bar that follows the finger on the way up too.
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
+## How it is built
+
+### One number, two hands on it
+
+Where the card stands is one progress, from the bar at 0 to the screen at 1. A spring moves it after a tap,
+and a finger holds it with `Presence.hold`. On release it keeps the finger's speed, and `Projection` says
+where a throw would land, so a short flick is enough:
+
+<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="motion" title="The motion" />
+
+`presence` says `PresenceStatus.opening` while the finger is down. Otherwise a finger that drags the card
+all the way back would end the presentation under itself.
+
+### A portal, because the finger goes on
+
+A route cancels the touches below as it is pushed, so the finger that opened it would be lost. A
+`PresentationPortal` [pushes nothing](/motion/presentations/#show-it):
+
+<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="portal" title="The portal and the bar's input" />
+
+Put the portal around the whole shell of your app, such as a `GlassTabScaffold` with the bar in its
+`bottomAccessory`. The player then outlives the bar when the window turns the tab bar into a sidebar.
+
+### The cover flies inside the card
+
+The cover is laid out once, at its open size. Its two places are measured from the corner of the card, so it
+rides along with the card and never lags behind the finger:
+
+<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="flight" title="The cover on its way" />
+
+### The lyrics
+
+Each line is a `MotionPosed` that says where it stands from the line that is sung. A new line is one build,
+and the springs do the rest:
+
+<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="lyrics" title="The lyrics" />
+
+## Take it further
+
+- A list on the open player keeps every drag along its axis. To let a pull past its top move the player,
+  listen for `OverscrollNotification` around a list with `ClampingScrollPhysics`, and hold the motion from
+  there.
+- The page below stays built and drawn under the open player, as a portal covers nothing for the
+  navigator. A finder in a test finds what is on both.
+- Give the player buttons of its own: they take their touches before the drag does.
+
+The parts of this page: [presentations of your own](/motion/presentations/),
+[motions of many parts](/motion/motions/), [presses, drags and holds](/motion/gestures/) and
+[follow and throw](/motion/follow/).

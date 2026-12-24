@@ -69,8 +69,47 @@ bar out from under it.
 
 - Put the albums in a `GlassTabScaffold` and the row of the mini player in its `bottomAccessory`: the
   scaffold draws the glass for it, above the tab bar.
-- Take the tint from the picture: average the pixels of a small copy of it once, when a track loads.
+- [Let a finger pull the bar open](/gallery/pull-up-player/), and not only a tap.
+- Take the tint from the picture, as below.
 - Give each album a menu on a long press with a `GlassContextMenu`.
+
+### Take the color from the picture
+
+The colors here are written down beside each track. For covers from a server, average a small copy of the
+picture once, when a track loads. Strong colors count for more, or most pictures come out brown, and a
+lightness of at most 0.36 keeps white text readable:
+
+```dart
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+
+Future<Color> tintOf(ImageProvider picture) async {
+  final loaded = Completer<ui.Image>();
+  final stream = ResizeImage(picture, width: 12, height: 12).resolve(ImageConfiguration.empty);
+  final listener = ImageStreamListener(
+    (info, _) => loaded.complete(info.image),
+    onError: loaded.completeError,
+  );
+  stream.addListener(listener);
+  final bytes = (await (await loaded.future).toByteData())!;
+  stream.removeListener(listener);
+
+  var red = 0.0, green = 0.0, blue = 0.0, sum = 0.0;
+  for (var at = 0; at < bytes.lengthInBytes; at += 4) {
+    final color = Color.fromARGB(255, bytes.getUint8(at), bytes.getUint8(at + 1), bytes.getUint8(at + 2));
+    final HSVColor(:saturation, :value) = HSVColor.fromColor(color);
+    final weight = 0.01 + saturation * saturation * value;
+    red += color.r * weight;
+    green += color.g * weight;
+    blue += color.b * weight;
+    sum += weight;
+  }
+  final mean = HSLColor.fromColor(Color.from(alpha: 1, red: red / sum, green: green / sum, blue: blue / sum));
+  return mean.withLightness(mean.lightness.clamp(0.2, 0.36)).toColor();
+}
+```
 
 The widgets of this page: [page transitions](/widgets/page-route/),
 [raw controls](/widgets/raw/), [slider](/widgets/slider/), [button](/widgets/button/),
