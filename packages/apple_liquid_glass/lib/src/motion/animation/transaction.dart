@@ -133,10 +133,19 @@ abstract final class MotionTransaction() {
 
   static OpenTransaction? get _current {
     if (_stack.isEmpty) return null;
+    final innermost = _stack.last;
     for (final transaction in _stack) {
-      if (transaction.animation.isImmediate) return transaction;
+      if (!transaction.animation.isImmediate) continue;
+      // Its changes jump, after its delay, and the innermost body waits for
+      // them.
+      return OpenTransaction(
+        animation: transaction.animation,
+        tracking: transaction.tracking,
+        delay: transaction.delay,
+        completion: innermost.completion,
+      );
     }
-    return _stack.last;
+    return innermost;
   }
 
   static void _enter() {

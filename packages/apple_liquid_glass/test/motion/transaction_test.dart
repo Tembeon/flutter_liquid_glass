@@ -220,6 +220,39 @@ void main() {
     expect(ends, [true, true, true]);
   });
 
+  test('a completion inside a delayed jump waits for it', () {
+    final a = value();
+    final ends = <String>[];
+    withSpring(
+      Spring.immediate,
+      () => withSpring(
+        spring,
+        () => a.target = 1,
+        completion: (done) => ends.add('inner $done'),
+      ),
+      delay: 0.5,
+      completion: (done) => ends.add('outer $done'),
+    );
+    expect(ends, isEmpty);
+    clock.advanceTo(0.45);
+    expect(a.value, 0);
+    expect(ends, isEmpty);
+    clock.advanceTo(0.55);
+    expect(a.value, 1);
+    expect(ends, unorderedEquals(['inner true', 'outer true']));
+
+    ends.clear();
+    withoutAnimation(
+      () => withSpring(
+        spring,
+        () => a.target = 2,
+        completion: (done) => ends.add('jumped $done'),
+      ),
+    );
+    expect(a.value, 2);
+    expect(ends, ['jumped true']);
+  });
+
   test('a body that throws ends what it interrupted, and leaves nothing for '
       'the next', () {
     final v = value();
