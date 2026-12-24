@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion/animation/tracker.dart';
 import 'package:apple_liquid_glass/src/motion/animation/value_motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
@@ -34,10 +35,12 @@ typedef MotionValueWidgetBuilder<T> = Widget Function(
 /// )
 /// ```
 ///
-/// [builder] runs when the widget is built, not in every frame: it gives the
-/// moving value to something that listens, such as a `MotionTransition`, a
-/// `MotionDriven`, a `MotionText` or a painter's `repaint`. One that reads
-/// `value.value` draws where it was at that build and does not move.
+/// [builder] gets the moving value, not a number, and runs when the widget is
+/// built, not in every frame: it gives the value to something that listens,
+/// such as a `MotionTransition`, a `MotionDriven`, a `MotionText` or a
+/// painter's `repaint`. One that reads the number itself, as
+/// `Slider(value: level.value)` does, runs in every frame the value moves in,
+/// as a `TweenAnimationBuilder`'s does, and costs those builds.
 ///
 /// A change runs on the animation of the `withAnimation` or `withSpring` it
 /// was made in, not at all inside `withoutAnimation`, and on [animation]
@@ -143,12 +146,34 @@ class _MovedState<T>() extends State<_Moved<T>> {
     );
   }
 
+  // Whether the builder read where the value is, and so has to run again as it
+  // moves.
+  bool _read = false;
+
+  void _follow({required bool read}) {
+    if (read == _read) return;
+    _read = read;
+    final value = widget.motion.value;
+    read ? value.addListener(_moved) : value.removeListener(_moved);
+  }
+
+  void _moved() => setState(() {});
+
   @override
-  Widget build(BuildContext context) => TransactionReader(
-    child: widget.host.builder(
-      context,
-      widget.motion.value,
-      widget.host.child,
-    ),
-  );
+  void dispose() {
+    _follow(read: false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = widget.motion.value;
+    final reads = <Listenable>{};
+    final built = ReadTracker.track(
+      reads,
+      () => widget.host.builder(context, value, widget.host.child),
+    );
+    _follow(read: reads.contains(value));
+    return TransactionReader(child: built);
+  }
 }

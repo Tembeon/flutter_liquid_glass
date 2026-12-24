@@ -113,4 +113,43 @@ void main() {
       contains('value: 3.0'),
     );
   });
+
+  testWidgets('a builder that reads the number, as one of a '
+      'TweenAnimationBuilder has it, is built as it moves and no longer', (
+    tester,
+  ) async {
+    final widths = <double>[];
+    Widget bar(double value, {bool shown = true}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: TickerMode(
+        enabled: shown,
+        child: MotionValueBuilder<double>(
+          value: value,
+          builder: (context, width, child) {
+            widths.add(width.value);
+            return SizedBox(width: width.value, child: child);
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(bar(0));
+    await untilRest(tester);
+    expect(widths, [0]);
+    await tester.pumpWidget(bar(100));
+    await pumpFrames(tester, 8);
+    expect(widths.last, inExclusiveRange(10, 95));
+    await untilRest(tester);
+    expect(widths.last, closeTo(100, 0.2));
+    final built = widths.length;
+    await tester.pumpWidget(bar(100));
+    await pumpFrames(tester, 8);
+    expect(widths, hasLength(built + 1), reason: 'at rest nothing builds');
+
+    await tester.pumpWidget(bar(0, shown: false));
+    await pumpFrames(tester, 40);
+    expect(widths.length, lessThan(built + 5), reason: 'nor while muted');
+    await tester.pumpWidget(bar(0));
+    await untilRest(tester);
+    expect(widths.last, closeTo(0, 0.2));
+  });
 }

@@ -222,9 +222,10 @@ Widget _water(double level) => MotionValueBuilder<double>(
 );
 ```
 
-`builder` gets the moving value itself, not a number, and runs only when the widget is built. Hand the value
-to something that listens: a `MotionTransition`, a `MotionDriven`, a `MotionText`, a painter. Reading
-`value.value` in the builder draws one moment and stays there.
+`builder` gets the moving value itself, not a number as a `TweenAnimationBuilder` gives it, and runs only
+when the widget is built. Hand the value to something that listens: a `MotionTransition`, a `MotionDriven`, a
+`MotionText`, a painter. A widget that wants a plain number gets `level.value`. The builder then runs in every
+frame of the move, so keep what it builds small.
 
 New data in the middle of a move is no trouble; the value goes on from where it is. Around a `StreamBuilder`
 that means every reading becomes a new target, however fast they come:
