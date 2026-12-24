@@ -226,7 +226,13 @@ class const GlassPageControl({
   @override
   Widget build(BuildContext context) {
     if (hidesForSinglePage && count <= 1) {
-      final size = sizeFor(count);
+      final scale = GlassTextScale.of(context);
+      final dot = PageControlMotion.indicatorSizeFor(
+        GlassTextRole.footnote.sizeFor(scale.scaler),
+      );
+      final size = backgroundStyle == GlassPageControlBackground.minimal
+          ? Size(count < 1 ? 0 : dot, dot)
+          : sizeFor(count, scale);
       return SizedBox.fromSize(
         size: switch (direction) {
           AxisDirection.up || AxisDirection.down => size.flipped,

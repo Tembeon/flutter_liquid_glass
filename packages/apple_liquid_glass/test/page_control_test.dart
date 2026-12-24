@@ -363,6 +363,45 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('hidden for a single page it is as large as it would show, at '
+      'any text size, background and direction', (tester) async {
+    Future<Size> sizeOf(
+      double scale,
+      GlassPageControlBackground background,
+      AxisDirection direction, {
+      required bool hides,
+    }) async {
+      await tester.pumpWidget(
+        _app(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: GlassPageControl(
+              count: 1,
+              page: 0,
+              hidesForSinglePage: hides,
+              backgroundStyle: background,
+              direction: direction,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(GlassPageControl));
+    }
+
+    for (final scale in [1.0, 1.5]) {
+      for (final background in GlassPageControlBackground.values) {
+        for (final direction in [AxisDirection.right, AxisDirection.down]) {
+          expect(
+            await sizeOf(scale, background, direction, hides: true),
+            await sizeOf(scale, background, direction, hides: false),
+            reason: '$scale $background $direction',
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('keys and accessibility step; it reads as an adjustable value', (
     tester,
   ) async {
