@@ -316,7 +316,7 @@ class const GlassSearchField({
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassSearchFieldInternal.lookOf(context, style);
+    final look = searchFieldLookOf(context, style);
     return RawGlassSearchField(
       controller: controller,
       focusNode: focusNode,
@@ -380,20 +380,17 @@ class const GlassSearchField({
   }
 }
 
-/// What a tab bar's search tab draws of the field its circle turns into.
+/// The look at [context] of a search field of [style], that over the theme's
+/// and the defaults, which a tab bar's search tab draws as it turns into one.
 @internal
-extension GlassSearchFieldInternal on GlassSearchField {
-  /// The look at [context] of a field of [style]: that over the theme's and
-  /// the defaults.
-  static GlassSearchFieldStyle lookOf(
-    BuildContext context,
-    GlassSearchFieldStyle? style,
-  ) => GlassTheme.resolveStyle(
-    context,
-    style,
-    GlassSearchField._defaults(context),
-  );
-}
+GlassSearchFieldStyle searchFieldLookOf(
+  BuildContext context,
+  GlassSearchFieldStyle? style,
+) => GlassTheme.resolveStyle(
+  context,
+  style,
+  GlassSearchField._defaults(context),
+);
 
 /// What an empty search field in [look] and [states] shows for its text:
 /// [text], or the localized "Search", at [scale].

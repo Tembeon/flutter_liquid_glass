@@ -51,7 +51,7 @@ class const _SearchCircle({
                   alignment: AlignmentDirectional.centerStart,
                   child: Builder(
                     builder: (context) => SearchPlaceholder(
-                      look: GlassSearchFieldInternal.lookOf(
+                      look: searchFieldLookOf(
                         context,
                         field?.style,
                       ),
