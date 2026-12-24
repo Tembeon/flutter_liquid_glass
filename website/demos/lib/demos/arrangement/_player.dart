@@ -55,16 +55,8 @@ class _NowPlayingState() extends State<NowPlaying> {
   );
 }
 
-/// The list side of the player, with a navigator so its bar is its own.
+/// The list side of the player, with a bar of its own.
 class const UpNext({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Navigator(
-    onGenerateRoute: (settings) =>
-        GlassPageRoute<void>(builder: (context) => const SongsPage()),
-  );
-}
-
-class const SongsPage({super.key}) extends StatelessWidget {
   static const _songs = [
     ('Last Stop', '3:41'),
     ('Neon', '4:08'),

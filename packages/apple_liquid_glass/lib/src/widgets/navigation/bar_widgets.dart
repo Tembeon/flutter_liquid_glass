@@ -51,23 +51,37 @@ class const _LinkScope({
   required super.child,
 }) extends InheritedWidget {
   @override
-  bool updateShouldNotify(_LinkScope oldWidget) => false;
+  bool updateShouldNotify(_LinkScope oldWidget) =>
+      !identical(link, oldWidget.link);
 }
 
 /// Gives the bars under it bars of their own, which draw in their own box
 /// as bars outside any glass page route do, apart from the bars of the
-/// page around them: for a column of a page that has bars of its own.
+/// page around them: for a part of a page that has bars of its own.
+///
+/// A part that comes to fill its page, as a child of an arrangement does in a
+/// window made narrow, is [own] no more: its bars go over to the page's in that
+/// frame, as they stand, and the page's hand their buttons over to the next
+/// page's in a push. They come back the same way.
 @internal
 class const GlassOwnBars({
   /// The content whose bars are its own.
   required final Widget child,
+
+  /// Whether they are, or those of the page around them.
+  final bool own = true,
   super.key,
 }) extends StatelessWidget {
   /// Gives the bars of [child] bars of their own.
   this;
 
   @override
-  Widget build(BuildContext context) => _LinkScope(link: null, child: child);
+  Widget build(BuildContext context) => _LinkScope(
+    link: own
+        ? null
+        : context.dependOnInheritedWidgetOfExactType<_LinkScope>()?.link,
+    child: child,
+  );
 }
 
 /// The z-slot a glass page route gives its navigator's bars: two

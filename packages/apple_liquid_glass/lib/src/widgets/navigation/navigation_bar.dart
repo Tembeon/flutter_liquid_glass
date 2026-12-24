@@ -581,6 +581,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   Widget? _field;
   bool _laidOut = false;
   late final _bar = GlassBarClient(this);
+
+  // The bar's place beside others of its page, or null outside such parts.
+  GlassBarPlace? _place;
   late final _fade = MotionValue<double>(
     1,
     converter: MotionConverter.opacity,
@@ -624,7 +627,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _bar.resolve(context);
+    _bar.resolve(context, fade: _itemsShown);
+    final place = GlassBarPlace.maybeOf(context);
+    if (!identical(place?.row, _place?.row)) _place?.row.leaves(this);
+    _place = place;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _largeHeight = widget._largeAt(GlassTextScale.of(context));
     _pageLift = PageLift.maybeOf(context);
@@ -691,6 +697,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   void deactivate() {
     _bar.withdraw(fade: _itemsShown);
+    _place?.row.leaves(this);
     super.deactivate();
   }
 
@@ -941,7 +948,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     ).inRow;
     final background = look.backgroundColor;
     final link = _bar.target;
-    final around = GlassBarSupplement.maybeOf(context);
+    final given = GlassBarSupplement.maybeOf(context);
+    final leads = _place?.leads(this) ?? true;
+    final around = leads ? given : null;
     final supplement = (_bar.link?.hasPageBelow ?? false) ? null : around;
     assert(
       ![...widget.leading, ...widget.trailing].any(

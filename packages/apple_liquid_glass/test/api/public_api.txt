@@ -601,7 +601,7 @@ sealed class GlassAnchor
   const factory GlassAnchor.source(MotionSource source)
   abstract Rect? locate()
 class GlassApp (see package:apple_liquid_glass/app.dart)
-class GlassArrangement extends StatelessWidget
+class GlassArrangement extends StatefulWidget
   const GlassArrangement({
     required Widget primary,
     required Widget secondary,
@@ -612,7 +612,7 @@ class GlassArrangement extends StatelessWidget
   static GlassArrangementState? maybeStateOf(BuildContext context)
   final Widget primary
   final Widget secondary
-  overrides: build, debugFillProperties
+  overrides: createState, debugFillProperties
 sealed class GlassArrangementLayout
   const GlassArrangementLayout()
   const factory GlassArrangementLayout.overlay()

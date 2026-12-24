@@ -706,7 +706,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         sideInset != this.sideInset ||
         bottomInset != this.bottomInset;
     final resized = sized || _restyled;
-    final wider = this.width == 0 || rtl != this.rtl ? 0.0 : width - this.width;
+    // A bar that had no width, as that of a child its arrangement hid, showed
+    // nothing: whatever changed meanwhile or with it stands as it shows.
+    final hidden = this.width == 0;
+    final wider = hidden || rtl != this.rtl ? 0.0 : width - this.width;
     this.width = width;
     this.rtl = rtl;
     this.sideInset = sideInset;
@@ -800,7 +803,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     pendingRooms = rooms;
     _worn = look;
     if (wider != 0) _go(_Widened(wider));
-    final pending = _pending();
+    final waiting = _pending();
+    final pending = hidden && waiting.isNotEmpty
+        ? [_Change(waiting.last.page, host._now, null)]
+        : waiting;
     final slide = _navigation ? host._slideRule : null;
     if (slide != null || _slid) {
       // A sliding bar stands on the layout of the page that has one, and

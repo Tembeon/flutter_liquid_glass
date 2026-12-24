@@ -29,10 +29,7 @@ class _EditorState() extends State<Editor> {
       ),
     ),
     primary: Canvas(_warmth),
-    secondary: Navigator(
-      onGenerateRoute: (settings) =>
-          GlassPageRoute<void>(builder: (context) => Inspector(_warmth)),
-    ),
+    secondary: Inspector(_warmth),
   );
   // #enddocregion look
 }

@@ -367,15 +367,18 @@ final class GlassPageBarLink._(
     if (declaration != null && !declaration.automaticallyImplyLeading) {
       return null;
     }
-    if (_below != null) return () => route?.navigator?.maybePop<Object?>();
-    return declaration?.back;
+    return _below == null ? declaration?.back : goBack;
   }
 
-  /// The link of the page [context] belongs to, without a dependency: a
-  /// page never rebuilds because the bar moved. A route of the app's own in a
-  /// navigator inside a glass page is no part of that page: it has none.
+  /// Pops the page off the glass page below it.
+  void goBack() => route?.navigator?.maybePop<Object?>();
+
+  /// The link of the page [context] belongs to. A page never rebuilds because
+  /// the bar moved: the link stays while the page does, but for a part of it
+  /// whose bars come to be its own ([GlassOwnBars]). A route of the app's own
+  /// in a navigator inside a glass page is no part of that page: it has none.
   static GlassPageBarLink? maybeOf(BuildContext context) {
-    final link = context.getInheritedWidgetOfExactType<_LinkScope>()?.link;
+    final link = context.dependOnInheritedWidgetOfExactType<_LinkScope>()?.link;
     final navigator = link?.route?.navigator;
     return navigator == null || identical(Navigator.maybeOf(context), navigator)
         ? link
@@ -410,8 +413,17 @@ final class GlassBarClient(
   GlassPageBarLink get target => _link ?? _standalone!.standaloneLink;
 
   /// Finds the page's link, and the own host when there is none.
-  void resolve(BuildContext context) {
-    _link = GlassPageBarLink.maybeOf(context);
+  ///
+  /// A bar that stands while its part of the page comes to have bars of its own
+  /// takes what it declared from the page's at once, with [fade].
+  void resolve(BuildContext context, {ValueListenable<double>? fade}) {
+    final link = GlassPageBarLink.maybeOf(context);
+    if (_link case final old? when !identical(link, old)) {
+      old.host
+        ..withdraw(old, declarer, fade: fade, movedOn: true)
+        ..risenBy(old, null);
+    }
+    _link = link;
     if (_link == null) {
       _standalone ??= GlassBarHost.standalone(
         clock: MotionClockScope.of(context),
@@ -1122,9 +1134,12 @@ final class GlassBarHost {
     );
     if (previous == null) _slid();
     if (same) return;
-    // A title the page above names its back button after.
+    // A title the page above names its back button after, once it has one: a
+    // page that has yet to declare its bar stands as it does.
     for (final page in _pages) {
-      if (identical(page._below, link) && identical(page, _shown)) {
+      if (identical(page._below, link) &&
+          identical(page, _shown) &&
+          page._declaration != null) {
         bar.enqueue(_Change(page, _now, BarTransition.standard));
       }
     }
@@ -1183,20 +1198,33 @@ final class GlassBarHost {
   /// page's bar empties unless another bar declared since.
   ///
   /// It happens in the bars' next layout, in this frame, once a bar that shows
-  /// now has declared; a declaration of [declarer] before then cancels it.
+  /// now has declared; a declaration of [declarer] before then cancels it. What
+  /// [movedOn] to a bar elsewhere, which shows it from this frame on, goes at
+  /// once.
   void withdraw(
     GlassPageBarLink link,
     Object declarer, {
     ValueListenable<double>? fade,
+    bool movedOn = false,
   }) {
-    _withdrawals.add((link: link, declarer: declarer, fade: fade));
+    _withdrawals.add((
+      link: link,
+      declarer: declarer,
+      fade: fade,
+      movedOn: movedOn,
+    ));
     for (final bar in _bars.values) {
       bar.rebuild();
     }
   }
 
   final List<
-    ({GlassPageBarLink link, Object declarer, ValueListenable<double>? fade})
+    ({
+      GlassPageBarLink link,
+      Object declarer,
+      ValueListenable<double>? fade,
+      bool movedOn,
+    })
   >
   _withdrawals = [];
 
@@ -1211,13 +1239,17 @@ final class GlassBarHost {
     if (_withdrawals.isEmpty) return;
     final pending = List.of(_withdrawals);
     _withdrawals.clear();
-    for (final (:link, :declarer, :fade) in pending) {
-      _withdraw(link, declarer);
+    for (final (:link, :declarer, :fade, :movedOn) in pending) {
+      _withdraw(link, declarer, movedOn: movedOn);
       if (fade != null) dropFade(link, fade);
     }
   }
 
-  void _withdraw(GlassPageBarLink link, Object declarer) {
+  void _withdraw(
+    GlassPageBarLink link,
+    Object declarer, {
+    required bool movedOn,
+  }) {
     if (!_pages.contains(link)) return;
     if (identical(link._declarer, declarer)) {
       link._declarer = null;
@@ -1225,7 +1257,7 @@ final class GlassBarHost {
       _declared(
         _bars[GlassBarKind.navigation]!,
         link,
-        first: false,
+        first: movedOn,
         same: false,
       );
     }
@@ -1234,7 +1266,14 @@ final class GlassBarHost {
       link._toolbar = null;
       link._toolbarLook = null;
       _dropSearch(link);
-      _declared(_bars[GlassBarKind.toolbar]!, link, first: false, same: false);
+      _declared(
+        _bars[GlassBarKind.toolbar]!,
+        link,
+        first: movedOn,
+        same: false,
+      );
+      // Its next bar here is the first again.
+      if (movedOn) link._declaredToolbar = false;
     }
   }
 

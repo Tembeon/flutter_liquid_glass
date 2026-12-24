@@ -1,6 +1,10 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart' show MotionClock;
+import 'package:apple_liquid_glass/motion/widgets.dart' show MotionClockScope;
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/motion_laws/arrangement_layout.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -59,6 +63,13 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// child reads which it is, whether it shows and whether it is on top with
 /// [maybeStateOf].
 ///
+/// Children beside each other, or stacked, have bars of their own, each over
+/// its child alone: a title and its buttons stay together. The bar that leads
+/// has the page's back button. A child over the whole arrangement, alone or in
+/// an overlay, has the bars of its page, whose buttons turn into the next
+/// page's in a push; give one child of an overlay a bar, as the two share the
+/// row. The bars go over in the frame the window changes, as they stand.
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the frames, on an iPhone 16
 /// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
 /// "Overlay"), and the halves of a default split on the Duo half open, 455.67
@@ -84,7 +95,7 @@ class const GlassArrangement({
   /// How the children are placed.
   final GlassArrangementLayout layout = const GlassArrangementLayout.split(),
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Arranges [primary] and [secondary] by [layout].
   this;
 
@@ -97,6 +108,57 @@ class const GlassArrangement({
   /// the arrangement rebuilds with the same states.
   static GlassArrangementState? maybeStateOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ArrangementScope>()?.state;
+
+  @override
+  State<GlassArrangement> createState() => _GlassArrangementState();
+}
+
+class _GlassArrangementState() extends State<GlassArrangement> {
+  // A bar that comes or goes tells of it as the children build: the other's
+  // hears in the next frame.
+  late final _row = GlassBarRow(() {
+    _clock.schedulePublish(() {
+      if (mounted) setState(() => _turn++);
+    });
+  });
+  late final MotionClock _clock;
+  int _turn = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = MotionClockScope.of(context);
+  }
+
+  // Gives [child] its bars: the page's where it has the page to itself, else
+  // its own, of which the first in the row has the page's leading end.
+  Widget _barsOf(
+    GlassArrangementState state,
+    Widget child, {
+    required bool alone,
+  }) {
+    final around = GlassBarSupplement.maybeOf(context);
+    final page = GlassPageBarLink.maybeOf(context);
+    final pops = page != null && page.hasPageBelow;
+    final own = !state.shown || !alone;
+    final last = state.placement == GlassArrangementPlacement.secondary;
+    return GlassOwnBars(
+      own: own,
+      child: GlassBarSupplement(
+        leading: own && pops ? null : around?.leading,
+        trailing: own && (pops || !last) ? null : around?.trailing,
+        beforeBack: around?.beforeBack,
+        back: own && pops ? page.goBack : around?.back,
+        child: GlassBarPlace(
+          row: _row,
+          at: state.placement.index,
+          alone: !own,
+          turn: _turn,
+          child: child,
+        ),
+      ),
+    );
+  }
 
   // The band the children stand beside, on whole device pixels.
   static Rect? _bandOf(BuildContext context) {
@@ -113,6 +175,9 @@ class const GlassArrangement({
 
   @override
   Widget build(BuildContext context) {
+    // A page put under this one gives it a back button.
+    ModalRoute.canPopOf(context);
+    final layout = widget.layout;
     final regularWidth = GlassEnvironment.of(context).isRegularWidth;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final states = glassArrangementStates(
@@ -131,7 +196,14 @@ class const GlassArrangement({
         top: top,
         right: right,
         bottom: bottom,
-        child: _ArrangementScope(state: state, child: child),
+        child: _ArrangementScope(
+          state: state,
+          child: _barsOf(
+            state,
+            child,
+            alone: states.splitAxis == null,
+          ),
+        ),
       );
     }
 
@@ -141,8 +213,8 @@ class const GlassArrangement({
       regularWidth: regularWidth,
       rtl: rtl,
       children: [
-        pane(states.primary, primary),
-        pane(states.secondary, secondary),
+        pane(states.primary, widget.primary),
+        pane(states.secondary, widget.secondary),
       ],
     );
   }
