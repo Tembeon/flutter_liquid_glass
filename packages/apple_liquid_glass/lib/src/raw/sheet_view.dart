@@ -540,18 +540,27 @@ class _SheetViewState()
 
   bool get _dismissAllowed => _spec.canDismiss();
 
+  // Reads where the container stands on the screen, which a window that grows
+  // changes without its size. The last one stands while a build has it out of
+  // the tree.
+  void _readPlace() {
+    final box = switch (_container.currentContext) {
+      RenderObjectElement(:final renderObject) => renderObject,
+      _ => null,
+    };
+    if (box == null || !box.attached) return;
+    _toScreen = box.getTransformTo(null);
+    widget.sheet.motion.origin = MatrixUtils.transformPoint(
+      _toScreen,
+      Offset.zero,
+    );
+  }
+
   // The container's size reaches the law in the frame's resolve phase, so
   // the sheet's first frame draws it where it starts.
   void _sized(double t, Size size) {
     if (!mounted) return;
-    final box = _container.currentContext?.findRenderObject();
-    if (box is RenderBox && box.attached) {
-      _toScreen = box.getTransformTo(null);
-      widget.sheet.motion.origin = MatrixUtils.transformPoint(
-        _toScreen,
-        Offset.zero,
-      );
-    }
+    _readPlace();
     _layout(t, size);
     _publish();
   }
@@ -749,14 +758,13 @@ class _SheetViewState()
     );
     _fill.value = motion.fill;
     _glassShare.value = 1 - motion.fill;
-    _controller?._drawnAt(
-      this,
-      _now,
-      () => MatrixUtils.transformRect(
+    _controller?._drawnAt(this, _now, () {
+      _readPlace();
+      return MatrixUtils.transformRect(
         _toScreen,
         MatrixUtils.transformRect(transform, Offset.zero & body),
-      ),
-    );
+      );
+    });
   }
 
   // Whether a region that acts lies under [global] in the sheet, other than
