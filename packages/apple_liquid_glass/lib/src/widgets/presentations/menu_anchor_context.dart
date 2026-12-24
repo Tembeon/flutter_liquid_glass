@@ -305,6 +305,36 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   Rect get _heldRect => _motion?.source.shape ?? Rect.zero;
   Rect _previewRect = Rect.zero;
 
+  // The size the held view has in its page, which may draw it at another as the
+  // page comes back to its own: what the lifted copy lays out at. It stays as
+  // the view goes from the tree under its menu.
+  Size get _heldSize {
+    if (_inTree) {
+      if (context.findRenderObject() case RenderBox(
+        hasSize: true,
+        :final size,
+      )) {
+        _laidOutHeld = size;
+      }
+    }
+    return _laidOutHeld;
+  }
+
+  Size _laidOutHeld = Size.zero;
+  bool _inTree = true;
+
+  @override
+  void deactivate() {
+    _inTree = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _inTree = true;
+  }
+
   // The size the app's own preview took when it was last laid out.
   Size? _ownPreview;
 
@@ -539,7 +569,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   }
 
   Widget _liftedChild(MotionSelection<MenuMotion> frames) {
-    final size = _heldRect.size;
+    final size = _heldSize;
     return menuDriven(frames, (_) {
       final rect = _previewNow();
       return menuPlacement(
@@ -582,7 +612,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         children: [
           filling(
             () => 1 - shown(),
-            SizedBox.fromSize(size: _heldRect.size, child: widget.child),
+            SizedBox.fromSize(size: _heldSize, child: widget.child),
           ),
           filling(
             shown,

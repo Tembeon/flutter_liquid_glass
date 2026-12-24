@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -66,6 +67,64 @@ Widget _ticking(ValueNotifier<int>? tick, Widget child) =>
     tick == null ? child : withRepaintTick(tick, child);
 
 void main() {
+  testWidgets('the lifted view keeps the size it lies in its page with, though '
+      'the page scales under its menu', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    final controller = GlassMenuController();
+    final names = ValueNotifier('Copy');
+    addTearDown(names.dispose);
+    const row = Key('row');
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Navigator(
+          key: navigator,
+          onGenerateRoute: (_) => GlassPageRoute<void>(
+            builder: (_) => Center(
+              child: ValueListenableBuilder(
+                valueListenable: names,
+                builder: (_, name, _) => GlassContextMenu(
+                  controller: controller,
+                  menuChildren: [GlassMenuItem(title: name, onPressed: () {})],
+                  child: const SizedBox(key: row, width: 300, height: 80),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          style: const GlassPageStyle(
+            motion: GlassPresentationMotionStyle(
+              transition: ContentTransition.scale(scale: 0.2),
+            ),
+          ),
+          builder: (_) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      names.value = 'Copy $i';
+      await tester.pump(glassPumpStep);
+      final rows = tester.renderObjectList<RenderBox>(
+        find.byKey(row, skipOffstage: false),
+      );
+      expect(rows, hasLength(2));
+      for (final lies in rows) {
+        expect(
+          lies.size,
+          within(distance: 0.01, from: const Size(300, 80)),
+        );
+      }
+    }
+    controller.close();
+    await tester.settleMotion();
+  });
+
   testWidgets('an emoji in a cell keeps its size where the cell does, at the '
       'largest text size', (tester) async {
     await tester.pumpWidget(
