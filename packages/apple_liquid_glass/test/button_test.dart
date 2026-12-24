@@ -166,6 +166,36 @@ void main() {
     });
   }
 
+  testWidgets("a title that wraps centers its lines, clear of the capsule's "
+      'round ends', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const FlatGlassRenderer(),
+        SizedBox(
+          width: 200,
+          child: GlassButton(
+            onPressed: () {},
+            child: const Text('Open the menu'),
+          ),
+        ),
+      ),
+    );
+    final title = tester.renderObject<RenderParagraph>(
+      find.text('Open the menu'),
+    );
+    final lines = title
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 13),
+        )
+        .map((box) => box.toRect().shift(title.localToGlobal(Offset.zero)))
+        .toList();
+    expect(lines, hasLength(2));
+    final middle = tester.getCenter(find.byType(GlassButton)).dx;
+    // A line keeps the width of the space it breaks at.
+    expect(lines.last.center.dx, moreOrLessEquals(middle, epsilon: 0.5));
+    expect(lines.first.left, lessThan(lines.last.left));
+  });
+
   testWidgets('a renderer switch mid-press keeps the press, its motion and '
       'its label', (tester) async {
     final probe = _Probe();

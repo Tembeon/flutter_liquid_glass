@@ -960,7 +960,8 @@ class _FillPainter(
 /// may keep: [child] centered in [padding], at least [minimumSize], its text
 /// in [textStyle] over [controlSize]'s role and in [foregroundColor], grown
 /// on that role's curve, its icons [iconSize] in [iconColor]; while
-/// [loading], an activity indicator before it, in place of an icon.
+/// [loading], an activity indicator before it, in place of an icon. A text
+/// that wraps centers its lines, as a subtitle is centered (not measured).
 ///
 /// By default the medium preset ([GlassControlSize.medium]), with 22 point
 /// icons, whose size is not measured.
@@ -1035,6 +1036,7 @@ class const GlassButtonLabel({
             ),
             child: DefaultTextStyle.merge(
               style: scale.resolve(style.copyWith(color: foregroundColor)),
+              textAlign: TextAlign.center,
               child: !loading
                   ? scale.apply(child)
                   : Row(
