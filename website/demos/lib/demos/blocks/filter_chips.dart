@@ -43,7 +43,7 @@ class _CabinsPageState() extends State<CabinsPage> {
   ];
 
   // #docregion change
-  /// The chips and the rows both move on the spring of this one change.
+  /// The chips move on this spring, and the rows on the list's own.
   void _filter(Set<Wish> wishes, int? most) => withSpring(
     Spring.snappy,
     () => setState(() {

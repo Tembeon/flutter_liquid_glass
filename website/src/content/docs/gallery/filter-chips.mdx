@@ -30,12 +30,13 @@ the others aside for it.
 The chips keep their order. A chosen chip that jumped to the front would move the next one away from a
 finger on its way to it.
 
-### One change, one spring
+### One change moves both
 
 <Source path="website/demos/lib/demos/blocks/filter_chips.dart" region="change" title="The change" />
 
-`withSpring` reaches everything the `setState` moves: the chips, the rows that leave and the card around
-them. `GlassSliverListSection` finds out what left from its `ids`.
+`withSpring` reaches everything the `setState` moves. The chips take its spring. The rows and the card
+around them move on the list's own, as an iOS table's do. `GlassSliverListSection` finds out what left from
+its `ids`.
 
 ## Accessibility
 

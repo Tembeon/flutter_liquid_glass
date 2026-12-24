@@ -24,8 +24,7 @@ backspace at the start:
 
 <Source path="website/demos/lib/demos/blocks/token_field.dart" region="backspace" title="The formatter" />
 
-The first backspace marks the last token and the second deletes it. A person who holds the key does not
-lose a name they did not mean to.
+The first backspace marks the last token and the second deletes it, so one press too many costs no name.
 
 ### A wrap that ends in a field
 
@@ -35,7 +34,7 @@ field as wide as its text, so it moves to the next line only once it has to:
 <Source path="website/demos/lib/demos/blocks/token_field.dart" region="build" title="The field" />
 
 The change runs in `withSpring`, and the callback's `setState` in the app is inside it. So the tokens
-close up and the suggestions move on the same spring:
+close up and the suggestions move too, those on the list's own spring:
 
 <Source path="website/demos/lib/demos/blocks/token_field.dart" region="change" title="Add and remove" />
 
