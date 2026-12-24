@@ -149,7 +149,6 @@ class _PresentationPortalState()
   // outlives the portal by a fade.
   ({OverlayState overlay, RenderObject? box})? _shownOn;
   final _shown = GlobalKey(debugLabel: 'PresentationPortal.shown');
-  Widget? _content;
   bool _active = true;
 
   // Whether this frame looks after its layout for a portal that is gone: one
@@ -201,12 +200,10 @@ class _PresentationPortalState()
   void deactivate() {
     _active = false;
     final motion = _session.motion;
-    final content = _content;
     _hadFocus = _scope.hasFocus;
-    if ((motion, content, _shownOn)
+    if ((motion, _shownOn)
         case (
           final motion?,
-          final content?,
           (:final overlay, box: RenderObject(owner: final view?) && final box),
         )
         when !_looksAfterLayout) {
@@ -219,7 +216,6 @@ class _PresentationPortalState()
         final stays = showPortalRemains(
           overlay: overlay,
           key: _shown,
-          content: content,
           clock: motion.clock,
         );
         if (stays) motion.stop();
@@ -435,7 +431,7 @@ class _PresentationPortalState()
           child: OverlayPortal(
             controller: _overlay,
             overlayLocation: presentationOverlayLocationOf(context),
-            overlayChildBuilder: (context) => _content = _build(context),
+            overlayChildBuilder: _build,
             child: Semantics(sortKey: const OrdinalSortKey(1)),
           ),
         ),

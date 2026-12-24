@@ -544,4 +544,44 @@ void main() {
     await _fadesInPlace(tester, find.text('In it'));
     expect(tester.takeException(), isNull);
   });
+
+  // A window that crosses layouts moves the list by its key, and the list laid
+  // out there lets the row go, in one frame: twice let go, the menu had built
+  // again in between.
+  testWidgets('a menu whose row goes from a list moved in the same frame fades '
+      'on through hot reloads', (tester) async {
+    final menu = GlassMenuController();
+    final list = GlobalKey();
+    Widget page({required bool low}) {
+      final rows = ListView(
+        key: list,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+        children: [
+          for (var i = 0; i < 5; i++)
+            GlassContextMenu(
+              controller: i == 4 ? menu : null,
+              menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+              child: SizedBox(height: 100, child: Text('Row $i')),
+            ),
+        ],
+      );
+      return GlassTestApp(
+        home: low
+            ? Align(child: SizedBox(height: 100, child: rows))
+            : Center(child: rows),
+      );
+    }
+
+    await tester.pumpWidget(page(low: false));
+    menu.open();
+    await tester.settleMotion();
+    await tester.pumpWidget(page(low: true));
+    expect(find.text('Copy'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await tester.pumpMotionFrames(1);
+      await hotReload(tester);
+    }
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsNothing);
+  });
 }

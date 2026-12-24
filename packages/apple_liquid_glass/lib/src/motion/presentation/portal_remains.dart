@@ -8,13 +8,12 @@ import 'package:meta/meta.dart';
 // under Reduce Motion.
 const _fade = Spring.response(0.35);
 
-/// Takes [content], which the element of [key] shows and its place in the tree
-/// has just let go of, onto [overlay], which is in the tree, as it stands, and
-/// fades it out there on [clock]; false where it cannot, and [content] goes
-/// with its place.
+/// Takes what the element of [key] shows, which its place in the tree has just
+/// let go of, onto [overlay], which is in the tree, as it stands, and fades it
+/// out there on [clock]; false where it cannot, and it goes with its place.
 ///
-/// Call it outside a build, in the frame [content] went in: later its elements
-/// are gone.
+/// Call it outside a build, in the frame it went in: later its elements are
+/// gone.
 ///
 /// What it holds is not built again: the scopes of its old place are not there
 /// to read, and what an app put in may ask for one. A layout builder in it
@@ -23,11 +22,12 @@ const _fade = Spring.response(0.35);
 bool showPortalRemains({
   required OverlayState overlay,
   required GlobalKey key,
-  required Widget content,
   required MotionClock clock,
 }) {
   final shown = key.currentContext as Element?;
   if (shown == null) return false;
+  // Of the element as it is now: any other widget would build it again.
+  final content = shown.widget;
   final scope = shown.buildScope;
   var still = true;
   void look(Element element) {
