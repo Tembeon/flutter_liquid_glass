@@ -657,6 +657,18 @@ const _glassBans = [
         'touches to what lies under or around it.',
   ),
   Ban(
+    'a muted ticker read by a widget',
+    r'TickerMode\.(valuesOf|of|getNotifier|getValuesNotifier)\(',
+    reason:
+        'Whether what is built at a place follows its motion is one rule, '
+        'followsMotion. A wheel asks it as a finger lifts and a sliding page '
+        'hears it between builds, where a dependency would rebuild them.',
+    allowedIn: {
+      'lib/src/raw/wheel.dart',
+      'lib/src/widgets/navigation/page_route_slide.dart',
+    },
+  ),
+  Ban(
     'a rect mirrored by hand',
     r'\bRect\.fromLTRB\(\s*[\w.]*\b[wW]idth - [\w.]*\bright,',
     reason: 'A rect is reflected for a right-to-left layout by mirroredIn.',
@@ -909,13 +921,19 @@ const _motionBans = [
   ),
   Ban(
     'a muted ticker read by a host',
-    r'TickerMode\.(valuesOf|of|getNotifier)\(',
+    r'TickerMode\.(valuesOf|of|getNotifier|getValuesNotifier)\(',
     reason:
         'Whether a host follows its motion under a muted TickerMode is one '
         'rule, followsMotion; a render host hears its values through '
         'MotionFollow.',
     bannedIn: _motionCode,
-    allowedIn: {'lib/src/motion/widgets/follow.dart'},
+    allowedIn: {
+      'lib/src/motion/widgets/follow.dart',
+      // Heard or asked between builds, where a dependency would rebuild.
+      'lib/src/motion/widgets/controlled_value.dart',
+      'lib/src/motion/widgets/pointer_line.dart',
+      'lib/src/motion/presentation/portal.dart',
+    },
   ),
   Ban(
     'a keys-only interaction by hand',
