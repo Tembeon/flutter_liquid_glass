@@ -84,9 +84,8 @@ class const GlassFloatingTabBar._({
   /// would take here ([GlassTabBar.metricsOf]).
   final GlassTabBarMetrics? metrics,
 
-  /// The color of the pages under the bar, which the scroll edge under it fades
-  /// into; the background of [GlassTheme.colorsOf], systemBackground, by
-  /// default.
+  /// The color of the pages under the bar, which their scroll edges fade into;
+  /// the background of [GlassTheme.colorsOf], systemBackground, by default.
   ///
   /// It is not painted.
   final Color? backgroundColor,
