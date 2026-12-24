@@ -870,6 +870,9 @@ final class const GlassTextTheme({
   final TextStyle? extraLargeTitle2,
 
   /// The large title.
+  ///
+  /// The large title of a navigation bar has a font of its own and does not
+  /// follow it: that one is `GlassNavigationBarStyle.largeTitleTextStyle`.
   final TextStyle? largeTitle,
 
   /// The first level title.
