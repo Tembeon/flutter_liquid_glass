@@ -191,9 +191,17 @@ typedef OracleSample = ({
   double ny,
   double ox,
   double oy,
+  double slope,
 });
 
-const OracleSample _nothing = (distance: 1e9, nx: 0, ny: 0, ox: 0, oy: 0);
+const OracleSample _nothing = (
+  distance: 1e9,
+  nx: 0,
+  ny: 0,
+  ox: 0,
+  oy: 0,
+  slope: 0,
+);
 
 /// sdf.glsl's scene of [shapes] at buffer point ([x], [y]) in double
 /// precision, with every shape evaluated: nothing is left out because a box
@@ -224,12 +232,7 @@ OracleSample sceneAt(
 
 OracleSample _union(OracleSample a, OracleSample b, double k) {
   if (k <= 0) return a.distance <= b.distance ? a : b;
-  final cosine =
-      (a.nx * b.nx + a.ny * b.ny) /
-      max(
-        sqrt(a.nx * a.nx + a.ny * a.ny) * sqrt(b.nx * b.nx + b.ny * b.ny),
-        1e-8,
-      );
+  final cosine = (a.nx * b.nx + a.ny * b.ny) / max(a.slope * b.slope, 1e-8);
   final blend = k * (0.5 * (1 - cosine)).clamp(0.0, 1.0);
   final e = max(blend - (a.distance - b.distance).abs(), 0);
   final distance =
@@ -245,6 +248,7 @@ OracleSample _union(OracleSample a, OracleSample b, double k) {
     ny: mix(b.ny, a.ny),
     ox: mix(b.ox, a.ox),
     oy: mix(b.oy, a.oy),
+    slope: mix(b.slope, a.slope),
   );
 }
 
@@ -307,11 +311,25 @@ OracleSample shapeAt(OracleShape shape, double x, double y) {
       ((xx * gx + yx * gy) * scale, (xy * gx + yy * gy) * scale);
   if (other != null && other * scale <= -distance + 1e-4) {
     final (nx, ny) = toScene(0, otherDown);
-    return (distance: distance, nx: nx, ny: ny, ox: nx, oy: ny);
+    return (
+      distance: distance,
+      nx: nx,
+      ny: ny,
+      ox: nx,
+      oy: ny,
+      slope: sqrt(nx * nx + ny * ny),
+    );
   }
   final (nx, ny) = toScene(ex, ey);
   final (sx, sy) = toScene(ox, oy);
-  return (distance: distance, nx: nx, ny: ny, ox: sx, oy: sy);
+  return (
+    distance: distance,
+    nx: nx,
+    ny: ny,
+    ox: sx,
+    oy: sy,
+    slope: sqrt(nx * nx + ny * ny),
+  );
 }
 
 /// getPathSample.
@@ -339,7 +357,14 @@ OracleSample _pathAt(OracleShape shape, double x, double y) {
   final scale = shape.distanceScale;
   final nx = (xx * gx + yx * gy) * scale;
   final ny = (xy * gx + yy * gy) * scale;
-  return (distance: distance * scale, nx: nx, ny: ny, ox: nx, oy: ny);
+  return (
+    distance: distance * scale,
+    nx: nx,
+    ny: ny,
+    ox: nx,
+    oy: ny,
+    slope: sqrt(nx * nx + ny * ny) / max(sqrt(gx * gx + gy * gy), 1e-4),
+  );
 }
 
 (double, double, double, double) _gradients(

@@ -64,6 +64,11 @@ struct SceneSample {
     // refraction, lighting and antialiasing.
     vec2 normal;
     vec2 opticalNormal;
+    // How long `normal` would be had no two surfaces met in it: that of the
+    // shapes themselves, which a stretched one has shorter than 1. Where the
+    // two sides of a join cancel out, `normal` is short beside it and its
+    // direction says nothing.
+    float slope;
 #if SCENE_LOOKS
     Look look;
 #endif
@@ -145,7 +150,8 @@ vec2 leanToCenter(
     );
 }
 
-// Smooth-union radius for two surfaces with normals na and nb:
+// Smooth-union radius for two surfaces with normals na and nb, whose shapes'
+// own are as long as [slopes] multiplied (SceneSample.slope):
 // k sin^2(theta / 2) = k (1 - cos theta) / 2, theta the angle between them.
 // Zero where the surfaces are aligned, such as the collinear sides of shapes
 // in a row, and the full blend where they face each other across a gap. A
@@ -153,11 +159,16 @@ vec2 leanToCenter(
 // keeps them straight while concave joins and bridges still round. On an
 // iOS 27 device, the necks between native glass in one container give this
 // radius within one percent.
-float angularBlendRadius(float k, vec2 na, vec2 nb) {
-    // Divided by the lengths so only the angle counts: gradients of stretched
-    // shapes and of blended groups can be shorter than 1. The empty-pixel
-    // reach a strip's quad carries assumes a radius of k at most.
-    float cosine = dot(na, nb) / max(length(na) * length(nb), 1e-8);
+//
+// Shapes joined already face two ways at once along the middle of their join:
+// their normal goes to nothing there and comes out turned round, and a third
+// shape would blend by none of k on one side of it and all on the other. By as
+// much as it is shorter than its shapes' own it counts as no direction, half
+// of k, and the join of three has no step. For two shapes this is the angle.
+float angularBlendRadius(float k, vec2 na, vec2 nb, float slopes) {
+    // The empty-pixel reach a strip's quad carries assumes a radius of k at
+    // most.
+    float cosine = dot(na, nb) / max(slopes, 1e-8);
     return k * clamp(0.5 * (1.0 - cosine), 0.0, 1.0);
 }
 
@@ -371,6 +382,9 @@ SceneSample getPathSample(
         inverseBasis.x * gradient.x + inverseBasis.z * gradient.y,
         inverseBasis.y * gradient.x + inverseBasis.w * gradient.y
     ) * placement.z;
+    // Two sides of the path meet where its own gradient is short.
+    resultSample.slope =
+        length(resultSample.normal) / max(length(gradient), 1e-4);
     resultSample.opticalNormal = resultSample.normal;
     if (uShapeLens[index].y > 0.0) {
         vec2 leant = resultSample.normal + leanToCenter(
@@ -458,6 +472,7 @@ SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
 #ifdef SHAPE_ALONE
     resultSample.opticalNormal = gradients.zw;
 #else
+    resultSample.slope = length(gradients.xy);
     // As long as it was: a smooth union reads how long the gradients are.
     resultSample.opticalNormal = uShapeLens[index].y > 0.0
         ? normalize(gradients.zw + lean) * length(gradients.zw)
@@ -473,7 +488,8 @@ SceneSample smoothUnionSample(SceneSample a, SceneSample b, float k) {
     if (k <= 0.0) {
         return a.distance <= b.distance ? a : b;
     }
-    float blend = angularBlendRadius(k, a.normal, b.normal);
+    float blend =
+        angularBlendRadius(k, a.normal, b.normal, a.slope * b.slope);
     float e = max(blend - abs(a.distance - b.distance), 0.0);
     float distance = min(a.distance, b.distance) -
         e * e * kSmoothUnionDepth / max(blend, 1e-4);
@@ -488,6 +504,7 @@ SceneSample smoothUnionSample(SceneSample a, SceneSample b, float k) {
     // field's gradient does.
     float gradientWeightA = smoothMinWeight(a.distance, b.distance, blend);
     result.normal = mix(b.normal, a.normal, gradientWeightA);
+    result.slope = mix(b.slope, a.slope, gradientWeightA);
     result.opticalNormal = mix(
         b.opticalNormal,
         a.opticalNormal,
@@ -506,6 +523,7 @@ SceneSample emptySceneSample() {
     empty.halfMinor = 0.0;
     empty.normal = vec2(0.0);
     empty.opticalNormal = vec2(0.0);
+    empty.slope = 0.0;
 #if SCENE_LOOKS
     empty.look = Look(vec4(0.0), vec4(0.0), vec4(0.0));
 #endif

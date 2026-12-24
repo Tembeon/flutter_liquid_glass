@@ -451,6 +451,62 @@ void main() {
     expect(fused, greaterThan(25000));
   }, skip: expectFlutterGpuFallback);
 
+  test('three shapes join without a step in the glass between them', () async {
+    final renderer = await createGeometryRenderer();
+    const width = 320;
+    const height = 280;
+    for (final blend in [20.0, 40.0, 60.0]) {
+      for (var scene = 0; scene < 24; scene++) {
+        final random = Random(500 + scene);
+        double between(double a, double b) => a + (b - a) * random.nextDouble();
+        final shapes = [
+          for (var i = 0; i < 3; i++)
+            OracleShape(
+              type: RawShapeType.ellipse,
+              width: between(52, 120),
+              height: between(52, 120),
+              centerX: 160 + between(-70, 70),
+              centerY: 140 + between(-60, 60),
+              blend: blend,
+              startsGroup: i == 0,
+            ),
+        ];
+        final atlas = await AtlasTexels.read(
+          renderer
+              .renderAtlas(
+                Tiling.shapes(
+                  encodeOracle(shapes),
+                  width: width,
+                  height: height,
+                  reach: const GlassReach(inward: 24, outward: 3),
+                ),
+              )
+              .image,
+        );
+        bool drawn(double inward) => inward > -3 && inward < 24;
+        for (var y = 0; y + 1 < height; y++) {
+          for (var x = 0; x + 1 < width; x++) {
+            final here = atlas.inwardAt(x, y);
+            if (!drawn(here)) continue;
+            for (final beside in [
+              atlas.inwardAt(x + 1, y),
+              atlas.inwardAt(x, y + 1),
+            ]) {
+              if (!drawn(beside)) continue;
+              // A pixel on it lies a pixel deeper at most; where three round
+              // joins add up, half as much again.
+              expect(
+                (beside - here).abs(),
+                lessThan(1.8),
+                reason: 'blend $blend at $x, $y: $shapes',
+              );
+            }
+          }
+        }
+      }
+    }
+  }, skip: expectFlutterGpuFallback);
+
   for (final (name, shapes, width, height) in [
     (
       'a trail of 40 shapes in one blend group',
