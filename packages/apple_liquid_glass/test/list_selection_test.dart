@@ -165,33 +165,39 @@ void main() {
     expect(selection.value, {'Fig', 'Lily'});
   }, variant: const TargetPlatformVariant({.windows, .linux}));
 
-  testWidgets('a row the keys leave is unlit at once, one a click leaves '
-      'fades', (tester) async {
-    final selection = _selection();
-    await tester.pumpWidget(GlassTestApp(home: _Plants(selection: selection)));
-    double lit(String name) => tester
-        .widget<GlassListRowBody>(
-          find.ancestor(
-            of: find.text(name),
-            matching: find.byType(GlassListRowBody),
-          ),
-        )
-        .details
-        .highlight
-        .value;
-    await _click(tester, 'Fig');
-    expect(lit('Fig'), 1);
-    await _press(tester, LogicalKeyboardKey.arrowDown);
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(lit('Fig'), 0, reason: 'a held key would leave a trail');
-    expect(lit('Jade'), 1);
-    await tester.tap(find.text('Palm'), kind: PointerDeviceKind.mouse);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(lit('Jade'), inExclusiveRange(0, 1));
-    await tester.settleMotion();
-    expect(lit('Jade'), 0);
-  });
+  testWidgets(
+    'a row the keys leave is unlit at once, one a click leaves fades',
+    (
+      tester,
+    ) async {
+      final selection = _selection();
+      await tester.pumpWidget(
+        GlassTestApp(home: _Plants(selection: selection)),
+      );
+      double lit(String name) => tester
+          .widget<GlassListRowBody>(
+            find.ancestor(
+              of: find.text(name),
+              matching: find.byType(GlassListRowBody),
+            ),
+          )
+          .details
+          .highlight
+          .value;
+      await _click(tester, 'Fig');
+      expect(lit('Fig'), 1);
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(lit('Fig'), 0, reason: 'a held key would leave a trail');
+      expect(lit('Jade'), 1);
+      await tester.tap(find.text('Palm'), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(lit('Jade'), inExclusiveRange(0, 1));
+      await tester.settleMotion();
+      expect(lit('Jade'), 0);
+    },
+  );
 
   testWidgets('letters go to the next row that starts with them', (
     tester,
@@ -283,6 +289,62 @@ void main() {
     await _press(tester, LogicalKeyboardKey.tab);
     expect(after.hasPrimaryFocus, isTrue);
     expect(_names.where(ringed), isEmpty);
+  });
+
+  testWidgets('rows to drag are no Tab stops, and Space carries the selection '
+      'to another place by keys', (tester) async {
+    final selection = _selection();
+    final after = FocusNode();
+    addTearDown(after.dispose);
+    final dropped = <String>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Column(
+          children: [
+            Expanded(
+              child: GlassListSelection<String>(
+                controller: selection,
+                ids: _names,
+                child: ListView(
+                  children: [
+                    for (final name in _names)
+                      MotionDragSource<String>(
+                        item: name,
+                        carries: () => selection.value.toList(),
+                        child: GlassListRow(id: name, title: Text(name)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            MotionDropTarget<String>(
+              label: 'Compost',
+              onDrop: (drop) => dropped.addAll(drop.items),
+              child: const SizedBox(height: 60, width: 200),
+            ),
+            GlassButton(
+              focusNode: after,
+              onPressed: () {},
+              child: const Text('After'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await _click(tester, 'Fig');
+    await _press(tester, LogicalKeyboardKey.tab);
+    expect(after.hasPrimaryFocus, isTrue);
+
+    await _click(tester, 'Fig');
+    await _press(tester, LogicalKeyboardKey.arrowDown, held: _shift);
+    await _press(tester, LogicalKeyboardKey.space);
+    await tester.settleMotion();
+    await _press(tester, LogicalKeyboardKey.tab);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(dropped, unorderedEquals(['Fig', 'Jade']));
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    expect(selection.value, {'Lily'}, reason: 'the list has the keys again');
   });
 
   testWidgets('the keys go on where a row was once it has left', (

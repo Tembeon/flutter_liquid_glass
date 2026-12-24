@@ -365,6 +365,7 @@ class DragHomeState()
   Widget build(BuildContext context) {
     super.build(context);
     final look = MotionDragScope.of(context);
+    _focus.stops = MotionDragScope.takesFocusAt(context);
     return look.source(
       context,
       actions: _offers(look),
@@ -388,11 +389,18 @@ class DragHomeState()
 // A thing with a control in it, such as a row that opens, is no Tab stop of its
 // own: the control is.
 class _HomeFocus() extends FocusNode {
+  // Whether the thing may be a stop at all: not in a list with keys of its own.
+  bool stops = true;
+
   @override
-  bool get skipTraversal => descendants.any(
-    (node) =>
-        node is! FocusScopeNode && node.canRequestFocus && !node.skipTraversal,
-  );
+  bool get skipTraversal =>
+      !stops ||
+      descendants.any(
+        (node) =>
+            node is! FocusScopeNode &&
+            node.canRequestFocus &&
+            !node.skipTraversal,
+      );
 }
 
 /// Has the keys of [MotionPickUpIntent.defaultShortcuts] pick up the thing in

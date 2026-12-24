@@ -22,6 +22,8 @@ part of 'list.dart';
 ///    it stands on, as lists do there.
 ///  * Letters go to the next row whose [labelOf] starts with them.
 ///  * Return and a double click call [onPrimaryAction].
+///  * Space picks up the row the ring stands on where a `MotionDragSource`
+///    holds it, or a `SliverMotionDragList`, to carry it by keys.
 ///
 /// The list is one Tab stop, however many rows it has: the focus is the
 /// list's, and the ring stands on the row the keys move from. A control
@@ -528,13 +530,9 @@ class _GlassListSelectionState<T extends Object>()
     if (to != position.pixels) position.jumpTo(to);
   }
 
-  void _openMenu() {
-    final lead = _lead;
-    if (lead == null) return;
-    for (final row in _rows) {
-      if (row._pickedId == lead) return row._pickMenu?.open();
-    }
-  }
+  _GlassListRowState? get _leadRow => _lead == null
+      ? null
+      : _rows.where((row) => row._pickedId == _lead).firstOrNull;
 
   @override
   Widget build(BuildContext context) => _SelectionScope(
@@ -549,9 +547,10 @@ class _GlassListSelectionState<T extends Object>()
       actions: {
         MenuItemIntent: _MenuItemAction(this),
         _ListKeyIntent: _ListKeyAction(this),
+        MotionPickUpIntent: _PickUpLead(this),
         ContextMenuIntent: CallbackAction<ContextMenuIntent>(
           onInvoke: (_) {
-            _openMenu();
+            _leadRow?._pickMenu?.open();
             return null;
           },
         ),
@@ -564,7 +563,11 @@ class _GlassListSelectionState<T extends Object>()
         child: TypeSelectFocus(
           focusNode: _focus,
           onType: _type,
-          child: widget.child,
+          child: MotionDragScope(
+            look: MotionDragScope.of(context),
+            takesFocus: false,
+            child: widget.child,
+          ),
         ),
       ),
     ),
@@ -620,8 +623,34 @@ class _MenuItemAction(final _GlassListSelectionState<Object> _list)
   }
 }
 
+// Space picks up the row the keys are at, which its drag source carries with
+// the rest of the selection, or not.
+class _PickUpLead(final _GlassListSelectionState<Object> _list)
+    extends Action<MotionPickUpIntent> {
+  static const _lift = MotionPickUpIntent(fromWithin: true);
+
+  BuildContext? get _source {
+    if (!_list._focus.hasPrimaryFocus) return null;
+    final row = _list._leadRow;
+    if (row == null) return null;
+    final own = Actions.maybeFind<MotionPickUpIntent>(row.context);
+    return own == null || identical(own, this) || !own.isEnabled(_lift)
+        ? null
+        : row.context;
+  }
+
+  @override
+  bool isEnabled(MotionPickUpIntent intent) => _source != null;
+
+  @override
+  void invoke(MotionPickUpIntent intent) {
+    if (_source case final source?) Actions.maybeInvoke(source, _lift);
+  }
+}
+
 Map<ShortcutActivator, Intent> _listKeys({required bool apple}) => {
   ...ContextMenuIntent.defaultShortcuts,
+  ...MotionPickUpIntent.defaultShortcuts,
   for (final way in _ListKey.values)
     if (way.key case final key?) ...{
       SingleActivator(key): _ListKeyIntent(way),

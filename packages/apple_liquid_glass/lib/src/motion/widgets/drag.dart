@@ -229,6 +229,12 @@ class const MotionDragScope({
   /// The look of the drags below.
   required final MotionDragLook look,
   required super.child,
+
+  /// Whether each thing below is a Tab stop, from which the keyboard picks it
+  /// up; false below a list that takes the keys for its rows, as a
+  /// `GlassListSelection` does, which passes a [MotionPickUpIntent] on to the
+  /// one it stands on.
+  final bool takesFocus = true,
   super.key,
 }) extends InheritedTheme {
   /// Gives [look] to the drags in [child].
@@ -245,17 +251,29 @@ class const MotionDragScope({
       context.getInheritedWidgetOfExactType<MotionDragScope>()?.look ??
       const MotionDragLook();
 
-  @override
-  Widget wrap(BuildContext context, Widget child) =>
-      MotionDragScope(look: look, child: child);
+  /// Whether a thing at [context] is a Tab stop ([takesFocus]).
+  static bool takesFocusAt(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<MotionDragScope>()
+          ?.takesFocus ??
+      true;
 
   @override
-  bool updateShouldNotify(MotionDragScope oldWidget) => look != oldWidget.look;
+  Widget wrap(BuildContext context, Widget child) =>
+      MotionDragScope(look: look, takesFocus: takesFocus, child: child);
+
+  @override
+  bool updateShouldNotify(MotionDragScope oldWidget) =>
+      look != oldWidget.look || takesFocus != oldWidget.takesFocus;
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(DiagnosticsProperty<MotionDragLook>('look', look));
+    properties
+      ..add(DiagnosticsProperty<MotionDragLook>('look', look))
+      ..add(
+        FlagProperty('takesFocus', value: takesFocus, ifFalse: 'no Tab stops'),
+      );
   }
 }
 
