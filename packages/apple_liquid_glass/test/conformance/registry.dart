@@ -1535,7 +1535,7 @@ final List<Entry> registry = [
         context: context,
         semanticLabel: 'Sheet',
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-        builder: (context) => _content(probe),
+        builder: (context) => _content(probe, buttonHeight: _sheetButtonHeight),
       ),
     ),
   ),
@@ -1551,7 +1551,7 @@ final List<Entry> registry = [
         semanticLabel: 'Sheet',
         showDragHandle: true,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-        builder: (context) => _content(probe),
+        builder: (context) => _content(probe, buttonHeight: _sheetButtonHeight),
       ),
     ),
   ),
@@ -2088,16 +2088,24 @@ List<GlassMenuEntry> _menu(Probe probe) => [
   ),
 ];
 
-Widget _content(Probe probe) => Column(
+Widget _content(Probe probe, {double buttonHeight = 44}) => Column(
   mainAxisSize: MainAxisSize.min,
   children: [
     const Padding(
       padding: EdgeInsets.all(16),
       child: Text(overlayText),
     ),
-    ProbeButton(label: 'Inside', onPressed: () => probe.add('inside')),
+    ProbeButton(
+      label: 'Inside',
+      height: buttonHeight,
+      onPressed: () => probe.add('inside'),
+    ),
   ],
 );
+
+// A floating sheet is the full-width sheet scaled down (`SheetMotion`), its
+// content too: a button laid out this tall is 44 points on the screen.
+const _sheetButtonHeight = 46.0;
 
 const _dividerExemptions = {
   'tap-target': Exemption(

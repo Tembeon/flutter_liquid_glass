@@ -648,6 +648,9 @@ class const ProbeButton({
 
   /// Runs on activation.
   required final VoidCallback onPressed,
+
+  /// How tall it is laid out.
+  final double height = 44,
   super.key,
 }) extends StatelessWidget {
   /// A button labelled [label] that runs [onPressed].
@@ -674,7 +677,7 @@ class const ProbeButton({
         onTap: onPressed,
         child: SizedBox(
           width: 120,
-          height: 44,
+          height: height,
           child: Center(
             child: ExcludeSemantics(
               child: Text(
