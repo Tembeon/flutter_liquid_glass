@@ -182,6 +182,13 @@ class AlertCard extends _AppPage {
   final AlertMotion motion;
 }
 
+abstract class CardMotion {
+  void release(double t, {required bool shown});
+}
+
+late CardMotion motion;
+late PresentationHandle handle;
+
 # lib/src/motion/widgets/haptic_recorder.dart
 import 'package:flutter_test/flutter_test.dart';
 

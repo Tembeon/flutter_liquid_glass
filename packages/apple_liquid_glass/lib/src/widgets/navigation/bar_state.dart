@@ -1056,6 +1056,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       // What the bar shows comes in anew: the glass of a page that one which
       // is not a glass page covers stood under that.
       _leaveAtOnce(gone: before);
+      // After the frame: a flag reset, the glass that stood under the page left
+      // in the frame's build.
       SchedulerBinding.instance.addPostFrameCallback(
         (_) => _leaveAtOnce(),
         debugLabel: 'GlassBar.uncovered',

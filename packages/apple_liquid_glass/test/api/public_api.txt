@@ -8471,6 +8471,7 @@ class InputZones<T extends Object> extends StatefulWidget
     bool Function(T, String, double)? onType,
     InputPort? port,
     bool excludeChildSemantics = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
     List<Interaction> interactions = ...,
     Key? key,
   })
@@ -8489,6 +8490,7 @@ class InputZones<T extends Object> extends StatefulWidget
   final void Function(T)? onReveal
   final bool Function(T, String, double)? onType
   final InputPort? port
+  final MotionSemanticsPolicy semanticsPolicy
   final bool slides
   final bool Function(Offset)? slidesFrom
   final InputZoneStops stops
@@ -9806,6 +9808,7 @@ extension RenderListening on Listenable
 mixin RenderMotionFollowMixin on RenderObject
   bool get following
   set following(bool value)
+  @protected void markNeedsSemanticsAtRest()
   @protected final MotionFollow motionFollow
   overrides: attach, detach
 class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
