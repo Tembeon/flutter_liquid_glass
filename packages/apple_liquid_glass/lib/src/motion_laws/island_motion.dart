@@ -939,6 +939,9 @@ final class GlassIslandMotion({
     );
   }
 
+  // The hand over of the content last carried ([carryContent]).
+  ({double at, void Function() again})? _carried;
+
   // Whether the content is drawn by [standingContent], so that a slide of the
   // box carries it too.
   bool _stands = false;
@@ -1038,6 +1041,11 @@ final class GlassIslandMotion({
     if (rect == _flown) return;
     if (rect != null) _growing = false;
     _flown = rect;
+    // The flight takes the box in after the island handed its content over in
+    // it: the content stays where it was drawn, in the flight as it is now.
+    if (_carried case final carried? when carried.at == now) {
+      carried.again();
+    }
     changed();
   }
 
@@ -1375,16 +1383,21 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     _stands = stands;
     // The union's body takes the glass it was on, so what that did is over.
     if (!stands) _growing = false;
-    final box = _flown ?? Offset.zero & size;
-    _content.goOn(
-      t,
-      from: GlassBody.of(content, size).drawnRect.shift(-box.topLeft),
-      box: Offset.zero & box.size,
-      blur: content.contentBlur,
-      presence: content.opacity,
-      animation: animation,
-      delay: delay,
-    );
+    void hand() {
+      final box = _flown ?? Offset.zero & size;
+      _content.goOn(
+        t,
+        from: GlassBody.of(content, size).drawnRect.shift(-box.topLeft),
+        box: Offset.zero & box.size,
+        blur: content.contentBlur,
+        presence: content.opacity,
+        animation: animation,
+        delay: delay,
+      );
+    }
+
+    hand();
+    _carried = (at: t, again: hand);
   }
 
   /// Where an island draws content that stood in full before its glass did, as

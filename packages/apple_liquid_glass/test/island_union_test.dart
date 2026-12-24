@@ -98,6 +98,64 @@ class _BarState() extends State<_Bar> {
   }
 }
 
+/// An island a letter of [letters] in a row, in a MotionLayout when [slides].
+class const _Letters(
+  final String letters, {
+  required final bool slides,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<_Letters> createState() => _LettersState();
+}
+
+class _LettersState() extends State<_Letters> {
+  late String letters = widget.letters;
+  Map<String, String> unions = const {};
+
+  void show(String next, {Map<String, String> unions = const {}}) =>
+      withGlassContainerAnimation(
+        () => setState(() {
+          letters = next;
+          this.unions = unions;
+        }),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final islands = [
+      for (final letter in letters.split(''))
+        Padding(
+          key: ValueKey(letter),
+          padding: const EdgeInsets.all(4),
+          child: GlassIsland(
+            id: letter,
+            union: unions[letter],
+            child: SizedBox(
+              width: 60,
+              height: _height,
+              child: Center(child: Text(letter)),
+            ),
+          ),
+        ),
+    ];
+    Widget row(List<Widget> children) =>
+        Row(mainAxisSize: MainAxisSize.min, children: children);
+    return GlassPageScaffold(
+      child: Center(
+        child: GlassContainer(
+          spacing: 16,
+          child: widget.slides
+              ? MotionLayout(
+                  layoutBuilder: (context, children) => row(children),
+                  children: islands,
+                )
+              : row(islands),
+        ),
+      ),
+    );
+  }
+}
+
 _BarState _bar(WidgetTester tester) =>
     tester.state<_BarState>(find.byType(_Bar));
 
@@ -1274,5 +1332,35 @@ void main() {
     await tester.settleMotion();
     expect(find.semantics.byLabel('in 1'), findsOne);
     semantics.dispose();
+  });
+
+  testWidgets('a member that joins a union while the row still takes it in '
+      'keeps its content where it was drawn', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    // In the frames named, the item still flies to its place, which the
+    // change that joins it to a union moves once more.
+    for (final slides in [false, true]) {
+      for (final frames in [4, 17, 22]) {
+        final row = GlobalKey<_LettersState>();
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: _Letters('abc', slides: slides, key: row),
+          ),
+        );
+        await tester.settleMotion();
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(3);
+        row.currentState!.show('bcd');
+        await probe.pump(frames);
+        row.currentState!.show('abcd', unions: {'c': 'two', 'd': 'two'});
+        await probe.pump(60);
+        expect(
+          probe.takeJumps(),
+          isEmpty,
+          reason: 'slides $slides, joined after $frames frames',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
   });
 }
