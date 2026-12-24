@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
@@ -486,8 +487,11 @@ int laneOffset(List<UniformLane> lanes, UniformLane lane) {
 
 /// The floats [lanes] take in whole vec4s.
 @internal
-int laneBlockFloats(List<UniformLane> lanes) =>
+int laneBlockFloats(List<UniformLane> lanes) => _blockFloats[lanes] ??=
     (laneOffset(lanes, lanes.last) + lanes.last.width + 3) ~/ 4 * 4;
+
+// By the values of an enum, which are one list.
+final _blockFloats = Expando<int>();
 
 /// The floats of every lane of [lanes] from [values], which names each lane
 /// once, in whole vec4s: what a shader reads of the block.
@@ -497,14 +501,16 @@ List<double> laneBlock<L extends UniformLane>(
   Map<L, List<double>> values,
 ) {
   assert(values.length == lanes.length, 'every lane of the block, once');
-  final block = List<double>.filled(laneBlockFloats(lanes), 0);
-  var offset = 0;
+  final block = Float64List(laneBlockFloats(lanes));
+  var at = 0;
   for (final lane in lanes) {
     final floats = values[lane]!;
     assert(floats.length == lane.width, '$lane takes ${lane.width} floats');
-    block.setRange(offset, offset += lane.width, floats);
+    for (var i = 0; i < floats.length; i++) {
+      block[at++] = floats[i];
+    }
   }
-  return List.unmodifiable(block);
+  return block;
 }
 
 /// The floats fake_glass_surface.frag reads after its size.

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -23,6 +24,13 @@ void putUniform(ui.FragmentShader shader, String name, List<double> floats) =>
 /// Writes [floats] into [shader] from float [at] on, and returns the float
 /// after them.
 int putFloats(ui.FragmentShader shader, int at, List<double> floats) {
+  // A block of lanes is read unboxed.
+  if (floats is Float64List) {
+    for (var i = 0; i < floats.length; i++) {
+      shader.setFloat(at + i, floats[i]);
+    }
+    return at + floats.length;
+  }
   for (var i = 0; i < floats.length; i++) {
     shader.setFloat(at + i, floats[i]);
   }
@@ -72,7 +80,17 @@ int putLanes<L extends UniformLane>(
   int at,
   List<L> lanes,
   Map<L, List<double>> values,
-) => putFloats(shader, at, laneBlock(lanes, values));
+) {
+  assert(values.length == lanes.length, 'every lane of the block, once');
+  var to = at;
+  for (final lane in lanes) {
+    final floats = values[lane]!;
+    assert(floats.length == lane.width, '$lane takes ${lane.width} floats');
+    to = putFloats(shader, to, floats);
+  }
+  // The floats that fill the last vec4 up are 0 in a shader never written.
+  return at + laneBlockFloats(lanes);
+}
 
 /// The quad a shader-filled draw of [local] covers on [canvas]: [local]
 /// grown to whole device pixels, or [local] where the canvas turns it.
