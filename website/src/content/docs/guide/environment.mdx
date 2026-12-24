@@ -259,8 +259,7 @@ testWidgets(
 );
 ```
 
-Keep the `variant`: the size classes, the fold and the Duo's column come out as on iOS only in a test that
-runs as iOS.
+Keep the `variant`: the Duo's column is there only in a test that runs as iOS.
 
 A `GlassTestKeyboard` moves the keyboard. The scope reads it in place of iOS through
 `GlassScope.keyboardReader`, one `GlassKeyboardReading` a frame:
