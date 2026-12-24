@@ -4,12 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
-import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
-import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
-import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:meta/meta.dart';
@@ -102,7 +98,9 @@ Matrix4? layerSeenAt(Matrix4 toScreen, Rect? bounds) {
 @internal
 Offset passOriginAround(Layer layer, double devicePixelRatio) {
   for (var above = layer.parent; above != null; above = above.parent) {
-    if (opensPass(above)) return passOriginIn(above, devicePixelRatio);
+    if (layerDraws(above).opensPass) {
+      return passOriginIn(above, devicePixelRatio);
+    }
   }
   return Offset.zero;
 }
@@ -116,7 +114,7 @@ Offset passOriginAround(Layer layer, double devicePixelRatio) {
 @internal
 Offset? passCornerAround(Layer layer, double devicePixelRatio) {
   for (var above = layer.parent; above != null; above = above.parent) {
-    if (!opensPass(above)) continue;
+    if (!layerDraws(above).opensPass) continue;
     final toLayer = invertPlane(layerToScreenNow(layer, devicePixelRatio));
     return toLayer == null
         ? null
@@ -144,7 +142,7 @@ final ui.Picture passCornerPicture = () {
 Offset passOriginIn(ContainerLayer pass, double devicePixelRatio) {
   Rect? clip;
   for (ContainerLayer? above = pass; above != null; above = above.parent) {
-    final bounds = _clipBoundsOf(above);
+    final bounds = layerDraws(above).cutsTo;
     if (bounds == null) continue;
     final onScreen = MatrixUtils.transformRect(
       layerToScreenNow(above, devicePixelRatio),
@@ -155,33 +153,4 @@ Offset passOriginIn(ContainerLayer pass, double devicePixelRatio) {
   if (clip == null) return Offset.zero;
   final corner = ViewPixels(devicePixelRatio).cornerOf(clip.topLeft);
   return Offset(math.max(corner.dx, 0), math.max(corner.dy, 0));
-}
-
-// Where [layer] cuts the pass it opens or what it holds, in its own
-// coordinates.
-Rect? _clipBoundsOf(ContainerLayer layer) {
-  final listed = _listedClipBoundsOf(layer);
-  assert(
-    listed == layerDraws(layer).cutsTo,
-    'The table of layers and the list disagree about a ${layer.runtimeType}.',
-  );
-  return listed;
-}
-
-Rect? _listedClipBoundsOf(ContainerLayer layer) {
-  if (layer is LiquidGlassBackdropFilterLayer) {
-    return layer.drawsInOwnPass ? layer.clip : null;
-  }
-  // What reads its backdrop inside a mask that fades has the mask seed, by
-  // the time the scene is built.
-  if (layer is LiquidGlassSeededMaskLayer) {
-    return layer.fades.isEmpty ? null : layer.seedClip;
-  }
-  final (shape, behavior) = clipOfLayer(layer);
-  final bounds = behavior == Clip.none ? null : shapeOfLayerClip(shape)?.bounds;
-  if (bounds == null) return null;
-  final effects = layerEffectsOf(layer);
-  return effects == null
-      ? bounds
-      : MatrixUtils.transformRect(effects.transform, bounds);
 }

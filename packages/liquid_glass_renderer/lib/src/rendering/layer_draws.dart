@@ -76,8 +76,13 @@ final class const LayerDraws({
 }
 
 /// What [layer] does to what it holds: the one list of the layers that clip,
-/// fade, draw what they hold in a pass of its own or read the backdrop. A
-/// layer of a type nobody knows does none of it.
+/// fade, draw what they hold in a pass of its own or read the backdrop.
+///
+/// A subclass of a listed type does what its parent's fields say, the best
+/// guess there is, and a layer of another type nobody registered does none of
+/// it. A copy trusts neither: which layers it replays, and how, is for the
+/// composer's node of a layer to say, and `layer_draws_test.dart` holds each
+/// node to this table.
 @internal
 LayerDraws layerDraws(Layer layer) => switch (layer) {
   OpacityLayer(:final alpha) => LayerDraws(alpha: alpha ?? 255),

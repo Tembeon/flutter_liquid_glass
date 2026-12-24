@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
@@ -80,7 +79,7 @@ class OpacityPassSeed {
   /// backdrop filter of the app's has a fractional opacity and none is fully
   /// transparent, whatever pushed it: an opacity widget, a sliver's, or a
   /// render object's own [PaintingContext.pushOpacity], or a layer of a type
-  /// registered as one that fades ([layerEffectsOf]).
+  /// registered as one that fades ([layerDraws]).
   ///
   /// Where the glass reads its backdrop in a pass it does not seed, it has the
   /// pass begin where [passOriginAt] says it does.
@@ -98,15 +97,8 @@ class OpacityPassSeed {
       above != null && above is! BackdropFilterLayer;
       above = above.parent
     ) {
-      final alpha = switch (above) {
-        OpacityLayer(:final alpha) => alpha,
-        _ => layerEffectsOf(above)?.alpha,
-      };
-      assert(
-        (alpha ?? 255) == layerDraws(above).alpha,
-        'The table of layers and the list disagree about a fade.',
-      );
-      if (alpha != null && alpha < 255) {
+      final LayerDraws(:alpha) = layerDraws(above);
+      if (alpha < 255) {
         if (alpha == 0) {
           blocked = true;
           break;
@@ -284,7 +276,7 @@ final class SeededOpacityLayer extends ContainerLayer {
     bool walk(ContainerLayer layer) {
       for (var at = layer.firstChild; at != null; at = at.nextSibling) {
         if (at is PlatformViewLayer) return false;
-        reads = reads || readsBackdropAt(at);
+        reads = reads || layerDraws(at).readsBackdrop;
         if (at is ContainerLayer && !walk(at)) return false;
       }
       return true;
@@ -346,25 +338,10 @@ final class SeededOpacityLayer extends ContainerLayer {
 @internal
 bool readsBackdropUnder(ContainerLayer layer) {
   for (var at = layer.firstChild; at != null; at = at.nextSibling) {
-    if (readsBackdropAt(at) || at is ContainerLayer && readsBackdropUnder(at)) {
+    if (layerDraws(at).readsBackdrop ||
+        at is ContainerLayer && readsBackdropUnder(at)) {
       return true;
     }
   }
   return false;
 }
-
-/// Whether [layer] itself reads the backdrop.
-@internal
-bool readsBackdropAt(Layer layer) {
-  final listed = _readsBackdropAt(layer);
-  assert(
-    listed == layerDraws(layer).readsBackdrop,
-    'The table of layers and the list disagree about a ${layer.runtimeType}.',
-  );
-  return listed;
-}
-
-bool _readsBackdropAt(Layer layer) =>
-    layer is OpacitySeedLayer && layer.seeded ||
-    layer is BackdropFilterLayer && layer is! OpacitySeedLayer ||
-    layer is LiquidGlassBackdropFilterLayer && layer.drawsInOwnPass;

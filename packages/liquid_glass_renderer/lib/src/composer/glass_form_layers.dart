@@ -532,8 +532,8 @@ final class ClipNode extends OpenNode {
   bool get paintsInPlace => false;
 
   @override
-  Rect? get ownCanvas => switch (layer) {
-    ClipRectLayer(:final clipRect) => clipRect,
+  Rect? get ownCanvas => switch (layerDraws(layer).clip) {
+    final Rect rect => rect,
     _ => null,
   };
 
@@ -543,7 +543,7 @@ final class ClipNode extends OpenNode {
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final (clip, behavior) = clipOfLayer(layer);
+    final LayerDraws(:clip, :behavior) = layerDraws(layer);
     final shape = _shapeOf(clip);
     if (shape == null || behavior == Clip.none) return;
     // A rect that cuts nothing of the read costs a layer for nothing.
@@ -559,7 +559,7 @@ final class ClipNode extends OpenNode {
 
   @override
   bool updateWorld(FormWorld outside) {
-    final (clip, behavior) = clipOfLayer(layer);
+    final LayerDraws(:clip, :behavior) = layerDraws(layer);
     final shape = _shapeOf(clip);
     _clipOfLayer = clip;
     final same = _behavior == behavior && _shape == shape;

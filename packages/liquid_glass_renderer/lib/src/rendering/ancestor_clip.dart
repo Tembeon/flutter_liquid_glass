@@ -1,12 +1,8 @@
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
-import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
-import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
-import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 
 Rect? _approximateClip(RenderObject ancestor, RenderObject child) =>
     switch (ancestor.describeApproximatePaintClip(child)) {
@@ -80,54 +76,6 @@ Rect? paintClipOfAncestor(RenderObject ancestor, RenderObject child) =>
 /// behavior it paints it with, or null for a render object that is not a
 /// clip.
 (ClipShape, Clip)? clipShapeOf(RenderObject node) => clipOf(node)?.call();
-
-/// The clip [layer] adds around its children as the layer holds it (a
-/// [Rect], [RRect], [RSuperellipse], [Path] or [ClipShape]), with the
-/// behavior it adds it with, or `(null, Clip.none)` for a layer that does
-/// not clip: the one list of the clip layers glass knows. It lies in the
-/// coordinates of the layer's children.
-(Object?, Clip) clipOfLayer(Layer layer) {
-  final listed = _clipOfLayer(layer);
-  assert(
-    () {
-      final LayerDraws(:clip, :behavior, :moves) = layerDraws(layer);
-      // The table knows more: where a mask or a filter cuts its own pass.
-      return listed == (clip, behavior) ||
-          moves != null && listed.$1 == clip ||
-          layer is LiquidGlassSeededMaskLayer ||
-          layer is LiquidGlassBackdropFilterLayer;
-    }(),
-    'The table of layers and the list disagree about a ${layer.runtimeType}.',
-  );
-  return listed;
-}
-
-(Object?, Clip) _clipOfLayer(Layer layer) => switch (layer) {
-  ClipRectLayer(:final clipRect, :final clipBehavior) => (
-    clipRect,
-    clipBehavior,
-  ),
-  ClipRRectLayer(:final clipRRect, :final clipBehavior) => (
-    clipRRect,
-    clipBehavior,
-  ),
-  ClipRSuperellipseLayer(:final clipRSuperellipse, :final clipBehavior) => (
-    clipRSuperellipse,
-    clipBehavior,
-  ),
-  ClipPathLayer(:final clipPath, :final clipBehavior) => (
-    clipPath,
-    clipBehavior,
-  ),
-  NativeClipLayer(:final enabled, :final shape, :final clipBehavior) => (
-    enabled ? shape : null,
-    clipBehavior,
-  ),
-  _ => switch (layerEffectsOf(layer)?.clip) {
-    final rounded? => (rounded, Clip.antiAlias),
-    null => (null, Clip.none),
-  },
-};
 
 /// Whether [viewport]'s content paints past its bounds, by the rule the
 /// viewport's own `hasVisualOverflow` follows: a sliver laid out with visual

@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:layer_rules/layer_rules.dart';
 
+// A type of layer whose name tells what it does.
+const _layer = r'(?!Container|Render|On)[A-Z]\w+Layer';
+
 const _rules = LayerRules(
   package: 'liquid_glass_renderer',
   libraries: {
@@ -80,6 +83,38 @@ const _rules = LayerRules(
         'lib/src/rendering/seeded_mask_layer.dart',
         'lib/src/rendering/shader_filter.dart',
         'lib/src/rendering/warm_up.dart',
+      },
+    ),
+    Ban(
+      'layer-type',
+      r'\b(?:is!?|case)\s+(?:final\s+)?'
+          '$_layer\\b|'
+          r'(?:runtimeType\s*[!=]=\s*|const \()'
+          '$_layer\\b|\\b$_layer'
+          r'(?:\((?::|\w+:\s*(?:final|true|false|null|_)\b)|'
+          r'(?:\(\))?\s*(?:=>|\|\|))',
+      reason:
+          'What a layer does to what it holds, whether it clips, fades, draws '
+          'it in a pass of its own or reads the backdrop, is one row of a '
+          'table (layerDraws): each list of layer types beside it came to '
+          'lack one the others had. The composer makes its node of a layer, '
+          'which replays it, by type, and layer_draws_test.dart holds the '
+          'nodes to the table. The rest names one type for one thing of its '
+          'own: where a follower lies, which glass a layer tracks, the '
+          'opacity a layer stands in for, an old layer of the same kind to '
+          'use again.',
+      allowedIn: {
+        'lib/src/composer/backdrop_warning.dart',
+        'lib/src/composer/glass_form.dart',
+        'lib/src/composer/glass_form_nodes.dart',
+        'lib/src/composer/glass_form_open.dart',
+        'lib/src/composer/read.dart',
+        'lib/src/rendering/follower_transform.dart',
+        'lib/src/rendering/glass_frames.dart',
+        'lib/src/rendering/layer_draws.dart',
+        'lib/src/rendering/liquid_glass.dart',
+        'lib/src/rendering/opacity_pass_seed.dart',
+        'lib/src/widgets/optimized_clip.dart',
       },
     ),
     Ban(
