@@ -69,9 +69,11 @@ class _GreenhouseCardState() extends State<GreenhouseCard> {
                             ),
                           ),
                           SizedBox(height: 2),
-                          PhotoText(
-                            'The whole package on one screen',
-                            align: TextAlign.start,
+                          Flexible(
+                            child: PhotoText(
+                              'The whole package on one screen',
+                              align: TextAlign.start,
+                            ),
                           ),
                         ],
                       ),

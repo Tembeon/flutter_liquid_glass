@@ -51,6 +51,33 @@ void main() {
     }
   });
 
+  testWidgets('its card and its actions fit a narrow column', (tester) async {
+    // A catalog beside a page, with text at 1.35 and a phone's side insets.
+    final settings = await launchGallery(tester);
+    await openComponent(tester, 'Stepper');
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(tester.view.display.reset);
+    tester.view.physicalSize =
+        const Size(906, 811) * tester.view.devicePixelRatio;
+    tester.view.display.size = tester.view.physicalSize;
+    tester.view.padding = const FakeViewPadding(left: 62 * 3, right: 62 * 3);
+    await frames(tester, 30);
+    expect(tester.takeException(), isNull);
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await closeComponent(tester);
+    // The small phone with the column of an iPhone Duo beside the page.
+    tester.view.physicalSize =
+        const Size(320, 568) * tester.view.devicePixelRatio;
+    await frames(tester, 30);
+    await tester.tap(find.bySemanticsLabel('Open Greenhouse'));
+    await frames(tester, 90);
+    settings.value = settings.value.copyWith(pose: GalleryPose.duoColumn);
+    await frames(tester, 30);
+    expect(find.byType(GreenhousePage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('water pours while the button is held, the log has it, and '
       'Undo takes it back', (tester) async {
     await open(tester);

@@ -503,13 +503,16 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           semanticLabel: 'Water',
           onHeld: (held) => _pour(context, held: held),
           onTap: () => _pourAGlass(context),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(CupertinoIcons.drop_fill, color: _white, size: 20),
-              SizedBox(width: 8),
-              Flexible(child: Text('Hold to water', maxLines: 1)),
-            ],
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(CupertinoIcons.drop_fill, color: _white, size: 20),
+                SizedBox(width: 8),
+                Text('Hold to water', maxLines: 1),
+              ],
+            ),
           ),
         ),
       ),
