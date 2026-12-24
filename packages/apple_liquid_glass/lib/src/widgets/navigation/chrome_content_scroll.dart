@@ -699,8 +699,11 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     // On glass the band fades the content toward the glass, by masking it,
     // on an opaque fill toward the page (iOS 27.2: in a floating sheet the
     // pocket replays the blurred glass behind the content, docked the page's
-    // colour).
-    final onGlass = GlassMaterialContext.of(context).isGlass;
+    // colour). Under Reduce Transparency the page fills on glass too
+    // ([GlassVibrantFill]), and its colour covers the band.
+    final onGlass =
+        GlassMaterialContext.of(context).isGlass &&
+        !GlassTraits.of(context).reduceTransparency;
     final mask = onGlass ? _mask ??= GlassScrollEdgeMask() : null;
     final background = onGlass ? page.withValues(alpha: 0) : page;
     final padding = MediaQuery.paddingOf(context);
