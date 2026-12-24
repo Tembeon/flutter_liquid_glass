@@ -431,6 +431,8 @@ class _GreenhousePageState() extends State<GreenhousePage> {
         action: GlassButton.plain(
           onPressed: () {
             toast.dismiss();
+            // The toast outlives the page.
+            if (!mounted) return;
             setState(() => _log.remove(entry));
             withSpring(Spring.smooth, () => _level.target = before);
           },
@@ -499,6 +501,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
 
   Widget _page(BuildContext context) => GlassPageScaffold(
     backgroundColor: const Color(0xFF0B1A10),
+    resizeToAvoidBottomInset: false,
     navigationBar: GlassNavigationBar(
       leading: [
         GlassBarItem(
@@ -819,13 +822,16 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           semanticLabel: 'Water',
           onHeld: (held) => _pour(context, held: held),
           onTap: () => _pourAGlass(context),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(CupertinoIcons.drop_fill, color: _white, size: 20),
-              SizedBox(width: 8),
-              Flexible(child: Text('Hold to water', maxLines: 1)),
-            ],
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(CupertinoIcons.drop_fill, color: _white, size: 20),
+                SizedBox(width: 8),
+                Text('Hold to water', maxLines: 1),
+              ],
+            ),
           ),
         ),
       ),
