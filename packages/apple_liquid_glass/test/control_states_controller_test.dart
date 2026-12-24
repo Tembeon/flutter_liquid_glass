@@ -238,11 +238,12 @@ void main() {
                   title: const Text('Delete?'),
                   actions: [
                     GlassAlertAction(
+                      value: 'delete',
                       enabled: false,
                       statesController: states,
                       child: const Text('Delete'),
                     ),
-                    GlassAlertAction(onPressed: () {}, child: const Text('No')),
+                    const GlassAlertAction(value: 'no', child: Text('No')),
                   ],
                 ).ignore(),
                 child: const Text('Ask'),

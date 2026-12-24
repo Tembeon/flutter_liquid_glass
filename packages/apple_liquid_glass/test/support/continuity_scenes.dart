@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 
@@ -226,7 +227,7 @@ void _showToast(Stage s) {
   final number = s.toasts++;
   s.toast = showGlassToast(
     context: s.toaster.currentContext!,
-    builder: (_, _) => GlassToast(
+    toast: GlassToast(
       title: Text('Toast $number'),
       subtitle: number.isOdd ? const Text('with more to say') : null,
     ),
@@ -548,8 +549,8 @@ final List<Scene> continuityScenes = [
           context: s.context,
           anchor: GlassAnchor.source(s.source),
           actions: const [
-            GlassAlertAction(child: Text('Keep')),
-            GlassAlertAction(child: Text('Drop')),
+            GlassAlertAction(value: 'keep', child: Text('Keep')),
+            GlassAlertAction(value: 'drop', child: Text('Drop')),
           ],
         ),
       ),
@@ -833,8 +834,8 @@ void _alert(Stage s) => unawaited(
     title: const Text('Alert'),
     message: const Text('A message that says a little more.'),
     actions: const [
-      GlassAlertAction(child: Text('Yes')),
-      GlassAlertAction(child: Text('No')),
+      GlassAlertAction(value: true, child: Text('Yes')),
+      GlassAlertAction(value: false, child: Text('No')),
     ],
   ),
 );

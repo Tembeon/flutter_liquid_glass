@@ -1964,7 +1964,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
     Key? key,
   })
   const GlassHighlightPaint({
-    required ValueListenable<Set<WidgetState>>? states,
+    required ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
     Color? tint,
@@ -1985,7 +1985,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
   final Color? pressColor
   final ValueListenable<double>? pressed
   final LiquidShape shape
-  final ValueListenable<Set<WidgetState>>? states
+  final ValueListenable<Set<WidgetState>>? statesListenable
   final Color? tint
   final bool wash
   overrides: createRenderObject, debugFillProperties, updateRenderObject
@@ -2008,7 +2008,7 @@ class GlassIsland extends StatefulWidget
     MotionNamespace? namespace,
     GlassRole role = ...,
     Glass glass = ...,
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     bool carriesChild = ...,
     GlassIslandTransition transition = ...,
     Key? key,
@@ -2036,7 +2036,7 @@ class GlassIsland extends StatefulWidget
   final MotionNamespace? namespace
   final GlassRole role
   final LiquidShape shape
-  final ValueListenable<Set<WidgetState>>? states
+  final ValueListenable<Set<WidgetState>>? statesListenable
   final GlassIslandTransition transition
   final Object? union
   overrides: createState
@@ -3425,7 +3425,7 @@ final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   const GlassPopoverStyle({
     TextStyle? textStyle,
     Color? backgroundColor,
-    EdgeInsets? margin,
+    EdgeInsetsGeometry? margin,
     Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
   final Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder
@@ -3433,10 +3433,10 @@ final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   GlassPopoverStyle copyWith({
     TextStyle? textStyle,
     Color? backgroundColor,
-    EdgeInsets? margin,
+    EdgeInsetsGeometry? margin,
     Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
-  final EdgeInsets? margin
+  final EdgeInsetsGeometry? margin
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassProgressBar extends StatelessWidget
@@ -4698,7 +4698,7 @@ class GlassSurface extends StatefulWidget
     GlassRole role = ...,
     Glass glass = ...,
     GlassLens lens = ...,
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
     Key? key,
@@ -4709,7 +4709,7 @@ class GlassSurface extends StatefulWidget
     GlassRole role = ...,
     Glass glass = ...,
     GlassLens lens = ...,
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
     ValueNotifier<GlassLensContent?>? lensContent,
@@ -4722,7 +4722,7 @@ class GlassSurface extends StatefulWidget
     GlassRole role = ...,
     Glass glass = ...,
     GlassLens lens = ...,
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
     Key? key,
@@ -4744,7 +4744,7 @@ class GlassSurface extends StatefulWidget
   final ValueNotifier<GlassLensContent?>? lensContent
   final ShapeBorder? outline
   final GlassRole role
-  final ValueListenable<Set<WidgetState>>? states
+  final ValueListenable<Set<WidgetState>>? statesListenable
   overrides: createState
 final class GlassSwipeAction
   const GlassSwipeAction({
@@ -4780,7 +4780,7 @@ final class GlassSwipeActionDetails
     required List<GlassSwipeAction> actions,
     required int index,
     required GlassSwipeSide side,
-    required ValueListenable<Set<WidgetState>> states,
+    required ValueListenable<Set<WidgetState>> statesListenable,
     required ValueListenable<bool> fullSwiped,
     required ValueListenable<bool> compact,
   })
@@ -4790,7 +4790,7 @@ final class GlassSwipeActionDetails
   final ValueListenable<bool> fullSwiped
   final int index
   final GlassSwipeSide side
-  final ValueListenable<Set<WidgetState>> states
+  final ValueListenable<Set<WidgetState>> statesListenable
 class GlassSwipeActions extends StatelessWidget
   const GlassSwipeActions({
     required List<GlassSwipeAction> trailing,
@@ -5493,7 +5493,7 @@ class GlassTabSidebar extends StatefulWidget
     TextStyle? selectedTextStyle,
     double? iconSize,
     double? rowHeight,
-    EdgeInsetsDirectional? padding,
+    EdgeInsetsGeometry? padding,
   })
   final String? toggleSemanticLabel
   final Widget? topBackground
@@ -5518,7 +5518,7 @@ final class GlassTabSidebarRowDetails
     required int? index,
     required bool selected,
     required bool quietSelection,
-    required ValueListenable<Set<WidgetState>> states,
+    required ValueListenable<Set<WidgetState>> statesListenable,
     required double open,
     required double openWidth,
     GlassTabSidebarStyle style = ...,
@@ -5529,7 +5529,7 @@ final class GlassTabSidebarRowDetails
   final double openWidth
   final bool quietSelection
   final bool selected
-  final ValueListenable<Set<WidgetState>> states
+  final ValueListenable<Set<WidgetState>> statesListenable
   final GlassTabSidebarStyle style
 final class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
   const GlassTabSidebarStyle({
@@ -5543,7 +5543,7 @@ final class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     double? iconSize,
     double? rowHeight,
-    EdgeInsetsDirectional? padding,
+    EdgeInsetsGeometry? padding,
   })
   final Color? backgroundColor
   GlassTabSidebarStyle copyWith({
@@ -5557,14 +5557,14 @@ final class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
     WidgetStateProperty<TextStyle?>? textStyle,
     double? iconSize,
     double? rowHeight,
-    EdgeInsetsDirectional? padding,
+    EdgeInsetsGeometry? padding,
   })
   final WidgetStateProperty<Color?>? foregroundColor
   final WidgetStateProperty<Color?>? iconColor
   final double? iconSize
   final Color? indicatorColor
   final WidgetStateProperty<Color?>? overlayColor
-  final EdgeInsetsDirectional? padding
+  final EdgeInsetsGeometry? padding
   final Color? quietIndicatorColor
   final double? rowHeight
   final Color? separatorColor
@@ -6396,11 +6396,11 @@ class GlassZoomSource extends StatefulWidget
   const GlassZoomSource({
     required MotionSource source,
     required Widget child,
-    BorderRadius borderRadius = ...,
+    BorderRadiusGeometry borderRadius = ...,
     bool preview = ...,
     Key? key,
   })
-  final BorderRadius borderRadius
+  final BorderRadiusGeometry borderRadius
   final Widget child
   final bool preview
   final MotionSource source
@@ -6717,12 +6717,12 @@ final class MotionSource
 class MotionSourceBox extends SingleChildRenderObjectWidget
   const MotionSourceBox({
     required MotionSource source,
-    BorderRadius borderRadius = ...,
+    BorderRadiusGeometry borderRadius = ...,
     BorderRadius? Function(RenderBox)? measureBorderRadius,
     Widget? child,
     Key? key,
   })
-  final BorderRadius borderRadius
+  final BorderRadiusGeometry borderRadius
   final BorderRadius? Function(RenderBox)? measureBorderRadius
   final MotionSource source
   overrides: createRenderObject, debugFillProperties, updateRenderObject
@@ -7537,7 +7537,7 @@ final class GlassSurfaceDetails
     required ValueListenable<GlassFrame> frame,
     required Widget child,
     GlassLens lens = ...,
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
     ValueNotifier<GlassLensContent?>? lensContent,
@@ -7549,7 +7549,7 @@ final class GlassSurfaceDetails
     ValueListenable<GlassFrame>? frame,
     Widget? child,
     GlassLens? lens,
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
     ValueNotifier<GlassLensContent?>? lensContent,
@@ -7561,7 +7561,7 @@ final class GlassSurfaceDetails
   final GlassLens lens
   final ValueNotifier<GlassLensContent?>? lensContent
   final GlassRole role
-  final ValueListenable<Set<WidgetState>>? states
+  final ValueListenable<Set<WidgetState>>? statesListenable
 class GlassThemeData (see package:apple_liquid_glass/app.dart)
 class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
 class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8199,14 +8199,14 @@ class Matched extends SingleChildRenderObjectWidget
     MotionNamespace? namespace,
     MatchRole role = ...,
     MatchPolicy policy = ...,
-    BorderRadius borderRadius = ...,
+    BorderRadiusGeometry borderRadius = ...,
     MatchedParticipant? participant,
     MotionHitPolicy hitPolicy = ...,
     MotionSemanticsPolicy semanticsPolicy = ...,
     Widget? child,
     Key? key,
   })
-  final BorderRadius borderRadius
+  final BorderRadiusGeometry borderRadius
   final MotionHitPolicy hitPolicy
   final Object id
   final MotionNamespace? namespace
@@ -10257,7 +10257,7 @@ final class LensSlot
 final class ListEditMotion extends Motion
   ListEditMotion({MotionClock? clock})
   void edit(double t, {required bool editing, required bool animated})
-  late final MotionValue<double> progress
+  double get progress
   bool get restsOut
 abstract final class ListReorder
   ListReorder()
@@ -10694,7 +10694,7 @@ final class NavigationPopMotion
 final class OutlineDisclosureMotion extends Motion
   OutlineDisclosureMotion({required bool expanded, MotionClock? clock})
   void expand(double t, {required bool expanded})
-  late final MotionValue<double> turn
+  double get turn
 abstract final class PageControlEvent
   const PageControlEvent()
 final class PageControlMotion extends Motion
@@ -10832,8 +10832,8 @@ class PresentedProgress (see package:apple_liquid_glass/motion.dart)
 final class ProgressMotion extends Motion
   ProgressMotion({required double progress, MotionClock? clock})
   static const double fadeDuration
-  late final MotionValue<double> fraction
-  late final MotionValue<double> opacity
+  double get fraction
+  double get opacity
   void run(double t, double from, double to, double seconds)
   void set(double progress, {required bool animated})
   double get travel
@@ -11296,8 +11296,8 @@ final class SplitViewMotion extends Motion
   SplitViewMotion({MotionClock? clock, bool shown = ...})
   void jump(double t, {required bool shown})
   void resize(double t)
-  MotionValue<double> get reveal
-  MotionValue<double> get share
+  double get reveal
+  double get share
   void show(double t, {required bool shown})
 class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class StackedSearchMotion extends Motion
@@ -11305,14 +11305,13 @@ final class StackedSearchMotion extends Motion
     required MotionValue<double> barFade,
     MotionClock? clock,
   })
-  final MotionValue<double> barFade
   void dismiss(double t)
-  late final MotionValue<double> glass
+  double get glass
   void present(double t)
-  late final MotionValue<double> shown
+  double get shown
 final class SwipeActionsMotion extends Motion
   SwipeActionsMotion({MotionClock? clock})
-  late final MotionValue<double> appear
+  double get appear
   double buttonWidth(
     int index, {
     required GlassSwipeSide side,
@@ -11342,7 +11341,7 @@ final class SwipeActionsMotion extends Motion
   bool leadingDestructive
   bool leadingFullSwipe
   void moveTo(double t, double value, {double velocity = ...})
-  late final MotionValue<double> offset
+  double get offset
   void open(double t, {GlassSwipeSide side = ...})
   SwipeReleaseResult release(
     double t,
@@ -11510,8 +11509,8 @@ final class TabCircleMotion extends Motion
   TabCircleMotion({required bool shown, MotionClock? clock})
   bool get isGone
   void show(double t, {required bool shown, required double away})
-  late final MotionValue<double> shown
-  late final MotionValue<double> slide
+  double get shown
+  double get slide
 final class TabSidebarMotion extends Motion
   TabSidebarMotion({
     MotionClock? clock,
@@ -11519,13 +11518,13 @@ final class TabSidebarMotion extends Motion
     double Function()? acrossRest,
     double Function()? downRest,
   })
-  MotionValue<double> get across
-  MotionValue<double> get down
+  double get across
+  double get down
   void fold(double t, {required double to})
   void jump(double t, {required bool toSidebar})
   void jumpSide(double t, {required double to})
   void morph(double t, {required bool toSidebar})
-  MotionValue<double> get side
+  double get side
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
   Rect bodyAt(double t)
@@ -11821,13 +11820,13 @@ class GlassSearchFieldHost extends InheritedWidget
   const GlassSearchFieldHost({
     required Widget child,
     double? height,
-    MotionValue<double>? glass,
+    MotionSelection<double>? glass,
     Listenable? ends,
     PointerFollower? press,
     Key? key,
   })
   final Listenable? ends
-  final MotionValue<double>? glass
+  final MotionSelection<double>? glass
   final double? height
   static GlassSearchFieldHost? maybeOf(BuildContext context)
   final PointerFollower? press
@@ -11960,7 +11959,6 @@ class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
 class PopoverMotion (see package:apple_liquid_glass/motion_laws.dart)
 class PopoverShape (see package:apple_liquid_glass/motion_laws.dart)
@@ -12716,7 +12714,7 @@ final class GlassGroupDetails
 final class GlassHighlight implements Listenable
   GlassHighlight({
     required GlassHighlightLook look,
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     Set<WidgetState> held = ...,
     MotionClock? clock,
   })
@@ -12736,8 +12734,8 @@ final class GlassHighlight implements Listenable
     double opacity = ...,
   })
   bool get pressed
-  ValueListenable<Set<WidgetState>>? get states
-  set states(ValueListenable<Set<WidgetState>>? value)
+  ValueListenable<Set<WidgetState>>? get statesListenable
+  set statesListenable(ValueListenable<Set<WidgetState>>? value)
   overrides: addListener, removeListener
 class GlassHighlightLook (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassHighlightPaint (see package:apple_liquid_glass/apple_liquid_glass.dart)

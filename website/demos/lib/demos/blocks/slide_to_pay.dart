@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart' show SemanticsProperties;
 import 'package:flutter/widgets.dart';
@@ -26,7 +27,7 @@ class _PayPageState() extends State<PayPage> {
 
   void _paid() => showGlassToast(
     context: context,
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       title: const Text('42.50 paid'),
       subtitle: Text('From ${wallet[_card].name}'),
     ),
@@ -139,7 +140,7 @@ class _CardHandState() extends State<CardHand> {
                     isSelected: i == widget.selected,
                     semanticLabel: '${wallet[i].name}, ${wallet[i].left} left',
                     builder: (context, details) => GlassHighlightPaint(
-                      states: details.statesListenable,
+                      statesListenable: details.statesListenable,
                       shape: const LiquidRoundedSuperellipse(radius: 22),
                       child: details.label,
                     ),
@@ -267,7 +268,7 @@ class _SlideToConfirmState() extends State<SlideToConfirm> {
           builder: (context, constraints) {
             _travel = constraints.maxWidth - _height;
             return GlassSurface(
-              states: _states,
+              statesListenable: _states,
               child: SizedBox(
                 height: _height,
                 child: Stack(

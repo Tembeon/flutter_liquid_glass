@@ -101,7 +101,8 @@ The iOS Simulator and the web draw fake glass with every step done.
 
 Dart's dot shorthands work wherever the parameter names the type:
 `detents: const [.medium]`, `accessories: const [.disclosureIndicator()]`,
-`actions: const [.cancel(child: Text('Cancel'))]`, `state: on ? .on : .off`,
+`actions: const [.destructive(value: true, child: Text('Delete'))]`,
+`state: on ? .on : .off`,
 `shape: const .roundedSuperellipse(radius: 24)`.
 Follow the style of the app's code. The docs write the names out. A color needs
 its class: `GlassColors.systemRed`, since the parameter's type is `Color`.

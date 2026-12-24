@@ -136,8 +136,8 @@ class _RenderSelectorRow({
 
   // The layers the lens and the morph push, kept between paints: each
   // slot's cut around the lens and its dim; the copies' mask and fade, and
-  // each copy's fade and zoom; the dissolving items' clip, fade, blur and move; the
-  // travelling glyph's move and fade.
+  // each copy's fade and zoom; the dissolving items' clip, fade, blur and
+  // move; the travelling glyph's move and fade.
   final _cutPaths = _KeptLayers<ClipPathLayer>();
   final _dims = _KeptLayers<OpacityLayer>();
   final _copiesMask = _KeptLayers<ClipRSuperellipseLayer>();

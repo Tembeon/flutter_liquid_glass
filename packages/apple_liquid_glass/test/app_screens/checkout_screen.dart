@@ -7,6 +7,11 @@ enum Shipping() {
   express,
 }
 
+enum Payment() {
+  card,
+  invoice,
+}
+
 class const CheckoutScreen({super.key}) extends StatefulWidget {
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -17,16 +22,16 @@ class _CheckoutScreenState() extends State<CheckoutScreen> {
   Shipping shipping = Shipping.standard;
 
   Future<void> pay() async {
-    final answer = await showGlassActionSheet(
+    final payment = await showGlassActionSheet(
       context: context,
       title: const Text('Pay with'),
       actions: const [
-        GlassAlertAction(child: Text('Card')),
-        GlassAlertAction(child: Text('Invoice')),
-        .cancel(child: Text('Cancel')),
+        GlassAlertAction(value: Payment.card, child: Text('Card')),
+        GlassAlertAction(value: Payment.invoice, child: Text('Invoice')),
+        GlassAlertCancel(child: Text('Cancel')),
       ],
     );
-    if (answer == null || answer.isCancel || !mounted) return;
+    if (payment == null || !mounted) return;
     showGlassToast(
       context: context,
       toast: const GlassToast(
