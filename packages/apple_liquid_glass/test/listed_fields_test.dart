@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:api_listing/listed_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _navigation = 'lib/src/widgets/navigation';
@@ -68,7 +69,20 @@ String _between(String source, String from, String to) {
   return source.substring(start, end);
 }
 
+/// The fields a class works out from those its member names, so that two
+/// values equal in the others are equal in them.
+const _workedOut = {
+  'GlassMaterialContext.==: _opaqueShare',
+  'Spring.lerp: isImmediate',
+  '_RoleTextScaler.==: factor',
+};
+
 void main() {
+  test('every class of the package names all its fields where it lists them '
+      'by hand', () {
+    expect(fieldsLeftOut(Directory('lib')).toSet(), _workedOut);
+  });
+
   for (final (:of, :declaredIn, :by, :from, :to) in _listings) {
     test('$by names every field of $of', () {
       final declared = File(declaredIn).readAsStringSync();
