@@ -71,20 +71,31 @@ class const _Header({
           ),
         ),
         Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: MotionTransition(
-              pose: title,
-              alignment: Alignment.bottomLeft,
-              child: const Text(
-                'Lake Orun loop',
-                style: TextStyle(
-                  fontSize: 38,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFFFFFFF),
-                  shadows: [Shadow(color: Color(0x80000000), blurRadius: 16)],
+          alignment: AlignmentDirectional.bottomStart,
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: MotionTransition(
+                pose: title,
+                alignment: AlignmentDirectional.bottomStart.resolve(
+                  Directionality.of(context),
+                ),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: const Text(
+                    'Lake Orun loop',
+                    style: TextStyle(
+                      fontSize: 38,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFFFFFFFF),
+                      shadows: [
+                        Shadow(color: Color(0x80000000), blurRadius: 16),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -111,30 +122,34 @@ class const _Stage(final int km) extends StatelessWidget {
     Color resolved(Color color) => GlassDynamicColor.resolve(color, context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      child: Row(
-        spacing: 16,
-        children: [
-          SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(46),
-            child: Text(
-              '$km km',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: resolved(GlassColors.systemBlue),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Row(
+          spacing: 16,
+          children: [
+            SizedBox(
+              width: MediaQuery.textScalerOf(context).scale(46),
+              child: Text(
+                '$km km',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: resolved(GlassColors.systemBlue),
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: Text(
-              _notes[(km - 1) % _notes.length],
-              style: TextStyle(
-                fontSize: 16,
-                color: resolved(GlassColors.label),
+            Expanded(
+              child: Text(
+                _notes[(km - 1) % _notes.length],
+                style: TextStyle(
+                  fontSize: 16,
+                  color: resolved(GlassColors.label),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -30,11 +30,15 @@ class const TrailLog({super.key}) extends StatelessWidget {
     data: _theme,
     child: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(title: Text('Trail log')),
-      child: ListView.builder(
-        itemCount: 40,
-        itemBuilder: (context, i) => GlassListRow(
-          title: Text(_legs[i % _legs.length]),
-          subtitle: Text('Kilometre ${i + 1}'),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView.builder(
+          itemCount: 40,
+          itemBuilder: (context, i) => GlassListRow(
+            title: Text(_legs[i % _legs.length]),
+            subtitle: Text('Kilometre ${i + 1}'),
+          ),
         ),
       ),
     ),

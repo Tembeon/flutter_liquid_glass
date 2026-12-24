@@ -66,17 +66,21 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
           Container(
             height: 440,
             padding: const EdgeInsets.all(20),
-            alignment: Alignment.bottomLeft,
+            alignment: AlignmentDirectional.bottomStart,
             decoration: BoxDecoration(
               image: DecorationImage(image: photo.image, fit: BoxFit.cover),
             ),
-            child: Text(
-              name,
-              style: const TextStyle(
-                color: Color(0xFFFFFFFF),
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                shadows: [Shadow(blurRadius: 24)],
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              child: Text(
+                name,
+                style: const TextStyle(
+                  color: Color(0xFFFFFFFF),
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  shadows: [Shadow(blurRadius: 24)],
+                ),
               ),
             ),
           ),

@@ -89,18 +89,24 @@ class _TimerPageState() extends State<TimerPage> {
             minimum: const EdgeInsets.all(28),
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.2,
-              child: Column(
-                children: [
-                  const Spacer(flex: 3),
-                  Dial(
-                    left: _left,
-                    minutes: _minutes,
-                    onDialed: _started ? null : _dial,
-                    child: _digits(),
-                  ),
-                  const Spacer(flex: 2),
-                  _islands(),
-                ],
+              child: LayoutBuilder(
+                builder: (context, room) => Flex(
+                  direction: room.maxHeight < 530
+                      ? Axis.horizontal
+                      : Axis.vertical,
+                  children: [
+                    const Spacer(flex: 3),
+                    Dial(
+                      left: _left,
+                      minutes: _minutes,
+                      onDialed: _started ? null : _dial,
+                      child: _digits(),
+                    ),
+                    const Spacer(flex: 2),
+                    _islands(),
+                    if (room.maxHeight < 530) const Spacer(flex: 3),
+                  ],
+                ),
               ),
             ),
           ),

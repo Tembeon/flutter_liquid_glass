@@ -88,7 +88,12 @@ class const Steps(final List<String> steps, {super.key})
   Widget build(BuildContext context) => ListView(
     children: [
       Image(image: Photo.dunes.image, height: 250, fit: BoxFit.cover),
-      for (final step in steps) GlassListRow(title: Text(step)),
+      for (final step in steps)
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: GlassListRow(title: Text(step)),
+        ),
     ],
   );
 }

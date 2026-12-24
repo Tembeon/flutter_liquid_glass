@@ -18,29 +18,40 @@ class const Records(final String title, {final int from = 0, super.key})
   Widget build(BuildContext context) => GlassPageScaffold(
     child: CustomScrollView(
       slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 40, 16, 14),
-          sliver: SliverToBoxAdapter(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w700,
+        SliverSafeArea(
+          top: false,
+          bottom: false,
+          sliver: SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 40, 16, 14),
+            sliver: SliverToBoxAdapter(
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.6,
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 140),
-          sliver: SliverGrid.count(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.86,
-            children: [
-              for (var i = 0; i < 10; i++)
-                Record(records[(from + i) % records.length]),
-            ],
+        SliverSafeArea(
+          top: false,
+          bottom: false,
+          sliver: SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 140),
+            sliver: SliverGrid.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.86,
+              children: [
+                for (var i = 0; i < 10; i++)
+                  Record(records[(from + i) % records.length]),
+              ],
+            ),
           ),
         ),
       ],
@@ -55,7 +66,7 @@ class const Record(final (Photo, String, String) record, {super.key})
     final (photo, title, artist) = record;
     return Container(
       padding: const EdgeInsets.all(14),
-      alignment: Alignment.topLeft,
+      alignment: AlignmentDirectional.topStart,
       decoration: ShapeDecoration(
         image: DecorationImage(image: photo.image, fit: BoxFit.cover),
         shape: RoundedSuperellipseBorder(

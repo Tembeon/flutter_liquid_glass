@@ -51,12 +51,16 @@ class _NotesPageState() extends State<NotesPage> {
     ),
     child: ListenableBuilder(
       listenable: _search,
-      builder: (context, _) => ListView(
-        children: [
-          for (final (title, note) in _notes)
-            if (title.toLowerCase().contains(_search.text.toLowerCase()))
-              GlassListRow(title: Text(title), subtitle: Text(note)),
-        ],
+      builder: (context, _) => SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          children: [
+            for (final (title, note) in _notes)
+              if (title.toLowerCase().contains(_search.text.toLowerCase()))
+                GlassListRow(title: Text(title), subtitle: Text(note)),
+          ],
+        ),
       ),
     ),
   );

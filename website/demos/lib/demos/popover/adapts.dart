@@ -39,22 +39,26 @@ class const Bookmarks({super.key}) extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 14, 14, 0),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: GlassDefaultTextStyle(
-                    role: GlassTextRole.headline,
-                    child: Text('Bookmarks'),
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 14, 14, 0),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: GlassDefaultTextStyle(
+                      role: GlassTextRole.headline,
+                      child: Text('Bookmarks'),
+                    ),
                   ),
-                ),
-                GlassButton(
-                  semanticLabel: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Icon(CupertinoIcons.xmark),
-                ),
-              ],
+                  GlassButton(
+                    semanticLabel: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Icon(CupertinoIcons.xmark),
+                  ),
+                ],
+              ),
             ),
           ),
           GlassListSection(

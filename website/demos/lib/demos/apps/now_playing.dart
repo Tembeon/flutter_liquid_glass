@@ -229,47 +229,51 @@ class const PlayerPage(final Player player, {super.key})
         ),
       ),
       // #enddocregion art
-      Padding(
-        padding: const EdgeInsets.fromLTRB(28, 0, 28, 36),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          spacing: 26,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Names(track, large: true)),
-                _button(CupertinoIcons.star, 'Favorite'),
-              ],
-            ),
-            Scrubber(player),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _button(
-                  CupertinoIcons.backward_fill,
-                  'Previous',
-                  size: 64,
-                  onPressed: () => player.skip(-1),
-                ),
-                GlassButton.prominent(
-                  onPressed: player.toggle,
-                  semanticLabel: player.playing ? 'Pause' : 'Play',
-                  style: GlassButton.styleFrom(
-                    minimumSize: const Size.square(88),
-                    iconSize: 40,
+      SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 36),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 26,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Names(track, large: true)),
+                  _button(CupertinoIcons.star, 'Favorite'),
+                ],
+              ),
+              Scrubber(player),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _button(
+                    CupertinoIcons.backward_fill,
+                    'Previous',
+                    size: 64,
+                    onPressed: () => player.skip(-1),
                   ),
-                  child: Icon(player.icon),
-                ),
-                _button(
-                  CupertinoIcons.forward_fill,
-                  'Next',
-                  size: 64,
-                  onPressed: () => player.skip(1),
-                ),
-              ],
-            ),
-            const Volume(),
-          ],
+                  GlassButton.prominent(
+                    onPressed: player.toggle,
+                    semanticLabel: player.playing ? 'Pause' : 'Play',
+                    style: GlassButton.styleFrom(
+                      minimumSize: const Size.square(88),
+                      iconSize: 40,
+                    ),
+                    child: Icon(player.icon),
+                  ),
+                  _button(
+                    CupertinoIcons.forward_fill,
+                    'Next',
+                    size: 64,
+                    onPressed: () => player.skip(1),
+                  ),
+                ],
+              ),
+              const Volume(),
+            ],
+          ),
         ),
       ),
     ],

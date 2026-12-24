@@ -28,11 +28,15 @@ class const BasketPage({super.key}) extends StatelessWidget {
       child: GlassSafeAreaBar(
         edge: AxisDirection.down,
         bar: const _Delivery('Tomorrow, 9 to 11'),
-        child: ListView(
-          children: [
-            for (final (name, price) in _basket)
-              GlassListRow(title: Text(name), detail: Text(price)),
-          ],
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: ListView(
+            children: [
+              for (final (name, price) in _basket)
+                GlassListRow(title: Text(name), detail: Text(price)),
+            ],
+          ),
         ),
       ),
     ),
@@ -42,34 +46,48 @@ class const BasketPage({super.key}) extends StatelessWidget {
 
 class const _Checkout({required final String total}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 6, 16, 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: GlassDefaultTextStyle(
-            role: GlassTextRole.title3,
-            child: Text('Total $total'),
-          ),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 16, 8),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.5,
+        child: Row(
+          children: [
+            Expanded(
+              child: GlassDefaultTextStyle(
+                role: GlassTextRole.title3,
+                child: Text('Total $total'),
+              ),
+            ),
+            GlassButton.prominent(onPressed: () {}, child: const Text('Pay')),
+          ],
         ),
-        GlassButton.prominent(onPressed: () {}, child: const Text('Pay')),
-      ],
+      ),
     ),
   );
 }
 
 class const _Delivery(final String when) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: GlassSurface(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        child: Row(
-          children: [
-            const Expanded(child: Text('Delivery')),
-            Flexible(child: Text(when, textAlign: TextAlign.end)),
-          ],
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GlassSurface(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.5,
+            child: Row(
+              children: [
+                const Expanded(child: Text('Delivery')),
+                Flexible(child: Text(when, textAlign: TextAlign.end)),
+              ],
+            ),
+          ),
         ),
       ),
     ),

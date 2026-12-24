@@ -41,7 +41,11 @@ class const ConcertsPage({super.key}) extends StatelessWidget {
       children: [
         Image(image: Photo.city.image, height: 160, fit: BoxFit.cover),
         for (final (name, time) in _concerts)
-          GlassListRow(title: Text(name), subtitle: Text(time)),
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: GlassListRow(title: Text(name), subtitle: Text(time)),
+          ),
       ],
     ),
   );

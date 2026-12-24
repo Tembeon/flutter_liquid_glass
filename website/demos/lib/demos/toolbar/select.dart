@@ -83,22 +83,26 @@ class _RecordingsPageState() extends State<RecordingsPage> {
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: _bar,
     toolbar: _toolbar,
-    child: ListView(
-      children: [
-        for (final (name, length) in _recordings)
-          GlassListRow(
-            leading: _selecting
-                ? Icon(
-                    _picked.contains(name)
-                        ? CupertinoIcons.checkmark_circle_fill
-                        : CupertinoIcons.circle,
-                  )
-                : null,
-            title: Text(name),
-            detail: Text(length),
-            onPressed: _selecting ? () => _pick(name) : null,
-          ),
-      ],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final (name, length) in _recordings)
+            GlassListRow(
+              leading: _selecting
+                  ? Icon(
+                      _picked.contains(name)
+                          ? CupertinoIcons.checkmark_circle_fill
+                          : CupertinoIcons.circle,
+                    )
+                  : null,
+              title: Text(name),
+              detail: Text(length),
+              onPressed: _selecting ? () => _pick(name) : null,
+            ),
+        ],
+      ),
     ),
   );
 }

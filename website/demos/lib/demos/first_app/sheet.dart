@@ -186,14 +186,18 @@ class const BedPage(final Bed bed, {super.key}) extends StatelessWidget {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.all(GlassListSection.margin),
-          child: GlassButton.prominent(
-            onPressed: () => showGlassToast(
-              context: context,
-              toast: GlassToast(title: Text('${bed.name} watered')),
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.all(GlassListSection.margin),
+            child: GlassButton.prominent(
+              onPressed: () => showGlassToast(
+                context: context,
+                toast: GlassToast(title: Text('${bed.name} watered')),
+              ),
+              child: const Text('Water now'),
             ),
-            child: const Text('Water now'),
           ),
         ),
       ],

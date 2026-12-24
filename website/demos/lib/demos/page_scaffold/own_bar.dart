@@ -30,11 +30,15 @@ class const ArticlePage({super.key}) extends StatelessWidget {
       children: [
         Image(image: Photo.dunes.image, height: 260, fit: BoxFit.cover),
         for (final (index, paragraph) in _paragraphs.indexed) ...[
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              paragraph,
-              style: const TextStyle(fontSize: 19, height: 1.45),
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                paragraph,
+                style: const TextStyle(fontSize: 19, height: 1.45),
+              ),
             ),
           ),
           if (index == 1)
@@ -54,27 +58,34 @@ class const ReadingBar({super.key}) extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 0, 28, 14),
-    child: GlassSurface(
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Center(
-          child: ValueListenableBuilder(
-            valueListenable: GlassContentScroll.maybeFollowedOf(context)!,
-            builder: (context, scroll, _) => scroll == null
-                ? const SizedBox()
-                : ValueListenableBuilder(
-                    valueListenable: scroll.select(_read),
-                    builder: (context, read, _) => Row(
-                      spacing: 14,
-                      children: [
-                        Expanded(child: GlassProgressView(value: read)),
-                        Text('${(4 - 4 * read).ceil()} min left'),
-                      ],
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 14),
+      child: GlassSurface(
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Center(
+            child: ValueListenableBuilder(
+              valueListenable: GlassContentScroll.maybeFollowedOf(context)!,
+              builder: (context, scroll, _) => scroll == null
+                  ? const SizedBox()
+                  : ValueListenableBuilder(
+                      valueListenable: scroll.select(_read),
+                      builder: (context, read, _) => Row(
+                        spacing: 14,
+                        children: [
+                          Expanded(child: GlassProgressView(value: read)),
+                          MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.6,
+                            child: Text('${(4 - 4 * read).ceil()} min left'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

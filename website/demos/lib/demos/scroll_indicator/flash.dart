@@ -43,25 +43,33 @@ class _PantryPageState() extends State<PantryPage> {
     navigationBar: const GlassNavigationBar(title: Text('Pantry')),
     child: GlassSafeAreaBar(
       edge: AxisDirection.up,
-      bar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: GlassSegmentedControl(
-          segments: [
-            for (final shelf in _shelves.keys)
-              GlassSegment(value: shelf, label: Text(shelf)),
-          ],
-          value: _shelf,
-          onChanged: (shelf) => setState(() => _shelf = shelf),
+      bar: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: GlassSegmentedControl(
+            segments: [
+              for (final shelf in _shelves.keys)
+                GlassSegment(value: shelf, label: Text(shelf)),
+            ],
+            value: _shelf,
+            onChanged: (shelf) => setState(() => _shelf = shelf),
+          ),
         ),
       ),
       // #docregion look
       child: GlassContentScroll(
         indicatorsFlashTrigger: _shelf,
-        child: ListView(
-          children: [
-            for (final (name, amount) in _shelves[_shelf]!)
-              GlassListRow(title: Text(name), detail: Text(amount)),
-          ],
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: ListView(
+            children: [
+              for (final (name, amount) in _shelves[_shelf]!)
+                GlassListRow(title: Text(name), detail: Text(amount)),
+            ],
+          ),
         ),
       ),
       // #enddocregion look

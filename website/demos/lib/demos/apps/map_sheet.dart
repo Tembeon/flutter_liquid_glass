@@ -176,7 +176,9 @@ class _MapPageState() extends State<MapPage> {
             child: MotionTransition(
               offset: MotionSelection(() => -_center.value),
               child: OverflowBox(
-                maxWidth: 1200,
+                minWidth: 0,
+                minHeight: 0,
+                maxWidth: 2400,
                 maxHeight: 1500,
                 child: Stack(
                   fit: StackFit.expand,
@@ -404,7 +406,7 @@ class const _Town({required final bool dark, required final TextStyle style})
       ..translate(size.width / 2, size.height / 2)
       ..save()
       ..rotate(_tilt);
-    for (var x = -7; x < 7; x++) {
+    for (var x = -12; x < 12; x++) {
       for (var y = -11; y < 11; y++) {
         final block = Rect.fromLTWH(x * 104, y * 76, 104, 76).deflate(11);
         var left = block.left;
@@ -438,15 +440,15 @@ class const _Town({required final bool dark, required final TextStyle style})
       );
     }
     final street = line(0xFFFFFFFF, 0xFF34424F, 9);
-    for (var x = -7; x <= 7; x++) {
+    for (var x = -12; x <= 12; x++) {
       canvas.drawLine(Offset(x * 104, -840), Offset(x * 104, 840), street);
     }
     for (var y = -11; y <= 11; y++) {
-      canvas.drawLine(Offset(-730, y * 76), Offset(730, y * 76), street);
+      canvas.drawLine(Offset(-1250, y * 76), Offset(1250, y * 76), street);
     }
     final road = Path()
-      ..moveTo(-730, -76)
-      ..lineTo(730, -76)
+      ..moveTo(-1250, -76)
+      ..lineTo(1250, -76)
       ..moveTo(208, -840)
       ..lineTo(208, 840);
     canvas
@@ -454,13 +456,13 @@ class const _Town({required final bool dark, required final TextStyle style})
       ..drawPath(road, line(0xFFFFDF8E, 0xFF8A7440, 13))
       ..restore();
     final sea = Path()
-      ..moveTo(-600, -760)
+      ..moveTo(-1200, -760)
       ..lineTo(-250, -760)
       ..cubicTo(-120, -560, -230, -420, -165, -300)
       ..cubicTo(-110, -190, -215, -90, -190, 40)
       ..cubicTo(-160, 180, -250, 240, -215, 380)
       ..cubicTo(-190, 520, -300, 640, -260, 760)
-      ..lineTo(-600, 760)
+      ..lineTo(-1200, 760)
       ..close();
     canvas
       ..drawPath(sea, line(0xFFF9E7B8, 0xFF3A4238, 16))

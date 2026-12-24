@@ -52,17 +52,21 @@ class const Guides({super.key}) extends StatelessWidget {
             child: Container(
               height: 290,
               padding: const EdgeInsets.all(20),
-              alignment: Alignment.bottomLeft,
+              alignment: AlignmentDirectional.bottomStart,
               decoration: BoxDecoration(
                 image: DecorationImage(image: photo.image, fit: BoxFit.cover),
               ),
-              child: Text(
-                '$name, $place',
-                style: const TextStyle(
-                  color: Color(0xFFFFFFFF),
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  shadows: [Shadow(blurRadius: 24)],
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: Text(
+                  '$name, $place',
+                  style: const TextStyle(
+                    color: Color(0xFFFFFFFF),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    shadows: [Shadow(blurRadius: 24)],
+                  ),
                 ),
               ),
             ),
@@ -81,35 +85,39 @@ class const Chat(final Photo photo, final String name, {super.key})
     resizeToAvoidBottomInset: false,
     navigationBar: GlassNavigationBar(title: Text(name)),
     child: GlassKeyboardBar(
-      bar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: GlassContainer(
-          slot: GlassTabBar.maybeSlotOf(context),
-          spacing: 8,
-          child: Row(
-            children: [
-              const Expanded(
-                child: GlassIsland(
-                  id: 'field',
-                  child: MessageField(),
+      bar: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GlassContainer(
+            slot: GlassTabBar.maybeSlotOf(context),
+            spacing: 8,
+            child: Row(
+              children: [
+                const Expanded(
+                  child: GlassIsland(
+                    id: 'field',
+                    child: MessageField(),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              RawGlassButton(
-                semanticLabel: 'Send',
-                onPressed: () {},
-                builder: (context, details) => GlassIsland.live(
-                  id: 'send',
-                  frame: details.body,
-                  statesListenable: details.statesListenable,
-                  child: details.label,
+                const SizedBox(width: 8),
+                RawGlassButton(
+                  semanticLabel: 'Send',
+                  onPressed: () {},
+                  builder: (context, details) => GlassIsland.live(
+                    id: 'send',
+                    frame: details.body,
+                    statesListenable: details.statesListenable,
+                    child: details.label,
+                  ),
+                  child: const SizedBox.square(
+                    dimension: 50,
+                    child: Icon(CupertinoIcons.arrow_up, size: 22),
+                  ),
                 ),
-                child: const SizedBox.square(
-                  dimension: 50,
-                  child: Icon(CupertinoIcons.arrow_up, size: 22),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -146,14 +154,18 @@ class const Messages(final Photo photo, {super.key}) extends StatelessWidget {
         ),
       ),
     ),
-    child: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 90, 16, 120),
-      children: const [
-        Bubble('Is the path open this week?', mine: true),
-        Bubble('It is. I walked it this morning.'),
-        Bubble('How long is it?', mine: true),
-        Bubble('Three hours, and there is no shade. Start before seven.'),
-      ],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 90, 16, 120),
+        children: const [
+          Bubble('Is the path open this week?', mine: true),
+          Bubble('It is. I walked it this morning.'),
+          Bubble('How long is it?', mine: true),
+          Bubble('Three hours, and there is no shade. Start before seven.'),
+        ],
+      ),
     ),
   );
 }
@@ -162,7 +174,9 @@ class const Bubble(final String text, {final bool mine = false, super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
-    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+    alignment: mine
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart,
     child: Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),

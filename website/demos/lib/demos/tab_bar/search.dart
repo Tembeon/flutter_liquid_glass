@@ -94,17 +94,21 @@ class const PlaceCard(
   Widget build(BuildContext context) => Container(
     height: 240,
     padding: const EdgeInsets.all(20),
-    alignment: Alignment.bottomLeft,
+    alignment: AlignmentDirectional.bottomStart,
     decoration: BoxDecoration(
       image: DecorationImage(image: photo.image, fit: BoxFit.cover),
     ),
-    child: Text(
-      '$name, $country',
-      style: const TextStyle(
-        color: Color(0xFFFFFFFF),
-        fontSize: 24,
-        fontWeight: FontWeight.w700,
-        shadows: [Shadow(blurRadius: 24)],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Text(
+        '$name, $country',
+        style: const TextStyle(
+          color: Color(0xFFFFFFFF),
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+          shadows: [Shadow(blurRadius: 24)],
+        ),
       ),
     ),
   );

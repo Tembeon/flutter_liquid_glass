@@ -52,12 +52,16 @@ class _PlantsPageState() extends State<PlantsPage> {
     ),
     child: ListenableBuilder(
       listenable: _query,
-      builder: (context, _) => ListView(
-        children: [
-          for (final (name, water) in _plants)
-            if (name.toLowerCase().contains(_query.text.toLowerCase()))
-              GlassListRow(title: Text(name), subtitle: Text(water)),
-        ],
+      builder: (context, _) => SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          children: [
+            for (final (name, water) in _plants)
+              if (name.toLowerCase().contains(_query.text.toLowerCase()))
+                GlassListRow(title: Text(name), subtitle: Text(water)),
+          ],
+        ),
       ),
     ),
   );

@@ -34,7 +34,12 @@ class _PullUpPlayerState() extends State<PullUpPlayer> {
     fit: StackFit.expand,
     children: [
       Image(image: Photo.dunes.image, fit: BoxFit.cover),
-      Positioned(left: 16, right: 16, bottom: 40, child: _miniPlayer()),
+      Positioned(
+        left: 16,
+        right: 16,
+        bottom: 40,
+        child: SafeArea(top: false, bottom: false, child: _miniPlayer()),
+      ),
     ],
   );
 }
@@ -88,7 +93,10 @@ class const OpenPlayer({super.key}) extends StatelessWidget {
           ),
         ),
         SizedBox(height: 24),
-        Expanded(flex: 4, child: Lyrics()),
+        Expanded(
+          flex: 4,
+          child: SafeArea(top: false, bottom: false, child: Lyrics()),
+        ),
       ],
     ),
   );

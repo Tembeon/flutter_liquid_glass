@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glass_docs_demos/registry.g.dart';
@@ -27,6 +28,48 @@ void _expectCardsShow(WidgetTester tester, String id) {
     final page = list.findAncestorWidgetOfExactType<GlassPageScaffold>();
     if (page == null) continue;
     expect(page.backgroundColor, isNotNull, reason: '$id has cards on white');
+  }
+}
+
+/// Panels drawn to the shape of a phone held upright, which an app would keep
+/// upright.
+const _upright = {'raw/deck', 'raw/paper', 'raw/transit'};
+
+/// How far a bar's items stand in from a sideways phone's sides, past the
+/// camera; the text of a page stands no closer.
+const _sideways = 38;
+
+/// The text on the screen of [tester] is clear of a sideways phone's sides,
+/// but for what scrolls past them.
+void _expectTextInside(WidgetTester tester, String id) {
+  final screen = Offset.zero & DemoFrame.sideways.size;
+  for (final element in find.byType(RichText).evaluate()) {
+    if (Scrollable.maybeOf(element, axis: Axis.horizontal) != null) continue;
+    final text = element.renderObject! as RenderParagraph;
+    final words = text.text.toPlainText();
+    final lines = text.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: words.length),
+    );
+    if (words.trim().isEmpty || lines.isEmpty) continue;
+    // A search field folded into its button leaves its text no room.
+    if (text.size.isEmpty) continue;
+    final place = MatrixUtils.transformRect(
+      text.getTransformTo(null),
+      lines
+          .map((line) => line.toRect())
+          .reduce((all, line) => all.expandToInclude(line)),
+    );
+    if (!place.overlaps(screen)) continue;
+    expect(
+      place.left,
+      greaterThanOrEqualTo(_sideways - 0.5),
+      reason: '$id: "$words" runs under the camera',
+    );
+    expect(
+      place.right,
+      lessThanOrEqualTo(screen.right - _sideways + 0.5),
+      reason: '$id: "$words" runs under the camera',
+    );
   }
 }
 
@@ -60,6 +103,35 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
     });
     if (demo.frame == DemoFrame.phone) {
+      for (final (place, size) in [
+        (DemoFrame.sideways, DemoFrame.sideways.size),
+        (DemoFrame.window, const Size(1900, 1000)),
+      ]) {
+        if (place == DemoFrame.sideways && _upright.contains(id)) continue;
+        testWidgets('$id has its room in ${place.name}', (tester) async {
+          try {
+            await stageDemo(
+              tester,
+              demo: Demo(
+                frame: place,
+                width: size.width,
+                height: size.height,
+                backdrop: demo.backdrop,
+                child: demo.child,
+              ),
+              script: const Script(seconds: 0),
+              brightness: Brightness.light,
+              fps: _fps,
+              density: 1,
+            );
+            if (place == DemoFrame.sideways) _expectTextInside(tester, id);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pump(const Duration(seconds: 6));
+          } finally {
+            debugDisableShadows = true;
+          }
+        });
+      }
       testWidgets('$id has its room at the largest text', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = _largestText;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

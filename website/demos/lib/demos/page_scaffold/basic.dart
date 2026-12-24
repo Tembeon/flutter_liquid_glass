@@ -42,14 +42,18 @@ class const TripsPage({super.key}) extends StatelessWidget {
         GlassBarItem(label: const Text('Plan a trip'), onPressed: () {}),
       ],
     ),
-    child: ListView(
-      children: [
-        for (final (name, note, photo) in _trips)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: TripCard(name: name, note: note, photo: photo),
-          ),
-      ],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final (name, note, photo) in _trips)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: TripCard(name: name, note: note, photo: photo),
+            ),
+        ],
+      ),
     ),
   );
 }

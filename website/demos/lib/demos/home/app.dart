@@ -51,21 +51,25 @@ class const PlacesPage({
         ),
       ],
     ),
-    child: ListView(
-      children: [
-        for (final photo in Photo.values.skip(skip))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(28),
-              child: Image(
-                image: photo.image,
-                height: 230,
-                fit: BoxFit.cover,
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final photo in Photo.values.skip(skip))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(28),
+                child: Image(
+                  image: photo.image,
+                  height: 230,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }

@@ -25,9 +25,13 @@ class const _Tides() extends StatelessWidget {
       detents: const [GlassSheetDetent.medium],
       showDragHandle: true,
       semanticLabel: 'Tides',
-      builder: (context) => const Padding(
-        padding: EdgeInsets.fromLTRB(20, 40, 20, 20),
-        child: Text('High water at 21:14, two hours after sunset.'),
+      builder: (context) => const SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 40, 20, 20),
+          child: Text('High water at 21:14, two hours after sunset.'),
+        ),
       ),
     ),
     child: const Text('Tides tonight'),

@@ -49,9 +49,13 @@ class _CaptionPageState() extends State<CaptionPage> {
             ),
             child: card,
           ),
-          child: const Align(
-            alignment: Alignment.bottomCenter,
-            child: CaptionCard(),
+          child: const SafeArea(
+            top: false,
+            bottom: false,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: CaptionCard(),
+            ),
           ),
         ),
       ],
@@ -64,7 +68,7 @@ class const CaptionCard({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassSurface(
     shape: const LiquidRoundedSuperellipse(radius: 26),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 8, 8),
       child: Row(
         children: [
           const Expanded(

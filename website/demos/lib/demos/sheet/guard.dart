@@ -54,10 +54,14 @@ class const NoteDraft({super.key}) extends StatelessWidget {
       children: const [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Text(
-            'The ferns by the north window have three new leaves. Move the '
-            'smallest pot out of the draught before the weekend.\n\n'
-            'Buy: clay pots, 2 bags of bark, a mister that works.',
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Text(
+              'The ferns by the north window have three new leaves. Move the '
+              'smallest pot out of the draught before the weekend.\n\n'
+              'Buy: clay pots, 2 bags of bark, a mister that works.',
+            ),
           ),
         ),
       ],

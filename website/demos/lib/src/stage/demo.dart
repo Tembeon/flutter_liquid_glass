@@ -21,6 +21,14 @@ enum DemoFrame(
     corners: BorderRadius.all(Radius.circular(48)),
   ),
 
+  /// A phone on its side, with the camera and the home indicator's safe
+  /// areas: the tests lay the demos of [phone] out in it too.
+  sideways(
+    Size(844, 390),
+    insets: EdgeInsets.fromLTRB(62, 0, 62, 21),
+    corners: BorderRadius.all(Radius.circular(48)),
+  ),
+
   /// A wide window of an iPad or a desktop, which the reader resizes with
   /// the browser: the size classes follow its width.
   window(Size(1000, 680)),

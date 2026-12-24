@@ -30,20 +30,25 @@ class const InboxPage({super.key}) extends StatelessWidget {
       ],
     ),
     // #enddocregion look
-    child: ListView(
-      children: [
-        for (final (from, subject, sent) in _mail)
-          GlassListRow(
-            title: Text(from),
-            subtitle: Text(subject),
-            detail: Text(sent),
-            onPressed: () => Navigator.of(context).push(
-              GlassPageRoute<void>(
-                builder: (context) => MessagePage(from: from, subject: subject),
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final (from, subject, sent) in _mail)
+            GlassListRow(
+              title: Text(from),
+              subtitle: Text(subject),
+              detail: Text(sent),
+              onPressed: () => Navigator.of(context).push(
+                GlassPageRoute<void>(
+                  builder: (context) =>
+                      MessagePage(from: from, subject: subject),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -74,16 +79,24 @@ class const MessagePage({
     child: ListView(
       children: [
         Image(image: Photo.dunes.image, height: 220, fit: BoxFit.cover),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(subject, style: const TextStyle(fontSize: 22)),
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(subject, style: const TextStyle(fontSize: 22)),
+          ),
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            'Come after ten, the door sticks. Bring the tall vase and '
-            'something for lunch. I have the tea.',
-            style: TextStyle(fontSize: 17, height: 1.45),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'Come after ten, the door sticks. Bring the tall vase and '
+              'something for lunch. I have the tea.',
+              style: TextStyle(fontSize: 17, height: 1.45),
+            ),
           ),
         ),
       ],

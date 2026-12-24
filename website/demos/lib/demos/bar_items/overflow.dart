@@ -77,11 +77,15 @@ class const Letter({super.key}) extends StatelessWidget {
     children: [
       Image(image: Photo.coast.image, height: 170, fit: BoxFit.cover),
       for (final line in _lines)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          child: Text(
-            line,
-            style: const TextStyle(fontSize: 18, height: 1.4),
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Text(
+              line,
+              style: const TextStyle(fontSize: 18, height: 1.4),
+            ),
           ),
         ),
     ],

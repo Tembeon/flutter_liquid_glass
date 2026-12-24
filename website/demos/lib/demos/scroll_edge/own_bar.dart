@@ -31,17 +31,21 @@ class const _Sign(final String station) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20),
-    child: Row(
-      children: [
-        Expanded(
-          child: GlassDefaultTextStyle(
-            role: GlassTextRole.largeTitle,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-            child: Text(station),
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Row(
+        children: [
+          Expanded(
+            child: GlassDefaultTextStyle(
+              role: GlassTextRole.largeTitle,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+              child: Text(station),
+            ),
           ),
-        ),
-        const Text('09:58'),
-      ],
+          const Text('09:58'),
+        ],
+      ),
     ),
   );
 }
@@ -65,15 +69,19 @@ class const StationPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const StationBar(station: 'Oslo S'),
-    child: ListView(
-      children: [
-        for (final (time, place, track) in _trains)
-          GlassListRow(
-            title: Text(place),
-            subtitle: Text('Track $track'),
-            detail: Text(time),
-          ),
-      ],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final (time, place, track) in _trains)
+            GlassListRow(
+              title: Text(place),
+              subtitle: Text('Track $track'),
+              detail: Text(time),
+            ),
+        ],
+      ),
     ),
   );
 }

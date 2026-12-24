@@ -32,7 +32,12 @@ class const ChatPage({super.key}) extends StatelessWidget {
                 fit: BoxFit.cover,
               ),
             ),
-            const Flexible(child: Text('Mira', maxLines: 1)),
+            Flexible(
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.4,
+                child: const Text('Mira', maxLines: 1),
+              ),
+            ),
           ],
         ),
       ),
@@ -56,18 +61,31 @@ class const ChatPage({super.key}) extends StatelessWidget {
       children: [
         Image(image: Photo.coast.image, height: 190, fit: BoxFit.cover),
         for (final (text, mine) in _messages)
-          Align(
-            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
-              decoration: BoxDecoration(
-                color: mine ? const Color(0xFF0A84FF) : const Color(0x33808080),
-                borderRadius: BorderRadius.circular(19),
-              ),
-              child: Text(
-                text,
-                style: mine ? const TextStyle(color: Color(0xFFFFFFFF)) : null,
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Align(
+              alignment: mine
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+                decoration: BoxDecoration(
+                  color: mine
+                      ? GlassDynamicColor.resolve(
+                          GlassColors.systemBlue,
+                          context,
+                        )
+                      : const Color(0x33808080),
+                  borderRadius: BorderRadius.circular(19),
+                ),
+                child: Text(
+                  text,
+                  style: mine
+                      ? const TextStyle(color: Color(0xFFFFFFFF))
+                      : null,
+                ),
               ),
             ),
           ),

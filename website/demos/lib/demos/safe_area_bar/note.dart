@@ -258,24 +258,28 @@ class NoteEditorState() extends State<NoteEditor> {
           setState(() => _styling = false);
         },
       ),
-      child: ListView(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onKeyEvent: _key,
-              child: GlassTextField(
-                controller: note,
-                focusNode: focus,
-                undoController: _undo,
-                maxLines: null,
-                semanticLabel: 'Note',
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: _key,
+                child: GlassTextField(
+                  controller: note,
+                  focusNode: focus,
+                  undoController: _undo,
+                  maxLines: null,
+                  semanticLabel: 'Note',
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -293,36 +297,40 @@ class const _FormatBar({
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Row(
-      spacing: 8,
-      children: [
-        GlassButton(
-          semanticLabel: styling ? 'Keyboard' : 'Styles',
-          onPressed: onStyles,
-          child: Icon(
-            styling ? CupertinoIcons.keyboard : CupertinoIcons.textformat,
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Row(
+        spacing: 8,
+        children: [
+          GlassButton(
+            semanticLabel: styling ? 'Keyboard' : 'Styles',
+            onPressed: onStyles,
+            child: Icon(
+              styling ? CupertinoIcons.keyboard : CupertinoIcons.textformat,
+            ),
           ),
-        ),
-        GlassButton(
-          semanticLabel: 'Mention',
-          onPressed: onMention,
-          child: const Icon(CupertinoIcons.at),
-        ),
-        ValueListenableBuilder(
-          valueListenable: undo,
-          builder: (context, history, _) => GlassButton(
-            semanticLabel: 'Undo',
-            onPressed: history.canUndo ? undo.undo : null,
-            child: const Icon(CupertinoIcons.arrow_uturn_left),
+          GlassButton(
+            semanticLabel: 'Mention',
+            onPressed: onMention,
+            child: const Icon(CupertinoIcons.at),
           ),
-        ),
-        const Spacer(),
-        GlassButton.prominent(
-          semanticLabel: 'Done',
-          onPressed: onDone,
-          child: const Icon(CupertinoIcons.checkmark),
-        ),
-      ],
+          ValueListenableBuilder(
+            valueListenable: undo,
+            builder: (context, history, _) => GlassButton(
+              semanticLabel: 'Undo',
+              onPressed: history.canUndo ? undo.undo : null,
+              child: const Icon(CupertinoIcons.arrow_uturn_left),
+            ),
+          ),
+          const Spacer(),
+          GlassButton.prominent(
+            semanticLabel: 'Done',
+            onPressed: onDone,
+            child: const Icon(CupertinoIcons.checkmark),
+          ),
+        ],
+      ),
     ),
   );
 }

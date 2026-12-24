@@ -66,7 +66,7 @@ class const AlbumCard(final String name, final Photo photo, {super.key})
     height: 230,
     margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
     padding: const EdgeInsets.all(16),
-    alignment: Alignment.bottomLeft,
+    alignment: AlignmentDirectional.bottomStart,
     decoration: ShapeDecoration(
       image: DecorationImage(image: photo.image, fit: BoxFit.cover),
       shape: RoundedSuperellipseBorder(
@@ -92,7 +92,7 @@ class const AlbumView(final String name, final Photo photo, {super.key})
     navigationBar: const GlassNavigationBar(),
     child: Container(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 116),
-      alignment: Alignment.bottomLeft,
+      alignment: AlignmentDirectional.bottomStart,
       decoration: BoxDecoration(
         image: DecorationImage(image: photo.image, fit: BoxFit.cover),
       ),
@@ -102,16 +102,26 @@ class const AlbumView(final String name, final Photo photo, {super.key})
           fontSize: 17,
           shadows: [Shadow(blurRadius: 24)],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              name,
-              style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700),
-            ),
-            const Text('24 photos'),
-          ],
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.6,
+                child: Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Text('24 photos'),
+            ],
+          ),
         ),
       ),
     ),
