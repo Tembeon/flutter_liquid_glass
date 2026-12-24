@@ -1208,6 +1208,46 @@ void main() {
     expect(picks, [3, 1]);
   });
 
+  testWidgets('a control with a progress stands as wide as it rests from the '
+      'frame its page or its count changes in', (tester) async {
+    Future<double> widthOf(int count, int page) async {
+      await tester.pumpWidget(
+        _app(
+          GlassPageControl(
+            count: count,
+            page: page,
+            progress: 0.5,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(RawGlassPageControl)).width;
+    }
+
+    for (final (from, to) in [
+      ((14, 13), (14, 0)),
+      ((14, 0), (14, 13)),
+      ((5, 4), (3, 2)),
+      ((3, 2), (1, 0)),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      final rests = await widthOf(to.$1, to.$2);
+      await tester.pumpWidget(const SizedBox());
+      await widthOf(from.$1, from.$2);
+      expect(
+        await widthOf(to.$1, to.$2),
+        moreOrLessEquals(rests),
+        reason: '$from to $to',
+      );
+      await tester.settleMotion();
+      expect(
+        tester.getSize(find.byType(RawGlassPageControl)).width,
+        moreOrLessEquals(rests),
+        reason: '$from to $to, at rest',
+      );
+    }
+  });
+
   testWidgets('a progress that comes and goes under a scrubbing finger widens '
       'the current indicator at once and keeps the scrub going', (
     tester,

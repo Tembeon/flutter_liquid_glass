@@ -754,13 +754,13 @@ final class PageControlMotion({
     return 0;
   }
 
-  /// The width of all indicators and the gaps between them.
+  /// The width of all indicators and the gaps between them, as they rest.
   double get contentWidth {
     if (count == 0) return 0;
     final (first, end) = _shown;
     var w = PageControlTuning.spacing * (end - first - 1);
     for (var i = first; i < end; i++) {
-      w += width(i);
+      w += _widths[i].target;
     }
     return w;
   }
@@ -785,6 +785,8 @@ final class PageControlMotion({
 
   /// The size of the control: the dots between the platter's paddings, 16
   /// points taller than an indicator, or the dots alone when [platterless].
+  ///
+  /// It is the size at rest while the widths of the dots are on their way.
   Size get size => Size(
     contentWidth + 2 * _padding,
     _platterless
