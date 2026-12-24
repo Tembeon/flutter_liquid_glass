@@ -387,6 +387,42 @@ void main() {
     expect(button, findsNothing);
   });
 
+  testWidgets('the text ends before the clear button by its border', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'Ann');
+    addTearDown(controller.dispose);
+    for (final (border, gap) in const [
+      (GlassTextFieldBorderStyle.none, 2.67),
+      (GlassTextFieldBorderStyle.line, 4.67),
+      (GlassTextFieldBorderStyle.bezel, 9.67),
+      (GlassTextFieldBorderStyle.roundedRect, 9.67),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          GlassTextField(
+            controller: controller,
+            clearButtonMode: GlassClearButtonMode.always,
+            style: GlassTextFieldStyle(borderStyle: border),
+          ),
+        ),
+      );
+      final button = tester.getRect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SizedBox &&
+              widget.width == 19.67 &&
+              widget.height == 19.67,
+        ),
+      );
+      expect(
+        button.left - _text(tester).right,
+        moreOrLessEquals(gap),
+        reason: border.name,
+      );
+    }
+  });
+
   testWidgets('a clear button while editing shows only with the focus, and '
       'a disabled field shows none', (tester) async {
     final controller = TextEditingController(text: 'Ann');

@@ -494,11 +494,19 @@ class const GlassTextField({
   /// The space between the field and its label, its helper or its error.
   static const double _errorGap = 6;
 
-  /// The space between the text and the clear button.
+  /// The space between the text and the clear button in a field with [border].
   ///
   /// Measured on the iOS 27.2 simulator (text field passport, "leftView /
-  /// rightView, clear button").
-  static const double _clearButtonGap = 9.67;
+  /// rightView, clear button"). Not measured: a filled field, which takes a
+  /// rounded rect's.
+  static double _clearButtonGapOf(GlassTextFieldBorderStyle border) =>
+      switch (border) {
+        GlassTextFieldBorderStyle.none => 2.67,
+        GlassTextFieldBorderStyle.line => 4.67,
+        GlassTextFieldBorderStyle.bezel ||
+        GlassTextFieldBorderStyle.roundedRect ||
+        GlassTextFieldBorderStyle.filled => 9.67,
+      };
 
   /// The space between the clear button and the field's trailing edge.
   ///
@@ -812,7 +820,7 @@ class const _TextFieldLook({
       child: _withClearButton(text, scale, (clear) {
         final end = clear == null
             ? (suffix == null ? border.textInset : 0.0)
-            : GlassTextField._clearButtonGap;
+            : GlassTextField._clearButtonGapOf(border);
         return Row(
           children: [
             ?prefix,
