@@ -1,6 +1,7 @@
 ---
 title: Arrangements and panes
 words: TwoPane, inspector, side by side
+names: GlassArrangement, GlassPane
 ---
 
 # Arrangements and panes
@@ -8,6 +9,38 @@ words: TwoPane, inspector, side by side
 Lays two children side by side, stacked, one alone or one over the other, by the size of the window, and gives each the safe area of its own part.
 
 *Recording: A music player in a window 1000 points wide: the cover with glass playback controls takes the left 60 percent, the list of coming songs the rest.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:flutter/widgets.dart';
+import 'package:glass_docs_demos/demos/arrangement/_player.dart';
+
+class const PlayerScreen({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final wide = GlassEnvironment.of(context).isRegularWidth;
+    return GlassArrangement(
+      layout: GlassArrangementLayout.split(
+        axes: {if (wide) Axis.horizontal else Axis.vertical},
+        primary: const GlassSplitProperties(
+          width: GlassDimensionRange(
+            minimum: GlassDimension.absolute(320),
+            preferred: GlassDimension.fractional(0.6),
+          ),
+          height: GlassDimensionRange(
+            preferred: GlassDimension.fractional(0.42),
+          ),
+        ),
+      ),
+      primary: const NowPlaying(),
+      secondary: const UpNext(),
+    );
+  }
+}
+```
+
+`NowPlaying` and `UpNext` are in a file beside this one.
 
 ## Use it
 
@@ -77,6 +110,10 @@ Builder(
 )
 ```
 
+- `placement`: `GlassArrangementPlacement`. Which of the two children it is.
+- `shown`: `bool`. Whether the child shows: false for the child a collapsed split hides.
+- `onTop`: `bool`. Whether the child is drawn over the other: an overlay's primary.
+
 ## Set the widths
 
 `GlassSplitProperties` holds a `width` for side by side and a `height` for stacked, each a
@@ -85,6 +122,19 @@ other takes the rest. If both have one, the primary's counts. A range without a 
 starts from half.
 
 *Recording: A photo editor with an inspector 340 points wide at the right. A finger drags the warmth slider and the photo warms.*
+
+```dart
+@override
+Widget build(BuildContext context) => GlassArrangement(
+  layout: const GlassArrangementLayout.split(
+    secondary: GlassSplitProperties(
+      width: GlassDimensionRange(preferred: GlassDimension.absolute(340)),
+    ),
+  ),
+  primary: Canvas(_warmth),
+  secondary: Inspector(_warmth),
+);
+```
 
 A length is a `GlassDimension`:
 
@@ -96,6 +146,10 @@ A length is a `GlassDimension`:
 
 The preferred length is held under the maximum first and over the minimum last, so the minimum wins
 where they disagree.
+
+- `width`: `GlassDimensionRange`. The child's width where the children stand side by side.
+- `height`: `GlassDimensionRange`. The child's height where the children stack.
+- `layoutPriority`: `double`. Which child stays where a split that lays its children side by side has a compact width and shows only one: the secondary if its priority is the higher, else the primary.
 
 ### Give a child a bar
 
@@ -119,6 +173,14 @@ primary does not take go through to the secondary.
 
 *Recording: A glass card with the way to a cove lies over a full size photo of the coast.*
 
+```dart
+Widget build(BuildContext context) => const GlassArrangement(
+  layout: GlassArrangementLayout.overlay(),
+  primary: CoveCard(),
+  secondary: CovePhoto(),
+);
+```
+
 A new `layout` takes effect in the frame you set it, without an animation, as iOS does it. Both
 children keep their state.
 
@@ -130,6 +192,20 @@ list in the left half pads its right side for a notch that is at the far end of 
 `GlassPane` tells a part which sides it reaches. In the picture the orange is what each half pads:
 
 *Recording: Two rows of two boxes. In a plain Row each box pads both its sides. In GlassPanes only the outer sides are padded and the boxes meet in the middle.*
+
+```dart
+child: Row(
+  spacing: 2,
+  children: [
+    Expanded(
+      child: GlassPane(right: false, child: Inset('In a GlassPane')),
+    ),
+    Expanded(
+      child: GlassPane(left: false, child: Inset('In a GlassPane')),
+    ),
+  ],
+),
+```
 
 The children of a `GlassArrangement` are panes already. Use the widget where you place the parts
 yourself. A pane places nothing; it corrects what its child reads:
@@ -156,6 +232,13 @@ Positioned.fromRect(
 )
 ```
 
+- `child`: `Widget`. The part of the window the pane holds.
+- `left`: `bool`, by default `true`. Whether the pane reaches the left side of the box around it.
+- `top`: `bool`, by default `true`. Whether the pane reaches the top of the box around it.
+- `right`: `bool`, by default `true`. Whether the pane reaches the right side of the box around it.
+- `bottom`: `bool`, by default `true`. Whether the pane reaches the bottom of the box around it.
+- `covered`: `EdgeInsetsGeometry`, by default `EdgeInsets.zero`. How far in from the pane's sides something covers it, such as a sidebar over its leading side: its child's safe area takes at least that much there, and the rows of its bars start past it.
+
 ## Place children by the same law
 
 `resolveGlassArrangement` is the rule without the widget. It takes a layout and a size and returns
@@ -179,3 +262,13 @@ overlay. Pass `textDirection` to put the primary on the right in a right-to-left
 widget does by itself, and `intrinsic` to answer for `GlassDimension.intrinsic`, which is 0 without it.
 
 ## Reference
+
+- `primary`: `Widget`. The child that leads, on top in an overlay.
+- `secondary`: `Widget`. The other child.
+- `layout`: `GlassArrangementLayout`, by default `const GlassArrangementLayout.split()`. How the children are placed.
+
+- `primary`: The child that leads, on top in an overlay, and survives a collapse unless the secondary has the higher layout priority.
+- `secondary`: The other child.
+
+- GlassArrangement: Two children laid out by an arrangement: side by side, stacked, one alone, or one over the other.
+- GlassPane: A part of the window that its child lays out in as in a window of its own: what the window takes at an edge the pane reaches stays its child's, and an edge it does not reach takes nothing of it.

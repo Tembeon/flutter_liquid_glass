@@ -1,6 +1,7 @@
 ---
 title: Outlines
 words: custom shape, ClipPath, border radius, squircle
+names: GlassOutline, GlassPathBorder
 ---
 
 # Outlines
@@ -8,6 +9,25 @@ words: custom shape, ClipPath, border radius, squircle
 The edge of a piece of glass. Capsules, corners that sit inside other corners, and any path you can draw, for glass that isn't a rounded box.
 
 *Recording: A cloud of clear glass with a temperature on it hangs beside a painted sun. A finger pulls it across the sun, which bends at the cloud's edge, and the temperature falls. Let go, it drifts back.*
+
+```dart
+Path _cloud(Size size) => Path()
+  ..addRRect(
+    RRect.fromLTRBR(0, 56, size.width, size.height, const Radius.circular(32)),
+  )
+  ..addOval(Rect.fromCircle(center: const Offset(82, 54), radius: 52))
+  ..addOval(Rect.fromCircle(center: const Offset(144, 64), radius: 38));
+
+class const Cloud({required final Widget child, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    outline: const GlassPathBorder(_cloud),
+    glass: const Glass.clear(),
+    child: SizedBox(width: 210, height: 120, child: child),
+  );
+}
+```
 
 That cloud is a rounded rectangle and two circles in one `Path`. Where contours overlap they make a
 single body, so no rim runs across the middle, and the light and the bend follow the outer edge.
@@ -18,6 +38,17 @@ Glass takes its edge from one of two places: a `shape` for everything round-corn
 ## Start with a shape
 
 *Recording: Five pieces of glass over a rocky coast: a capsule, a rounded box, one with wide top corners and tight bottom ones, one with circular corners and an oval.*
+
+```dart
+_sample('Capsule', LiquidShape.capsule),
+_sample('Radius 24', const LiquidRoundedSuperellipse(radius: 24)),
+_sample(
+  '36 over 12',
+  const LiquidRoundedSuperellipse.vertical(top: 36, bottom: 12),
+),
+_sample('Circular 24', const LiquidRoundedRectangle(radius: 24)),
+_sample('Oval', const LiquidOval()),
+```
 
 `LiquidShape.capsule` is the default and what buttons and bars wear. The corners of a
 superellipse run into the sides without a visible start, which is the iOS corner.
@@ -30,6 +61,33 @@ like. Use one whenever it will do.
 ## Fit one corner inside another
 
 *Recording: Two glass trays, each holding a blue tile. On the left the gap between tile and tray is even all the way around. On the right the tile has the tray's own radius, and the gap swells at the corners.*
+
+```dart
+class const Tray({
+  required final double inner,
+  required final String label,
+  super.key,
+}) extends StatelessWidget {
+  static const radius = 34.0;
+  static const padding = 10.0;
+
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    role: GlassRole.panel,
+    shape: const LiquidRoundedSuperellipse(radius: radius),
+    child: Padding(
+      padding: const EdgeInsets.all(padding),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: const Color(0xFF3478F6),
+          shape: LiquidRoundedSuperellipse(radius: inner),
+        ),
+        child: SizedBox(width: 148, height: 96, child: _Tile(label)),
+      ),
+    ),
+  );
+}
+```
 
 Two rounded corners look right together when they share a center. Take the radius of the outer one
 and subtract the padding between them. The right tray above repeats the outer radius instead, and
@@ -91,6 +149,32 @@ made of seven.
 
 *Recording: A boarding pass of orange glass with two half circles bitten out where the stub joins. A tap tears the stub off: it drops and tilts, still glass. Another tap puts it back.*
 
+```dart
+Path _pass(Size size) => Path()
+  ..moveTo(_corner.x, 0)
+  ..lineTo(size.width - _notch.x, 0)
+  ..arcToPoint(Offset(size.width, _notch.y), radius: _notch, clockwise: false)
+  ..lineTo(size.width, size.height - _notch.y)
+  ..arcToPoint(
+    Offset(size.width - _notch.x, size.height),
+    radius: _notch,
+    clockwise: false,
+  )
+  ..lineTo(_corner.x, size.height)
+  ..arcToPoint(Offset(0, size.height - _corner.y), radius: _corner)
+  ..lineTo(0, _corner.y)
+  ..arcToPoint(Offset(_corner.x, 0), radius: _corner)
+  ..close();
+
+Path _stub(Size size) => _pass(size).transform(
+  (Matrix4.translationValues(
+    size.width,
+    0,
+    0,
+  )..scaleByDouble(-1, 1, 1, 1)).storage,
+);
+```
+
 `GlassPathBorder` takes a function from a size to a closed path. The pass draws one side of the
 perforation, a corner cut inward by a small arc at the top and at the bottom, and the stub is the
 same path mirrored. Side by side the arcs meet as half circles.
@@ -151,4 +235,12 @@ with a `LiquidPathShape` passes touches to its child inside the path alone, on l
 
 ### GlassPathBorder
 
+- `pathOf`: `Path Function(Size size)`. The closed edge in a box of the given size, its top left at the origin.
+
 ### GlassOutline
+
+- `path`: `Path`. The edge of the body.
+- `field`: `LiquidGlassField? Function()?`. The body's signed distance field, or null.
+
+- GlassOutline: The outline of a glass body that no `LiquidShape` describes, such as a popover and its arrow as one shape.
+- GlassPathBorder: A border whose edge is any path of its box's size: a hand-drawn outline where Flutter takes a [`ShapeBorder`](https://api.flutter.dev/flutter/painting/ShapeBorder-class.html), such as `GlassSurface.outline`.

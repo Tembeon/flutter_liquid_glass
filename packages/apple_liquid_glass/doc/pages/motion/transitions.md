@@ -1,6 +1,7 @@
 ---
 title: Transitions
 words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
+names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -8,6 +9,43 @@ words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, Animated
 Move, scale, turn, fade and blur a widget from motion values, with no build, layout or repaint while it moves.
 
 *Recording: A tap on React sends five round reactions up over a photo one after another. They grow, turn upright and sharpen, and go back the same way at the next tap.*
+
+```dart
+static const _hidden = MotionPose(
+  offset: Offset(0, 46),
+  scale: 0.2,
+  rotation: -0.9,
+  blur: 8,
+  opacity: 0,
+);
+
+final _presences = [
+  for (final _ in _icons)
+    Presence(
+      openAnimation: const Spring(bounce: 0.45),
+    ),
+];
+
+late final _poses = [
+  for (final presence in _presences)
+    presence.select(
+      (presence) => MotionPose.lerp(
+        _hidden,
+        MotionPose.identity,
+        presence.progress,
+      )!.wornUnder(presence.traits),
+    ),
+];
+var _open = false;
+
+void _toggle() {
+  _open = !_open;
+  final t = _presences.first.clock.now;
+  for (final (i, presence) in _presences.indexed) {
+    presence.turn(t, shown: _open, delay: _open ? i * 0.045 : 0);
+  }
+}
+```
 
 `MotionTransition` draws its child with an offset, a scale, a rotation, an opacity and a blur, each
 from a listenable you give it. While they move, it updates the layer the child is painted in and
@@ -22,6 +60,35 @@ and nothing drags it. Give `MotionPosed` the look as a `MotionPose`, and it move
 says another one:
 
 *Recording: Five photo covers in a row. The tapped one rises, tilts and grows while the others step back; tapping another in the middle of it turns both around.*
+
+```dart
+Widget _cover(Photo photo) => GestureDetector(
+  onTap: () => _pick(photo),
+  child: MotionPosed(
+    pose: switch (_picked) {
+      null => MotionPose.identity,
+      final picked when picked == photo => const MotionPose(
+        offset: Offset(0, -16),
+        scale: 1.18,
+        rotation: -0.07,
+      ),
+      _ => const MotionPose(scale: 0.88, opacity: 0.5),
+    },
+    animation: Spring.bouncy,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image(
+        image: photo.image,
+        width: 72,
+        height: 96,
+        fit: BoxFit.cover,
+      ),
+    ),
+  ),
+);
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 There is no value to keep and nothing to start. The state changes in a plain `setState`, or in a parent
 that hands down something new, a stream's latest reading for one. A change in the middle goes on from
@@ -45,6 +112,42 @@ and a haptic with it:
 
 *Recording: A tapped heart fills and bounces. Each tap on Add to bag makes the bag beside it crouch, hop and land.*
 
+```dart
+static const _hop = MotionKeyframes(
+  duration: 0.6,
+  mode: KeyframeMode.cubic,
+  stops: [
+    KeyframeStop(0, MotionPose.identity),
+    KeyframeStop(0.15, MotionPose(scale: 0.88)),
+    KeyframeStop(
+      0.45,
+      MotionPose(offset: Offset(0, -22), rotation: 0.12, scale: 1.08),
+    ),
+    KeyframeStop(0.75, MotionPose(scale: 0.94)),
+    KeyframeStop(1, MotionPose.identity),
+  ],
+);
+
+Widget _heart() => MotionReaction(
+  trigger: _liked,
+  when: (before, liked) => liked,
+  effect: const BounceSymbolEffect(),
+  haptic: MotionHaptic.lightImpact,
+  child: _Icon(
+    _liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+    color: _liked ? GlassColors.systemPink : GlassColors.secondaryLabel,
+  ),
+);
+
+Widget _shoppingBag() => MotionReaction.keyframes(
+  trigger: _bag,
+  keyframes: _hop,
+  haptic: MotionHaptic.success,
+  alignment: Alignment.bottomCenter,
+  child: const _Icon(CupertinoIcons.bag_fill, color: GlassColors.systemBlue),
+);
+```
+
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
   `RotateSymbolEffect`, on any widget, not only an icon.
 - `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
@@ -67,6 +170,28 @@ keyframes over and over. Here it holds the place of a card that is still loading
 [`MotionContentTransition`](motion/text-and-symbols#swap-one-thing-for-another) puts the card there:
 
 *Recording: A gray placeholder of a photo and two lines pulses until a tap blurs it into the card of a walk along the cliffs.*
+
+```dart
+static const _pulse = MotionKeyframes(
+  duration: 0.8,
+  autoreverses: true,
+  curve: Curves.easeInOut,
+  stops: [
+    KeyframeStop(0, MotionPose.identity),
+    KeyframeStop(1, MotionPose(opacity: 0.4)),
+  ],
+);
+
+Widget _card() => MotionContentTransition(
+  child: _loaded
+      ? const _Details(key: ValueKey('details'))
+      : const MotionIdle(
+          key: ValueKey('placeholder'),
+          keyframes: _pulse,
+          child: _Placeholder(),
+        ),
+);
+```
 
 The cycle has to lead back to its start. Give the first and the last stop the same pose, or set
 `autoreverses`, or end in a rotation of `2 * pi`; a debug build tells you when the child would jump.
@@ -198,6 +323,11 @@ Reduce Motion both give way to their calmer alternatives, if they have one: see
 
 `status` names the state:
 
+- `hidden`: At rest at 0.
+- `opening`: Heading to 1.
+- `shown`: At rest at 1.
+- `leaving`: Heading to 0.
+
 `isShown` and `isHidden` are true only once it has come to rest. A toggle that asks `isShown` ignores
 a tap while the thing is still opening, which is why the one above keeps a `bool`. What they are good
 for is building something only while there is something to see:
@@ -228,6 +358,36 @@ siblings in every frame:
 
 *Recording: A boarding pass opens at a tap and shows its bar code, pushing the two lines below it down. A second tap closes it.*
 
+```dart
+final _height = MotionValue<double>(70);
+late final _details = MotionSelection(
+  () => Ramp.fraction(_height.value, 90, 190),
+);
+
+void _toggle() => withSpring(
+  Spring.snappy,
+  () => _height.target = _height.target == 70 ? 190 : 70,
+);
+
+@override
+Widget build(BuildContext context) => Column(
+  mainAxisSize: MainAxisSize.min,
+  spacing: 10,
+  children: [
+    GestureDetector(
+      onTap: _toggle,
+      child: MotionTransition(
+        height: _height,
+        borderRadius: BorderRadius.circular(20),
+        child: _Pass(details: _details),
+      ),
+    ),
+    const _Stub('Gate opens at 18:05'),
+    const _Stub('Seat 14A, window'),
+  ],
+);
+```
+
 A `MotionValue` knows where it is going, so the child is laid out once, at that size, and clipped to
 the size the value has now, with `borderRadius` for the corners of the clip. Any other listenable
 only knows its present value, and the child is laid out at it in every frame.
@@ -242,6 +402,10 @@ whole layout use a [MotionLayout](motion/layout), and for a child whose size you
 ## Touches and screen readers
 
 While it moves, the child takes touches where it is drawn. `hitPolicy` changes that:
+
+- `drawn`: Where it is drawn, as `RenderTransform` hits its child: a press lands on what is under the finger.
+- `model`: Where its values head: the place and look it rests at once they arrive, as UIKit hit-tests a view's model layer while it animates. A value with no target of its own, such as a selection, counts where it is drawn.
+- `none`: Nowhere until it rests, and a press where it is drawn reaches nothing under it either, as UIKit drops a touch on a view that animates without `allowUserInteraction`. Its ancestors still hear it, as they hear a press an `AbsorbPointer` takes.
 
 A screen reader hears of the child once it has come to rest, so its focus doesn't chase a moving
 frame; `semanticsPolicy` can ask for every frame. A child whose opacity has gone to 0 is left out for
@@ -282,10 +446,72 @@ transform, for a flight that starts in one coordinate space and ends in another.
 
 ### MotionPosed
 
+- `pose`: `MotionPose`. How `child` looks once it has come to rest.
+- `from`: `MotionPose?`. The look the child enters from, or null for one that is there from the start.
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the entrance included.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while it moves: by default where it is drawn.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionReaction
+
+- `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
+- `effect`: `SymbolEffect`. The ready movement played, or null for `keyframes`.
+- `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
+- `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionIdle
 
+- `keyframes`: `MotionKeyframes<MotionPose>`. One cycle of the movement.
+- `active`: `bool`, by default `true`. Whether the child moves, or rests.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionTransition
 
+- `offset`: `ValueListenable<Offset>?`. The translation of the child.
+- `translateX`: `ValueListenable<double>?`. A horizontal translation added to `offset`.
+- `translateY`: `ValueListenable<double>?`. A vertical translation added to `offset`.
+- `scale`: `ValueListenable<double>?`. A uniform scale about `alignment`.
+- `scaleX`: `ValueListenable<double>?`. A horizontal scale about `alignment`, on top of `scale`.
+- `scaleY`: `ValueListenable<double>?`. A vertical scale about `alignment`, on top of `scale`.
+- `rotation`: `ValueListenable<double>?`. A rotation about `alignment`, in radians.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The pivot point for `scale`, `scaleX`, `scaleY`, and `rotation`.
+- `opacity`: `ValueListenable<double>?`. The opacity, from 0 to 1.
+- `blur`: `ValueListenable<double>?`. The blur sigma, in logical pixels.
+- `pose`: `ValueListenable<MotionPose>?`. A whole look, worn on top of the single values; its pivot is `alignment` and its `offsetFraction` is of this widget's size.
+- `width`: `ValueListenable<double>?`. The width this widget takes in its parent's layout.
+- `height`: `ValueListenable<double>?`. The height this widget takes in its parent's layout.
+- `borderRadius`: `BorderRadiusGeometry?`. The corners of the clip, which applies when this is set or when `width` or `height` size the widget.
+- `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while its values move: by default where it is drawn, as `RenderTransform` hits its child. Under `MotionHitPolicy.model` a `MotionValue` counts at its target; any other listenable, a selection of one included, counts where it is drawn.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while its values move: by default once they rest.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionPose
+
+- `offset`: `Offset`. A move, in logical pixels.
+- `offsetFraction`: `Offset`. A move in fractions of the content's own size, added to `offset`: `Offset(0, -1)` moves content up by its height.
+- `scale`: `double`. A uniform scale about the pivot.
+- `rotation`: `double`. A turn about the pivot, in radians.
+- `opacity`: `double`. The opacity, from 0 to 1.
+- `blur`: `double`. The blur sigma, in logical pixels.
+- `isIdentity`: `bool`. Whether this pose changes nothing.
+
+- MotionHitPolicy: Where content that moves takes touches while it moves.
+- MotionIdle: Moves `child` through `keyframes` over and over while `active`: a placeholder that pulses until its content is there, a balloon that drifts, a record that turns while it plays.
+- MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.
+- MotionPosed: Draws `child` in the `pose` the build gives it, and moves it there whenever a build gives it another one.
+- MotionReaction: Plays a movement on `child`, and a `haptic` with it, each time a build gives it another `trigger`: a field that shakes at a wrong password, a heart that bounces when it is liked, a price that hops when it drops.
+- MotionSemanticsPolicy: When accessibility reads content that moves.
+- MotionTransition: Moves, scales, rotates, fades, blurs, clips and sizes its child from listenable values without building, laying out or repainting the child.
+- MotionTransitionLayer: The composited layer of a box that draws its child where a motion puts it: one layer that adds a transform, a clip, an opacity and a blur to the scene, each only while it is not identity, and keeps each engine layer for retained rendering.
+- MotionVisibility: Shows or hides [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) as a listenable value changes, without building.
+- Presence: A progress from 0 (hidden) to 1 (shown) on an open animation and a leave animation, turning from where it stands, a spring with its velocity.
+- PresenceStatus: Where a `Presence` stands.
+- RectVelocityTransform: A `RectVelocity` in the coordinates of a transform.
+- SourceGeometryTransform: A `SourceGeometry` in the coordinates of a transform.
+- debugDrawnClocks: The clocks of the motions `box` draws its child from now, when it draws its child where a motion puts it: a `MotionTransition`, a child of a `MotionContentTransition`, an item of a `MotionLayout` or a `SliverMotionList`, or a `Matched` while the identity flies into it or cross-fades into or out of it. Any other render object answers none, as does every one in a release build.

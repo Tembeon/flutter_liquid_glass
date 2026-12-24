@@ -1,6 +1,7 @@
 ---
 title: Navigation bar
 words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header
+names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, debugIsGlassBarItem
 ---
 
 # Navigation bar
@@ -8,6 +9,58 @@ words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header
 The bar at the top of a page. Its title can be large and fold as the page scrolls, and its buttons share capsules of glass that change shape from page to page.
 
 *Recording: A large title folds into the bar as an album scrolls. A tap on Select turns two buttons into one tinted Done, and another tap turns them back.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
+class const AlbumPage({super.key}) extends StatefulWidget {
+  @override
+  State<AlbumPage> createState() => _AlbumPageState();
+}
+
+class _AlbumPageState() extends State<AlbumPage> {
+  var _selecting = false;
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
+    navigationBar: GlassNavigationBar(
+      largeTitle: const Text('June'),
+      trailing: _selecting
+          ? [
+              GlassBarItem.prominent(
+                label: const Text('Done'),
+                onPressed: () => setState(() => _selecting = false),
+              ),
+            ]
+          : [
+              GlassBarItem(
+                icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
+                semanticLabel: 'Filter',
+                onPressed: () {},
+              ),
+              GlassBarItem(
+                label: const Text('Select'),
+                onPressed: () => setState(() => _selecting = true),
+              ),
+            ],
+    ),
+    child: ListView(
+      children: [
+        for (final photo in [Photo.bloom, Photo.coast, Photo.alpine])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Image(image: photo.image, height: 320, fit: BoxFit.cover),
+          ),
+      ],
+    ),
+  );
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -28,6 +81,28 @@ the title readable, and folds the large title as the content scrolls.
 
 *Recording: A list switches a notebook's bar between a title in the row, a title with a line under it, a large title, a large title with a line under it and a large title in the row.*
 
+```dart
+static const _title = Text('Field notes');
+static const _note = Text('31 pages, 4 drawings');
+
+GlassNavigationBar get _bar => switch (_picked) {
+  BarTitle.inline => const GlassNavigationBar(title: _title),
+  BarTitle.subtitle => const GlassNavigationBar(
+    title: _title,
+    subtitle: _note,
+  ),
+  BarTitle.large => const GlassNavigationBar(largeTitle: _title),
+  BarTitle.largeSubtitle => const GlassNavigationBar(
+    largeTitle: _title,
+    largeSubtitle: _note,
+  ),
+  BarTitle.inBar => const GlassNavigationBar(
+    largeTitle: _title,
+    largeTitleInBar: true,
+  ),
+};
+```
+
 A large title is 34 point bold and makes the bar 52 points taller, and both grow with the system's
 text size. As the page scrolls it slides under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
 words. Pass both when the row needs a shorter name.
@@ -47,6 +122,20 @@ page with many items is better off with a large title.
 ## Move between pages
 
 *Recording: A tap on a message pushes a page. Edit becomes a back button and a flag joins the pencil's capsule. A finger swipes back and the first capsules return.*
+
+```dart
+navigationBar: GlassNavigationBar(
+  largeTitle: const Text('Inbox'),
+  leading: [GlassBarItem(label: const Text('Edit'), onPressed: () {})],
+  trailing: [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.square_pencil),
+      semanticLabel: 'New message',
+      onPressed: () {},
+    ),
+  ],
+),
+```
 
 Pages pushed as a `GlassPageRoute` on one navigator share one bar. During a push the pages slide and
 the bar stays: capsules turn into the next page's capsules and an item both pages have keeps its
@@ -100,6 +189,40 @@ yourself and show the words beside the chevron; a title wider than 250 points le
 
 *Recording: A tap on a document's title opens a menu with Rename, Move and Print.*
 
+```dart
+Widget build(BuildContext context) => GlassPageScaffold(
+  backgroundColor: GlassColors.systemGroupedBackground,
+  navigationBar: GlassNavigationBar(
+    title: const Text('Lease 2027'),
+    titleMenu: [
+      GlassMenuItem(
+        title: 'Rename',
+        icon: const Icon(CupertinoIcons.pencil),
+        onPressed: () {},
+      ),
+      GlassMenuItem(
+        title: 'Move',
+        icon: const Icon(CupertinoIcons.folder),
+        onPressed: () {},
+      ),
+      GlassMenuItem(
+        title: 'Print',
+        icon: const Icon(CupertinoIcons.printer),
+        onPressed: () {},
+      ),
+    ],
+    trailing: [
+      GlassBarItem(
+        icon: const Icon(CupertinoIcons.share),
+        semanticLabel: 'Share',
+        onPressed: () {},
+      ),
+    ],
+  ),
+  child: const Paper(),
+);
+```
+
 `titleMenu` puts a small chevron after the title and opens a menu from both. Use it for what concerns
 the whole document: rename, move, duplicate. When the bar has no room left for the title, the entries
 move to the top of the overflow menu. Under a large title the menu opens once that has folded, from
@@ -109,6 +232,45 @@ the title in the row.
 
 *Recording: A chat's bar has a capsule in the middle with a portrait and a name.*
 
+```dart
+navigationBar: GlassNavigationBar(
+  title: const Text('Mira'),
+  titleItem: GlassBarItem.custom(
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 8,
+      children: [
+        ClipOval(
+          child: Image(
+            image: Photo.bloom.image,
+            width: 32,
+            height: 32,
+            fit: BoxFit.cover,
+          ),
+        ),
+        const Flexible(child: Text('Mira', maxLines: 1)),
+      ],
+    ),
+  ),
+  leading: [
+    GlassBarItem(
+      icon: const GlassBackChevron(),
+      semanticLabel: 'Back',
+      onPressed: () {},
+    ),
+  ],
+  trailing: [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.video_camera),
+      semanticLabel: 'Call',
+      onPressed: () {},
+    ),
+  ],
+),
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
 `titleItem` takes a bar item in place of the title and gives it the room between the sides, at least
 75 points: when that gets short, the items beside it move into a menu first. Pass `title` too, since
 the back button of the next page is named after it. The bar asserts if you combine it with
@@ -117,6 +279,45 @@ the back button of the next page is named after it. The bar asserts if you combi
 ## Search in the bar
 
 *Recording: A tap on the search field under a large title moves the field to the top of the page. Typing filters the list, and the close button brings the title back.*
+
+```dart
+final _query = TextEditingController();
+
+@override
+void dispose() {
+  _query.dispose();
+  super.dispose();
+}
+
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  backgroundColor: GlassColors.systemGroupedBackground,
+  navigationBar: GlassNavigationBar(
+    largeTitle: const Text('Plants'),
+    searchField: GlassSearchField(
+      controller: _query,
+      placeholder: 'Search plants',
+    ),
+    trailing: [
+      GlassBarItem(
+        icon: const Icon(CupertinoIcons.plus),
+        semanticLabel: 'Add a plant',
+        onPressed: () {},
+      ),
+    ],
+  ),
+  child: ListenableBuilder(
+    listenable: _query,
+    builder: (context, _) => ListView(
+      children: [
+        for (final (name, water) in _plants)
+          if (name.toLowerCase().contains(_query.text.toLowerCase()))
+            GlassListRow(title: Text(name), subtitle: Text(water)),
+      ],
+    ),
+  ),
+);
+```
 
 `searchField` places a `GlassSearchField` under the title. On scroll the field folds first, then the
 large title. When the field takes focus, the page rises, the field takes the bar's place and a close
@@ -132,6 +333,42 @@ For search at the bottom of the page, use the [toolbar's](widgets/toolbar#search
 
 *Recording: A card with a timer at the bottom of a recipe flies up into the bar and becomes a small button. A tap sends it back.*
 
+```dart
+Widget build(BuildContext context) => GlassPageScaffold(
+  backgroundColor: GlassColors.systemGroupedBackground,
+  navigationBar: GlassNavigationBar(
+    title: const Text('Cacio e pepe'),
+    trailing: [
+      if (_docked)
+        GlassBarItem(
+          key: const ValueKey(#timer),
+          label: const Text('8:40'),
+          semanticLabel: 'Pasta timer, 8 minutes 40',
+          onPressed: () => setState(() => _docked = false),
+        ),
+    ],
+  ),
+  child: Builder(
+    builder: (context) => Stack(
+      fit: StackFit.expand,
+      children: [
+        const Steps(_steps),
+        if (!_docked)
+          Align(
+            alignment: const Alignment(0, 0.8),
+            child: GlassIsland(
+              id: #timer,
+              namespace: GlassNavigationBar.maybeNamespaceOf(context),
+              shape: const LiquidRoundedSuperellipse(radius: 34),
+              child: TimerCard(onDock: () => setState(() => _docked = true)),
+            ),
+          ),
+      ],
+    ),
+  ),
+);
+```
+
 A `GlassIsland` on the page can turn into a bar item. Give the island an `id` and the bar's namespace
 from `GlassNavigationBar.maybeNamespaceOf`, and give the item a `ValueKey` of the same `id`. In the
 build where one leaves and the other arrives, the glass travels between them.
@@ -141,12 +378,143 @@ The item has to stand alone in its capsule. A `titleItem` works too. The page ha
 
 ## Make it yours
 
+As iOS draws it:
+
+```dart
+navigationBar: GlassNavigationBar(
+  largeTitle: const Text('Concerts'),
+  trailing: [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.search),
+      semanticLabel: 'Search',
+      onPressed: () {},
+    ),
+    GlassBarItem.prominent(
+      icon: const Icon(CupertinoIcons.ticket),
+      semanticLabel: 'My tickets',
+      onPressed: () {},
+    ),
+  ],
+),
+```
+
+Style:
+
+```dart
+navigationBar: GlassNavigationBar(
+  style: GlassNavigationBar.styleFrom(
+    foregroundColor: const GlassDynamicColor.withBrightness(
+      color: Color(0xFF7A1E3A),
+      darkColor: Color(0xFFFFC2D1),
+    ),
+    largeTitleTextStyle: const TextStyle(
+      fontSize: 38,
+      fontWeight: FontWeight.w300,
+      letterSpacing: -1,
+    ),
+    glass: const Glass.regular(tint: Color(0x40E0446E)),
+    prominentColor: const Color(0xFFC2185B),
+  ),
+  largeTitle: const Text('Concerts'),
+  trailing: [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.search),
+      semanticLabel: 'Search',
+      onPressed: () {},
+    ),
+    GlassBarItem.prominent(
+      icon: const Icon(CupertinoIcons.ticket),
+      semanticLabel: 'My tickets',
+      onPressed: () {},
+    ),
+  ],
+),
+```
+
+Your parts:
+
+```dart
+static const _picked = GlassDynamicColor.withBrightness(
+  color: Color(0xFFC92A00),
+  darkColor: Color(0xFFFFB340),
+);
+
+static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
+  final accent = GlassDynamicColor.resolve(_picked, context);
+  final on = details.item.isSelected;
+  final pressed = details.states.contains(WidgetState.pressed);
+  return SizedBox(
+    width: 46,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 4,
+      children: [
+        AnimatedSlide(
+          offset: Offset(0, pressed ? 0.12 : 0),
+          duration: const Duration(milliseconds: 140),
+          child: IconTheme.merge(
+            data: IconThemeData(
+              size: 22,
+              color: on ? accent : details.foregroundColor,
+            ),
+            child: details.item.icon!,
+          ),
+        ),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          width: on ? 16 : 0,
+          height: 3,
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  toolbar: GlassToolbar(
+    itemBuilder: _dotted,
+    items: [
+      const GlassBarSpacer.flexible(),
+      for (final (index, (icon, label)) in const [
+        (CupertinoIcons.map, 'Paths'),
+        (CupertinoIcons.drop, 'Water'),
+        (CupertinoIcons.wind, 'Wind'),
+        (CupertinoIcons.sun_max, 'Sun'),
+      ].indexed)
+        GlassBarItem(
+          icon: Icon(icon),
+          semanticLabel: label,
+          isSelected: index == _layer,
+          onPressed: () => setState(() => _layer = index),
+        ),
+      const GlassBarSpacer.flexible(),
+    ],
+  ),
+  child: Image(image: Photo.alpine.image, fit: BoxFit.cover),
+);
+```
+
 `GlassNavigationBar.styleFrom` builds a `GlassNavigationBarStyle` from plain colors. Fields you leave
 out come from the theme. Set the style in `GlassThemeData.styles` to change every bar of an app.
 
 The titles take their color from `foregroundColor`, like the items. A color inside
 `titleTextStyle` or `largeTitleTextStyle` does nothing. For a title in another color than the items,
 color the `Text` you pass.
+
+- `brightness`: `Brightness?`. Whether the bar draws as it does in light or in dark, whatever its page does: its titles, its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
+- `backgroundColor`: `Color?`. A fill behind the bar (UIKit `backgroundColor` of the bar's appearance), which in a `GlassPageScaffold` reaches the top of the page, under the status bar; none by default, as iOS 27's bar shows the content under it through its edge effect.
+- `foregroundColor`: `Color?`. The color of the titles; the label of `GlassTheme.colorsOf` by default.
+- `titleTextStyle`: `TextStyle?`. The inline title's style: 17 points semibold by default.
+- `largeTitleTextStyle`: `TextStyle?`. The large title's style: 34 points bold by default.
+- `itemStyle`: `GlassBarItemStyle?`. The look of the bar's items.
+- `metrics`: `GlassBarMetrics?`. The geometry of the bar's capsules and buttons; null for the window's, `GlassBarMetrics.navigation` or iPhone Duo's `GlassBarMetrics.tallNavigation` (`GlassNavigationBar.metricsOf`).
+- `glass`: `Glass?`. The glass of the bar's capsules; regular by default. Its tint fills every capsule; a prominent item's capsule keeps its own tint on the same glass.
 
 `brightness` draws the bar dark or light on its own, for a page whose top is a dark photo. If the
 page under it is light, give it a `backgroundColor` too, which reaches up under the status bar. The
@@ -185,6 +553,25 @@ GlassNavigationBar.styleFrom(
   metrics: GlassBarMetrics.navigation.copyWith(iconSize: 20, buttonGap: 20),
 )
 ```
+
+- `capsuleHeight`: `double`. The height of a capsule; no capsule is narrower.
+- `buttonHeight`: `double`. The height of a button inside its capsule.
+- `capsulePadding`: `double`. The space between a capsule's edge and its first and last buttons.
+- `buttonGap`: `double`. The space between two buttons of one capsule.
+- `labelPadding`: `double`. The space on each side of a button's label.
+- `iconPadding`: `double`. The space on each side of a button's icon.
+- `iconSize`: `double`. The box icons are laid out in: a lone icon's capsule is round, the button `iconSize` plus twice `iconPadding` wide.
+- `groupGap`: `double`. The space between two capsules of one run.
+- `backChevronInset`: `double`. The space between a back button's leading edge and its chevron.
+- `backChevronWidth`: `double`. The width of the back chevron.
+- `backChevronGap`: `double`. The space between the back chevron and its label.
+- `backTrailingPadding`: `double`. The space after the back button's label.
+- `loneIconHugsGlyph`: `bool`. Whether a lone icon's capsule stays round while its glyph fits its button, and a wider glyph widens it unpadded: true for navigation bars.
+- `selectedIndicatorOutset`: `double`. How far a selected item's capsule stands past its glyph at each side.
+- `selectedIndicatorHeight`: `double`. The height of a selected item's capsule.
+- `badgeOffset`: `Offset`. Where a badge's center stands from its glyph's trailing top corner: [`Offset.dx`](https://api.flutter.dev/flutter/dart-ui/Offset/dx.html) past the trailing edge, [`Offset.dy`](https://api.flutter.dev/flutter/dart-ui/Offset/dy.html) above the top.
+- `titleItemMinWidth`: `double`. The narrowest a navigation bar's title item gets before the bar's buttons have all folded into its overflow menu.
+- `minButtonWidth`: `double`. The narrowest a button gets: as wide as a lone icon's.
 
 `capsuleHeight` changes the glass, and the row keeps its height. To line up a control of your own
 with the bar, ask the bar for its measures instead of copying numbers:
@@ -231,3 +618,26 @@ testWidgets('a swipe goes back to the inbox', (tester) async {
 golden of two bars in between.
 
 ## Reference
+
+- `leading`: `List<GlassBarEntry>`, by default `const []`. The capsules at the leading edge; when not empty they replace the back button (UIKit `leftBarButtonItems`).
+- `title`: `Widget?`. The inline title; `largeTitle` when null.
+- `subtitle`: `Widget?`. The line under the inline title, or null for none (UIKit `UINavigationItem.subtitle`): the title turns 15 points semibold over the subtitle in 12 points regular secondary label, the two lines touching and centered as one block where the title alone stands.
+- `titleMenu`: `List<GlassMenuEntry>?`. The menu the inline title opens, or null for none (UIKit `titleMenuProvider`, SwiftUI `toolbarTitleMenu`).
+- `titleItem`: `GlassBarItem?`. A capsule in the row in place of the inline title, or null for none: a `GlassBarItem.custom` for content of the app's own, such as a portrait beside a name or a field, or a button with a label, a tap and a menu, whose press lifts the capsule.
+- `largeTitle`: `Widget?`. The large title under the row, or null for an inline title only.
+- `largeTitleInBar`: `bool`, by default `false`. Whether the `largeTitle` stands in the row itself, as UIKit's `largeTitleDisplayMode = .inline` draws it: 34 points bold from the leading side, past the leading items, its top 11.67 below the row's, with no large title area under the row and nothing that scrolls away; at the accessibility text sizes it grows to 38 points at most.
+- `largeSubtitle`: `Widget?`. The line under the `largeTitle`, or null for none (UIKit `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label color, its top 38.33 below the large title's; the bar grows by 19.33 points more. Approximate at another text size: the two lines grow and keep their gaps.
+- `trailing`: `List<GlassBarEntry>`, by default `const []`. The capsules at the trailing edge (UIKit `rightBarButtonItems`).
+- `automaticallyImplyLeading`: `bool`, by default `true`. Whether the page gets a back button when `leading` is empty and a glass page lies below (UIKit `hidesBackButton` false).
+- `leadingSupplementsBackButton`: `bool`, by default `false`. Whether `leading` stands after the back button, in capsules of its own, rather than in its place (UIKit `leftItemsSupplementBackButton`, false by default).
+- `previousPageTitle`: `String?`. The back button's name for the page below, shown beside its chevron in the `GlassBackButtonDisplayMode.title` mode, where it is at most 250 points wide; without it the chevron shows alone and assistive technology reads the page below's title.
+- `backButtonDisplayMode`: `GlassBackButtonDisplayMode`, by default `GlassBackButtonDisplayMode.title`. How the back button names the page below.
+- `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or null for none.
+- `style`: `GlassNavigationBarStyle?`. The look, over the theme's.
+- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
+
+- GlassBackChevron: The chevron of a back button as a bar item's icon, in the icon theme's color and pointing to the leading edge, for an item that goes back where the bar gives no back button, such as the first page of a column's navigator:
+- GlassBarMetrics: The geometry of a bar's glass buttons, in points.
+- GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
+- GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
+- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does.

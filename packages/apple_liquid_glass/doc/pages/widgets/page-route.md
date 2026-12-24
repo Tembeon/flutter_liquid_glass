@@ -1,6 +1,7 @@
 ---
 title: Page transitions
 words: MaterialPageRoute, CupertinoPageRoute, MaterialPage, Hero, swipe back, back gesture, container transform
+names: GlassPage, GlassPageRoute, GlassPageStyle, GlassPresentationMotionStyle, GlassZoomSource
 ---
 
 # Page transitions
@@ -8,6 +9,139 @@ words: MaterialPageRoute, CupertinoPageRoute, MaterialPage, Hero, swipe back, ba
 Pushes pages that slide in under one shared bar, follow a finger back, or zoom out of the card that opened them.
 
 *Recording: A tap on a trip card pushes its page. The add button leaves the bar, the More button stays, a back button and a toolbar appear. Then a finger drags the page back from the left edge and the bar turns back with it.*
+
+```dart
+import 'dart:async';
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
+class const TripsPage({super.key}) extends StatelessWidget {
+  static const _trips = [
+    (Photo.coast, 'Big Sur'),
+    (Photo.dunes, 'Erg Chebbi'),
+    (Photo.alpine, 'Dolomites'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    navigationBar: GlassNavigationBar(
+      largeTitle: const Text('Trips'),
+      trailing: [
+        GlassBarItem(
+          icon: const Icon(CupertinoIcons.add),
+          semanticLabel: 'Add a trip',
+          onPressed: () {},
+        ),
+        GlassBarItem(
+          icon: const Icon(CupertinoIcons.ellipsis),
+          semanticLabel: 'More',
+          onPressed: () {},
+        ),
+      ],
+    ),
+    child: ListView(
+      children: [
+        for (final (photo, name) in _trips)
+          GestureDetector(
+            onTap: () => unawaited(
+              Navigator.of(context).push(
+                GlassPageRoute<void>(
+                  title: name,
+                  builder: (context) => TripPage(photo, name),
+                ),
+              ),
+            ),
+            child: TripCard(photo, name),
+          ),
+      ],
+    ),
+  );
+}
+
+class const TripPage(final Photo photo, final String name, {super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassTraitsOverride(
+    data: const GlassTraitsOverrideData(brightness: Brightness.dark),
+    child: GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(name),
+        trailing: [
+          GlassBarItem(
+            icon: const Icon(CupertinoIcons.ellipsis),
+            semanticLabel: 'More',
+            onPressed: () {},
+          ),
+        ],
+      ),
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem(
+            icon: const Icon(CupertinoIcons.map),
+            semanticLabel: 'Map',
+            onPressed: () {},
+          ),
+          const GlassBarSpacer.flexible(),
+          GlassBarItem.prominent(
+            label: const Text('Start'),
+            onPressed: () {},
+          ),
+        ],
+      ),
+      child: SizedBox.expand(
+        child: Image(image: photo.image, fit: BoxFit.cover),
+      ),
+    ),
+  );
+}
+
+class const TripCard(final Photo photo, final String name, {super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+    child: ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(26),
+      child: SizedBox(
+        height: 200,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image(image: photo.image, fit: BoxFit.cover),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.center,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00000000), Color(0x99000000)],
+                ),
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.bottomStart,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  name,
+                  style: const TextStyle(
+                    color: Color(0xFFFFFFFF),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -101,6 +235,28 @@ The back button, Escape, Android's back and a screen reader's dismiss go through
 
 *Recording: A tap on the back button of a recipe page opens an alert that asks whether to discard the changes. Keep Editing closes it.*
 
+```dart
+Future<void> _ask() async {
+  final agreed = await showGlassConfirmation(
+    context: context,
+    title: const Text('Discard the changes?'),
+    confirmLabel: const Text('Discard'),
+    cancelLabel: const Text('Keep Editing'),
+    destructive: true,
+  );
+  if (agreed && mounted) Navigator.of(context).pop();
+}
+
+@override
+Widget build(BuildContext context) => PopScope(
+  canPop: false,
+  onPopInvokedWithResult: (popped, result) {
+    if (!popped) unawaited(_ask());
+  },
+  child: _page(),
+);
+```
+
 A page that refuses doesn't move under a finger either. No swipe begins on it, and
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
@@ -112,6 +268,19 @@ one below. The new page comes in as the transition's incoming content does, the 
 outgoing content does, and a pop runs both back.
 
 *Recording: A tap on a chapter raises the next page from below while the list shrinks behind it. A finger pulls the page back from the edge, half way and home again, and a second swipe takes it away.*
+
+```dart
+static const _rise = GlassPageStyle(
+  motion: GlassPresentationMotionStyle(
+    open: Spring.response(0.5, dampingRatio: 0.86),
+    close: Spring.response(0.4),
+    transition: ContentTransition.pose(
+      insert: MotionPose(offsetFraction: Offset(0, 1)),
+      remove: MotionPose(scale: 0.88, opacity: 0.4),
+    ),
+  ),
+);
+```
 
 `ContentTransition.fade`, `ContentTransition.blurReplace`, `ContentTransition.scale` and
 `ContentTransition.slide` are there to take. `ContentTransition.pose` is made of two looks, as in the demo:
@@ -140,8 +309,14 @@ under Reduce Motion the pages cross-fade.
 Put the style in the theme to change every page, or pass it as the `style` of one `GlassPageRoute` or
 `GlassPage`. A page reads it as it is pushed. One with a `source` keeps its zoom.
 
+- `motion`: `GlassPresentationMotionStyle?`. How the page comes and goes in place of iOS's slide.
+
 An alert, a popover and the toasts take the same value as the `motion` of their style, and a
 [full-screen page](widgets/full-screen) takes a transition through `GlassFullScreenTransition.content`:
+
+- `open`: `MotionAnimation?`. What it comes in on: a `Spring` or a `TimingCurve`.
+- `close`: `MotionAnimation?`. What it leaves on.
+- `transition`: `ContentTransition?`. How it looks on the way in, and back out the same way.
 
 ## Zoom out of a card
 
@@ -150,6 +325,35 @@ steps: make a `MotionSource` in your `State`, wrap the thumbnail in a `GlassZoom
 same source to the route.
 
 *Recording: A tap on a photo in a grid zooms it to a full page. A finger then pulls the page down, it shrinks under the finger, and lands back in its place in the grid.*
+
+```dart
+static const _corners = BorderRadius.all(Radius.circular(20));
+
+final _sources = {for (final photo in Photo.values) photo: MotionSource()};
+
+void _open(Photo photo) => unawaited(
+  Navigator.of(context).push(
+    GlassPageRoute<void>(
+      source: _sources[photo],
+      builder: (context) => PhotoPage(photo),
+    ),
+  ),
+);
+
+Widget _thumbnail(Photo photo) => GestureDetector(
+  onTap: () => _open(photo),
+  child: ClipRSuperellipse(
+    borderRadius: _corners,
+    child: GlassZoomSource(
+      source: _sources[photo]!,
+      borderRadius: _corners,
+      child: Image(image: photo.image, fit: BoxFit.cover),
+    ),
+  ),
+);
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 The thumbnail crossfades into the page as it grows, and the page below dims and steps back a little.
 `borderRadius` is the thumbnail's own corner radius, so the page's corners start from it. A glass
@@ -162,6 +366,13 @@ thumbnail is not on the screen when you push, because the list scrolled it away 
 page, the page slides in instead. That choice holds for the life of the page.
 
 The source hides while its page shows. It still takes its space and its taps.
+
+- `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
+- `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
+- `preview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
+- `onOpen`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
+- `pullToOpen`: `AxisDirection?`. The way on the screen a finger pulls the source to open it, such as [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a mini player at the bottom; null for a source that opens on a tap alone. It needs `onOpen`.
 
 ### Open it by a finger
 
@@ -238,6 +449,24 @@ instead of wrapping the item:
 
 *Recording: A tap on the pencil button in a toolbar grows it into a new entry's page. A tap on Done shrinks the page back into the button.*
 
+```dart
+final _compose = MotionSource();
+
+GlassBarItem _composeItem() => GlassBarItem.prominent(
+  icon: const Icon(CupertinoIcons.square_pencil),
+  semanticLabel: 'New entry',
+  zoomSource: _compose,
+  onPressed: () => unawaited(
+    Navigator.of(context).push(
+      GlassPageRoute<void>(
+        source: _compose,
+        builder: (context) => const EntryPage(),
+      ),
+    ),
+  ),
+);
+```
+
 The same source works for `showGlassSheet` and `showGlassFullScreen`, so a card or a button can grow
 into a [sheet](widgets/sheet) or a [full screen cover](widgets/full-screen) as well.
 
@@ -303,6 +532,19 @@ GoRoute(
 `state.pageKey` is the same for every photo, so `context.go` from one to another updates the open page
 in place. `context.push` slides a new one over it.
 
+- `child`: `Widget`. What the page shows.
+- `title`: `String?`. The page's name (`GlassPageRoute.title`).
+- `source`: `MotionSource?`. The source the page zooms out of and back into (`GlassPageRoute.source`), or null for a page that slides in.
+- `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a gesture would start to shrink a zoomed page (`GlassPageRoute.zoomDismissShouldBegin`).
+- `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page (`GlassPageRoute.zoomDimmingColor`).
+- `style`: `GlassPageStyle?`. How the page comes and goes (`GlassPageRoute.style`).
+- `requestFocus`: `bool?`. Whether the page takes the focus when it is pushed ([`GlassPageRoute.requestFocus`](https://api.flutter.dev/flutter/widgets/Route/requestFocus.html)).
+- `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. What Tab does at the page's edges (`GlassPageRoute.traversalEdgeBehavior`).
+- `directionalTraversalEdgeBehavior`: `TraversalEdgeBehavior?`. What the arrow keys do at the page's edges ([`GlassPageRoute.directionalTraversalEdgeBehavior`](https://api.flutter.dev/flutter/widgets/ModalRoute/directionalTraversalEdgeBehavior.html)).
+- `name`: `String?`. The name of the route (e.g., "/settings").
+- `arguments`: `Object?`. The arguments passed to this route.
+- `restorationId`: `String?`. Restoration ID to save and restore the state of the [`Route`](https://api.flutter.dev/flutter/widgets/Route-class.html) configured by this page.
+
 ## In a tab, or over the tabs
 
 Each tab of a `GlassTabScaffold` has a navigator of its own. `Navigator.of` finds the one
@@ -354,6 +596,23 @@ a share of the way, for a test of what shows halfway.
 
 ## Reference
 
+- `builder`: `WidgetBuilder`. Builds the page.
+- `title`: `String?`. The page's name: what screen readers announce as it opens, and what they read for the back button of a page above when this page's navigation bar has no text title (Flutter: `CupertinoPageRoute.title`).
+- `source`: `MotionSource?`. The source the page zooms out of and back into, shown by a `GlassZoomSource`, or a `GlassBarButton.zoomSource`, or null for a page that slides in.
+- `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a finger's drag or a pinch would start to shrink a zoomed page; false keeps the page where it is, as UIKit's `ZoomOptions.interactiveDismissShouldBegin` does.
+- `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page at full strength, as UIKit's `ZoomOptions.dimmingColor`; null for the theme's `GlassColorScheme.dimming`, else black at 15 percent.
+- `style`: `GlassPageStyle?`. How the page comes and goes, over the theme's style and iOS's slide; a page that zooms out of a `source` keeps its zoom.
+- `settings`: `RouteSettings?`. The settings for this route.
+- `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
+- `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).
+- `directionalTraversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the directional transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).
+
 `GlassPageRoute` extends `PresentationPageRoute`, the motion library's route for a page that moves
 on springs. Extend that one for a transition of your own:
 [Presentations](motion/presentations).
+
+- GlassPage: A page of a navigator's page list: an iOS 27 page that slides in, or zooms out of a `source`, as a `GlassPageRoute` does.
+- GlassPageRoute: An iOS 27 page pushed onto a navigator: it slides in over the page below, which moves aside and dims under it.
+- GlassPageStyle: The look of a page's way in and out: of a `GlassPageRoute` and a `GlassPage`, a null field leaving it to the theme's style, then iOS's slide.
+- GlassPresentationMotionStyle: How a page, an alert or a popover comes and goes, in place of iOS's; a null field leaves it to the theme's style, then the measured motion.
+- GlassZoomSource: The widget a `GlassPageRoute` or a sheet with a `source` grows out of when it is shown and lands in when it goes (`showGlassSheet`).

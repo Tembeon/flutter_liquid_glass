@@ -1,6 +1,7 @@
 ---
 title: Toolbar
 words: BottomAppBar
+names: GlassToolbar, GlassToolbarStyle
 ---
 
 # Toolbar
@@ -8,6 +9,89 @@ words: BottomAppBar
 Glass capsules at the bottom of a page, for what the page can do now. They change shape as the page changes what it offers, and one of them can be a search field.
 
 *Recording: Three capsules float over a photo. A tap fills the heart, a tap on the sliders turns the capsules into editing tools and a tinted Done, and Done turns them back.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
+class const PhotoPage({super.key}) extends StatefulWidget {
+  @override
+  State<PhotoPage> createState() => _PhotoPageState();
+}
+
+class _PhotoPageState() extends State<PhotoPage> {
+  var _liked = false;
+  var _editing = false;
+
+  List<GlassBarEntry> get _viewing => [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.share),
+      semanticLabel: 'Share',
+      onPressed: () {},
+    ),
+    const GlassBarSpacer.flexible(),
+    GlassBarItem(
+      key: const ValueKey('like'),
+      icon: Icon(_liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart),
+      semanticLabel: 'Favorite',
+      tint: _liked ? GlassColors.systemPink : null,
+      onPressed: () => setState(() => _liked = !_liked),
+    ),
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.info),
+      semanticLabel: 'Details',
+      onPressed: () {},
+    ),
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.slider_horizontal_3),
+      semanticLabel: 'Edit',
+      onPressed: () => setState(() => _editing = true),
+    ),
+    const GlassBarSpacer.flexible(),
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.trash),
+      semanticLabel: 'Delete',
+      onPressed: () {},
+    ),
+  ];
+
+  List<GlassBarEntry> get _tools => [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.crop),
+      semanticLabel: 'Crop',
+      onPressed: () {},
+    ),
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.slider_horizontal_3),
+      semanticLabel: 'Light',
+      onPressed: () {},
+    ),
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.wand_stars),
+      semanticLabel: 'Enhance',
+      onPressed: () {},
+    ),
+    const GlassBarSpacer.flexible(),
+    GlassBarItem.prominent(
+      label: const Text('Done'),
+      onPressed: () => setState(() => _editing = false),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    navigationBar: GlassNavigationBar(
+      style: GlassNavigationBar.styleFrom(brightness: Brightness.dark),
+      title: const Text('Big Sur'),
+    ),
+    toolbar: GlassToolbar(items: _editing ? _tools : _viewing),
+    child: Image(image: Photo.coast.image, fit: BoxFit.cover),
+  );
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -36,6 +120,37 @@ during the push. So a page has one toolbar. With two scaffolds on one route, the
 
 *Recording: A segmented control spreads three buttons: one capsule, two capsules side by side, two at the ends, three spread evenly.*
 
+```dart
+static final _pen = GlassBarItem(
+  icon: const Icon(CupertinoIcons.pencil_outline),
+  semanticLabel: 'Pen',
+  onPressed: () {},
+);
+static final _brush = GlassBarItem(
+  icon: const Icon(CupertinoIcons.paintbrush),
+  semanticLabel: 'Brush',
+  onPressed: () {},
+);
+static final _undo = GlassBarItem(
+  icon: const Icon(CupertinoIcons.arrow_uturn_left),
+  semanticLabel: 'Undo',
+  onPressed: () {},
+);
+
+List<GlassBarEntry> get _items => switch (_spread) {
+  Spread.together => [_pen, _brush, _undo],
+  Spread.apart => [_pen, _brush, const GlassBarSpacer(), _undo],
+  Spread.ends => [_pen, _brush, const GlassBarSpacer.flexible(), _undo],
+  Spread.even => [
+    _pen,
+    const GlassBarSpacer.flexible(),
+    _brush,
+    const GlassBarSpacer.flexible(),
+    _undo,
+  ],
+};
+```
+
 Icons next to each other share a capsule, and a text button has one of its own. A `GlassBarSpacer`
 between two icons splits theirs:
 
@@ -53,6 +168,57 @@ in a [navigation bar](widgets/bar-items#when-the-room-runs-out). A search field 
 
 *Recording: A tap on Select tints a Done button in the bar above and turns the record button into Share, a count and Delete. Taps on rows raise the count.*
 
+```dart
+GlassNavigationBar get _bar => GlassNavigationBar(
+  largeTitle: const Text('Recordings'),
+  trailing: [
+    if (_selecting)
+      GlassBarItem.prominent(label: const Text('Done'), onPressed: _toggle)
+    else
+      GlassBarItem(label: const Text('Select'), onPressed: _toggle),
+  ],
+);
+
+GlassToolbar get _toolbar => GlassToolbar(
+  items: _selecting
+      ? [
+          GlassBarItem(
+            icon: const Icon(CupertinoIcons.share),
+            semanticLabel: 'Share',
+            onPressed: _picked.isEmpty ? null : () {},
+          ),
+          const GlassBarSpacer.flexible(),
+          GlassBarItem.custom(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text('${_picked.length} selected'),
+            ),
+          ),
+          const GlassBarSpacer.flexible(),
+          GlassBarItem(
+            icon: const Icon(CupertinoIcons.trash),
+            semanticLabel: 'Delete',
+            tint: GlassColors.systemRed,
+            onPressed: _picked.isEmpty ? null : () {},
+          ),
+        ]
+      : [
+          const GlassBarSpacer.flexible(),
+          GlassBarItem.prominent(
+            icon: const Icon(CupertinoIcons.mic_fill),
+            semanticLabel: 'Record',
+            onPressed: () {},
+          ),
+          const GlassBarSpacer.flexible(),
+        ],
+);
+
+void _toggle() => setState(() {
+  _selecting = !_selecting;
+  _picked.clear();
+});
+```
+
 Keep one flag in the page's state and build both bars from it. An item with `onPressed` null is
 disabled and dimmed, which suits Share and Delete while nothing is picked. If the page also has a tab
 bar, set `hidesTabBar` on the [scaffold](widgets/page-scaffold#hide-the-tab-bar) with the same flag.
@@ -60,6 +226,47 @@ bar, set `hidesTabBar` on the [scaffold](widgets/page-scaffold#hide-the-tab-bar)
 ## Search from the bottom
 
 *Recording: A tap on the field between two buttons fades them out and widens the field. Typing filters the notes, and the close button brings the buttons back.*
+
+```dart
+final _search = GlassSearchController();
+
+@override
+void dispose() {
+  _search.dispose();
+  super.dispose();
+}
+
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  backgroundColor: GlassColors.systemGroupedBackground,
+  navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
+  toolbar: GlassToolbar(
+    items: [
+      GlassBarItem(
+        icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
+        semanticLabel: 'Filter',
+        onPressed: () {},
+      ),
+      GlassBarItem.search(controller: _search),
+      GlassBarItem(
+        icon: const Icon(CupertinoIcons.square_pencil),
+        semanticLabel: 'New note',
+        onPressed: () {},
+      ),
+    ],
+  ),
+  child: ListenableBuilder(
+    listenable: _search,
+    builder: (context, _) => ListView(
+      children: [
+        for (final (title, note) in _notes)
+          if (title.toLowerCase().contains(_search.text.toLowerCase()))
+            GlassListRow(title: Text(title), subtitle: Text(note)),
+      ],
+    ),
+  ),
+);
+```
 
 `GlassBarItem.search` puts a search field in the row, on a capsule of its own. It fills the room
 between its neighbors. When it takes focus it widens and rises to 10 points above the keyboard, the
@@ -80,8 +287,127 @@ a frame or two, because Flutter reports the height after the system has moved th
 
 ## Make it yours
 
+As iOS draws it:
+
+```dart
+toolbar: GlassToolbar(
+  items: [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.map),
+      semanticLabel: 'Map',
+      onPressed: () {},
+    ),
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.compass),
+      semanticLabel: 'Compass',
+      onPressed: () {},
+    ),
+    const GlassBarSpacer.flexible(),
+    GlassBarItem.prominent(
+      label: const Text('Start'),
+      onPressed: () {},
+    ),
+  ],
+),
+```
+
+Style:
+
+```dart
+toolbar: GlassToolbar(
+  style: GlassToolbar.styleFrom(
+    brightness: Brightness.dark,
+    glass: const Glass.regular(tint: Color(0x66264D3B)),
+    foregroundColor: const Color(0xFFE9F5D8),
+    prominentColor: const Color(0xFFC6F26B),
+    prominentForegroundColor: const Color(0xFF16301F),
+  ),
+  items: [
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.map),
+      semanticLabel: 'Map',
+      onPressed: () {},
+    ),
+    GlassBarItem(
+      icon: const Icon(CupertinoIcons.compass),
+      semanticLabel: 'Compass',
+      onPressed: () {},
+    ),
+    const GlassBarSpacer.flexible(),
+    GlassBarItem.prominent(
+      label: const Text('Start'),
+      onPressed: () {},
+    ),
+  ],
+),
+```
+
+Your parts:
+
+```dart
+static Widget _captioned(BuildContext context, GlassBarItemDetails details) {
+  final pressed = details.states.contains(WidgetState.pressed);
+  return SizedBox(
+    width: 74,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 3,
+      children: [
+        AnimatedScale(
+          scale: pressed ? 1.2 : 1,
+          duration: const Duration(milliseconds: 160),
+          child: details.child,
+        ),
+        Text(
+          details.item.semanticLabel!,
+          style: TextStyle(
+            color: details.foregroundColor,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  toolbar: GlassToolbar(
+    itemBuilder: _captioned,
+    style: GlassToolbar.styleFrom(
+      metrics: GlassBarMetrics.toolbar.copyWith(
+        capsuleHeight: 64,
+        buttonHeight: 54,
+        buttonGap: 2,
+      ),
+    ),
+    items: [
+      const GlassBarSpacer.flexible(),
+      for (final (icon, label) in const [
+        (CupertinoIcons.qrcode, 'Ticket'),
+        (CupertinoIcons.map, 'Way there'),
+        (CupertinoIcons.person_2, 'Friends'),
+      ])
+        GlassBarItem(
+          icon: Icon(icon),
+          semanticLabel: label,
+          onPressed: () {},
+        ),
+      const GlassBarSpacer.flexible(),
+    ],
+  ),
+  child: Image(image: Photo.city.image, fit: BoxFit.cover),
+);
+```
+
 `GlassToolbar.styleFrom` builds a `GlassToolbarStyle` from plain colors. A `tint` on its `glass` fills
 every capsule but the prominent ones, which keep their own.
+
+- `brightness`: `Brightness?`. Whether the toolbar draws as it does in light or in dark, whatever its page does: its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
+- `itemStyle`: `GlassBarItemStyle?`. The look of the toolbar's items and of its search's close button.
+- `metrics`: `GlassBarMetrics?`. The geometry of the toolbar's capsules and buttons; null for iOS's, `GlassBarMetrics.toolbar`, or `GlassBarMetrics.compactToolbar` in a window compact in height (`GlassToolbar.metricsOf`).
+- `glass`: `Glass?`. The glass of the toolbar's capsules; regular by default. Its tint fills every capsule, as SwiftUI's `toolbarBackground` does; a prominent item's capsule keeps its own tint on the same glass.
 
 `brightness` draws the whole toolbar, its menus and its search field in light or dark, whatever the
 page is. Use it over a photo or a map that doesn't follow the theme.
@@ -135,3 +461,11 @@ While capsules change, both the old and the new items are in the tree, so call `
 you look for one.
 
 ## Reference
+
+- `items`: `List<GlassBarEntry>`. The capsules' items, leading to trailing.
+- `style`: `GlassToolbarStyle?`. The look of this toolbar, over the theme's `GlassToolbarStyle`.
+- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
+- `closeSemanticLabel`: `String?`. What accessibility reads for the search's close button; the localized "Close" when null.
+
+- GlassToolbar: An iOS 27 toolbar: glass capsules floating over the bottom of the screen.
+- GlassToolbarStyle: The look of a `GlassToolbar`.

@@ -1,6 +1,7 @@
 ---
 title: Moving with a scroll
 words: parallax, carousel, CarouselView, collapsing header, scroll animation
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, WholePixelScrollPhysics, followsMotion, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -8,6 +9,41 @@ words: parallax, carousel, CarouselView, collapsing header, scroll animation
 Read a scroll view as a motion, so headers, backgrounds and bars follow the content in the frame it moves in.
 
 *Recording: A page about a mountain trail scrolls. Its tall photo shrinks into a slim, blurred bar and the big title into a small one; scrolled back past the top, the photo stretches.*
+
+```dart
+final _scroll = MotionScroll();
+
+late final _height = _scroll.select(
+  (scroll) => math.max(_short, _tall - (scroll.metrics?.pixels ?? 0)),
+);
+late final _title = _scroll.select((_) {
+  final gone = Ramp.fraction(_height.value, _tall, _short);
+  return MotionPose(scale: 1 - 0.42 * gone, offset: Offset(0, 6 * gone));
+});
+late final _mist = _scroll.select(
+  (_) => 9 * Ramp.fraction(_height.value, 200, _short),
+);
+
+@override
+Widget build(BuildContext context) => MotionScope(
+  motion: _scroll,
+  child: NotificationListener<Notification>(
+    onNotification: _scroll.handle,
+    child: Stack(
+      children: [
+        ListView(
+          padding: const EdgeInsets.only(top: _tall),
+          children: [for (var km = 1; km < 13; km++) _Stage(km)],
+        ),
+        MotionDriven(
+          template: () => SizedBox(height: _height.value),
+          child: _Header(title: _title, mist: _mist),
+        ),
+      ],
+    ),
+  ),
+);
+```
 
 The height of the photo, its blur and the size of the title all come from one number: how far the
 page is scrolled. `MotionScroll` gives you the scroll as a motion. Anything you can say about it is a
@@ -54,6 +90,11 @@ The selections run in the frame the content moves in, before it paints. A header
 
 `phase` says what the content is doing:
 
+- `idle`: At rest.
+- `dragging`: A finger drags the content, or holds it after a drag.
+- `decelerating`: The content glides on after a finger let go of it.
+- `programmatic`: The app moves the content: `animateTo`, `jumpTo`, a scroll to the top.
+
 `MotionScrollPhase.byUser` covers the two that a person causes, which is what a bar that shrinks on
 the way down asks for: it shouldn't shrink because the app jumped to a message.
 
@@ -67,6 +108,22 @@ it is the items themselves that change, each by where it stands. `MotionScrollPo
 `poseAt` says how it looks at a place:
 
 *Recording: Record covers in a row that snaps. The one in the middle stands large and upright, and those beside it turn away, shrink and fade as they slide out.*
+
+```dart
+@override
+Widget build(BuildContext context) => PageView.builder(
+  controller: _pages,
+  itemCount: _photos.length,
+  itemBuilder: (context, i) => MotionScrollPosed(
+    poseAt: (place) => MotionPose(
+      scale: 1 - 0.38 * place.away,
+      rotation: 0.16 * place.center,
+      opacity: 1 - 0.6 * place.away,
+    ),
+    child: _Cover(_photos[i]),
+  ),
+);
+```
 
 It needs no controller, no listener around the list and no width to multiply an index by. Items can differ in
 size, be built lazily, and move because a row above them grew. The snapping is `PageView`'s own.
@@ -92,6 +149,38 @@ A pose moves its child by left and right, whichever way the list reads. `along` 
 which turns around with a list that runs from right to left. The photos here move against it:
 
 *Recording: Postcards slide past sideways. The photo in each moves slower than its frame, as if it lay behind a window.*
+
+```dart
+@override
+Widget build(BuildContext context) => ListView.separated(
+  scrollDirection: Axis.horizontal,
+  padding: const EdgeInsets.all(20),
+  itemCount: _photos.length,
+  separatorBuilder: (context, i) => const SizedBox(width: 16),
+  itemBuilder: (context, i) => ClipRRect(
+    borderRadius: BorderRadius.circular(22),
+    child: SizedBox(
+      width: 204,
+      child: OverflowBox(
+        maxWidth: 620,
+        child: MotionScrollPosed(
+          poseAt: (place) => MotionPose(
+            offset: place.along(-110 * place.center),
+          ),
+          child: Image(
+            image: _photos[i].image,
+            width: 620,
+            height: double.infinity,
+            fit: BoxFit.cover,
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+```
+
+`image` is in a file beside this one.
 
 Under Reduce Motion an item wears the opacity of its pose and nothing else.
 
@@ -307,4 +396,30 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 
 ### MotionScrollPosed
 
+- `poseAt`: `MotionPose Function(MotionScrollPlace place)`. How the child looks at a place.
+- `axis`: `Axis?`. The axis of the scroll view it follows, the nearest one's when null.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionScroll
+
+- `predicate`: `ScrollNotificationPredicate`, by default `defaultScrollNotificationPredicate`. Which scroll notifications the motion follows.
+- `clock`: `MotionClock?`. The clock that steps the root on screen; the ambient forms of its values read it too.
+
+- MotionFollow: What a host hears of its motion: each listenable of its heard list by its callback, while the host is attached and `following`.
+- MotionScroll: One scroll view as a motion: its metrics and phase as signals written as its notifications arrive, so a selection over it (a large title's fade, a bar that minimizes, an edge effect) follows the content without a listener of its own.
+- MotionScrollPhase: What a scroll view's content is doing.
+- MotionScrollPlace: Where a `MotionScrollPosed` stands in its scroll view, along the way it scrolls: before is where the content starts, the top of a list and the right of a row that reads from right to left.
+- MotionScrollPosed: Draws [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) in the pose `poseAt` gives it for where it stands in the scroll view around it: a card that grows as it nears the middle, a photo that lags behind its frame, a row that fades as it leaves.
+- PagingPhysics: UIKit `UIScrollView.isPagingEnabled` and `UIPageViewController` page target selection and settling spring.
+- RenderMotionFollowMixin: A render object that hears its motion through `motionFollow` while it is attached and `following`: the follow attaches after the render object and detaches before it.
+- ScrollDeceleration: UIKit `UIScrollView` exponential deceleration and unified edge-bounce physics (`UIScrollView.DecelerationRate`).
+- ScrollGlide: A throw that comes to rest on the stop it is sent to: it leaves at the speed the value has and slows down as a scroll view does, at the rate that ends it there.
+- ScrollHandoff: What a drag of a scroll view asks of the container around it, which it moves in place of the content: a sheet that comes down once its list is at the top, a player that a flick of its lyrics puts away.
+- ScrollHandoffController: The controller of a scroll view whose drags move what lies around it: one finger pulls the container, and on the way back scrolls the content.
+- ScrollStep: Result of a single `ScrollDeceleration.step`.
+- ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
+- SliverJumpList: A [`SliverList`](https://api.flutter.dev/flutter/widgets/SliverList-class.html) that a jump across thousands of rows does not lay out all of.
+- WholePixelScrollPhysics: Scroll physics that move the content by whole device pixels, on the physics they stand over.
+- followsMotion: Whether what is built at `context` follows its motion: false under a muted `TickerMode`, where a host stops hearing its motion so that nothing it shows keeps the clock stepping, and reads it again when the ticker runs again.
+- scrollOffsetOf: How far the scroll views `node` is in have scrolled their content from its start, `node` itself included where it is one, up to `ancestor` (left out) or the view when null.

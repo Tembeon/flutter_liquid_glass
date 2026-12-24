@@ -1,5 +1,6 @@
 ---
 title: Frame reports
+names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPlansImagesAsFrames, debugPrintLiquidGlassFrameReports
 ---
 
 # Frame reports
@@ -7,6 +8,95 @@ title: Frame reports
 What the glass of a frame read, where from, why, and how many pixels it took. For finding out which glass on a screen is expensive.
 
 *Recording: A list of colored seed trays scrolls under a glass button. A dark box at the top counts the reads and passes of the button's glass.*
+
+```dart
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+class const ReportedPage({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const LiquidGlassReportOverlay(
+    child: Stack(
+      children: [
+        Seedlings(),
+        Positioned(right: 20, bottom: 20, child: WaterButton()),
+      ],
+    ),
+  );
+}
+
+class const WaterButton({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const LiquidGlassLayer(
+    child: LiquidGlass(
+      shape: LiquidRoundedSuperellipse(radius: 38),
+      child: SizedBox(
+        width: 190,
+        height: 76,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 10,
+          children: [
+            Icon(CupertinoIcons.drop_fill, color: Color(0xFF12472F)),
+            Text(
+              'Water all',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF12472F),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class const Seedlings({super.key}) extends StatelessWidget {
+  static const _trays = [
+    ('Tomato', Color(0xFFE4572E)),
+    ('Basil', Color(0xFF3A8F4B)),
+    ('Lavender', Color(0xFF8367C7)),
+    ('Marigold', Color(0xFFF2A541)),
+    ('Cornflower', Color(0xFF2F6FDE)),
+  ];
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: const Color(0xFFF1F5EE),
+    child: ListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 170, 20, 20),
+      itemCount: 20,
+      itemBuilder: (context, i) {
+        final (name, color) = _trays[i % _trays.length];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFFFFFFF),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+```
 
 ## Get a report
 
@@ -122,7 +212,21 @@ over all 3.2 million pixels of the screen, for one small button. When the list r
 
 `LiquidGlassReadReport.backdropCause` says why a read took the screen:
 
+- `turned`: Its layer is rotated, skewed, mirrored or seen in perspective.
+- `scaled`: Its layer is scaled in a way its effect does not follow from a copy: more than a quarter further along one axis than along the other, or at all for an image filter that is neither a frost nor a color filter, and for an app's shader.
+- `blendMode`: It is an app's shader composited otherwise than over what lies under it.
+- `undrawableUnder`: A layer under it that a copy cannot draw: a platform view, a backdrop filter the composer does not plan, a layer type it does not know, or a texture under glass that fades.
+- `overBackdropGlass`: It lies over glass that reads the backdrop.
+- `fades`: It reads only the pixel it draws and fades: a copy cannot carry its opacity, and an image of what lies under it would be drawn again every frame that changes, where the backdrop gives the same pixels.
+- `offScreen`: Nothing of it is on the screen, and the scene is an image of a page that may show it all the same (`OffsetLayer.toImage`): a copy would hold nothing there.
+- `copiesOff`: The composer reads no copies in this build or test.
+
 `LiquidGlassReadReport.source` is where any read got its pixels:
+
+- `scene`: Layers under the glass, added again to the scene this frame.
+- `image`: An image drawn this frame.
+- `heldImage`: An image drawn in an earlier frame, which costs one texture read.
+- `backdrop`: The screen behind the glass, read as a backdrop filter does.
 
 A read that says `image` in every frame of a scroll never gets to hold one. Look for an `Opacity` that stays part
 way above the glass, and put a [`LiquidGlassVisibility`](renderer/live#let-glass-appear) in its place. An image
@@ -155,7 +259,20 @@ to 2 ms.
 
 The kinds of pass, as `work` counts them:
 
+- `copy`: The layers under glass drawn again into a copy, or into an image.
+- `levels`: The blur and fill levels a copy carries beside it: up to three passes, one that averages the copy into its finer levels, one into the coarser levels and the fill levels, and one between for fill levels read as rows.
+- `frost`: A frost drawn into a copy at its own pixels.
+- `blur`: Impeller's blur of a copy that has no room for its levels, or of an image.
+- `halving`: A layer that halves a copy into a coarser one.
+- `glass`: The glass shader, or a filter's own pass, drawing what a read holds: a copy, an image or the backdrop.
+- `finished`: Glass that draws the same frame after frame, shown from an image of what its shader drew: no pass of its own, and one texel a pixel.
+- `backdrop`: A read of the backdrop: Impeller ends the pass the glass draws into and starts it again over what it drew, once for each backdrop the reads of a frame share. Counted over the view.
+
 Each kind maps to a `LiquidGlassPassWork`, and two of those add up with `+`:
+
+- `passes`: `int`. How many passes, each an offscreen target.
+- `pixels`: `int`. The pixels they wrote, in the pixels of the targets they drew into.
+- `reads`: `int`. The texels they read; a bilinear read between two texels counts once. Left at 0 where a pass's reads are not counted: the glass shader's and Impeller's blur's, which a frame's pixels stand for.
 
 ## Hold it in a test
 
@@ -193,4 +310,45 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 
 ### `LiquidGlassFrameReport`
 
+- `viewId`: `int`. The id of the view the report is of (`FlutterView.viewId`).
+- `frame`: `int`. The composer's frame count for its view.
+- `planned`: `bool`. Whether the frame planned; a frame nothing changed in stands on the last plan and takes only the `walkDuration`.
+- `reads`: `List<LiquidGlassReadReport>`. The frame's reads in paint order.
+- `passBudget`: `int`. The passes a frame may issue before reads move to images.
+- `passes`: `int`. The passes the frame takes, each an offscreen target: those of its `reads` (`LiquidGlassReadReport.passes`), and what `passBudget` holds.
+- `walkDuration`: `Duration`. Time spent comparing the layer tree with the last frame's.
+- `compileDuration`: `Duration`. Time spent deciding the plan.
+- `emitDuration`: `Duration`. Time spent drawing the plan into layers and images.
+- `filtersBuilt`: `int`. Image filters made in the frame.
+- `picturesRecorded`: `int`. Pictures recorded for glass in the frame.
+- `imagesDrawn`: `int`. Images drawn for reads in the frame.
+- `layersReplayed`: `int`. Layers reads added again to the scene in the frame.
+- `repaintsAsked`: `int`. Repaints the composer asked for in the frame.
+- `lateRepaints`: `int`. Those of `repaintsAsked` that land in the next frame.
+- `work`: `Map<LiquidGlassPassKind, LiquidGlassPassWork>`. What the passes of the frame's glass drew, by kind: the passes, the pixels they wrote and the texels they read, what a frame's GPU time follows. It holds what the view's glass and filters draw every frame the scene holds them, whether the frame added them again or kept them, and the images the frame drew, across every view as `filtersBuilt` counts them. Glass that paints its own read of the backdrop, outside a slot the composer fills, is not counted.
+- `notes`: `List<String>`. Why glass stays apart or reads the backdrop, a line of text for each decision, for a reader: the wording follows the plan and is no API.
+- `backdropReads`: `int`. How many reads take the screen behind the glass.
+- `imageReads`: `int`. How many reads draw from an image.
+
 ### `LiquidGlassReadReport`
+
+- `source`: `LiquidGlassReadSource`. Where its backdrop came from.
+- `backdropCause`: `LiquidGlassBackdropCause?`. Why it reads the screen behind its glass, where its `source` is `LiquidGlassReadSource.backdrop`, else null.
+- `nesting`: `int`. How deep it nests reads: zero over pictures alone, else one more than the deepest read it nests.
+- `glassCount`: `int`. How many glass surfaces draw from it.
+- `hasBand`: `bool`. Whether a scroll edge draws from it too.
+- `footprint`: `Rect`. What it holds of what lies under the glass, in logical pixels.
+- `passes`: `int`. The passes of the frame it takes, each an offscreen target. A read of the backdrop counts one, the pass of the screen it starts again: Impeller's blur of what it reads is in `LiquidGlassFrameReport.work`.
+- `changed`: `bool`. Whether what it holds differs from the last frame.
+
+- LiquidGlassBackdropCause: Why a read takes the screen behind its glass, as a backdrop filter does, rather than a copy of what lies under it: on Impeller the frame goes offscreen for it, a pass over the whole screen, every frame it shows.
+- LiquidGlassFrameReport: What the plan decided for one frame and what the frame cost.
+- LiquidGlassFrameReportCallback: Signature of a callback that takes a frame's `LiquidGlassFrameReport`.
+- LiquidGlassFrameReports: The reports of the frames that draw glass.
+- LiquidGlassPassKind: A kind of pass the glass of a frame draws, in a frame's report.
+- LiquidGlassPassWork: What passes of one kind drew in a frame.
+- LiquidGlassReadReport: One backdrop read of a frame, and the glass that shares it.
+- LiquidGlassReadSource: Where a read's backdrop came from in a `LiquidGlassFrameReport`.
+- LiquidGlassReportOverlay: Shows the last `LiquidGlassFrameReport` over `child`, in debug and profile builds.
+- debugPlansImagesAsFrames: Has an image of the whole view, at its own pixel ratio, draw glass as the frame does, from the copies in it, and says nothing of glass that reads its own backdrop there: for a test that looks at a frame through `toImage`. Any other image draws such glass elsewhere.
+- debugPrintLiquidGlassFrameReports: Whether every frame with glass prints its `LiquidGlassFrameReport`, in debug and profile builds.

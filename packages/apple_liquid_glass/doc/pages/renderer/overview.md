@@ -1,5 +1,6 @@
 ---
 title: Overview
+names: LiquidGlassAvailableSupport, LiquidGlassDeviceClass, LiquidGlassPendingSupport, LiquidGlassSupport, LiquidGlassUnavailableSupport, debugOverrideLiquidGlassSupport, liquidGlassSupport, precacheLiquidGlass
 ---
 
 # Overview
@@ -7,6 +8,41 @@ title: Overview
 liquid_glass_renderer draws the glass under every widget of this site. Use it alone when you want the material and bring your own controls.
 
 *Recording: A strip of photos scrolls under a still glass label and a round glass button, which bend and blur it.*
+
+```dart
+child: LiquidGlassLayer(
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 12,
+    children: [
+      LiquidGlass(
+        shape: LiquidShape.capsule,
+        child: SizedBox(
+          width: 220,
+          height: 72,
+          child: Center(
+            child: Text(
+              'Postcards',
+              style: TextStyle(
+                color: label,
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+      LiquidGlass(
+        shape: const LiquidOval(),
+        child: SizedBox.square(
+          dimension: 72,
+          child: Icon(CupertinoIcons.heart, size: 30, color: label),
+        ),
+      ),
+    ],
+  ),
+),
+```
 
 `liquid_glass_renderer` is a package of its own. It draws glass in the look of iOS 27, or in one you
 make up, and nothing else: no buttons, no gestures, no animations, no text colors. Use it alone if
@@ -152,7 +188,15 @@ The answer is pending until the shaders have loaded, and only `precacheLiquidGla
 screen loads them. This code shows no glass while it waits, so it needs the call in `main`. Without
 it the bar would stay a colored box.
 
+- LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
+- LiquidGlassPendingSupport: The `LiquidGlassSupport` before full glass has loaded (`LiquidGlassSupport.pending`).
+- LiquidGlassUnavailableSupport: The `LiquidGlassSupport` of a process that draws no full glass (`LiquidGlassSupport.unavailable`).
+
 An available answer names the kind of GPU:
+
+- `capable`: Vulkan, Metal on a Mac or an Apple GPU from the A13, or OpenGL ES on a desktop.
+- `gles`: Impeller's OpenGL ES fallback on an Android device without a usable Vulkan driver. Full glass costs more frame time there than on Vulkan, and such devices usually have little to spare.
+- `appleBeforeA13`: An Apple GPU before the A13.
 
 To only choose where fake glass takes over, set the `fallback` of a `LiquidGlassTheme` instead. By
 default the weaker classes draw it.
@@ -217,4 +261,17 @@ of the package is a short program, and its `lib/playground_main.dart` a playgrou
 
 ### precacheLiquidGlass
 
+- `warmUp`: `bool`, by default `false`
+
 ### debugOverrideLiquidGlassSupport
+
+- `support`: `LiquidGlassSupport?`
+
+- LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
+- LiquidGlassDeviceClass: The kind of GPU full glass draws on, for code that picks between glass and a cheaper look itself, such as a widget library's adaptive quality.
+- LiquidGlassPendingSupport: The `LiquidGlassSupport` before full glass has loaded (`LiquidGlassSupport.pending`).
+- LiquidGlassSupport: Whether full liquid glass draws in this process, as `liquidGlassSupport` says it: `LiquidGlassSupport.pending` until full glass has loaded, then `LiquidGlassSupport.available` with the GPU it draws on, or `LiquidGlassSupport.unavailable` with the reason.
+- LiquidGlassUnavailableSupport: The `LiquidGlassSupport` of a process that draws no full glass (`LiquidGlassSupport.unavailable`).
+- debugOverrideLiquidGlassSupport: Makes `liquidGlassSupport`, and every glass layer, act as if loading full glass had found `support`, for a test: `LiquidGlassSupport.pending` forgets what was found until full glass loads again, a `LiquidGlassSupport.unavailable` holds until the next call, and null gives back what loading found. A load under way when it is called leaves what it says.
+- liquidGlassSupport: Whether full glass draws on this device and on what GPU, for code that chooses a cheaper look itself: `LiquidGlassSupport.pending` until `precacheLiquidGlass` or the first glass layer has loaded full glass, then what loading found, for the life of the process.
+- precacheLiquidGlass: Loads and compiles every shader the renderer can use on this platform.

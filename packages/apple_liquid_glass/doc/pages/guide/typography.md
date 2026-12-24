@@ -1,6 +1,7 @@
 ---
 title: Typography
 words: TextTheme, font, font family, text style, dynamic type, san francisco
+names: GlassDefaultTextStyle, GlassTextMeasure, GlassTextRole, GlassTextScale, GlassTextTheme, glassLabelTextOf
 ---
 
 # Typography
@@ -10,6 +11,69 @@ Apple's thirteen text styles, each with its own size at every text size setting,
 *Recording: A note with a caption, a large title and a line of body text over a slider with twelve stops. As a finger drags the slider to the largest size, the caption grows to more than three times its size and the title to less than twice.*
 
 The slider is the text size setting. The caption grows from 12 to 43 points, the title only from 34 to 60.
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+class const TextSize({super.key}) extends StatefulWidget {
+  @override
+  State<TextSize> createState() => _TextSizeState();
+}
+
+class _TextSizeState() extends State<TextSize> {
+  static const _body = GlassTextRole.body;
+
+  var _setting = 3.0;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(
+              _body.sizes[_setting.round()] / _body.size,
+            ),
+          ),
+          child: const TrailNote(),
+        ),
+      ),
+      GlassSlider(
+        value: _setting,
+        max: _body.sizes.length - 1,
+        ticks: _body.sizes.length,
+        onChanged: (setting) => setState(() => _setting = setting),
+        semanticLabel: 'Text size',
+      ),
+    ],
+  );
+}
+
+class const TrailNote({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ListView(
+      shrinkWrap: true,
+      children: const [
+        GlassDefaultTextStyle(
+          role: GlassTextRole.caption1,
+          child: Text('Stage 4'),
+        ),
+        GlassDefaultTextStyle(
+          role: GlassTextRole.largeTitle,
+          style: TextStyle(fontWeight: FontWeight.w700),
+          child: Text('Passo Giau'),
+        ),
+        GlassDefaultTextStyle(
+          role: GlassTextRole.body,
+          child: Text('Water at the hut, none after it.'),
+        ),
+      ],
+    ),
+  );
+}
+```
 
 A `GlassTextRole` says what a text is, a title or a caption, and iOS's own table says how large that
 is for this reader. Flutter on iOS multiplies every size by one number. iOS itself has a curve for
@@ -52,6 +116,44 @@ GlassDefaultTextStyle(
 *Recording: The thirteen text styles, each written in its own size, with its size and line height in points beside it.*
 
 Sizes and line heights at the default setting, in points. The recordings on this site are set in Inter.
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+class const Roles({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+    children: [
+      for (final role in GlassTextRole.values)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: GlassDefaultTextStyle(
+                  role: role,
+                  maxLines: 1,
+                  child: Text(role.name),
+                ),
+              ),
+              GlassDefaultTextStyle(
+                role: GlassTextRole.footnote,
+                style: TextStyle(
+                  color: GlassTheme.colorsOf(context).secondaryLabel,
+                ),
+                child: Text('${role.size.round()} / ${role.lineHeight}'),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+```
 
 The two extra large titles are bold and `headline` is semibold. The rest are regular. The
 sizes, weights and line heights are measured at every one of the twelve settings on iOS 27.2 and
@@ -242,3 +344,18 @@ It finds a `Text`, an `Icon` with a label or a `Semantics` through padding, rows
 doesn't look inside your own widgets, since they haven't been built yet, and returns null there.
 
 ## Reference
+
+- `role`: `GlassTextRole`. The text style.
+- `child`: `Widget`. The subtree the style applies to.
+- `style`: `TextStyle?`. The site's own style, merged over the role's before it is resolved: the weight, size and color the text below takes.
+- `maxTextScale`: `double?`. The largest factor the text size setting scales the role by, or null for none.
+- `textAlign`: `TextAlign?`. How the text below aligns.
+- `maxLines`: `int?`. The most lines the text below takes.
+- `overflow`: `TextOverflow?`. How the text below ends where it overflows.
+
+- GlassDefaultTextStyle: Merges a `GlassTextRole` into the default text style of `child`, scaled on that role's own Dynamic Type curve.
+- GlassTextMeasure: The size of a text laid out at a `GlassTextScale` and the number of lines it takes (`GlassTextScale.measure`, `GlassTextScale.measureSpan`).
+- GlassTextRole: Apple's Dynamic Type text styles, each on its own size curve.
+- GlassTextScale: The text scale glass text draws at, and the one way glass widgets resolve, measure and scale text at it.
+- GlassTextTheme: The app's overrides of the text styles, one per `GlassTextRole`; a null role keeps the system's.
+- glassLabelTextOf: The text a screen reader would read for a label widget, or null when the widget holds none.

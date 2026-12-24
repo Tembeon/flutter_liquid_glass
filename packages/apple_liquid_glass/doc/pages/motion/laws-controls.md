@@ -1,5 +1,6 @@
 ---
 title: Controls and lenses
+names: ActivityMotion, DatePickerCalendarMotion, DatePickerLabelMotion, DatePickerMotion, DatePickerPlacement, FlexLaw, FlexValues, GlassPickerCylinder, GlassPressContent, GlassPressMotion, GlassPressing, GlassSwipeSide, HoldRepeat, LensEvent, LensMotion, LensSelected, LensSlot, ListEditMotion, ListReorder, ListReorderPlacement, ListRowHighlightMotion, ListRowPlanner, OutlineDisclosureMotion, PageControlEvent, PageControlMotion, PageControlPicked, ProgressMotion, RefreshMotion, ScrollIndicatorMotion, SegmentHighlightMotion, SegmentedSelectorLayout, SelectorGeometry, SelectorLayout, SliderChangeEnded, SliderChanged, SliderEvent, SliderFelt, SliderMotion, SliderTrackEnds, SmallLensMotion, SwipeActionsMotion, SwipeRelease, SwipeReleaseResult, SwitchChanged, SwitchEvent, SwitchMotion, SwitchShown, TabBarSelectorLayout, TextLoupeMotion, TouchGlowMotion, placeDatePicker
 ---
 
 # Controls and lenses
@@ -7,6 +8,80 @@ title: Controls and lenses
 The laws of what sits under a finger: how glass is pressed, thumbs slide, selections travel, rows move and spinners turn, with their measured numbers.
 
 *Recording: A finger pulls a square glass tile to the right. The tile stretches toward it and narrows across, and springs back when the finger lets go. A plot beside it draws its width and its height over time.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:flutter/widgets.dart';
+import 'package:glass_docs_demos/demos/laws/_plot.dart';
+
+class const PulledTile(final GlassPressMotion motion, {super.key})
+    extends StatefulWidget {
+  @override
+  State<PulledTile> createState() => _PulledTileState();
+}
+
+class _PulledTileState() extends State<PulledTile> {
+  late final _interactions = [FollowInteraction(widget.motion)];
+  late final _glass = widget.motion.select(
+    (press) => press.pressing(
+      const GlassFrame(shape: LiquidRoundedSuperellipse(radius: 34)),
+    ),
+  );
+  late final _content = widget.motion.selectContent();
+
+  @override
+  Widget build(BuildContext context) => MotionScope(
+    motion: widget.motion,
+    child: InputRegion(
+      interactions: _interactions,
+      child: GlassSurface.live(
+        frame: _glass,
+        child: SizedBox.square(
+          dimension: 116,
+          child: MotionTransition(
+            offset: _content.offset,
+            scaleX: _content.scaleX,
+            scaleY: _content.scaleY,
+            child: const Center(child: Text('Pull me')),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class const PressDemo({super.key}) extends StatefulWidget {
+  @override
+  State<PressDemo> createState() => _PressDemoState();
+}
+
+class _PressDemoState() extends State<PressDemo> {
+  final _motion = GlassPressMotion(size: const Size.square(116));
+
+  @override
+  Widget build(BuildContext context) => LawStage(
+    photo: Photo.alpine,
+    plot: LawPlot(
+      law: _motion,
+      seconds: 2.5,
+      low: 0.9,
+      high: 1.3,
+      rules: const [(1, '1'), (1.1, '1.1'), (1.2, '1.2')],
+      lines: [
+        Line('Width', GlassColors.systemBlue, () => _motion.scaleX),
+        Line('Height', GlassColors.systemOrange, () => _motion.scaleY),
+      ],
+    ),
+    child: PulledTile(_motion),
+  );
+}
+```
+
+`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one control as a class, without the widget. Each one here drives a control of the
 library, so take the control if it does what you need, and the law when you build one that iOS does not have.
@@ -72,12 +147,233 @@ the repeat is skipped and the pace drops back to the slow one.
 
 `website/demos/lib/demos/laws/repeat.dart`
 
+```dart
+final class CopiesMotion() extends Motion {
+  final _repeat = HoldRepeat();
+  int copies = 1;
+  var _heldLong = false;
+
+  @override
+  bool get holds => _repeat.due != null;
+
+  void press(double t) {
+    advance(t);
+    _repeat.start(t);
+    changed();
+  }
+
+  void release(double t) {
+    advance(t);
+    _heldLong = _repeat.repeated;
+    _repeat.reset();
+    changed();
+  }
+
+  void tap(double t) {
+    advance(t);
+    if (!_heldLong) copies++;
+    _heldLong = false;
+    changed();
+  }
+
+  @override
+  void didAdvance(double t) {
+    while (_repeat.advance(t, fires: true)) {
+      copies++;
+    }
+  }
+}
+```
+
 `holds` keeps the motion stepping while nothing on screen moves. A tap adds its copy at the release, and a
 hold that has repeated adds none.
 
 ## Drag a thumb
 
 *Recording: A finger drags a glass bead along a rail with five shutter speeds. The plot shows the finger as a straight slope and the bead as a staircase: it waits near each stop and crosses to the next one late.*
+
+```dart
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:flutter/semantics.dart' show SemanticsProperties;
+import 'package:flutter/widgets.dart';
+import 'package:glass_docs_demos/demos/laws/_plot.dart';
+
+class const ShutterRail(final SliderMotion motion, {super.key})
+    extends StatefulWidget {
+  static const rail = Key('rail');
+  static const stops = ['1/30', '1/60', '1/125', '1/250', '1/500'];
+
+  @override
+  State<ShutterRail> createState() => _ShutterRailState();
+}
+
+class _ShutterRailState() extends State<ShutterRail> {
+  late final List<Interaction> _interactions = [
+    FollowInteraction(
+      RailFinger(widget.motion),
+      role: InteractionRole.observer,
+    ),
+    DragInteraction(axis: Axis.horizontal),
+  ];
+  late final _bead = widget.motion.select((motion) {
+    final lens = motion.lens;
+    final size = lens.size(motion.now);
+    return GlassFrame(
+      rect: Rect.fromCenter(
+        center: Offset(motion.thumbCenter + lens.shift(motion.now), 28),
+        width: size.width * lens.scaleX(motion.now),
+        height: size.height * lens.scaleY(motion.now),
+      ),
+      lift: lens.progress(motion.now).clamp(0.0, 1.0),
+    );
+  });
+  late final _stop = widget.motion.select(
+    (motion) => (motion.value * (motion.ticks - 1)).round(),
+  );
+
+  @override
+  Widget build(BuildContext context) => MotionScope(
+    motion: widget.motion,
+    child: ValueListenableBuilder(
+      valueListenable: _stop,
+      builder: (context, stop, child) => Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          Text(
+            ShutterRail.stops[stop],
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFFFFFFF),
+            ),
+          ),
+          InputRegion(
+            interactions: _interactions,
+            semantics: SemanticsProperties(
+              label: 'Shutter',
+              value: ShutterRail.stops[stop],
+            ),
+            child: child!,
+          ),
+        ],
+      ),
+      child: SizedBox(
+        key: ShutterRail.rail,
+        width: widget.motion.width,
+        height: 56,
+        child: CustomPaint(
+          painter: RailPainter(widget.motion.tickCenters),
+          child: GlassSurface.live(
+            role: GlassRole.lens,
+            frame: _bead,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+final class RailFinger(final SliderMotion motion) extends PointerFollower {
+  @override
+  void down(PointerDownInput input) =>
+      motion.pointerDown(input.time, input.position.dx);
+
+  @override
+  void move(PointerMoveInput input) =>
+      motion.pointerMove(input.time, input.position.dx);
+
+  @override
+  void up(PointerUpInput input) =>
+      motion.pointerUp(input.time, input.position.dx);
+
+  @override
+  void cancel(PointerCancelInput input) => motion.pointerCancel(input.time);
+}
+
+class RailPainter(final List<double> stops) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    final line = Paint()
+      ..color = const Color(0x99FFFFFF)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(stops.first, y), Offset(stops.last, y), line);
+    for (final x in stops) {
+      canvas.drawCircle(
+        Offset(x, y),
+        5.5,
+        Paint()..color = const Color(0xFFFFFFFF),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(RailPainter old) => old.stops != stops;
+}
+
+class const StopsDemo({super.key}) extends StatefulWidget {
+  @override
+  State<StopsDemo> createState() => _StopsDemoState();
+}
+
+class _StopsDemoState() extends State<StopsDemo> {
+  final _motion = SliderMotion(
+    width: 216,
+    value: 0,
+    ticks: 5,
+    metrics: GlassSliderMetrics.ios.copyWith(
+      thumbSize: const Size(34, 34),
+      liftedThumbSize: const Size(52, 52),
+    ),
+  );
+  var _grab = 0.0;
+  var _from = 0.0;
+  var _finger = 0.0;
+
+  void _land(double x) {
+    _grab = x;
+    _from = _finger = _motion.position;
+  }
+
+  void _follow(double x) {
+    final travel = x - _grab;
+    final past = math.max(0, travel.abs() - SliderMotion.panSlop);
+    _finger = (_from + travel.sign * past / _motion.width).clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget build(BuildContext context) => LawStage(
+    photo: Photo.dunes,
+    plot: LawPlot(
+      law: _motion,
+      seconds: 3,
+      low: -0.06,
+      high: 1.06,
+      rules: const [(0, '1'), (0.25, '2'), (0.5, '3'), (0.75, '4'), (1, '5')],
+      lines: [
+        Line('Bead', GlassColors.systemBlue, () => _motion.position),
+        Line('Finger', GlassColors.systemGray, () => _finger),
+      ],
+    ),
+    child: Listener(
+      onPointerDown: (touch) => _land(touch.position.dx),
+      onPointerMove: (touch) => _follow(touch.position.dx),
+      child: ShutterRail(_motion),
+    ),
+  );
+}
+```
+
+`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 `SliderMotion` turns a finger on a track into a value from 0 to 1. The rail above gives it five `ticks`
 and reads two things back: `thumbCenter` for the bead, and `value` for the number. The touch goes in as a
@@ -208,6 +504,178 @@ width there is and the natural width of each item to get a `SelectorGeometry` fo
 
 *Recording: A flower of eight white petals turns on clear glass, its brightest petal moving around with a fading tail. Beside it a grid shows how bright each petal is in each of the sixteen images of a turn.*
 
+```dart
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:flutter/widgets.dart';
+import 'package:glass_docs_demos/demos/laws/_plot.dart';
+
+class const Petals(final ActivityMotion motion, {super.key})
+    extends StatefulWidget {
+  @override
+  State<Petals> createState() => _PetalsState();
+}
+
+class _PetalsState() extends State<Petals> {
+  late final _image = widget.motion.select((motion) => motion.image);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.motion.start(MotionClock.instance.now);
+  }
+
+  @override
+  Widget build(BuildContext context) => MotionScope(
+    motion: widget.motion,
+    child: CustomPaint(
+      size: const Size.square(120),
+      painter: PetalPainter(_image),
+    ),
+  );
+}
+
+class PetalPainter(final MotionSelection<int> image) extends CustomPainter {
+  this : super(repaint: image);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(size.width / 2, size.height / 2);
+    for (var spoke = 0; spoke < ActivityMotion.spokes; spoke++) {
+      final light = ActivityMotion.brightness(spoke, image.value);
+      canvas
+        ..drawOval(
+          Rect.fromCenter(
+            center: const Offset(0, -38),
+            width: 26,
+            height: 40,
+          ),
+          Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: light),
+        )
+        ..rotate(2 * math.pi / ActivityMotion.spokes);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PetalPainter old) => old.image != image;
+}
+
+class const ActivityDemo({super.key}) extends StatefulWidget {
+  @override
+  State<ActivityDemo> createState() => _ActivityDemoState();
+}
+
+class _ActivityDemoState() extends State<ActivityDemo> {
+  final _motion = ActivityMotion();
+  late final _image = _motion.select((motion) => motion.image);
+
+  @override
+  Widget build(BuildContext context) => LawStage(
+    photo: Photo.aurora,
+    plot: CustomPaint(
+      size: Size.infinite,
+      painter: _Turn(
+        _image,
+        ink: GlassColors.label.resolveFrom(context),
+        tint: GlassColors.systemPink.resolveFrom(context),
+      ),
+    ),
+    child: GlassSurface(
+      glass: const Glass.clear(),
+      shape: const LiquidOval(),
+      child: Padding(
+        padding: const EdgeInsets.all(26),
+        child: Petals(_motion),
+      ),
+    ),
+  );
+}
+
+class _Turn(
+  final MotionSelection<int> image, {
+  required final Color ink,
+  required final Color tint,
+}) extends CustomPainter {
+  this : super(repaint: image);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const left = 58.0;
+    const foot = 20.0;
+    final width = (size.width - left) / ActivityMotion.images;
+    final height = (size.height - foot) / ActivityMotion.spokes;
+    for (var spoke = 0; spoke < ActivityMotion.spokes; spoke++) {
+      if (spoke.isEven) {
+        _label(
+          canvas,
+          'Petal ${spoke + 1}',
+          (label) => Offset(0, (spoke + 0.5) * height - label.height / 2),
+        );
+      }
+      for (var image = 0; image < ActivityMotion.images; image++) {
+        final light = ActivityMotion.brightness(spoke, image);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(
+              left + image * width,
+              spoke * height,
+              width,
+              height,
+            ).deflate(1.5),
+            const Radius.circular(3),
+          ),
+          Paint()
+            ..color = (image == this.image.value ? tint : ink).withValues(
+              alpha: light,
+            ),
+        );
+      }
+    }
+    for (final (at, text) in const [(0.0, '0 s'), (0.5, '0.4 s')]) {
+      _label(
+        canvas,
+        text,
+        (label) => Offset(
+          left + 2 + at * (size.width - left),
+          size.height - label.height,
+        ),
+      );
+    }
+  }
+
+  void _label(
+    Canvas canvas,
+    String text,
+    Offset Function(TextPainter label) at,
+  ) {
+    final label = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11,
+          color: ink.withValues(alpha: 0.62),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    label
+      ..paint(canvas, at(label))
+      ..dispose();
+  }
+
+  @override
+  bool shouldRepaint(_Turn old) => old.ink != ink || old.image != image;
+}
+```
+
+`LawStage` is in a file beside this one.
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
 `ActivityMotion` is a spinner without a look. It counts through 16 images in 0.8 seconds, and
 `ActivityMotion.brightness` tells you how bright each of the 8 spokes is in one of them. The brightest is at
 84 %, four spokes fade behind it, and the rest stay at 32 % of that. It stands still until you call `start`,
@@ -276,6 +744,10 @@ finger is in the list, `touchX`, and how wide the list is, `listWidth`. Draw the
 `buttonWidth` wide.
 
 `release` answers with a `SwipeReleaseResult`: the `GlassSwipeSide` it was on and a `SwipeRelease`.
+
+- `closes`: It closes.
+- `opens`: It settles open on its actions.
+- `performs`: Its first action runs, a full swipe: a destructive trailing one sweeps the row off, any other sends it home.
 
 | | |
 | --- | --- |
@@ -361,3 +833,55 @@ It follows the finger along the line and takes its height from the caret, so it 
 timeline as well as over text.
 
 ## Everything on this page
+
+- ActivityMotion: UIKit's activity indicator turning: `images` images a `turn` of 0.8 s, each a step of half a spoke for the brightest one, so it stands on a spoke and between two in turn.
+- DatePickerCalendarMotion: The motion of a date picker's calendar: its month page turns and its change between the day grid and the month and year wheels.
+- DatePickerLabelMotion: The press highlight of a compact date picker's label: the text dims under a finger over 0.47 s on [`Curves.ease`](https://api.flutter.dev/flutter/animation/Curves/ease-constant.html) and comes back on release.
+- DatePickerMotion: The motion of a compact date picker's overlay: opening out of its label and closing back, and a switch between the date and the time picker.
+- DatePickerPlacement: Where the overlay of a compact date picker sits.
+- FlexLaw: How a `GlassPressMotion` takes a touch: whether it stretches after a dragging finger and glows, and how late it takes the touch up.
+- FlexValues: The four channels a flex deforms a surface by: the scale of its width and height and the drift of its center.
+- GlassPickerCylinder: The cylinder an iOS 27 picker wheel turns its rows on, `UIPickerView`'s and `UIDatePicker`'s wheels alike.
+- GlassPressContent: What content worn whole by a pressed surface follows, each bound once as a selection: the surface's lean and its scales about its center, the offset, scaleX and scaleY of a `MotionTransition`.
+- GlassPressMotion: The press iOS gives one glass surface: the lift, the stretch and shift toward a finger that drags, and the touch glow.
+- GlassPressing: What a `GlassPressMotion` does to the surface it presses: the one mapping from a press to what is drawn.
+- GlassSwipeSide: A side of a swiped row: the edge its actions stand at.
+- HoldRepeat: UIKit's autorepeat of a control held down: the first repeat 0.5 s after the touch, then every 0.5 s for five repeats, every 0.1 s up to the twentieth and every 0.05 s after.
+- LensEvent: What a `LensMotion` tells its host.
+- LensMotion: The motion of a liquid selection lens: a pure function of the touches it is fed and the time it is advanced to.
+- LensSelected: The selection changed to `index`.
+- LensSlot: A slot the lens can rest in: its center and width along the track.
+- ListEditMotion: A list row's change into and out of editing: `progress` runs from 0, out of editing, to 1 on UIKit's table spring, critically damped at 0.3, which moves the content, slides and fades the edit control in and fades the reorder control.
+- ListReorder: UIKit's reorder drag of a table row: where the held row stands as it moves, how the rows that give way move, and how a dropped row lands.
+- ListReorderPlacement: Where `ListReorder.place` stands a held row: its index among the rows and where its place starts.
+- ListRowHighlightMotion: The highlight of a tappable list row (UIKit `UITableViewCell` in a table).
+- ListRowPlanner: Plans a list change as UIKit's table animates it: every row moves on one critically damped spring of response 0.3 (stiffness 438.65, damping 41.89), whatever spring the change came with, and a row that leaves or arrives wears `rowAnimation`'s pose. Poses of the app's own may bring a spring of their own (`GlassListRowAnimation.animation`).
+- OutlineDisclosureMotion: The turn of an outline row's disclosure chevron: 0 pointing forward, 1 pointing down, a quarter turn on the critically damped 0.25 s spring a UIKit collection view list moves on, not the 0.3 s table spring of the rows (`ListEditMotion`).
+- PageControlEvent: What a `PageControlMotion` tells its host.
+- PageControlMotion: The motion of an iOS 27 page control's indicators.
+- PageControlPicked: A touch picked `page`: a tap on one side of the current page's dot, or a scrubbing finger (`scrubbed`) that moved the control to another page.
+- ProgressMotion: UIKit's progress view as its progress changes: an animated change moves at one bar a second, `fraction` travelling linearly for as many seconds as the progress changes, and at least `fadeDuration` when the fill appears or leaves, its `opacity` ramping on the same clock.
+- RefreshMotion: UIKit's refresh control as the content is pulled, refreshes and ends.
+- ScrollIndicatorMotion: The motion, geometry and luma-reactive color law of iOS 27's scroll indicator.
+- SegmentHighlightMotion: The dimming of a segmented control's labels under the finger (UIKit `UISegmentedControl`'s segment labels).
+- SegmentedSelectorLayout: A segmented control's layout: a `fixed` width keeps a segment at that width; with `proportional` the rest is shared by what each item claims.
+- SelectorGeometry: The layout of a selector's row: its size, where each item's slot lies, where the lens rests at each item and where the track or bar is drawn, for a `GlassSelectorMotion` in the room it is given.
+- SelectorLayout: How a selector lays out its items: as a segmented control (`SegmentedSelectorLayout`) or as a tab bar (`TabBarSelectorLayout`), each with what only it reads.
+- SliderChangeEnded: A drag, and the glide after it, ended on `value`, 0 to 1; so does a cancelled drag.
+- SliderChanged: The user changed the value to `value`, 0 to 1.
+- SliderEvent: What a `SliderMotion` tells its host.
+- SliderFelt: A dragging finger took the value onto either end, or, with `detent`, onto another inner stop of a stepped slider: the moments UIKit's slider plays its end and detent haptics.
+- SliderMotion: The motion of an iOS 27 slider: value, thumb lens and track stretch.
+- SliderTrackEnds: Where a slider's track ends, stretch included.
+- SmallLensMotion: The small liquid lens of a switch's or slider's thumb.
+- SwipeActionsMotion: How far a swiped row is moved (negative toward its trailing edge, which shows its trailing actions; positive toward its leading edge), where it goes when the finger lets go, and where its action buttons stand.
+- SwipeRelease: Where a released swiped row goes.
+- SwipeReleaseResult: Where a swiped row goes as the finger lets go, and the side it stood on.
+- SwitchChanged: The user toggled the switch to `on`.
+- SwitchEvent: What a `SwitchMotion` tells its host.
+- SwitchMotion: The motion of an iOS 27 switch: thumb, track color and thumb lens.
+- SwitchShown: A touch changed the state the switch shows to `on`: a drag committing or uncommitting, or a release that toggles.
+- TabBarSelectorLayout: A tab bar's layout by `metrics`: with `spans` its box fills the room while the bar draws in it, centered unless `host` stands it at the leading side, and `host` lays the bar out as a host of other chrome.
+- TextLoupeMotion: The text loupe of iOS 27: the magnifying glass a long press, a caret grab or a handle drag raises over a text field's caret, as UIKit draws it.
+- TouchGlowMotion: The touch glow of a pressed glass surface as a function of time: the glows of the glass press iOS gives, on iOS 27's tab bar and open menu, which share the law and differ in `diameter`, `riseLag` and their peaks.
+- placeDatePicker: Places the overlay of a compact date picker of `size` for a `label` in `screen`, as UIKit does on iOS 27.

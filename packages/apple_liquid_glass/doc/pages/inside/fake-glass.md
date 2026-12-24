@@ -20,6 +20,32 @@ how to choose it is on [its own page](renderer/fake-glass).
 
 Full glass on the left, fake glass on the right. Look at the letters where they cross the rim.
 
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+class const FullAndFake({super.key}) extends StatelessWidget {
+  static const _pane = LiquidGlassLayer(
+    child: LiquidGlass(
+      shape: LiquidRoundedSuperellipse(radius: 40),
+      child: SizedBox(width: 250, height: 150),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    children: [
+      _pane,
+      LiquidGlassTheme.merge(
+        fallback: LiquidGlassFallback.always,
+        child: _pane,
+      ),
+    ],
+  );
+}
+```
+
 ## A filter and some paint
 
 What such an engine still offers is `BackdropFilter` with a few fixed operations, and two of them are of
@@ -34,6 +60,76 @@ Everything that depends only on the shape is painted over it.
 *Recording: Three panes over a photo of a coast. The first only blurs it, the second is also brighter and richer in color, the third has a rim of light and a dark contour.*
 
 From left to right: the blur, the color matrix, the painted edge. All three are fake glass with a look of their own.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+class const FakeGlassInSteps({super.key}) extends StatelessWidget {
+  static const _blur = LiquidGlassSettings.custom(
+    blur: 5,
+    colorModel: LiquidGlassColorModel.direct(
+      saturation: 1,
+      transmissionGamma: 1,
+      glintStrength: 0,
+      contourStrength: 0,
+      bevelShadowStrength: 0,
+    ),
+  );
+  static const _color = LiquidGlassSettings.custom(
+    blur: 5,
+    colorModel: LiquidGlassColorModel.direct(
+      saturation: 1.6,
+      transmissionGamma: 0.5,
+      glintStrength: 0,
+      contourStrength: 0,
+      bevelShadowStrength: 0,
+    ),
+  );
+  static const _edge = LiquidGlassSettings.custom(
+    blur: 5,
+    colorModel: LiquidGlassColorModel.direct(
+      saturation: 1.6,
+      transmissionGamma: 0.5,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LiquidGlassTheme.merge(
+    fallback: LiquidGlassFallback.always,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 2,
+      children: [
+        for (final settings in const [_blur, _color, _edge])
+          Expanded(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: Image(
+                    image: Photo.coast.image,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0.35, 0.1),
+                  ),
+                ),
+                LiquidGlassLayer(
+                  settings: settings,
+                  child: const LiquidGlass(
+                    shape: LiquidRoundedSuperellipse(radius: 40),
+                    child: SizedBox(width: 190, height: 170),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 ## One blur
 

@@ -17,6 +17,33 @@ those recordings. This page follows one of them, a finger that drags a switch, f
 
 The library's switch, played with the touches from a recording. The red outline is where the thumb was on the iPhone at that moment. It starts to grow later, because on the iPhone the thumb first grew 71 ms after this touch.
 
+```dart
+final _motion = SwitchMotion(value: false);
+late double _began = _motion.clock.now + 0.5;
+void Function()? _cancel;
+
+void _play(double start) {
+  _began = start;
+  _motion.pointerDown(start, 0);
+  _touch(1);
+}
+
+void _touch(int index) {
+  final (:t, :x) = Recording.finger[index];
+  _cancel = _motion.clock.schedule(_began + t, (now) {
+    if (index < Recording.finger.length - 1) {
+      _motion.pointerMove(now, x);
+      _touch(index + 1);
+    } else {
+      _motion.pointerUp(now, x);
+      _cancel = _motion.clock.schedule(_began + _length, _play);
+    }
+  });
+}
+```
+
+`Recording` is in a file beside this one.
+
 ## Record it
 
 The recording side is a small app with standard iOS controls in it, and scripted fingers that press and

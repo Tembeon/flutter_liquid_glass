@@ -1,6 +1,7 @@
 ---
 title: Toast
 words: SnackBar, ScaffoldMessenger, notification, undo
+names: GlassToast, GlassToastAction, GlassToastEntry, GlassToastMetrics, GlassToastStyle, GlassToaster, showGlassToast
 ---
 
 # Toast
@@ -8,6 +9,61 @@ words: SnackBar, ScaffoldMessenger, notification, undo
 A short notice that drops in at the top, says one thing, offers one action and leaves on its own.
 
 *Recording: A photo fills the screen. A tap on the trash button moves on to the next one and a glass toast drops in at the top: Photo deleted, with Undo. Undo brings the photo back and the toast leaves.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
+class const PhotoViewer({super.key}) extends StatefulWidget {
+  @override
+  State<PhotoViewer> createState() => _PhotoViewerState();
+}
+
+class _PhotoViewerState() extends State<PhotoViewer> {
+  final _photos = [Photo.coast, Photo.bloom, Photo.dunes, Photo.alpine];
+
+  void _delete() {
+    final photo = _photos.first;
+    setState(() => _photos.remove(photo));
+    showGlassToast(
+      context: context,
+      toast: GlassToast(
+        icon: const Icon(CupertinoIcons.trash),
+        title: const Text('Photo deleted'),
+        action: GlassToastAction(
+          onPressed: () => setState(() => _photos.insert(0, photo)),
+          child: const Text('Undo'),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        child: SizedBox.expand(
+          key: ValueKey(_photos.first),
+          child: Image(image: _photos.first.image, fit: BoxFit.cover),
+        ),
+      ),
+      Align(
+        alignment: const Alignment(0, 0.9),
+        child: GlassButton(
+          onPressed: _photos.length > 1 ? _delete : null,
+          semanticLabel: 'Delete photo',
+          child: const Icon(CupertinoIcons.trash),
+        ),
+      ),
+    ],
+  );
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -46,6 +102,25 @@ that it worked shouldn't:
 
 *Recording: Upload album is tapped. A toast with an orange mark says Upload stopped, 3 of 12 photos are still on this phone, and offers Try again. After a tap on it a toast with a green mark says 12 photos uploaded and leaves on its own.*
 
+```dart
+void _fail(BuildContext context) => showGlassToast(
+  context: context,
+  duration: null,
+  toast: GlassToast(
+    icon: Icon(
+      CupertinoIcons.exclamationmark_triangle_fill,
+      color: GlassColors.systemOrange.resolveFrom(context),
+    ),
+    title: const Text('Upload stopped'),
+    subtitle: const Text('3 of 12 photos are still on this phone'),
+    action: GlassToastAction(
+      onPressed: () => _finish(context),
+      child: const Text('Try again'),
+    ),
+  ),
+);
+```
+
 The time stops while a mouse rests on the toast or a finger holds it, and starts from the beginning
 once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
 16 points or ends faster than 300 points a second. A shorter drag springs back, and a drag down resists.
@@ -69,6 +144,41 @@ and draws in the next frame.
 
 *Recording: Four taps on Next step drop four toasts onto a stack, the newest on top. The fourth pushes the oldest out. Swipes up send the rest away one by one.*
 
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
+class const Delivery({super.key}) extends StatefulWidget {
+  @override
+  State<Delivery> createState() => _DeliveryState();
+}
+
+class _DeliveryState() extends State<Delivery> {
+  static const _news = [
+    (CupertinoIcons.flame, 'In the oven'),
+    (CupertinoIcons.bag, 'Packed'),
+    (CupertinoIcons.car, 'On its way'),
+    (CupertinoIcons.bell, 'At your door'),
+  ];
+  var _next = 0;
+
+  void _tell() {
+    final (icon, title) = _news[_next++ % _news.length];
+    showGlassToast(
+      context: context,
+      toast: GlassToast(icon: Icon(icon), title: Text(title)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomCenter,
+    child: GlassButton(onPressed: _tell, child: const Text('Next step')),
+  );
+}
+```
+
 New toasts land on top and move the others down. The toaster shows three at most, and a fourth sends
 one away: the oldest that would have left on its own. If none of the three would, the oldest goes,
 though its `duration` is null.
@@ -82,11 +192,60 @@ toast stands above the keyboard but still leaves upward, so keep it near the top
 
 *Recording: A wine red glass toast with cream text: Table for two, 19:30, Trattoria Ida, by the window, and a yellow Change action.*
 
+```dart
+static const _style = GlassToastStyle(
+  backgroundColor: Color(0xCC7A1F3D),
+  foregroundColor: Color(0xFFFFF1E3),
+  subtitleColor: Color(0xFFF3B9A6),
+  titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+  metrics: GlassToastMetrics(
+    cornerRadius: 16,
+    iconSize: 26,
+    iconGap: 14,
+    verticalInset: 14,
+  ),
+);
+
+@override
+Widget build(BuildContext context) => GlassToast(
+  style: _style,
+  icon: const Icon(CupertinoIcons.calendar_badge_plus),
+  title: const Text('Table for two, 19:30'),
+  subtitle: const Text('Trattoria Ida, by the window'),
+  action: GlassButton.plain(
+    onPressed: () {},
+    style: GlassButton.styleFrom(foregroundColor: const Color(0xFFFFD27D)),
+    child: const Text('Change'),
+  ),
+);
+```
+
 `backgroundColor` tints the glass, so a color with some transparency keeps the photo behind it
 visible. A null field falls through to the theme, then to the default.
 
+- `backgroundColor`: `Color?`. The tint of the toast's glass, or null for untinted glass, the default.
+- `foregroundColor`: `Color?`. The icon and the title; the label of `GlassTheme.colorsOf` by default. A color in `titleTextStyle` wins over it for the title.
+- `subtitleColor`: `Color?`. The subtitle; the secondary label of `GlassTheme.colorsOf` by default. A color in `subtitleTextStyle` wins over it.
+- `titleTextStyle`: `TextStyle?`. The title, over the theme's subheadline style, 15 points; semibold by default.
+- `subtitleTextStyle`: `TextStyle?`. The subtitle, over the theme's footnote style, 13 points regular.
+- `metrics`: `GlassToastMetrics?`. The geometry of the toast's body and, in the theme's style, of the toaster's stack; null leaves it to the theme, then the defaults of `GlassToastMetrics`.
+- `motion`: `GlassPresentationMotionStyle?`. How toasts come and go, and make room for each other, in place of dropping in from half their height above; null for that.
+
 `cornerRadius` is half the least height of a toast. That makes one line of text a capsule, and a toast
 that wraps a rounded card.
+
+- `cornerRadius`: `double`. The radius of the body's corners, 22 by default: half the least height of a toast, so a toast of one line is a capsule.
+- `iconSize`: `double`. The size of the icon at the default text size, 20 by default; it grows with the text size setting as the title does.
+- `iconGap`: `double`. The space between the icon and the text, 10 by default.
+- `actionGap`: `double`. The space between the text and the action, 8 by default.
+- `leadingInset`: `double`. The space before the text of a toast without an icon, 20 by default.
+- `leadingInsetWithIcon`: `double`. The space before the icon, 14 by default.
+- `verticalInset`: `double`. The space above and below the text of a toast without an action, 12 by default.
+- `actionInset`: `double`. The space above, after and below the content of a toast with an action, 4 by default.
+- `trailingInset`: `double`. The space after the text of a toast without an action, 20 by default.
+- `margin`: `double`. The space between the safe area's edges and the stack, 8 by default.
+- `gap`: `double`. The space between two toasts of the stack, 8 by default.
+- `maxWidth`: `double`. The widest a toast of the stack grows, 400 by default.
 
 Three of these belong to the whole stack: `margin`, `gap` and `maxWidth`. The toaster reads them
 from the theme above it, and a single toast's style can't change them. Set them where the toaster is:
@@ -132,6 +291,42 @@ swipe it away. Here the ring around the undo arrow runs out with the time left t
 
 *Recording: Send is tapped. A glass toast says Sent to Ida beside a yellow ring with an undo arrow. The ring empties in three seconds and the toast leaves with it.*
 
+```dart
+/// A toast of an app's own: the ring around Unsend runs out with the time
+/// left to press it.
+class const UnsendToast({required final Duration within, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          const GlassDefaultTextStyle(
+            role: GlassTextRole.headline,
+            child: Text('Sent to Ida'),
+          ),
+          GlassToastAction(
+            child: GlassButton.plain(
+              onPressed: GlassToastEntry.of(context).dismiss,
+              semanticLabel: 'Unsend',
+              child: TweenAnimationBuilder(
+                tween: Tween<double>(begin: 1, end: 0),
+                duration: within,
+                builder: (context, left, _) =>
+                    CustomPaint(painter: _Ring(left), size: const Size(34, 34)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+```
+
 Three things are yours to do:
 
 - **Mark the action** with a `GlassToastAction` that has no `onPressed`. It keeps the toast on screen
@@ -144,6 +339,95 @@ Three things are yours to do:
   over, and the ring above runs on. The same happens with a screen reader in use, where the toast
   stays. Where the ring has to be exact, pass `duration: null` and call `dismiss` yourself when it is
   empty, unless `MediaQuery.accessibleNavigationOf` says that a screen reader is on.
+
+As iOS draws it:
+
+```dart
+void _fail(BuildContext context) => showGlassToast(
+  context: context,
+  duration: null,
+  toast: GlassToast(
+    icon: Icon(
+      CupertinoIcons.exclamationmark_triangle_fill,
+      color: GlassColors.systemOrange.resolveFrom(context),
+    ),
+    title: const Text('Upload stopped'),
+    subtitle: const Text('3 of 12 photos are still on this phone'),
+    action: GlassToastAction(
+      onPressed: () => _finish(context),
+      child: const Text('Try again'),
+    ),
+  ),
+);
+```
+
+Style:
+
+```dart
+static const _style = GlassToastStyle(
+  backgroundColor: Color(0xCC7A1F3D),
+  foregroundColor: Color(0xFFFFF1E3),
+  subtitleColor: Color(0xFFF3B9A6),
+  titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+  metrics: GlassToastMetrics(
+    cornerRadius: 16,
+    iconSize: 26,
+    iconGap: 14,
+    verticalInset: 14,
+  ),
+);
+
+@override
+Widget build(BuildContext context) => GlassToast(
+  style: _style,
+  icon: const Icon(CupertinoIcons.calendar_badge_plus),
+  title: const Text('Table for two, 19:30'),
+  subtitle: const Text('Trattoria Ida, by the window'),
+  action: GlassButton.plain(
+    onPressed: () {},
+    style: GlassButton.styleFrom(foregroundColor: const Color(0xFFFFD27D)),
+    child: const Text('Change'),
+  ),
+);
+```
+
+Your parts:
+
+```dart
+/// A toast of an app's own: the ring around Unsend runs out with the time
+/// left to press it.
+class const UnsendToast({required final Duration within, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          const GlassDefaultTextStyle(
+            role: GlassTextRole.headline,
+            child: Text('Sent to Ida'),
+          ),
+          GlassToastAction(
+            child: GlassButton.plain(
+              onPressed: GlassToastEntry.of(context).dismiss,
+              semanticLabel: 'Unsend',
+              child: TweenAnimationBuilder(
+                tween: Tween<double>(begin: 1, end: 0),
+                duration: within,
+                builder: (context, left, _) =>
+                    CustomPaint(painter: _Ring(left), size: const Size(34, 34)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+```
 
 ## Accessibility
 
@@ -183,3 +467,21 @@ Pump `GlassToaster.duration` to see one leave by itself.
 iOS has no toast for apps to use. This one follows the glass capsules the system shows its own
 notices in, and its sizes, springs and times are the package's. In Flutter the same job is done by
 `ScaffoldMessenger` and its `SnackBar`.
+
+- `title`: `Widget`. What the toast says, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
+- `icon`: `Widget?`. What stands before the text, such as a symbol, or null for nothing.
+- `subtitle`: `Widget?`. What the toast adds under its title, or null for nothing.
+- `action`: `Widget?`. The toast's action, such as an undo, usually a `GlassToastAction`, or null for none.
+- `style`: `GlassToastStyle?`. The look, over the theme's and the toast's defaults.
+
+- `child`: `Widget`. The app under the toasts.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.topCenter`. Where the toast stack aligns inside the padded area.
+- `maxShown`: `int`, by default `3`. The most toasts shown at once; 3 by default.
+
+- GlassToast: The look of a toast: an `icon`, a `title` with a `subtitle` under it, and an `action` at its end, on a body of glass.
+- GlassToastAction: The action of the toast it stands in, such as an undo.
+- GlassToastEntry: A toast `showGlassToast` showed.
+- GlassToastMetrics: The geometry of a `GlassToast` and of the stack a `GlassToaster` shows toasts in.
+- GlassToastStyle: The look of a `GlassToast`; a null field leaves it to the theme's style, then the default.
+- GlassToaster: Where the toasts of `showGlassToast` show: over `child`, at the top center of its safe area.
+- showGlassToast: Shows `toast` on the nearest `GlassToaster` above `context`, for `duration` or, when `duration` is null, until it is dismissed.

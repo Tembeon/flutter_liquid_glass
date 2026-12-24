@@ -1,5 +1,6 @@
 ---
 title: Presentations of your own
+names: DismissPolicy, DismissTrigger, InheritedThemeChain, PredictiveBack, Presentation, PresentationContext, PresentationEnvironment, PresentationHandle, PresentationLevel, PresentationPageRoute, PresentationPortal, PresentationPortalController, PresentationRoute, PresentationRouteMixin, Presented, PresentedProgress, PulledOpen, RenderLastPresented, keepTouch, showPresentation
 ---
 
 # Presentations of your own
@@ -7,6 +8,28 @@ title: Presentations of your own
 Show a card, a menu or a bar over the page on a motion you write, with the dim, focus, Back and dismissal of the library's own.
 
 *Recording: A glass button reads Lake path. A tap grows it into a card with a photo while the page behind goes darker. A finger pulls the card down against a growing resistance, lets go, and it shrinks back into the button.*
+
+```dart
+void _show() => showPresentation<void>(
+  context,
+  PresentationRoute(
+    presentation: Presentation<void, CardMotion>(
+      source: _source,
+      motion: (environment) => CardMotion(
+        Alignment.center.inscribe(
+          Size(math.min(environment.bounds.width - 40, 330), 300),
+          Offset.zero & environment.bounds,
+        ),
+        clock: environment.clock,
+      ),
+      dim: (motion) => 0.3 * motion.shown.progress.clamp(0.0, 1.0),
+      builder: (context, motion) => ParkCard(motion),
+      semanticsLabel: 'Lake path',
+      barrierLabel: 'Close',
+    ),
+  ),
+);
+```
 
 Look at [`showGlassSheet`](widgets/sheet), [`showGlassAlert`](widgets/alert) and
 [`GlassMenu`](widgets/menu) first. This page is for the thing that is none of them.
@@ -137,6 +160,26 @@ The source starts it: `MotionSource.pullOpen` runs your push and gives you the m
 
 ## The presentation
 
+- `motion`: `M Function(PresentationEnvironment environment)`. Makes the motion at the commit on the environment's clock, or hands over one on that clock the caller keeps for longer (a menu's lives with its anchor).
+- `builder`: `Widget Function(BuildContext context, M motion)`. Builds the content over `motion`.
+- `source`: `MotionSource?`. What the presentation grows out of, hidden while it shows.
+- `dismiss`: `DismissPolicy`, by default `DismissPolicy.all`. Which user dismissals go through.
+- `dim`: `double Function(M motion)?`. The opacity of the dim behind the content, 0 to 1; none when null.
+- `dimColor`: `Color`, by default `const Color(0xFF000000)`. The color of the dim at opacity 1, black by default.
+- `dimBuilder`: `WidgetBuilder?`. Builds the dim at opacity 1 in place of `dimColor`, filling the place the presentation shows in: a color that follows the theme while the presentation is up, or a gradient.
+- `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps; always when null.
+- `dismissResult`: `T?`. What a dismissal without a result completes with, such as the value a picker opened with.
+- `onVeto`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
+- `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the handler of the chosen action, or of its cancel action, here.
+- `semanticsLabel`: `String?`. The name screen readers announce for the content.
+- `barrierLabel`: `String?`. What screen readers call the barrier behind the content while the presentation is modal and an outside tap may dismiss it, such as "Dismiss menu"; the barrier then offers that dismissal and comes after the content in the reading order.
+- `focusNode`: `FocusNode?`. The presentation's own node, which has the focus when nothing inside it does, so Escape reaches the presentation.
+- `initialFocus`: `FocusNode?`. The node that takes the focus when the presentation opens, keyboard or not, such as the field of a sheet that asks for a name.
+- `semanticsRole`: `SemanticsRole?`. What the content is to assistive technology: `SemanticsRole.dialog`, `SemanticsRole.alertDialog` or `SemanticsRole.menu` (whose children then must be menu items), set on the content's root; none when null.
+- `dismissesOnScroll`: `bool`, by default `false`. Whether the presentation goes, as a menu of `RawMenuAnchor` does, when the nearest scrollable around where it was shown from starts to scroll: around a portal's anchor, or around the context a route was shown from with `showPresentation` (a route pushed otherwise has none).
+- `catchable`: `bool`, by default `false`. Whether a finger can catch the content on its way out, as it can a sheet that somebody let go of.
+- `dismissesOnOutsideTap`: `bool`, by default `false`. Whether a tap outside the content dismisses the presentation while it is not modal, as a tap outside a `RawMenuAnchor`'s menu closes it; the tap still reaches what it lands on.
+
 The `motion` callback gets a `PresentationEnvironment` with the size to lay out in, the clock and the motion
 preferences. It runs once for each time the thing is shown. Make the motion on that clock, as in
 `HintMotion(clock: environment.clock)`. One made without it runs on the app's own clock, and an assertion stops
@@ -165,6 +208,22 @@ A `PresentationPortal` pushes nothing. The finger that opened it stays down and 
 
 *Recording: A finger rests on a round glass button with a heart outline. A glass bar with four icons springs up above it, the finger slides onto the star, which swells, and lifts. The bar shrinks away and the button shows the star.*
 
+```dart
+late final List<Interaction> _hold = [
+  LongPressInteraction(
+    duration: 0.3,
+    onStart: (t) => _portal.present(),
+  ).sequenced(FollowInteraction(_Finger(this))),
+];
+
+late final _bar = Presentation<void, ReactMotion>(
+  motion: (environment) =>
+      _open = ReactMotion(_barRect(), clock: environment.clock),
+  builder: (context, motion) => ReactBar(motion),
+  semanticsLabel: 'Reactions',
+);
+```
+
 The hold hands its touch to a `PointerFollower` with `Interaction.sequenced`, and that one moves over the
 icons. `PresentationPortalController.present` opens the bar, or brings it back if it was leaving.
 
@@ -181,7 +240,17 @@ whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below 
 
 The route takes the presentation and what every Flutter route takes:
 
+- `presentation`: `Presentation<T, Presented>`. The presentation the route shows.
+- `settings`: `RouteSettings?`. The settings for this route.
+- `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
+- `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).
+- `directionalTraversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the directional transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).
+
 The portal stands in your tree, around the thing it opens from:
+
+- `controller`: `PresentationPortalController`. Presents and dismisses.
+- `presentation`: `Presentation<Object?, Presented>`. What is presented.
+- `child`: `Widget`. What the portal sits on: the source of the presentation.
 
 ### Where it goes
 
@@ -206,10 +275,104 @@ writes the page's motion, which is `PresentedProgress` with `Sourced` for the co
 
 `website/demos/lib/demos/blocks/poured_page.dart`
 
+```dart
+/// A page that is poured out of a plate, and pulled back into it.
+final class PourMotion(final Size screen, {super.clock})
+    extends PresentedProgress
+    with Sourced, PulledOpen {
+  this : super(openAnimation: _spring);
+
+  Rect? _plate;
+  double _travel = 0;
+
+  /// How far a finger goes from the plate to the whole page.
+  double get reach => screen.height * 0.5;
+
+  @override
+  void sourceMoved(double t, SourceGeometry? geometry) {
+    if (geometry == null) return;
+    advance(t);
+    _plate = geometry.rect;
+    changed();
+  }
+
+  bool get _fades => traits.reduceMotion && !isHeld;
+
+  Rect get body => _fades
+      ? Offset.zero & screen
+      : Rect.lerp(_plate, Offset.zero & screen, progress)!;
+
+  double get corner => lerpDouble(14, 0, _fades ? 1 : opacity)!;
+
+  /// How the page is drawn, laid out for the whole screen, to be as wide as the
+  /// [body] and stand at its top.
+  MotionPose get pose =>
+      MotionPose(offset: body.topLeft, scale: body.width / screen.width);
+
+  /// How far the page covers the glass, all of it while that is still small.
+  double get page =>
+      _fades ? opacity : const Ramp(start: 0.15, end: 0.5).at(opacity);
+
+  bool get showsGlass => !_fades && page < 1;
+
+  double get label => _fades ? 0 : 1 - Ramp.fraction(opacity, 0, 0.25);
+
+  // The finger that opens it.
+  @override
+  bool isPulled = false;
+
+  @override
+  bool pullStarted(double t, AxisDirection direction) {
+    hold(t, 0);
+    return isPulled = true;
+  }
+
+  @override
+  void pullMoved(double t, double travel) =>
+      hold(t, ((_travel = travel) / reach).clamp(0, 1));
+
+  @override
+  bool pullOpens(double velocity) =>
+      Projection.fast.landing(_travel, velocity) > 90;
+
+  @override
+  void pullEnded(double t) {
+    isPulled = false;
+    release(t, shown: true);
+  }
+
+  @override
+  bool leave(double t) {
+    isPulled = false;
+    return super.leave(t);
+  }
+}
+```
+
 The route says what the page is. `GlassPresentationBoundary`, from `package:apple_liquid_glass/surfaces.dart`,
 starts the content afresh: its text and its glass take nothing from what lay around the control:
 
 `website/demos/lib/demos/blocks/poured_page.dart`
+
+```dart
+class PourRoute({
+  required final MotionSource source,
+  required final Habit habit,
+}) extends PresentationPageRoute<void> {
+  @override
+  late final presentation = Presentation<void, PourMotion>(
+    source: source,
+    motion: (environment) =>
+        PourMotion(environment.bounds, clock: environment.clock),
+    dim: (motion) => 0.6 * motion.opacity,
+    semanticsLabel: habit.title,
+    builder: (context, motion) => GlassPresentationBoundary(
+      level: GlassInterfaceLevel.base,
+      child: PouredPage(motion: motion, habit: habit),
+    ),
+  );
+}
+```
 
 The control needs no gesture of its own. A [`GlassZoomSource`](widgets/page-route#open-it-by-a-finger) opens
 any route that grows out of its `source`, by a tap, a key, a screen reader and a pull, and a motion with
@@ -217,12 +380,47 @@ any route that grows out of its `source`, by a tap, a key, a screen reader and a
 
 `website/demos/lib/demos/blocks/poured_page.dart`
 
+```dart
+class const HabitPlate(final Habit habit, {super.key}) extends StatefulWidget {
+  @override
+  State<HabitPlate> createState() => _HabitPlateState();
+}
+
+class _HabitPlateState() extends State<HabitPlate> {
+  final _source = MotionSource();
+
+  @override
+  Widget build(BuildContext context) => GlassZoomSource(
+    source: _source,
+    pullToOpen: AxisDirection.up,
+    onOpen: () => PourRoute(source: _source, habit: widget.habit),
+    child: GlassSurface.interactive(
+      shape: const LiquidPathShape(_plate),
+      glass: Glass.regular(tint: widget.habit.color),
+      child: SizedBox(
+        height: 76,
+        width: double.infinity,
+        child: Center(child: PlateLabel(widget.habit)),
+      ),
+    ),
+  );
+}
+```
+
 [A page poured from its button](gallery/poured-page) has the rest: the glass that hands over to the page, and
 the list that pulls it back.
 
 ## Close it
 
 Every way out has a name:
+
+- `outsideTap`: A tap outside the content, on the barrier or on what the presentation counts as outside.
+- `scroll`: A scroll of what the presentation was shown from, for a presentation that asks for it (`Presentation.dismissesOnScroll`).
+- `escape`: The Escape key (`DismissIntent`).
+- `back`: The back button, Android back or `Navigator.maybePop`.
+- `accessibility`: A screen reader's dismiss action.
+- `interaction`: A gesture of the presentation's own, such as a drag down.
+- `programmatic`: Code: `Navigator.pop` or `PresentationRoute.dismiss` with no checks.
 
 `DismissPolicy` lists the ones that work. `DismissPolicy.allButOutside` fits a form that a stray tap should
 not throw away. `DismissTrigger.programmatic` always works, and asks no `PopScope` either.
@@ -259,3 +457,24 @@ Two tools the library's own presentations stand on:
   `InheritedThemeChain.wrap` puts each of those scopes around it again, in order.
 
 ## All names
+
+- DismissPolicy: Which user dismissals a presentation lets through, before the content's `PopScope`s are asked.
+- DismissTrigger: What asked a presentation to go.
+- InheritedThemeChain: What a nested scope sets, linked to what each enclosing scope of its kind sets, so its [`InheritedTheme.wrap`](https://api.flutter.dev/flutter/widgets/InheritedTheme/wrap.html) carries every one of them into a presentation and leaves the scopes the presentation already sees live.
+- PredictiveBack: A presented motion that Android's predictive back gesture drives, as a drag of the content that dismisses it does: the shell hands it the gesture's progress while the finger moves, then commits or cancels.
+- Presentation: A presentation: the motion it plays and the content over it.
+- PresentationContext: Marks a subtree that presentations from inside it stay within, such as an embedded device frame or a split view's column: a window presentation goes to the outermost navigator inside the context, so the context holds a [`Navigator`](https://api.flutter.dev/flutter/widgets/Navigator-class.html) of its own.
+- PresentationEnvironment: Where and how big a presentation may be, read from the place it shows in when it commits.
+- PresentationHandle: The content's hold on its shell: how the content of a presentation dismisses it, asks whether a dismissal would go through, shows what is below while a gesture of its own moves it, and learns that it closes.
+- PresentationLevel: Where a presentation goes.
+- PresentationPageRoute: A page whose motion lives in its content, such as a page that zooms out of its source.
+- PresentationPortal: The overlay shell: the `presentation` shows over `child` on the overlay `PresentationContext` names for a portal, with the dismissal policy, dim, barrier, focus, Escape, Back and the screen reader's dismiss of a route, but nothing is pushed, so the touch that presented it is never cancelled: a hold that opens a context menu keeps its finger on the rows.
+- PresentationPortalController: Presents and dismisses the presentation of a `PresentationPortal`.
+- PresentationRoute: A presented route whose motion lives in its content: a sheet, an alert, a popover, a menu.
+- PresentationRouteMixin: Lifecycle, dismissal gating, focus restoration, and predictive-back behavior shared by `PresentationRoute` and `PresentationPageRoute`.
+- Presented: What a presentation shell needs from the motion it presents: where it stands, and the two commands, at stamped times.
+- PresentedProgress: A presentation that rides one progress from 0, hidden, to 1, shown.
+- PulledOpen: A presented motion that a finger opens: the pull that shows the presentation goes on into it, and may turn back at any moment.
+- RenderLastPresented: A box that knows where it was presented: each paint keeps the transform from the box to its nearest repaint boundary and the box's size, and `lastPresented` puts them on screen.
+- keepTouch: Lets the touch of `pointer` go on while routes come and go on the navigators around `context`: for a finger that opens a route and then moves it, as it pulls a page out of its source.
+- showPresentation: Presents `route` from `context` at `level` and completes with its result.

@@ -1,6 +1,7 @@
 ---
 title: GlassApp and GlassScope
 words: root widget, widget preview
+names: GlassApp, GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope, GlassScope
 ---
 
 # GlassApp and GlassScope
@@ -8,6 +9,22 @@ words: root widget, widget preview
 The app widget, and the scope it puts above its navigator. The scope holds the theme, the renderer and the settings your app overrides, and reads from the system what Flutter doesn't report.
 
 *Recording: The settings page of a radio app over two photos. Its switches turn the whole app dark and its bars from glass to flat, and a segmented control changes the accent from blue to pink.*
+
+```dart
+Widget build(BuildContext context) => GlassScope(
+  traits: GlassTraitsOverrideData(brightness: _dark ? Brightness.dark : null),
+  theme: GlassThemeData(primaryColor: _accent.color),
+  renderer: _glass ? const LiquidGlassRenderer() : const FlatGlassRenderer(),
+  child: SettingsPage(
+    dark: _dark,
+    onDark: (dark) => setState(() => _dark = dark),
+    accent: _accent,
+    onAccent: (accent) => setState(() => _accent = accent),
+    glass: _glass,
+    onGlass: (glass) => setState(() => _glass = glass),
+  ),
+);
+```
 
 Every component looks up the tree for three things: what the reader's settings are, what the app's
 theme is, and who draws the glass. A `GlassScope` answers all three. The app above changes itself by
@@ -174,6 +191,9 @@ GlassScope(
 )
 ```
 
+- `automatic`: The system decides; on the Duo the column shows.
+- `disabled`: No column: the status bar goes back to the top, and the safe area with it.
+
 The deepest scope that says something decides, so one page can turn the column off while it is
 shown. A Swift runner with its own view controller that already answers `preferredVerticalBarBehavior`
 keeps its answer. [Windows and size classes](guide/environment#the-iphone-duos-bar-column) shows how
@@ -215,4 +235,48 @@ abstract final class SavePreviews {
 
 ### GlassScope
 
+- `child`: `Widget`. The subtree the traits, theme and renderer apply to.
+- `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls below.
+- `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The traits the app sets over the platform's, such as a dark appearance: a `GlassTraitsOverride` over the whole app.
+- `renderer`: `GlassRenderer`, by default `const AdaptiveGlassRenderer()`. The renderer that draws the glass below.
+- `themeSpring`: `Spring`, by default `Spring.smooth`. The spring the theme moves on when `theme` changes.
+- `barColumnBehavior`: `GlassBarColumnBehavior?`. Whether the iPhone Duo shows its side column; null leaves it to the other scopes.
+- `keyboardReader`: `GlassKeyboardReader?`. Reads the software keyboard in place of the platform's; null reads UIKit's notifications, and its frames where it lets the keyboard be followed, on iOS.
+
 ### GlassApp
+
+- `home`: `Widget?`. The first page, or null for an app that starts from `routes`, `onGenerateRoute` or `builder`.
+- `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The accent, the text and the look of the widgets (`GlassScope.theme`).
+- `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The system's settings the app overrides, such as a dark appearance (`GlassScope.traits`).
+- `renderer`: `GlassRenderer`, by default `const AdaptiveGlassRenderer()`. Who draws the glass (`GlassScope.renderer`).
+- `barColumnBehavior`: `GlassBarColumnBehavior?`. Whether an iPhone Duo shows its side column (`GlassScope.barColumnBehavior`).
+- `navigatorKey`: `GlobalKey<NavigatorState>?`. The key of the navigator, to push pages with no context at hand.
+- `navigatorObservers`: `List<NavigatorObserver>`, by default `const []`. What hears of the pages the navigator pushes and pops.
+- `routes`: `Map<String, WidgetBuilder>`, by default `const {}`. The pages by name, each a `GlassPageRoute`.
+- `initialRoute`: `String?`. The name of the first page, or null for what the platform opened the app with.
+- `onGenerateRoute`: `RouteFactory?`. Makes the route of a name that `routes` does not have.
+- `onGenerateInitialRoutes`: `InitialRouteListFactory?`. Makes the pages of `initialRoute`, for a name with several.
+- `onUnknownRoute`: `RouteFactory?`. Makes the route of a name nothing else knows.
+- `onNavigationNotification`: `NotificationListenerCallback<NavigationNotification>?`. Called when a navigator below can or cannot take the system's back ([`WidgetsApp.onNavigationNotification`](https://api.flutter.dev/flutter/widgets/WidgetsApp/onNavigationNotification.html)).
+- `builder`: `TransitionBuilder?`. Wraps the navigator, under the scope and the toaster: its context has the app's theme and traits, and what it builds is above every page, sheet and alert.
+- `title`: `String?`. What the system calls the app, as in Android's recent apps.
+- `onGenerateTitle`: `GenerateAppTitle?`. Makes the `title` in the app's language.
+- `color`: `Color?`. The color the system shows the app with, as in Android's recent apps, or null for the theme's accent in light.
+- `locale`: `Locale?`. The app's language, or null for the system's.
+- `localizationsDelegates`: `Iterable<LocalizationsDelegate<Object?>>?`. The words of the app's packages in each language, such as a delegate of `GlassLocalizations`, whose words are English without one.
+- `localeListResolutionCallback`: `LocaleListResolutionCallback?`. Picks the app's language from the system's list.
+- `localeResolutionCallback`: `LocaleResolutionCallback?`. Picks the app's language from the system's first.
+- `supportedLocales`: `Iterable<Locale>`, by default `const [Locale('en', 'US')]`. The languages the app has.
+- `scrollBehavior`: `ScrollBehavior?`. How scroll views in the app move, or null for Flutter's, which scrolls as each platform does.
+- `shortcuts`: `Map<ShortcutActivator, Intent>?`. The app's keys, in place of [`WidgetsApp.defaultShortcuts`](https://api.flutter.dev/flutter/widgets/WidgetsApp/defaultShortcuts.html).
+- `actions`: `Map<Type, Action<Intent>>?`. What the app's intents do, in place of [`WidgetsApp.defaultActions`](https://api.flutter.dev/flutter/widgets/WidgetsApp/defaultActions.html).
+- `restorationScopeId`: `String?`. The id the app's state is restored under, or null to restore none.
+- `showPerformanceOverlay`: `bool`, by default `false`. Whether the frame times show over the app.
+- `showSemanticsDebugger`: `bool`, by default `false`. Whether the app shows what assistive technologies read in place of its pages.
+- `debugShowCheckedModeBanner`: `bool`, by default `true`. Whether a debug build says so in a corner.
+
+- GlassApp: An app of glass pages: a [`WidgetsApp`](https://api.flutter.dev/flutter/widgets/WidgetsApp-class.html) with a `GlassScope` and a `GlassToaster` above its navigator, whose pages are `GlassPageRoute`s.
+- GlassBarColumnBehavior: Whether the iPhone Duo shows its side column: the vertical bar UIKit puts along one edge of the screen, with the status bar in it.
+- GlassKeyboardReader: Reads the software keyboard, and notifies on each of the platform's keyboard notifications.
+- GlassPlatformScope: Reads what the operating system decides about the window and gives it to `GlassEnvironment.of` below it, and the accessibility settings Flutter does not report, which it gives to `GlassTraits.of`.
+- GlassScope: The root of an app's glass: the traits, theme and renderer of every control below, and the rate the app draws frames at.

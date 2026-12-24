@@ -11,6 +11,94 @@ The skills the packages ship for Claude Code, Codex, Cursor and others, a comman
 
 An agent with the skill wrote this page. It compiled, and a widget test then found a color it had not resolved.
 
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+class const DownloadsPage({super.key}) extends StatefulWidget {
+  @override
+  State<DownloadsPage> createState() => _DownloadsPageState();
+}
+
+class _DownloadsPageState() extends State<DownloadsPage> {
+  var _onlyOnWifi = true;
+  var _keep = 5;
+  var _megabytes = 840;
+
+  Future<void> _clear() async {
+    final agreed = await showGlassConfirmation(
+      context: context,
+      title: const Text('Delete all downloads?'),
+      message: Text('This frees $_megabytes MB. Episodes stay in your list.'),
+      confirmLabel: const Text('Delete'),
+      destructive: true,
+    );
+    if (agreed && mounted) setState(() => _megabytes = 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
+    navigationBar: const GlassNavigationBar(largeTitle: Text('Downloads')),
+    child: ListView(
+      children: [
+        GlassListSection(
+          footer: const Text('Older episodes are deleted by themselves.'),
+          children: [
+            GlassListRow(
+              title: const Text('Only on Wi-Fi'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: _onlyOnWifi,
+                    onChanged: (on) => setState(() => _onlyOnWifi = on),
+                  ),
+                ),
+              ],
+            ),
+            GlassListRow(
+              title: Text('Keep $_keep episodes'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassStepper(
+                    value: _keep.toDouble(),
+                    min: 1,
+                    max: 20,
+                    semanticLabel: 'Episodes to keep',
+                    onChanged: (value) => setState(() => _keep = value.round()),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Used'),
+              detail: Text('$_megabytes MB'),
+            ),
+            if (_megabytes > 0)
+              GlassListRow(
+                title: Text(
+                  'Delete all downloads',
+                  style: TextStyle(
+                    color: GlassDynamicColor.resolve(
+                      GlassColors.systemRed,
+                      context,
+                    ),
+                  ),
+                ),
+                onPressed: _clear,
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+```
+
 A model that learned Flutter before this package existed guesses its API, and guesses wrong. Two
 things fix that, and both come with the package: skills that go into your project, and a command that
 prints this documentation in a terminal, for the version you have installed.

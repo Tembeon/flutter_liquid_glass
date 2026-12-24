@@ -1,5 +1,6 @@
 ---
 title: Layers and shapes of glass
+names: LiquidGlass, LiquidGlassLayer, LiquidGlassPlace, LiquidOval, LiquidRoundedRectangle, LiquidRoundedSuperellipse, LiquidShape
 ---
 
 # Layers and shapes of glass
@@ -7,6 +8,34 @@ title: Layers and shapes of glass
 A LiquidGlassLayer decides what glass looks like, the LiquidGlass shapes on it decide where it is. How to nest them, stack them and clip what lies on them.
 
 *Recording: A finger pans a photo of a rocky coast. Four glass shapes stay in place over it: a title, a share button and two zoom buttons.*
+
+```dart
+const LiquidGlassLayer(
+  child: Padding(
+    padding: EdgeInsets.all(20),
+    child: Stack(
+      children: [
+        Align(alignment: Alignment.topLeft, child: _Title()),
+        Align(
+          alignment: Alignment.topRight,
+          child: _Button(CupertinoIcons.share),
+        ),
+        Align(
+          alignment: Alignment.bottomRight,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              _Button(CupertinoIcons.plus),
+              _Button(CupertinoIcons.minus),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+```
 
 Two widgets draw glass:
 
@@ -81,6 +110,48 @@ layers, the bar's and the lens's:
 
 *Recording: A clear lens slides along a glass bar with the four seasons on it. The words bend at its edge.*
 
+```dart
+child: Stack(
+  alignment: Alignment.center,
+  children: [
+    LiquidGlassLayer(
+      child: LiquidGlass(
+        shape: LiquidShape.capsule,
+        child: SizedBox(
+          height: 84,
+          child: Row(
+            children: [
+              for (final name in _names)
+                Expanded(
+                  child: Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: CupertinoColors.label.resolveFrom(context),
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    Align(
+      alignment: Alignment(_x, 0),
+      child: const LiquidGlassLayer(
+        settings: LiquidGlassSettings.ios27Clear(),
+        child: LiquidGlass(
+          shape: LiquidShape.capsule,
+          child: SizedBox(width: 176, height: 112),
+        ),
+      ),
+    ),
+  ],
+),
+```
+
 Shapes on one layer never see each other, since the layer reads the page once.
 
 A `LiquidGlass` in the child of another one gets a layer of its own, with the settings of the layer
@@ -95,6 +166,32 @@ other, take the `LiquidGlassPlace` between the two, and `wrap` what belongs to t
 buttons:
 
 *Recording: A row of five round buttons. The two on each side are regular glass and fused with each other, and a clear play button stands alone in the middle.*
+
+```dart
+Widget build(BuildContext context) => LiquidGlassLayer(
+  child: LiquidGlassBlendGroup(
+    child: Builder(
+      builder: (context) {
+        final regular = LiquidGlassPlace.maybeOf(context)!;
+        return LiquidGlassLayer(
+          settings: const LiquidGlassSettings.ios27Clear(),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              regular.wrap(const _Button(CupertinoIcons.chevron_left)),
+              regular.wrap(const _Button(CupertinoIcons.chevron_right)),
+              const _Button(CupertinoIcons.play_fill),
+              regular.wrap(const _Button(CupertinoIcons.heart)),
+              regular.wrap(const _Button(CupertinoIcons.ellipsis)),
+            ],
+          ),
+        );
+      },
+    ),
+  ),
+);
+```
 
 `LiquidGlassPlace.maybeOf` is null with no layer above it, and inside the child of another
 `LiquidGlass`. Wrap only what lies below the spot where you took the place.
@@ -137,11 +234,47 @@ both answer with the frame it last built with.
 
 ### LiquidGlassLayer
 
+- `child`: `Widget`. The layer's content, among it the `LiquidGlass` shapes it draws.
+- `settings`: `LiquidGlassSettings`, by default `const LiquidGlassSettings.ios27Regular()`. The glass the layer's shapes draw; a live layer takes its frame's.
+- `field`: `LiquidGlassField?`. The distance field of the one body the layer's shapes form, which the layer shades in place of their own outlines (menus, popovers). Its shapes still give their clips, bounds and tints, and the first of them that casts a shadow casts the body's. A live layer takes its frame's.
+- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
+
 `LiquidGlassLayer.live` takes the settings and the field from a listenable, and writes each frame
 without a build. [Glass that moves](renderer/live) covers it.
 
+- `frame`: `ValueListenable<LiquidGlassLayerFrame>`. The frames of a live layer.
+- `child`: `Widget`. The layer's content, among it the `LiquidGlass` shapes it draws.
+- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
+
 ### LiquidGlass
+
+- `child`: `Widget`. What the glass lies behind.
+- `shape`: `LiquidShape`. The outline of the glass; a live shape takes its frame's.
+- `tint`: `Color?`. The color the glass is tinted with, its alpha how strongly, or null for none; a live shape takes its frame's. A grey and a colored tint are different looks among a layer's three.
+- `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How the child is clipped to the shape.
+
+- `frame`: `ValueListenable<LiquidGlassShapeFrame>`. The frames of a live shape.
+- `child`: `Widget`. What the glass lies behind.
+- `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How the child is clipped to the shape.
 
 ### LiquidShape
 
+- `radius`: `double`
+- `side`: `BorderSide`, by default `BorderSide.none`. The border outline's color and weight.
+
+- `top`: `double`
+- `bottom`: `double`
+- `side`: `BorderSide`, by default `BorderSide.none`. The border outline's color and weight.
+
+- `radius`: `double`. The radius of the corners.
+- `side`: `BorderSide`, by default `BorderSide.none`. The border outline's color and weight.
+
 `borderRadius` of the two rounded shapes is the same outline as a `BorderRadius`, for Flutter's clips.
+
+- LiquidGlass: A glass `shape` behind `child`, drawn as the glass of the nearest `LiquidGlassLayer` above it, which there must be, and fused with its neighbours where a `LiquidGlassBlendGroup` lies between them.
+- LiquidGlassLayer: One glass: every `LiquidGlass` below it draws as `settings`, from one read of what lies under the layer.
+- LiquidGlassPlace: Where glass built at one place of the tree draws: on its nearest `LiquidGlassLayer`, in the `LiquidGlassBlendGroup` between the two if there is one.
+- LiquidOval: Represents an ellipse shape that can be used by a `LiquidGlass` widget.
+- LiquidRoundedRectangle: Represents a rounded rectangle shape that can be used by a `LiquidGlass` widget.
+- LiquidRoundedSuperellipse: Represents a squircle shape that can be used by a `LiquidGlass` widget.
+- LiquidShape: Represents a shape that can be used by a `LiquidGlass` widget.

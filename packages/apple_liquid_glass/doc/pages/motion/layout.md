@@ -1,6 +1,7 @@
 ---
 title: Layouts that animate
 words: AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, reorder grid, stagger, grid, kanban, drag and drop
+names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeave, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
 ---
 
 # Layouts that animate
@@ -8,6 +9,30 @@ words: AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag 
 Change a layout with setState inside withSpring, and every child slides to its new place, comes in or goes out.
 
 *Recording: Songs of a queue slide past each other: a tapped one goes to the top, and Shuffle mixes them all.*
+
+```dart
+void _shuffle() => withSpring(
+  Spring.snappy,
+  () => setState(() => _songs.shuffle(_random)),
+);
+
+void _playNext(int i) => withSpring(
+  Spring.snappy,
+  () => setState(() => _songs.insert(0, _songs.removeAt(i))),
+);
+
+Widget _list() => MotionLayout(
+  layoutBuilder: (context, songs) => Column(spacing: 8, children: songs),
+  children: [
+    for (final (i, (cover, title, artist)) in _songs.indexed)
+      GestureDetector(
+        key: ValueKey(title),
+        onTap: () => _playNext(i),
+        child: _Song(cover, title, artist),
+      ),
+  ],
+);
+```
 
 `MotionLayout` wraps the children of any layout and watches where they land. When a build puts a
 child somewhere else, the child is drawn where it was and slides over. You don't tell it what
@@ -37,6 +62,42 @@ rest of its line:
 
 *Recording: Photos in a grid move into a column when the list is picked, and names fade in beside them. Picking the grid sends them back, also halfway.*
 
+```dart
+Widget _arranged() => MotionLayout(
+  layoutBuilder: (context, children) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: children,
+  ),
+  children: [
+    for (final (photo, name, weather) in _places) ...[
+      ClipRRect(
+        key: ValueKey(photo),
+        borderRadius: BorderRadius.circular(14),
+        child: Image(
+          image: photo.image,
+          width: 64,
+          height: 64,
+          fit: BoxFit.cover,
+        ),
+      ),
+      if (!_grid)
+        SizedBox(
+          key: ValueKey(name),
+          width: 212,
+          child: _Label(name, weather),
+        ),
+    ],
+  ],
+);
+
+void _arrange(bool grid) =>
+    withSpring(Spring.snappy, () => setState(() => _grid = grid));
+```
+
+`image` is in a file beside this one.
+
 A child keeps its own size while it slides. It is laid out once, at the new size, and drawn around
 the center of its moving frame. For a tile that should stretch with its frame, see
 [Draw a child yourself](#draw-a-child-yourself).
@@ -64,6 +125,32 @@ says, so a bare `setState` is enough; `withoutAnimation` still jumps:
 
 *Recording: Name badges roll in one after another as guests are invited, and rise and blur away when they are tapped, while the others close up.*
 
+```dart
+static const _arrivals = LayoutPlanner.flip(
+  animation: Spring.bouncy,
+  insert: MotionPose(scale: 0.2, rotation: -1.2, opacity: 0),
+  remove: MotionPose(offset: Offset(0, -54), blur: 6, opacity: 0),
+);
+
+Widget _row() => MotionLayout(
+  planner: _arrivals,
+  layoutBuilder: (context, guests) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 8,
+    runSpacing: 8,
+    children: guests,
+  ),
+  children: [
+    for (final name in _guests)
+      GestureDetector(
+        key: ValueKey(name),
+        onTap: () => setState(() => _guests.remove(name)),
+        child: _Badge(name),
+      ),
+  ],
+);
+```
+
 Under Reduce Motion children come and go by their opacity alone.
 
 ### Bring the first ones in, one after another
@@ -72,6 +159,21 @@ A list that is there at once with its page has nothing to animate from. With `ap
 children come in from `insert` too, and `stagger` lets each set out a little after the one before:
 
 *Recording: Four departures rise into their places one after another. A tap plays it again.*
+
+```dart
+Widget _list() => MotionLayout(
+  planner: const LayoutPlanner.flip(
+    appears: true,
+    stagger: 0.06,
+    insert: MotionPose(offset: Offset(0, 28), opacity: 0),
+  ),
+  layoutBuilder: (context, rows) => Column(spacing: 8, children: rows),
+  children: [
+    for (final (time, city, color) in _trains)
+      _Train(time, city, color, key: ValueKey(time)),
+  ],
+);
+```
 
 - `appears` covers every arrival in an empty layout. A list that is empty until its data has loaded
   brings the rows in when they come, with nothing around the `setState`.
@@ -90,6 +192,10 @@ later is there at once.
 For full control, extend `LayoutPlanner` and return a `LayoutPlan` for each child. You get the whole
 `LayoutChange`: its time, its animation, and an entry per child that says whether it came, stayed or
 went.
+
+- LayoutEntering: An item that arrived in a change, or came back while it left.
+- LayoutLeaving: An item that left in a change.
+- LayoutStaying: An item that was there before and is still there.
 
 This one lets all children set out one after another, those that stay included:
 
@@ -117,6 +223,15 @@ final class Cascade extends LayoutPlanner {
 A child you return no plan for moves on the animation of the change, and comes or goes without a
 pose.
 
+- `animation`: `MotionAnimation?`. The animation of the presence and, without `rectAnimation`, of the rect: a spring, or a curve as a UIView animation of a duration moves its layers; null jumps.
+- `rectAnimation`: `RectAnimation?`. The animations of the rect's center, width and height, when they differ from `animation`; the item jumps without `animation` all the same.
+- `delay`: `double`. Seconds the item keeps its course before it moves.
+- `origin`: `Rect?`. Where an entering item starts, instead of where layout puts it.
+- `destination`: `Rect?`. Where a leaving item goes while it leaves, instead of staying where it was laid out.
+- `absent`: `MotionPose`. The pose the item wears while absent: an entering item starts in it and a leaving one ends in it.
+- `restDistance`: `ValueGetter<double>?`. The distance, in logical pixels, within which the item's rect rests, asked each time rest is; `MotionRest.length` when it is null. A leaving item goes once its presence and its rect both rest, so a finer `restDistance` keeps an item that shrinks into a `destination` drawn until it lands.
+- `mask`: `Rect?`. Where, in the layout's rects, an entering or leaving item shows until it rests: what lies outside is hidden, as UIKit's hiding mask reveals rows sliding out from under a row; null shows it all.
+
 ## Let a box grow with its content
 
 A card that opens, a message that gets a second line, a form that shows an error: the content changes its
@@ -136,6 +251,32 @@ The details above are gone at once when they close, while the box still shrinks.
 in place of the `Column` they fade as well:
 
 *Recording: Three questions in cards. A tapped one opens to show its answer and pushes the others down; three quick taps turn it around on the way.*
+
+```dart
+void _toggle(String question) => withSpring(
+  Spring.smooth,
+  () => setState(() => _open = _open == question ? null : question),
+);
+
+Widget _row(String question) => GestureDetector(
+  onTap: () => _toggle(question),
+  child: _Card(
+    child: MotionSize(
+      child: MotionLayout(
+        layoutBuilder: (context, children) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: children,
+        ),
+        children: [
+          _Question(question),
+          if (_open == question) _Answer(_answers[question]!),
+        ],
+      ),
+    ),
+  ),
+);
+```
 
 Tap again while a card is opening and it turns around with the speed it has. `AnimatedSize` starts over
 from rest there.
@@ -161,6 +302,43 @@ another scroll view. For a long list there is `SliverMotionList`, which goes int
 data in order, and builds a row from its id:
 
 *Recording: A page of reminders. New ones open a gap near the top, and tapped ones fade out while the rows below close up.*
+
+```dart
+void _add() => withSpring(
+  Spring.snappy,
+  () => setState(() => _ids.insert(1, _next++)),
+);
+
+void _finish(Object id) =>
+    withSpring(Spring.snappy, () => setState(() => _ids.remove(id)));
+
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  navigationBar: GlassNavigationBar(
+    title: const Text('Reminders'),
+    trailing: [
+      GlassBarItem(
+        icon: const Icon(CupertinoIcons.plus),
+        semanticLabel: 'Add',
+        onPressed: _add,
+      ),
+    ],
+  ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMotionList(
+          ids: _ids,
+          itemBuilder: (context, id) => GestureDetector(
+            onTap: () => _finish(id),
+            child: _Reminder(id as int, color: _colors[id % _colors.length]),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+```
 
 The list compares the ids with those of the build before, also when you change your own list in place
 and hand it over again. Ids have to be unique and equal by `==`.
@@ -217,6 +395,70 @@ has a tile, `holdItem` draws it at the finger. Wherever its middle lies over ano
 changes, and the others make room:
 
 *Recording: Eight app icons in a grid. A dragged one floats over the others, which slide out of its way, and lands in the gap.*
+
+```dart
+final _layout = LayoutMotion(
+  planner: const LayoutPlanner.flip(animation: Spring.snappy),
+);
+_App? _last;
+var _dragging = false;
+var _from = Rect.zero;
+
+late final _drags = {
+  for (final app in _App.values)
+    app: DragInteraction(
+      onStart: (drag) => setState(() {
+        _last = app;
+        _dragging = true;
+        _from = _layout.item(ValueKey(app)).rect;
+      }),
+      onUpdate: (drag) =>
+          _move(drag.time, app, _from.shift(drag.translation)),
+      onEnd: (drag) => _drop(drag.time, app),
+      onCancel: (t) => _drop(t, app),
+    ),
+};
+
+void _move(double t, _App app, Rect rect) {
+  _layout.holdItem(t, ValueKey(app), rect);
+  final to = _apps.indexWhere(
+    (other) => _layout.laidOut(ValueKey(other))!.contains(rect.center),
+  );
+  if (to < 0 || _apps[to] == app) return;
+  setState(
+    () => _apps = [..._apps]
+      ..remove(app)
+      ..insert(to, app),
+  );
+}
+
+void _drop(double t, _App app) {
+  _layout.releaseItem(t, ValueKey(app), animation: Spring.snappy);
+  setState(() => _dragging = false);
+}
+
+Widget _grid() => MotionLayout(
+  motion: _layout,
+  raised: switch (_last) {
+    final app? => ValueKey(app),
+    null => null,
+  },
+  layoutBuilder: (context, children) =>
+      Wrap(spacing: 14, runSpacing: 14, children: children),
+  children: [
+    for (final app in _apps)
+      InputRegion(
+        key: ValueKey(app),
+        interactions: [_drags[app]!],
+        child: MotionPosed(
+          pose: MotionPose(scale: _dragging && _last == app ? 1.15 : 1),
+          animation: Spring.snappy,
+          child: _Tile(app),
+        ),
+      ),
+  ],
+);
+```
 
 - Compare with `laidOut`, where the tiles belong, and not with where they are drawn. Tiles on the move would
   otherwise trade places back and forth under the finger.
@@ -287,6 +529,48 @@ Set values from it, not state: a build has already happened in this frame.
 
 ### MotionLayout
 
+- `layoutBuilder`: `MotionLayoutBuilder`. Lays the wrapped children out.
+- `children`: `List<Widget>`. The children, in layout order.
+- `planner`: `LayoutPlanner?`. How a change of layout animates when the layout keeps its own motion, `LayoutPlanner.flip` when null.
+- `motion`: `LayoutMotion?`. The motion the layout drives, kept by an owner that also reads or leans it; the layout keeps one of its own on `planner` when null.
+- `onLayout`: `ValueChanged<LayoutChange>?`. Called with each change of layout, after the planner planned it, in the frame's resolve phase before paint: it must not rebuild; what it marks for layout is laid out again in that frame.
+- `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.model`. Where a child takes touches while it slides: by default where layout put it, as UIKit hit-tests a view's model layer during an animation.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads a child while it slides: by default once it rests, where it rests.
+- `still`: `Set<Object>`, by default `const {}`. The keys of the children that a change puts in their places at once, whatever the planner says, such as those a finger carries.
+- `raised`: `Object?`. The key of the child drawn above the others, as one lifted under a finger, or null to draw them as the layout does.
+
 ### SliverMotionList
 
+- `ids`: `List<Object>`. The rows' ids, in order: the whole data, built or not.
+- `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds the row of an id.
+- `planner`: `LayoutPlanner?`. How a change animates when the list keeps its own motion, `LayoutPlanner.flip` when null.
+- `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it; the list keeps one of its own on `planner` when null.
+- `onLayout`: `ValueChanged<LayoutChange>?`. Called with each change of the rows in view, after the planner planned it, in the frame's resolve phase before paint: it must not rebuild; what it marks for layout is laid out again in that frame.
+- `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.model`. Where a child takes touches while it slides: by default where layout put it, as UIKit hit-tests a view's model layer during an animation.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads a child while it slides: by default once it rests, where it rests.
+- `raised`: `Object?`. The id of the row drawn above the others, or null to draw them in order.
+- `lowered`: `Set<Object>`, by default `const {}`. The ids of the rows drawn below the others.
+- `still`: `Set<Object>`, by default `const {}`. The ids of the rows that a change puts in their places at once, whatever the planner says, such as those a finger carries.
+
 ### MotionSize
+
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.topCenter`. Where `child` is held while its size and this widget's differ: by default at the top, in the middle, so that a card opens downward.
+- `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How what `child` draws outside this widget's size is clipped while the two sizes differ.
+- `child`: `Widget?`. The widget whose size this one takes.
+
+- LayoutChange: What one layout did to the items of a `LayoutMotion`.
+- LayoutEntering: An item that arrived in a change, or came back while it left.
+- LayoutEntry: One item of a `LayoutChange`: it arrived (`LayoutEntering`), stayed (`LayoutStaying`) or left (`LayoutLeaving`).
+- LayoutItem: Where an item of a `LayoutMotion` is drawn: the rect its animations have in the layout's coordinates, and the pose its presence gives it.
+- LayoutLeave: What an item leaves a `LayoutMotion` on: the animation its plan gave it and the seconds it waits first.
+- LayoutLeaving: An item that left in a change.
+- LayoutMotion: The motion of a keyed layout, pure: feed it layouts at explicit times and read where each item is drawn.
+- LayoutPlan: How one item of a change animates.
+- LayoutPlanner: Plans how a change of layout animates.
+- LayoutStaying: An item that was there before and is still there.
+- MotionLayout: Animates whatever layout did to its children.
+- MotionLayoutBuilder: Builds a `MotionLayout`'s layout around its `children`, which are the layout's children wrapped for motion.
+- MotionMeasure: Tells `onSize` the size layout gave [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html), in the frame that laid it out, before paint: a motion that sizes itself from its content, such as a menu card from its rows or a sheet from its fitted content, commands from it in that frame and draws the new size at once.
+- MotionSize: Lets its size travel to the size of `child` whenever that changes, so what is laid out around it moves along rather than jumps.
+- SliverMotionList: A lazy list that animates whatever a change of its data did to its rows: the sliver counterpart of `MotionLayout`.

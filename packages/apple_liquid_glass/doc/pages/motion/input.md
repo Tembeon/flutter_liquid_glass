@@ -1,5 +1,6 @@
 ---
 title: Input regions
+names: ActivateInput, ActivationEvent, AdjustInput, ContextMenuInput, DismissInput, InputCapture, InputKind, InputPort, InputRegion, InputSource, Interaction, InteractionEvent, InteractionInput, InteractionRole, InteractionSession, InteractionUpdate, InteractionVerdict, LongPressArmEvent, LongPressInput, LongPressStartEvent, PointerAcceptedInput, PointerCancelInput, PointerCancelReason, PointerDownInput, PointerHoverInput, PointerMoveInput, PointerScaleInput, PointerScrollInput, PointerUpInput, PressReach, ReadingMirror, ScrubChangeEvent, SessionOutput, TouchInput, ValueCommand
 ---
 
 # Input regions
@@ -7,6 +8,23 @@ title: Input regions
 InputRegion turns touches, the mouse, keys and screen reader actions into the input of the gestures you give it, and settles which one gets the finger.
 
 *Recording: A round glass shutter over a mountain lake. A tap saves a photo. A finger that stays down turns the white disc into a red square and films until it leaves.*
+
+```dart
+late final List<Interaction> _interactions = [
+  PressInteraction(
+    onHighlightChanged: (t, {required highlighted}) => withSpring(
+      Spring.snappy,
+      () => _scale.target = highlighted ? 0.86 : 1,
+    ),
+    onTap: (t) => _say('Photo saved'),
+  ),
+  LongPressInteraction(
+    onStart: (t) => _film(1, 'Filming'),
+    onCommit: (t) => _film(0, 'Film saved'),
+    onCancel: (t) => _film(0, 'Tap or hold'),
+  ),
+];
+```
 
 ## Give a box its input
 
@@ -47,6 +65,22 @@ A region whose interactions take no pointer lets touches through to what lies be
 included. A region with `enabled: false` hears nothing, and turning it off ends a touch that is under
 way. The [gestures page](motion/gestures) has the interactions that come with the library.
 
+- `interactions`: `List<Interaction>`. The interactions; when two recognize on one input, the first wins.
+- `child`: `Widget`. The widget the region covers.
+- `statesController`: `WidgetStatesController?`. Where the region publishes its states, or null.
+- `states`: `Set<WidgetState>`, by default `const {}`. What the region's control says of itself, such as selected: never disabled, which is `enabled`, nor a state input keeps.
+- `isFocused`: `bool?`. Whether the focused state shows, for a control whose focus is not the region's, such as a text field's editor; null shows the region's own focus while the keyboard is in use.
+- `feedback`: `MotionHaptic? Function(InteractionEvent event)?`. The haptic for an event, or null for none.
+- `enabled`: `bool`, by default `true`. Whether the region takes input; disabling it ends a touch.
+- `mouseCursor`: `MouseCursor?`. The cursor over the region, or null for the default.
+- `focusNode`: `FocusNode?`. The region's focus node, or null for its own.
+- `autofocus`: `bool`, by default `false`. Whether the region takes focus when it first appears.
+- `semantics`: `SemanticsProperties?`. What accessibility reads for the region, or null for a node with only what the region does: the properties of a `Semantics` widget, written on the region's own node, whose rectangle is the region's hit area.
+- `port`: `InputPort?`. Where touches handed on from another region arrive, or null.
+- `reach`: `PressReach`, by default `PressReach.box`. Where the region takes pointers and where a press on it holds the finger, stamped on every touch's `PointerDownInput.reach`.
+- `adjustRange`: `ValueListenable<AdjustRange>?`. Which ways the value of a region that adjusts can move now, or null when it always can.
+- `adjustGrows`: `VerticalDirection`, by default `VerticalDirection.up`. Which way along the vertical the region's value grows, for its arrow keys: up, as a slider's, so the up arrow raises it; down, as a list's next row lies below, so the down arrow does.
+
 ## Take a finger beyond the body
 
 A 28 point heart is hard to hit. `PressReach` makes the target larger than the picture: this one takes
@@ -54,6 +88,29 @@ a finger anywhere in the inner 44 point square, and keeps the press while the fi
 points of the body.
 
 *Recording: A small glass heart inside two outlined squares. A tap at the corner of the inner square turns it on. A press that slides out stays lit up to the outer square and goes dark past it.*
+
+```dart
+InputRegion(
+  interactions: _interactions,
+  statesController: widgetStates,
+  reach: _reach,
+  semantics: SemanticsProperties(label: 'Like', toggled: _liked),
+  child: withStates(
+    (context, states) => GlassSurface(
+      glass: states.contains(WidgetState.pressed)
+          ? const Glass.regular(tint: Color(0xFFFF2D55))
+          : const Glass.regular(),
+      child: SizedBox.square(
+        dimension: 28,
+        child: Icon(
+          _liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+          size: 16,
+        ),
+      ),
+    ),
+  ),
+),
+```
 
 `PressReach.minimumHit` grows the box about its center and never shrinks it. `PressReach.holdMargin`
 counts from the body, not from the larger target. The library's own glass buttons take a finger in 44
@@ -70,6 +127,54 @@ region holds the touch against everything around it. Or it recognizes its gestur
 other interactions are cancelled for the rest of the touch.
 
 *Recording: A list of glass trip cards over dunes. A sideways drag pulls one card along and lets it spring back. An upward drag that starts on a card scrolls the list.*
+
+```dart
+class const TripCard({
+  required final String city,
+  required final String time,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<TripCard> createState() => _TripCardState();
+}
+
+class _TripCardState() extends State<TripCard> {
+  final _x = MotionValue<double>(0);
+  late final List<Interaction> _interactions = [
+    DragInteraction(
+      axis: Axis.horizontal,
+      onUpdate: (drag) => _x.target = drag.translation.dx,
+      onEnd: (drag) {
+        _x.velocity = drag.velocity.dx;
+        withSpring(Spring.bouncy, () => _x.target = 0);
+      },
+      onCancel: (t) => withSpring(Spring.smooth, () => _x.target = 0),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => InputRegion(
+    interactions: _interactions,
+    child: MotionTransition(
+      translateX: _x,
+      child: GlassSurface(
+        shape: const LiquidRoundedSuperellipse(radius: 20),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            spacing: 12,
+            children: [
+              const Icon(CupertinoIcons.airplane, size: 20),
+              Expanded(child: Text(widget.city)),
+              Text(widget.time),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+```
 
 The card asks for a horizontal drag, and the list around it scrolls vertically, so the direction of the
 finger decides. Neither side knows about the other. This is how the common pairs end:
@@ -95,6 +200,11 @@ not lost: the press gets the down and the release together.
 ### The role says how to wait
 
 Every interaction has an `InteractionRole`:
+
+- `control`: Hears the touch at once outside a scroll view and `InteractionSession.scrollDelay` after contact inside one, or as soon as the finger drags along one of its `Interaction.dragAxes` that the scroll view does not scroll; its claims hold the touch against the scroll.
+- `content`: Hears the touch as a control does, but its claims are ignored: a scroll that starts later takes the touch.
+- `gesture`: Hears the touch at contact; its claims hold the touch.
+- `observer`: Hears every pointer input of each touch on the region at once, at its stamp, outside the gesture arena: its claims are ignored, a gesture that takes the touch does not cancel it, and it hears the release or the platform's cancel however the arena decided.
 
 `PressInteraction` is a control unless you say otherwise. Give it `InteractionRole.content` for a row
 of a list, where a scroll should win even after the row lit up.
@@ -127,6 +237,16 @@ A hold opens a bar, and the finger that opened it slides on to an icon. The bar 
 finger came down, so Flutter would never send it that touch. An `InputPort` carries it across.
 
 *Recording: A finger holds a round glass heart. A bar with five icons opens above it, the finger slides along the icons, each growing as it passes, and lets go on the sun, which becomes the button's icon.*
+
+```dart
+final _port = InputPort();
+late final List<Interaction> _hold = [
+  LongPressInteraction(
+    duration: 0.3,
+    onStart: _bar.open,
+  ).sequenced(_port.forward),
+];
+```
 
 The hold is sequenced with `InputPort.forward`. The bar's `InputZones` names the same port, and so
 could an `InputRegion`. The button keeps the touch, so nothing is cancelled when the bar appears over
@@ -212,6 +332,10 @@ The `InteractionUpdate` is the whole answer:
 - `InteractionUpdate.fails` gives up, which lets an interaction joined with `exclusively` start.
 - `InteractionUpdate.events` lists what happened, for `feedback` to answer.
 
+- `none`: It has not taken the touch.
+- `claimed`: It holds the touch against other gestures, as a tap waiting for its second tap does.
+- `recognized`: It recognized its gesture: it holds the touch, and the others in its region stop hearing it.
+
 An event is a class that extends `InteractionEvent`. Write one for whatever your gesture has to say, as the
 [knob](motion/own-control) does for a step. The library's own:
 
@@ -239,8 +363,28 @@ is true. `Interaction.goesBeforeDrags` is the other side, for a page of your own
 two-finger pan of a trackpad arrives as a touch whose `PointerDownInput.isTrackpadPan` is true, and only
 where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to follow it along.
 
+- `pointer`: Touches, the mouse and the stylus: `PointerDownInput` and the inputs of its touch.
+- `trackpadPan`: Two-finger pans of a trackpad, as the inputs of a touch whose down is one (`PointerDownInput.isTrackpadPan`): a drag follows them, a press does not.
+- `wheel`: The scroll wheel, as `PointerScrollInput`s.
+- `pinch`: Every finger on the region at once, as the inputs of several touches: any other interaction hears one touch at a time. With it come the pinch and the turn of a trackpad (`PointerMoveInput.scale`) and the wheel that zooms (`PointerScaleInput`).
+- `activation`: Space, Enter and the accessibility tap, as `ActivateInput`s.
+- `adjustment`: The value keys of `AdjustValueIntent.defaultShortcuts` and the accessibility increase and decrease, as `AdjustInput`s.
+- `contextMenu`: A request for the context menu that comes without a pointer (the keys of `ContextMenuIntent.defaultShortcuts`), as a `ContextMenuInput`.
+- `longPress`: The accessibility long press, as a `LongPressInput`.
+- `dismiss`: The accessibility dismiss (`SemanticsAction.dismiss`, the escape gesture of VoiceOver), as a `DismissInput`.
+
 Each input is a value with a `time` in seconds and a source, an `InputSource`. Leave a `default` in
 your switch, since kinds may be added.
+
+- ActivateInput: The region was activated without a touch.
+- AdjustInput: The region's value was asked to step without a touch: by a key or an accessibility action.
+- ContextMenuInput: The region was asked for its context menu without a pointer: a key of `ContextMenuIntent.defaultShortcuts` or an app's own key for it.
+- DismissInput: The region was asked to dismiss what it shows without a touch: by an assistive action.
+- LongPressInput: The region was long pressed without a touch: by an assistive action.
+- PointerHoverInput: The mouse moved over the region, or left it.
+- PointerScaleInput: The scroll wheel turned over the region while Control was held, Command on Apple platforms too, or a trackpad pinched where the platform reports it as such a wheel's, as the web does.
+- PointerScrollInput: A scroll wheel scrolled over the region, or a trackpad where the platform reports its scrolls as a wheel's, as the web does.
+- TouchInput: An input of one touch, from its `PointerDownInput` to its `PointerUpInput` or `PointerCancelInput`: the touch of `pointer`.
 
 `PointerDownInput` knows the most. `PointerDownInput.contactTime` is when the finger touched, even if
 the region waited for a scroll view before it passed the touch on. Its `ReadingMirror` flips a touch in a
@@ -262,6 +406,10 @@ its scroll to a row, or a row would delete on a guess. On Windows it depends on 
 | Your own `DragInteraction` | Drags | Nothing. The button held drags |
 
 A `PointerCancelInput` says why the touch ended:
+
+- `platform`: The platform cancelled it, or its region left the tree, was hidden or was given other interactions.
+- `taken`: Another gesture, such as a scroll, took it.
+- `disabled`: The region was disabled.
 
 ## Test a gesture without widgets
 
@@ -302,3 +450,39 @@ the events. `InteractionSession.nextDue` is the next time worth calling `advance
   the frame ran. Pass it on to your motion and a late frame changes nothing in the result.
 
 ## All names
+
+- ActivateInput: The region was activated without a touch.
+- ActivationEvent: The region was activated: a tap, a click or an activation input.
+- AdjustInput: The region's value was asked to step without a touch: by a key or an accessibility action.
+- ContextMenuInput: The region was asked for its context menu without a pointer: a key of `ContextMenuIntent.defaultShortcuts` or an app's own key for it.
+- DismissInput: The region was asked to dismiss what it shows without a touch: by an assistive action.
+- InputCapture: Takes the touches that land where no input host of a control lies yet, anywhere in the view of its context, while it is `armed`.
+- InputKind: A kind of input an `Interaction` takes (`Interaction.takes`).
+- InputPort: Where the rest of a touch goes after a hand-off: a receiving region in another subtree or an overlay (`InputRegion(port:)`).
+- InputRegion: Turns pointer, keyboard, hover and accessibility input into the input of its `interactions`.
+- InputSource: Where an input came from: the device or the system path that sent it.
+- Interaction: One way a region answers input, such as a press, a long press, a drag, a tap, a dwell or a followed pointer, without widgets, clocks or I/O.
+- InteractionEvent: Something an interaction did at a modelled time, which a control may answer with a haptic.
+- InteractionInput: One stamped input to an `InteractionSession`, at `time` on the motion clock.
+- InteractionRole: How a region takes part in a touch that may also scroll.
+- InteractionSession: One region's input policy without widgets: who hears which input when, the scroll delay, claims and loss.
+- InteractionUpdate: What an interaction made of an input.
+- InteractionVerdict: How far an interaction has taken a touch, each one holding what the one before it holds.
+- LongPressArmEvent: A long press with an arming stage armed: a release from now on recognizes it (`LongPressInteraction.armAfter`).
+- LongPressInput: The region was long pressed without a touch: by an assistive action.
+- LongPressStartEvent: A long press was recognized.
+- PointerAcceptedInput: The gesture arena gave the region the touch of `pointer`: no other gesture competes for it any more.
+- PointerCancelInput: A tracked pointer ended without a release.
+- PointerCancelReason: Why a touch ended without a release.
+- PointerDownInput: A pointer touched the region, or two fingers on a trackpad began to pan over it (`isTrackpadPan`).
+- PointerHoverInput: The mouse moved over the region, or left it.
+- PointerMoveInput: A tracked pointer moved.
+- PointerScaleInput: The scroll wheel turned over the region while Control was held, Command on Apple platforms too, or a trackpad pinched where the platform reports it as such a wheel's, as the web does.
+- PointerScrollInput: A scroll wheel scrolled over the region, or a trackpad where the platform reports its scrolls as a wheel's, as the web does.
+- PointerUpInput: A tracked pointer lifted.
+- PressReach: Where a press counts: the area a region takes a finger in, and how far beyond its body the finger may stray and still count as inside.
+- ReadingMirror: How the inputs of one touch are heard where its travel follows the reading direction, so a control laid out left to right reads its travel the same both ways.
+- ScrubChangeEvent: A finger that slides across the targets of a control moved onto another one: what `InputZones(slides:)` reports to its feedback for each zone the finger slides onto, never for the one it lands on.
+- SessionOutput: What a session made of an input: whether the region holds or gives up the touch, and the interactions' events.
+- TouchInput: An input of one touch, from its `PointerDownInput` to its `PointerUpInput` or `PointerCancelInput`: the touch of `pointer`.
+- ValueCommand: A step a keyboard key or an accessibility action asks of a value: what a slider, a stepper or a page control does with the keys of `AdjustValueIntent.defaultShortcuts`.

@@ -1,6 +1,7 @@
 ---
 title: Scroll edge effects
 words: status bar, fade under the bar
+names: GlassBarEdge, GlassScaffoldBar, GlassScrollEdgeEffect, GlassScrollEdgeEffects, GlassScrollEdgeMask, RenderScrollEdge, RenderScrollEdgeMasked, ScrollEdgeBand, ScrollEdgeMasked
 ---
 
 # Scroll edge effects
@@ -10,6 +11,25 @@ The soft and the hard band that keep a bar readable while content scrolls under 
 *Recording: The same diary scrolls in two panes. On the left its lines and photos dissolve softly under the title, on the right they blur behind a thin film that ends in a hairline.*
 
 Soft on the left, hard on the right, over the same content.
+
+```dart
+child: GlassContentScroll(
+  edgeEffects: GlassScrollEdgeEffects(top: effect),
+  child: ListView(
+    children: [
+      for (final (photo, line) in _days) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Text(line),
+        ),
+        Image(image: photo.image, height: 150, fit: BoxFit.cover),
+      ],
+    ],
+  ),
+),
+```
+
+`image` is in a file beside this one.
 
 iOS 27's bars have no background. The title stands on the page itself and the buttons are glass
 capsules, so without help a line of text that scrolls up would run straight through the title. The
@@ -43,6 +63,11 @@ The first demo shows two pages side by side, which takes a `Navigator` for each.
 
 ## Soft or hard
 
+- `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar, none under a floating toolbar or tab bar, soft under any other bar or the status bar.
+- `soft`: A light blur over a band reaching `ScrollEdgeBand.softReach` past the bar, fading into the background along it.
+- `hard`: The thin film of a navigation bar: a blur with raised saturation over the bar's own band and a hairline at its edge.
+- `hidden`: None.
+
 **Hard** is the film of a navigation bar. It covers the bar's own band from edge to edge: a blur, a
 little more saturation, half of the page's background over it (60 percent in dark) and a hairline of
 one device pixel at the far side. The line says where the bar ends, which suits rows, tables and
@@ -74,6 +99,20 @@ to show through to the bottom of the screen.
 *Recording: Three panes with the same photos and a floating toolbar: untouched photos under it, a soft fade, and a hard film with a hairline.*
 
 Automatic, soft and hard under a floating toolbar.
+
+```dart
+child: GlassContentScroll(
+  edgeEffects: GlassScrollEdgeEffects(bottom: effect),
+  child: ListView(
+    children: [
+      for (final photo in Photo.values)
+        Image(image: photo.image, height: 180, fit: BoxFit.cover),
+    ],
+  ),
+),
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 When its icons get lost over busy photos, ask for `soft` or `hard` at the bottom. The hard film then
 ends 10 points above the toolbar, as measured on iOS, and the soft one lets go above that.
@@ -110,6 +149,19 @@ toward. The content itself fades out instead, and the glass shows through where 
 
 *Recording: A half-height glass sheet over a photo of flowers. Its list fades out under the title Stops, where the sheet's glass shows.*
 
+```dart
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  navigationBar: const GlassNavigationBar(title: Text('Stops')),
+  child: ListView(
+    controller: GlassSheet.scrollControllerOf(context),
+    children: [
+      for (final stop in _stops) GlassListRow(title: Text(stop)),
+    ],
+  ),
+);
+```
+
 `GlassContentScroll` does this by itself wherever it lies on glass. A scroll view you build from
 the parts does it with two of them: a `GlassScrollEdgeMask`, which you hand to the bands through
 `GlassScrollEdgeDetails.mask`, and a `ScrollEdgeMasked` around the content, whose
@@ -123,6 +175,30 @@ implement `GlassScaffoldBar` and answer for yourself:
 
 *Recording: A list of train departures scrolls under a tall station sign, softly dissolving below its large type, and back.*
 
+```dart
+class const StationBar({required final String station, super.key})
+    extends StatelessWidget
+    implements GlassScaffoldBar {
+  static const double _height = 76;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(_height);
+
+  @override
+  double extentOf(BuildContext context) => _height;
+
+  @override
+  GlassBarEdge get edge => GlassBarEdge.plain;
+
+  @override
+  double scrolledUnderAfterOf(BuildContext context) => 0;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: _height, child: _Sign(station));
+}
+```
+
 - `GlassScaffoldBar.extentOf` is how far the bar reaches into the page. A top bar counts from the top
   of its row, below the status bar. A floating bottom bar counts from the page's bottom edge and any
   other from the top of the home indicator's inset. It gets a `BuildContext`, so it can grow with the
@@ -131,6 +207,10 @@ implement `GlassScaffoldBar` and answer for yourself:
 - `GlassScaffoldBar.scrolledUnderAfterOf` is how far the content scrolls before it passes under the
   bar. Return the height of what your bar folds away first, or 0.
 - `preferredSize` is still there for Flutter's own slots, such as a `Scaffold`'s.
+
+- `navigation`: A navigation bar: a hard edge under it.
+- `floating`: A bar floating over the content, as a toolbar or a tab bar: no edge, the content runs on under the bar's glass to the page's edge.
+- `plain`: Any other bar: a soft edge under it.
 
 A bar that only adds a row to a page that has a navigation bar already is easier to make with
 [`GlassSafeAreaBar`](widgets/safe-area-bar).
@@ -143,8 +223,28 @@ renderer blur the content, the flat one only fades it. To draw another band, ove
 
 *Recording: Photos scroll up into a screen of printed dots that grow until they cover the page behind the title.*
 
+```dart
+@override
+Widget buildScrollEdge(
+  BuildContext context,
+  GlassScrollEdgeDetails details,
+) => ScrollEdgeBand(
+  details: details,
+  paint: CustomPaint(painter: _Halftone(details)),
+);
+```
+
 `GlassScrollEdgeDetails` says what to draw, and `ScrollEdgeBand` lays your painter out where the
 band belongs, 40 points longer for a soft one (`ScrollEdgeBand.softReach`):
+
+- `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under a navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) over a toolbar.
+- `hard`: `bool`. Whether the effect is UIKit's hard one, the thin film of a navigation bar: a blur with raised saturation and brightness over the bar's own band, a uniform fade toward `background` and a hairline at the bar's edge.
+- `extent`: `double`. The distance from the scroll view's edge to the band's far edge: the bar's, or 10 points past a floating bar's at the bottom.
+- `presence`: `ValueListenable<double>`. How present the effect is, 0 to 1; a renderer follows it below build.
+- `background`: `Color`. What lies behind the content, resolved: the color the content fades toward under the bar.
+- `systemExtent`: `double`. How much of `extent` the system's own bar takes at the edge: the status bar's height at the top of a full-screen scroll view, 0 elsewhere.
+- `reach`: `ValueListenable<double>?`. How far past `extent` the band reaches now, read as it paints: the height of a section header pinned under the bar, which UIKit's band grows by; null for nothing past it.
+- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderScrollEdge` draws fades it by its own fade.
 
 `presence` changes on every frame of a fade. Listen to it from a painter's `repaint`, as the dots do,
 and nothing rebuilds.
@@ -194,4 +294,20 @@ testWidgets('the diary slides under its bar', (tester) async {
 
 ### GlassScrollEdgeEffects
 
+- `top`: `GlassScrollEdgeEffect`. The effect at the top edge.
+- `bottom`: `GlassScrollEdgeEffect`. The effect at the bottom edge.
+
 ### ScrollEdgeBand
+
+- `details`: `GlassScrollEdgeDetails`. What to draw.
+- `paint`: `Widget`. The render object widget that draws the band.
+
+- GlassBarEdge: How a page's scroll edge meets a bar, which picks the edge effect a `GlassContentScroll` draws there when its effect is `GlassScrollEdgeEffect.automatic`.
+- GlassScaffoldBar: A bar a `GlassPageScaffold` places in its navigation bar or toolbar slot, pads its page by and gives an edge effect.
+- GlassScrollEdgeEffect: How a `GlassContentScroll` separates its content where it passes under a bar.
+- GlassScrollEdgeEffects: The edge effects of the top and bottom edges of a `GlassContentScroll`.
+- GlassScrollEdgeMask: The content a scroll view's bands lie over on glass, faded by each band toward what lies under the content rather than toward a color: a floating sheet's pocket shows the sheet's glass through the content scrolled under its bar (iOS 27.2).
+- RenderScrollEdge: The fade toward the background and the hairline of a scroll edge effect, faded as one by its presence through an opacity layer.
+- RenderScrollEdgeMasked: The render object of `ScrollEdgeMasked`: its child in one shader mask layer for each band of `mask` that shows, each erasing the child under the band as far as the band fades it, or in one layer of every band's fade where a renderer whose fills read the backdrop under the bands made one (`layerOfScrollEdgeFades`).
+- ScrollEdgeBand: The band of a scroll edge effect as `details` describe it, laid out at its edge of the scroll view: the bar's extent, and for the soft effect `softReach` past it, no farther than `ScrollEdgeTuning.softPocket` past the system's own inset, but under Reduce Transparency, where both effects cover the bar alone.
+- ScrollEdgeMasked: Paints [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) faded by the bands of `mask` that show over it, or plainly without a `mask`, so content keeps its place whether it lies on glass.

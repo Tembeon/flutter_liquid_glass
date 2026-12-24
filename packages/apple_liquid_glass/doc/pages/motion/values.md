@@ -1,6 +1,7 @@
 ---
 title: MotionValue
 words: AnimationController, AnimatedBuilder, Tween, TweenAnimationBuilder, StreamBuilder
+names: ControlledValue, MotionConverter, MotionDriven, MotionSelection, MotionTransaction, MotionTransactionKey, MotionValue, MotionValueAnimation, MotionValueBuilder, MotionValueWidgetBuilder, RenderListenable, RenderListening, TextStyleMotionConverter, withAnimation, withSpring, withTransaction, withoutAnimation
 ---
 
 # MotionValue
@@ -8,6 +9,28 @@ words: AnimationController, AnimatedBuilder, Tween, TweenAnimationBuilder, Strea
 A number, an offset, a color or a type of your own that travels to its target and can be sent elsewhere at any moment.
 
 *Recording: A finger throws the top photo of a stack to one side. It swings out, slips under the others, and the rest move up.*
+
+```dart
+void _drag(DragInteractionDetails details) =>
+    _cards.first.place.target = details.translation;
+
+void _release(DragInteractionDetails details) {
+  final top = _cards.first;
+  final lands = Projection.normal.landing(
+    top.place.value.dx,
+    details.velocity.dx,
+  );
+  top.place.velocity = details.velocity;
+  withSpring(Spring.snappy, () {
+    top.place.target = Offset.zero;
+    if (lands.abs() < 160) return;
+    setState(() => _cards.add(_cards.removeAt(0)));
+    for (final (depth, card) in _cards.indexed) {
+      card.depth.target = depth.toDouble();
+    }
+  });
+}
+```
 
 Every card above has two values, a `place` and a `depth`. While a finger drags, the place of the
 first card follows it. When it lets go, that place and the depths of all four get new targets inside
@@ -66,6 +89,23 @@ that is due first runs until the next one starts.
 
 *Recording: Seven bars of a chart spring to new heights one after another when another week is picked.*
 
+```dart
+late final _bars = [
+  for (final height in _weeks[_week]!) MotionValue<double>(height),
+];
+
+void _show(String week) {
+  setState(() => _week = week);
+  for (final (day, bar) in _bars.indexed) {
+    withSpring(
+      Spring.bouncy,
+      () => bar.target = _weeks[week]![day],
+      delay: day * 0.045,
+    );
+  }
+}
+```
+
 `completion` runs when everything changed in the call has come to rest, and gets `true`. If a later
 change takes one of the values over, it runs right then with `false`:
 
@@ -105,6 +145,53 @@ properties, and `child` stays as it is:
 
 *Recording: A tap turns a photo print with a white margin into a bare photo with round corners. Three quick taps turn it back and forth.*
 
+```dart
+final _margin = MotionValue(const EdgeInsets.fromLTRB(12, 12, 12, 40));
+final _corner = MotionValue(BorderRadius.circular(3));
+final _paper = MotionValue(const Color(0xFFFFFFFF));
+var _framed = true;
+
+void _toggle() {
+  _framed = !_framed;
+  withSpring(const Spring(duration: 0.6, bounce: 0.35), () {
+    _margin.target = _framed
+        ? const EdgeInsets.fromLTRB(12, 12, 12, 40)
+        : EdgeInsets.zero;
+    _corner.target = BorderRadius.circular(_framed ? 3 : 44);
+    _paper.target = _framed
+        ? const Color(0xFFFFFFFF)
+        : const Color(0x00FFFFFF);
+  });
+}
+
+@override
+Widget build(BuildContext context) => GestureDetector(
+  onTap: _toggle,
+  child: SizedBox(
+    width: 200,
+    height: 230,
+    child: MotionDriven(
+      template: () => DecoratedBox(
+        decoration: BoxDecoration(
+          color: _paper.value,
+          borderRadius: _corner.value,
+        ),
+        child: Padding(
+          padding: _margin.value.clamp(
+            EdgeInsets.zero,
+            EdgeInsetsGeometry.infinity,
+          ),
+          child: ClipRRect(borderRadius: _corner.value),
+        ),
+      ),
+      child: Image(image: Photo.dunes.image, fit: BoxFit.cover),
+    ),
+  ),
+);
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
 The template holds widgets that make one render object with one child, such as `Padding`,
 `DecoratedBox`, `ClipRRect` or `SizedBox`. A `Container` is built from several and throws. While the
 values move, the chain keeps its shape: a template that adds a `Padding` halfway throws too.
@@ -118,6 +205,22 @@ Often the number isn't yours to set. It comes from a parent, a stream or a model
 this build says. `MotionValueBuilder` keeps the value for you and sends it to the `value` of each build:
 
 *Recording: Four tanks fill and empty to new levels at each tap. Taps in quick succession turn the water around on its way.*
+
+```dart
+Widget _water(double level) => MotionValueBuilder<double>(
+  value: level,
+  from: 0,
+  animation: const Spring(duration: 0.7, bounce: 0.25),
+  builder: (context, level, water) => MotionDriven(
+    template: () => FractionallySizedBox(
+      alignment: Alignment.bottomCenter,
+      heightFactor: level.value.clamp(0, 1),
+    ),
+    child: water,
+  ),
+  child: const ColoredBox(color: Color(0xFF32ADE6)),
+);
+```
 
 `builder` gets the moving value itself, not a number as a `TweenAnimationBuilder` gives it, and runs only
 when the widget is built. Hand the value to something that listens: a `MotionTransition`, a `MotionDriven`, a
@@ -297,4 +400,36 @@ A render object that paints a value should listen with `addRenderListener` in pl
 
 ### MotionValue
 
+- `value`: `T`. What is on screen at the clock's time: the presentation.
+- `converter`: `MotionConverter<T>?`. Maps the value to the components the animation moves.
+- `restDistance`: `ValueGetter<double>?`. How far a component may still swing before it counts as at rest: the rest given at construction, asked now, else the converter's for the largest swing since the value last rested (`MotionConverter.restFor`).
+- `clock`: `MotionClock?`. The clock of the ambient `target`, `value` and `velocity`, which also steps the value and publishes it to its listeners: the clock given at construction, else the owning motion's clock, else `MotionClock.instance`.
+- `spring`: `Spring`, by default `Spring.smooth`. The spring the value moves on, resolved for Reduce Motion; a delayed change switches to its spring when it starts.
+
 ### MotionValueBuilder
+
+- `value`: `T`. Where the value heads.
+- `builder`: `MotionValueWidgetBuilder<T>`. Builds what shows the moving value.
+- `from`: `T?`. Where the value starts, or null for one that starts at `value`.
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the first one included.
+- `converter`: `MotionConverter<T>?`. Maps `T` to what the animation moves, `MotionConverter.of` when null.
+- `child`: `Widget?`. A widget `builder` gets back, for a part that does not depend on it.
+
+- ControlledValue: State mixin for a controlled widget whose parent owns the authoritative value (such as a switch or slider).
+- MotionConverter: Maps a value of type `T` to the doubles an animation moves and back.
+- MotionDriven: Drives any chain of single-child render-object widgets from motion values without building.
+- MotionSelection: A value derived from motions, such as a card's shadow from its lift and scale: what a renderer, a transition or a widget reads.
+- MotionTransaction: What the `withAnimation`, `withSpring`, `withoutAnimation` and `withTransaction` bodies leave for layout: a layout host reads `layoutAnimation`, the animation of the frame's layout changes, to slide what it lays out on the app's animation, `layoutWait`, how long it waits before they start, and `layoutValue`, what else the changes carry.
+- MotionTransactionKey: A typed value that a change carries to the layout it causes, as it carries its spring: `withTransaction` sets it around the change, and a layout host reads it with `MotionTransaction.layoutValue` in the frame the change lands in.
+- MotionValue: A value that moves to its target on a `Spring`, a `TimingCurve` or an app's `MotionSimulation`: what is on screen, where it is heading and how fast it goes.
+- MotionValueAnimation: A `MotionValue` of a double read as a Flutter [`Animation`](https://api.flutter.dev/flutter/animation/Animation-class.html), for what the SDK animates from one: a `FadeTransition`'s opacity, a `RotationTransition`'s turns, an `AnimatedBuilder`.
+- MotionValueBuilder: Keeps a `MotionValue` that heads for the `value` of each build, and hands it to `builder` to draw.
+- MotionValueWidgetBuilder: Builds what a `MotionValueBuilder` shows around its moving `value`, with the builder's `child`.
+- RenderListenable: A listenable that a render object also hears in the frame's resolve phase, after layout and before paint, so what draws it shows this frame's presentation.
+- RenderListening: Listening to any [`Listenable`](https://pub.dev/documentation/listen/latest/listen/Listenable-class.html) as a render object does.
+- TextStyleMotionConverter: A `MotionConverter` for [`TextStyle`](https://api.flutter.dev/flutter/painting/TextStyle-class.html) that interpolates `fontSize`, `fontWeight`, `letterSpacing`, `wordSpacing`, `height`, `decorationThickness`, `color` and the OpenType `variationAxes` (such as `wght`, `opsz` or `GRAD`) while keeping the non-numeric fields of `base` (`fontFamily`, `decoration`, `fontFeatures` and the like).
+- withAnimation: Animates every motion value whose target `changes` sets, using `animation` (a `Spring`, a `TimingCurve` or an app's `MotionSimulation`).
+- withSpring: Animates every motion value whose target `changes` sets, on `spring`.
+- withTransaction: Gives `key` the `value` for the changes `changes` makes: the layout they cause reads it with `MotionTransaction.layoutValue` in the frame they land in, beside the spring of an enclosing `withSpring`.
+- withoutAnimation: Makes every motion value whose target `changes` sets jump there, even inside an enclosing `withAnimation` or `withSpring`.

@@ -1,6 +1,7 @@
 ---
 title: Swipe actions
 words: Dismissible, Slidable, swipe to delete, swipeActions
+names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsMotionStyle, GlassSwipeActionsStyle, RawGlassSwipeActions, SwipeGroup
 ---
 
 # Swipe actions
@@ -8,6 +9,101 @@ words: Dismissible, Slidable, swipe to delete, swipeActions
 Buttons behind a row that a sideways swipe uncovers. A longer swipe runs the first one.
 
 *Recording: A letter in an inbox is swiped left and shows Flag and Delete, a tap closes it, and a long swipe to the right marks it read, then unread.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
+class const InboxPage({super.key}) extends StatefulWidget {
+  @override
+  State<InboxPage> createState() => _InboxPageState();
+}
+
+class _InboxPageState() extends State<InboxPage> {
+  final _letters = [
+    ('Ines Vale', 'The rehearsal moves to Thursday, same room.'),
+    ('Harbor Library', 'Two of your books are due back on Friday.'),
+    ('Tomas', 'Found the photo from the ferry, look at the sky.'),
+    ('Bike workshop', 'Your wheel is true again. Open until six.'),
+    ('Ana and Leo', 'Dinner at ours? Bring the small speaker.'),
+  ];
+
+  final _unread = {'Ines Vale', 'Tomas'};
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
+    navigationBar: const GlassNavigationBar(largeTitle: Text('Inbox')),
+    child: ListView(
+      children: [
+        GlassListSection(
+          ids: [for (final (sender, _) in _letters) sender],
+          children: [
+            for (final (sender, text) in _letters) _letter(sender, text),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _letter(String sender, String text) {
+    final unread = _unread.contains(sender);
+    return GlassSwipeActions(
+      leading: [
+        GlassSwipeAction(
+          title: unread ? 'Read' : 'Unread',
+          icon: Icon(
+            unread ? CupertinoIcons.envelope_open : CupertinoIcons.envelope,
+          ),
+          backgroundColor: GlassColors.systemBlue,
+          onPressed: () => setState(
+            () => unread ? _unread.remove(sender) : _unread.add(sender),
+          ),
+        ),
+      ],
+      trailing: [
+        GlassSwipeAction(
+          title: 'Delete',
+          icon: const Icon(CupertinoIcons.trash),
+          destructive: true,
+          onPressed: () => withSpring(
+            Spring.smooth,
+            () => setState(
+              () => _letters.removeWhere((letter) => letter.$1 == sender),
+            ),
+          ),
+        ),
+        GlassSwipeAction(
+          title: 'Flag',
+          icon: const Icon(CupertinoIcons.flag),
+          backgroundColor: GlassColors.systemOrange,
+          onPressed: () {},
+        ),
+      ],
+      child: GlassListRow(
+        title: Text(sender),
+        subtitle: Text(text, maxLines: 2),
+        accessories: [
+          if (unread) const GlassListAccessory.custom(UnreadDot()),
+        ],
+        onPressed: () {},
+      ),
+    );
+  }
+}
+
+class const UnreadDot({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: GlassDynamicColor.resolve(GlassColors.systemBlue, context),
+      shape: BoxShape.circle,
+    ),
+    child: const SizedBox.square(dimension: 10),
+  );
+}
+```
 
 ## Use it
 
@@ -43,6 +139,28 @@ comes near the far edge of the list.
 
 *Recording: A finger pulls a grocery row all the way to the left. The red Delete stretches across it, the finger lets go, and the row leaves the list.*
 
+```dart
+Widget build(BuildContext context) => GlassListSection(
+  ids: [..._items],
+  children: [
+    for (final item in _items)
+      GlassSwipeActions(
+        trailing: [
+          GlassSwipeAction(
+            title: 'Delete',
+            destructive: true,
+            onPressed: () => withSpring(
+              Spring.smooth,
+              () => setState(() => _items.remove(item)),
+            ),
+          ),
+        ],
+        child: GlassListRow(title: Text(item)),
+      ),
+  ],
+);
+```
+
 A `destructive` action on the trailing side sweeps the row away, because your app is about to remove
 it. Take its id out of the section's `ids` inside `withSpring`: the button stretches over the row while the
 rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
@@ -64,12 +182,51 @@ full swipe the row springs home at once. Until the answer comes it takes no swip
 
 *Recording: A long swipe on a diary entry opens an alert that asks whether to delete it. Keep closes the alert and the row slides back.*
 
+```dart
+Future<bool> _ask(String day) => showGlassConfirmation(
+  context: context,
+  title: Text('Delete "$day"?'),
+  message: const Text('The photos of that day go with it.'),
+  confirmLabel: const Text('Delete'),
+  cancelLabel: const Text('Keep'),
+  destructive: true,
+);
+
+Widget _day(String day) => GlassSwipeActions(
+  trailing: [
+    GlassSwipeAction(
+      title: 'Delete',
+      icon: const Icon(CupertinoIcons.trash),
+      destructive: true,
+      confirm: () => _ask(day),
+      onPressed: () => withSpring(
+        Spring.smooth,
+        () => setState(() => _days.remove(day)),
+      ),
+    ),
+  ],
+  child: GlassListRow(title: Text(day)),
+);
+```
+
 True runs the action. False closes the row, and so does an error, which goes to
 `FlutterError.reportError`.
 
 ## Give an action an icon
 
 *Recording: Four open rows: an action with a title, one with an icon and a title, one with an icon alone, and a tall row whose icon stands above its title.*
+
+```dart
+Widget build(BuildContext context) => Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    _row(_rows[0], 'A title'),
+    _row(_rows[1], 'An icon and a title', icon: _icon),
+    _row(_rows[2], 'An icon alone', icon: _icon, showsTitle: false),
+    _row(_rows[3], 'A tall row,\nthe title below', icon: _icon),
+  ],
+);
+```
 
 The buttons of a side share one shape:
 
@@ -120,13 +277,202 @@ It does nothing on a side without actions, and it fails an assert while no row h
 
 ## Make it yours
 
+As iOS draws it:
+
+```dart
+return GlassSwipeActions(
+  leading: [
+    GlassSwipeAction(
+      title: unread ? 'Read' : 'Unread',
+      icon: Icon(
+        unread ? CupertinoIcons.envelope_open : CupertinoIcons.envelope,
+      ),
+      backgroundColor: GlassColors.systemBlue,
+      onPressed: () => setState(
+        () => unread ? _unread.remove(sender) : _unread.add(sender),
+      ),
+    ),
+  ],
+  trailing: [
+    GlassSwipeAction(
+      title: 'Delete',
+      icon: const Icon(CupertinoIcons.trash),
+      destructive: true,
+      onPressed: () => withSpring(
+        Spring.smooth,
+        () => setState(
+          () => _letters.removeWhere((letter) => letter.$1 == sender),
+        ),
+      ),
+    ),
+    GlassSwipeAction(
+      title: 'Flag',
+      icon: const Icon(CupertinoIcons.flag),
+      backgroundColor: GlassColors.systemOrange,
+      onPressed: () {},
+    ),
+  ],
+  child: GlassListRow(
+    title: Text(sender),
+    subtitle: Text(text, maxLines: 2),
+    accessories: [
+      if (unread) const GlassListAccessory.custom(UnreadDot()),
+    ],
+    onPressed: () {},
+  ),
+);
+```
+
+Style:
+
+```dart
+Widget build(BuildContext context) => GlassTheme(
+  data: const GlassThemeData(
+    styles: [
+      GlassSwipeActionsStyle(
+        swipedColor: Color(0xFFE9D3B4),
+        backgroundColor: Color(0xFF7A4E2D),
+        destructiveBackgroundColor: Color(0xFFB3361E),
+        foregroundColor: Color(0xFFFFF3E0),
+        textStyle: TextStyle(fontWeight: FontWeight.w700),
+      ),
+    ],
+  ),
+  child: GlassListSection(
+    children: [
+      for (final book in ['The Overstory', 'Piranesi', 'Stoner'])
+        GlassSwipeActions(
+          trailing: [
+            GlassSwipeAction(
+              title: 'Remove',
+              destructive: true,
+              onPressed: () {},
+            ),
+            GlassSwipeAction(
+              title: 'Lend',
+              icon: const Icon(CupertinoIcons.person),
+              onPressed: () {},
+            ),
+          ],
+          child: GlassListRow(title: Text(book)),
+        ),
+    ],
+  ),
+);
+```
+
+Your parts:
+
+```dart
+class const SquareAction(
+  final GlassSwipeActionDetails details, {
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final action = details.action;
+    final color = action.destructive
+        ? const Color(0xFFE5484D)
+        : const Color(0xFF3E63DD);
+    return ValueListenableBuilder(
+      valueListenable: details.fullSwiped,
+      builder: (context, stretched, _) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: stretched ? 1 : 0.16),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: SizedBox(
+          width: 64,
+          child: IconTheme(
+            data: IconThemeData(
+              color: stretched ? const Color(0xFFFFFFFF) : color,
+              size: 24,
+            ),
+            child: Center(child: action.icon),
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+Raw:
+
+```dart
+class const AlbumCard(
+  final String title,
+  final Photo photo, {
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => RawGlassSwipeActions(
+    trailingFullSwipe: false,
+    trailing: [
+      GlassSwipeAction(
+        title: 'Share',
+        icon: const Icon(CupertinoIcons.share),
+        onPressed: () {},
+      ),
+      GlassSwipeAction(
+        title: 'Favorite',
+        icon: const Icon(CupertinoIcons.heart),
+        onPressed: () {},
+      ),
+    ],
+    actionBuilder: (context, details) => Center(
+      child: GlassSurface.interactive(
+        statesListenable: details.statesListenable,
+        child: SizedBox.square(
+          dimension: 60,
+          child: Center(child: details.action.icon),
+        ),
+      ),
+    ),
+    child: ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(28),
+      child: SizedBox(
+        height: 128,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image(image: photo.image, fit: BoxFit.cover),
+            Positioned(left: 20, bottom: 14, child: Text(title, style: _title)),
+          ],
+        ),
+      ),
+    ),
+  );
+```
+
 `GlassSwipeActionsStyle` has the colors of the row and its buttons:
+
+- `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home: systemGray5 by default.
+- `revealColor`: `Color?`. What shows behind the open strip: the page's background, as UIKit cuts the card there. A list section sets its page's (systemGroupedBackground, systemBackground in a plain list) where the theme sets none; outside a section it is systemGroupedBackground. A `GlassColorScheme.background` takes the place of both.
+- `backgroundColor`: `Color?`. The fill of an action that does not destroy: systemGray3 by default.
+- `destructiveBackgroundColor`: `Color?`. The fill of a destructive action: the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
+- `foregroundColor`: `Color?`. The color of an action's label on the style's fills: white by default. On an action's own `GlassSwipeAction.backgroundColor`, and on a `GlassColorScheme.destructive` of the app's, the label takes white or black, whichever reads on it.
+- `textStyle`: `TextStyle?`. The title's style, before the text size setting scales it: the footnote role by default.
+- `focusColor`: `Color?`. The ring around an action focused from the keyboard; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color draws none.
+- `hoverColor`: `Color?`. What a mouse over an action adds to it; null for a pressed glass's wash, and a transparent color shows none.
+- `builder`: `GlassSwipeActionBuilder?`. Builds each action in place of `GlassSwipeActionButton`; the row then draws its actions with no other field but `swipedColor` and `revealColor`, and by `motion`.
+- `motion`: `GlassSwipeActionsMotionStyle?`. The springs the row and its actions move on in place of the measured ones.
 
 `revealColor` is the page behind the open row. A list section sets it to the color of its own page,
 so set it yourself only where the page has another one.
 
 A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 `GlassSwipeActionDetails`:
+
+- `action`: `GlassSwipeAction`. The action to build.
+- `actions`: `List<GlassSwipeAction>`. The actions of `action`'s side, the first outermost, which a look sizes its buttons by.
+- `index`: `int`. Which of `actions` this is: 0 is the first, outermost at the row's edge.
+- `side`: `GlassSwipeSide`. The side the action stands on.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The action's states as they change: pressed, hovered and focused.
+- `shown`: `ValueListenable<double>`. How much of the action shows, in every frame: 0 gone, 1 all of it, and past 1 on the overshoot of a bouncy spring.
+- `fullSwiped`: `ValueListenable<bool>`. Whether a full swipe stretches the action past the others: the first of its side, once the swipe passes the commit and while the release performs it, as long as the row stands past the side's strip.
+- `compact`: `ValueListenable<bool>`. Whether the row is too narrow for the actions of this side at their own widths, so each stands as narrow as it goes: its least intrinsic width.
 
 Your widget fills the room of the action, and its natural width decides how wide the side opens. The
 row handles the tap, so don't put a button inside. `shown`, `fullSwiped`, `compact` and `statesListenable`
@@ -207,6 +553,49 @@ testWidgets('a letter is deleted', (tester) async {
 
 ### GlassSwipeActions
 
+- `trailing`: `List<GlassSwipeAction>`. The trailing actions, the first at the trailing edge.
+- `child`: `Widget`. The row.
+- `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
+- `trailingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first trailing action: a `GlassSwipeAction.destructive` one sweeps the row off, for the app to remove, and any other sends it home.
+- `leadingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first leading action.
+- `controller`: `GlassSwipeActionsController?`. Opens and closes the row from code and hears which side is open, or null.
+- `statesController`: `WidgetStatesController?`. Where the row publishes its states (dragged), or null.
+- `style`: `GlassSwipeActionsStyle?`. The row's look over the theme's; null leaves it to the theme, then the defaults.
+
 ### GlassSwipeAction
 
+- `title`: `String`. What the action is called: its label, after its `icon` when it has one unless `showsTitle` is false, and what accessibility reads.
+- `onPressed`: `VoidCallback`. Called when the action is pressed, performed by a full swipe or by accessibility, once `confirm` answers true where there is one.
+- `confirm`: `Future<bool> Function()?`. Asked before the action runs, or null to run it at once.
+- `icon`: `Widget?`. Shown before `title`, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html): the button is then a capsule 12 + 20 + 4 + the title's width + 12 points wide, the icon centered in a 20 point room, as UIKit draws an action with an image and a title.
+- `showsTitle`: `bool`, by default `true`. Whether an action with an `icon` shows its `title` beside it; false draws the icon alone in a capsule 60 points wide, as UIKit draws an action with an image and no title.
+- `destructive`: `bool`, by default `false`. Whether the action destroys, as a delete does (UIKit `.destructive`): a full swipe of a side whose first action destroys commits nearer the row's far edge (`SwipeActionsMotion.commitDistance`), and the iOS look fills it with systemRed.
+- `backgroundColor`: `Color?`. The action's fill, over the look's: systemRed for a destructive action, systemGray3 otherwise, by default.
+- `foregroundColor`: `Color?`. The color of the action's label, over the look's: by default white on the system fills, as UIKit draws it, and on a `backgroundColor` of the app's white or black, whichever reads on it (the prominent glass button's rule, not measured on an action).
+
 ### RawGlassSwipeActions
+
+- `trailing`: `List<GlassSwipeAction>`. The trailing actions, the first at the trailing edge.
+- `actionBuilder`: `GlassSwipeActionBuilder`. Builds each action, of either side, at the size the row gives it: the action's room, as wide as the action stands at the moment.
+- `child`: `Widget`. The row.
+- `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
+- `trailingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first trailing action: a `GlassSwipeAction.destructive` one sweeps the row off, for the app to remove, and any other sends it home.
+- `leadingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first leading action.
+- `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home, or null for nothing.
+- `revealColor`: `Color?`. What shows behind the open strip, or null for what lies under the row.
+- `spring`: `Spring?`. The spring the row opens, closes and settles on in place of the measured one, unless Reduce Motion is on; null for that.
+- `actionSpring`: `Spring?`. The spring the actions scale in on as the row opens, and out as it closes, in place of the measured one, unless Reduce Motion is on; null for that.
+- `stagger`: `Duration`, by default `Duration.zero`. The time between two actions that scale in as the row opens, the outermost first, unless Reduce Motion is on; none by default, as on iOS.
+- `controller`: `GlassSwipeActionsController?`. Opens and closes the row from code and hears which side is open, or null.
+- `statesController`: `WidgetStatesController?`. Where the row publishes its states, or null.
+
+- GlassSwipeAction: One swipe action of a row.
+- GlassSwipeActionBuilder: Builds one action of a swiped row from `details`; it runs when the row builds, from the first touch on the row or its first opening on, not when the action's states change.
+- GlassSwipeActionButton: An action of a `GlassSwipeActions` row in UIKit 27.2's look, the part a `GlassSwipeActionsStyle.builder` may keep: its fill on a rounded rectangle (beside a title alone) or a capsule, its label centered and cut by the edge while it grows, or, a destructive action stretched by a full swipe, at its edge toward the row; an action with an icon and a title also stands its title beneath its icon where the room calls for it.
+- GlassSwipeActionDetails: What a `GlassSwipeActionBuilder` builds an action from.
+- GlassSwipeActions: A row that a finger swipes sideways to show its actions: `trailing` toward its trailing edge, `leading` toward its leading edge.
+- GlassSwipeActionsController: Opens and closes a swiped row from code, and tells which of its sides is open.
+- GlassSwipeActionsMotionStyle: The springs a swiped row and its actions move on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
+- GlassSwipeActionsStyle: The look of a `GlassSwipeActions` row, like Flutter's `ButtonStyle`.
+- RawGlassSwipeActions: A row that a finger swipes sideways to show its actions, with the behavior of iOS 27's swipe actions and no look of its own beyond the colors it is given: `actionBuilder` draws each action.
+- SwipeGroup: The swiped rows of one list section, of which one is open at a time: a `RawGlassSwipeActions` in `child` that starts to open closes the one open before it.

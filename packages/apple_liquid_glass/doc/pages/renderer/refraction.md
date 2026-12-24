@@ -1,6 +1,7 @@
 ---
 title: Refraction and lenses
 words: lens, dispersion, chromatic aberration
+names: LiquidGlassBentContent, LiquidGlassContentBend, LiquidGlassLens, LiquidGlassOutlineRings, liquidGlassLensOf
 ---
 
 # Refraction and lenses
@@ -8,6 +9,20 @@ words: lens, dispersion, chromatic aberration
 What the edge of the glass does to the page under it, value by value, and how to bend the content on top the same way.
 
 *Recording: A finger drags a rounded slab of clear glass across rows of large words. The words stay straight in its middle and curl over at its edge.*
+
+```dart
+Widget build(BuildContext context) => const LiquidGlassLayer(
+  settings: LiquidGlassSettings.custom(
+    colorModel: LiquidGlassColorModel.ios27Clear(),
+    refractionHeight: 46,
+    refractionAmount: 60,
+  ),
+  child: LiquidGlass(
+    shape: LiquidRoundedSuperellipse(radius: 64),
+    child: SizedBox(width: 310, height: 196),
+  ),
+);
+```
 
 Glass here is a flat plate with a rounded bevel along its edge. Through the flat part you see the
 page in place. The bevel is what bends it, and two numbers of `LiquidGlassSettings.custom` say how.
@@ -103,6 +118,62 @@ and bend them yourself with `LiquidGlassBentContent`.
 
 *Recording: A lens slides along a bar with the words Day, Week, Month and Year. The words curl and part into colors as its edge passes over them.*
 
+```dart
+class _RenderBentUnder(
+  final ValueListenable<Rect> lens,
+  final LiquidGlassSettings glass,
+  final double devicePixelRatio,
+) extends RenderProxyBox {
+  final _bent = LiquidGlassBentContent();
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final capsule = RRect.fromRectAndRadius(
+      lens.value,
+      Radius.circular(lens.value.shortestSide / 2),
+    );
+    context.pushClipPath(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addRRect(capsule),
+      super.paint,
+    );
+    _bent.paint(
+      context,
+      offset,
+      rect: lens.value.shift(offset),
+      radius: capsule.blRadiusX,
+      bends: const [LiquidGlassContentBend(amount: 20, depth: 32)],
+      parting: liquidGlassLensOf(glass, shortSide: lens.value.shortestSide),
+      devicePixelRatio: devicePixelRatio,
+      content: super.paint,
+    );
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    lens.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    lens.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  void dispose() {
+    _bent.dispose();
+    super.dispose();
+  }
+}
+```
+
 `LiquidGlassBentContent` is not a widget. A render object keeps one per lens, calls `paint` with its
 own painting as `content`, and disposes it at the end. It is in `rendering.dart`:
 
@@ -136,8 +207,38 @@ rings at fixed depths inside a box with circular corners, with no blur and no of
 
 ### LiquidGlassLens
 
+- `pull`: `double`, by default `0`. How far outside itself the glass reads what lies under it at its edge: the edge pulls its surroundings in, so the glass shows more of what is around it, as a lifted iOS lens does.
+- `pullDepth`: `double`, by default `0`. How deep `pull` reaches from the edge; 0 pulls nothing.
+- `shrink`: `double`, by default `0`. How much smaller the glass shows all of what lies under it, about the middle of its layer's glass: 0 keeps its size, 0.08 shows it at 92 %.
+- `aberration`: `double`, by default `0`. How far the glass parts the colours of what it shows: red reads up to this far one way and blue up to this far the other, so a bright line under the glass shows with a red side and a blue side, and dimmer, as under a lifted iOS lens.
+- `aberrationDepth`: `double`, by default `0`. How deep `aberration` reaches from the edge; 0 parts nothing.
+- `dispersion`: `double`, by default `0`. How far the bend at the edge separates the colours: red bends `1 + dispersion / 2` and blue `1 - dispersion / 2` times the edge's bend. Negative values bend blue more, as real glass does; iOS 27 glass disperses none, its loupe included, whose colours part by `aberration`. Glass that disperses costs more to draw.
+
 ### LiquidGlassContentBend
+
+- `amount`: `double`. How far from its place the rim shows the content, in logical pixels.
+- `depth`: `double`. How deep from the rim the bend reaches, in logical pixels.
 
 ### LiquidGlassBentContent.paint
 
+- `context`: `PaintingContext`
+- `offset`: `Offset`
+- `rect`: `Rect`
+- `radius`: `double`
+- `bends`: `List<LiquidGlassContentBend>`
+- `devicePixelRatio`: `double`
+- `content`: `PaintingContextCallback`
+- `clip`: `Path?`
+- `parting`: `LiquidGlassLens?`
+- `shape`: `LiquidPathShape?`
+
 ### liquidGlassLensOf
+
+- `settings`: `LiquidGlassSettings`
+- `shortSide`: `double`
+
+- LiquidGlassBentContent: Paints content over a glass shape the way the shape shows it at its rim: every point shows what lies deeper under the rim by the shape's bends, its colors parted the way the glass parts what lies under it, and from where both end everything shows in place.
+- LiquidGlassContentBend: One way a glass shape moves what is drawn over it away from its rim: by `amount` at the rim, falling along a quarter circle to nothing `depth` deep, as a lifted iOS lens does with what it selects.
+- LiquidGlassLens: What a lens does to what lies under it beyond the rest of its glass's settings: a lifted thumb or selection, or a loupe.
+- LiquidGlassOutlineRings: The outline of a box with circular corners as columns that run from it toward the box's middle, so that a triangle mesh (`Vertices.raw`) shades or bends what lies near the outline on rings at fixed depths: twelve columns to a corner and one every 8 logical pixels of a straight edge.
+- liquidGlassLensOf: The lens glass of `settings` draws where its shorter side is `shortSide` logical pixels: custom glass's own, and a lifted lens's (`LiquidGlassSettings.ios27Lens`) at that size and lift, which parts colors at its rim, and the loupe's (`LiquidGlassSettings.ios27Loupe`) as far open; other glass has none.

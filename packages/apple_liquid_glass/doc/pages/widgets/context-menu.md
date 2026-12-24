@@ -1,6 +1,7 @@
 ---
 title: Context menu
 words: CupertinoContextMenu, long press menu, right click
+names: GlassContextMenu, GlassMenuOrder
 ---
 
 # Context menu
@@ -8,6 +9,99 @@ words: CupertinoContextMenu, long press menu, right click
 A menu for something on the page, opened by holding it. The held view lifts, the page dims, and the menu grows beside it.
 
 *Recording: A finger holds one photo of a grid. It lifts, the page dims, a menu grows under it over the other photos, and the finger slides on to Favorite and lifts. A heart appears on the photo.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
+class const Album({super.key}) extends StatefulWidget {
+  @override
+  State<Album> createState() => _AlbumState();
+}
+
+class _AlbumState() extends State<Album> {
+  final _photos = [
+    Photo.dunes,
+    Photo.coast,
+    Photo.alpine,
+    Photo.aurora,
+    Photo.bloom,
+    Photo.city,
+  ];
+  final _favorites = <Photo>{};
+
+  @override
+  Widget build(BuildContext context) => GridView.extent(
+    maxCrossAxisExtent: 170,
+    childAspectRatio: 1.2,
+    mainAxisSpacing: 12,
+    crossAxisSpacing: 12,
+    children: [
+      for (final photo in _photos)
+        GlassContextMenu(
+          key: ValueKey(photo),
+          menuChildren: [
+            GlassMenuItem(
+              title: _favorites.contains(photo) ? 'Unfavorite' : 'Favorite',
+              icon: const Icon(CupertinoIcons.heart),
+              onPressed: () => setState(() {
+                if (!_favorites.remove(photo)) _favorites.add(photo);
+              }),
+            ),
+            GlassMenuItem(
+              title: 'Share',
+              icon: const Icon(CupertinoIcons.share),
+              onPressed: () {},
+            ),
+            GlassMenuItem(
+              title: 'Delete',
+              icon: const Icon(CupertinoIcons.trash),
+              destructive: true,
+              onPressed: () => setState(() => _photos.remove(photo)),
+            ),
+          ],
+          child: PhotoCard(photo, favorite: _favorites.contains(photo)),
+        ),
+    ],
+  );
+}
+
+class const PhotoCard(
+  final Photo photo, {
+  required final bool favorite,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ClipRSuperellipse(
+    borderRadius: BorderRadius.circular(20),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(
+          image: photo.image,
+          semanticLabel: photo.name,
+          fit: BoxFit.cover,
+        ),
+        if (favorite)
+          const Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: EdgeInsets.all(10),
+              child: Icon(
+                CupertinoIcons.heart_fill,
+                size: 20,
+                color: Color(0xFFFFFFFF),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -58,12 +152,66 @@ size of the lifted child.
 
 *Recording: A card with a photo of a mountain lake is held. As it lifts, its caption gains a second line with the height and the water nearby.*
 
+```dart
+Widget build(BuildContext context) => GlassContextMenu(
+  menuChildren: [
+    GlassMenuItem(
+      title: 'Directions',
+      icon: const Icon(CupertinoIcons.map),
+      onPressed: () {},
+    ),
+    GlassMenuItem(
+      title: 'Save for later',
+      icon: const Icon(CupertinoIcons.bookmark),
+      onPressed: () {},
+    ),
+  ],
+  previewBuilder: (context) => const CampPhoto(
+    caption: 'Lake camp\n1,840 m, water nearby',
+  ),
+  child: const CampPhoto(caption: 'Lake camp'),
+);
+```
+
 ## Open the preview
 
 Give `onPreviewPressed`, and a tap on the lifted view opens what it stands for. Pass the `preview` it
 hands you to a `GlassPageRoute` as its `source`:
 
 *Recording: On a phone, a photo in a grid is held and its menu opens. A tap on the photo makes it grow into a full page. The back button sends the page back into its place in the grid.*
+
+```dart
+Widget build(BuildContext context) => GlassContextMenu(
+  onPreviewPressed: (preview) => Navigator.of(context).push(
+    GlassPageRoute<void>(
+      source: preview,
+      builder: (context) => PlacePage(photo),
+    ),
+  ),
+  menuChildren: [
+    GlassMenuItem(
+      title: 'Add to a trip',
+      icon: const Icon(CupertinoIcons.plus),
+      onPressed: () {},
+    ),
+    GlassMenuItem(
+      title: 'Share',
+      icon: const Icon(CupertinoIcons.share),
+      onPressed: () {},
+    ),
+  ],
+  child: ClipRSuperellipse(
+    borderRadius: BorderRadius.circular(22),
+    child: Image(
+      image: photo.image,
+      semanticLabel: photo.name,
+      fit: BoxFit.cover,
+    ),
+  ),
+);
+```
+
+`image` is in a file beside this one.
 
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
@@ -105,6 +253,32 @@ own, not a measurement of iPadOS. A click beside the open menu closes it, with e
 
 *Recording: A right click on a photo of a coast opens a small menu at the pointer. A click elsewhere closes it, and a second right click opens it there.*
 
+```dart
+Widget build(BuildContext context) => GlassContextMenu(
+  menuChildren: [
+    GlassMenuItem(
+      title: 'Drop a pin',
+      icon: const Icon(CupertinoIcons.map_pin),
+      onPressed: () {},
+    ),
+    GlassMenuItem(
+      title: 'Route from here',
+      icon: const Icon(CupertinoIcons.arrow_branch),
+      onPressed: () {},
+    ),
+  ],
+  child: SizedBox.expand(
+    child: Image(
+      image: Photo.coast.image,
+      semanticLabel: 'The coast from above',
+      fit: BoxFit.cover,
+    ),
+  ),
+);
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
 From the keyboard, the context menu key or Shift+F10 opens the menu of the focused view. A view with
 no control inside gets a Tab stop of its own. If there is a control inside, its stop is the only one,
 and Space and Enter stay with it. In the open menu the keys are those of a
@@ -145,3 +319,17 @@ testWidgets('a held photo can be deleted', (tester) async {
 `openGlassContextMenu` holds until the menu is open and stops there.
 
 ## Reference
+
+- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
+- `child`: `Widget`. What is held.
+- `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size.
+- `controller`: `GlassMenuController?`. Opens and closes the menu from code.
+- `onOpen`: `VoidCallback?`. Called when the menu starts to show.
+- `onClose`: `VoidCallback?`. Called when the menu has gone.
+- `enabled`: `bool`, by default `true`. Whether a hold opens the menu.
+- `semanticLabel`: `String?`. What accessibility reads for the menu.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens above the preview: in their own order by default, as UIKit's context menus keep them.
+- `style`: `GlassMenuStyle?`. The look of the menu's rows, over the theme's.
+- `onPreviewPressed`: `ValueChanged<MotionSource>?`. Called with the open preview as a source when a tap lands on it, as UIKit calls `willPerformPreviewActionForMenuWith`; null leaves a tap there closing the menu.
+- `statesController`: `WidgetStatesController?`. Receives the states of the held view's region: hovered, focused and pressed as input sets them, and any an app sets itself, such as selected, which input leaves; null for the menu's own.
+- `focusNode`: `FocusNode?`. The held view's focus: a Tab stop where the context menu key opens the menu; null for the menu's own, which steps aside from traversal while `child` holds a stop of its own.

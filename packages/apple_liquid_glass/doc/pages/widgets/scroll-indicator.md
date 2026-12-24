@@ -1,6 +1,7 @@
 ---
 title: Scroll indicator
 words: Scrollbar, CupertinoScrollbar
+names: GlassScrollIndicator, GlassScrollIndicatorShade, GlassScrollIndicatorStyle, RenderGlassScrollIndicator
 ---
 
 # Scroll indicator
@@ -8,6 +9,36 @@ words: Scrollbar, CupertinoScrollbar
 The thin bar that shows where you are in a page. It appears while content scrolls, and a finger that holds it drags the page along.
 
 *Recording: A page of field notes scrolls and a thin gray bar appears at its right edge. A finger holds the bar, which swells, and drags it to run through the page and back.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+class const FieldNotes({super.key}) extends StatelessWidget {
+  static const _seen = [
+    'Two herons on the weir',
+    'First swallows of the year',
+    'Fox tracks by the gate',
+    'Elder in flower',
+    'A hare, very close',
+    'Rain until noon',
+    'Bats over the barn',
+    'Wild garlic, all of it',
+  ];
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    navigationBar: const GlassNavigationBar(title: Text('Field notes')),
+    child: ListView.builder(
+      itemCount: 48,
+      itemBuilder: (context, i) => GlassListRow(
+        title: Text(_seen[i % _seen.length]),
+        subtitle: Text('Day ${48 - i}'),
+      ),
+    ),
+  );
+}
+```
 
 ## Use it
 
@@ -27,6 +58,25 @@ gets an indicator in its own box.
 Outside a page, wrap a scroll view in a `GlassScrollIndicator` and give both the same controller:
 
 *Recording: A strip of photos slides sideways with a light bar along its bottom edge.*
+
+```dart
+Widget build(BuildContext context) => GlassScrollIndicator(
+  controller: _scroll,
+  axis: Axis.horizontal,
+  shade: GlassScrollIndicatorShade.light,
+  insets: const EdgeInsets.symmetric(horizontal: 12),
+  child: ListView(
+    controller: _scroll,
+    scrollDirection: Axis.horizontal,
+    children: [
+      for (final photo in Photo.values)
+        Image(image: photo.image, width: 260, fit: BoxFit.cover),
+    ],
+  ),
+);
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
 
 `axis` is the direction the content scrolls. `insets` keeps the ends of the track clear of what covers
 them, and `displayCorners` shortens it where the content reaches a round corner of the display.
@@ -64,6 +114,18 @@ it fades in, and starts to fade out after a second.
 
 *Recording: A tap switches the pantry list from Dry to Jars, and the indicator shows for a moment beside the new rows.*
 
+```dart
+child: GlassContentScroll(
+  indicatorsFlashTrigger: _shelf,
+  child: ListView(
+    children: [
+      for (final (name, amount) in _shelves[_shelf]!)
+        GlassListRow(title: Text(name), detail: Text(amount)),
+    ],
+  ),
+),
+```
+
 `GlassContentScroll.indicatorsFlashTrigger` takes any value, and the indicators flash each time a
 rebuild brings one that isn't equal to the last. The first one does nothing, so a page doesn't flash
 as it opens. `GlassScrollIndicator.flashTrigger` is a `ValueListenable`: an indicator of your own
@@ -74,10 +136,34 @@ flashes when it changes.
 The indicator is dark in a light theme and light in a dark one. Where the content doesn't follow the
 theme, choose a shade:
 
+- `automatic`: Follows the interface brightness: dark on light, light on dark.
+- `dark`: A dark translucent indicator (`rgba(0, 0, 0, 0.5)`), UIKit's `.black`.
+- `light`: A light translucent indicator (`rgba(255, 255, 255, 0.5)`), UIKit's `.white`.
+
 For content that goes from dark to light on the way, pass `luma`, the brightness behind the indicator
 from 0 to 1. The bar takes a gray that stands out against it, and `shade` no longer counts:
 
 *Recording: Four verses on black and white bands scroll by. The bar turns light over the dark bands and dark over the light ones.*
+
+```dart
+void _readLuma() {
+  final position = _scroll.position;
+  final along = (position.pixels / position.maxScrollExtent).clamp(0, 0.999);
+  _luma.value = _verses[(along * _verses.length).floor()].$2;
+}
+
+@override
+Widget build(BuildContext context) => GlassScrollIndicator(
+  controller: _scroll,
+  luma: _luma,
+  child: ListView(
+    controller: _scroll,
+    children: [
+      for (final (line, luma) in _verses) _Verse(line, luma: luma),
+    ],
+  ),
+);
+```
 
 It is a `ValueListenable`, so a new value repaints and builds nothing.
 
@@ -87,6 +173,22 @@ A `GlassScrollIndicatorStyle` in the theme reaches the indicators of every page 
 indicator its own with `style`:
 
 *Recording: A page of field notes scrolls beside a thick orange bar. A finger holds the bar, which swells, and drags the page along.*
+
+```dart
+static const _theme = GlassThemeData(
+  styles: [
+    GlassScrollIndicatorStyle(
+      color: Color(0xE6FF6A3D),
+      thickness: 6,
+      heldThickness: 12,
+    ),
+  ],
+);
+```
+
+- `color`: `Color?`. The indicator, its alpha included; by default iOS's black at 0.35, white at 0.5 in dark, or what `GlassScrollIndicator.shade` and `GlassScrollIndicator.luma` say.
+- `thickness`: `double?`. How thick the indicator is at rest; 3 points by default (`ScrollIndicatorMotion.restingThickness`).
+- `heldThickness`: `double?`. How thick it grows under a finger that holds it; 8 points by default (`ScrollIndicatorMotion.expandedThickness`), and no less than `thickness`.
 
 The bar keeps its margin of 3 points and its round ends. An indicator with a `shade` or a `luma` of its
 own keeps that under the theme's color. The times and the margin have no style: to draw another bar, read
@@ -123,3 +225,18 @@ testWidgets('the notes scroll', (tester) async {
 ## Reference
 
 ### GlassScrollIndicator
+
+- `controller`: `ScrollController`. The controller of the scroll view the indicator shows over.
+- `child`: `Widget`. The scroll view.
+- `axis`: `Axis`, by default `Axis.vertical`. Scroll axis (`Axis.vertical` draws on the trailing edge; `Axis.horizontal` draws on the bottom edge).
+- `insets`: `EdgeInsets`, by default `EdgeInsets.zero`. The scroll view's adjusted insets, which the track keeps clear of: the bars over it and the home indicator.
+- `displayCorners`: `BorderRadius`, by default `BorderRadius.zero`. The corner radii of the display, which the track keeps clear of at the edge the indicator runs along; zero for a scroll view away from the display's corners.
+- `shade`: `GlassScrollIndicatorShade`, by default `GlassScrollIndicatorShade.automatic`. Standard indicator shade when `luma` is null.
+- `luma`: `ValueListenable<double>?`. Optional backdrop luma (`0...1`); when non-null, drives UIKit's continuous luma-reactive color law instead of `shade`.
+- `flashTrigger`: `ValueListenable<Object?>?`. A value that flashes the indicator each time it changes, as SwiftUI's `scrollIndicatorsFlash(trigger:)` does: it fades in, shows for a moment and fades out, as UIKit's `flashScrollIndicators()` does, when the content does not fit.
+- `style`: `GlassScrollIndicatorStyle?`. The look, over the theme's and iOS's.
+
+- GlassScrollIndicator: iOS 27's scroll indicator over the scroll view `child`: hidden at rest, it fades in as the content scrolls and out a second after it stops, and a finger held on it while it shows grabs it and scrubs the content.
+- GlassScrollIndicatorShade: The shade of a scroll indicator (UIKit's `UIScrollView.IndicatorStyle`).
+- GlassScrollIndicatorStyle: The look of a `GlassScrollIndicator`; a null field leaves it to the theme's style, then iOS's.
+- RenderGlassScrollIndicator: Render object for `GlassScrollIndicator`: the scroll view as its child, the indicator painted over it.

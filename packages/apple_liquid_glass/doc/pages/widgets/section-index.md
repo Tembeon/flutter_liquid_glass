@@ -1,6 +1,7 @@
 ---
 title: Section index
 words: alphabet, A-Z, contacts, AzListView, fast scroll
+names: GlassSectionIndex, GlassSectionIndexBuilder, GlassSectionIndexDetails, GlassSectionIndexMetrics, GlassSectionIndexStyle, GlassSectionIndexTarget, GlassSectionIndexTitleBuilder, GlassSectionIndexTitleDetails, RawGlassSectionIndex
 ---
 
 # Section index
@@ -8,6 +9,45 @@ words: alphabet, A-Z, contacts, AzListView, fast scroll
 The strip of letters at the edge of a long list. A touch jumps to a section and a slide runs through them, with a tick for each.
 
 *Recording: A finger slides down the blue letters at the right edge of a contacts list and back up. The list jumps from section to section with it.*
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+import 'package:glass_docs_demos/demos/section_index/_contacts.dart';
+
+class const ContactsPage(final Map<String, List<String>> contacts, {super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    navigationBar: const GlassNavigationBar(title: Text('Contacts')),
+    child: GlassSectionIndex(
+      titles: [...contacts.keys],
+      child: GlassContentScroll(
+        edgeEffects: const GlassScrollEdgeEffects(top: .soft),
+        child: CustomScrollView(
+          slivers: [
+            SliverSafeArea(
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  for (final MapEntry(key: letter, value: names)
+                      in contacts.entries)
+                    GlassSliverListSection(
+                      layout: GlassListLayout.plain,
+                      header: Text(letter),
+                      itemCount: names.length,
+                      itemBuilder: (context, i) =>
+                          GlassListRow(title: Text(names[i])),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+```
 
 ## Use it
 
@@ -46,6 +86,30 @@ fit, the ones at the ends are cut off: in landscape, give the index fewer.
 wide, which puts the letters in the middle of the margin:
 
 *Recording: An inset grouped list of a crew on white cards, with the letters of the index in the gray margin at the right.*
+
+```dart
+child: GlassSectionIndex(
+  titles: [...crew.keys],
+  layout: GlassListLayout.insetGrouped,
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: letter, value: names) in crew.entries)
+              GlassSliverListSection(
+                header: Text(letter),
+                itemCount: names.length,
+                itemBuilder: (context, i) =>
+                    GlassListRow(title: Text(names[i])),
+              ),
+          ],
+        ),
+      ),
+    ],
+  ),
+),
+```
 
 ## Keep the headers readable
 
@@ -136,6 +200,18 @@ both:
 
 *Recording: A raspberry strip with bold letters beside a guest list. It darkens while a finger slides along it.*
 
+```dart
+style: GlassSectionIndexStyle(
+  foregroundColor: _raspberry,
+  backgroundColor: WidgetStateProperty.resolveWith(
+    (states) => _raspberry.withValues(
+      alpha: states.contains(WidgetState.pressed) ? 0.25 : 0.06,
+    ),
+  ),
+  textStyle: const TextStyle(fontWeight: FontWeight.w800),
+),
+```
+
 - `foregroundColor` and `textStyle` are the titles'. The text style is merged over the stock 11
   point semibold.
 - `backgroundColor` is a `WidgetStateProperty` for the strip. It gets `pressed` while a finger is on
@@ -157,6 +233,77 @@ Put the style in `GlassThemeData.styles` to change every index of the app.
 
 ## Make it yours
 
+As iOS draws it:
+
+```dart
+child: GlassSectionIndex(
+  titles: [...contacts.keys],
+  child: GlassContentScroll(
+    edgeEffects: const GlassScrollEdgeEffects(top: .soft),
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              for (final MapEntry(key: letter, value: names)
+                  in contacts.entries)
+                GlassSliverListSection(
+                  layout: GlassListLayout.plain,
+                  header: Text(letter),
+                  itemCount: names.length,
+                  itemBuilder: (context, i) =>
+                      GlassListRow(title: Text(names[i])),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+```
+
+Style:
+
+```dart
+style: GlassSectionIndexStyle(
+  foregroundColor: _raspberry,
+  backgroundColor: WidgetStateProperty.resolveWith(
+    (states) => _raspberry.withValues(
+      alpha: states.contains(WidgetState.pressed) ? 0.25 : 0.06,
+    ),
+  ),
+  textStyle: const TextStyle(fontWeight: FontWeight.w800),
+),
+```
+
+Raw:
+
+```dart
+Widget build(BuildContext context) => RawGlassSectionIndex(
+  titles: [...years.keys],
+  metrics: _strip,
+  inset: 0,
+  titleBuilder: (context, details) => Text(
+    details.title,
+    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+  ),
+  backgroundBuilder: (context, details) => Center(
+    child: SizedBox(
+      width: 52,
+      height: _strip.titlePitch * years.length + 16,
+      child: GlassSurface(
+        glass: details.states.contains(WidgetState.pressed)
+            ? const Glass.regular(tint: Color(0x80FFB020))
+            : const Glass.regular(),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  ),
+  child: _Photos(years),
+);
+```
+
 `RawGlassSectionIndex` has the touch, the jumps, the haptics and the semantics, and asks you what to
 draw:
 
@@ -168,6 +315,10 @@ draw:
 - `inset` is the padding the child gets at the strip's edge, the strip's width unless you set it.
   With 0 the content runs under the strip, which suits photos.
 - `metrics` sizes the strip:
+
+- `width`: `double`. The strip's width.
+- `titlePitch`: `double`. The distance between two titles' centers.
+- `touchPitch`: `double`. The distance between two titles' touch bands.
 
 `GlassSectionIndexMetrics.plain` and `GlassSectionIndexMetrics.insetGrouped` are the two iOS has. A
 strip for thumbs, such as the one with the years, wants a pitch of 44.
@@ -199,6 +350,41 @@ testWidgets('M jumps to Maja', (tester) async {
 
 ### GlassSectionIndex
 
+- `titles`: `List<String>`. The titles, one per section, in the list's order.
+- `child`: `Widget`. The list.
+- `onSelected`: `ValueChanged<int>?`. Called with the index of the title a touch picks, or null.
+- `sectionForTitle`: `int Function(int index)?`. The section a title jumps to, by the title's index; null jumps to the section of the same index.
+- `layout`: `GlassListLayout`, by default `GlassListLayout.plain`. The layout of the list's sections, which sets the strip's width and how far the sections end from the list's trailing edge.
+- `style`: `GlassSectionIndexStyle?`. The look, over the theme's and the index's defaults.
+- `statesController`: `WidgetStatesController?`. Where the index publishes its states, or null for its own.
+- `focusNode`: `FocusNode?`. The index's focus node, or null for its own.
+- `semanticLabel`: `String?`. What a screen reader calls the index, or null for `GlassLocalizations.sectionIndexLabel`.
+
 ### GlassSectionIndexTarget
 
+- `sliver`: `Widget`. The section.
+- `offset`: `double`, by default `0`. How far below the start of `sliver` a jump lands at the strip's top, such as the space a plain section keeps above its header.
+
 ### RawGlassSectionIndex
+
+- `titles`: `List<String>`. The titles, one per section, in the list's order.
+- `child`: `Widget`. The list.
+- `onSelected`: `ValueChanged<int>?`. Called with the index of the title a touch picks, or null.
+- `sectionForTitle`: `int Function(int index)?`. The section a title jumps to, by the title's index; null jumps to the section of the same index, as UIKit's default does.
+- `titleBuilder`: `GlassSectionIndexTitleBuilder?`. Builds a title, or null for its text in the ambient text style at its own size whatever the text size setting.
+- `backgroundBuilder`: `GlassSectionIndexBuilder?`. Builds what the strip shows under its titles, or null for nothing.
+- `metrics`: `GlassSectionIndexMetrics`, by default `GlassSectionIndexMetrics.plain`. The strip's geometry.
+- `inset`: `double?`. How far the strip pushes in the trailing padding `child` sees, or null for its width.
+- `statesController`: `WidgetStatesController?`. Where the index publishes its states, or null for its own.
+- `focusNode`: `FocusNode?`. The index's focus node, or null for its own.
+- `semanticLabel`: `String?`. What a screen reader calls the index, or null for `GlassLocalizations.sectionIndexLabel`.
+
+- GlassSectionIndex: A strip of section titles along a list's trailing edge that a finger taps or slides along to jump between sections.
+- GlassSectionIndexBuilder: Builds what a section index shows under its titles from `details`; it runs again when a touch or a key picks another title.
+- GlassSectionIndexDetails: What a `GlassSectionIndexBuilder` builds the ground of an index from.
+- GlassSectionIndexMetrics: The geometry of a section index.
+- GlassSectionIndexStyle: The look of a `GlassSectionIndex`; a null field leaves it to the theme's style, then the default.
+- GlassSectionIndexTarget: A sliver a section index above it jumps to: one of its sections.
+- GlassSectionIndexTitleBuilder: Builds one title of a section index from `details`; it runs when the titles or the builder change, or when what it reads changes, never while a finger slides along the index.
+- GlassSectionIndexTitleDetails: What a `GlassSectionIndexTitleBuilder` builds a title from.
+- RawGlassSectionIndex: A strip of section titles along the trailing edge of `child` that a finger taps or slides along to jump between sections, with no look of its own: `titleBuilder` and `backgroundBuilder` decide how it looks.

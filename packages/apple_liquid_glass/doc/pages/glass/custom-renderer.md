@@ -1,5 +1,6 @@
 ---
 title: A renderer of your own
+names: GlassGroupDetails, GlassRenderer, GlassScrollEdgeDetails, GlassSurfaceDetails
 ---
 
 # A renderer of your own
@@ -7,6 +8,27 @@ title: A renderer of your own
 Every surface in the package is drawn by a renderer you can replace. Change one detail of the glass across an app, or draw every control in a style that isn't glass at all.
 
 *Recording: Buttons, a switch, a slider and a segmented control drawn as ink on paper, with dark outlines and hard shadows. A tap on the segmented control turns all of them to glass and back. Pressed buttons still swell, and the switch's thumb still lifts.*
+
+```dart
+final class const InkRenderer() extends GlassRenderer {
+  @override
+  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
+    final dark = GlassTraits.of(context).brightness == Brightness.dark;
+    final paper = dark ? const Color(0xFF26241F) : const Color(0xFFFFFBEF);
+    return buildHighlights(
+      context,
+      details,
+      _InkBody(
+        frame: details.frame,
+        fill: Color.alphaBlend(details.glass.tint ?? paper, paper),
+        ink: dark ? const Color(0xFFFFF4D6) : const Color(0xFF1D1B16),
+        casts: details.role != GlassRole.track,
+        child: details.child,
+      ),
+    );
+  }
+}
+```
 
 Those are the stock buttons, switch, slider and segmented control. `InkRenderer` draws their bodies
 with a pen, and nothing else changed: the press still swells, the thumb still stretches, the screen
@@ -19,6 +41,28 @@ Often the glass is fine and one detail should be different everywhere. Extend `L
 change the details and hand them back:
 
 *Recording: Two rows of the same three buttons over a city at night. The upper row is regular glass, the lower one clear glass with a warm gold tint.*
+
+```dart
+final class const HouseRenderer(final Color tint) extends LiquidGlassRenderer {
+  @override
+  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
+    if (details.role != GlassRole.control || details.glass.tint != null) {
+      return super.buildSurface(context, details);
+    }
+    return super.buildSurface(
+      context,
+      details.copyWith(glass: Glass.clear(tint: tint)),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is HouseRenderer && other.tint == tint;
+
+  @override
+  int get hashCode => tint.hashCode;
+}
+```
 
 `HouseRenderer` turns every untinted control into clear gold glass and leaves bars, panels and
 buttons with a color of their own alone. The same few lines could make every panel clear, or every
@@ -63,11 +107,130 @@ AdaptiveGlassRenderer adaptive(GlassRenderer house) => AdaptiveGlassRenderer(
 Extend `GlassRenderer` and write `buildSurface`. It gets a `GlassSurfaceDetails` and returns a widget
 that draws the body with the child over it:
 
+- `role`: `GlassRole`. The glass family of the surface.
+- `glass`: `Glass`. The glass it is made of.
+- `frame`: `ValueListenable<GlassFrame>`. Its frames; a renderer follows them below build rather than rebuilding per frame.
+- `child`: `Widget`. The content drawn over the body, clipped to it.
+- `lens`: `GlassLens`. What a `GlassRole.lens` body asks of its glass; other roles ignore it.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither focus nor hover; a renderer follows them below build.
+- `focusColor`: `Color?`. The color of the focus ring, resolved, or null for the renderer's: the package's derive it from the glass's tint, as Cupertino does.
+- `hoverColor`: `Color?`. The color the hover response adds to the body, resolved, or null for the renderer's.
+- `lensContent`: `ValueNotifier<GlassLensContent?>?`. Where a renderer that draws a `GlassRole.lens` body writes how its lens shows the content the control draws over it, or null when the control draws none.
+
 `buildSurface` runs when a surface rebuilds, and that is rare. A press, a drag or a morph comes
 through `frame`, up to 120 times a second, so what you return should listen to it below build. The
 ink body is one render object that repaints:
 
 `website/demos/lib/demos/custom_renderer/ink.dart`
+
+```dart
+class const _InkBody({
+  required final ValueListenable<GlassFrame> frame,
+  required final Color fill,
+  required final Color ink,
+  required final bool casts,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderInk createRenderObject(BuildContext context) =>
+      _RenderInk(frame, fill, ink, casts);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderInk renderObject) =>
+      renderObject.update(frame, fill, ink, casts);
+}
+
+class _RenderInk(
+  var ValueListenable<GlassFrame> _frame,
+  var Color _fill,
+  var Color _ink,
+  var bool _casts,
+) extends RenderProxyBox {
+  void update(
+    ValueListenable<GlassFrame> frame,
+    Color fill,
+    Color ink,
+    bool casts,
+  ) {
+    if (attached) _frame.removeListener(_changed);
+    _frame = frame;
+    if (attached) _frame.addListener(_changed);
+    _fill = fill;
+    _ink = ink;
+    _casts = casts;
+    _changed();
+  }
+
+  void _changed() {
+    markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => _frame.value.drawnOpacity < 1;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _frame.addListener(_changed);
+  }
+
+  @override
+  void detach() {
+    _frame.removeListener(_changed);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final frame = _frame.value;
+    final opacity = frame.drawnOpacity;
+    if (opacity == 0) return;
+    final body = GlassBody.of(frame, size);
+    final lift = frame.drawnLift;
+    final ink = _ink.withValues(alpha: opacity);
+    final fill = Color.lerp(_fill, frame.tint ?? _fill, frame.drawnTintAmount)!;
+    body.paintIn(context.canvas, offset, (canvas) {
+      final edge = body.edge;
+      if (_casts) {
+        canvas.drawPath(
+          edge.shift(Offset(0, 3 + 4 * lift)),
+          Paint()..color = lift > 0 ? ink.withValues(alpha: 0.25) : ink,
+        );
+      }
+      canvas
+        ..drawPath(
+          edge,
+          Paint()
+            ..color = fill.withValues(
+              alpha: fill.a * opacity * (1 - 0.6 * lift),
+            ),
+        )
+        ..drawPath(
+          edge,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = ink,
+        );
+    });
+    void content(PaintingContext context, Offset offset) =>
+        context.pushClipPath(
+          needsCompositing,
+          offset,
+          body.drawnRect,
+          body.edgeInBox,
+          (context, offset) {
+            final toBox = body.childToBox;
+            if (toBox == null) return super.paint(context, offset);
+            context.pushTransform(needsCompositing, offset, toBox, super.paint);
+          },
+        );
+    if (opacity == 1) return content(context, offset);
+    context.pushOpacity(offset, (255 * opacity).round(), content);
+  }
+}
+```
 
 It goes through the same steps a renderer of yours will:
 
@@ -118,6 +281,15 @@ one another draws them all from here. Ink doesn't, so its islands slide and resh
 `ScrollEdgeBand`, which knows how far the band reaches, or extend `RenderScrollEdge` and add to its
 fade. [Scroll edge effect](widgets/scroll-edge) builds one.
 
+- `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under a navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) over a toolbar.
+- `hard`: `bool`. Whether the effect is UIKit's hard one, the thin film of a navigation bar: a blur with raised saturation and brightness over the bar's own band, a uniform fade toward `background` and a hairline at the bar's edge.
+- `extent`: `double`. The distance from the scroll view's edge to the band's far edge: the bar's, or 10 points past a floating bar's at the bottom.
+- `presence`: `ValueListenable<double>`. How present the effect is, 0 to 1; a renderer follows it below build.
+- `background`: `Color`. What lies behind the content, resolved: the color the content fades toward under the bar.
+- `systemExtent`: `double`. How much of `extent` the system's own bar takes at the edge: the status bar's height at the top of a full-screen scroll view, 0 elsewhere.
+- `reach`: `ValueListenable<double>?`. How far past `extent` the band reaches now, read as it paints: the height of a section header pinned under the bar, which UIKit's band grows by; null for nothing past it.
+- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderScrollEdge` draws fades it by its own fade.
+
 ## Put it to work
 
 `GlassScope.renderer` sets it for the app, and `GlassRendererScope` for a part of it. It can change at
@@ -159,3 +331,8 @@ testWidgets('a held switch paints under ink', (tester) async {
 ```
 
 ## Reference
+
+- GlassGroupDetails: What a renderer needs to build a group of surfaces.
+- GlassRenderer: How every glass surface is drawn: real glass, fake glass, one flat look or an app's own, chosen by the app or its user in a `GlassRendererScope` and switchable at any time.
+- GlassScrollEdgeDetails: What a renderer needs to draw one scroll edge effect: the band where a scroll view's content passes under a bar.
+- GlassSurfaceDetails: What a renderer needs to build one surface.

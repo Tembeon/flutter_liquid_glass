@@ -27,6 +27,43 @@ Regular glass casts the shadow iOS 27 gives it. It used to cast none unless you 
 
 *Recording: Two panels of regular glass on a pale page. The left one casts a soft wide shadow, the right one none.*
 
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+const cards = [
+  GlassCard('ios27Regular()', settings: LiquidGlassSettings.ios27Regular()),
+  GlassCard(
+    'castsShadow: false',
+    settings: LiquidGlassSettings.ios27Regular(castsShadow: false),
+  ),
+];
+
+class const GlassCard(
+  final String label, {
+  super.key,
+  required final LiquidGlassSettings settings,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => LiquidGlassLayer(
+    settings: settings,
+    child: LiquidGlass(
+      shape: const LiquidRoundedSuperellipse(radius: 40),
+      child: SizedBox(
+        width: 280,
+        height: 170,
+        child: Center(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 19, color: Color(0xFF14211C)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+```
+
 Glass also draws [fake glass](renderer/fake-glass) on GPUs that are slow at the real one. For full glass
 there as well, set the policy above your app:
 

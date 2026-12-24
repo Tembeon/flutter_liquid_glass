@@ -9,6 +9,80 @@ An editing mode for lists, with a minus, a plus, a ring or a grip on each row, a
 
 *Recording: Edit turns on, and each song of a queue shows a red minus and a grip. A finger drags a song up two places, a minus opens Delete, the song goes, and Done ends the editing.*
 
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+class const QueuePage({super.key}) extends StatefulWidget {
+  @override
+  State<QueuePage> createState() => _QueuePageState();
+}
+
+class _QueuePageState() extends State<QueuePage> {
+  static const _covers = {
+    'Slow Harbor': Photo.coast,
+    'Paper Lanterns': Photo.city,
+    'Fern and Moss': Photo.bloom,
+    'North Face': Photo.alpine,
+    'Dry Season': Photo.dunes,
+  };
+
+  final _songs = _covers.keys.toList();
+  var _editing = false;
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
+    navigationBar: GlassNavigationBar(
+      largeTitle: const Text('Up next'),
+      trailing: [
+        GlassBarItem(
+          label: Text(_editing ? 'Done' : 'Edit'),
+          onPressed: () => setState(() => _editing = !_editing),
+        ),
+      ],
+    ),
+    child: GlassListEditing<String>(
+      editing: _editing,
+      child: ListView(
+        children: [
+          GlassListSection(
+            ids: [..._songs],
+            onReorderItem: (from, to) => setState(
+              () => _songs.insert(to, _songs.removeAt(from)),
+            ),
+            children: [for (final song in _songs) _row(song)],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _row(String song) => GlassListRow(
+    leading: ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(8),
+      child: Image(
+        image: _covers[song]!.image,
+        width: 44,
+        height: 44,
+        fit: BoxFit.cover,
+      ),
+    ),
+    title: Text(song),
+    accessories: [
+      GlassListAccessory.delete(
+        onPressed: () => withSpring(
+          Spring.smooth,
+          () => setState(() => _songs.remove(song)),
+        ),
+      ),
+    ],
+  );
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
 ## Use it
 
 `GlassListEditing` goes around a [list](widgets/list) and has one switch, `editing`. What the rows
@@ -44,6 +118,41 @@ Outside editing, the same Delete usually waits behind [a swipe](widgets/swipe-ac
 ## Insert rows
 
 *Recording: Two sections of weather tiles, Shown and More. A plus moves Moon up to Shown, a minus and its Delete move Humidity down to More.*
+
+```dart
+void _move(String tile, List<String> from, List<String> to) => withSpring(
+  Spring.smooth,
+  () => setState(() {
+    from.remove(tile);
+    to.add(tile);
+  }),
+);
+
+@override
+Widget build(BuildContext context) => GlassListEditing<String>(
+  editing: true,
+  child: ListView(
+    padding: EdgeInsets.zero,
+    children: [
+      GlassListSection(
+        header: const Text('Shown'),
+        ids: [..._shown],
+        onReorderItem: (from, to) =>
+            setState(() => _shown.insert(to, _shown.removeAt(from))),
+        children: [
+          for (final tile in _shown)
+            GlassListRow(
+              leading: Icon(_icons[tile]),
+              title: Text(tile),
+              accessories: [
+                GlassListAccessory.delete(
+                  onPressed: () => _move(tile, _shown, _hidden),
+                ),
+              ],
+            ),
+        ],
+      ),
+```
 
 The plus of `GlassListAccessory.insert` runs its `onPressed` at once. Two sections that trade rows
 are two lists of ids. A row that moves between them leaves the one and arrives in the other.
@@ -119,6 +228,34 @@ selects it or takes it out.
 
 *Recording: Select turns on, three recordings of two days are tapped, the title counts them, and the toolbar offers Share and Delete.*
 
+```dart
+final _selection = GlassListSelectionController<String>();
+var _editing = false;
+
+void _toggleEditing() => setState(() {
+  _editing = !_editing;
+  if (!_editing) _selection.clear();
+});
+
+Widget _list() => GlassListEditing<String>(
+  editing: _editing,
+  selection: _selection,
+  child: ListView(
+    children: [
+      for (final MapEntry(key: day, value: takes) in _days.entries)
+        GlassListSection(
+          header: Text(day),
+          ids: takes.keys.toList(),
+          children: [
+            for (final MapEntry(key: name, value: length) in takes.entries)
+              GlassListRow(title: Text(name), detail: Text(length)),
+          ],
+        ),
+    ],
+  ),
+);
+```
+
 One `GlassListEditing` around several sections keeps one selection for all of them. The controller is
 a `ValueNotifier` of a `Set`, with a new set on each change, so bars can listen to it:
 
@@ -148,6 +285,46 @@ not being edited: they click, hold Shift, hold Command. `GlassListSelection` goe
 does that with the same `GlassListSelectionController`:
 
 *Recording: A list of messages. A click selects one, a Shift-click the three below it, the arrow keys move the selection up, and a right click on the selected rows opens a menu that says Archive 3.*
+
+```dart
+final _selection = GlassListSelectionController<String>({'Ada Holm'});
+
+void _archive(Set<String> senders) => withSpring(
+  Spring.smooth,
+  () => setState(() => _senders.removeWhere(senders.contains)),
+);
+
+Widget _list() => GlassListContextMenu<String>(
+  menuBuilder: (context, senders) => [
+    GlassMenuItem(
+      title: senders.length == 1 ? 'Archive' : 'Archive ${senders.length}',
+      onPressed: () => _archive(senders),
+    ),
+  ],
+  child: GlassListSelection<String>(
+    controller: _selection,
+    ids: _senders,
+    labelOf: (sender) => sender,
+    onPrimaryAction: (senders) => debugPrint('open $senders'),
+    autofocus: true,
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          sliver: GlassSliverListSection(
+            layout: GlassListLayout.plain,
+            ids: _senders,
+            itemCount: _senders.length,
+            itemBuilder: (context, i) => GlassListRow(
+              title: Text(_senders[i]),
+              subtitle: Text(_subjects[_senders[i]]!),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+```
 
 `ids` are all the rows in the order they show, also those out of view and those of other sections. A row
 whose id is not among them can't be selected. A row in it selects when it is tapped and doesn't run its
@@ -196,6 +373,10 @@ GlassListAccessory.custom(
 `GlassListEditing.maybeOf` gives a row of your own the mode around it, as a
 `GlassListEditingDetails`:
 
+- `editing`: `bool`. Whether the rows are in editing.
+- `selects`: `bool`. Whether editing selects rows: the editing has a selection.
+- `selection`: `Set<Object?>`. The ids of the selected rows; empty for editing that does not select.
+
 `GlassListEditingDetails.isSelected` takes an id and says whether that row is selected, and
 `GlassListEditingDetails.toggle` selects it or takes it out.
 
@@ -209,6 +390,52 @@ To reorder things that are not list rows, take `RawGlassList` and put a `RawGlas
 each:
 
 *Recording: Three photo cards of a trip. A finger takes the handle of the first card, drags it to the end, and back.*
+
+```dart
+final _stops = _photos.keys.toList();
+
+@override
+Widget build(BuildContext context) => CustomScrollView(
+  slivers: [
+    RawGlassList(
+      ids: [..._stops],
+      onReorderItem: (from, to) =>
+          setState(() => _stops.insert(to, _stops.removeAt(from))),
+      itemBuilder: (context, id) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: _stop(id as String),
+      ),
+    ),
+  ],
+);
+
+Widget _stop(String name) => ClipRSuperellipse(
+  borderRadius: BorderRadius.circular(24),
+  child: SizedBox(
+    height: 96,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(image: _photos[name]!.image, fit: BoxFit.cover),
+        Positioned(left: 18, bottom: 12, child: Text(name, style: _label)),
+        const Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          child: RawGlassReorderHandle(
+            child: SizedBox(
+              width: 64,
+              child: Icon(CupertinoIcons.move, color: Color(0xFFFFFFFF)),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+```
+
+`image` is in a file beside this one.
 
 `RawGlassList` is a sliver without a card, separators or an editing mode. Its handles work whenever it
 has an `onReorderItem`. A widget inside a row can ask the list about itself:
@@ -253,12 +480,48 @@ testWidgets('a song leaves the queue', (tester) async {
 
 ### GlassListEditing
 
+- `editing`: `bool`. Whether the rows are in editing.
+- `child`: `Widget`. The rows, usually in one or more list sections.
+- `selection`: `GlassListSelectionController<T>?`. The ids of the selected rows; editing selects while it has one, and a tap on a row in editing toggles the row's id in it. Null for editing that does not select.
+
 ### GlassListSelection
+
+- `controller`: `GlassListSelectionController<T>`. The ids of the selected rows.
+- `ids`: `List<T>`. The ids of all rows that can be selected, in the order they show, those scrolled out of view and those of every section included.
+- `child`: `Widget`. The list, with its scroll view.
+- `labelOf`: `String Function(T id)?`. What typed letters are matched with, usually the title of the row of an id; null for a list that does not answer letters.
+- `onPrimaryAction`: `ValueChanged<Set<T>>?`. Called with the selection on Return and on a double click; null leaves both alone.
+- `multiple`: `bool`, by default `true`. Whether more than one row can be selected at a time.
+- `focusNode`: `FocusNode?`. The list's focus node, or null for its own.
+- `autofocus`: `bool`, by default `false`. Whether the list takes the focus when it first appears.
 
 ### GlassListAccessory.delete
 
+- `onPressed`: `VoidCallback`. Called when the accessory is pressed: the info button, the outline chevron, the insert control, or the Delete action of the delete one.
+- `confirm`: `Future<bool> Function()?`. Asked before the delete control's Delete action calls `onPressed`; an answer of false keeps the row.
+- `hidden`: `bool`, by default `false`. Whether the accessory does not show at all (UIKit's `isHidden`).
+- `statesController`: `WidgetStatesController?`. Where the button this accessory shows writes its states, or null for its own: the info button, the outline chevron, or the delete or insert disc while the list edits.
+- `focusNode`: `FocusNode?`. The focus node of the button this accessory shows, or null for its own: the info button, the outline chevron, or the delete or insert disc while the list edits.
+
 ### GlassListAccessory.insert
+
+- `onPressed`: `VoidCallback`. Called when the accessory is pressed: the info button, the outline chevron, the insert control, or the Delete action of the delete one.
+- `hidden`: `bool`, by default `false`. Whether the accessory does not show at all (UIKit's `isHidden`).
+- `statesController`: `WidgetStatesController?`. Where the button this accessory shows writes its states, or null for its own: the info button, the outline chevron, or the delete or insert disc while the list edits.
+- `focusNode`: `FocusNode?`. The focus node of the button this accessory shows, or null for its own: the info button, the outline chevron, or the delete or insert disc while the list edits.
 
 ### RawGlassList
 
+- `ids`: `List<Object>`. What identifies each row, in order.
+- `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds the row of an id.
+- `planner`: `LayoutPlanner`, by default `const ListRowPlanner()`. How a change of the rows animates.
+- `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when a dragged row is dropped somewhere else, with the index it had and the index it takes once moved; null for a list whose rows do not reorder.
+- `drag`: `GlassListDrag<Object>?`. Lets rows be picked up and dropped into this list and others; null for rows that stay in their list.
+- `dragRadius`: `BorderRadius?`. The corners of a row in the hand of a `drag`, or null for a row that has a look of its own: with them it lies on a platter with a shadow.
+- `cardBuilder`: `Widget Function(BuildContext context, ValueListenable<bool> parted, Widget rows)?`. Puts something around the sliver of the rows of a list with a `drag`, such as the card they stand on, given whether a drag parts them (`MotionDragRows.parted`).
+
 ### RawGlassReorderHandle
+
+- `child`: `Widget`. What shows the handle, such as the three lines of UIKit's grip.
+- `semanticLabel`: `String?`. What a screen reader reads for the handle.
+- `enabled`: `bool`, by default `true`. Whether the handle drags its row; turned off while a finger drags, the drag is cancelled and the rows go back.

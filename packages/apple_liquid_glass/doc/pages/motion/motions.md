@@ -1,5 +1,6 @@
 ---
 title: Motions of many parts
+names: Motion, MotionAnimator, MotionAnimatorPosition, MotionAnimatorState, MotionPart, MotionRest, MotionSelect, MotionSignal
 ---
 
 # Motions of many parts
@@ -7,6 +8,39 @@ title: Motions of many parts
 Put the values of one movement in a class, schedule what follows, scrub it with a finger, and know when it is at rest.
 
 *Recording: A round blue glass button with a paper plane. On a tap the button shrinks a little, the plane flies off to the top right, and a check mark springs up in its place. Two seconds later the plane is back.*
+
+```dart
+final class SendMotion() extends Motion {
+  late final _flight = own(MotionValue<double>(0));
+  late final _check = own(
+    Presence(openAnimation: Spring.bouncy, leaveAnimation: Spring.smooth),
+  );
+  late final _swell = own(MotionValue<double>(1));
+
+  /// How far the plane has flown, from 0 at home to 1 out of sight.
+  double get flight => _flight.valueAt(now);
+  double get check => _check.progress;
+  double get swell => _swell.valueAt(now);
+
+  void send(double t) {
+    advance(t);
+    _swell.retarget(t, 0.92, spring: Spring.snappy);
+    _flight.retarget(t, 1, spring: Spring.smooth);
+    at(t + 0.3, _arrive, slot: #arrive);
+    at(t + 2, _reset, slot: #reset);
+  }
+
+  void _arrive(double t) {
+    _swell.retarget(t, 1, spring: Spring.bouncy);
+    _check.open(t);
+  }
+
+  void _reset(double t) {
+    _check.leave(t);
+    _flight.snap(t, 0);
+  }
+}
+```
 
 One [`MotionValue`](motion/values) moves one thing. The button above moves three, in an order, and a
 second tap may come at any point. That is the job of a `Motion`: a class that owns the values, with
@@ -71,6 +105,9 @@ finger that is still down. In a test, `settleMotion` waits for it too, and fails
 
 A part has arrived when what is left can't be seen. `MotionRest` has those distances:
 
+- `length`: The rest of a position or length, in logical pixels.
+- `opacity`: The rest of an opacity or color mix, 0 to 1.
+
 `MotionRest.scale` works one out for a scale, from the size of what it scales. `MotionRest.unitless` does
 it for a number with no unit, as one 500th of its largest swing and never more than 0.1.
 
@@ -117,6 +154,41 @@ A `MotionSignal` is a `ValueListenable` too, so a widget can listen to it withou
 
 *Recording: A mini player at the bottom of the dunes. A finger drags it up and it grows into a card, the cover scaling and the buttons fading in as the finger goes. It opens fully on release, then a flick down closes it.*
 
+```dart
+late final _opening =
+    MotionAnimator(animation: Spring.snappy, pausesOnCompletion: true)
+      ..addAnimation(_size, 1)
+      ..addAnimation(_art, 1)
+      ..addAnimation(_controls, 1, delayFactor: 0.4);
+var _from = 0.0;
+
+late final List<Interaction> _interactions = [
+  DragInteraction(
+    axis: Axis.vertical,
+    onStart: (drag) {
+      _from = _opening.fractionComplete;
+      _opening.scrub(_from, at: drag.time);
+    },
+    onUpdate: (drag) => _opening.scrub(
+      _from - drag.translation.dy / _travel,
+      at: drag.time,
+    ),
+    onEnd: (drag) => _finish(drag.heldStill ? 0 : drag.velocity.dy),
+    onCancel: (t) => _finish(0),
+  ),
+];
+
+void _finish(double velocity) {
+  final lands = Projection.normal.landing(
+    _opening.fractionComplete,
+    -velocity / _travel,
+  );
+  _opening
+    ..isReversed = lands < 0.5
+    ..continueWith();
+}
+```
+
 A `MotionAnimator` runs a group of values along one line from 0 to 1, and lets you take hold of that line.
 Add each value with the target it should reach. `delayFactor` starts one later: at 0.4 the buttons wait for
 the first 40 %.
@@ -142,10 +214,20 @@ Set `scrubsLinearly: false` to feel the easing under the finger as well.
 At the end the values stay at their targets and the animator is inactive again, with its fraction back at 0.
 `pausesOnCompletion` keeps it at the end instead, ready to be dragged back, which is what the card needs.
 
+- `animation`: `MotionAnimation`. The active timing animation.
+- `clock`: `MotionClock?`. The clock driving this animator.
+- `scrubsLinearly`: `bool`, by default `true`. Whether scrubbing while paused maps `fractionComplete` linearly across properties instead of evaluating the animation.
+- `pausesOnCompletion`: `bool`, by default `false`. Whether reaching the end leaves the animator `MotionAnimatorState.active` and paused at `fractionComplete == 1` instead of completing immediately.
+- `isInterruptible`: `bool`, by default `true`. Whether `pause` and `stop` are permitted; when false, calling them throws [`StateError`](https://api.flutter.dev/flutter/dart-core/StateError-class.html), matching UIKit's `isInterruptible = false`.
+
 `MotionAnimator.addCompletion` tells you where it ended, as a `MotionAnimatorPosition`. An animator that
 pauses on completion does not call it at the end, only once you stop and finish it; listen to
 `MotionAnimator.progressListenable` there.
 `MotionAnimator.state` is a `MotionAnimatorState`:
+
+- `inactive`: Not started yet, or already finished/stopped without finishing.
+- `active`: Started and either running or paused (including paused on completion).
+- `stopped`: Stopped with `withoutFinishing: false`, awaiting `MotionAnimator.finish`.
 
 An animator made in a widget's state has to be disposed with it. It follows the platform's Reduce Motion
 setting by itself. If your app overrides that with a `MotionTraitsOverride`, hand it on: set
@@ -159,3 +241,12 @@ setting by itself. If your app overrides that with a `MotionTraitsOverride`, han
 - Something that comes and goes: a [`Presence`](motion/transitions), alone or inside a motion.
 
 ## All names
+
+- Motion: A tree of parts with one time cursor and one timeline of delayed reactions: the shape of every measured motion.
+- MotionAnimator: An interruptible, scrubbable, reversible animator driving one or more `MotionValue`s on a `MotionClock`.
+- MotionAnimatorPosition: Terminal position handed to `MotionAnimator.finish` and completion handlers.
+- MotionAnimatorState: Lifecycle state of a `MotionAnimator`.
+- MotionPart: Something a `Motion` owns and moves on its time cursor: a value moving to a target, keyframes, a signal, a rect, a loop or a smaller motion.
+- MotionRest: How close a part must stay to where it comes to rest before nothing visible moves any more.
+- MotionSelect: What a renderer, a transition or a widget reads of a motion.
+- MotionSignal: A value written from outside at explicit times (scroll pixels, a keyboard inset): no physics, the latest write at or before a time.

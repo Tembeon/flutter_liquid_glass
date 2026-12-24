@@ -1,5 +1,6 @@
 ---
 title: The composer
+names: LiquidGlassBackdrop, LiquidGlassReadBackdrop, LiquidGlassSolidBackdrop, LiquidGlassUnderlay, LiquidGlassUnderlayEffects, debugLiquidGlassReadsCopies, debugWarnLiquidGlassBackdropReads, installLiquidGlassComposer
 ---
 
 # The composer
@@ -7,6 +8,35 @@ title: The composer
 Draws glass from copies of the page, so that no frame has to stop and read the screen. It is off by default, and one line turns it on.
 
 *Recording: Four round glass buttons stay in the corners while a list of photos scrolls under them.*
+
+```dart
+class const TripsPage({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const Stack(
+    children: [
+      PhotoList(),
+      Positioned(left: 16, top: 16, child: RoundButton(CupertinoIcons.back)),
+      Positioned(right: 16, top: 16, child: RoundButton(CupertinoIcons.search)),
+      Positioned(left: 16, bottom: 16, child: RoundButton(CupertinoIcons.map)),
+      Positioned(right: 16, bottom: 16, child: RoundButton(CupertinoIcons.add)),
+    ],
+  );
+}
+
+class const RoundButton(final IconData icon, {super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => LiquidGlassLayer(
+    child: LiquidGlass(
+      shape: const LiquidOval(),
+      child: SizedBox.square(
+        dimension: 64,
+        child: Icon(icon, size: 26, color: const Color(0xFFFFFFFF)),
+      ),
+    ),
+  );
+}
+```
 
 ## Turn it on
 
@@ -136,6 +166,11 @@ LiquidGlassUnderlay.registerLayer<ParallaxLayer>(
 );
 ```
 
+- `transform`: `Matrix4`. How the layer moves its children, its offset included.
+- `clip`: `RRect?`. The rounded clip of the children, in the transformed coordinates, or null for none.
+- `alpha`: `int?`. The opacity of the children, 0 to 255 as [`OpacityLayer.alpha`](https://api.flutter.dev/flutter/rendering/OpacityLayer/alpha.html) takes it, or null for a layer that adds none.
+- `blurSigma`: `double`, by default `0`. The sigma of the Gaussian blur of the children, in logical pixels; zero for none.
+
 The registration is for the exact type. The callback runs in every frame that copies such a layer, so read
 fields and return. `LiquidGlassUnderlay.unregisterLayer` forgets the type.
 
@@ -234,4 +269,18 @@ on. A release build ignores it.
 
 ### `installLiquidGlassComposer`
 
+- `readsCopies`: `bool`, by default `true`
+
 ### `LiquidGlassBackdrop`
+
+- LiquidGlassReadBackdrop: The `LiquidGlassBackdrop` of a layer that reads what is painted behind it (`LiquidGlassBackdrop.read`).
+- LiquidGlassSolidBackdrop: The `LiquidGlassBackdrop` of a layer over one opaque color (`LiquidGlassBackdrop.solid`).
+
+- LiquidGlassBackdrop: Where the glass of a `LiquidGlassLayer` takes what it shows through.
+- LiquidGlassReadBackdrop: The `LiquidGlassBackdrop` of a layer that reads what is painted behind it (`LiquidGlassBackdrop.read`).
+- LiquidGlassSolidBackdrop: The `LiquidGlassBackdrop` of a layer over one opaque color (`LiquidGlassBackdrop.solid`).
+- LiquidGlassUnderlay: Teaches the frame's composer about layer and render object types of other packages, once it is installed (`installLiquidGlassComposer`).
+- LiquidGlassUnderlayEffects: What a layer adds to the scene around its children, outermost first: a `transform`, a rounded `clip`, an opacity of `alpha` and a Gaussian blur of `blurSigma`.
+- debugLiquidGlassReadsCopies: Whether glass reads copies of what lies under it in place of its backdrop, where the frame's composer plans its view's glass: without the composer, glass always reads its backdrop.
+- debugWarnLiquidGlassBackdropReads: Whether a debug build prints, once for each glass and backdrop filter, that it has read the screen behind it for a second of frames for a cause the app controls, where the frame's composer plans its view.
+- installLiquidGlassComposer: Has the glass of every view planned by the renderer's composer, which lets glass and every `LiquidGlassBackdropFilterLayer` read copies of what lies under them and share one read between glass; without it each reads its own backdrop.
