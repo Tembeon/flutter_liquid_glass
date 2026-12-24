@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_form.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
@@ -770,10 +771,10 @@ class const _TextFieldLook({
         if (placeholder != null)
           Positioned.fill(
             child: ExcludeSemantics(
-              child: ListenableBuilder(
-                listenable: details.controller,
-                builder: (context, _) => Visibility(
-                  visible: details.controller.text.isEmpty,
+              child: TextEmptyBuilder(
+                controller: details.controller,
+                builder: (context, {required empty}) => Visibility(
+                  visible: empty,
                   child: Text(
                     placeholder,
                     style: text.copyWith(
@@ -959,7 +960,6 @@ class const _TextFieldLook({
       GlassClearButtonMode.unlessEditing => !focused,
       GlassClearButtonMode.always => true,
     };
-    final controller = details.controller;
     final button = !shows || clear == null
         ? null
         : Padding(
@@ -978,11 +978,10 @@ class const _TextFieldLook({
               ),
             ),
           );
-    // The same widgets with a clear button and without: only one that may
-    // show follows the text.
-    return ListenableBuilder(
-      listenable: button == null ? _still : controller,
-      builder: (context, _) => row(controller.text.isEmpty ? null : button),
+    // The same widgets with a clear button and without.
+    return TextEmptyBuilder(
+      controller: details.controller,
+      builder: (context, {required empty}) => row(empty ? null : button),
     );
   }
 }
@@ -1009,6 +1008,3 @@ class _Lines({required final Color outer, final Color? inner})
 }
 
 const _textRole = GlassTextRole.body;
-
-// Never notifies.
-final Listenable _still = Listenable.merge(const []);

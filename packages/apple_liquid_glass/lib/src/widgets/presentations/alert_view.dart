@@ -914,10 +914,10 @@ class const _AlertFieldLook({
                 if (placeholder != null)
                   Positioned.fill(
                     child: ExcludeSemantics(
-                      child: ListenableBuilder(
-                        listenable: details.controller,
-                        builder: (context, _) => Visibility(
-                          visible: details.controller.text.isEmpty,
+                      child: TextEmptyBuilder(
+                        controller: details.controller,
+                        builder: (context, {required empty}) => Visibility(
+                          visible: empty,
                           child: Text(
                             placeholder,
                             maxLines: 1,

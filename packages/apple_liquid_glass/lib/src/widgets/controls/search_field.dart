@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -537,9 +538,9 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
             color: color(look.foregroundColor),
           ),
     );
-    final placeholder = ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) => controller.text.isEmpty
+    final placeholder = TextEmptyBuilder(
+      controller: controller,
+      builder: (context, {required empty}) => empty
           ? ExcludeSemantics(
               child: SearchPlaceholder(
                 look: look,
@@ -611,12 +612,10 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
               ],
             ),
           ),
-          ListenableBuilder(
-            listenable: controller,
-            builder: (context, child) => controller.text.isEmpty
-                ? const SizedBox(width: _clearInset)
-                : child!,
-            child: clear,
+          TextEmptyBuilder(
+            controller: controller,
+            builder: (context, {required empty}) =>
+                empty ? const SizedBox(width: _clearInset) : clear,
           ),
         ],
       ),
