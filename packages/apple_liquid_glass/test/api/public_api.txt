@@ -11634,7 +11634,8 @@ final class SliderMotion extends Motion
   static const double releaseHold
   double get reportedValue
   void setValue(double t, double value, {bool animated = ...})
-  bool showsThumb
+  bool get showsThumb
+  set showsThumb(bool value)
   bool get snapsToTicks
   set snapsToTicks(bool value)
   static const double squish

@@ -467,6 +467,25 @@ void main() {
     );
   });
 
+  testWidgets('a slider draws the track of its look in the frame that takes '
+      'its thumb away or gives it', (tester) async {
+    for (final thumb in [true, false, true]) {
+      await tester.pumpWidget(
+        _app(GlassSlider(value: 0.5, onChanged: (_) {}, showsThumb: thumb)),
+      );
+      final details = tester
+          .widget<GlassSliderTrack>(find.byType(GlassSliderTrack))
+          .details;
+      expect(
+        details.track.value.rect!.height,
+        thumb
+            ? details.metrics.trackHeight
+            : details.metrics.thumblessTrackHeight,
+        reason: 'thumb: $thumb',
+      );
+    }
+  });
+
   testWidgets('without its thumb the track is 7 points tall and no thumb '
       'draws (UIKit thumbless, iOS 27.2 simulator)', (tester) async {
     GlassSliderDetails? seen;

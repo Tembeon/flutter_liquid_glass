@@ -472,7 +472,13 @@ final class SliderMotion({
   ///
   /// Measured on the iOS 27.2 simulator (slider passport, "Thumbless and
   /// default drag mapping, overdrag stretch").
-  bool showsThumb = true;
+  bool get showsThumb => _showsThumb;
+  bool _showsThumb = true;
+  set showsThumb(bool value) {
+    if (value == _showsThumb) return;
+    _showsThumb = value;
+    changed();
+  }
 
   late final MotionValue<double> _pressed = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
