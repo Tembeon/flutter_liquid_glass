@@ -35,6 +35,10 @@ class _PlacesState() extends State<_Places> {
   final List<String> trash = [];
   bool shows = true;
 
+  /// Whether the columns stand under the tray, where their keys take them.
+  bool isTurned = false;
+  final GlobalKey _columns = GlobalKey();
+
   /// Whether the app forgets what is dropped.
   bool takes = true;
 
@@ -105,9 +109,12 @@ class _PlacesState() extends State<_Places> {
 
   @override
   Widget build(BuildContext context) => Column(
+    verticalDirection: isTurned ? VerticalDirection.up : VerticalDirection.down,
     children: [
       Expanded(
+        key: ValueKey(isTurned),
         child: Flex(
+          key: _columns,
           direction: _across ? Axis.vertical : Axis.horizontal,
           children: [_column('left'), if (shows) _column('right')],
         ),
@@ -395,6 +402,9 @@ void main() {
                     ],
                 },
               );
+            case 12:
+              log.add('the columns go elsewhere in the tree');
+              state.change(() => state.isTurned = !state.isTurned);
             default:
           }
           await frames(1 + random.nextInt(3));
@@ -406,6 +416,10 @@ void main() {
         } else {
           log.add('drop at $at, takes ${state.takes}');
           await gesture.up();
+        }
+        if (random.nextInt(6) == 0) {
+          log.add('the columns go elsewhere in the frame of the drop');
+          state.change(() => state.isTurned = !state.isTurned);
         }
         if (random.nextBool()) {
           await frames(random.nextInt(14));
