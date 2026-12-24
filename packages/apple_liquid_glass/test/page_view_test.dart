@@ -514,12 +514,18 @@ void main() {
             innerPage: from,
             direction: direction,
           );
+          final offsets = <double>{};
+          inside.addListener(() => offsets.add(inside.offset));
           await swipe(
             tester,
             steps(direction == TextDirection.ltr ? dx : -dx),
           );
           expect(outside.page, to, reason: '$from $direction');
-          expect(inside.hasClients ? inside.page : from, from);
+          expect(
+            offsets.difference({from * 402.0}),
+            isEmpty,
+            reason: 'the pages inside stand still',
+          );
           await tester.pumpWidget(const SizedBox());
         }
       }
@@ -535,7 +541,7 @@ void main() {
       expect(outside.offset, begun + 100);
       await finger.moveBy(const Offset(60, 0));
       expect(outside.offset, begun + 40);
-      expect(inside.page, 2);
+      expect(inside.offset, 2 * 402);
       await tester.pump(const Duration(seconds: 1));
       await finger.up();
       await tester.pumpAndSettle();
