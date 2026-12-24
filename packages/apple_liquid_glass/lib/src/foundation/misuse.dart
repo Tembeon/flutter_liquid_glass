@@ -167,6 +167,33 @@ void debugTellNoneHas(
   );
 }
 
+// The lists named so far whose rows cannot be selected.
+final _toldSelections = Expando<bool>('told selections');
+
+/// Prints, once for the [selection] of ids of the type [type], that the [row]
+/// in it selects nothing: it has no id, or, where [id] is given, one of another
+/// type. A row that is not to be selected has an id the selection does not
+/// have, or its own `onPressed`.
+@internal
+void debugTellNotSelectable(
+  Object selection, {
+  required Object? id,
+  required Type type,
+  required Object? row,
+}) {
+  if (!kDebugMode || (_toldSelections[selection] ?? false)) return;
+  _toldSelections[selection] = true;
+  final what = id == null
+      ? 'has no id'
+      : 'has the id $id of type ${id.runtimeType}, not $type';
+  debugPrint(
+    'apple_liquid_glass: the row $row in a GlassListSelection<$type> $what, so '
+    'no click and no key selects it. Give its section the ids of its rows, or '
+    'the row its own, GlassListRow(id: ...), as the ids of the selection have '
+    'it.',
+  );
+}
+
 // The sources named so far.
 final _toldSources = Expando<bool>('told sources');
 

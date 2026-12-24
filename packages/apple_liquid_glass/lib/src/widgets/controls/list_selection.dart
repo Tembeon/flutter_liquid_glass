@@ -273,6 +273,10 @@ class _GlassListSelectionState<T extends Object>()
 
   bool takes(Object? id) => id is T && _indexOf(id) >= 0;
 
+  // Whether [id] could be one of the ids, and what those are.
+  bool canHave(Object id) => id is T;
+  Type get idType => T;
+
   _RowPick pickOf(Object? id, {required bool menu}) {
     final selected = widget.controller.value.contains(id);
     return (

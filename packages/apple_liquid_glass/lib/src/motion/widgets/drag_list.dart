@@ -565,15 +565,15 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   // --- What it gives.
 
   @override
-  List<Object> carries(Object item) => switch (givenCarries) {
-    final carries? => _inOrder(
-      {
-        ...askApp(() => carries(item as T), otherwise: [item as T]),
-        item,
-      },
-    ),
-    null => [item],
-  };
+  List<Object> carries(Object item) {
+    final carries = givenCarries;
+    if (carries == null) return [item];
+    final lifted = item as T;
+    return _inOrder({
+      ...askApp(() => carries(lifted), otherwise: [lifted]),
+      lifted,
+    });
+  }
 
   // [carried] with those the list has in its own order, whichever was picked up
   // and however the app keeps what is selected. Things of other places stay

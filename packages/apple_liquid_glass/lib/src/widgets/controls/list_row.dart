@@ -573,6 +573,20 @@ class _GlassListRowState() extends State<GlassListRow> {
         ? null
         : _SelectionScope.maybeOf(context);
     final selection = around != null && around.takes(id) ? around : null;
+    assert(() {
+      if (edits || widget.onPressed != null || !widget.enabled) return true;
+      final around = _SelectionScope.maybeOf(context);
+      if (around == null || around.widget.ids.isEmpty) return true;
+      if (id == null || !around.canHave(id)) {
+        debugTellNotSelectable(
+          around,
+          id: id,
+          type: around.idType,
+          row: widget.title ?? widget.child,
+        );
+      }
+      return true;
+    }(), 'says what is wrong');
     final pick = _pickFrom(selection, id, menu: menus != null);
     final primary = menus == null || !menus._acts ? null : menus._act;
     final onPressed = edit == _EditKind.select

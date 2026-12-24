@@ -732,6 +732,61 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('a row a selection cannot select is named once, with the way '
+      'out', (tester) async {
+    final selection = GlassListSelectionController<String>();
+    addTearDown(selection.dispose);
+    Future<List<String>> show(
+      List<Widget> rows, {
+      List<Object>? ids,
+      List<String> selectable = const ['fern', 'fig'],
+    }) => printedIn(() async {
+      await pumpPage(
+        tester,
+        GlassListSelection<String>(
+          key: UniqueKey(),
+          controller: selection,
+          ids: selectable,
+          child: GlassListSection(ids: ids, children: rows),
+        ),
+      );
+      await tester.pump();
+    });
+
+    const rows = [
+      GlassListRow(title: Text('Fern')),
+      GlassListRow(title: Text('Fig')),
+    ];
+    expect(await show(rows), [
+      stringContainsInOrder([
+        'Fern',
+        'GlassListSelection<String>',
+        'has no id',
+        'Give its section the ids',
+        'GlassListRow(id: ...)',
+      ]),
+    ]);
+    expect(await show(rows, ids: [1, 2]), [
+      contains('has the id 1 of type int, not String'),
+    ]);
+    expect(await show(rows, ids: ['fern', 'fig']), isEmpty);
+    expect(
+      await show(rows, ids: ['fern', 'other']),
+      isEmpty,
+      reason: 'a row that is not to be selected',
+    );
+    expect(
+      await show([
+        const GlassListRow(id: 'fern', title: Text('Fern')),
+        GlassListRow(title: const Text('New'), onPressed: () {}),
+        const GlassListRow(enabled: false, title: Text('Empty')),
+      ]),
+      isEmpty,
+      reason: 'rows with something else to do, or nothing',
+    );
+    expect(await show(rows, selectable: const []), isEmpty);
+  });
+
   testWidgets('glass without a scope is named once, with where it is', (
     tester,
   ) async {
