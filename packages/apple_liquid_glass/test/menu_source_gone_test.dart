@@ -305,6 +305,44 @@ void main() {
     });
   }
 
+  // A control tells what stands around it that it took its actions or its
+  // tooltip, and what shows of it here outlives what it told.
+  for (final (name, around, control) in <(String, _Row, Widget)>[
+    (
+      'swipe actions',
+      (entries, child, onClose) => GlassSwipeActions(
+        trailing: [GlassSwipeAction(title: 'Pin', onPressed: () {})],
+        child: _contextMenu(entries, child, onClose),
+      ),
+      GlassListRow(title: const Text('Row'), onPressed: () {}),
+    ),
+    (
+      'a tooltip',
+      (entries, child, onClose) => GlassTooltip(
+        message: 'Opens',
+        child: _contextMenu(entries, child, onClose),
+      ),
+      GlassButton(onPressed: () {}, child: const Text('Row')),
+    ),
+  ]) {
+    testWidgets('a context menu in $name whose row deletes it fades and goes '
+        'without an error', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      _names.value = ['Fig'];
+      await tester.pumpWidget(_page(row: around, child: (_) => control));
+      await tester.openGlassContextMenu(find.text('Row'));
+      await tester.tap(find.text('Delete'));
+      for (var i = 0; _names.value.isNotEmpty && i < 30; i++) {
+        await tester.pumpMotionFrames(1);
+      }
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Row'), findsNothing);
+      semantics.dispose();
+    });
+  }
+
   testWidgets("a context menu's own preview fades with it", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(

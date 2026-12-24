@@ -91,10 +91,13 @@ mixin RowActionsClaim<T extends StatefulWidget> on State<T> {
     claims?.value += 1;
   }
 
+  // As it leaves the tree: what is told of a claim may be gone by the time
+  // this is disposed of, where a menu shows its content past its own place.
   @override
-  void dispose() {
+  void deactivate() {
     _claimed?.value -= 1;
-    super.dispose();
+    _claimed = null;
+    super.deactivate();
   }
 }
 
