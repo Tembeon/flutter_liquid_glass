@@ -921,7 +921,11 @@ class const _AlertFieldLook({
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: GlassTextFieldBorderStyle.filled.height,
+          minHeight: math.max(
+            GlassTextFieldBorderStyle.filled.height,
+            (scale.readerLineHeight(text) ?? role.lineHeightFor(scale.scaler)) +
+                GlassTextFieldBorderStyle.filled.lineRoom,
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(

@@ -1203,10 +1203,11 @@ class const GlassAlertActions<T extends Object>({
   }
 }
 
-/// The text fields of an alert: one group of 48 point rows, each on its own
-/// fill, the group's outer corners round and the joints square, a hairline
-/// under every row but the last; the first takes the focus when the group
-/// is first built, as UIKit's raises the keyboard.
+/// The text fields of an alert: one group of 48 point rows, taller around a
+/// line that larger text grows (not measured), each on its own fill, the
+/// group's outer corners round and the joints square, a hairline under every
+/// row but the last; the first takes the focus when the group is first built,
+/// as UIKit's raises the keyboard.
 ///
 /// UIKit: the text fields of a `UIAlertController`
 /// (`addTextField(configurationHandler:)`).

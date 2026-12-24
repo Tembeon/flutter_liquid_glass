@@ -415,6 +415,38 @@ void main() {
     expect(name.text, 'Ann');
   });
 
+  testWidgets('a text field keeps its room around the line that larger text '
+      'grows', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final rooms = <double>[];
+    for (final scale in [1.0, 40 / 17]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(alertApp(navigator));
+      unawaited(
+        showGlassAlert<String>(
+          context: _context(navigator),
+          title: const Text('Sign in'),
+          textFields: const [
+            GlassAlertTextField(placeholder: 'Name'),
+            GlassAlertTextField(placeholder: 'Password'),
+          ],
+          actions: const [GlassAlertCancel(child: Text('Cancel'))],
+        ),
+      );
+      await tester.settleMotion();
+      final field = tester.getRect(find.byType(RawGlassTextField).first);
+      final line = tester.getRect(find.byType(EditableText).first);
+      expect(line.center.dy, moreOrLessEquals(field.center.dy, epsilon: 0.5));
+      rooms.add(field.height - line.height);
+      await tester.pumpWidget(const SizedBox());
+    }
+    // The test font's lines stand a little under the system font's, which the
+    // row makes room for.
+    expect(rooms.last, inInclusiveRange(rooms.first - 1, rooms.first + 5));
+  });
+
   testWidgets('a tap chooses an action, whose handler runs once the alert '
       'has gone', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
