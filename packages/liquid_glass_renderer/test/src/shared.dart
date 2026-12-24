@@ -448,6 +448,23 @@ List<double> throughColorMatrix(List<double> matrix, List<num> rgba) => [
 /// The largest channel difference between two frames.
 int largestDifference(List<int> a, List<int> b) {
   var largest = 0;
+  // The bytes of two images: most pixels are the same, four bytes at once.
+  if (a is Uint8List && b is Uint8List && a.length == b.length) {
+    final words = Uint32List.sublistView(a, 0, a.length & ~3);
+    final others = Uint32List.sublistView(b, 0, b.length & ~3);
+    for (var word = 0; word < words.length; word++) {
+      if (words[word] == others[word]) continue;
+      for (var i = word * 4; i < word * 4 + 4; i++) {
+        final d = (a[i] - b[i]).abs();
+        if (d > largest) largest = d;
+      }
+    }
+    for (var i = a.length & ~3; i < a.length; i++) {
+      final d = (a[i] - b[i]).abs();
+      if (d > largest) largest = d;
+    }
+    return largest;
+  }
   for (var i = 0; i < a.length; i++) {
     final d = (a[i] - b[i]).abs();
     if (d > largest) largest = d;

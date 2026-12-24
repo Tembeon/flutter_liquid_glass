@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'dart:typed_data';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -805,18 +807,21 @@ Future<List<String>> mendedUnlikeNew(
 // and where; null where the most is one level, which blending rounds by.
 String? _difference(Uint8List a, Uint8List b) {
   final width = phone.size.width.round();
+  final words = _pixelsOf(a);
+  final others = _pixelsOf(b);
   var count = 0;
   var most = 0;
   Rect? where;
-  for (var i = 0; i < a.length; i += 4) {
+  for (var pixel = 0; pixel < words.length; pixel++) {
+    if (words[pixel] == others[pixel]) continue;
+    final i = pixel * 4;
     var by = 0;
     for (var c = 0; c < 4; c++) {
       by = math.max(by, (a[i + c] - b[i + c]).abs());
     }
-    if (by == 0) continue;
     count++;
     most = math.max(most, by);
-    final at = Offset(i ~/ 4 % width.toDouble(), (i ~/ 4 ~/ width).toDouble());
+    final at = Offset(pixel % width.toDouble(), (pixel ~/ width).toDouble());
     where = where?.expandToInclude(at & Size.zero) ?? (at & Size.zero);
   }
   if (most <= 1) return null;
@@ -826,11 +831,17 @@ String? _difference(Uint8List a, Uint8List b) {
 /// Whether two screenshots differ.
 bool differs(Uint8List a, Uint8List b) {
   if (a.length != b.length) return true;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return true;
+  final words = _pixelsOf(a);
+  final others = _pixelsOf(b);
+  for (var i = 0; i < words.length; i++) {
+    if (words[i] != others[i]) return true;
   }
   return false;
 }
+
+// A screenshot's pixels, four channels each: compared whole, as two screens
+// that should look alike differ in few.
+Uint32List _pixelsOf(Uint8List rgba) => Uint32List.sublistView(rgba);
 
 /// Counts the haptics the entries [glassRoot] builds play and the system
 /// sounds the platform is asked to play.
