@@ -302,6 +302,20 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     }
   }
 
+  // Taken out of the tree, the layer hears no frame, as [RawGlass]: where it
+  // goes back in, it is built again with the frame's value.
+  @override
+  void deactivate() {
+    widget.frame?.removeListener(_onLiveFrame);
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    widget.frame?.addListener(_onLiveFrame);
+  }
+
   @override
   void dispose() {
     FullGlass.state.removeListener(_onFullGlass);
