@@ -300,4 +300,4 @@ Stack(
 - GlassLensKind: What a lens body (`GlassRole.lens`) is, which decides how its glass shows what lies under it.
 - GlassRole: The UIKit glass family a surface belongs to.
 - GlassSurface: A glass body behind `child`, drawn by the ambient `GlassRenderer`.
-- glassCornerRadii: The radii `shape`'s top and bottom corners draw at in a box of `size`: radii that overflow a side scaled down together, as Flutter scales them (`scaleRadii`), and an oval's half its short side; none in an empty box.
+- glassCornerRadii: The radii `shape`'s top and bottom corners draw at in a box of `size`: radii that overflow a side scaled down together, as Flutter scales them (`scaleRadii`), and an oval's half its short side; none in an empty box, and none of a `LiquidPathShape`, whose corners are its path's.

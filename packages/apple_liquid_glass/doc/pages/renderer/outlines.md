@@ -42,6 +42,11 @@ A `LiquidGlassField` describes one body of glass of any outline: for every point
 edge is and which way it faces. Give it to `LiquidGlassLayer.field`, and the layer draws that body in
 place of the outlines of its shapes.
 
+If all you need is glass in the shape of a path, give a `LiquidGlass` a
+[`LiquidPathShape`](renderer/path-shapes): it computes the field, clips the child and shares its
+layer with other shapes. Use a field for a thickness of your own, for an outline you know as a
+formula, or for one body made of several shapes' tints.
+
 ## Draw a path
 
 `LiquidGlassField.fromPath` computes the field of any `Path`:

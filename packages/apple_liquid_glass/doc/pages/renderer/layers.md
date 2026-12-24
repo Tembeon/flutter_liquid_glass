@@ -55,13 +55,14 @@ shapes lay out as they always do.
 
 ## Pick a shape
 
-`LiquidShape` is a closed set of three:
+`LiquidShape` is a closed set of four:
 
 - `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`, or
   `LiquidRoundedSuperellipse.vertical` with a radius for the top pair and another for the bottom
   pair. `LiquidRoundedSuperellipse.capsule` is as round as its box allows.
 - `LiquidRoundedRectangle` has circular corners of one radius.
 - `LiquidOval` fills its box with an ellipse.
+- `LiquidPathShape` takes any path: see [A shape from a path](renderer/path-shapes).
 
 *Live glass on the page: A panel of regular glass over flowers with sliders for the radius of its top and bottom corners and for its height*
 
@@ -72,7 +73,8 @@ A shape is also an `OutlinedBorder`. Use the same one in a `ShapeDecoration` or 
 lerp into each other. Start such an animation from half the shorter side of the box and not from
 `capsule`: its radius is 10000, so it would stay a capsule until the last few frames.
 
-For any other outline, see [Outlines of any form](renderer/outlines).
+To compute the distances of an outline yourself, see
+[Outlines of any form](renderer/outlines).
 
 ## Paint in the right order
 

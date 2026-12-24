@@ -151,6 +151,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [renderer/layers](pages/renderer/layers.md): Layers and shapes of glass. A LiquidGlassLayer decides what glass looks like, the LiquidGlass shapes on it decide where it is. How to nest them, stack them and clip what lies on them.
 - [renderer/settings](pages/renderer/settings.md): Kinds of glass. The glass of iOS 27, the lenses it lifts out of a control, and glass of your own numbers, all as one value you give a layer.
 - [renderer/blending](pages/renderer/blending.md): Blending. Shapes in a LiquidGlassBlendGroup reach for each other and join like drops of water once they are close enough.
+- [renderer/path-shapes](pages/renderer/path-shapes.md): A shape from a path. Glass in the shape of a speech bubble, a star or a logo, as easily as glass in the shape of a circle, and glass that turns from one outline into another.
 - [renderer/outlines](pages/renderer/outlines.md): Outlines of any form. Glass in the shape of any path, with holes and corners, and outlines you compute yourself for glass that changes form every frame.
 
 ## Renderer: What glass looks like

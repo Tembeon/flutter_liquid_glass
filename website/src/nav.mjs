@@ -218,6 +218,7 @@ export const topics = [
           { slug: 'renderer/layers', title: 'Layers and shapes of glass', api: ['renderer:widgets/liquid_glass.dart', 'renderer:widgets/liquid_glass_layer.dart', 'renderer:widgets/liquid_glass_place.dart', 'renderer:painting/liquid_shape.dart'] },
           { slug: 'renderer/settings', title: 'Kinds of glass', api: ['renderer:painting/liquid_glass_settings.dart'] },
           { slug: 'renderer/blending', title: 'Blending', api: ['renderer:widgets/liquid_glass_blend_group.dart'] },
+          { slug: 'renderer/path-shapes', title: 'A shape from a path', api: ['renderer:painting/liquid_path_shape.dart'] },
           { slug: 'renderer/outlines', title: 'Outlines of any form', api: ['renderer:painting/liquid_glass_field.dart', 'renderer:painting/liquid_glass_body.dart'] },
         ],
       },

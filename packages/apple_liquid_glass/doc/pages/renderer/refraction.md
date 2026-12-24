@@ -229,6 +229,7 @@ rings at fixed depths inside a box with circular corners, with no blur and no of
 - `content`: `PaintingContextCallback`
 - `clip`: `Path?`
 - `parting`: `LiquidGlassLens?`
+- `shape`: `LiquidPathShape?`
 
 ### liquidGlassLensOf
 
