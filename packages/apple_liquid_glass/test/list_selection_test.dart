@@ -41,7 +41,7 @@ class const _Plants({
       ),
     );
     return GlassPageScaffold(
-      navigationBar: const GlassNavigationBar(title: Text('Plants')),
+      navigationBar: const GlassNavigationBar(largeTitle: Text('Plants')),
       child: !menus
           ? list
           : GlassListContextMenu<String>(
@@ -396,6 +396,33 @@ void main() {
     expect(log.last, 'water Moss');
   }, variant: _desktops);
 
+  testWidgets(
+    'the keys are those of the menu while it is open, and of the list '
+    'again once it has closed',
+    (tester) async {
+      final selection = _selection();
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: _Plants(selection: selection, menus: true),
+        ),
+      );
+      await _click(tester, 'Fern');
+      await _press(tester, LogicalKeyboardKey.arrowDown, held: _shift);
+      await _click(tester, 'Fig', buttons: kSecondaryButton);
+      await tester.settleMotion();
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selection.value, {'Fern', 'Fig'});
+      await _press(tester, LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      expect(find.text('Water 2'), findsNothing);
+      expect(selection.value, {'Fern', 'Fig'});
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selection.value, {'Jade'});
+    },
+    variant: _desktops,
+  );
+
   testWidgets('the context menu key opens the menu of the selection', (
     tester,
   ) async {
@@ -424,7 +451,8 @@ void main() {
           home: _Plants(selection: selection, ids: many),
         ),
       );
-      final bar = tester.getRect(find.byType(GlassNavigationBar)).bottom;
+      // The bar with its large title folded away.
+      const bar = 54.0;
       Future<void> shows(LogicalKeyboardKey key, String row) async {
         await tester.sendKeyEvent(key);
         await tester.settleMotion();
@@ -443,6 +471,10 @@ void main() {
       await shows(LogicalKeyboardKey.end, 'Row 4999');
       await shows(LogicalKeyboardKey.arrowUp, 'Row 4998');
       await shows(LogicalKeyboardKey.home, 'Row 0');
+      final position = Scrollable.of(
+        tester.element(find.text('Row 0')),
+      ).position;
+      expect(position.pixels, position.minScrollExtent, reason: 'its title');
       final before = tester.getTopLeft(find.text('Row 0')).dy;
       await shows(LogicalKeyboardKey.pageDown, 'Row 9');
       await shows(LogicalKeyboardKey.pageUp, 'Row 0');

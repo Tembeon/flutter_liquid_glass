@@ -468,7 +468,7 @@ class _GlassListSelectionState<T extends Object>()
     final row = rows.where((row) => row.id == id).firstOrNull;
     if (row != null) {
       _sought = null;
-      return _show(row.box);
+      return _show(row.box, _indexOf(id));
     }
     final to = _indexOf(id);
     if (to < 0 || rows.isEmpty || _seeks++ > 8) {
@@ -511,22 +511,30 @@ class _GlassListSelectionState<T extends Object>()
     );
   }
 
-  void _show(RenderBox box) {
+  void _show(RenderBox box, int index) {
     final viewport = RenderAbstractViewport.maybeOf(box);
     final position = Scrollable.maybeOf(_rows.first.context)?.position;
     if (viewport == null || position == null) return;
+    final ScrollPosition(minScrollExtent: start, maxScrollExtent: end) =
+        position;
     final covered = RevealInsets.of(_rows.first.context);
     final first = viewport.getOffsetToReveal(box, 1).offset + covered.bottom;
     final last = viewport.getOffsetToReveal(box, 0).offset - covered.top;
-    final to = clampDouble(
-      clampDouble(
-        position.pixels,
-        math.min(first, last),
-        math.max(first, last),
+    final to = switch (index) {
+      // The ends of the list bring what stands before and after the rows, such
+      // as a large title, where the row still shows.
+      0 when first <= start => start,
+      final index when index == widget.ids.length - 1 && last >= end => end,
+      _ => clampDouble(
+        clampDouble(
+          position.pixels,
+          math.min(first, last),
+          math.max(first, last),
+        ),
+        start,
+        end,
       ),
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
+    };
     if (to != position.pixels) position.jumpTo(to);
   }
 
