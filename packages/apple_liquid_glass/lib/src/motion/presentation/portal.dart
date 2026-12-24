@@ -234,15 +234,7 @@ class _PresentationPortalState()
       widget.controller._portal = null;
     }
     _route?.unregisterPopEntry(this);
-    if (_session.end()) {
-      final presentation = widget.presentation;
-      final result = _session.result;
-      // After the frame: the tree is locked while it drops the portal, and
-      // what hears of the end may rebuild it.
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => presentation.dismissed(result),
-      );
-    }
+    if (_session.end()) widget.presentation.dismissed(_session.result);
     if (_hadFocus) {
       // After the frame: the nodes in what goes hand the focus to one another
       // while they do.
@@ -295,7 +287,8 @@ class _PresentationPortalState()
   // ticks from there, so it would stand on the overlay, taking every touch,
   // with no way to close: it goes with its place, at once.
   void _placeLeft() {
-    // After the frame: what hears of the end may rebuild the tree.
+    // After the frame: a page that comes to the front in it takes its ticks
+    // again, and the presentation stays.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
           _session.motion == null ||

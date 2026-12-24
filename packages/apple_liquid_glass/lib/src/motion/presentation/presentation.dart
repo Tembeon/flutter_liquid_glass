@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show reportMotionError;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
@@ -226,15 +225,9 @@ extension PresentationInternal on Presentation<Object?, Presented> {
 
   /// Tells the app that the presentation has gone, with its [result].
   ///
-  /// What it throws is reported: a shell tells of the end in the middle of a
-  /// pop or of taking its content off the screen, which goes on.
-  void dismissed(Object? result) {
-    try {
-      _dismissed(result);
-    } on Object catch (exception, stack) {
-      reportMotionError(exception, stack, 'while telling of a dismissal');
-    }
-  }
+  /// A shell tells of the end in the middle of a pop or of taking its content
+  /// off the screen, which goes on.
+  void dismissed(Object? result) => tellApp(() => _dismissed(result));
 
   Object? resultOf(Object? popped) => _resultOf(popped);
 }

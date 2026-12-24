@@ -4,10 +4,10 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
     show AlertMotionInternal;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -891,7 +891,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>({
       final action =
           chosen ??
           (answer == null && (cancel?.isEnabled ?? false) ? cancel : null);
-      if (action?.onPressed case final onPressed?) runAfterBuild(onPressed);
+      if (action?.onPressed case final onPressed?) tellApp(onPressed);
       onDismissed?.call();
     },
     semanticsLabel:

@@ -22,6 +22,9 @@ import 'package:flutter/scheduler.dart';
 ///   a gesture's, and goes no further: neither what told it nor the calls
 ///   behind it stop.
 ///
+/// A rebuild of the package's own that may not come in a build goes here too,
+/// in line with what the app is told.
+///
 /// Where there is no binding, as where a law replays without a screen, there is
 /// no tree to wait for.
 @internal

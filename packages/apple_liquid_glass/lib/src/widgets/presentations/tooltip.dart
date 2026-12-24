@@ -4,12 +4,12 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart'
     show AnchoredPlacement;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/tooltip.style.g.dart';
@@ -426,9 +426,8 @@ class _GlassTooltipState() extends State<GlassTooltip> {
     _cancelWait = null;
     _at = null;
     if (!_portal.isShowing) return;
-    // After the frame: a flag reset; the hint is gone from this frame, and
-    // its portal cannot hide while the tree builds.
-    SchedulerBinding.instance.addPostFrameCallback((_) {
+    // The hint is gone from this frame; its portal cannot hide in the build.
+    tellApp(() {
       if (mounted && _at == null) _hide();
     });
   }

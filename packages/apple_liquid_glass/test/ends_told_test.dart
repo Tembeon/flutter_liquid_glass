@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/scheduler.dart';
@@ -183,6 +185,34 @@ void main() {
       expect(app.heard, hasLength(count));
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets("an alert's onDismissed runs where the action's onPressed "
+      'throws', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
+    );
+    var dismissed = 0;
+    unawaited(
+      showGlassAlert(
+        context: navigator.currentState!.overlay!.context,
+        title: const Text('Title'),
+        onDismissed: () => dismissed++,
+        actions: [
+          GlassAlertAction(
+            child: const Text('OK'),
+            onPressed: () => throw StateError('the app'),
+          ),
+        ],
+      ),
+    );
+    await tester.settleMotion();
+    await tester.tap(find.text('OK'));
+    await tester.settleMotion();
+    expect(tester.takeException(), isStateError);
+    expect(dismissed, 1);
   });
 
   testWidgets('an app whose onChanged throws has its control back on its own '

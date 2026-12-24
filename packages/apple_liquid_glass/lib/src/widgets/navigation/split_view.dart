@@ -4,8 +4,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
@@ -1114,8 +1114,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     controller._mode = mode;
     if (mode == GlassSplitViewMode.stacked) controller._secondaryOnTop = top;
     if (was != null || showing() != before) {
-      // After the frame: a layout cannot notify the controller's listeners.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A layout cannot notify the controller's listeners.
+      tellApp(() {
         if (identical(controller, _controller)) controller._modeChanged();
       });
     }
@@ -1212,9 +1212,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       // The route on its way out keeps the key: a page given in its place
       // before the next build gets one of its own.
       _pageKeys.remove(page.key ?? pages.indexOf(page) + 1);
-      // In the middle of the stack's pop, which would leave the navigator
-      // locked if an app's error broke it off.
-      runAfterBuild(() => widget.onDidRemoveSecondaryPage!(page));
+      tellApp(() => widget.onDidRemoveSecondaryPage!(page));
     }
   }
 
@@ -1222,7 +1220,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final pages = widget.secondaryPages;
     if (pages == null) return;
     for (final page in pages.reversed.toList()) {
-      runAfterBuild(() => widget.onDidRemoveSecondaryPage!(page));
+      tellApp(() => widget.onDidRemoveSecondaryPage!(page));
     }
   }
 

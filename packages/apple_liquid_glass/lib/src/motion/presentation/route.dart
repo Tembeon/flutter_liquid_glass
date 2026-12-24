@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
@@ -128,17 +129,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   @mustCallSuper
   void didFinish(T? result) {
     final presentation = this.presentation;
-    final scheduler = SchedulerBinding.instance;
-    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
-      // What hears of the end may push the next route.
-      _popping
-          ? scheduleMicrotask(() => presentation.dismissed(result))
-          : presentation.dismissed(result);
-      return;
-    }
-    // After the frame: a navigator taken out of the tree disposes its routes
-    // while the tree is locked, and what hears of the end may rebuild it.
-    scheduler.addPostFrameCallback((_) => presentation.dismissed(result));
+    void tell() => presentation.dismissed(result);
+    // What hears of the end may push the next route, which the navigator takes
+    // once it is done with this pop.
+    _popping ? scheduleMicrotask(tell) : tell();
   }
 
   /// Whether the route was dismissed and its content closes.
@@ -168,36 +162,20 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// revealed, at what had it there, as after a pop, and in a route pushed
   /// over the gesture, as after a push.
   @mustCallSuper
-  void endInteraction() {
-    if (!_interacting) return;
-    // Content that goes under the finger ends its gesture as it is disposed
-    // of, while the tree is locked: a page removed, a list replaced.
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      _abandonInteraction();
-      return;
-    }
-    _interacting = false;
-    navigator?.didStopUserGesture();
-    // The status, not isDismissing: once a popped route's close has ended the
-    // navigator holds it dismissed, and the gesture's end leaves it alone.
-    if (_projection.status != AnimationStatus.reverse) {
-      _projection.update(AnimationStatus.completed);
-    }
-    if (navigator case final navigator?) focusTop(navigator);
-  }
+  void endInteraction() => _stopInteracting();
 
-  // The gesture ends once the frame has: where the route goes while one still
-  // moves it, nothing of it is left to end the gesture, as a page removed by
-  // a deep link under a back swipe.
-  void _abandonInteraction() {
+  void _stopInteracting() {
+    if (!_interacting) return;
     _interacting = false;
     final navigator = this.navigator;
-    // After the frame: the tree may be locked while the route goes, and the
-    // gesture's end rebuilds every route of the navigator.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // The gesture's end rebuilds every route of the navigator, and it may come
+    // as the tree is locked: from content that goes under the finger, or from
+    // the route itself, removed by a deep link under a back swipe.
+    tellApp(() {
       if (navigator == null || !navigator.mounted) return;
       navigator.didStopUserGesture();
+      // The status, not isDismissing: once a popped route's close has ended the
+      // navigator holds it dismissed, and the gesture's end leaves it alone.
       if (this.navigator != null &&
           !_interacting &&
           _projection.status != AnimationStatus.reverse) {
@@ -254,7 +232,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       if (!_session.admits(trigger)) return;
       if (super.popDisposition != RoutePopDisposition.pop) {
         super.onPopInvokedWithResult(false, result);
-        presentation.onVeto?.call(trigger);
+        tellApp(() => presentation.onVeto?.call(trigger));
         return;
       }
     }
@@ -581,7 +559,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _cancelReturn?.call();
     _settle?.dispose();
     _finish();
-    if (_interacting) _abandonInteraction();
+    _stopInteracting();
     super.dispose();
     _projection.dispose();
     _session.dispose();

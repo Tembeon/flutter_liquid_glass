@@ -2,13 +2,13 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
 import 'package:apple_liquid_glass/src/liquid/magnifier.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
@@ -332,7 +332,7 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
   void _onFrame() {
     _shape.value = _shapeFrame;
     if (_placementIn(_source.value) != _placement) {
-      runAfterBuild(() {
+      tellApp(() {
         if (mounted) setState(() {});
       });
     }

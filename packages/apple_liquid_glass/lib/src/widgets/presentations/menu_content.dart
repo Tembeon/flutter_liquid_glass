@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
@@ -126,9 +126,9 @@ class MenuContent({
   void activate(MenuTarget target) {
     switch (target.entry) {
       case MenuOptionRow(:final option):
-        runAfterBuild(() => selection?.onChanged?.call(option.value));
+        tellApp(() => selection?.onChanged?.call(option.value));
       case GlassMenuItem(:final onPressed):
-        if (onPressed != null) runAfterBuild(onPressed);
+        if (onPressed != null) tellApp(onPressed);
     }
   }
 
@@ -156,8 +156,8 @@ class MenuContent({
     };
     if (identical(left, entered)) return;
     _lit = entered;
-    runAfterBuild(() => left?.onHighlightChanged?.call(false));
-    runAfterBuild(() => entered?.onHighlightChanged?.call(true));
+    tellApp(() => left?.onHighlightChanged?.call(false));
+    tellApp(() => entered?.onHighlightChanged?.call(true));
   }
 
   /// The highlight stands on [now], where the entries may have changed under

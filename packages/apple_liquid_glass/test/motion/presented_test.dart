@@ -492,6 +492,40 @@ void main() {
         expect(shell.isPresented, isFalse);
       });
 
+      testWidgets('an onDismissed that throws is reported, and nothing of the '
+          'presentation is left', (tester) async {
+        final shell = make();
+        final made = <_Card>[];
+        await shell.pump(tester, const SizedBox.expand());
+        for (var i = 0; i < 2; i++) {
+          await shell.present(
+            tester,
+            Presentation(
+              motion: (environment) {
+                made.add(_Card());
+                return made.last;
+              },
+              onDismissed: (_) => throw StateError('the app'),
+              builder: (context, motion) => GestureDetector(
+                key: _contentKey,
+                behavior: HitTestBehavior.opaque,
+                onTap: () => PresentationHandle.of(
+                  context,
+                ).dismiss(DismissTrigger.programmatic),
+              ),
+            ),
+          );
+          await tester.pump();
+          await untilRest(tester);
+          await tester.tap(find.byKey(_contentKey));
+          await untilRest(tester);
+          expect(tester.takeException(), isStateError);
+          expect(find.byKey(_contentKey), findsNothing);
+          expect(shell.isPresented, isFalse);
+        }
+        expect(made, hasLength(2));
+      });
+
       testWidgets('a leave that a page covers ends there: nothing of it is '
           'left when the page goes back', (tester) async {
         final shell = make();

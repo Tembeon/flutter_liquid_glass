@@ -323,7 +323,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
 
   @override
   void _reportShowing(bool showing) =>
-      (showing ? widget.onOpen : widget.onClose)?.call();
+      tellApp(() => (showing ? widget.onOpen : widget.onClose)?.call());
 
   @override
   MenuMotion _createMotion(

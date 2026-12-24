@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show MotionClockInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
@@ -444,7 +443,7 @@ class _PresentedContentState() extends State<PresentedContent> {
     _dim = session.presentation.dimOf(motion);
     // What a motion already there tells may rebuild the pages below, which
     // are building now: a route popped before its first build is.
-    motion.clock.runOutsideBuild(() {
+    tellApp(() {
       if (!mounted || !identical(motion, _motion)) return;
       // A motion may wait, hidden, before it opens.
       if (_presence.value != PresenceStatus.hidden || session.isDismissing) {

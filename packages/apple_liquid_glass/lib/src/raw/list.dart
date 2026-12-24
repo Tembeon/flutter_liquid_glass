@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
@@ -361,7 +360,7 @@ class _RawGlassListState() extends State<RawGlassList> {
   // frame on.
   void _change(VoidCallback change) {
     change();
-    runAfterBuild(() {
+    tellApp(() {
       if (mounted) ListReorder.giveWay(() => setState(() {}));
     });
   }

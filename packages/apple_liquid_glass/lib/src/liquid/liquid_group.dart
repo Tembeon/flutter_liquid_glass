@@ -149,7 +149,7 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
       _groupClear = clear;
       _writeFrame();
     }
-    runAfterBuild(() {
+    tellApp(() {
       if (mounted) setState(() {});
     });
   }

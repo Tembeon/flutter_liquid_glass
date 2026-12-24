@@ -500,20 +500,6 @@ extension MotionClockInternal on MotionClock {
   /// Takes [derived] out of the coming publish phase: no one is left to
   /// hear it.
   void forget(MotionDerived derived) => _forget(derived);
-
-  /// Runs [callback] now, or in the coming publish phase when the framework is
-  /// building, laying out or painting.
-  ///
-  /// What it throws is reported either way, so a control that tells its app
-  /// of a change in the middle of its motion's law finishes the law's step.
-  void runOutsideBuild(VoidCallback callback) {
-    if (SchedulerBinding.instance.schedulerPhase !=
-        SchedulerPhase.persistentCallbacks) {
-      guardMotion(callback, 'while telling a change');
-      return;
-    }
-    schedulePublish(callback);
-  }
 }
 
 /// Runs [steps] in the frame's resolve phase, after layout and before

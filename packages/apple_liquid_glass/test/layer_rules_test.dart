@@ -112,6 +112,7 @@ final _rules = LayerRules(
     'liquid': {
       'foundation',
       'surfaces',
+      'motion/app_calls',
       'motion/animation',
       'motion/input',
       'motion/widgets',

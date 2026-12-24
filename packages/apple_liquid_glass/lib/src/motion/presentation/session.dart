@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show MotionClockInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart';
@@ -95,7 +94,7 @@ final class PresentationSession({
   bool admits(DismissTrigger trigger) {
     final presentation = _presentation();
     if (presentation.dismiss.allows(trigger)) return true;
-    presentation.onVeto?.call(trigger);
+    tellApp(() => presentation.onVeto?.call(trigger));
     return false;
   }
 
@@ -182,12 +181,12 @@ final class PresentationSession({
     }
   }
 
-  // A change reported while the frame builds, lays out or paints applies
-  // in the clock's coming publish phase, before the next frame builds.
+  // A change reported while the frame builds, lays out or paints applies as
+  // the frame ends, before the next one builds.
   void _modalityChanged() {
     final modality = _modality;
     if (modality == null || modality.value == _modal.value) return;
-    modality.clock.runOutsideBuild(() {
+    tellApp(() {
       if (!_disposed && _modality != null) _modal.value = _modality!.value;
     });
   }
@@ -201,11 +200,6 @@ final class PresentationSession({
       if (!_disposed) _dismissing.value = _isDismissing;
     }
 
-    final motion = _motion;
-    if (motion == null) {
-      apply();
-    } else {
-      motion.clock.runOutsideBuild(apply);
-    }
+    _motion == null ? apply() : tellApp(apply);
   }
 }

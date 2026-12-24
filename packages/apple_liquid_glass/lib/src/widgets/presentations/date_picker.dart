@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
@@ -277,7 +278,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     if (mounted) setState(() => _open = null);
   }
 
-  void _changed(DateTime value) => widget.onChanged?.call(value);
+  void _changed(DateTime value) => tellApp(() => widget.onChanged?.call(value));
 
   @override
   void didChangeDependencies() {

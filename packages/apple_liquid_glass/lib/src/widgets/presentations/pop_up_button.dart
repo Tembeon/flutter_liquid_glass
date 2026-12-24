@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
@@ -255,7 +256,7 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
       'A $T is what this GlassPopUpButton chooses, and one of its '
       'GlassPopUpItems holds $value, a ${value.runtimeType}.',
     );
-    widget.onChanged?.call(value as T);
+    tellApp(() => widget.onChanged?.call(value as T));
   }
 
   @override

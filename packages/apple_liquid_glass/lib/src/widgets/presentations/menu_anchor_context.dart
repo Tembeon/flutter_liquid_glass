@@ -259,7 +259,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   @override
   void _pressPreview(double t) {
-    runAfterBuild(() => widget.onPreviewPressed?.call(_previewSource));
+    tellApp(() => widget.onPreviewPressed?.call(_previewSource));
     if (_previewSource.isHidden) _layerVisible.value = false;
     _close();
   }
@@ -300,7 +300,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   @override
   void _reportShowing(bool showing) {
     if (showing) _layerVisible.value = true;
-    (showing ? widget.onOpen : widget.onClose)?.call();
+    tellApp(() => (showing ? widget.onOpen : widget.onClose)?.call());
   }
 
   // The held view where it stands: the source the menu carries along

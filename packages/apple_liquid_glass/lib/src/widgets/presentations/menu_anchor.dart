@@ -6,8 +6,8 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart' show elementBelow;
@@ -136,7 +136,6 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   double? _tapAt;
 
   bool _delivering = false;
-  VoidCallback? _cancelDelivery;
 
   // The room the menu was laid out in, and whether it closes because that
   // room changed: it then follows the source while it closes, and takes no
@@ -293,7 +292,6 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _pointer = null;
     _capture?.dispose();
     _cancelChange?.call();
-    _cancelDelivery?.call();
     _steps?.removeListener(_stepped);
     _content.dispose();
     _menuFocus.dispose();
@@ -336,19 +334,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       SchedulerPhase.persistentCallbacks;
 
   // Events a callback raises while others are delivered follow them, in
-  // order, instead of interrupting them. Those a build brings about, such as
-  // the highlight of a row it takes away, wait for the next frame: what the
-  // app does on them may set its state.
+  // order, instead of interrupting them.
   void _deliver(MenuMotion motion) {
     if (motion.isOpen) _show();
     if (_delivering) return;
-    if (_building) {
-      _cancelDelivery ??= motion.clock.schedule(motion.clock.now, (_) {
-        _cancelDelivery = null;
-        if (mounted) _deliver(_motion!);
-      });
-      return;
-    }
     _delivering = true;
     try {
       for (
@@ -576,8 +565,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (showing == _showing) return;
     _showing = showing;
     if (mounted) setState(() {});
-    // A menu's touch and rows go on whatever the app makes of it.
-    runAfterBuild(() => _reportShowing(showing));
+    _reportShowing(showing);
   }
 
   /// Whether a tap at [at], in the menu layer's box, falls on a preview
