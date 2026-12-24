@@ -409,7 +409,12 @@ void main() {
   });
 
   for (final make in _shells) {
-    final name = make().name;
+    final sample = make();
+    final name = sample.name;
+    // Android's predictive back moves a route, which a portal is not.
+    final takesPredictiveBack = sample is! _PortalShell;
+    // Tab stays inside a popup's or a portal's loop, not inside a page's.
+    final changesModality = !(sample is _RouteShell && sample.page);
 
     group(name, () {
       testWidgets('opens at the commit and goes once its leave ends', (
@@ -714,38 +719,46 @@ void main() {
         );
       });
 
-      testWidgets('a cancelled predictive back springs the presentation back', (
-        tester,
-      ) async {
-        final shell = make();
-        if (shell is _PortalShell) return;
-        final made = <_Card>[];
-        await shell.pump(tester, const SizedBox.expand());
-        await shell.present(tester, _presentation(made, predictive: true));
-        await tester.pump();
-        await untilRest(tester);
-        final card = made.single as _BackCard;
-        await _backGesture(tester, 'startBackGesture');
-        await _backGesture(
-          tester,
-          'updateBackGestureProgress',
-          progress: 0.4,
+      if (takesPredictiveBack) {
+        testWidgets(
+          'a cancelled predictive back springs the presentation back',
+          (
+            tester,
+          ) async {
+            final shell = make();
+            final made = <_Card>[];
+            await shell.pump(tester, const SizedBox.expand());
+            await shell.present(tester, _presentation(made, predictive: true));
+            await tester.pump();
+            await untilRest(tester);
+            final card = made.single as _BackCard;
+            await _backGesture(tester, 'startBackGesture');
+            await _backGesture(
+              tester,
+              'updateBackGestureProgress',
+              progress: 0.4,
+            );
+            await tester.pump(frame);
+            await tester.pump(frame);
+            await _backGesture(tester, 'cancelBackGesture');
+            await tester.pump(frame);
+            expect(card.back.last, 'cancelled');
+            final navigator = tester.state<NavigatorState>(
+              find.byType(Navigator),
+            );
+            expect(navigator.userGestureInProgress, isTrue);
+            await untilRest(tester);
+            expect(card.drag.value, 0);
+            expect(card.leaves, 0);
+            expect(shell.isPresented, isTrue);
+            expect(navigator.userGestureInProgress, isFalse);
+          },
         );
-        await tester.pump(frame);
-        await tester.pump(frame);
-        await _backGesture(tester, 'cancelBackGesture');
-        await tester.pump(frame);
-        expect(card.back.last, 'cancelled');
-        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-        expect(navigator.userGestureInProgress, isTrue);
-        await untilRest(tester);
-        expect(card.drag.value, 0);
-        expect(card.leaves, 0);
-        expect(shell.isPresented, isTrue);
-        expect(navigator.userGestureInProgress, isFalse);
-      });
+      }
 
-      for (final commits in [true, false]) {
+      for (final commits in [
+        if (takesPredictiveBack) ...[true, false],
+      ]) {
         testWidgets(
           commits
               ? 'focus returns to the page below after a committed '
@@ -754,7 +767,6 @@ void main() {
                     'predictive back',
           (tester) async {
             final shell = make();
-            if (shell is _PortalShell) return;
             final below = FocusNode(debugLabel: 'below');
             final inside = FocusNode(debugLabel: 'inside');
             addTearDown(below.dispose);
@@ -1092,63 +1104,64 @@ void main() {
             FocusHighlightStrategy.automatic;
       });
 
-      testWidgets('Tab follows a modality that changes while it shows', (
-        tester,
-      ) async {
-        final shell = make();
-        if (shell is _RouteShell && shell.page) return;
-        final made = <_Card>[];
-        final first = FocusNode();
-        final second = FocusNode();
-        final outside = FocusNode();
-        FocusManager.instance.highlightStrategy =
-            FocusHighlightStrategy.alwaysTraditional;
-        await shell.pump(
+      if (changesModality) {
+        testWidgets('Tab follows a modality that changes while it shows', (
           tester,
-          Focus(focusNode: outside, child: const SizedBox.expand()),
-        );
-        await shell.present(
-          tester,
-          _presentation(
-            made,
-            focus: first,
-            initialFocus: second,
-            startsModal: false,
-          ),
-        );
-        await tester.pump();
-        await tester.pump();
-        Future<List<FocusNode?>> tabs() async {
-          first.requestFocus();
+        ) async {
+          final shell = make();
+          final made = <_Card>[];
+          final first = FocusNode();
+          final second = FocusNode();
+          final outside = FocusNode();
+          FocusManager.instance.highlightStrategy =
+              FocusHighlightStrategy.alwaysTraditional;
+          await shell.pump(
+            tester,
+            Focus(focusNode: outside, child: const SizedBox.expand()),
+          );
+          await shell.present(
+            tester,
+            _presentation(
+              made,
+              focus: first,
+              initialFocus: second,
+              startsModal: false,
+            ),
+          );
           await tester.pump();
-          final visited = <FocusNode?>[];
-          for (var i = 0; i < 3; i++) {
-            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-            visited.add(FocusManager.instance.primaryFocus);
+          await tester.pump();
+          Future<List<FocusNode?>> tabs() async {
+            first.requestFocus();
+            await tester.pump();
+            final visited = <FocusNode?>[];
+            for (var i = 0; i < 3; i++) {
+              await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+              visited.add(FocusManager.instance.primaryFocus);
+            }
+            return visited;
           }
-          return visited;
-        }
 
-        if (shell is _PortalShell) expect(await tabs(), contains(outside));
-        made.single.setModal(modal: true);
-        await tester.pump();
-        await tester.pump();
-        expect(await tabs(), [second, first, second]);
-        expect(
-          first.nearestScope?.traversalEdgeBehavior,
-          TraversalEdgeBehavior.closedLoop,
-        );
-        made.single.setModal(modal: false);
-        await tester.pump();
-        await tester.pump();
-        if (shell is _PortalShell) expect(await tabs(), contains(outside));
-        FocusManager.instance.highlightStrategy =
-            FocusHighlightStrategy.automatic;
-        await tester.pumpWidget(const SizedBox());
-        first.dispose();
-        second.dispose();
-        outside.dispose();
-      });
+          if (shell is _PortalShell) expect(await tabs(), contains(outside));
+          made.single.setModal(modal: true);
+          await tester.pump();
+          await tester.pump();
+          expect(await tabs(), [second, first, second]);
+          expect(
+            first.nearestScope?.traversalEdgeBehavior,
+            TraversalEdgeBehavior.closedLoop,
+          );
+          made.single.setModal(modal: false);
+          await tester.pump();
+          await tester.pump();
+          if (shell is _PortalShell) expect(await tabs(), contains(outside));
+          FocusManager.instance.highlightStrategy =
+              FocusHighlightStrategy.automatic;
+          await tester.pumpWidget(const SizedBox());
+          first.dispose();
+          second.dispose();
+          outside.dispose();
+        });
+      }
 
       testWidgets('Tab cycles inside a modal presentation', (tester) async {
         final shell = make();
