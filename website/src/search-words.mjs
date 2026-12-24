@@ -88,6 +88,7 @@ export const searchWords = {
   'gallery/board': ['kanban', 'trello', 'task board', 'columns', 'drag and drop', 'drag between lists', 'move between lists'],
   'gallery/now-playing': ['music player', 'audio player', 'album art', 'artwork', 'color from image', 'dominant color', 'palette_generator'],
   'gallery/pull-up-player': ['lyrics', 'karaoke', 'mini player', 'miniplayer', 'sliding_up_panel', 'drag to open', 'pull up', 'interactive transition', 'expanding player'],
+  'gallery/map-pins': ['marker', 'markers', 'cluster', 'clustering', 'google maps', 'flutter_map', 'mapbox', 'callout', 'annotation'],
   'gallery/timer': ['countdown', 'stopwatch'],
   'gallery/page-states': ['skeleton', 'shimmer', 'placeholder', 'empty state', 'error state', 'ContentUnavailableView', 'retry'],
   'gallery/chat': ['messenger', 'messages', 'chat bubble', 'message bubble', 'speech bubble', 'reaction', 'tapback', 'emoji reaction', 'typing indicator', 'typing dots', 'composer', 'message input', 'input accessory view', 'send button'],

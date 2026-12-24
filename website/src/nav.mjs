@@ -288,6 +288,7 @@ export const topics = [
         pages: [
           { slug: 'gallery/now-playing', title: 'Now playing' },
           { slug: 'gallery/map-sheet', title: 'Map and places' },
+          { slug: 'gallery/map-pins', title: 'Pins on a map' },
           { slug: 'gallery/camera', title: 'Camera' },
           { slug: 'gallery/chat', title: 'Chat' },
           { slug: 'gallery/photo-editor', title: 'Photo editor' },
