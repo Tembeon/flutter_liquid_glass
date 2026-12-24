@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart'
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/tooltip.style.g.dart';
@@ -257,7 +258,8 @@ final class const GlassTooltipStyle({
 /// margin, 8, and the widest the panel grows, 320. It follows
 /// [child] while it shows and leaves at once when the mouse leaves [child]
 /// or presses a button, a scroll that carries [child] away from the mouse
-/// included; after a press it waits for the mouse to come back. It is not
+/// included, and on Escape; after a press or Escape it waits for the mouse to
+/// come back. It is not
 /// modal: it dims nothing, takes no focus and no pointer, so every click
 /// reaches what lies under it, and it hears the mouse over [child] without
 /// joining the gesture arena, so [child] gets every touch it would get
@@ -458,6 +460,9 @@ class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
   @override
   void dispose() {
     _cancelWait?.call();
+    if (_portal.isShowing) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_key);
+    }
     super.dispose();
   }
 
@@ -479,8 +484,23 @@ class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
         _look.waitDuration!.inMicroseconds / Duration.microsecondsPerSecond;
     _cancelWait = clock.schedule(clock.now + wait, (_) {
       _cancelWait = null;
-      if (mounted && widget.enabled) _portal.show();
+      if (mounted && widget.enabled) _show();
     });
+  }
+
+  void _show() {
+    _portal.show();
+    FocusManager.instance.addEarlyKeyEventHandler(_key);
+  }
+
+  // Escape takes the hint from what it covers, as a press does, and goes on to
+  // what else it closes.
+  KeyEventResult _key(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      _down();
+    }
+    return KeyEventResult.ignored;
   }
 
   void _down() {
@@ -491,7 +511,9 @@ class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
   void _hide() {
     _cancelWait?.call();
     _cancelWait = null;
-    if (_portal.isShowing) _portal.hide();
+    if (!_portal.isShowing) return;
+    FocusManager.instance.removeEarlyKeyEventHandler(_key);
+    _portal.hide();
   }
 
   // Takes the hint away in a rebuild: it draws nothing from this frame on.

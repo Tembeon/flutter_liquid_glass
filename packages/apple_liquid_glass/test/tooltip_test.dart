@@ -202,6 +202,39 @@ void main() {
     expect(_tip, findsNothing, reason: 'a press waits for the mouse to leave');
   });
 
+  testWidgets('Escape takes the hint away until the mouse comes back, and is '
+      'heard by the page', (tester) async {
+    final keys = <LogicalKeyboardKey>[];
+    await tester.pumpWidget(
+      Focus(
+        autofocus: true,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent) keys.add(event.logicalKey);
+          return KeyEventResult.ignored;
+        },
+        child: _app(log: []),
+      ),
+    );
+    final mouse = await _mouse(tester);
+    final button = tester.getCenter(find.byKey(_button));
+    await mouse.moveTo(button);
+    await _pumpFor(tester, _pastTheWait);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pump();
+    expect(_tip, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(_tip, findsNothing);
+    expect(keys, [LogicalKeyboardKey.keyA, LogicalKeyboardKey.escape]);
+    await mouse.moveTo(button + const Offset(2, 2));
+    await _pumpFor(tester, _pastTheWait);
+    expect(_tip, findsNothing);
+    await mouse.moveTo(Offset.zero);
+    await mouse.moveTo(button);
+    await _pumpFor(tester, _pastTheWait);
+    expect(_tip, findsOneWidget);
+  });
+
   testWidgets('a touch shows nothing', (tester) async {
     macWindow.apply(tester);
     await tester.pumpWidget(_app(log: []));
