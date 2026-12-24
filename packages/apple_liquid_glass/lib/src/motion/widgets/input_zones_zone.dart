@@ -60,6 +60,8 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     super.initState();
     host._zones[id] = this;
     _syncNode();
+    // A node that comes with its focus has no change of it to tell.
+    if (zone.focusNode?.hasFocus ?? false) _showFocus(true);
     _awaitsFocus = zone.autofocus && zone.focusable && zone.enabled && !live;
   }
 
@@ -72,6 +74,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
       adjustRange: zone.adjustRange,
     );
     _syncNode();
+    if (oldWidget.zone.focusNode != zone.focusNode) _showFocus(node.hasFocus);
   }
 
   @override
@@ -112,9 +115,13 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   // Whether the next focus is the one the zone takes as it appears.
   late bool _autofocuses = zone.autofocus;
 
-  void _focusChanged(bool focused) {
+  void _showFocus(bool focused) {
     target.hasFocus = focused;
     _controller._focus(host, id, focused: focused);
+  }
+
+  void _focusChanged(bool focused) {
+    _showFocus(focused);
     if (focused) {
       host._lastFocused = id;
       if (!_autofocuses && KeyboardUse.inUse) host._reveal(this);

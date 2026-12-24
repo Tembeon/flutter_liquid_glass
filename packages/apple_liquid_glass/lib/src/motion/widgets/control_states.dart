@@ -56,6 +56,25 @@ Set<WidgetState> replaceShown(
   ...shown,
 };
 
+// What each control that shows its input on a controller shows there now.
+final _holds = Expando<Map<Object, Set<WidgetState> Function()>>();
+
+/// Says that [holder] writes what its input [shown] on [controller], until
+/// [letGoOfStates]: a control that leaves the tree takes off only what no
+/// other shows there ([ControlStates.release]), as the one that takes its
+/// place under a new key does with the focus of the same node.
+@internal
+void holdStates(
+  WidgetStatesController controller,
+  Object holder,
+  Set<WidgetState> Function() shown,
+) => (_holds[controller] ??= Map.identity())[holder] = shown;
+
+/// Ends the [holdStates] of [holder].
+@internal
+void letGoOfStates(WidgetStatesController controller, Object holder) =>
+    _holds[controller]?.remove(holder);
+
 /// Holds a control's [WidgetState] set in one [WidgetStatesController] of the
 /// state's own ([widgetStates]), in step with the one the control's widget
 /// gives ([statesController]), if any.
@@ -92,7 +111,10 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
 
   WidgetStatesController _join() {
     final given = _given = statesController;
-    given?.addListener(_heard);
+    if (given != null) {
+      given.addListener(_heard);
+      holdStates(given, this, () => {...?_own?.value});
+    }
     _same = {...?given?.value};
     return WidgetStatesController({..._same})..addListener(_changed);
   }
@@ -100,7 +122,10 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
   // The region finds a new controller, as it would the app's: what it wrote on
   // the last stays there, and the new one starts with what the app has on it.
   void _part() {
-    _given?.removeListener(_heard);
+    if (_given case final given?) {
+      given.removeListener(_heard);
+      letGoOfStates(given, this);
+    }
     _own?.dispose();
     _own = null;
   }
@@ -148,7 +173,8 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
 
   /// Takes off [controller] what a control that leaves the tree has [shown]
   /// there of its input: pressed, dragged, hovered and focused. Nothing of it
-  /// is there to end them later.
+  /// is there to end them later. What another control in the tree shows on
+  /// [controller] stays, such as the focus of the one that took its place.
   ///
   /// An `InputRegion` does it for its own controller. A control whose parts
   /// are zones calls it as it goes, for a controller the app gave a part.
@@ -164,7 +190,10 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
     // After the frame: the tree is locked while it drops the control.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (_isDisposed(controller)) return;
-      final states = controller.value.difference(input);
+      final kept = {
+        for (final shown in (_holds[controller] ?? const {}).values) ...shown(),
+      };
+      final states = controller.value.difference(input.difference(kept));
       if (!setEquals(states, controller.value)) controller.value = states;
     });
   }

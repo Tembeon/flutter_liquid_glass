@@ -336,7 +336,10 @@ class _InputRegionState() extends State<InputRegion> {
   @override
   void initState() {
     super.initState();
-    _publish();
+    if (widget.statesController case final states?) _hold(states);
+    // A node that comes with its focus, from a region this one takes the place
+    // of, has no change of it to tell.
+    _target.hasFocus = widget.focusNode?.hasFocus ?? false;
     _states.addListener(_statesChanged);
     KeyboardUse.changes.addListener(_publish);
     _line.port = widget.port;
@@ -351,6 +354,9 @@ class _InputRegionState() extends State<InputRegion> {
     _publish();
   }
 
+  void _hold(WidgetStatesController states) =>
+      holdStates(states, this, () => _shown);
+
   @override
   void didUpdateWidget(InputRegion oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -361,6 +367,10 @@ class _InputRegionState() extends State<InputRegion> {
     );
     _line.port = widget.port;
     if (oldWidget.statesController != widget.statesController) {
+      if (oldWidget.statesController case final states?) {
+        letGoOfStates(states, this);
+      }
+      if (widget.statesController case final states?) _hold(states);
       (oldWidget.statesController ?? _ownStates)?.removeListener(
         _statesChanged,
       );
@@ -371,7 +381,11 @@ class _InputRegionState() extends State<InputRegion> {
       _states.addListener(_statesChanged);
       _shown = const {};
     }
-    _publish();
+    if (oldWidget.focusNode != widget.focusNode) {
+      _target.hasFocus = _focus.hasFocus;
+    } else {
+      _publish();
+    }
   }
 
   @override
@@ -379,6 +393,7 @@ class _InputRegionState() extends State<InputRegion> {
     _line.dispose();
     _states.removeListener(_statesChanged);
     if (widget.statesController case final states?) {
+      letGoOfStates(states, this);
       ControlStates.release(
         states,
         shown: _shown.intersection(_target.inputStates),
