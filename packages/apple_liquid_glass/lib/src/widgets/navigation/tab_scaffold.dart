@@ -366,6 +366,29 @@ const _barDefaults = GlassTabBarStyle(
   foregroundColor: WidgetStatePropertyAll(TabBarLook.unselected),
 );
 
+/// Gives the bars of [child] what the bar around the scaffold supplements,
+/// and the back button of the route the scaffold stands on.
+///
+/// It alone depends on the route: whatever is pushed over the scaffold
+/// changes the route's status, which builds this again and not the tabs.
+class const _RouteBack({
+  required final VoidCallback onLeave,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final outer = GlassBarSupplement.maybeOf(context);
+    final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+    return GlassBarSupplement(
+      leading: outer?.leading,
+      trailing: outer?.trailing,
+      beforeBack: outer?.beforeBack,
+      back: pushed ? onLeave : outer?.back,
+      child: child,
+    );
+  }
+}
+
 class _GlassTabScaffoldState()
     extends State<GlassTabScaffold>
     with RestorationMixin<GlassTabScaffold> {
@@ -863,17 +886,12 @@ class _GlassTabScaffoldState()
       accessoryBuilder: widget.accessoryBuilder,
       trailing: widget.search ?? widget.action,
     );
-    final outer = GlassBarSupplement.maybeOf(context);
-    final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     Widget tabs({
       required GlassTabLayout layout,
       required double inset,
       required bool pageSearch,
-    }) => GlassBarSupplement(
-      leading: outer?.leading,
-      trailing: outer?.trailing,
-      beforeBack: outer?.beforeBack,
-      back: pushed ? _leave : outer?.back,
+    }) => _RouteBack(
+      onLeave: _leave,
       child: KeyedSubtree(
         key: _content,
         child: UnmanagedRestorationScope(
