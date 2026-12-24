@@ -640,9 +640,11 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   }
 
   void _showPage(double t) {
-    advance(t);
+    // Before the motion comes to [t], which on a page that was covered may be
+    // long after the frame it stands at: the page would go back on the way.
     unschedule(_settling);
     _queued = 0;
+    advance(t);
     _swiped = 0;
     _dragged = 0;
     if (_grip != null) _grip = -_distance;

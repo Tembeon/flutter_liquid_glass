@@ -10,13 +10,17 @@ void main() {
     WidgetTester tester,
     DateTime value, {
     ValueChanged<DateTime>? months,
+    bool covered = false,
   }) => tester.pumpWidget(
     GlassTestApp(
-      home: Center(
-        child: GlassDatePicker(
-          value: value,
-          onChanged: (_) {},
-          onDisplayedMonthChanged: months,
+      home: TickerMode(
+        enabled: !covered,
+        child: Center(
+          child: GlassDatePicker(
+            value: value,
+            onChanged: (_) {},
+            onDisplayedMonthChanged: months,
+          ),
         ),
       ),
     ),
@@ -94,5 +98,35 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Next month'));
     await tester.settleMotion();
     expect(find.text('February 2026'), findsOneWidget);
+  });
+
+  testWidgets('a value the app sets while a page covers a month that settles '
+      'back shows its month', (tester) async {
+    final months = <DateTime>[];
+    await show(tester, DateTime(2026, 10, 14), months: months.add);
+    final finger = await swipe(tester, -90);
+    for (var i = 0; i < 3; i++) {
+      await tester.pumpMotionFrames(6);
+      await finger.moveBy(Offset.zero, timeStamp: now());
+    }
+    await finger.up(timeStamp: now());
+    await tester.pumpMotionFrames(2);
+    await show(
+      tester,
+      DateTime(2026, 10, 14),
+      months: months.add,
+      covered: true,
+    );
+    await tester.pump(const Duration(seconds: 3));
+    await show(
+      tester,
+      DateTime(2027, 5, 3),
+      months: months.add,
+      covered: true,
+    );
+    await show(tester, DateTime(2027, 5, 3), months: months.add);
+    await tester.settleMotion();
+    expect(find.text('May 2027'), findsOneWidget);
+    expect(months, isEmpty);
   });
 }
