@@ -617,7 +617,13 @@ abstract class PointerLine<P extends InputTarget>() {
         if (identical(_touches[touch.pointer], touch)) {
           _touches.remove(touch.pointer);
         }
+        final entry = touch.member?.entry;
         _leave(touch);
+        // A lift sweeps the arena; a cancelled touch is given up, or its
+        // arena stays open for the next touch of that pointer.
+        if (input is PointerCancelInput) {
+          entry?.resolve(GestureDisposition.rejected);
+        }
       default:
     }
   }
