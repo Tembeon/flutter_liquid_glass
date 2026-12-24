@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -196,6 +197,7 @@ class _RawGlassSwitchState()
     with
         ControlStates<RawGlassSwitch>,
         ControlledValue<RawGlassSwitch>,
+        RowActionsClaim<RawGlassSwitch>,
         RawTooltipClaim<RawGlassSwitch> {
   late final SwitchMotion _motion = SwitchMotion(
     value: widget.value,
@@ -296,6 +298,8 @@ class _RawGlassSwitchState()
             label: widget.semanticLabel,
             tooltip: tooltip,
             toggled: widget.value,
+            onLongPress: onRowLongPress,
+            customSemanticsActions: rowActions,
           ),
           reach: glassTargetReach,
           child: SizedBox.fromSize(

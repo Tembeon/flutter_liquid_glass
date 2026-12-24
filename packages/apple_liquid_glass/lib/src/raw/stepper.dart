@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -459,7 +460,7 @@ class RawGlassStepper extends StatefulWidget {
 
 class _RawGlassStepperState()
     extends State<RawGlassStepper>
-    with ControlStates<RawGlassStepper> {
+    with ControlStates<RawGlassStepper>, RowActionsClaim<RawGlassStepper> {
   late final _StepperInput _input = _StepperInput(
     onPressed: _pressedTurned,
     canStep: _canStep,
@@ -617,6 +618,8 @@ class _RawGlassStepperState()
         decreasedValue: custom
             ? null
             : format(_after(GlassStepperHalf.decrement)),
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
       reach: glassTargetReach,
       child: SizedBox.fromSize(

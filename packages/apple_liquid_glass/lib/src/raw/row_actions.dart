@@ -10,10 +10,12 @@ typedef _Offered = ({
 /// What a widget around a row, such as its swipe actions or a held menu,
 /// offers screen readers: [actions] by name and the long press.
 ///
-/// A screen reader offers the actions of the node it reads, and a row is a
-/// node of its own, so each row under it that mixes in [RowActionsClaim]
-/// takes them, with those of the widgets around this one. While none does,
-/// they stay on the node this stands in.
+/// A screen reader offers the actions of the node it reads, and a row or a
+/// control is a node of its own, so each under it that mixes in
+/// [RowActionsClaim] takes them, with those of the widgets around this one.
+/// While none does, they stay on the node this stands in; beside one that
+/// does, they stay there only while that node reads something, such as the
+/// text of a card with a button.
 @internal
 class const RowActions({
   /// The actions a screen reader lists, or null for none.
@@ -59,7 +61,7 @@ class _RowActionsState()
   }
 }
 
-/// Takes what the [RowActions] around a row offer, for the row to put
+/// Takes what the [RowActions] around a row or a control offer, for it to put
 /// [rowActions] and [onRowLongPress] on the node it is.
 @internal
 mixin RowActionsClaim<T extends StatefulWidget> on State<T> {
@@ -107,7 +109,8 @@ class const _RowActionsScope({
       offered.onLongPress != oldWidget.offered.onLongPress;
 }
 
-// Offers what no row below has taken on the node [child] stands in.
+// Offers what no row below has taken on the node [child] stands in, and
+// what one has beside what else that node reads.
 class const _Unclaimed({
   required final _Offered offered,
   required final ValueNotifier<int> claims,
@@ -148,9 +151,36 @@ class _RenderUnclaimed(var _Offered _offered, final ValueNotifier<int> claims)
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
-    if (claims.value > 0) return;
+    if (claims.value == 0) {
+      _offer(config);
+    } else {
+      config.childConfigurationsDelegate = _beside;
+    }
+  }
+
+  void _offer(SemanticsConfiguration config) {
     final (:actions, :onLongPress) = _offered;
     if (actions.isNotEmpty) config.customSemanticsActions = actions;
     if (onLongPress != null) config.onLongPress = onLongPress;
+  }
+
+  // The rows below are nodes of their own and not among [children], which
+  // join the node this stands in. What a [RowActions] below has put there
+  // holds these actions too.
+  ChildSemanticsConfigurationsResult _beside(
+    List<SemanticsConfiguration> children,
+  ) {
+    final result = ChildSemanticsConfigurationsResultBuilder();
+    children.forEach(result.markAsMergeUp);
+    final offered = children.any(
+      (child) =>
+          child.customSemanticsActions.isNotEmpty || child.onLongPress != null,
+    );
+    if (!offered && children.any((child) => child.label.isNotEmpty)) {
+      final offer = SemanticsConfiguration();
+      _offer(offer);
+      result.markAsMergeUp(offer);
+    }
+    return result.build();
   }
 }

@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/raw/mirror.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -335,6 +336,7 @@ class _RawGlassSliderState()
     with
         ControlStates<RawGlassSlider>,
         ControlledValue<RawGlassSlider>,
+        RowActionsClaim<RawGlassSlider>,
         RawTooltipClaim<RawGlassSlider> {
   late final SliderMotion _motion = _bound(
     SliderMotion(
@@ -593,6 +595,8 @@ class _RawGlassSliderState()
           value: percent(value),
           increasedValue: percent(_stepFrom(value, 1)),
           decreasedValue: percent(_stepFrom(value, -1)),
+          onLongPress: onRowLongPress,
+          customSemanticsActions: rowActions,
         ),
         reach: widget.showsThumb
             ? RawGlassSlider._thumbReach

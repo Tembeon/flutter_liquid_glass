@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -257,7 +258,10 @@ class const RawGlassButton({
 
 class _RawGlassButtonState()
     extends State<RawGlassButton>
-    with ControlStates<RawGlassButton>, RawTooltipClaim<RawGlassButton> {
+    with
+        ControlStates<RawGlassButton>,
+        RowActionsClaim<RawGlassButton>,
+        RawTooltipClaim<RawGlassButton> {
   late final GlassPressMotion _press = GlassPressMotion(
     clock: MotionClockScope.of(context),
   );
@@ -324,6 +328,8 @@ class _RawGlassButtonState()
         tooltip: tooltip,
         button: true,
         selected: widget.isSelected,
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
       reach: glassButtonReach,
       child: ExcludeSemantics(
