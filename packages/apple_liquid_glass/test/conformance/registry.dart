@@ -1890,6 +1890,8 @@ const Map<String, String> nonInteractive = {
       'take the input',
   'GlassListEditing':
       'puts the rows below into editing; the rows take the input',
+  'GlassListSelection':
+      'the rows it selects take the input: list_selection_test holds its keys',
   'GlassListSection': 'lays out rows and a header; its rows are entries',
   'GlassPinnedSection':
       'pins a header over a section of slivers; the slivers take the input',
