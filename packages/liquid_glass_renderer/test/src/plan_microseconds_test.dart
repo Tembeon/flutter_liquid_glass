@@ -60,7 +60,8 @@ Widget _page(int boundaries, ValueNotifier<double> at) => Directionality(
 // and the fewest a bare walk of the same layers takes, one walk after each of
 // those frames: every frame plans the same work, the fastest is the one no
 // other process on the machine slowed down, and a walk taken between the same
-// frames meets the same machine.
+// frames meets the same machine. Two hundred frames, as a busy machine slowed
+// each of forty in a row, while the compiler still worked on the plan's code.
 Future<({int plan, int walk})> _planMicroseconds(
   WidgetTester tester,
   int boundaries,
@@ -74,7 +75,7 @@ Future<({int plan, int walk})> _planMicroseconds(
   final root = tester.binding.renderViews.single.debugLayer!;
   final plans = <int>[];
   final walks = <int>[];
-  for (var frame = 0; frame < 50; frame++) {
+  for (var frame = 0; frame < 210; frame++) {
     final before = census.planMicroseconds;
     at.value = (frame % 7) * 0.5;
     await tester.pump();
