@@ -420,7 +420,8 @@ void main() {
           builder: (context, set) => SizedBox(
             height: 216,
             child: RawGlassWheel(
-              count: 30,
+              itemCount: 30,
+              looping: true,
               value: row,
               onChanged: (value) => set(() => row = value),
               cylinder: const GlassPickerCylinder(height: 216, row: 34),

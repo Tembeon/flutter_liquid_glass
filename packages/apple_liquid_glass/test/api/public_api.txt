@@ -13438,7 +13438,7 @@ class RawGlassTextField extends StatefulWidget
   overrides: createState, debugFillProperties
 class RawGlassWheel extends StatefulWidget
   const RawGlassWheel({
-    required int count,
+    required int itemCount,
     required int value,
     required void Function(int)? onChanged,
     required Widget Function(BuildContext, int) rowBuilder,
@@ -13461,10 +13461,10 @@ class RawGlassWheel extends StatefulWidget
   })
   final bool animated
   final bool autofocus
-  final int count
   final GlassPickerCylinder cylinder
   final ScrollDecelerationRate decelerationRate
   final FocusNode? focusNode
+  final int itemCount
   final bool looping
   final double magnification
   final void Function(int)? onChanged

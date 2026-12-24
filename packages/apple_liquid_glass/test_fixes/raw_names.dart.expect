@@ -2,12 +2,14 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 Widget wheel(ValueChanged<int> onChanged) => RawGlassWheel(
-  count: 12,
+  itemCount: 12,
   value: 4,
   animated: true,
   rowBuilder: (context, row) => Text('$row'),
   onChanged: onChanged,
 );
+
+int rowsOf(RawGlassWheel wheel) => wheel.itemCount;
 
 bool turns(RawGlassWheel wheel) => wheel.animated;
 

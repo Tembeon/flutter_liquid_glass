@@ -39,7 +39,8 @@ class _TunerState() extends State<Tuner> {
     width: 330,
     height: 230,
     child: RawGlassWheel(
-      count: _stations.length,
+      itemCount: _stations.length,
+      looping: true,
       value: _station,
       onChanged: (row) => setState(() => _station = row),
       cylinder: const GlassPickerCylinder(height: 230, row: 60),

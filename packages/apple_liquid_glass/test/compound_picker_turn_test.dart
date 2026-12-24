@@ -55,7 +55,7 @@ int _shown(WidgetTester tester, [int at = 1]) {
     find.descendant(of: wheel, matching: find.byType(ListWheelScrollView)),
   );
   return (view.controller! as FixedExtentScrollController).selectedItem %
-      tester.widget<RawGlassWheel>(wheel).count;
+      tester.widget<RawGlassWheel>(wheel).itemCount;
 }
 
 Future<TestGesture> _finger(WidgetTester tester, [int at = 1]) =>

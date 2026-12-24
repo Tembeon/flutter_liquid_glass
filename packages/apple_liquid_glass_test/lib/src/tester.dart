@@ -1122,7 +1122,7 @@ extension GlassTester on WidgetTester {
   Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
     final RawGlassWheel(
-      :count,
+      itemCount: count,
       :onChanged,
       cylinder: GlassPickerCylinder(row: extent),
     ) = widget<RawGlassWheel>(
@@ -1136,7 +1136,7 @@ extension GlassTester on WidgetTester {
       final widget = this.widget<RawGlassWheel>(raw);
       var rows = row - widget.value;
       if (widget.looping) {
-        final count = widget.count;
+        final count = widget.itemCount;
         rows = ((rows % count) + count) % count;
         if (rows > count / 2) rows -= count;
       }

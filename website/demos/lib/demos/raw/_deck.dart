@@ -516,7 +516,8 @@ class const ThumbWheel({
         painter: const _Barrel(),
         foregroundPainter: const _Barrel(shade: true),
         child: RawGlassWheel(
-          count: count,
+          itemCount: count,
+          looping: true,
           value: value - first,
           onChanged: onChanged == null
               ? null

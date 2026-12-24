@@ -414,7 +414,7 @@ class const GlassPicker({
   ) {
     final titles = column.titles;
     return RawGlassWheel(
-      count: column.itemCount,
+      itemCount: column.itemCount,
       value: column.value,
       onChanged: column.onChanged,
       looping: column.looping,

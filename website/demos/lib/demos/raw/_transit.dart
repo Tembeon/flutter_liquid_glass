@@ -508,7 +508,8 @@ class const RollBlind({
         ),
       ),
       child: RawGlassWheel(
-        count: rows.length,
+        itemCount: rows.length,
+        looping: true,
         value: value,
         onChanged: onChanged,
         cylinder: _cylinder,

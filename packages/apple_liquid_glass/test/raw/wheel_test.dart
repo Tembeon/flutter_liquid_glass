@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -62,7 +63,7 @@ class _HostState() extends State<_Host> {
 
   @override
   Widget build(BuildContext context) => RawGlassWheel(
-    count: widget.count,
+    itemCount: widget.count,
     value: _value,
     looping: widget.looping,
     cylinder: const GlassPickerCylinder(height: 200, row: _row),
@@ -117,13 +118,29 @@ Offset _drawnRow(WidgetTester tester, int rows) =>
     );
 
 void main() {
+  test("a wheel ends at its last row unless told to loop, as a picker's "
+      'column does', () {
+    final wheel = RawGlassWheel(
+      itemCount: 3,
+      value: 0,
+      onChanged: (_) {},
+      rowBuilder: (_, row) => Text('$row'),
+    );
+    final column = GlassPickerColumn(
+      titles: const ['0', '1', '2'],
+      value: 0,
+      onChanged: (_) {},
+    );
+    expect(wheel.looping, column.looping);
+    expect(wheel.itemCount, column.itemCount);
+  });
+
   testWidgets('a row the parent sets while a finger turns the wheel shows '
       'once the wheel stops', (tester) async {
     Widget wheel(int value) => _app(
       RawGlassWheel(
-        count: 10,
+        itemCount: 10,
         value: value,
-        looping: false,
         cylinder: const GlassPickerCylinder(height: 200, row: _row),
         semanticLabel: 'Hour',
         rowLabel: (row) => '$row',
@@ -151,9 +168,8 @@ void main() {
     final reports = <int>[];
     Widget wheel(int value) => _app(
       RawGlassWheel(
-        count: 10,
+        itemCount: 10,
         value: value,
-        looping: false,
         animated: true,
         cylinder: const GlassPickerCylinder(height: 200, row: _row),
         onChanged: reports.add,
@@ -181,7 +197,8 @@ void main() {
     final rows = <(int, int)>[];
     Widget wheel(int value) => _app(
       RawGlassWheel(
-        count: 10,
+        itemCount: 10,
+        looping: true,
         value: value,
         animated: true,
         cylinder: const GlassPickerCylinder(height: 200, row: _row),
@@ -445,7 +462,8 @@ void main() {
       final reports = <int>[];
       Widget wheel({required int count, required int value}) => _app(
         RawGlassWheel(
-          count: count,
+          itemCount: count,
+          looping: true,
           value: value,
           cylinder: const GlassPickerCylinder(height: 200, row: _row),
           onChanged: reports.add,
@@ -504,9 +522,8 @@ void main() {
     final reports = <int>[];
     Widget wheel(int value) => _app(
       RawGlassWheel(
-        count: 10,
+        itemCount: 10,
         value: value,
-        looping: false,
         cylinder: const GlassPickerCylinder(height: 200, row: _row),
         onChanged: reports.add,
         rowBuilder: (context, row) => Text('$row'),
@@ -645,7 +662,8 @@ void main() {
       }
       Widget wheel(int controller, int value, {bool enabled = true}) => _app(
         RawGlassWheel(
-          count: 30,
+          itemCount: 30,
+          looping: true,
           value: value,
           scrollController: controllers[controller],
           cylinder: const GlassPickerCylinder(height: 200, row: _row),
@@ -751,13 +769,15 @@ void main() {
         _app(
           rate == null
               ? RawGlassWheel(
-                  count: 100,
+                  itemCount: 100,
+                  looping: true,
                   value: 0,
                   onChanged: (_) {},
                   rowBuilder: (context, row) => Text('$row'),
                 )
               : RawGlassWheel(
-                  count: 100,
+                  itemCount: 100,
+                  looping: true,
                   value: 0,
                   onChanged: (_) {},
                   decelerationRate: rate,
@@ -854,7 +874,8 @@ void main() {
       final reports = <int>[];
       Widget wheel({required int count, required bool enabled}) => _app(
         RawGlassWheel(
-          count: count,
+          itemCount: count,
+          looping: true,
           value: 5,
           cylinder: const GlassPickerCylinder(height: 200, row: _row),
           onChanged: enabled ? reports.add : null,
@@ -1017,7 +1038,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         RawGlassWheel(
-          count: 10,
+          itemCount: 10,
+          looping: true,
           value: 0,
           onChanged: null,
           rowBuilder: (context, row) => Text('$row'),

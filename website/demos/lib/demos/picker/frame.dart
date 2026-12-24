@@ -46,10 +46,9 @@ class _ScorePickerState() extends State<ScorePicker> {
       SizedBox(
         width: 96,
         child: RawGlassWheel(
-          count: 20,
+          itemCount: 20,
           value: goals,
           onChanged: onChanged,
-          looping: false,
           cylinder: _cylinder,
           overAndUnderCenterOpacity: 0.4,
           semanticLabel: team,

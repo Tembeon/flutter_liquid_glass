@@ -2651,3 +2651,24 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassSegmentedControlMetrics'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'count'
+        newName: 'itemCount'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      getter: 'count'
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'rename'
+        newName: 'itemCount'

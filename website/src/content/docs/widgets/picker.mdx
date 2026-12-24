@@ -188,7 +188,7 @@ the curve from the two:
 
 ```dart
 RawGlassWheel(
-  count: 100,
+  itemCount: 100,
   value: size,
   onChanged: (row) => setState(() => size = row),
   cylinder: const GlassPickerCylinder(height: 160, row: 40),
@@ -199,7 +199,7 @@ RawGlassWheel(
 )
 ```
 
-- `looping` is on unless you turn it off, the other way around from a picker's column.
+- `looping` repeats the rows past the last one, as in a picker's column.
 - `rowsKey` stands for what the rows show. While it stays equal, a rebuild keeps the rows it has.
   Leave it out only if the rows are cheap or change with every build.
 - `animated` turns the wheel to a new `value` in 0.3 seconds instead of jumping.

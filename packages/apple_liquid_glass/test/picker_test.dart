@@ -36,7 +36,8 @@ void main() {
   test('a wheel says that its value is one of its rows', () {
     expect(
       () => RawGlassWheel(
-        count: 2,
+        itemCount: 2,
+        looping: true,
         value: 2,
         onChanged: null,
         rowBuilder: (_, _) => const SizedBox(),

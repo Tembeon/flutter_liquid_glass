@@ -42,7 +42,8 @@ class const SkyWheel({
     width: 190,
     height: height,
     child: RawGlassWheel(
-      count: 24,
+      itemCount: 24,
+      looping: true,
       value: hour,
       cylinder: GlassPickerCylinder(height: height, row: 54),
       semanticLabel: semanticLabel,

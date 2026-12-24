@@ -64,6 +64,9 @@ Windows and Linux, with fake glass on the web.
 - The look and the sizes of a `GlassSegmentedControl` are its
   `GlassSegmentedControlStyle` and `GlassSegmentedControlMetrics`, not
   `GlassSegmentedStyle` and `GlassSegmentedMetrics`. `dart fix` renames them.
+- A `RawGlassWheel` ends at its last row unless `looping` says otherwise, as a
+  `GlassPickerColumn` does: pass `looping: true` to a wheel that went round
+  without saying so. Its `count` is `itemCount`, which `dart fix` renames.
 - `GlassPageControlTimer.duration` and `GlassMenuMotionStyle.holdDelay` are a
   `Duration`, not a number of seconds.
 - `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and

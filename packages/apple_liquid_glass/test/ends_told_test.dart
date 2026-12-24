@@ -158,7 +158,8 @@ void main() {
           width: 200,
           height: 216,
           child: RawGlassWheel(
-            count: 12,
+            itemCount: 12,
+            looping: true,
             value: 4,
             onRowChanged: (row, laps) => app.hear('row $row'),
             onChanged: (row) => app.hear('changed $row'),
@@ -252,7 +253,8 @@ void main() {
         width: 200,
         height: 216,
         child: RawGlassWheel(
-          count: 12,
+          itemCount: 12,
+          looping: true,
           value: value,
           scrollController: controller,
           onChanged: (_) {},

@@ -87,7 +87,8 @@ final _built =
           width: 100,
           height: 200,
           child: RawGlassWheel(
-            count: 12,
+            itemCount: 12,
+            looping: true,
             value: 4,
             rowLabel: (row) => '$row',
             rowBuilder: (_, _) => part(),

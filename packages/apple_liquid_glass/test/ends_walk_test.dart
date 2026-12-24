@@ -399,7 +399,8 @@ final _subjects = [
       width: 200,
       height: 216,
       child: RawGlassWheel(
-        count: 12,
+        itemCount: 12,
+        looping: true,
         value: app.row % 12,
         onRowChanged: (row, laps) => app.hears('row', of),
         onChanged: (row) {

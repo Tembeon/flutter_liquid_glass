@@ -87,7 +87,8 @@ final class const GlassWheelSelectionDetails({
 ///
 /// ```dart
 /// RawGlassWheel(
-///   count: 12,
+///   itemCount: 12,
+///   looping: true,
 ///   value: row,
 ///   onChanged: (value) => setState(() => row = value),
 ///   cylinder: const GlassPickerCylinder(height: 216, row: 34),
@@ -103,9 +104,9 @@ final class const GlassWheelSelectionDetails({
 ///  * [ListWheelScrollView], Flutter's wheel.
 class const RawGlassWheel({
   /// How many rows the wheel has.
-  required final int count,
+  required final int itemCount,
 
-  /// The selected row, from 0 to [count] less one.
+  /// The selected row, from 0 to [itemCount] less one.
   required final int value,
 
   /// Called with the row the wheel rests on once the user's turn ends on
@@ -120,7 +121,7 @@ class const RawGlassWheel({
   /// [value] and calls nothing.
   required final ValueChanged<int>? onChanged,
 
-  /// Builds each row, from 0 to the count less one; it runs when the wheel's
+  /// Builds each row, from 0 to [itemCount] less one; it runs when the wheel's
   /// rows are built, never on a frame of its turn.
   required final IndexedWidgetBuilder rowBuilder,
 
@@ -134,7 +135,7 @@ class const RawGlassWheel({
   ),
 
   /// Whether the rows repeat past the last one, as an hour wheel's do.
-  final bool looping = true,
+  final bool looping = false,
 
   /// Called with each row the user's turn comes to, and how many times a
   /// looping wheel passed from its last row to its first (positive) or back
@@ -151,7 +152,7 @@ class const RawGlassWheel({
   final double overAndUnderCenterOpacity = 1,
 
   /// What the rows show, or null to build them each time the wheel builds:
-  /// while it stays equal, along with [count], [looping] and the cylinder,
+  /// while it stays equal, along with [itemCount], [looping] and the cylinder,
   /// a new [value] or a rebuild of the wheel builds no row.
   final Object? rowsKey,
 
@@ -197,11 +198,11 @@ class const RawGlassWheel({
   final FixedExtentScrollController? scrollController,
   super.key,
 }) extends StatefulWidget {
-  /// Creates a wheel of [count] rows showing [value].
+  /// Creates a wheel of [itemCount] rows showing [value].
   this
-    : assert(count > 0, 'A wheel has a row.'),
+    : assert(itemCount > 0, 'A wheel has a row.'),
       assert(
-        value >= 0 && value < count,
+        value >= 0 && value < itemCount,
         "A wheel's value is one of its rows, from 0 to one less than their "
         'count; a GlassPickerColumn with fewer titles takes a new value with '
         'them.',
@@ -214,11 +215,11 @@ class const RawGlassWheel({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(IntProperty('count', count))
+      ..add(IntProperty('itemCount', itemCount))
       ..add(IntProperty('value', value))
       ..add(DiagnosticsProperty<GlassPickerCylinder>('cylinder', cylinder))
       ..add(ObjectFlagProperty<ValueChanged<int>>.has('onChanged', onChanged))
-      ..add(DiagnosticsProperty<bool>('looping', looping, defaultValue: true))
+      ..add(DiagnosticsProperty<bool>('looping', looping, defaultValue: false))
       ..add(
         ObjectFlagProperty<void Function(int row, int laps)>.has(
           'onRowChanged',
@@ -340,7 +341,7 @@ class _RawGlassWheelState()
   Widget? _cylinder;
   Object? _cylinderKey;
 
-  int get _count => widget.count;
+  int get _count => widget.itemCount;
 
   FixedExtentScrollController get _controller =>
       widget.scrollController ??
@@ -368,7 +369,7 @@ class _RawGlassWheelState()
     super.didUpdateWidget(oldWidget);
     _range.value = _rangeNow();
     final value = widget.value;
-    if (widget.count != oldWidget.count ||
+    if (widget.itemCount != oldWidget.itemCount ||
         widget.looping != oldWidget.looping) {
       _heading = null;
       _item = value;

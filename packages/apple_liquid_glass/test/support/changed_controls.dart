@@ -469,7 +469,8 @@ Widget _wheel({
   width: 100,
   height: 200,
   child: RawGlassWheel(
-    count: count,
+    itemCount: count,
+    looping: true,
     value: value,
     semanticLabel: label,
     rowLabel: (row) => '$prefix$row',

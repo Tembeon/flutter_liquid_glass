@@ -1170,7 +1170,8 @@ final List<Entry> registry = [
       probe: probe,
       initial: 4,
       builder: (context, value, set) => RawGlassWheel(
-        count: 12,
+        itemCount: 12,
+        looping: true,
         value: value,
         semanticLabel: 'Hour',
         rowLabel: (row) => '$row',

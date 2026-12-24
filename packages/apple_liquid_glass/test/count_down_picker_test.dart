@@ -242,7 +242,7 @@ void main() {
           tester.widget<ListWheelScrollView>(wheels).controller!
               as FixedExtentScrollController;
       expect(
-        controller.selectedItem % tester.widget<RawGlassWheel>(wheel).count,
+        controller.selectedItem % tester.widget<RawGlassWheel>(wheel).itemCount,
         stood,
       );
     });

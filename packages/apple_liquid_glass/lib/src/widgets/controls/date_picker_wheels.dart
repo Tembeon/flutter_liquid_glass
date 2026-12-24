@@ -27,7 +27,7 @@ Widget _wheel({
   final scale = GlassTextScale.fixed(context).inRow;
   final style = scale.resolve(look.textStyle!);
   return RawGlassWheel(
-    count: count,
+    itemCount: count,
     value: value,
     onChanged: enabled ? (_) {} : null,
     onRowChanged: onRowChanged,

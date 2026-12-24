@@ -9,6 +9,8 @@ Widget wheel(ValueChanged<int> onChanged) => RawGlassWheel(
   onChanged: onChanged,
 );
 
+int rowsOf(RawGlassWheel wheel) => wheel.count;
+
 bool turns(RawGlassWheel wheel) => wheel.animatesValue;
 
 Widget bubble(
