@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,5 +235,88 @@ void main() {
     expect(_dim(tester).a, 0);
     await tester.tapAt(const Offset(4, 4));
     expect(taps, 0);
+  });
+
+  testWidgets('a sheet dims the sheet it stands on in its own color, at the '
+      "share of iOS's", (tester) async {
+    late BuildContext first;
+    await _pump(tester);
+    unawaited(
+      showGlassSheet<void>(
+        context: _page,
+        style: const GlassSheetStyle(dimmingColor: _themed),
+        builder: (context) {
+          first = context;
+          return const SizedBox.expand();
+        },
+      ),
+    );
+    await tester.settleMotion();
+    unawaited(
+      showGlassSheet<void>(
+        context: first,
+        style: const GlassSheetStyle(dimmingColor: _own),
+        builder: (_) => const SizedBox.expand(),
+      ),
+    );
+    await tester.settleMotion();
+    // 0.12 of the page's 0.2 in black: six tenths of the color's alpha.
+    expect(
+      find.byType(RawGlassSheet, skipOffstage: false).first,
+      paints..something((method, arguments) {
+        if (method != #drawRect) return false;
+        final color = (arguments[1] as Paint).color;
+        return (color.a - _own.a * 0.6).abs() < 0.003 &&
+            (color.r - _own.r).abs() < 0.003 &&
+            (color.b - _own.b).abs() < 0.003;
+      }),
+    );
+  });
+
+  testWidgets("a page that zooms out of its source is dimmed under in the "
+      "theme's color, then the route's own", (tester) async {
+    Future<void> zoomed(Color? own, Color expected) async {
+      final source = MotionSource();
+      await _pump(
+        tester,
+        theme: _schemeTheme(),
+        child: GlassZoomSource(
+          source: source,
+          child: const SizedBox.square(dimension: 80),
+        ),
+      );
+      await tester.settleMotion();
+      unawaited(
+        Navigator.of(_page).push(
+          GlassPageRoute<void>(
+            source: source,
+            zoomDimmingColor: own,
+            builder: (_) => const SizedBox.expand(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(
+        find.byWidgetPredicate(
+          (widget) => '${widget.runtimeType}' == '_ZoomBox',
+        ),
+        paints..something((method, arguments) {
+          if (method != #drawRect) return false;
+          final color = (arguments[1] as Paint).color;
+          return color.a > 0 &&
+              (color.r - expected.r).abs() < 0.003 &&
+              (color.g - expected.g).abs() < 0.003 &&
+              (color.b - expected.b).abs() < 0.003;
+        }),
+      );
+      await tester.settleMotion();
+      Navigator.of(_page).pop();
+      await tester.settleMotion();
+    }
+
+    await zoomed(null, _scheme);
+    await zoomed(_own, _own);
   });
 }
