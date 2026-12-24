@@ -96,9 +96,6 @@ class const _Scene(
   // change of its room, and a search and an alert's field show where they
   // are as they take the focus.
   final bool compares = true,
-  // Whether the text size changes. An open menu's rows take a new size a
-  // frame before the menu makes room for it, and overflow in that frame.
-  final bool text = true,
 });
 
 GlassBarItem _button(String name) =>
@@ -275,19 +272,23 @@ final List<_Scene> _scenes = [
       );
     },
   ),
-  for (final at in const [
-    Alignment.center,
-    Alignment.topLeft,
-    Alignment.bottomRight,
+  // Of two sides that hold it alike a popover keeps the one it stands on, so
+  // where it rests is its window's alone only where it may stand on one.
+  for (final (at, arrows) in [
+    (Alignment.center, {GlassPopoverArrowDirection.down}),
+    (Alignment.topLeft, {GlassPopoverArrowDirection.up}),
+    (Alignment.bottomRight, {GlassPopoverArrowDirection.right}),
+    (Alignment.center, GlassPopoverArrowDirection.any),
   ])
     _Scene(
-      'a popover at $at',
+      'a popover at $at${arrows.length == 1 ? '' : ' on any side'}',
       (stage) => _host(stage, at),
       open: (stage) => unawaited(
         showGlassPopover<void>(
           context: stage.context,
           anchor: GlassAnchor.source(stage.source),
           adaptation: GlassPopoverAdaptation.none,
+          permittedArrowDirections: arrows,
           builder: (_) => const SizedBox(
             key: _content,
             width: 220,
@@ -297,6 +298,7 @@ final List<_Scene> _scenes = [
         ),
       ),
       keyed: true,
+      compares: arrows.length == 1,
     ),
   for (final at in const [Alignment.center, Alignment.bottomRight])
     _Scene(
@@ -304,7 +306,6 @@ final List<_Scene> _scenes = [
       (stage) => _menuPage(stage, at),
       open: (stage) => stage.menu.open(),
       compares: false,
-      text: false,
     ),
   for (final field in [false, true])
     _Scene(
@@ -487,7 +488,6 @@ final List<_Scene> _scenes = [
     ),
     open: (stage) => stage.swipe.open(),
     // An open row keeps the room its actions had as it opened.
-    text: false,
   ),
 ];
 
@@ -647,7 +647,7 @@ Future<void> _run(WidgetTester tester, _Scene scene, int seed) async {
       case 5:
         window.ratio = const [1.0, 1.25, 2.0, 3.0][random.nextInt(4)];
         await move(1, (_) {});
-      case 6 when scene.text:
+      case 6:
         window.text = const [0.8, 1.0, 1.35, 3.1][random.nextInt(4)];
         await move(1, (_) {});
       case _:

@@ -398,7 +398,11 @@ void main() {
     GlassTestWindows.iPhoneLandscape.apply(tester);
     await tester.settleMotion();
     final turned = tester.getRect(find.glassBarItem(const ValueKey('add')));
-    expect(turned.left - portrait.left, 38 - 28);
+    expect(
+      turned.left - portrait.left,
+      (38 + GlassBarMetrics.compactToolbar.capsulePadding) -
+          (28 + GlassBarMetrics.toolbar.capsulePadding),
+    );
     expect(await first(GlassTestWindows.iPhoneLandscape), turned);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 

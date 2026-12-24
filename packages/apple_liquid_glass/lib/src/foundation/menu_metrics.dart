@@ -191,14 +191,14 @@ class const GlassMenuMetrics({
   ///
   /// The width does not grow with the text below the accessibility sizes:
   /// UIKit keeps 250 there, and at every accessibility size takes the
-  /// space less 16 on each side. A menu wider than that space narrows to it, as
-  /// in a split view or a picture in picture, to 160 points at the least. Not
-  /// measured, and grown by the row's own
-  /// factor: rows with a subtitle, further title lines, section headers, a
-  /// submenu card's header and the label part of a medium cell. Glyphs,
-  /// checkmarks, palette and small cells, the gaps between groups and
-  /// [maxHeight] stay as they are. Titles of 17 or smaller keep these
-  /// metrics.
+  /// space less 16 on each side. A menu wider than that space, as in a split
+  /// view or a picture in picture, narrows to it, to 160 points at the least.
+  ///
+  /// Not measured, and grown by the row's own factor: rows with a subtitle,
+  /// further title lines, section headers, a submenu card's header and the
+  /// label part of a medium cell. Glyphs, checkmarks, palette and small
+  /// cells, the gaps between groups and [maxHeight] stay as they are. Titles
+  /// of 17 or smaller keep these metrics.
   ///
   /// The title of a row with a glyph starts at 64 by default and at 78 where
   /// titles are 23, the largest size short of the accessibility ones, and
