@@ -131,4 +131,43 @@ void main() {
     await tester.settleMotion();
     expect((controller.text, cleared), ('glass', 0));
   });
+
+  testWidgets(
+    'a finger held on a search field that another focuses goes on and '
+    'selects nothing',
+    (tester) async {
+      final controller = TextEditingController(text: 'glass and more');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              child: GlassSearchField(controller: controller),
+            ),
+          ),
+        ),
+      );
+      final text = tester.getRect(find.byType(EditableText));
+      final held = await tester.startGesture(
+        text.centerLeft + const Offset(30, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .requestFocus();
+      await tester.pump();
+      await tester.pump();
+      final caret = controller.selection;
+      await held.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(controller.selection, caret);
+      await held.up();
+      await tester.settleMotion();
+    },
+    variant: const TargetPlatformVariant({.macOS, .android}),
+  );
 }
