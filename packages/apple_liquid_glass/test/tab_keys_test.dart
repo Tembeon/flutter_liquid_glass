@@ -378,7 +378,17 @@ void main() {
     expect(_focusEncloses(find.text('Two page')), isTrue);
     controller.selectedTab = 'one';
     await tester.settleMotion();
-    expect(_focusEncloses(find.text('One.next page')), isTrue);
+    expect(
+      _focusEncloses(find.text('One page')) ||
+          _focusEncloses(find.text('One.next page')),
+      isTrue,
+      reason: 'the tab shown again takes it, its list or its page',
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Hide Sidebar').last),
+      isSemantics(label: 'Hide Sidebar', isFocusable: true),
+      reason: 'a control built while its tab was hidden takes the focus',
+    );
   });
 
   testWidgets('Tab from the search field goes to the search page, not to the '

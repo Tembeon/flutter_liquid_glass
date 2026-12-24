@@ -25,6 +25,20 @@ class _TabFocus(String debugLabel) extends FocusScopeNode {
   }
 
   void take() => super.requestFocus();
+
+  // The tab [shows], or is hidden. A hidden one takes no focus and Tab passes
+  // over it: its pages put themselves first in the scopes over them as they
+  // are built anew, where the window grows and they move beside their list,
+  // and the next focus asked of those scopes went to them. What is in it
+  // stays focusable, as a control tells semantics so for as long as it
+  // stands.
+  void turn({required bool shows}) {
+    canRequestFocus = shows;
+    descendantsAreTraversable = shows;
+  }
+
+  @override
+  bool get descendantsAreFocusable => true;
 }
 
 // Selects a tab for [GlassSelectTabIntent] while it can be selected.

@@ -647,9 +647,7 @@ class _GlassTabScaffoldState()
 
   // Moves the focus left in a tab or the search no longer shown to the tab
   // shown, as CupertinoTabScaffold does, so the keys reach the tab on
-  // screen. The search keeps the focus its field takes. What is hidden takes
-  // no focus until it shows: its pages ask for it as they are built anew,
-  // where the window grows and they move beside their list.
+  // screen. The search keeps the focus its field takes.
   void _focusShown() {
     final focus = FocusManager.instance.primaryFocus;
     if (!mounted) return;
@@ -666,7 +664,7 @@ class _GlassTabScaffoldState()
       shown.take();
     }
     for (final node in hidden) {
-      node.canRequestFocus = false;
+      node.turn(shows: false);
     }
   }
 
@@ -822,7 +820,7 @@ class _GlassTabScaffoldState()
     if (shown != _shown) {
       final first = _shown == null;
       _shown = shown;
-      _focusOfShown()?.canRequestFocus = true;
+      _focusOfShown()?.turn(shows: true);
       if (!first) {
         // After the frame: a tab built in this frame attaches its focus
         // scope in it, and where the focus lies draws nothing.
