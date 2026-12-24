@@ -70,8 +70,17 @@ private material APIs.
 
 Wherever full glass is unavailable, layers draw fake glass automatically.
 
-```sh
-flutter pub add liquid_glass_renderer
+This README tells of the 1.0 beta. Until it is on pub.dev, `flutter pub add
+liquid_glass_renderer` brings `1.0.0-dev.3`, whose API is an older one. Take the
+beta from Git, in your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  liquid_glass_renderer:
+    git:
+      url: https://github.com/Tembeon/flutter_liquid_glass.git
+      ref: main
+      path: packages/liquid_glass_renderer
 ```
 
 ## Quick start
