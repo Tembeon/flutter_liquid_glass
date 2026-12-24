@@ -87,6 +87,9 @@ several widgets draw it.
   and screen readers.
 - What answers from the moment a finger lands, such as a chart that reads out a
   value, is `FollowInteraction.callbacks`: a drag starts after 10 points.
+- A throw that should rest on a stop (a dial, a ruler, a row of cards) lands on
+  the one nearest `Projection.normal.landing(place, velocity)`, inside
+  `withAnimation(ScrollDeceleration.normal.glide(), ...)` and not a spring.
 - For Reduce Motion give the spring its calm version, `Spring(reduced: ...)`.
   The value picks it by itself.
 - Several values that belong together are one `Motion` subclass, which registers

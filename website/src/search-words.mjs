@@ -64,6 +64,7 @@ export const searchWords = {
   'motion/values': ['AnimationController', 'AnimatedBuilder', 'Tween', 'TweenAnimationBuilder', 'StreamBuilder'],
   'motion/layout': ['AnimatedSize', 'AnimatedContainer', 'AnimatedList', 'ReorderableListView', 'drag to reorder', 'reorder grid', 'stagger'],
   'motion/transitions': ['AnimatedSwitcher', 'AnimatedOpacity', 'AnimatedScale', 'AnimatedSlide', 'AnimatedRotation', 'FadeTransition', 'skeleton', 'shimmer', 'shake'],
+  'motion/follow': ['snap', 'FrictionSimulation', 'FixedExtentScrollPhysics', 'targetContentOffset', 'momentum'],
   'motion/scroll': ['parallax', 'carousel', 'CarouselView', 'collapsing header', 'scroll animation'],
   'motion/matched': ['Hero', 'shared element'],
   'motion/text-and-symbols': ['icon morph', 'swap icon', 'AnimatedIcon', 'AnimatedSwitcher', 'contentTransition', 'counter'],

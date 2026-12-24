@@ -49,6 +49,43 @@ stops in ascending order for this. An empty list throws.
 
 `Projection.copyWith` changes one of them on a ready projection.
 
+## Glide to a stop
+
+<Demo
+  id="motion_follow/ruler"
+  region="glide"
+  alt="A ruler of thin lines under a blue mark, and 25 min above it. A flick to the left sends the lines past, they slow down, and one comes to rest under the mark. A flick back does the same the other way."
+/>
+
+A spring reaches its stop in the time it was given, however hard the throw was. A ruler, a dial or a row of
+cards that somebody spins should run out like a scroll view, and still rest on a mark. Pick the stop
+nearest the landing, hand the value its speed and send it there with `ScrollDeceleration.glide`.
+
+The glide is the throw itself, a little longer or shorter, so it ends on the stop: a flick at 1000 points a
+second takes about 2.3 s, as in a list. A throw too slow for its stop is drawn there as a page is, in 0.4 s
+from rest. One that hits the end of the row passes the last stop a little and comes back. It can be caught at
+any point, and goes on from there at its speed.
+
+A dial that counts stops and not points says how far apart they are for the finger, since that decides how
+slow is at rest:
+
+```dart
+void _spin(double stopsPerSecond) {
+  _x.velocity = stopsPerSecond;
+  withAnimation(
+    ScrollDeceleration.normal.glide(pointsPerUnit: 14),
+    () => _x.target = Projection.normal
+        .landing(_x.value, stopsPerSecond)
+        .roundToDouble(),
+  );
+}
+```
+
+`ScrollDeceleration.fast` runs out sooner; project with `Projection.fast` then. For pages that turn one at a
+time take `PagingPhysics`: see [Moving with a scroll](/motion/scroll/).
+
+<Params of="ScrollGlide" />
+
 ## Close it or bring it back
 
 A card dragged down either leaves or returns. A `ProjectionExit` is that line, and `Projection.exitFor`

@@ -108,10 +108,9 @@ final class DialMotion(int start, final int last, {super.clock})
   double _finger = 0;
   bool held = false;
 
-  static const _coast = Spring(
-    duration: 0.7,
-    bounce: 0.18,
-    reduced: Spring(duration: 0.3),
+  /// How far a finger on the rim goes from one stop to the next.
+  late final _coast = ScrollDeceleration.normal.glide(
+    pointsPerUnit: 90 * _sweep / last,
   );
 
   double get shown => _turn.valueAt(now);
@@ -148,10 +147,10 @@ final class DialMotion(int start, final int last, {super.clock})
     final lands = Projection.normal.landing(_turn.valueAt(t), speed);
     _turn
       ..setVelocity(t, speed)
-      ..retarget(
+      ..animate(
         t,
         lands.roundToDouble().clamp(0, last).toDouble(),
-        spring: _coast,
+        animation: _coast,
       );
     _press.retarget(t, 0, spring: Spring.smooth);
     changed();

@@ -757,6 +757,7 @@ ScrollAway
 ScrollDeceleration
 ScrollEdgeBand
 ScrollEdgeMasked
+ScrollGlide
 ScrollHandoff
 ScrollHandoffController
 ScrollIndicatorMotion

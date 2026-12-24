@@ -9129,6 +9129,7 @@ final class ScrollDeceleration
   const ScrollDeceleration(double rate)
   static const double edgeSnapDistance
   static const ScrollDeceleration fast
+  ScrollGlide glide({double pointsPerUnit = ..., MotionAnimation? reduced})
   double landingOffset(double offset, double velocity)
   static const ScrollDeceleration normal
   double get projectionTime
@@ -9144,6 +9145,15 @@ final class ScrollDeceleration
   static const double stopSpeed
   static double zoomDuration(double fromScale, double toScale)
   overrides: ==, hashCode, toString
+final class ScrollGlide extends MotionSimulation
+  const ScrollGlide({
+    ScrollDeceleration deceleration = ...,
+    double pointsPerUnit = ...,
+    MotionAnimation? reduced,
+  })
+  final ScrollDeceleration deceleration
+  final double pointsPerUnit
+  overrides: ==, hashCode, simulate, toString
 abstract base class ScrollHandoff
   ScrollHandoff()
   void cancel()
@@ -9454,6 +9464,7 @@ class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart
 class RubberBand (see package:apple_liquid_glass/motion.dart)
 class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ScrollDeceleration (see package:apple_liquid_glass/motion.dart)
+class ScrollGlide (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class ScrollToTopCurve (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)

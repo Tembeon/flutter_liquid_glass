@@ -54,6 +54,7 @@ final class const ScrollStep({
 /// See also:
 ///
 ///  * [Projection], the landing of a flick in one step.
+///  * [ScrollGlide], this deceleration to a stop the app chose.
 ///  * [PagingPhysics], for a scroll that settles on pages.
 ///  * `BouncingScrollSimulation`, the Flutter counterpart.
 @immutable
@@ -103,6 +104,32 @@ final class const ScrollDeceleration(
     if (speed <= stopSpeed) return offset;
     return offset + (velocity - stopSpeed * velocity.sign) * projectionTime;
   }
+
+  /// The animation that carries a throw to a stop of the app's choosing: a
+  /// row of cards, a dial, a ruler that rests on a mark.
+  ///
+  /// Pick the stop nearest to where the throw would land by itself, and the
+  /// glide is that throw, a little longer or shorter:
+  ///
+  /// ```dart
+  /// void release(double velocity) {
+  ///   final lands = Projection.normal.landing(place.value, velocity);
+  ///   place.velocity = velocity;
+  ///   withAnimation(
+  ///     ScrollDeceleration.normal.glide(),
+  ///     () => place.target = (lands / 120).round() * 120,
+  ///   );
+  /// }
+  /// ```
+  ///
+  /// For a value that counts something else than logical pixels,
+  /// [pointsPerUnit] says how many of them one of it covers on the screen.
+  ScrollGlide glide({double pointsPerUnit = 1, MotionAnimation? reduced}) =>
+      ScrollGlide(
+        deceleration: this,
+        pointsPerUnit: pointsPerUnit,
+        reduced: reduced,
+      );
 
   /// Advances a decelerating or bouncing scroll offset by [dt] seconds inside
   /// `[min, max]`.
@@ -218,6 +245,156 @@ final class const ScrollDeceleration(
   String toString() => 'ScrollDeceleration($rate)';
 }
 
+/// A throw that comes to rest on the stop it is sent to: it leaves at the
+/// speed the value has and slows down as a scroll view does, at the rate
+/// that ends it there.
+///
+/// A stop near where the throw lands by itself is reached on that throw's own
+/// curve, faster for a nearer stop and slower for a farther one. A throw too
+/// slow to reach its stop is drawn on to it, ever more like a page settling
+/// ([PagingPhysics]) the slower it is, and one that goes away from it turns
+/// around. Only a stop far too near for the speed, as the last of a row, is
+/// passed, and the value comes back to it as to a scroll view's edge.
+///
+/// Caught or sent elsewhere on its way the value goes on from where it is,
+/// at its speed, as with a [Spring]. It is a finger's own movement running
+/// out, so Reduce Motion keeps it unless [reduced] says otherwise.
+///
+/// UIKit: a `targetContentOffset` set in
+/// `scrollViewWillEndDragging(_:withVelocity:targetContentOffset:)`. SwiftUI:
+/// `ScrollTargetBehavior`.
+///
+/// NEAR, ours: how UIKit bends its deceleration to another target is not
+/// measured. Where the target is the throw's own landing, the course is the
+/// one [ScrollDeceleration] has measured.
+///
+/// See also:
+///
+///  * [ScrollDeceleration.glide], which makes one, with an example.
+///  * [Projection], which says where a throw would land.
+@immutable
+final class const ScrollGlide({
+  /// The deceleration of a throw left to itself.
+  final ScrollDeceleration deceleration = ScrollDeceleration.normal,
+
+  /// How many logical pixels one unit of the value covers, by which the glide
+  /// knows how slow is at rest.
+  final double pointsPerUnit = 1,
+  super.reduced,
+}) extends MotionSimulation {
+  /// Creates a glide that slows down as [deceleration] does.
+  this : assert(pointsPerUnit > 0, 'pointsPerUnit must be positive');
+
+  @override
+  Simulation simulate(double from, double to, double velocity) =>
+      _GlideSimulation(
+        from,
+        to,
+        velocity,
+        natural: 1 / deceleration.projectionTime,
+        stopSpeed: ScrollDeceleration.stopSpeed / pointsPerUnit,
+        snap: ScrollDeceleration.edgeSnapDistance / pointsPerUnit,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScrollGlide &&
+      other.deceleration == deceleration &&
+      other.pointsPerUnit == pointsPerUnit &&
+      other.reduced == reduced;
+
+  @override
+  int get hashCode => Object.hash(deceleration, pointsPerUnit, reduced);
+
+  @override
+  String toString() =>
+      'ScrollGlide(deceleration: $deceleration, '
+      'pointsPerUnit: $pointsPerUnit)';
+}
+
+// A critically damped course, whose speed falls exponentially, as a scroll
+// view's does, when its rate is the speed over the distance left. So one law
+// has the throw's own curve in it, a settling from rest and a bounce, and the
+// speed only picks the rate.
+//
+// A scroll view stops short of where its curve ends, at [stopSpeed]; so the
+// curve ends that much past the stop and is cut as it comes to it.
+final class _GlideSimulation._({
+  required final double to,
+  required final double direction,
+  required final double rate,
+  required final double beyond,
+  required final double left,
+  required final double push,
+  required final bool passes,
+  required final double stopSpeed,
+  required final double snap,
+}) extends Simulation {
+  factory _GlideSimulation(
+    double from,
+    double to,
+    double velocity, {
+    required double natural,
+    required double stopSpeed,
+    required double snap,
+  }) {
+    final direction = to < from ? -1.0 : 1.0;
+    final distance = (to - from).abs();
+    final speed = velocity * direction;
+    // The rate at which this throw ends on the stop.
+    final needs = distance == 0
+        ? double.infinity
+        : (speed - stopSpeed) / distance;
+    final passes = needs > _settling;
+    final slowest = natural * _stretch;
+    final rate = switch (needs) {
+      _ when passes => _settling,
+      <= 0 => _settling,
+      _ when needs >= slowest => needs,
+      _ => _settling + (slowest - _settling) * needs / slowest,
+    };
+    final beyond = passes ? 0.0 : stopSpeed / rate;
+    return _GlideSimulation._(
+      to: to,
+      direction: direction,
+      rate: rate,
+      beyond: beyond,
+      left: -(distance + beyond),
+      push: speed - rate * (distance + beyond),
+      passes: passes,
+      stopSpeed: stopSpeed,
+      snap: snap,
+    );
+  }
+
+  // The rate, a second, at which a page settles.
+  //
+  // Fitted (see [PagingPhysics.defaultSpring]).
+  static const double _settling = 15.9;
+
+  // How much slower than by itself a throw may slow down to reach a stop past
+  // its landing, before it is drawn there.
+  //
+  // NEAR, ours: not measured.
+  static const double _stretch = 0.75;
+
+  // Where the course stands past the stop, along its direction.
+  double _past(double time) =>
+      beyond + (left + push * time) * math.exp(-rate * time);
+
+  @override
+  double x(double time) => to + direction * _past(time);
+
+  @override
+  double dx(double time) =>
+      direction * (push - rate * (left + push * time)) * math.exp(-rate * time);
+
+  @override
+  bool isDone(double time) => passes
+      ? _past(time).abs() < snap && dx(time).abs() < stopSpeed
+      : _past(time) >= 0;
+}
+
 /// UIKit `UIScrollView.isPagingEnabled` and `UIPageViewController` page target
 /// selection and settling spring.
 ///
@@ -252,7 +429,7 @@ final class const PagingPhysics({
   ///
   /// Fitted to the iOS 27.2 simulator's frames (scroll API passport, "Paging").
   static const Spring defaultSpring = Spring.response(
-    2 * math.pi / 15.9,
+    2 * math.pi / _GlideSimulation._settling,
     dampingRatio: 0.88,
   );
 

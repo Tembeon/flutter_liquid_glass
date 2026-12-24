@@ -66,7 +66,12 @@ export '../src/motion/animation/rect.dart'
 export '../src/motion/animation/rest.dart' show MotionRest;
 export '../src/motion/animation/rubber_band.dart' show RubberBand;
 export '../src/motion/animation/scroll_physics.dart'
-    show PagingPhysics, ScrollDeceleration, ScrollStep, ScrollToTopCurve;
+    show
+        PagingPhysics,
+        ScrollDeceleration,
+        ScrollGlide,
+        ScrollStep,
+        ScrollToTopCurve;
 export '../src/motion/animation/selection.dart' show MotionSelection;
 export '../src/motion/animation/signal.dart' show MotionSignal;
 export '../src/motion/animation/source_geometry.dart'
