@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/caret_fade.dart';
+import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -130,7 +131,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   /// an interaction of the field's input region that takes nothing.
   @protected
   late final Interaction fingers = _fingers;
-  final _fingers = _Fingers();
+  final _fingers = FingersDown();
   final _gesturesKey = GlobalKey();
 
   bool _caretBlinks() =>
@@ -1094,40 +1095,22 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   }
 }
 
-/// Knows the pointers that are down on a field; it takes none of them.
-final class _Fingers() extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  final _down = <int>{};
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput():
-        _down.add(input.pointer);
-      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
-        _down.remove(pointer);
-      default:
-    }
-    return InteractionUpdate.none;
-  }
-}
-
 /// Keeps a second finger from the text's gestures in [child], which follow one.
 ///
 /// Flutter's long press tracks the second too: once the platform cancels the
 /// first one it goes on counting for it, and asserts that it has no button.
-class const _OneFinger(final _Fingers fingers, {required super.child})
+class const _OneFinger(final FingersDown fingers, {required super.child})
     extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderOneFinger(fingers);
 }
 
-final class _RenderOneFinger(final _Fingers _fingers) extends RenderProxyBox {
+final class _RenderOneFinger(final FingersDown _fingers)
+    extends RenderProxyBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) =>
-      _fingers._down.isEmpty && super.hitTest(result, position: position);
+      !_fingers.any && super.hitTest(result, position: position);
 }
 
 /// A tap on the field around its text, which the text's gestures do not

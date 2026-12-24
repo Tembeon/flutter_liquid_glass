@@ -237,6 +237,36 @@ void main() {
     expect(recorder.heard, hasLength(4));
   });
 
+  testWidgets('an observer hears every finger, as one of a region does', (
+    tester,
+  ) async {
+    final inRegion = _Recorder(role: InteractionRole.observer);
+    final captured = _Recorder(role: InteractionRole.observer);
+    final context = await pump(
+      tester,
+      InputRegion(
+        interactions: [inRegion],
+        child: const SizedBox.expand(),
+      ),
+    );
+    final capture = InputCapture(context: context, interactions: [captured]);
+    addTearDown(capture.dispose);
+    capture.arm();
+    final first = await tester.startGesture(const Offset(10, 10), pointer: 1);
+    final second = await tester.startGesture(const Offset(90, 90), pointer: 2);
+    await first.up();
+    await second.moveTo(const Offset(95, 95));
+    await second.up();
+    expect(captured.heard, [
+      'down 1 10,10',
+      'down 2 90,90',
+      'up 1 10,10',
+      'move 2 95,95',
+      'up 2 95,95',
+    ]);
+    expect(captured.heard, inRegion.heard);
+  });
+
   testWidgets('the haptic its feedback picks plays for the event that names '
       'one', (tester) async {
     final context = await pump(tester, const SizedBox.expand());

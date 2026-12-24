@@ -3,8 +3,10 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -261,6 +263,8 @@ class _RawGlassSliverRefreshControlState()
   late final _reveal = _motion.select((motion) => motion.opacity);
   late final _spin = _motion.select(GlassRefreshSpin._of);
   ScrollPosition? _position;
+  late final _fingers = FingersDown(lands: _onScrollView, trackpadPans: true);
+  InputCapture? _capture;
   bool _revealed = false;
 
   // Counts the refreshes, so the end of one that is over leaves a later one
@@ -291,6 +295,10 @@ class _RawGlassSliverRefreshControlState()
     super.didChangeDependencies();
     _position = Scrollable.maybeOf(context)?.position;
     if (kDebugMode && !_debugAsked) _debugAskPhysics();
+    (_capture ??= InputCapture(
+      context: context,
+      interactions: [_fingers],
+    )).arm();
   }
 
   @override
@@ -340,13 +348,28 @@ class _RawGlassSliverRefreshControlState()
     super.deactivate();
   }
 
-  // Whether a finger drags the scroll view, whichever of those on the screen
-  // it is. The sliver sits inside the scrollable, below where its scroll
-  // notifications travel, and only the position's activity tells a drag from
-  // the glide after it.
+  @override
+  void dispose() {
+    _capture?.dispose();
+    super.dispose();
+  }
+
+  // The sliver sits inside the scrollable, below where its scroll
+  // notifications travel, so the fingers are heard through a capture.
   bool _dragging() =>
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      _position?.activity is DragScrollActivity;
+      _fingers.any && (_position?.isScrollingNotifier.value ?? false);
+
+  // One that rests on a bar over the scroll view pulls nothing.
+  bool _onScrollView(PointerDownInput down) {
+    final list = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final result = HitTestResult();
+    RendererBinding.instance.hitTestInView(
+      result,
+      down.globalPosition,
+      View.of(context).viewId,
+    );
+    return result.path.any((entry) => identical(entry.target, list));
+  }
 
   // Called from the sliver's layout: the motion only takes the pull, and
   // the app's refresh runs once the frame is through, outside layout.
