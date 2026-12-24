@@ -14,6 +14,8 @@ class _TabFocus(String debugLabel) extends FocusScopeNode {
 
   @override
   void requestFocus([FocusNode? node]) {
+    // A scope that takes no focus itself still hands it on to what is in it.
+    if (node == null && !canRequestFocus) return;
     final held = FocusManager.instance.primaryFocus;
     if (node == null &&
         held != null &&
