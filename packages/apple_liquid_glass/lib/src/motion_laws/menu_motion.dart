@@ -774,6 +774,11 @@ final class MenuMotion._({
   void _emit(MenuEvent event) => _events.add(event);
 
   /// The events raised since the last call, oldest first.
+  ///
+  /// They wait for the host, where a slider or a switch calls its own: a menu
+  /// chooses a row inside the clock's step, before the other motions of the
+  /// frame have moved, and the action of an app's must not run there. Take them
+  /// after each command and from a listener of the motion.
   List<MenuEvent> drainEvents() {
     if (_events.isEmpty) return const [];
     final drained = List<MenuEvent>.of(_events);

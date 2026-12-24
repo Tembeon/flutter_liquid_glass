@@ -861,6 +861,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   final List<SheetEvent> _events = [];
 
   /// The events raised since the last call, oldest first.
+  ///
+  /// They wait for the host, as `MenuMotion.drainEvents`' do: take them after
+  /// each command and from a listener of the motion.
   List<SheetEvent> drainEvents() {
     if (_events.isEmpty) return const [];
     final drained = List<SheetEvent>.of(_events);

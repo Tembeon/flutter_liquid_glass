@@ -95,8 +95,9 @@ final motion = SwitchMotion(
 the finger lifts. `SwitchChanged` comes once, with the value to keep.
 
 The slider, the lens and the page control call an `onEvent` too. `SheetMotion` and `MenuMotion` collect
-their events instead, and you take them with `drainEvents` after each step. The other laws have nothing to
-announce: you read them.
+their events instead, and you take them with `drainEvents` after each command and each step. A menu chooses a row
+inside the clock's step, where the other motions of the frame have not moved yet, and that is no place to run
+an action. The other laws have nothing to announce: you read them.
 
 ## Where the numbers come from
 
