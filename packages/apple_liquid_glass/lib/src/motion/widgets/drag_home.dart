@@ -192,9 +192,8 @@ class DragHomeState()
       }
       return;
     }
-    // The gap a thing was held over is its own row once it is dropped there.
-    // The app may have put it there itself, with the thing on its way
-    // elsewhere.
+    // The gap a thing was held over is its row once it is dropped there; the
+    // app may have put it there itself, with the thing on its way elsewhere.
     if (_lifted case final lifted?
         when lifted.value == item && (_holdsLeave || lifted.way == .place)) {
       return;
