@@ -73,6 +73,11 @@ Read it in a widget of your own while you listen to `KeyboardUse.changes`. It ke
 somebody listens, as every region does. `KeyboardUse.isShortcut` says whether Control, Alt or Meta is
 held.
 
+`KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click does to a selection with
+the keys held now: Shift takes all up to it, and Command, or Control outside of Apple's platforms, adds one.
+A [list selection](/widgets/list-editing/#select-with-a-mouse-and-keys) reads them; read them for a grid of
+your own.
+
 ```dart
 ListenableBuilder(
   listenable: KeyboardUse.changes,

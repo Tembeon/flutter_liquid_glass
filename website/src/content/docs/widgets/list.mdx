@@ -117,7 +117,8 @@ half a second.
 - `onLongPress` runs after half a second with the finger still, and the tap then does not. A row with
   no `onPressed` beside it does not fill. For a menu, use [a context menu](#give-every-row-a-menu)
   instead.
-- `selected` keeps the fill, for the row whose content the page shows beside the list.
+- `selected` keeps the fill, for the row whose content the page shows beside the list. For several rows, the
+  arrow keys and Shift, let a [selection](/widgets/list-editing/#select-with-a-mouse-and-keys) keep it.
 - `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
   [an alert](/widgets/alert/) from its `onPressed`.
 - `enabled: false` dims the texts and the icon and stops the row. Accessories keep their look, so
@@ -277,8 +278,9 @@ The held row lifts off the page as a copy. Today that copy leaves the card behin
 over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
 section: its `builder` puts the color under the stock row.
 
-The builder of the menu gets a set, because in editing the menu acts on every selected row when the
-held one is among them. It runs for each row as the row builds, so keep it light. Return no entries and
+The builder of the menu gets a set, because in editing, and in a
+[selection](/widgets/list-editing/#select-with-a-mouse-and-keys), the menu acts on every selected row when
+the held one is among them. It runs for each row as the row builds, so keep it light. Return no entries and
 nothing opens. `onPrimaryAction` runs when a row that has no `onPressed` of its own is tapped. [Context
 menu](/widgets/context-menu/) has the entries.
 
@@ -363,7 +365,8 @@ is a sliver too, and [the editing page](/widgets/list-editing/) builds one.
 - **Screen reader.** A row reads as one button with its texts. A `selected` row and one with a
   checkmark read as selected. Section headers read as headings.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
-  row shows a ring inside its edges and a light fill of the tint.
+  row shows a ring inside its edges and a light fill of the tint. A list to
+  [select in](/widgets/list-editing/#select-with-a-mouse-and-keys) is one stop, with the arrows inside.
 - **Mouse.** A row that takes a tap fills with half of its pressed color under the pointer.
 - **Text size.** Rows grow with the text. At the accessibility sizes a detail stands under its title.
 - **Right to left.** Leading icons, accessories, chevrons and indents all change sides.

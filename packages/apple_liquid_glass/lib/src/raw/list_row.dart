@@ -121,8 +121,15 @@ class const RawGlassListRow({
   /// Whether the row stays highlighted, as UIKit draws the selected row of a
   /// table that keeps its selection (`isSelected`, a sidebar's current row):
   /// the highlight shows at once and stays, and fades out over 0.5 s when
-  /// this turns false, as after a tap.
+  /// this turns false, as after a tap, or goes at once while the keyboard is in
+  /// use.
   final bool highlighted = false,
+
+  /// Whether the row reads as focused ([WidgetState.focused]), for a row whose
+  /// keys are its list's, as those below a `GlassListSelection` are: a screen
+  /// reader reads the row as this turns true. Null for the row's own focus
+  /// while the keyboard is in use.
+  final bool? isFocused,
 
   /// Builds the info button's look inside its target, or null for a row
   /// without one.
@@ -173,6 +180,9 @@ class const RawGlassListRow({
       ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
       ..add(
         FlagProperty('highlighted', value: highlighted, ifTrue: 'highlighted'),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('isFocused', isFocused, defaultValue: null),
       )
       ..add(
         ObjectFlagProperty<GlassListRowBuilder>.has('infoBuilder', infoBuilder),
@@ -274,10 +284,18 @@ class _RawGlassListRowState()
     _hold();
   }
 
-  void _hold() => _highlight.setSelected(
-    _highlight.clock.now,
-    selected: widget.highlighted,
-  );
+  // Keys move a highlight from row to row faster than it fades: what they leave
+  // is unlit at once, or a held arrow would trail half lit rows behind it.
+  void _hold() {
+    final now = _highlight.clock.now;
+    _highlight.setSelected(now, selected: widget.highlighted);
+    if (_highlighted && !widget.highlighted && KeyboardUse.inUse) {
+      _highlight.clear(now);
+    }
+    _highlighted = widget.highlighted;
+  }
+
+  bool _highlighted = false;
 
   bool get enabled =>
       (widget.onPressed != null || widget.onLongPress != null) &&
@@ -318,7 +336,9 @@ class _RawGlassListRowState()
               statesController: widgetStates,
               focusNode: widget.focusNode,
               autofocus: widget.autofocus,
+              isFocused: widget.isFocused,
               semantics: SemanticsProperties(
+                liveRegion: (widget.isFocused ?? false) ? true : null,
                 button: widget.onPressed != null,
                 selected: selected,
                 tooltip: tooltip,

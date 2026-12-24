@@ -47,6 +47,19 @@ abstract final class KeyboardUse() {
       keyboard.isControlPressed ||
       keyboard.isAltPressed ||
       keyboard.isMetaPressed;
+
+  /// Whether a click now adds to a selection of several things, or takes out of
+  /// it, as one in a list does: Command is held on iOS and macOS, Control
+  /// elsewhere.
+  static bool get togglesSelection => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS ||
+    TargetPlatform.macOS => HardwareKeyboard.instance.isMetaPressed,
+    _ => HardwareKeyboard.instance.isControlPressed,
+  };
+
+  /// Whether a click now selects all from the thing clicked last to this one:
+  /// Shift is held.
+  static bool get extendsSelection => HardwareKeyboard.instance.isShiftPressed;
 }
 
 final class _KeyboardUse() implements Listenable {

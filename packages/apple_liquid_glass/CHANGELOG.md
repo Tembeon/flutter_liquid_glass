@@ -110,6 +110,10 @@ Windows and Linux, with fake glass on the web.
 - `GlassTextView` has a `placeholder`, a `maxLength`, `inputFormatters` and a
   `contextMenuBuilder`, as a text field does.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
+- `GlassListSelection` selects the rows of a list as on a desktop: by click,
+  Shift-click and Command-click (Control-click outside of Apple's platforms), by
+  the arrow, page, Home and End keys and by typed letters, with one Tab stop for
+  the whole list.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
   one.
 - `GlassButton.awaitsOnPressed`: a button loads until the work its press started

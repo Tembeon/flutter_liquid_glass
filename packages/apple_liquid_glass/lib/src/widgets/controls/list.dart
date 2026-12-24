@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/foundation/traits.dart'
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/list.dart'
     show ListRowEnds, listRowEndsOf;
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
@@ -40,7 +41,9 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassListRowAnimation;
@@ -50,6 +53,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_field_row.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_marks.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_render.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
+part 'package:apple_liquid_glass/src/widgets/controls/list_selection.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_switch_row.dart';
 
 /// The page behind an inset grouped list.
@@ -273,7 +277,7 @@ class const _EditingScope({
 ///
 /// See also:
 ///
-///  * [GlassListEditing], whose rows it selects.
+///  * [GlassListEditing] and [GlassListSelection], whose rows it selects.
 ///  * [GlassListContextMenu], which acts on it.
 base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
     extends ValueNotifier<Set<T>> {
@@ -324,10 +328,12 @@ base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
 /// A [GlassListRow] with an id below it (its section's, or its own
 /// `GlassListRow.id`), held, opens a [GlassContextMenu] of the entries
 /// [menuBuilder] gives for the ids it acts on: the whole selection of a
-/// [GlassListEditing] that selects when the held row is in it, the row's own
-/// id otherwise. No entries, no menu. [onPrimaryAction] runs with the row's
-/// id on a tap of a row without an `onPressed` of its own, out of editing,
-/// as SwiftUI's primary action on iOS. Each id must be a [T].
+/// [GlassListEditing] that selects, or of a [GlassListSelection], when the held
+/// row is in it, the row's own id otherwise. No entries, no menu.
+/// [onPrimaryAction] runs with the row's id on a tap of a row without an
+/// `onPressed` of its own, out of editing, as SwiftUI's primary action on iOS;
+/// a [GlassListSelection] selects on a tap
+/// and has a primary action of its own. Each id must be a [T].
 ///
 /// Fidelity. Which values a menu acts on follows SwiftUI's documentation;
 /// the hold, the menu and its preview of the held row are
@@ -337,7 +343,7 @@ base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
 /// See also:
 ///
 ///  * `GlassContextMenu`, the menu it opens.
-///  * [GlassListEditing], whose selection it acts on.
+///  * [GlassListEditing] and [GlassListSelection], whose selection it acts on.
 class const GlassListContextMenu<T extends Object?>({
   /// The entries of the menu over the ids of the rows a held row acts on.
   required final List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)
@@ -404,6 +410,9 @@ class const _MenuScope({
 }) extends InheritedWidget {
   static _MenuScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_MenuScope>();
+
+  static bool standsOver(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_MenuScope>() != null;
 
   @override
   bool updateShouldNotify(_MenuScope oldWidget) =>

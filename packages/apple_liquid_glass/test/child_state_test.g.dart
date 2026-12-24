@@ -1330,6 +1330,38 @@ final Map<String, Map<String, _Change>> _written = {
       style: on ? const GlassListStyle() : null,
     ),
   },
+  'GlassListSelection, child': {
+    'labelOf': ({required on}) => GlassListSelection(
+      controller: heldSelection,
+      ids: const ['a'],
+      child: _child,
+      labelOf: on ? (id) => '$id' : null,
+    ),
+    'onPrimaryAction': ({required on}) => GlassListSelection(
+      controller: heldSelection,
+      ids: const ['a'],
+      child: _child,
+      onPrimaryAction: on ? (_) {} : null,
+    ),
+    'multiple': ({required on}) => GlassListSelection(
+      controller: heldSelection,
+      ids: const ['a'],
+      child: _child,
+      multiple: on,
+    ),
+    'focusNode': ({required on}) => GlassListSelection(
+      controller: heldSelection,
+      ids: const ['a'],
+      child: _child,
+      focusNode: on ? heldFocus : null,
+    ),
+    'autofocus': ({required on}) => GlassListSelection(
+      controller: heldSelection,
+      ids: const ['a'],
+      child: _child,
+      autofocus: on,
+    ),
+  },
   'GlassLoupe, child': {
     'zoom': ({required on}) => on
         ? GlassLoupe(

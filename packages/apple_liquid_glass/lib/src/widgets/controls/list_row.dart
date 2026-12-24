@@ -346,6 +346,51 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
   }
 
+  // The selection around the row, while the row selects in it, and what the row
+  // showed of it last.
+  _GlassListSelectionState<Object>? _selection;
+  Object? _pickedId;
+  _RowPick? _pick;
+  GlassMenuController? _pickMenu;
+
+  // The list takes the keys: the row and its menu are no Tab stops there.
+  FocusNode? _rowFocus;
+  FocusNode? _menuFocus;
+
+  _RowPick? _pickFrom(
+    _GlassListSelectionState<Object>? selection,
+    Object? id, {
+    required bool menu,
+  }) {
+    if (selection != _selection) {
+      _selection?._rows.remove(this);
+      _selection = selection;
+      selection?._rows.add(this);
+    }
+    _pickedId = selection == null ? null : id;
+    return _pick = selection?.pickOf(id, menu: menu);
+  }
+
+  void _selectionChanged(_GlassListSelectionState<Object> selection) {
+    final next = selection.pickOf(
+      _pickedId,
+      menu: _MenuScope.standsOver(context),
+    );
+    if (next != _pick) setState(() {});
+  }
+
+  @override
+  void deactivate() {
+    _selection?._rows.remove(this);
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _selection?._rows.add(this);
+  }
+
   // How far into editing the row is: 0 for a row never edited.
   ValueListenable<double> get _progress =>
       _editProgress ?? const AlwaysStoppedAnimation<double>(0);
@@ -353,6 +398,8 @@ class _GlassListRowState() extends State<GlassListRow> {
   @override
   void dispose() {
     _editGone?.removeListener(_editEnded);
+    _rowFocus?.dispose();
+    _menuFocus?.dispose();
     _swipe.dispose();
     _leadingWidth.dispose();
     super.dispose();
@@ -514,11 +561,18 @@ class _GlassListRowState() extends State<GlassListRow> {
       'type ${id.runtimeType}, not the ${menus._idType} its '
       'GlassListContextMenu takes.',
     );
+    final around = edits || id == null
+        ? null
+        : _SelectionScope.maybeOf(context);
+    final selection = around != null && around.takes(id) ? around : null;
+    final pick = _pickFrom(selection, id, menu: menus != null);
     final primary = menus == null || !menus._acts ? null : menus._act;
     final onPressed = edit == _EditKind.select
         ? () => editing!.toggle(id)
         : edits
         ? null
+        : selection != null
+        ? () => selection.tapped(id!, MotionClockScope.of(context).now)
         : widget.onPressed ??
               (primary == null || (editing?.editing ?? false)
                   ? null
@@ -530,10 +584,18 @@ class _GlassListRowState() extends State<GlassListRow> {
       enabled: widget.enabled,
       selected: edit == _EditKind.select
           ? picked
-          : !edits && (widget.selected || check),
-      highlighted: edit == _EditKind.select ? picked : widget.selected,
+          : !edits && (pick?.selected ?? widget.selected || check),
+      highlighted: edit == _EditKind.select
+          ? picked
+          : pick?.selected ?? widget.selected,
+      isFocused: pick?.ringed,
       statesController: widget.statesController,
-      focusNode: widget.focusNode,
+      focusNode: selection == null
+          ? widget.focusNode
+          : _rowFocus ??= FocusNode(
+              debugLabel: 'GlassListRow',
+              skipTraversal: true,
+            ),
       autofocus: widget.autofocus,
       onInfoPressed: button?.onPressed,
       infoStatesController: button?.statesController,
@@ -594,7 +656,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     final held = menus == null
         ? row
-        : _withMenu(context, menus, row, editing: editing, id: id);
+        : _withMenu(context, menus, row, editing: editing, id: id, pick: pick);
     if (delete == null) return held;
     return GlassSwipeActions(
       trailingFullSwipe: false,
@@ -619,14 +681,26 @@ class _GlassListRowState() extends State<GlassListRow> {
     Widget row, {
     required GlassListEditingDetails? editing,
     required Object? id,
+    required _RowPick? pick,
   }) {
     final selected =
         editing != null && editing.editing && editing.isSelected(id);
     final entries = menus._entries(
       context,
-      selected ? editing.selection : {id},
+      selected ? editing.selection : pick?.chosen ?? {id},
     );
+    final selection = _selection;
     return GlassContextMenu(
+      controller: selection == null
+          ? null
+          : _pickMenu ??= GlassMenuController(),
+      focusNode: selection == null
+          ? null
+          : _menuFocus ??= FocusNode(
+              debugLabel: 'GlassListRow.menu',
+              skipTraversal: true,
+            ),
+      onOpen: selection == null ? null : () => selection.menuOpened(id!),
       key: _held,
       menuChildren: entries,
       enabled: entries.isNotEmpty,

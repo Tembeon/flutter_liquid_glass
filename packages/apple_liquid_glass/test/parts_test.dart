@@ -193,6 +193,7 @@ final _drawNothing = {
     'GlassEnvironmentOverride',
     'GlassKeyboardBar',
     'GlassListEditing',
+    'GlassListSelection',
     'GlassMaterialScope',
     'GlassPageView',
     'GlassPane',

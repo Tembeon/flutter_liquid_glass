@@ -104,6 +104,7 @@ export 'src/widgets/controls/list.dart'
         GlassListRowBody,
         GlassListRowMark,
         GlassListSection,
+        GlassListSelection,
         GlassListSelectionController,
         GlassSliverListSection,
         GlassSwitchRow,

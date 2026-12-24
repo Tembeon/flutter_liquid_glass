@@ -214,6 +214,7 @@ GlassListRowBuilder
 GlassListRowDetails
 GlassListRowMark
 GlassListSection
+GlassListSelection
 GlassListSelectionController
 GlassListStyle
 GlassLocalizations
