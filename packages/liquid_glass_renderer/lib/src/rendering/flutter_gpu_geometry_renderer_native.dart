@@ -21,6 +21,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_pages.dart';
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_quads.dart';
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_resources.dart';
+part 'package:liquid_glass_renderer/src/rendering/geometry_pass_order.dart';
 
 /// Floats per instance of tile_vertex.glsl: rectangle, value and ramp.
 const int _quadFloats = 12;
@@ -261,7 +262,7 @@ class FlutterGpuGeometryRenderer {
   /// has been submitted ahead of it on the GPU queue.
   ///
   /// Whether it submitted any, which an image taken now may lack
-  /// ([drawnAtOnce]).
+  /// ([lacksPasses]).
   static bool flush() {
     if (_openPages.isEmpty) return false;
     // Each leaves the list first: where one throws, the next flush draws the
@@ -272,29 +273,25 @@ class FlutterGpuGeometryRenderer {
     return true;
   }
 
-  /// Whether [image], taken a moment ago with `toImageSync`, is drawn
-  /// already: the engine rasters on the thread that runs Dart.
+  /// Whether [image], taken with `toImageSync` since the last [flush] in the
+  /// same task, lacks the atlases that flush submitted.
   ///
-  /// The engine then draws an image inside the call that takes it, while a
-  /// submitted pass may wait for the thread's next task: from Flutter 3.52 on
-  /// with every backend, and before it with OpenGL ES. Such an image lacks
-  /// the atlases of the same frame. The frame's own scene is drawn in a later
-  /// task, after its passes, and never lacks one; nor does an image where the
-  /// engine rasters on a thread of its own, which takes both in order.
+  /// Where the engine rasters on the thread that runs Dart, it draws an image
+  /// inside the call that takes it, while a submitted pass may wait for the
+  /// thread's next task: from Flutter 3.52 on with every backend, and before
+  /// it with OpenGL ES. The frame's own scene is drawn in a later task, after
+  /// its passes, and never lacks one; nor does an image where the engine
+  /// rasters on a thread of its own, which takes both in order.
   ///
   /// `flutter_tester` rasters so always, and an Android app while a platform
   /// view in hybrid composition has the engine raster on the platform thread,
   /// where Dart runs (`PlatformViewsService.initExpensiveAndroidView`).
-  static bool drawnAtOnce(ui.Image image) {
-    try {
-      // Nothing waits for the raster thread here: the image has no texture
-      // until it is drawn.
-      gpu.Texture.fromImage(gpu.gpuContext, image);
-      return true;
-    } on Exception {
-      return false;
-    }
-  }
+  static bool lacksPasses(ui.Image image) => _PassOrder.lacksPasses(image);
+
+  /// Whether a submitted pass waits for the thread's next task, or null while
+  /// it is not known.
+  @visibleForTesting
+  static bool? get debugPassesWait => _PassOrder._waits;
 
   /// Forgets the size the pages grew to and drops the spares, as a new
   /// process starts. Where an atlas lies in its page moves a pixel's last

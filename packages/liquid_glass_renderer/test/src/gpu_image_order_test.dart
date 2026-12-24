@@ -8,7 +8,7 @@
 // It is where the engine rasters on the thread that runs Dart, as
 // flutter_tester does. From Flutter 3.52 on a submitted pass waits for the
 // thread's next task there, so the image lacks it. The renderer draws an image
-// again that may (`FlutterGpuGeometryRenderer.drawnAtOnce`), and the tests
+// again that may (`FlutterGpuGeometryRenderer.lacksPasses`), and the tests
 // that capture the frame a geometry was drawn in take their image a task later
 // (`afterTasks`). Where one of these fails, so do they, for this reason
 // alone.
@@ -52,12 +52,12 @@ const _red = (r: 255, g: 0, b: 0, a: 255);
 
 void main() {
   testWidgets('an image holds the Flutter GPU passes submitted before it, or '
-      'was drawn as it was taken', (tester) async {
+      'the renderer knows that it lacks them', (tester) async {
     final image = _submitted()();
-    final atOnce = FlutterGpuGeometryRenderer.drawnAtOnce(image);
+    final lacks = FlutterGpuGeometryRenderer.lacksPasses(image);
     final pixels = await rgbaImageOf(tester, image);
     image.dispose();
-    expect(pixels.rgbaAt(1, 1) == _red || atOnce, isTrue);
+    expect(pixels.rgbaAt(1, 1) == _red, !lacks);
   }, skip: skipProperGlassTests);
 
   testWidgets('an image taken a task later holds the Flutter GPU passes '

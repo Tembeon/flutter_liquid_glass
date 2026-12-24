@@ -58,7 +58,8 @@ const _rules = LayerRules(
           'composer plans every read where it is. The warm-up draws its '
           'own detached layer tree that is never part of a frame, the '
           "shader filter's one image is the empty pixel bound "
-          'where a draw has no image of its own, the consolidated fake '
+          'where a draw has no image of its own, the pass order is told by '
+          'the image of one pixel a pass filled, the consolidated fake '
           'glass layer shares one capture among its own reads, a seeded '
           'mask reads the backdrop its content fades over, as the planner '
           'decides where one is installed, bent '
@@ -72,6 +73,7 @@ const _rules = LayerRules(
         'lib/src/rendering/bent_content.dart',
         'lib/src/rendering/consolidated_fake_glass_layer.dart',
         'lib/src/rendering/fake_glass_field_image.dart',
+        'lib/src/rendering/geometry_pass_order.dart',
         'lib/src/rendering/opacity_pass_seed.dart',
         'lib/src/rendering/seeded_mask_layer.dart',
         'lib/src/rendering/shader_filter.dart',

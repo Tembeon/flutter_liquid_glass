@@ -40,7 +40,7 @@ class FlutterGpuGeometryRenderer {
   static bool flush() => false;
 
   /// No image is taken of an atlas on the web.
-  static bool drawnAtOnce(Image image) => false;
+  static bool lacksPasses(Image image) => false;
 
   /// No atlas is bound on the web.
   static FilterQuality get atlasTableFilter => FilterQuality.none;

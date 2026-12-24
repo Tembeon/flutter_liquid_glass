@@ -14,6 +14,7 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
@@ -125,16 +126,19 @@ void main() {
     ),
   ]) {
     testWidgets('$name: an image taken with the geometry of its glass just '
-        'submitted is drawn again in the next frame, and then held', (
+        'submitted is drawn again in the next frame where it lacks it, and '
+        'then held', (
       tester,
     ) async {
       binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
       debugGlassPolicy = policy;
       await tester.pumpWidget(_scene(over));
       expect(reports.last.imagesDrawn, greaterThan(0));
-      expect(binding.hasScheduledFrame, isTrue);
-      final shown = await binding.bytesOf(tester, tester.pump);
-      expect(reports.last.imagesDrawn, greaterThan(0));
+      // Where the passes ran by then, the image is whole and stays.
+      final lacks = FlutterGpuGeometryRenderer.debugPassesWait!;
+      expect(binding.hasScheduledFrame, lacks);
+      final shown = await binding.nextFrameBytes(tester);
+      if (lacks) expect(reports.last.imagesDrawn, greaterThan(0));
       expect(binding.hasScheduledFrame, isFalse);
 
       final held = await binding.nextFrameBytes(tester);

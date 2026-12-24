@@ -726,7 +726,7 @@ final class GlassEmit {
         _imageCopies.draw(tiles);
         if (submitted &&
             nesting > 0 &&
-            FlutterGpuGeometryRenderer.drawnAtOnce(
+            FlutterGpuGeometryRenderer.lacksPasses(
               _imageCopies.held(tiles.first.copy.read)!.image,
             )) {
           lacking.addAll(tiles.map((tile) => tile.copy.read));
