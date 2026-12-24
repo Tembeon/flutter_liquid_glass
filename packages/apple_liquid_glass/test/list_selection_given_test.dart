@@ -91,6 +91,41 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('rows that the app does not build again select once they are '
+      'among the ids, and no more once they are not', (tester) async {
+    final rows = _rows(_names);
+    final selection = _selection();
+    Future<void> give(List<String> ids) async {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassListSelection<String>(
+            controller: selection,
+            ids: ids,
+            child: rows,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    Future<void> click(String name) async {
+      await tester.tap(find.text(name), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await give(const ['Fern', 'Fig']);
+    await click('Fig');
+    expect(selection.value, {'Fig'});
+    await click('Jade');
+    expect(selection.value, {'Fig'});
+    await give(_names);
+    await click('Jade');
+    expect(selection.value, {'Jade'});
+    await give(const ['Fern', 'Fig']);
+    await click('Lily');
+    expect(selection.value, {'Jade'});
+  });
+
   testWidgets('a list takes the focus of the app, and at once where it asks '
       'for it', (tester) async {
     final node = FocusNode();

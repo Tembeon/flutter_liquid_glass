@@ -771,8 +771,9 @@ class const _SelectionScope({
   static _GlassListSelectionState<Object>? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SelectionScope>()?.selection;
 
-  // The rows hear of the selection one by one, from its state.
+  // The rows hear of the selection one by one, from its state; which of them it
+  // takes they ask as they build.
   @override
   bool updateShouldNotify(_SelectionScope oldWidget) =>
-      selection != oldWidget.selection;
+      selection != oldWidget.selection || !listEquals(ids, oldWidget.ids);
 }
