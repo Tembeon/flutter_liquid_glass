@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -973,6 +974,62 @@ void main() {
     await tester.settleMotion();
     for (final (i, height) in (await opening()).indexed) {
       expect(height, moreOrLessEquals(untouched[i], epsilon: 0.5));
+    }
+  });
+
+  testWidgets('a row deleted off its place in a layout of an app leaves on the '
+      "layout's animation, as the row behind it closes up", (tester) async {
+    final controller = _controller();
+    final names = ValueNotifier(['a', 'b', 'c']);
+    addTearDown(names.dispose);
+    await tester.pumpWidget(
+      swipeHost(
+        ValueListenableBuilder(
+          valueListenable: names,
+          builder: (context, names, _) => MotionLayout(
+            layoutBuilder: (context, children) =>
+                Column(mainAxisSize: MainAxisSize.min, children: children),
+            children: [
+              for (final name in names)
+                RawGlassSwipeActions(
+                  key: ValueKey(name),
+                  controller: name == 'b' ? controller : null,
+                  trailing: [
+                    GlassSwipeAction(
+                      title: 'Delete $name',
+                      destructive: true,
+                      onPressed: () {},
+                    ),
+                  ],
+                  actionBuilder: (context, details) =>
+                      const SizedBox(width: swipeActionWidth),
+                  child: SizedBox(
+                    width: swipeHostWidth,
+                    height: 53,
+                    child: Text(name),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    final open = leftOf(tester, 'b');
+    withSpring(const Spring.response(1.5), () => names.value = ['a', 'c']);
+    double share(double from, double to, double now) =>
+        (now - from) / (to - from);
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(
+        share(open, -swipeHostWidth, leftOf(tester, 'b')),
+        moreOrLessEquals(
+          share(106, 53, tester.getTopLeft(find.text('c')).dy),
+          epsilon: 1e-3,
+        ),
+        reason: 'frame $frame',
+      );
     }
   });
 }

@@ -8627,11 +8627,18 @@ final class LayoutEntering extends LayoutEntry
 sealed class LayoutEntry
   const LayoutEntry()
 final class LayoutItem
-  const LayoutItem({required Rect rect, MotionPose pose = ..., Rect? mask})
+  const LayoutItem({
+    required Rect rect,
+    MotionPose pose = ...,
+    Rect? mask,
+    ({MotionAnimation animation, double delay})? leave,
+  })
+  final ({MotionAnimation animation, double delay})? leave
   final Rect? mask
   final MotionPose pose
   final Rect rect
   overrides: ==, hashCode, toString
+typedef LayoutLeave = ({MotionAnimation animation, double delay})
 final class LayoutLeaving extends LayoutEntry
   const LayoutLeaving({required Rect from, required Rect shown})
   final Rect from
@@ -10069,6 +10076,7 @@ class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutEntering (see package:apple_liquid_glass/motion.dart)
 class LayoutEntry (see package:apple_liquid_glass/motion.dart)
 class LayoutItem (see package:apple_liquid_glass/motion.dart)
+typedef LayoutLeave (see package:apple_liquid_glass/motion.dart)
 class LayoutLeaving (see package:apple_liquid_glass/motion.dart)
 class LayoutMotion (see package:apple_liquid_glass/motion.dart)
 class LayoutPlan (see package:apple_liquid_glass/motion.dart)
@@ -10272,6 +10280,7 @@ enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutItem (see package:apple_liquid_glass/motion.dart)
+typedef LayoutLeave (see package:apple_liquid_glass/motion.dart)
 class LayoutMotion (see package:apple_liquid_glass/motion.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchMembership (see package:apple_liquid_glass/motion.dart)

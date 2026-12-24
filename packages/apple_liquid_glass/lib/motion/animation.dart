@@ -42,6 +42,7 @@ export '../src/motion/animation/layout.dart'
         LayoutEntering,
         LayoutEntry,
         LayoutItem,
+        LayoutLeave,
         LayoutLeaving,
         LayoutMotion,
         LayoutPlan,

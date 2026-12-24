@@ -950,6 +950,15 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     );
   }
 
+  /// The row that [leave]s goes on [animation] from time [t], after [delay]
+  /// seconds: that of what closes up behind it, which the list plans once the
+  /// row has set out.
+  void leaveOn(double t, MotionAnimation animation, {double delay = 0}) {
+    if (_phase.off != _Off.left || _offset.target == 0) return;
+    advance(t);
+    _offset.animate(t, _offset.target, animation: animation, delay: delay);
+  }
+
   /// The buttons of the side the row is moved toward, as they stand now: none
   /// while the row is in its place.
   SwipeStrip get strip {

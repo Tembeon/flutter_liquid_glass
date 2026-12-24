@@ -10,7 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
-    show LayoutChange, LayoutItem, LayoutMotion, LayoutPlanner;
+    show LayoutChange, LayoutItem, LayoutLeave, LayoutMotion, LayoutPlanner;
 
 /// Builds a [MotionLayout]'s layout around its [children], which are the
 /// layout's children wrapped for motion.

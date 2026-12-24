@@ -114,6 +114,7 @@ export '../src/motion/widgets/layout.dart'
     show
         LayoutChange,
         LayoutItem,
+        LayoutLeave,
         LayoutMotion,
         LayoutPlanner,
         MotionLayout,

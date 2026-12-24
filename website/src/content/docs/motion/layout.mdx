@@ -271,9 +271,10 @@ you draw it yourself, and the layout then adds no transform of its own. That is 
 stretches from a square to a row without being laid out in between: its `GlassSurface` takes the
 moving rect as its frame. The gallery shows it in [Grid to list](/gallery/grid-to-list/).
 
-`MotionLayout.leavingOf` tells a widget that its child has been removed and is on the way out. If
-your own exit takes longer than the layout's, hold the child with `MotionLayout.holdLeaveOf` and call
-what it returns when you are done.
+`MotionLayout.leavingOf` tells a widget that its child has been removed and is on the way out, and the
+`leave` of its `LayoutItem` the animation it goes on, so that your own exit can keep step with what
+closes up behind it. If yours takes longer than the layout's, hold the child with
+`MotionLayout.holdLeaveOf` and call what it returns when you are done.
 
 ## Read the motion
 

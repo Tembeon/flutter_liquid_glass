@@ -420,6 +420,7 @@ final class LayoutMotion({
         final slot = existing ?? _own(id, plan.origin ?? to);
         slot
           ..leaving = false
+          ..leave = null
           ..placed = false
           ..restDistance = plan.restDistance
           ..model = to;
@@ -453,7 +454,9 @@ final class LayoutMotion({
         }
       case LayoutLeaving():
         final slot = _slots[id]!;
-        slot.leaving = true;
+        slot
+          ..leaving = true
+          ..leave = moves ? (animation: animation, delay: delay) : null;
         slot.restDistance = plan.restDistance;
         slot.absent = plan.absent.wornUnder(traits);
         slot.mask = moves ? plan.mask : null;
@@ -523,6 +526,7 @@ final class _Slot(Rect rect) {
   Rect? model;
   ValueGetter<double>? restDistance;
   bool leaving = false;
+  LayoutLeave? leave;
   bool held = false;
 
   /// Whether the frame rests where [LayoutMotion.placeItem] put it, for the
@@ -613,11 +617,12 @@ extension LayoutMotionHosting on LayoutMotion {
     final p = absent.isIdentity
         ? 1.0
         : slot.presence.valueAt(now).clamp(0.0, 1.0);
-    if (p == 1) return LayoutItem(rect: rect, mask: mask);
+    if (p == 1) return LayoutItem(rect: rect, mask: mask, leave: slot.leave);
     return LayoutItem(
       rect: rect,
       pose: MotionPose.lerp(absent, MotionPose.identity, p)!,
       mask: mask,
+      leave: slot.leave,
     );
   }
 }
@@ -872,6 +877,14 @@ final class const LayoutPlan({
   this;
 }
 
+/// What an item leaves a [LayoutMotion] on: the animation its plan gave it and
+/// the seconds it waits first.
+///
+/// See also:
+///
+///  * [LayoutItem.leave], which tells it.
+typedef LayoutLeave = ({MotionAnimation animation, double delay});
+
 /// Where an item of a [LayoutMotion] is drawn: the rect its animations have
 /// in the layout's coordinates, and the pose its presence gives it.
 ///
@@ -891,6 +904,11 @@ final class const LayoutItem({
   /// Where the item shows, in the layout's coordinates, while its plan's
   /// [LayoutPlan.mask] hides the rest; null shows it all.
   final Rect? mask,
+
+  /// What an item that has left the layout goes on, null while it is there: a
+  /// child that draws a leave of its own moves on it, as what closes up behind
+  /// it does.
+  final LayoutLeave? leave,
 }) {
   /// Describes where an item is drawn.
   this;
@@ -900,10 +918,11 @@ final class const LayoutItem({
       other is LayoutItem &&
       other.rect == rect &&
       other.pose == pose &&
-      other.mask == mask;
+      other.mask == mask &&
+      other.leave == leave;
 
   @override
-  int get hashCode => Object.hash(rect, pose, mask);
+  int get hashCode => Object.hash(rect, pose, mask, leave);
 
   @override
   String toString() => 'LayoutItem(rect: $rect, pose: $pose, mask: $mask)';

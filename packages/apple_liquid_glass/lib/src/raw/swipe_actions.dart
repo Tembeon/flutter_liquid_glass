@@ -733,6 +733,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   ScrollableState? _list;
   ScrollPosition? _scroll;
 
+  // The row's item of its list while it leaves, and what it leaves on.
+  ValueListenable<LayoutItem>? _item;
+  LayoutLeave? _leaves;
+
   _Stand _stand = const _Home();
   _Actions _actions = _Actions.unbuilt;
 
@@ -818,6 +822,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       scroll?.isScrollingNotifier.addListener(_scrolled);
     }
     final leaving = MotionLayout.leavingOf(context);
+    _follow(leaving ? MotionLayout.maybeItemOf(context) : null);
     if (leaving != (_stand is _Gone)) leaving ? _leave() : _return();
   }
 
@@ -827,12 +832,38 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _scroll?.isScrollingNotifier.removeListener(_scrolled);
     _group?.closed(this);
     _swiped.removeRenderListener(_tellSwiped);
+    _follow(null);
     _tellSwiped(false);
     _zones.dispose();
     _unstretched.dispose();
     _compact.trailing.dispose();
     _compact.leading.dispose();
     super.dispose();
+  }
+
+  // The list plans the leave of its row in the layout after the build that lets
+  // it go, and tells of it in that frame.
+  void _follow(ValueListenable<LayoutItem>? item) {
+    if (identical(item, _item)) return;
+    if (_item case final MotionSelection<LayoutItem> old) {
+      old.removeRenderListener(_planned);
+    }
+    _item = item;
+    _leaves = null;
+    if (item case final MotionSelection<LayoutItem> item) {
+      item.addRenderListener(_planned);
+    }
+  }
+
+  void _planned() {
+    final leave = _item?.value.leave;
+    if (leave == null || leave == _leaves) return;
+    _leaves = leave;
+    _motion.leaveOn(
+      _motion.clock.now,
+      leave.animation,
+      delay: leave.delay,
+    );
   }
 
   void _tellSwiped([bool? swiped]) =>
