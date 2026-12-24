@@ -351,13 +351,13 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     if (places.held case final held?) {
       for (final item in held.items.toList()) {
         if (!held.isFrom(this, item)) continue;
-        switch (items.indexOf(item as T)) {
-          case < 0 when before.contains(item):
-            // It ends the drag, which other places show: once this build is
-            // over.
-            tellAppThrough(() => held.lose(item));
-          case final at when at >= 0:
-            held.renew(items[at]);
+        final at = _placeOf(item as T);
+        if (at == null) {
+          // It ends the drag, which other places show: once this build is
+          // over.
+          if (before.contains(item)) tellAppThrough(() => held.lose(item));
+        } else if (!identical(items[at], item)) {
+          held.renew(items[at]);
         }
       }
     }
@@ -365,7 +365,10 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     places.changed();
     final visit = _visit;
     if (visit != null) {
-      if (visit.dropped && visit.session.items.every(items.contains)) {
+      if (visit.dropped &&
+          visit.session.items.every(
+            (item) => item is T && _placeOf(item) != null,
+          )) {
         _visit = null;
       } else {
         // The gap stays with the row after it.
@@ -387,11 +390,32 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
 
   static List<T> _without<T extends Object>(List<T> items, _Visit visit) => [
     for (final item in items)
-      if (!visit.session.items.contains(item)) item,
+      if (!visit.session.has(item)) item,
   ];
 
-  /// The items in the order they show, the gap among them.
+  /// The items in the order they show, the gap among them, without those a drag
+  /// has elsewhere and draws nothing for: rows that take no room are all built,
+  /// and thousands may be selected.
   List<T> get _order {
+    final visit = _visit;
+    if (visit == null && places.running.isEmpty) return items;
+    return [
+      for (final item in _ordered)
+        if (!_isUnseen(item)) item,
+    ];
+  }
+
+  bool _isUnseen(T item) {
+    final visit = _visit;
+    if (visit != null && visit.session.has(item)) {
+      return !visit.session.draws(item) &&
+          (!visit.dropped || _placeOf(item) == null);
+    }
+    return _isOut(item) && !places.running.any((drag) => drag.draws(item));
+  }
+
+  /// All the items in the order they show or would, the gap among them.
+  List<T> get _ordered {
     final visit = _visit;
     if (visit == null) return items;
     final others = _without(items, visit);
@@ -407,7 +431,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   // top one of those held over here.
   bool _isOut(T item) {
     final visit = _visit;
-    if (visit != null && visit.session.items.contains(item)) {
+    if (visit != null && visit.session.has(item)) {
       return !visit.dropped && item != visit.session.lead.value;
     }
     if (onDrop == null) return false;
@@ -427,7 +451,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     return _motion.contains(id) ? _motion.laidOut(id) : null;
   }
 
-  bool _isVisiting(T item) => _visit?.session.items.contains(item) ?? false;
+  bool _isVisiting(T item) => _visit?.session.has(item) ?? false;
 
   void _giveWay(VoidCallback change) {
     if (!mounted) return;
@@ -543,7 +567,10 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     DragSource source,
   ) {
     // Things are unique in a list: a copy goes only where there is none.
-    if (operation == .copy && items.any(this.items.contains)) return false;
+    if (operation == .copy &&
+        items.any((item) => item is T && _placeOf(item) != null)) {
+      return false;
+    }
     return super.takes(items, operation, source);
   }
 
@@ -572,7 +599,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   bool drop(DragSession session) {
     final visit = _visit;
     if (visit == null || !identical(visit.session, session)) return false;
-    if (session.empties && listEquals(_order, items)) return false;
+    if (session.empties && listEquals(_ordered, items)) return false;
     _giveWay(() => visit.dropped = true);
     return true;
   }
@@ -646,7 +673,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   void hoverBeside(DragSession session, DropSite row, {required bool after}) {
     var index = 0;
     for (final item in items) {
-      if (session.items.contains(item)) continue;
+      if (session.has(item)) continue;
       final home = homeOf(item);
       if (home != null && DragSession.isUnder(row.context, home.context)) {
         final gap = after ? index + 1 : index;
@@ -663,7 +690,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   void _setGap(DragSession session, int gap) {
     final others = [
       for (final item in items)
-        if (!session.items.contains(item)) item,
+        if (!session.has(item)) item,
     ];
     final to = gap.clamp(0, others.length);
     _giveWay(() {
@@ -715,7 +742,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     var before = 0;
     for (final item in items) {
       if (item == lead.value) return before;
-      if (!session.items.contains(item)) before++;
+      if (!session.has(item)) before++;
     }
     return null;
   }
@@ -801,10 +828,10 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   // The items laid out now but those of [session], in order, each with its
   // place among the others.
   List<(int, T)> _laidOutBeside(DragSession session) {
-    final own = [
+    final own = {
       for (final item in session.items)
         if (item is T) ?_placeOf(item),
-    ];
+    };
     return [
       for (final item in _rows.keys)
         if (_placeOf(item) case final at?

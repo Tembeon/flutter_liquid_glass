@@ -69,20 +69,21 @@ final class const MotionDrop<T extends Object>({
   /// ```dart
   /// onDrop: (drop) => setState(() => tags = drop.into(tags)),
   /// ```
-  List<T> into(List<T> list) => [
-    for (final item in list)
-      if (!items.contains(item)) item,
-  ]..insertAll(index, items);
+  List<T> into(List<T> list) => _without(list)..insertAll(index, items);
 
   /// [list] without [items]: what is left where they came from.
   ///
   /// The list a copy was made from keeps them.
-  List<T> outOf(List<T> list) => operation == MotionDragOperation.copy
-      ? list
-      : [
-          for (final item in list)
-            if (!items.contains(item)) item,
-        ];
+  List<T> outOf(List<T> list) =>
+      operation == MotionDragOperation.copy ? list : _without(list);
+
+  List<T> _without(List<T> list) {
+    final gone = items.toSet();
+    return [
+      for (final item in list)
+        if (!gone.contains(item)) item,
+    ];
+  }
 
   @override
   String toString() => 'MotionDrop($items at $index, ${operation.name})';

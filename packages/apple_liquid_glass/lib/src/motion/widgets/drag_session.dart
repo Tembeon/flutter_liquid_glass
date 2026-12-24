@@ -570,10 +570,20 @@ final class DragSession._({
   /// Where the thing on top came from.
   DragSource get source => lead.source;
 
+  // [items], to ask for one of thousands.
+  Set<Object>? _all;
+
+  /// Whether it carries [item].
+  bool has(Object item) => (_all ??= items.toSet()).contains(item);
+
+  /// Whether something is drawn for [item]: what a list has out of view goes
+  /// along unseen.
+  bool draws(Object item) => carried.any((c) => c.value == item);
+
   /// Whether [item] was taken from [source]: a thing none is drawn for, as one
   /// a list has out of view, came from where the one on top did.
   bool isFrom(DragSource source, Object item) =>
-      items.contains(item) &&
+      has(item) &&
       identical(
         carried.where((c) => c.value == item).firstOrNull?.source ??
             this.source,
@@ -1146,6 +1156,7 @@ final class DragSession._({
   void lose(Object item) {
     if (!isHeld) return;
     items.remove(item);
+    _all = null;
     final lost = carried.where((c) => c.value == item).firstOrNull;
     final leads = identical(lost, lead);
     // It fades in the hand, and what its list keeps of it goes then.

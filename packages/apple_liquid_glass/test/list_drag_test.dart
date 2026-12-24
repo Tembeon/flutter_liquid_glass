@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -212,6 +213,72 @@ void main() {
     expect(state.builds, isEmpty);
     await finger.up();
     await tester.settleMotion();
+  });
+
+  testWidgets('a group of thousands is lifted and dropped with the rows in '
+      'view alone built', (tester) async {
+    var items = [for (var i = 0; i < 3000; i++) i];
+    final built = <int>{};
+    final drops = <MotionDrop<int>>[];
+    tester.view
+      ..physicalSize = const Size(402, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                ids: items,
+                itemCount: items.length,
+                itemBuilder: (context, i) {
+                  built.add(items[i]);
+                  return GlassListRow(title: Text('Row ${items[i]}'));
+                },
+                drag: GlassListDrag<int>(
+                  // All but the first two.
+                  carries: (item) => items.skip(2).toList(),
+                  onDrop: (drop) => setState(() {
+                    drops.add(drop);
+                    items = drop.into(items);
+                  }),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Row 2')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(0, 10));
+    await tester.pump();
+    await gesture.moveTo(tester.getCenter(find.text('Row 0')));
+    await tester.settleMotion();
+    expect(built, hasLength(lessThan(60)), reason: 'in the hand');
+    await gesture.up();
+    await tester.settleMotion();
+    expect(drops.single.items, hasLength(2998));
+    expect(items.take(2), [2, 3]);
+    expect(items.skip(2998), [0, 1]);
+    expect(built, hasLength(lessThan(60)), reason: 'dropped');
+
+    // Let go where they lay, nothing is dropped, and all are back.
+    final back = await tester.startGesture(
+      tester.getCenter(find.text('Row 4')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await back.moveBy(const Offset(0, 6));
+    await tester.settleMotion();
+    await back.cancel();
+    await tester.settleMotion();
+    expect(drops, hasLength(1));
+    expect(find.text('Row 6'), findsOneWidget);
+    expect(built, hasLength(lessThan(60)), reason: 'put back');
   });
 
   testWidgets('what comes from elsewhere finds a gap as tall as it is, and a '
