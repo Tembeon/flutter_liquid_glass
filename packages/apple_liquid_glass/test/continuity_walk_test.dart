@@ -102,10 +102,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         jump.frame < listed &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains(RegExp('GlassListRow|_SliverRow')) ||
-        // A focus ring shows with a key and goes with a finger or a mouse, and
-        // the row that a key chooses is scrolled to at once.
+        // A focus ring shows with a key and goes with a finger or a mouse, moves
+        // from one item of a bar to the next at once, and the row that a key
+        // chooses is scrolled to at once.
         jump.frame < ringed &&
-            const {'appears', 'vanishes'}.contains(jump.value) &&
+            (const {'appears', 'vanishes'}.contains(jump.value) ||
+                jump.widget.startsWith('fill (_RenderBarItems')) &&
             jump.widget.contains(
               RegExp('^fill .(RenderGlassHighlight|_RenderBarItems)'),
             ) ||
