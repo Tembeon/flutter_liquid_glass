@@ -269,6 +269,20 @@ final class GlassContinuityProbe(
         }
         // An edge past the clip, or the window's, in both frames is not seen.
         if (i < 4 && item.past(i) && was.past(i)) continue;
+        // What it gives up or takes stays filled by the body it was one with.
+        if (i < 4 &&
+            math.min(item.shown.shortestSide, was.shown.shortestSide) >
+                2 * GlassContinuityProbe._still &&
+            GlassContinuityProbe._beside(
+              was.shown,
+              item.shown,
+            ).every((part) => was.filledIn(frame.items, part)) &&
+            GlassContinuityProbe._beside(
+              item.shown,
+              was.shown,
+            ).every((part) => item.filledIn(last.items, part))) {
+          continue;
+        }
         // Where nearly nothing shows on one side, its fade says it all.
         if (i < 4 && !(item.shows && was.shows)) continue;
         final speed = step / math.max(frame.time, 1);
@@ -380,13 +394,13 @@ class _Frame(
 
   /// Finds each draw of this frame in [last].
   void follow(_Frame last) {
-    final before = <(Object, String), List<_Item>>{};
+    final before = <(Object, String, Object?), List<_Item>>{};
     for (final item in last.items) {
-      (before[(item.owner, item.kind)] ??= []).add(item);
+      (before[(item.owner, item.kind, item.picture)] ??= []).add(item);
     }
-    final now = <(Object, String), List<_Item>>{};
+    final now = <(Object, String, Object?), List<_Item>>{};
     for (final item in items) {
-      (now[(item.owner, item.kind)] ??= []).add(item);
+      (now[(item.owner, item.kind, item.picture)] ??= []).add(item);
     }
     for (final MapEntry(:key, value: made) in now.entries) {
       final had = before[key];
@@ -487,7 +501,7 @@ class _Frame(
   bool _takenOver(
     _Item old,
     _Item made,
-    Map<(Object, String), List<_Item>> before,
+    Map<(Object, String, Object?), List<_Item>> before,
   ) => items.any(
     (item) =>
         item.owner != made.owner &&
@@ -495,7 +509,7 @@ class _Frame(
         item.text == old.text &&
         item.kind == 'fill' &&
         item.apart(old) < 8 &&
-        !(before[(item.owner, item.kind)] ?? const []).any(
+        !(before[(item.owner, item.kind, item.picture)] ?? const []).any(
           (own) => item.apart(own) <= item.apart(old),
         ),
   );
@@ -530,6 +544,9 @@ class _Item({
   required final bool solid,
   required final double scrolls,
   required final Object? scroller,
+
+  /// The image it draws: another one is no motion of it.
+  required final Object? picture,
 }) {
   /// What is held of a draw, and how much of it a frame may change without
   /// being looked at.
@@ -693,15 +710,21 @@ class _Item({
 
   // Whether fills of its color and strength lay there in the [other] frame: one
   // body that parts in two side by side, pieces of a card that become one.
-  bool _partOf(List<_Item> other) {
+  bool _partOf(List<_Item> other) => filledIn(other, shown);
+
+  /// Whether fills like it cover [rect] in [frame], those on their way as far
+  /// as they went last.
+  bool filledIn(List<_Item> frame, Rect rect) {
     if (kind != 'fill') return false;
     final like = [
-      for (final part in other)
+      for (final part in frame)
         if (part.owner != owner &&
             part.kind == kind &&
             (part.alpha - alpha).abs() < 0.05 &&
             part.sameColor(this))
-          part.shown.intersect(shown),
+          part.shown
+              .inflate(math.min(part.moved, part.was?.moved ?? 0))
+              .intersect(rect),
     ].where((part) => !part.isEmpty).toList();
     // The strips that no edge of a part crosses.
     List<double> edges(
@@ -714,8 +737,8 @@ class _Item({
       to,
       for (final part in like) ...[near(part), far(part)],
     }.toList()..sort();
-    final xs = edges(shown.left, shown.right, (r) => r.left, (r) => r.right);
-    final ys = edges(shown.top, shown.bottom, (r) => r.top, (r) => r.bottom);
+    final xs = edges(rect.left, rect.right, (r) => r.left, (r) => r.right);
+    final ys = edges(rect.top, rect.bottom, (r) => r.top, (r) => r.bottom);
     var area = 0.0;
     for (var x = 1; x < xs.length; x++) {
       for (var y = 1; y < ys.length; y++) {
@@ -725,8 +748,8 @@ class _Item({
         }
       }
     }
-    return shown.width * shown.height - area <
-        math.max(0.02 * shown.width * shown.height, 3 * shown.longestSide);
+    final whole = rect.width * rect.height;
+    return whole - area < math.max(0.02 * whole, 3 * rect.longestSide);
   }
 
   bool sameColor(_Item other) => [

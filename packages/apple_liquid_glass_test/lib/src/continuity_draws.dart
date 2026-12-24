@@ -128,6 +128,7 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
     String? text,
     bool solid = false,
     Rect? held,
+    Object? picture,
   }) {
     final transform = _now.transform;
     final at = MatrixUtils.transformRect(transform, bounds);
@@ -154,6 +155,7 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
         alpha: alpha,
         scrolls: _scrolls.last,
         scroller: _scrollers.last,
+        picture: picture,
         solid: solid && alpha > 0.99 && _now.blur == 0,
         values: [
           place.left,
@@ -541,11 +543,12 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     'image',
     offset & Size(image.width.toDouble(), image.height.toDouble()),
     paint: paint,
+    picture: image,
   );
 
   @override
   void drawImageRect(ui.Image image, Rect src, Rect dst, Paint paint) =>
-      _draws.add('image', dst, paint: paint);
+      _draws.add('image', dst, paint: paint, picture: image);
 
   @override
   void drawParagraph(ui.Paragraph paragraph, Offset offset) {

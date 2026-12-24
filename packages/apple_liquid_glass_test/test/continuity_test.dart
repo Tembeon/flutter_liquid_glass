@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' hide Image;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A label [left] from the view's left edge at [opacity].
@@ -292,8 +292,47 @@ void main() {
       ]))
         jump.value,
     ];
-    expect(await way(second), isNot(contains('appears')));
-    expect(await way(second.shift(const Offset(0, 40))), contains('appears'));
+    expect(await way(second), isEmpty);
+    // The body gave up 12 points of its height to nothing.
+    expect(await way(second.shift(const Offset(0, 40))), {
+      'appears',
+      'bottom',
+    });
+  });
+
+  testWidgets('follows each image an object draws, and names a jump of one', (
+    tester,
+  ) async {
+    Image image(int width) {
+      final recorder = PictureRecorder();
+      Canvas(recorder).drawPaint(Paint());
+      final picture = recorder.endRecording();
+      addTearDown(picture.dispose);
+      final image = picture.toImageSync(width, 20);
+      addTearDown(image.dispose);
+      return image;
+    }
+
+    final (going, staying) = (image(20), image(21));
+    Widget images(double? opacity, double left) => Center(
+      child: CustomPaint(
+        size: const Size(300, 100),
+        painter: _Images([
+          if (opacity != null) (going, 100, opacity),
+          (staying, left, 1),
+        ]),
+      ),
+    );
+    Future<Iterable<String>> way(List<double> lefts) async => [
+      for (final jump in await run(tester, [
+        for (final (i, left) in lefts.indexed)
+          images(i < 3 ? 0.06 - 0.02 * i : null, left),
+      ]))
+        jump.value,
+    ];
+    // Where the other one was as it went.
+    expect(await way([118, 114, 110, 105, 100, 96]), isEmpty);
+    expect(await way([118, 118, 118, 58, 58, 58]), {'left', 'right'});
   });
 
   testWidgets('follows a wide body that another object draws on, and names a '
@@ -874,4 +913,21 @@ class const _Above(final double at) extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_Above old) => old.at != at;
+}
+
+class _Images(final List<(Image, double, double)> images)
+    extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (image, left, opacity) in images) {
+      canvas.drawImage(
+        image,
+        Offset(left, 0),
+        Paint()..color = Color.fromRGBO(0, 0, 0, opacity),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Images oldDelegate) => true;
 }
