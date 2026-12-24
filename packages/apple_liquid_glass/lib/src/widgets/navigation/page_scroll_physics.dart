@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/motion/widgets.dart' show WheelScrollPhysics;
+
 /// UIKit's paging for a `PageView`: the page view controller's scroll
 /// style, or a scroll view with `isPagingEnabled`.
 ///

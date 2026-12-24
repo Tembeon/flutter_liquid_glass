@@ -7686,6 +7686,14 @@ class VisibleTickerMode extends StatefulWidget
   const VisibleTickerMode({required Widget child, Key? key})
   final Widget child
   overrides: createState
+mixin WheelScrollPhysics on ScrollPhysics
+  @protected void fingerMoves(ScrollMetrics position)
+  @protected double stopFor(
+    ScrollMetrics position, {
+    required double nearest,
+    required double extent,
+    double origin = ...,
+  })
 enum WiggleDirection
   horizontal,
   vertical,
@@ -10164,14 +10172,7 @@ class TypeSelectFocus extends StatelessWidget
   overrides: build
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
-mixin WheelScrollPhysics on ScrollPhysics
-  @protected void fingerMoves(ScrollMetrics position)
-  @protected double stopFor(
-    ScrollMetrics position, {
-    required double nearest,
-    required double extent,
-    double origin = ...,
-  })
+mixin WheelScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics extends ScrollPhysics
   const WholePixelScrollPhysics({ScrollPhysics? parent})
   overrides: ==, allowImplicitScrolling, allowUserScrolling, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, hashCode, toString
@@ -10528,7 +10529,7 @@ class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
 class TypeSelectFocus (see package:apple_liquid_glass/motion.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
-mixin WheelScrollPhysics (see package:apple_liquid_glass/motion.dart)
+mixin WheelScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics (see package:apple_liquid_glass/motion.dart)
 enum WiggleDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14247,6 +14248,7 @@ class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/app.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin WheelScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassActionSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassAlertRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

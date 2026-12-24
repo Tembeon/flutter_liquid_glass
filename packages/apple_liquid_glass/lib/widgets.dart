@@ -277,7 +277,7 @@ export 'src/widgets/navigation/page_route.dart'
         MotionSource,
         PresentationPageRoute;
 export 'src/widgets/navigation/page_scroll_physics.dart'
-    show GlassPageScrollPhysics;
+    show GlassPageScrollPhysics, WheelScrollPhysics;
 export 'src/widgets/navigation/page_style.dart' show GlassPageStyle;
 export 'src/widgets/navigation/page_view.dart'
     show GlassPageIndexDisplay, GlassPageView;
