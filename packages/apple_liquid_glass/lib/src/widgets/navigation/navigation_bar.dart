@@ -555,8 +555,19 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     super.didUpdateWidget(oldWidget);
     _largeHeight = widget._largeAt(GlassTextScale.of(context));
     if ((oldWidget.largeTitle == null) != (widget.largeTitle == null)) {
-      _laidOut = false;
-      _scrolled();
+      // In the frame that takes the large title or gives it: else the bar
+      // drew none, or both, for a frame.
+      void turn() {
+        if (!mounted) return;
+        _laidOut = false;
+        _scrolled();
+      }
+
+      if (_bar.link case final link?) {
+        link.runInResolve(turn);
+      } else {
+        turn();
+      }
     }
     if (_risen) _rise();
   }

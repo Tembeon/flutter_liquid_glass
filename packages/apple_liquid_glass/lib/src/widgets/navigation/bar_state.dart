@@ -623,11 +623,29 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
+  // What a page's bar put off to the coming resolve phase.
+  List<VoidCallback> _inResolve = const [];
+
+  /// Runs [callback] in the items' resolve phase of this frame, or at once
+  /// where the bar draws none: what a build switches there draws in the frame
+  /// that builds it, where a motion told in the build draws in the next.
+  void runInResolve(VoidCallback callback) {
+    final items = _items;
+    if (items == null || !items.attached) return callback();
+    _inResolve = [..._inResolve, callback];
+    items.scheduleResolve();
+  }
+
   /// The items' resolve phase: withdrawals still waiting apply, the pages
   /// take their title rooms, and the view builds again if a change asked
   /// for it during the frame.
   void resolve() {
     host._drainWithdrawals();
+    final resolved = _inResolve;
+    _inResolve = const [];
+    for (final callback in resolved) {
+      callback();
+    }
     giveRooms();
     if (_islandsDirty) {
       _islandsDirty = false;

@@ -491,4 +491,45 @@ void main() {
       expect(probe.take(), isEmpty, reason: '$next');
     }
   });
+
+  testWidgets(
+    'a page that takes its large title or gives it shows one title in '
+    'every frame',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final large = ValueNotifier(true);
+      addTearDown(large.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: large,
+            builder: (_, large, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Inline'),
+                largeTitle: large ? const Text('Large') : null,
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      List<String> titles() => [
+        for (final draw in probe.drawn)
+          if (draw.contains('opacity 1.00'))
+            for (final title in ['Inline', 'Large'])
+              if (draw.startsWith('"$title"')) title,
+      ];
+      expect(titles(), ['Large']);
+      for (final next in [false, true]) {
+        large.value = next;
+        for (var i = 0; i < 4; i++) {
+          await _frames(tester, probe, 1);
+          expect(titles(), [
+            if (next) 'Large' else 'Inline',
+          ], reason: 'frame $i');
+        }
+      }
+    },
+  );
 }

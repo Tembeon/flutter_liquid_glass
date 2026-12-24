@@ -321,6 +321,11 @@ final class GlassPageBarLink._(
   /// asks for its width with room to spare; null while none is attached.
   RenderBox? titleBox;
 
+  /// Runs [callback] in the navigation bar's resolve phase of this frame
+  /// ([_Bar.runInResolve]).
+  void runInResolve(VoidCallback callback) =>
+      _navigationBar.runInResolve(callback);
+
   // Where the bar reads the page's title, among its own items, while it
   // draws the page's; and the title's node, which is told as that changes.
   RenderObject? _titlePlace;
