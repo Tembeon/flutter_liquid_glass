@@ -179,6 +179,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final _bottom = PartPresence.scrollEdge(clock: _clock);
   GlassChrome? _chrome;
   final _tapBand = GlobalKey(debugLabel: 'GlassContentScroll');
+  // The scroll view keeps its state as a region comes around it or goes.
+  final _scrollView = GlobalKey(debugLabel: 'GlassContentScroll scroll view');
   final _bare = FollowedScroll();
   ChromeTaps? _bandTaps;
   bool _laidOut = false;
@@ -422,6 +424,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _covered = (math.max(0, topExtent - after), bottomExtent);
     final configuration = ScrollConfiguration.of(context);
     final scrollView = ScrollConfiguration(
+      key: _scrollView,
       behavior: _IndicatorBehavior(
         after <= 0
             ? configuration

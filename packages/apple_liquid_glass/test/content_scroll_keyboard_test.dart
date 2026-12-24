@@ -82,6 +82,40 @@ void main() {
     expect(read, ScrollViewKeyboardDismissBehavior.manual);
   });
 
+  testWidgets('a scroll view whose keyboard the finger takes over, and gives '
+      'back, keeps its state: its offset, a glide and the focus', (
+    tester,
+  ) async {
+    final keyboard = GlassTestKeyboard();
+    await focused(
+      tester,
+      page(GlassKeyboardDismissBehavior.manual, keyboard: keyboard),
+    );
+    controller.jumpTo(20);
+    for (final behavior in [
+      GlassKeyboardDismissBehavior.interactive,
+      GlassKeyboardDismissBehavior.manual,
+    ]) {
+      final before = tester.state(find.byType(Scrollable).first);
+      final from = controller.offset;
+      unawaited(
+        controller.animateTo(
+          from + 10,
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.linear,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpWidget(page(behavior, keyboard: keyboard));
+      expect(tester.state(find.byType(Scrollable).first), same(before));
+      expect(controller.offset, closeTo(from + 5, 0.5));
+      await tester.pumpAndSettle();
+      expect(controller.offset, from + 10, reason: '$behavior');
+      expect(focus.hasFocus, isTrue, reason: '$behavior');
+    }
+  });
+
   testWidgets('interactive without tracking lets the keyboard go on a drag', (
     tester,
   ) async {
