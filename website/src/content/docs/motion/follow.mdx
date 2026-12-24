@@ -183,7 +183,9 @@ class _DrawerState extends State<Drawer> {
     onStart: (drag) => _from = _band.invert(_place.value),
     onUpdate: (drag) =>
         _place.target = _band.apply(_from + drag.translation.dx),
-    onEnd: (drag) => _settle(drag.velocity.dx),
+    onEnd: (drag) => _settle(
+      drag.velocity.dx * _band.slopeAt(_from + drag.translation.dx),
+    ),
     onCancel: (t) => _settle(0),
   );
 
@@ -277,9 +279,6 @@ final class GlowMotion() extends Motion with PointerFollower {
 
   @override
   void cancel(PointerCancelInput input) => _fade(input.time);
-
-  @override
-  void hover(PointerHoverInput input) {}
 
   void _fade(double t) {
     advance(t);

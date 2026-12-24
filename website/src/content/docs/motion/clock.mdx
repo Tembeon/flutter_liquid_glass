@@ -118,9 +118,9 @@ The caret starts hidden unless you pass `visible: true`. `show` and `hide` follo
 `reset` at every key holds the caret solid while someone types. All three take the time, `clock.now`.
 Hold the motion in a `MotionScope` and give its `opacityListenable` to a transition.
 
-Its opacity moves in steps, so the caret draws eight frames a second and the clock sleeps in between.
-`opacityAt` answers for any time, and `blinkKeyframes` and `cycleDuration` are the measured pattern
-itself.
+Its opacity moves in steps, so the clock sleeps while the caret is solid or dark: a display of 60 Hz
+draws 22 frames a second for it. `opacityAt` answers for any time, and `blinkKeyframes` and
+`cycleDuration` are the measured pattern itself.
 
 ## Stop what nobody sees
 
@@ -135,12 +135,12 @@ VisibleTickerMode(child: PulsingDot())
 
 It mutes the animations below while no part of the child is on the screen: past the edge of a list,
 under a covering page, in an `Offstage`, at an opacity of zero, or clipped away. Something drawn
-over the child doesn't count. When it comes back, the first two frames show it as it left, and then
+over the child doesn't count. When it comes back, the first frame or two show it as it left, and then
 it is where it would be.
 
-The widgets that move for long on their own have one inside: `MotionSymbol`, `GlassActivityIndicator`,
-`GlassProgressView`, `GlassPageControl` and `GlassSliverRefreshControl`. A spring needs none, it ends by
-itself.
+The widgets that move for long on their own have one inside: `MotionIdle`, `MotionSymbol`,
+`GlassActivityIndicator`, `GlassProgressView`, `GlassPageControl` and `GlassSliverRefreshControl`. A
+spring needs none, it ends by itself.
 
 <Aside type="tip" title="The debug build tells you">
   Two mistakes print a message with a hint: a control whose changes rebuild eight or more others, 60

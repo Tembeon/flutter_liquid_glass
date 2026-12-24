@@ -85,7 +85,8 @@ enum ValueCommand() {
 
 /// Why a touch ended without a release.
 enum PointerCancelReason() {
-  /// The platform cancelled it.
+  /// The platform cancelled it, or its region left the tree, was hidden or was
+  /// given other interactions.
   platform,
 
   /// Another gesture, such as a scroll, took it.

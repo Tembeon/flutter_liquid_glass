@@ -138,11 +138,12 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
   WidgetStatesController? _given;
   Set<WidgetState> _same = const {};
 
-  /// The controller supplied by the widget, or null to allocate an internal
-  /// one.
+  /// The controller the widget was given, which [widgetStates] keeps in step
+  /// with, or null.
   WidgetStatesController? get statesController;
 
-  /// The resolved [WidgetStatesController] for this control.
+  /// The control's own [WidgetStatesController], for its `InputRegion` to
+  /// write.
   WidgetStatesController get widgetStates => _own ??= _join();
 
   WidgetStatesController _join() {

@@ -4,6 +4,7 @@ class const ShareRow({super.key}) extends StatelessWidget {
 }
 
 final _scale = MotionValue<double>(1);
+var _from = 1.0;
 
 void _water() {}
 void _openSubmenu() {}

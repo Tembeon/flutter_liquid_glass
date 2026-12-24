@@ -7,8 +7,8 @@ import 'package:flutter/foundation.dart';
 /// A value derived from motions, such as a card's shadow from its lift and
 /// scale: what a renderer, a transition or a widget reads.
 ///
-/// Every `MotionValue` and [MotionSelection] that `compute` reads through
-/// `value`, `target` or `velocity` is followed automatically; a selection made
+/// Every `MotionValue`, `KeyframeValue`, `MotionSignal` and [MotionSelection]
+/// that `compute` reads is followed automatically; a selection made
 /// with `Motion.select` follows its motion instead and tracks no reads. While
 /// it has listeners, a [MotionSelection] recomputes in the publish phase of
 /// [clock], after the values it reads, and its listeners hear it at most

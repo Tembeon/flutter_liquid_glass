@@ -116,8 +116,8 @@ final class const TimingCurve({
          reduced: reduced,
        );
 
-  /// SwiftUI's duration of a timed animation, in seconds, which the named
-  /// curves default to.
+  /// SwiftUI's duration of a timed animation, in seconds: what every curve
+  /// here but [TimingCurve.sineInOut] defaults to.
   ///
   /// Fitted to the iOS 27.2 simulator's frames (animation API passport,
   /// "SwiftUI `Animation` through `UIView.animate`").

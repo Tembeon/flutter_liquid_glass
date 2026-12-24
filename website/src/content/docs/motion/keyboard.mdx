@@ -193,8 +193,8 @@ InputCommands(
 
 ## States without zones
 
-A control with one target keeps its states with the `ControlStates` mixin. It makes a
-`WidgetStatesController` unless the widget was given one, and disposes only its own:
+A control with one target keeps its states with the `ControlStates` mixin. It has a
+`WidgetStatesController` of its own and keeps it in step with the one the widget was given, if any:
 
 ```dart
 class _FanButtonState extends State<FanButton> with ControlStates<FanButton> {
