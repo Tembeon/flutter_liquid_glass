@@ -42,6 +42,31 @@ void main() {
     expect(find.text('Say something'), findsNothing);
   });
 
+  testWidgets('what a form finds wrong is read as it appears where the system '
+      'takes no announcement', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final features = tester.platformDispatcher;
+    addTearDown(features.clearAccessibilityFeaturesTestValue);
+    Future<bool> live({required bool announces}) async {
+      features.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
+        supportsAnnounce: announces,
+      );
+      await _pump(
+        tester,
+        GlassTextField(key: UniqueKey(), validator: _needsText),
+      );
+      _form.currentState!.validate();
+      await tester.pump();
+      final node = tester.getSemantics(find.text('Say something'));
+      return node.flagsCollection.isLiveRegion;
+    }
+
+    expect(await live(announces: false), isTrue);
+    expect(await live(announces: true), isFalse);
+    semantics.dispose();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('a form resets the text to where it began', (tester) async {
     final heard = <String>[];
     await _pump(

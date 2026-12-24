@@ -1237,6 +1237,9 @@ class const _TextFieldLook({
     final error = errorText;
     final note = error ?? helperText;
     final secondary = GlassTheme.colorsOf(context).secondaryLabel;
+    // A form has the screen reader say what is wrong as it checks its fields
+    // where the system takes an announcement: Android takes none.
+    final spoken = error != null && !MediaQuery.supportsAnnounceOf(context);
     // The label and the note come and go around the field.
     return KeptChild(
       around: (field) => label == null && note == null
@@ -1280,7 +1283,11 @@ class const _TextFieldLook({
                                 : style.errorColor ??
                                       GlassTheme.colorsOf(context).destructive,
                           ),
-                      child: Text(note),
+                      child: Semantics(
+                        container: spoken,
+                        liveRegion: spoken ? true : null,
+                        child: Text(note),
+                      ),
                     ),
                   ),
               ],
