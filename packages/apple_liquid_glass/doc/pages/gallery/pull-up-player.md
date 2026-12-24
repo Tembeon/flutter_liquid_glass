@@ -110,6 +110,7 @@ class const PullUpPlayer({super.key}) extends StatefulWidget {
 class _PullUpPlayerState() extends State<PullUpPlayer> {
   final _portal = PresentationPortalController();
   final _motion = PlayerMotion();
+  late final _covered = _motion.select((m) => m.progress > 0.5);
 
   late final _player = Presentation<Object?, PlayerMotion>(
     motion: (environment) => _motion..screen = environment.bounds,
@@ -133,27 +134,32 @@ class _PullUpPlayerState() extends State<PullUpPlayer> {
   Widget build(BuildContext context) => PresentationPortal(
     controller: _portal,
     presentation: _player,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        Image(image: Photo.dunes.image, fit: BoxFit.cover),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 40,
-          child: InputRegion(
-            interactions: _interactions,
-            semantics: const SemanticsProperties(
-              label: 'Now playing',
-              button: true,
-            ),
-            child: MotionSourceBox(
-              source: _motion.bar,
-              child: const GlassSurface(child: MiniRow(cover: true)),
+    child: ValueListenableBuilder(
+      valueListenable: _covered,
+      builder: (context, covered, page) =>
+          ExcludeSemantics(excluding: covered, child: page),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image(image: Photo.dunes.image, fit: BoxFit.cover),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 40,
+            child: InputRegion(
+              interactions: _interactions,
+              semantics: const SemanticsProperties(
+                label: 'Now playing',
+                button: true,
+              ),
+              child: MotionSourceBox(
+                source: _motion.bar,
+                child: const GlassSurface(child: MiniRow(cover: true)),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -477,6 +483,7 @@ A route cancels the touches below as it is pushed, so the finger that opened it 
 ```dart
 final _portal = PresentationPortalController();
 final _motion = PlayerMotion();
+late final _covered = _motion.select((m) => m.progress > 0.5);
 
 late final _player = Presentation<Object?, PlayerMotion>(
   motion: (environment) => _motion..screen = environment.bounds,
@@ -596,6 +603,14 @@ class _LyricsState() extends State<Lyrics> {
   );
 }
 ```
+
+## Accessibility
+
+- A portal leaves the page below to screen readers, so the block takes it from them with an
+  `ExcludeSemantics` while the player covers it.
+- The bar is one button to them and to the keyboard, and opens as on a tap. Escape, Back and a screen reader's
+  dismiss close the player.
+- Under Reduce Motion the card opens on a calmer spring, and a finger still moves it.
 
 ## Take it further
 

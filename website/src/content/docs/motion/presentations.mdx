@@ -175,6 +175,10 @@ icons. `PresentationPortalController.present` opens the bar, or brings it back i
 | A result | The future of `showPresentation` | `Presentation.onDismissed` |
 | Read by a screen reader | As a page of its own | Right after the button |
 
+A portal hides nothing below it, modal or not: the page goes on drawing, and a screen reader still reads it.
+Around a page that the presentation covers whole, put an `ExcludeSemantics` that excludes while it does, as
+[the player to pull up](/gallery/pull-up-player/) has it.
+
 The route takes the presentation and what every Flutter route takes:
 
 <Params of="PresentationRoute" />

@@ -55,6 +55,14 @@ and the springs do the rest:
 
 <Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="lyrics" title="The lyrics" />
 
+## Accessibility
+
+- A portal leaves the page below to screen readers, so the block takes it from them with an
+  `ExcludeSemantics` while the player covers it.
+- The bar is one button to them and to the keyboard, and opens as on a tap. Escape, Back and a screen reader's
+  dismiss close the player.
+- Under Reduce Motion the card opens on a calmer spring, and a finger still moves it.
+
 ## Take it further
 
 - A list on the open player keeps every drag along its axis. To let a pull past its top move the player,
