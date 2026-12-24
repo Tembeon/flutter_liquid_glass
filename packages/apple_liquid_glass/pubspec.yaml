@@ -6,6 +6,9 @@ homepage: https://whynotmake.it
 repository: https://github.com/whynotmake-it/flutter_liquid_glass/tree/main/packages/apple_liquid_glass
 issue_tracker: https://github.com/whynotmake-it/flutter_liquid_glass/issues
 documentation: https://tembeon.github.io/flutter_liquid_glass/
+screenshots:
+  - description: "A glass tab bar over photos, a menu out of its bar button and a sheet half open"
+    path: doc/screenshots/screens.webp
 
 topics:
   - liquid-glass
