@@ -24,6 +24,8 @@ const _members = <String, Set<String>>{
     'new',
     'startActionMode',
     'layout',
+    'findViewById',
+    'setId',
     'setX',
     'setY',
     'getLayoutParams',

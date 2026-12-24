@@ -117,6 +117,9 @@ GlassPlatformReader createGlassPlatformReader() {
   if (Platform.isMacOS) {
     return GlassPlatformReader(settings: _NativeSettingsReader.instance);
   }
+  // Only a debug build restarts Dart under a menu, and this is the first the
+  // package runs of the new one.
+  if (kDebugMode && Platform.isAndroid) AndroidEditMenu().endLeftBehind();
   if (Platform.isWindows) {
     return const GlassPlatformReader(settings: GlassWindowsSettingsReader());
   }

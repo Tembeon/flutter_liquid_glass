@@ -1277,6 +1277,42 @@ extension type View._(jni$_.JObject _$this)
 }
 
 extension View$$Methods on View {
+  static final _id_findViewById = View._class.instanceMethodId(
+    r'findViewById',
+    r'(I)Landroid/view/View;',
+  );
+
+  static final _findViewById =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Int32,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              core$_.int,
+            )
+          >();
+
+  /// from: `public final T findViewById(int i)`
+  /// The returned object must be released after use, by calling the [release] method.
+  $T? findViewById<$T extends jni$_.JObject?>(
+    core$_.int i,
+  ) {
+    final _$$selfRef = reference;
+    return _findViewById(
+      _$$selfRef.nonNullPointer,
+      _id_findViewById.pointer,
+      i,
+    ).object<$T?>();
+  }
+
   static final _id_get$layoutParams = View._class.instanceMethodId(
     r'getLayoutParams',
     r'()Landroid/view/ViewGroup$LayoutParams;',
@@ -1352,6 +1388,35 @@ extension View$$Methods on View {
       i2,
       i3,
     ).check();
+  }
+
+  static final _id_set$id = View._class.instanceMethodId(
+    r'setId',
+    r'(I)V',
+  );
+
+  static final _set$id =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Int32,)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              core$_.int,
+            )
+          >();
+
+  /// from: `public void setId(int i)`
+  set id(core$_.int i) {
+    final _$$selfRef = reference;
+    _set$id(_$$selfRef.nonNullPointer, _id_set$id.pointer, i).check();
   }
 
   static final _id_set$importantForAccessibility = View._class.instanceMethodId(
