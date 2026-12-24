@@ -292,6 +292,35 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     );
   }
 
+  // The controller heard, and its value as last heard.
+  TextEditingController? _heardText;
+  TextEditingValue _was = TextEditingValue.empty;
+
+  void _hearText() {
+    final text = controller;
+    if (identical(text, _heardText)) return;
+    _heardText?.removeListener(_textChanged);
+    _heardText = text..addListener(_textChanged);
+    _textChanged();
+  }
+
+  // Text put in place of what is selected, by the app or by an edit, takes the
+  // edit menu and the handles with it, as UIKit's fields do: Flutter's handle
+  // drag goes on from the selection it began at, and asserts or throws a
+  // RangeError where that is past the end of the new text.
+  void _textChanged() {
+    final was = _was;
+    final now = _was = controller.value;
+    final selected = was.selection;
+    if (now.text == was.text || !selected.isValid) return;
+    if (now.selection == selected &&
+        selected.end <= now.text.length &&
+        selected.textInside(now.text) == selected.textInside(was.text)) {
+      return;
+    }
+    _editableKey.currentState?.hideToolbar();
+  }
+
   // As a TextField: the field goes on with the text and selection of a
   // controller taken away, and its own controller leaves for a given one.
   void _followController() {
@@ -497,6 +526,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
 
   @override
   void dispose() {
+    _heardText?.removeListener(_textChanged);
     _loupeInfo?.removeListener(_moveLoupe);
     if (_hearsLoupe) _loupeShown.removeListener(_loupeShownChanged);
     _listened?.removeListener(focusChanged);
@@ -602,6 +632,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                           GlassColors.selectionHandleFor(cursorColor),
                     )
                   : PointerSelectionControls.instance);
+    _hearText();
     final text = EditableText(
       key: _editableKey,
       controller: controller,

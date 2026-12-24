@@ -42,6 +42,17 @@ mixin RenderGlassBodyContent on RenderProxyBox {
     markNeedsSemanticsUpdate();
   }
 
+  // The size as last laid out, for what asks where the content lies while
+  // something around it lays out, when this box's size cannot be read: a text
+  // field does as its text gets shorter and scrolls back under the edit menu.
+  Size? _laidSize;
+
+  @override
+  set size(Size value) {
+    super.size = value;
+    _laidSize = value;
+  }
+
   @override
   bool paintsChild(RenderBox child) => bodyFrame.opacity > 0;
 
@@ -63,7 +74,9 @@ mixin RenderGlassBodyContent on RenderProxyBox {
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (GlassBody.of(bodyFrame, size).childToBox case final toBox?) {
+    final laid = _laidSize;
+    if (laid == null) return;
+    if (GlassBody.of(bodyFrame, laid).childToBox case final toBox?) {
       transform.multiply(toBox);
     }
   }

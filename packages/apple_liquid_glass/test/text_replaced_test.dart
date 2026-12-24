@@ -1,0 +1,116 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _fields = <String, Widget Function(TextEditingController controller)>{
+  'text field': (controller) => GlassTextField(controller: controller),
+  'text view': (controller) => SizedBox(
+    height: 200,
+    child: GlassTextView(controller: controller),
+  ),
+  'search field': (controller) => GlassSearchField(controller: controller),
+};
+
+Widget _app(Widget field) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(
+      context,
+    ).copyWith(supportsShowingSystemContextMenu: true),
+    child: GlassTestScope(child: child!),
+  ),
+  home: Center(child: SizedBox(width: 380, child: field)),
+);
+
+const _long = 'several words that stand in the field';
+
+/// Selects the word at [offset] by a double tap, which raises the handles and
+/// the edit menu.
+Future<void> _selectWord(WidgetTester tester, int offset) async {
+  final render = tester
+      .state<EditableTextState>(find.byType(EditableText))
+      .renderEditable;
+  final at = render.localToGlobal(
+    render.getLocalRectForCaret(TextPosition(offset: offset)).center,
+  );
+  await tester.tapAt(at);
+  await tester.pump(const Duration(milliseconds: 60));
+  await tester.tapAt(at);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  for (final MapEntry(key: name, value: field) in _fields.entries) {
+    for (final next in ['', 'ab', 'other words of about that very length.']) {
+      testWidgets('a $name whose text the app replaces by "$next" under the '
+          'open edit menu, or as a handle is dragged', (tester) async {
+        final controller = TextEditingController(text: _long);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_app(field(controller)));
+        await tester.pumpAndSettle();
+        final menu = defaultTargetPlatform == TargetPlatform.iOS
+            ? find.byType(SystemContextMenu)
+            : find.byType(GlassEditMenu);
+        final render = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .renderEditable;
+
+        await _selectWord(tester, 10);
+        const word = TextSelection(baseOffset: 8, extentOffset: 13);
+        expect(controller.selection, word);
+        expect(menu, findsWidgets);
+        controller.text = next;
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(menu, findsNothing);
+
+        for (final framed in [false, true]) {
+          controller.text = _long;
+          await tester.pumpAndSettle(const Duration(seconds: 1));
+          await _selectWord(tester, 10);
+          final end = render.getEndpointsForSelection(word).last.point;
+          final drag = await tester.startGesture(
+            render.localToGlobal(end) + const Offset(0, 6),
+          );
+          for (var i = 0; i < 3; i++) {
+            await drag.moveBy(const Offset(20, 0));
+            await tester.pump();
+          }
+          expect(controller.selection.end, greaterThan(word.end));
+          controller.text = next;
+          if (framed) await tester.pump();
+          for (final by in [-10.0, 12.0]) {
+            await drag.moveBy(Offset(by, 0));
+            await tester.pump();
+          }
+          await drag.up();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'framed $framed');
+          expect(controller.text, next);
+        }
+      }, variant: const TargetPlatformVariant({.iOS, .android}));
+    }
+  }
+
+  testWidgets('text the app adds after the selection leaves the edit menu '
+      'open', (tester) async {
+    final controller = TextEditingController(text: _long);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+    await tester.pumpAndSettle();
+    await _selectWord(tester, 10);
+    expect(find.byType(SystemContextMenu), findsOneWidget);
+    controller.value = controller.value.copyWith(text: '$_long, and more');
+    await tester.pump();
+    expect(find.byType(SystemContextMenu), findsOneWidget);
+    controller.text = 'other';
+    await tester.pump();
+    expect(find.byType(SystemContextMenu), findsNothing);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+}
