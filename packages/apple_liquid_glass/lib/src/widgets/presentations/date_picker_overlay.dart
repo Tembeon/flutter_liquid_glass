@@ -141,19 +141,19 @@ class _OverlayViewState() extends State<_OverlayView> {
     if (!_enabled) return;
     final next = _bounded(value);
     setState(() => _value = next);
-    widget.onChanged(next);
     // After the frame: the host has heard the app's answer in its build. The
     // overlay shows [next] until then, and moves only where the app did not
-    // take it.
+    // take it, one that throws included.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted) _hostChanged();
     });
+    widget.onChanged(next);
   }
 
   void _reconcile() {
-    final config = widget.config.value;
-    if (!mounted || config == null) return;
-    _config = config;
+    if (!mounted) return;
+    if (widget.config.value case final config?) _config = config;
+    // A picker that is gone takes no value either.
     if (!_enabled) {
       _close(DismissTrigger.programmatic);
       return;
