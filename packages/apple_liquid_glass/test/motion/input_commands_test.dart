@@ -246,6 +246,57 @@ void main() {
     await press();
     expect(heard, [...letters, ...plain]);
   }, variant: TargetPlatformVariant.all());
+
+  testWidgets('what lies around a text field and does not answer now takes no '
+      'key from the scope', (tester) async {
+    final heard = <String>[];
+    final (text, field) = (TextEditingController(), FocusNode());
+    addTearDown(text.dispose);
+    addTearDown(field.dispose);
+    const key = SingleActivator(LogicalKeyboardKey.keyK, control: true);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        home: ScopeCommands(
+          shortcuts: const {key: _Key(LogicalKeyboardKey.keyK)},
+          actions: {
+            _Key: CallbackAction<_Key>(onInvoke: (_) => heard.add('page')),
+          },
+          child: InputCommands(
+            shortcuts: const {key: _ListKey()},
+            actions: {_ListKey: _Disabled()},
+            child: EditableText(
+              controller: text,
+              focusNode: field,
+              style: const TextStyle(),
+              cursorColor: const Color(0xFF000000),
+              backgroundCursorColor: const Color(0xFF000000),
+            ),
+          ),
+        ),
+      ),
+    );
+    field.requestFocus();
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(heard, ['page']);
+  });
 }
 
 class const _Key(final LogicalKeyboardKey key) extends Intent;
+
+class const _ListKey() extends Intent;
+
+class _Disabled() extends Action<_ListKey> {
+  @override
+  bool isEnabled(_ListKey intent) => false;
+
+  @override
+  void invoke(_ListKey intent) {}
+}

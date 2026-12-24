@@ -223,8 +223,11 @@ class _ScopeHook._(final FocusScopeNode scope) {
     final chained = _chained?.call(node, event) ?? KeyEventResult.ignored;
     if (chained != KeyEventResult.ignored) return chained;
     final focus = FocusManager.instance.primaryFocus?.context;
-    final inText = focus?.findAncestorStateOfType<EditableTextState>() != null;
-    if (inText && _isText(focus!, event)) return KeyEventResult.ignored;
+    final text = focus?.findAncestorStateOfType<EditableTextState>();
+    final inText = text != null;
+    if (inText && _isText(focus!, text.context, event)) {
+      return KeyEventResult.ignored;
+    }
     for (final commands in _commands.reversed) {
       if (inText && !commands.widget.answersInText) continue;
       final answer = commands._key(event);
@@ -233,10 +236,11 @@ class _ScopeHook._(final FocusScopeNode scope) {
     return KeyEventResult.ignored;
   }
 
-  // Whether the text field at [focus] types or edits with [event]: all but a
-  // shortcut and a function key are its own, and so is a shortcut bound above
-  // it to something it does.
-  static bool _isText(BuildContext focus, KeyEvent event) {
+  // Whether the text field at [field], the focus at [focus] in it, types or
+  // edits with [event]: all but a shortcut and a function key are its own, and
+  // so is a shortcut bound above it to something it does itself, not what is
+  // around it, as a list it is in.
+  static bool _isText(BuildContext focus, BuildContext field, KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
     final shortcut = switch (defaultTargetPlatform) {
       TargetPlatform.iOS || TargetPlatform.macOS => keyboard.isMetaPressed,
@@ -251,8 +255,13 @@ class _ScopeHook._(final FocusScopeNode scope) {
       if (element.widget case Shortcuts(:final shortcuts)) {
         for (final MapEntry(key: activator, value: intent)
             in shortcuts.entries) {
-          if (activator.accepts(event, keyboard) &&
-              Actions.maybeFind<Intent>(focus, intent: intent) != null) {
+          if (!activator.accepts(event, keyboard)) continue;
+          final action = Actions.maybeFind<Intent>(focus, intent: intent);
+          if (action != null &&
+              !identical(
+                action,
+                Actions.maybeFind<Intent>(field, intent: intent),
+              )) {
             edits = true;
           }
         }
