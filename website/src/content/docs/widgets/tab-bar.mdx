@@ -124,19 +124,8 @@ Give a destination a `badge`, usually a [`GlassBadge`](/widgets/badge/). A count
 nothing, so you can pass the number as it is. When the bar minimizes, the selected tab's badge goes
 with it onto the circle.
 
-A screen reader doesn't hear a badge in the bar, so say the count in the tab's `semanticLabel`:
-
-```dart
-GlassTabDestination(
-  icon: const Icon(CupertinoIcons.tray_fill),
-  label: const Text('Inbox'),
-  semanticLabel: unread == 0 ? null : 'Inbox, $unread unread',
-  badge: GlassBadge.count(unread),
-)
-```
-
-A [sidebar's](/widgets/tab-scaffold/) row and the circle of a [prominent tab](#set-one-tab-apart) do
-read a `GlassBadge`, after the label. There this count is heard twice.
+A screen reader hears the count or the text of a `GlassBadge` after the tab's label, so leave it out of
+`semanticLabel`. Any other widget says nothing.
 
 ## Shrink it while the reader scrolls
 
@@ -455,7 +444,7 @@ With an accessory above it, the bar takes `GlassTabBar.groupHeight` of its metri
 - **Pointer.** A mouse over a tab washes its slot in `hoverColor`. The focus ring is `focusColor`.
 - **Screen reader.** Every tab is a tab with its label and its selected state.
   `GlassTabDestination.semanticLabel` replaces the label, `GlassTabBar.semanticLabel` names the bar.
-  A badge isn't read: [say its count in the label](#show-a-badge).
+  A `GlassBadge` is read after the label.
 - **Right to left.** Tabs run from the right, the circles change sides, and the arrows are mirrored.
 - **Reduce Motion.** The lens slides from tab to tab as a flat plate and never lifts into glass.
   Neither the bar nor the minimized circle grows under a finger.
