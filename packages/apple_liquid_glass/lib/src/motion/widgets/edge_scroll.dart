@@ -24,9 +24,8 @@ final class MotionEdgeScroll({
 }) {
   /// Starts to hear the scrolls of [scrollable].
   this : _from = scrollable.position.pixels {
-    _follow
-      ..hear([(scrollable.position, onScrolled)])
-      ..attach();
+    _follow.attach();
+    _hear();
   }
 
   // The default of Flutter's reorderable lists.
@@ -37,7 +36,22 @@ final class MotionEdgeScroll({
   late final EdgeDraggingAutoScroller _scroller = EdgeDraggingAutoScroller(
     scrollable,
     velocityScalar: _perPoint,
+    onScrollViewScrolled: () {
+      if (scrollable.mounted && _hear()) onScrolled();
+    },
   );
+
+  // A scroll view given other physics scrolls on by another position, which
+  // says so to no one: it is asked for with each move and each scroll.
+  ScrollPosition? _heard;
+
+  bool _hear() {
+    final position = scrollable.position;
+    if (identical(position, _heard)) return false;
+    _heard = position;
+    _follow.hear([(position, onScrolled)]);
+    return true;
+  }
 
   /// How far the scroll view has scrolled since the start.
   double get scrolled =>
@@ -51,6 +65,7 @@ final class MotionEdgeScroll({
     if (!scrollable.mounted) return;
     final box = scrollable.context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
+    _hear();
     final bars =
         scrollable.context
             .getInheritedWidgetOfExactType<MediaQuery>()
