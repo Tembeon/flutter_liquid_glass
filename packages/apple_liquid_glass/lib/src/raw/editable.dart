@@ -113,14 +113,11 @@ mixin GlassEditable<T extends StatefulWidget>
   final _loupePortal = OverlayPortalController();
   final _text = GlobalKey();
   GlassTextLoupeBuilder? _loupeBuilder;
-  ValueNotifier<MagnifierInfo>? _loupeInfo;
-  CaretDrag? _loupeDrag;
-  CaretDrag? _caretDrag;
-  Offset _caretDragOrigin = Offset.zero;
-  bool _caretHidden = false;
+  _CaretStand _stand = const _CaretStands();
   bool _pressesCaret = false;
+  // The loupe a gesture holds up now, or null.
+  _RaisedLoupe? _raised;
   Offset _loupeOrigin = Offset.zero;
-  int _loupeSession = 0;
   bool _hearsLoupe = false;
 
   /// What the field's region hears beside what every field's does, before it.
@@ -204,12 +201,15 @@ mixin GlassEditable<T extends StatefulWidget>
       render.hasFocus = true;
     }
     state.hideToolbar();
-    _caretDragOrigin = local;
-    _caretDrag = CaretDrag(
-      start: local,
-      offset: grab ? local - caret.center : Offset.zero,
-      startFromTop: grab ? local.dy - caret.top : 0,
+    final held = _CaretHeld(
+      CaretDrag(
+        start: local,
+        offset: grab ? local - caret.center : Offset.zero,
+        startFromTop: grab ? local.dy - caret.top : 0,
+      ),
+      local,
     );
+    setState(() => _stand = held);
     if (!grab || long) MotionHaptic.selection.play(context);
     render.selectPositionAt(
       from: start,
@@ -229,18 +229,18 @@ mixin GlassEditable<T extends StatefulWidget>
         offset: Offset.zero,
       ),
     );
-    setState(() => _caretHidden = true);
     state.showMagnifier(start);
   }
 
   // Moves the caret and its floating cursor where the rule puts the finger at
-  // [finger], and gives that point in global coordinates; null once the press
-  // has ended.
+  // [finger], and gives that point in global coordinates; null once nothing
+  // holds it.
   Offset? _alignCaret(Offset finger) {
     final state = _editableKey.currentState;
     final render = _renderEditable;
-    final drag = _caretDrag;
-    if (state == null || render == null || drag == null) return null;
+    final held = _stand;
+    if (state == null || render == null || held is! _CaretHeld) return null;
+    final _CaretHeld(:drag, :origin) = held;
     final aligned = drag.align(
       render.globalToLocal(finger),
       bottom: render.size.height,
@@ -253,7 +253,7 @@ mixin GlassEditable<T extends StatefulWidget>
     state.updateFloatingCursor(
       RawFloatingCursorPoint(
         state: FloatingCursorDragState.Update,
-        offset: aligned - _caretDragOrigin,
+        offset: aligned - origin,
       ),
     );
     return point;
@@ -263,20 +263,38 @@ mixin GlassEditable<T extends StatefulWidget>
     final point = _alignCaret(finger);
     final state = _editableKey.currentState;
     if (point == null || state == null) return;
-    if (_caretDrag?.dropped ?? true) {
-      state.hideMagnifier();
-    } else {
+    if (_stand case _CaretHeld(drag: CaretDrag(dropped: false))) {
       state.showMagnifier(point);
+    } else {
+      state.hideMagnifier();
     }
   }
 
-  void _pressEnded(Offset finger) {
+  // Whether the press held the caret to its end.
+  bool _pressEnded(Offset finger) {
     _alignCaret(finger);
-    _endPress();
+    return _endPress();
   }
 
-  void _endPress() {
-    _caretDrag = null;
+  // Lets the caret go where the press has it, whether the finger is up or the
+  // field turned from under it; false where it held none.
+  bool _endPress() {
+    if (_stand is! _CaretHeld) return false;
+    _stand = const _CaretReturns();
+    _letCaretGo();
+    return true;
+  }
+
+  // The field takes no input or lost the focus under a press, which moves
+  // nothing more: with the caret gone too there is none to come back.
+  void _dropPress() {
+    if (_stand is! _CaretHeld) return;
+    _stand = const _CaretStands();
+    _letCaretGo();
+    if (_raised case final raised?) _closeLoupe(raised);
+  }
+
+  void _letCaretGo() {
     final state = _editableKey.currentState;
     if (state == null) return;
     state.hideMagnifier();
@@ -319,11 +337,13 @@ mixin GlassEditable<T extends StatefulWidget>
   }
 
   void _showCaret() {
-    if (mounted && _caretHidden) setState(() => _caretHidden = false);
+    if (mounted && _stand is! _CaretStands) {
+      setState(() => _stand = const _CaretStands());
+    }
   }
 
   void _pressSettled({required bool menu}) {
-    if (_caretDrag != null) return;
+    if (_stand is _CaretHeld) return;
     _showCaret();
     if (menu && controller.selection.isValid) {
       _editableKey.currentState?.showToolbar();
@@ -385,7 +405,7 @@ mixin GlassEditable<T extends StatefulWidget>
     }
     // A range's handles may be under a finger, and a caret's is while the
     // loupe is up.
-    if (!selected.isCollapsed || _loupeInfo != null) _handleRun++;
+    if (!selected.isCollapsed || _raised != null) _handleRun++;
     _editableKey.currentState?.hideToolbar();
   }
 
@@ -458,12 +478,18 @@ mixin GlassEditable<T extends StatefulWidget>
     final last = _listened;
     if (identical(focus, last)) return;
     last
-      ?..removeListener(focusChanged)
+      ?..removeListener(_dropUnfocused)
+      ..removeListener(focusChanged)
       ..removeListener(_caretFade.check);
     _listened = focus
+      ..addListener(_dropUnfocused)
       ..addListener(focusChanged)
       ..addListener(_caretFade.check);
     if (last != null && last.hasFocus) _handFocus(last);
+  }
+
+  void _dropUnfocused() {
+    if (!focusNode.hasFocus) _dropPress();
   }
 
   // A field edited as the app swaps its focus node goes on under the new one,
@@ -505,14 +531,16 @@ mixin GlassEditable<T extends StatefulWidget>
     if (_loupeBuilder == null) return null;
     final place = _loupePlace(info.value);
     if (place == null) return null;
-    _loupeInfo?.removeListener(_moveLoupe);
-    _loupeInfo = info..addListener(_moveLoupe);
+    _raised?.info.removeListener(_moveLoupe);
+    final raised = _raised = _RaisedLoupe(
+      info..addListener(_moveLoupe),
+      drag: _stand is _CaretHeld ? null : CaretDrag(start: place.point),
+    );
     if (!_hearsLoupe) {
       _hearsLoupe = true;
       _loupeShown.addListener(_loupeShownChanged);
     }
     _loupeOrigin = place.origin;
-    _loupeDrag = _caretDrag == null ? CaretDrag(start: place.point) : null;
     _loupe.open(
       _loupe.clock.now,
       caret: place.caret,
@@ -520,26 +548,25 @@ mixin GlassEditable<T extends StatefulWidget>
       bounds: place.bounds,
     );
     if (!_loupePortal.isShowing) _loupePortal.show();
-    final session = ++_loupeSession;
     // After the frame: the frame that would have built the relay says whether
     // the gesture, such as a quick tap on a handle, ended before it and took
     // the relay out unbuilt, a teardown.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (controller.overlayEntry != null) return;
-      _closeLoupe(session);
+      _closeLoupe(raised);
       _loupeShownChanged();
     });
-    return LoupeRelay(() => _closeLoupe(session));
+    return LoupeRelay(() => _closeLoupe(raised));
   }
 
   void _moveLoupe() {
-    final info = _loupeInfo;
-    final place = info == null ? null : _loupePlace(info.value);
-    if (place == null) return;
+    final raised = _raised;
+    final place = raised == null ? null : _loupePlace(raised.info.value);
+    if (raised == null || place == null) return;
     if (place.origin != _loupeOrigin) {
       setState(() => _loupeOrigin = place.origin);
     }
-    if (_loupeDrag case final drag?) {
+    if (raised.drag case final drag?) {
       drag.align(place.point);
       if (drag.dropped) {
         _loupe.close(_loupe.clock.now);
@@ -550,11 +577,10 @@ mixin GlassEditable<T extends StatefulWidget>
     _loupe.move(_loupe.clock.now, caret: place.caret, point: place.point);
   }
 
-  void _closeLoupe(int session) {
-    if (session != _loupeSession) return;
-    _loupeInfo?.removeListener(_moveLoupe);
-    _loupeInfo = null;
-    _loupeDrag = null;
+  void _closeLoupe(_RaisedLoupe raised) {
+    if (!identical(raised, _raised)) return;
+    raised.info.removeListener(_moveLoupe);
+    _raised = null;
     if (mounted) _loupe.close(_loupe.clock.now);
   }
 
@@ -612,10 +638,11 @@ mixin GlassEditable<T extends StatefulWidget>
   @override
   void dispose() {
     _heardText?.removeListener(_textChanged);
-    _loupeInfo?.removeListener(_moveLoupe);
+    _raised?.info.removeListener(_moveLoupe);
     if (_hearsLoupe) _loupeShown.removeListener(_loupeShownChanged);
     _listened
-      ?..removeListener(focusChanged)
+      ?..removeListener(_dropUnfocused)
+      ..removeListener(focusChanged)
       ..removeListener(_caretFade.check);
     _caretFade.dispose();
     _ownController?.dispose();
@@ -742,6 +769,7 @@ mixin GlassEditable<T extends StatefulWidget>
     _loupeBuilder = loupeBuilder;
     final pressesCaret =
         editable && !readOnly && defaultTargetPlatform == TargetPlatform.iOS;
+    if (!pressesCaret) _dropPress();
     if (pressesCaret && !_pressesCaret) {
       // Flutter's long press leaves the gestures of a read-only text that
       // takes input again, under the finger too, and never tells its end.
@@ -799,7 +827,7 @@ mixin GlassEditable<T extends StatefulWidget>
       textScaler: textScale.scaler,
       textHeightBehavior: textScale.lineBehavior,
       cursorColor: cursorColor,
-      backgroundCursorColor: _caretHidden
+      backgroundCursorColor: _stand is! _CaretStands
           ? const Color(0x00000000)
           : backgroundCursorColor ?? cursorColor,
       cursorWidth: cursorWidth,
@@ -855,7 +883,8 @@ mixin GlassEditable<T extends StatefulWidget>
       // Handles that draw nothing would still take a drag.
       showSelectionHandles: _handles && (touch || selectionControls != null),
       onSelectionChanged: (selection, cause) {
-        if (cause == SelectionChangedCause.forcePress && _caretDrag == null) {
+        if (cause == SelectionChangedCause.forcePress &&
+            _stand is! _CaretHeld) {
           _showCaret();
         }
         final shows = _showsHandles(cause, readOnly: readOnly);
@@ -1025,6 +1054,27 @@ class _RenderCaretRoom(
   }
 }
 
+// How the caret of a field stands under its press.
+sealed class const _CaretStand();
+
+// The text draws it.
+final class const _CaretStands() extends _CaretStand;
+
+// The press moves it by [drag] from [origin], in the text's coordinates, under
+// a floating cursor that shows in its place.
+final class const _CaretHeld(final CaretDrag drag, final Offset origin)
+    extends _CaretStand;
+
+// Its floating cursor glides back onto it after the press.
+final class const _CaretReturns() extends _CaretStand;
+
+// A loupe a gesture holds up, which moves it through [info]: for a gesture of
+// Flutter's [drag] says when the finger dropped it, as the press's own does.
+final class _RaisedLoupe(
+  final ValueNotifier<MagnifierInfo> info, {
+  required final CaretDrag? drag,
+});
+
 /// The text's selection gestures, which tell the field's `onTap` of the
 /// first tap of a series on the text, as a `TextField`'s do.
 final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
@@ -1073,7 +1123,7 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   // system takes the touch, and lowers none.
   @override
   void onSingleTapCancel() {
-    if (_owner._caretDrag == null) {
+    if (_owner._stand is! _CaretHeld) {
       _owner._editableKey.currentState?.hideMagnifier();
     }
   }
@@ -1338,8 +1388,8 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
           return _fail();
         }
         _reset();
-        _owner._pressEnded(input.globalPosition);
-        _settle(input.time, menu: true);
+        final held = _owner._pressEnded(input.globalPosition);
+        _settle(input.time, menu: held);
         return InteractionUpdate.none;
       case PointerCancelInput() when input.pointer == down?.pointer:
         if (!_recognized) return _fail();
@@ -1364,6 +1414,8 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
     if (due == null || down == null || time < due) {
       return InteractionUpdate.none;
     }
+    // A field that turned read-only under the finger has no caret to press.
+    if (!_owner._pressesCaret) return _fail();
     _due = null;
     _recognized = true;
     _owner._pressBegan(down.globalPosition, long: _long);
