@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/widgets.dart' show GlassSegmentedControl;
 import 'package:apple_liquid_glass_test/src/tester.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -203,6 +204,7 @@ final class GlassContinuityProbe(
         reduced: found.frame < _reducedUntil,
         ends: item.ends,
         fades: item.alpha < (item.was?.alpha ?? 0),
+        seen: item.seen,
       )) {
         return;
       }
@@ -527,8 +529,12 @@ class _Item({
   /// Whether others of another make take over from it, or it from them.
   bool handed = false;
 
+  /// In how many frames one after another it has been drawn.
+  int seen = 1;
+
   void follow(_Item old) {
     was = old;
+    seen = old.seen + 1;
     old.next = this;
   }
 
@@ -586,7 +592,19 @@ class _Item({
       scrolls == 0 &&
       !handed &&
       !reworded &&
-      !other.any((cover) => cover.solid && _part(cover.shown) > 0.6) &&
+      !other.any(
+        (cover) =>
+            cover.solid &&
+            _part(cover.shown) > 0.6 &&
+            // One that lies under it in its own frame hid nothing of it.
+            ![cover.was, cover.next].any(
+              (there) =>
+                  there != null &&
+                  there.order < order &&
+                  frame.contains(there) &&
+                  _part(there.shown) > 0.6,
+            ),
+      ) &&
       !inLike(frame, alpha, linked) &&
       !frame.any(
         (other) =>
@@ -695,8 +713,11 @@ class _Item({
 
       add(element);
       element.visitAncestorElements((ancestor) {
-        add(ancestor);
-        return names.length < 10;
+        // A lens that switches is told from one that slides.
+        final segments = ancestor.widget is GlassSegmentedControl;
+        if (names.length < 10 || segments) add(ancestor);
+        return names.length < 10 ||
+            names.contains('GlassSelectorLens') && !segments;
       });
     }
     _ownerOf[owner] = names.join(' < ');

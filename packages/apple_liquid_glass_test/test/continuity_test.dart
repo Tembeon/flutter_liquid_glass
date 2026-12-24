@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -390,6 +391,97 @@ void main() {
 
     expect(await way([0, 0, 0, 17, 95, 168]), isEmpty);
     expect(await way([0, 0, 0, 17, 17, 17]), {'top', 'bottom'});
+  });
+
+  testWidgets("leaves alone a segment's lens that Reduce Motion switches, and "
+      'names it where it slides', (tester) async {
+    final segment = ValueNotifier(0);
+    addTearDown(segment.dispose);
+    for (final reduced in [true, false]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            child: child!,
+          ),
+          home: Center(
+            child: ValueListenableBuilder(
+              valueListenable: segment,
+              builder: (_, value, _) => Transform.translate(
+                // Without Reduce Motion the control itself is moved.
+                offset: Offset(reduced ? 0 : value * 90, 0),
+                child: GlassSegmentedControl<int>(
+                  segments: const [
+                    GlassSegment(value: 0, label: Text('One')),
+                    GlassSegment(value: 1, label: Text('Two')),
+                  ],
+                  groupValue: reduced ? value : 0,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      segment.value = 1;
+      await probe.pump(4);
+      expect(
+        probe.takeJumps().where((jump) => jump.widget.contains('Lens')),
+        reduced ? isEmpty : isNotEmpty,
+      );
+      segment.value = 0;
+    }
+  });
+
+  testWidgets('lets what comes back to the screen find its place in three '
+      'frames, and holds it from there', (tester) async {
+    Widget at(double left) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: VisibleTickerMode(child: _label(left)),
+    );
+    Future<Iterable<String>> way(List<double> lefts) async => [
+      for (final jump in await run(tester, [
+        const SizedBox(),
+        for (final left in lefts) at(left),
+      ]))
+        if (jump.value == 'left') '${jump.frame}',
+    ];
+    expect(await way([0, 0, 60, 60, 60, 60]), isEmpty);
+    expect(await way([0, 0, 0, 0, 60, 60, 60]), ['5']);
+  });
+
+  testWidgets("leaves alone a stepper's sign that reaches its end, and names a "
+      'stepper that jumps', (tester) async {
+    Future<Iterable<String>> way(List<(double, double)> course) async {
+      final jumps = await run(tester, [
+        for (final (value, left) in course)
+          GlassTestApp(
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: EdgeInsets.only(left: left),
+                child: GlassStepper(value: value, max: 1, onChanged: (_) {}),
+              ),
+            ),
+          ),
+      ]);
+      return {
+        for (final jump in jumps)
+          if (jump.widget.contains('GlassStepperSign')) jump.value,
+      };
+    }
+
+    expect(
+      await way([(0, 0), (0, 0), (0, 0), (1, 0), (1, 0), (1, 0)]),
+      isEmpty,
+    );
+    expect(
+      await way([(0, 0), (0, 0), (0, 0), (0, 60), (0, 60), (0, 60)]),
+      containsAll(['left', 'right']),
+    );
   });
 
   testWidgets("holds a bar's title that is cut to less room by the side its "

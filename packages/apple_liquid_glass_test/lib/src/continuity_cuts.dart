@@ -2,12 +2,14 @@ part of 'continuity.dart';
 
 // Whether [jump] is one the package makes on purpose, each where its law or its
 // documentation says so, under Reduce Motion where [reduced]; [ends] is the
-// side its words end at, and [fades] whether less of it shows than before.
+// side its words end at, [fades] whether less of it shows than before, and
+// [seen] in how many frames it has been drawn.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
   required String ends,
   required bool fades,
+  required int seen,
 }) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
@@ -40,6 +42,16 @@ bool _packageCuts(
       // A menu's glass hands one body to another as it opens and closes
       // (`MenuMotion`), which the `menu` tests hold to what was measured.
       of('MenuLiveGlass') ||
+      // "UISegmentedControl disables its sliding selection: each segment shows
+      // its own, so the selection appears on the new segment" under Reduce
+      // Motion (`LensTuning.travelSpring`).
+      reduced && of('GlassSelectorLens') && of('GlassSegmentedControl') ||
+      // "There is no motion" (`RawGlassStepper`).
+      of('GlassStepperSign') && what == 'opacity' ||
+      // "The first frame that shows it again shows it as it left, and so does
+      // the second for an AnimationController; from then on it is where it
+      // would be" (`VisibleTickerMode`).
+      seen < 4 && of('_EffectiveTickerMode < _Watched') ||
       // A menu that closes is struck at 1450 points a second and more, and its
       // rows go with it the farther the lower they stand
       // (`MenuTuning.closeKickImpulse`): the frame it is struck in moves the
