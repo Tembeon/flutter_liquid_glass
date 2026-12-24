@@ -526,7 +526,9 @@ extension GlassTester on WidgetTester {
   /// It acts on the dimming around the presentation as a screen reader
   /// does, through the dismissal the dimming offers under its label (Dismiss
   /// popover, Dismiss menu and so on, or an app's presentation's own
-  /// `barrierLabel`), the same dismissal a finger's tap outside makes.
+  /// `barrierLabel`), the same dismissal a finger's tap outside makes. On
+  /// Windows and Linux, where Flutter's dimming offers none, it taps the
+  /// dimming beside the presentation.
   Future<void> dismissGlassPresentation() async {
     final semantics = await _readSemantics();
     try {
@@ -542,9 +544,17 @@ extension GlassTester on WidgetTester {
           .byPredicate((node) => labels.contains(node.label))
           .evaluate();
       if (dimmings.isEmpty) {
-        throw FlutterError(
-          'No presentation that a tap outside dismisses shows on screen.',
+        // Flutter's dimming offers no dismissal to a screen reader on Windows
+        // and Linux.
+        await tapAt(
+          _besidePresentation() ??
+              (throw FlutterError(
+                'No presentation that a tap outside dismisses shows on '
+                'screen.',
+              )),
         );
+        await settleMotion();
+        return;
       }
       final dimming = dimmings.last;
       final data = dimming.getSemanticsData();
@@ -2490,6 +2500,35 @@ extension on WidgetTester {
       if (by.abs() < 0.5) throw FlutterError(cutOff);
       await scrollGlassContent(view, by);
     }
+  }
+
+  // A place on the dimming of the presentation on top that a tap dismisses, or
+  // null where none shows.
+  Offset? _besidePresentation() {
+    final dimmings = {
+      for (final barrier in find.byType(ModalBarrier).evaluate())
+        if (barrier.widget case ModalBarrier(barrierSemanticsDismissible: true))
+          ?barrier.renderObject,
+    };
+    final window = view.physicalSize / view.devicePixelRatio;
+    for (var y = 12.0; dimmings.isNotEmpty && y < window.height; y += 24) {
+      for (var x = 12.0; x < window.width; x += 24) {
+        final touched = _elementAt(Offset(x, y))?.renderObject;
+        if (touched != null &&
+            dimmings.any((dimming) => _isUnder(touched, dimming))) {
+          return Offset(x, y);
+        }
+      }
+    }
+    // An open menu hears every touch over its dimming: the corner farthest
+    // from its entries lies outside it.
+    final entry = find.semantics.byPredicate(isGlassMenuItem).evaluate();
+    if (dimmings.isEmpty || entry.isEmpty) return null;
+    final from = _onScreen(entry.last).center;
+    return Offset(
+      from.dx < window.width / 2 ? window.width - 12 : 12,
+      from.dy < window.height / 2 ? window.height - 12 : 12,
+    );
   }
 
   // Holds [gesture] still, a frame at a time, until [shows] finds

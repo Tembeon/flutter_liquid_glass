@@ -1102,4 +1102,58 @@ void main() {
       );
     }
   });
+
+  testWidgets('dismissGlassPresentation dismisses a sheet, a popover and a '
+      'menu on every platform, and not one that stays', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final source = GlobalKey();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassContextMenu(
+            key: source,
+            menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+            child: const SizedBox.square(dimension: 60),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        detents: const [GlassSheetDetent.medium],
+        builder: (context) => const Text('Filters'),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.dismissGlassPresentation();
+    expect(find.text('Filters'), findsNothing);
+    unawaited(
+      showGlassPopover<void>(
+        context: _context,
+        anchor: GlassAnchor.context(source.currentContext!),
+        builder: (context) => const Text('Details'),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.dismissGlassPresentation();
+    expect(find.text('Details'), findsNothing);
+    await tester.openGlassContextMenu(find.byType(GlassContextMenu));
+    await tester.dismissGlassPresentation();
+    expect(find.semantics.glassMenuItem('Copy'), findsNothing);
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        isDismissible: false,
+        detents: const [GlassSheetDetent.medium],
+        builder: (context) => const Text('Terms'),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      tester.dismissGlassPresentation(),
+      throwsGlassFailure('No presentation that a tap outside dismisses'),
+    );
+    expect(find.text('Terms'), findsOneWidget);
+  }, variant: TargetPlatformVariant.all());
 }
