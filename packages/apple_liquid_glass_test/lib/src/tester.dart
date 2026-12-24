@@ -921,8 +921,9 @@ extension GlassTester on WidgetTester {
   }
 
   /// Lifts what [item] finds, a thing that can be dragged and dropped
-  /// (`MotionDragSource`, an item of a `SliverMotionDragList` or a
-  /// `MotionDragLayout`), and returns the finger that holds it.
+  /// (`MotionDragSource`, a row of a list section with a `GlassListDrag`, an
+  /// item of a `SliverMotionDragList` or a `MotionDragLayout`), with a context
+  /// menu or without, and returns the finger that holds it.
   ///
   /// A finger holds still until the thing lifts, and a mouse drags it a few
   /// points. Then move the gesture ([TestGesture.moveTo]) a frame at a time and
@@ -935,7 +936,8 @@ extension GlassTester on WidgetTester {
     for (var i = 0; i < 40 && !_byMouse; i++) {
       await pump(glassPumpStep);
     }
-    const nudge = Offset(0, 6);
+    // Past the 10 points that take a thing out of its context menu.
+    const nudge = Offset(0, 12);
     await gesture.moveBy(nudge);
     await pump(glassPumpStep);
     // What is lifted goes with the finger, or a copy of it does.

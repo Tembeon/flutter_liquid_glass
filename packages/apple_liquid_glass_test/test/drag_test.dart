@@ -101,4 +101,26 @@ void main() {
       throwsGlassFailure('A finger held on'),
     );
   });
+
+  testWidgets('liftGlassItem lifts a thing out of its context menu', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: MotionDragSource<String>(
+            item: 'thing',
+            child: GlassContextMenu(
+              menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+              child: const SizedBox(width: 90, height: 60, child: Text('it')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.liftGlassItem(find.text('it'));
+    await finger.up();
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsNothing);
+  });
 }
