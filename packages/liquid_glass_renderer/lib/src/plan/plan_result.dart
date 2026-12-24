@@ -199,6 +199,14 @@ final class GlassRead {
   /// How far, in whole device pixels, all it shows moved since the last
   /// frame: zero where it stands as it was, null where it shows something
   /// else.
+  ///
+  /// A page that scales, as the one under a zoom does, draws its glass again.
+  /// Finished at rest and scaled as a picture to 0.995 of its size, a button of
+  /// 44 points at 3 pixels each lay 18 levels off the glass drawn at that size,
+  /// a bar 13 to 25 and a panel's rim 27 to 48, and at 0.914 a bar up to 70: a
+  /// rim is about a pixel wide, and the refracted page under it is as sharp.
+  /// Under two bars that spares about 0.9 of 1.2 million pixels a frame, and
+  /// steps in the zoom's first frame and its last.
   Offset? movedBy = Offset.zero;
 
   /// Where its copy's pixels lie, for a read that takes a copy (not a
