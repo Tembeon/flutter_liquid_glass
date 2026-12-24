@@ -97,6 +97,11 @@ class _ZoomState() extends State<_Zoom> {
     final dismisses = motion.dragEnd(t, velocity: velocity);
     route.endInteraction();
     if (!dismisses) return;
+    if (!route.isCurrent) {
+      // A page pushed over this one under the finger keeps it below.
+      motion.stay(t);
+      return;
+    }
     host.released?.call(t);
     route.dismiss(DismissTrigger.interaction);
     // A PopScope vetoed the pop: the page returns.

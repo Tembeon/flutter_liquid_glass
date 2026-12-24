@@ -1229,4 +1229,68 @@ void main() {
       expect(read, rectMoreOrLessEquals(stands, epsilon: 0.01));
     });
   }
+
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a page that $name, covered as a finger swipes it back, stays '
+        'below the page on top', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      final pages = ValueNotifier(['A']);
+      addTearDown(pages.dispose);
+      final removed = <String>[];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: pages,
+            builder: (context, pages, child) => Navigator(
+              onDidRemovePage: (page) => removed.add('${page.name}'),
+              pages: [
+                GlassPage<void>(
+                  child: Center(
+                    child: GlassZoomSource(
+                      source: link,
+                      child: const SizedBox.square(dimension: 100),
+                    ),
+                  ),
+                ),
+                for (final page in pages)
+                  GlassPage<void>(
+                    key: ValueKey(page),
+                    name: page,
+                    source: zooms && page == 'A' ? link : null,
+                    child: _page(page),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final route = ModalRoute.of(tester.element(find.text('A')))!;
+      final finger = await tester.startGesture(const Offset(3, 300));
+      Future<void> drag() async {
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(14, 0));
+          await tester.pump(glassPumpStep);
+        }
+      }
+
+      await drag();
+      expect(route.navigator!.userGestureInProgress, isTrue);
+      pages.value = ['A', 'B'];
+      await tester.pumpMotionFrames(3);
+      await drag();
+      await finger.up();
+      await tester.settleMotion();
+      expect(find.text('B'), findsOneWidget);
+      expect(route.isActive, isTrue);
+
+      pages.value = ['A'];
+      await tester.settleMotion();
+      expect(ModalRoute.of(tester.element(find.text('A'))), same(route));
+      expect(tester.getCenter(find.text('A')).dx, 201);
+      expect(route.navigator!.userGestureInProgress, isFalse);
+      expect(removed, isEmpty);
+    });
+  }
 }
