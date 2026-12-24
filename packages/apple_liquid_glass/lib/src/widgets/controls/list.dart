@@ -248,7 +248,17 @@ class const _EditingScope({
 base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
     extends ValueNotifier<Set<T>> {
   /// Creates a controller holding [selection], or nothing selected.
-  this : super(selection ?? <T>{});
+  this : super(Set.unmodifiable(selection ?? <T>{}));
+
+  /// The ids of the selected rows, a set that cannot be changed: the methods
+  /// below change the selection, or a new set given here.
+  @override
+  Set<T> get value => super.value;
+
+  @override
+  set value(Set<T> newValue) {
+    if (!identical(newValue, value)) super.value = Set.unmodifiable(newValue);
+  }
 
   /// Selects [id], or deselects it when it is selected.
   void toggle(T id) =>

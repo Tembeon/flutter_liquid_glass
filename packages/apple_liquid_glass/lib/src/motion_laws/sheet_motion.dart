@@ -185,7 +185,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
        _flingSpring = flingSpring ?? SheetTuning.flingSpring,
        _release = release ?? SheetTuning.release,
        _flingVelocity = flingVelocity ?? SheetTuning.flingVelocity,
-       _heights = List<double>.of(heights),
+       _heights = List<double>.unmodifiable(heights),
        _capsules = List.filled(heights.length, false),
        _fullHeight = fullHeight ?? heights.last,
        _index = initial,
@@ -1259,7 +1259,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
         ? order.length - 1
         : order.indexOf(math.max(0, layout.detents.indexOf(layout.selected)));
     if (last == null) {
-      _heights = heights;
+      _heights = List.unmodifiable(heights);
       width = layout.size.width;
       _fullHeight = layout.fullHeight;
       _index = index;
@@ -1299,7 +1299,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   }) {
     advance(t);
     this.width = width;
-    _heights = List<double>.of(heights);
+    _heights = List<double>.unmodifiable(heights);
     _fullHeight = fullHeight ?? heights.last;
     _index = (index ?? _index).clamp(0, heights.length - 1);
     if (_dragFrom == null) {

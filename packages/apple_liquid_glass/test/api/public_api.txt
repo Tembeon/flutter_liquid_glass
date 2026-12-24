@@ -2533,6 +2533,7 @@ base class GlassListSelectionController<T extends Object?> extends ValueNotifier
   void deselect(T id)
   void select(T id)
   void toggle(T id)
+  overrides: value
 final class GlassListStyle extends GlassStyle<GlassListStyle>
   const GlassListStyle({
     WidgetStateProperty<Color?>? backgroundColor,

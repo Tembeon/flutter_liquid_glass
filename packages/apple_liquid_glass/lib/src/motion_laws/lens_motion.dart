@@ -64,7 +64,7 @@ final class LensMotion._({
   /// Creates a lens motion; the package's controls build one.
   this
     : startDelay = startDelay ?? _tuning.startDelay,
-      _slots = List.of(slots),
+      _slots = List.unmodifiable(slots),
       _selected = _index(selected, slots.length),
       _restWidth = slots.isEmpty
           ? 0
@@ -282,7 +282,7 @@ final class LensMotion._({
 
   /// Replaces the slots, snapping the lens to the selected one.
   set slots(List<LensSlot> value) {
-    _slots = List.of(value);
+    _slots = List.unmodifiable(value);
     _selected = _index(_selected, _slots.length);
     final slot = _slot;
     _travel.snap(now, slot.center);
@@ -324,7 +324,7 @@ final class LensMotion._({
       this.slots = slots;
       return;
     }
-    _slots = List.of(slots);
+    _slots = List.unmodifiable(slots);
     final slot = _slot;
     _restWidth = slot.width;
     if (shift != 0) {
