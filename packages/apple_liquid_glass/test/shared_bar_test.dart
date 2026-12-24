@@ -1343,6 +1343,44 @@ void main() {
     });
   });
 
+  testWidgets("a route of the app's own in a navigator inside a glass page has "
+      'a bar of its own', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final nested = GlobalKey<NavigatorState>();
+    final log = <String>[];
+    Route<void> page(String name) => PageRouteBuilder<void>(
+      opaque: false,
+      pageBuilder: (_, _, _) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text('Title $name'),
+          trailing: [
+            GlassBarItem(
+              label: Text('Do $name'),
+              onPressed: () => log.add(name),
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Navigator(key: nested, onGenerateRoute: (_) => page('a')),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.tap(find.text('Do a'));
+    unawaited(nested.currentState!.push(page('b')));
+    await tester.settleMotion();
+    expect(find.text('Do a'), findsOne);
+    expect(find.text('Do b'), findsOne);
+    await tester.tap(find.text('Do b'));
+    nested.currentState!.pop();
+    await tester.settleMotion();
+    await tester.tap(find.text('Do a'));
+    expect(log, ['a', 'b', 'a']);
+  });
+
   testWidgets('a navigation bar outside a glass page route draws its own '
       'capsules', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

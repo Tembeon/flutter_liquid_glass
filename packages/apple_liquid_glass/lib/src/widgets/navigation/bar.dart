@@ -372,9 +372,15 @@ final class GlassPageBarLink._(
   }
 
   /// The link of the page [context] belongs to, without a dependency: a
-  /// page never rebuilds because the bar moved.
-  static GlassPageBarLink? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_LinkScope>()?.link;
+  /// page never rebuilds because the bar moved. A route of the app's own in a
+  /// navigator inside a glass page is no part of that page: it has none.
+  static GlassPageBarLink? maybeOf(BuildContext context) {
+    final link = context.getInheritedWidgetOfExactType<_LinkScope>()?.link;
+    final navigator = link?.route?.navigator;
+    return navigator == null || identical(Navigator.maybeOf(context), navigator)
+        ? link
+        : null;
+  }
 }
 
 /// How one bar widget's State declares to the page's [GlassBarHost].
