@@ -319,8 +319,10 @@ final class ZoomPageMotion({
   @override
   bool get isShown => _shown;
 
-  /// Whether a finger may take the page now.
-  bool get takesDrag => _shown && presence == PresenceStatus.shown;
+  /// Whether a finger may take the page now: from the first frame of its zoom
+  /// in on, where it is, and again on its way back from a drag that did not
+  /// dismiss it.
+  bool get takesDrag => _shown && _started;
 
   @override
   bool get holds =>
