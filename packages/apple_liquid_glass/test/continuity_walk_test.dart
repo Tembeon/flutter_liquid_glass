@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/continuity_scenes.dart';
 import 'support/device_time.dart';
+import 'support/screen_at_rest.dart';
 
 const _seeds = int.fromEnvironment('CONTINUITY_SEEDS');
 const _from = int.fromEnvironment('CONTINUITY_FROM');
@@ -69,10 +70,30 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         islands.explains(jump) ||
         // Cut to its room it is another text, in the middle under its title.
         jump.widget.startsWith('"A subtitle"') && jump.value == 'left' ||
+        // "One materializing out materializes in from its own start"
+        // (`GlassIslandMotion.comeBack`).
+        const {'vanishes', 'opacity'}.contains(jump.value) &&
+            _back.entries.any(
+              (back) =>
+                  jump.frame < back.value &&
+                  (jump.widget.contains("[<'${back.key}'>]") ||
+                      jump.widget.contains('_Bodies < _IslandHost')),
+            ) ||
+        // "Turned to leave now, it leaves from its full size and presence"
+        // (`GlassIslandMotion.holdsAt`).
+        jump.frame < turned &&
+            jump.value == 'appears' &&
+            jump.widget.contains('_IslandHost') ||
+        // What a tab's badge says stands there with it.
+        jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
         // (`BarTransition.toolbarPop`).
+        // A page put in place of another by its list changes the bars at once,
+        // "added or put in place of another" (`GlassBarHost.presented`), and so
+        // does a column that Reduce Motion gives another width.
         jump.frame < poppedUntil &&
-            jump.value == 'appears' &&
+            (jump.value == 'appears' ||
+                jump.value == 'vanishes' && scene.name != 'bars') &&
             (jump.widget.contains('_BarIslands') ||
                 jump.widget.contains('_BarItem') ||
                 jump.widget.contains('GlassSearchField'));
@@ -80,6 +101,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int reducedUntil = 0;
   int poppedUntil = 0;
   bool pushed = false;
+  Object? top;
+
+  // Until when an island that came back may start over.
+  final Map<String, int> _back = {};
+  Set<String> _shown = const {};
+  int turned = 0;
   bool scrolledUnseen = false;
   int uncut = -1;
   (String?, bool)? front;
@@ -110,6 +137,22 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     double driven = 0,
   ]) async {
     await tester.pump(step);
+    final shown = {
+      for (final id in const ['a', 'b', 'c', 'd'])
+        if (!stage.on('no $id')) id,
+    };
+    for (final id in shown.difference(_shown)) {
+      _back[id] = probe.frame + 4;
+    }
+    // Within the 0.249 s that a match may hold what comes.
+    if (_shown
+        .difference(shown)
+        .any(
+          (id) => probe.frame < (_back[id] ?? 0) + 16,
+        )) {
+      turned = probe.frame + 4;
+    }
+    _shown = shown;
     // A tab or the search's page stands in place of another at once, and shows
     // as it was left for up to two frames more.
     final front = (stage.tabs.selectedTab, stage.search.isOpen);
@@ -120,12 +163,21 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       uncut = probe.frame + 4;
     }
     this.front = front;
-    final pushed = [
-      stage.navigator,
-      stage.nested,
-    ].any((key) => key.currentState?.canPop() ?? false);
-    if (this.pushed && !pushed) poppedUntil = probe.frame + 4;
-    this.pushed = pushed;
+    final pushed = stage.navigator.currentState?.canPop() ?? false;
+    Object? top = stage.pages;
+    stage.nested.currentState?.popUntil((route) {
+      top = (route, stage.pages);
+      return true;
+    });
+    if (this.pushed && !pushed || top != this.top) {
+      poppedUntil = probe.frame + 4;
+    }
+    if (stage.reduced && scene.name == 'a resized split view') {
+      poppedUntil = probe.frame + 4;
+    }
+    this
+      ..pushed = pushed
+      ..top = top;
     // A list that the app scrolls on under a page that covers it is where it
     // would be two frames after it is back, as every muted animation is.
     final unseen = _scrollsUnseen;
@@ -382,7 +434,75 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     await gesture.up(timeStamp: now());
   }
 
+  // Closes what the walk opened, and brings the app's scroll views to their
+  // start, as those of an app built there are.
+  Future<void> _close() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (stage.menu.isOpen) stage.menu.close();
+    stage.search.closeView();
+    stage.barSearch.closeView();
+    // A page the app pushed may lie between those of its list, which no list
+    // builds there.
+    final pages = stage.pages;
+    stage.change(() => stage.pages = const []);
+    await tester.settleMotion();
+    for (final key in [stage.navigator, stage.nested]) {
+      key.currentState?.popUntil((route) => route.isFirst);
+    }
+    stage.change(() => stage.pages = pages);
+    await tester.settleMotion();
+    // A page that goes gives the focus back.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.settleMotion();
+    for (final text in [stage.field, stage.notes]) {
+      text.selection = const TextSelection.collapsed(offset: -1);
+    }
+    // A list lays rows out again on the way, and corrects its offset by what
+    // they have grown since: it is at its start the second time.
+    for (var i = 0; i < 2; i++) {
+      for (final state in tester.stateList<ScrollableState>(
+        find.byType(Scrollable, skipOffstage: false),
+      )) {
+        if (state.widget.controller is! FixedExtentScrollController) {
+          state.position.jumpTo(state.position.minScrollExtent);
+        }
+      }
+      await tester.settleMotion();
+    }
+  }
+
+  // At rest, once what the walk opened is closed, the screen is one built there
+  // at once.
+  Future<void> _compare() async {
+    stage
+      ..change(() {
+        stage
+          ..muted = false
+          ..reduced = false
+          ..renewed += 1;
+      })
+      ..toast?.dismiss();
+    _dropKeyboard();
+    await _close();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.settleMotion();
+    final walked = await ScreenAtRest.of(tester);
+    // Tab opens a search it comes to.
+    await _close();
+    await tester.pumpWidget(const SizedBox());
+    await tester.settleMotion();
+    await tester.pumpWidget(continuityApp(stage, scene, keyboard: keyboard));
+    await tester.settleMotion();
+    final built = await ScreenAtRest.of(tester);
+    final error = tester.takeException();
+    found.addAll([
+      if (error != null) 'at rest: $error',
+      for (final how in walked.differencesFrom(built)) 'at rest: $how',
+    ]);
+  }
+
   Future<void> run() async {
+    final semantics = tester.ensureSemantics();
     await start();
     for (var step = 0; step < _steps; step++) {
       await act();
@@ -394,9 +514,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     }
     await frames(90);
     collect();
+    await _compare();
     await tester.pumpWidget(const SizedBox());
     await tester.settleMotion();
     await tester.pump(const Duration(seconds: 10));
+    semantics.dispose();
   }
 }
 

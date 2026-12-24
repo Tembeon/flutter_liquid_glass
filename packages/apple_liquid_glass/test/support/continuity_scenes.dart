@@ -41,6 +41,10 @@ class Stage() extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// How often the app put new ones in place of the widgets that a finger opens
+  /// and only a finger closes, a swiped row and a calendar's wheels.
+  int renewed = 0;
+
   /// Whether the whole app is still.
   bool muted = false;
   bool reduced = false;
@@ -794,6 +798,7 @@ final List<Scene> continuityScenes = [
           ),
           const SizedBox(height: 12),
           GlassDatePicker(
+            key: ValueKey(s.renewed),
             value: DateTime(2026, 5, 4 + s['day'] % 20),
             onChanged: (_) {},
           ),
@@ -1012,6 +1017,7 @@ final List<Scene> continuityScenes = [
       child: GlassListEditing<int>(
         editing: s.on('editing'),
         child: ListView(
+          key: ValueKey(s.renewed),
           padding: const EdgeInsets.only(top: 120),
           children: [
             GlassListSection(
