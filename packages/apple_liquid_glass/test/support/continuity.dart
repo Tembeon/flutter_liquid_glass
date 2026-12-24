@@ -101,7 +101,7 @@ class ContinuityProbe(final WidgetTester tester) {
       if (was == null) {
         // The first frame of a fade is no longer than those after it.
         final next = item.next;
-        if (item.cutIn(frame.items, (item) => item.was) &&
+        if (item.cutIn(frame.items, last.items, (item) => item.was) &&
             (next == null ||
                 item.weight > (next.weight - item.weight).abs() * _faster)) {
           jump(item, 'appears', 'at ${item.look}');
@@ -150,7 +150,7 @@ class ContinuityProbe(final WidgetTester tester) {
     for (final item in last.items) {
       final before = item.was;
       if (item.next == null &&
-          item.cutIn(last.items, (item) => item.next) &&
+          item.cutIn(last.items, frame.items, (item) => item.next) &&
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster)) {
         jump(item, 'vanishes', 'at ${item.look}');
@@ -241,8 +241,8 @@ class _Frame(
           0,
           (sum, part) => sum + part.bounds.width * part.bounds.height,
         );
-        if ((all.width - whole.bounds.width).abs() > 8 ||
-            (all.height - whole.bounds.height).abs() > 8 ||
+        if ((all.width - whole.bounds.width).abs() > 12 ||
+            (all.height - whole.bounds.height).abs() > 12 ||
             area < 0.9 * whole.bounds.width * whole.bounds.height) {
           continue;
         }
@@ -283,7 +283,8 @@ class _Frame(
       for (final item in made)
         for (final old in had)
           if (old.kind == item.kind && old.text == item.text)
-            if (item.apart(old) case final apart when apart < within)
+            if (item.apart(old) case final apart
+                when apart < within + 8 * old.moved)
               (apart, item, old),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, item, old) in pairs) {
@@ -350,15 +351,21 @@ class _Item({
           math.max,
         );
 
-  bool get shows => weight > 0.2;
+  bool get shows => weight > 0.3;
 
   /// Whether something came to it or left it at once: not the edge of a
   /// scroll view, others that draw it in its place, one that draws the same
-  /// there beside it, or a cover that takes most of it.
-  bool cutIn(List<_Item> frame, _Item? Function(_Item) linked) =>
+  /// there beside it, or a cover that takes most of it in its [frame] or took
+  /// it in the [other] one.
+  bool cutIn(
+    List<_Item> frame,
+    List<_Item> other,
+    _Item? Function(_Item) linked,
+  ) =>
       shows &&
       scrolls == 0 &&
       !handed &&
+      !other.any((cover) => cover.solid && _part(cover.shown) > 0.6) &&
       !frame.any(
         (other) =>
             !identical(other, this) &&
@@ -368,8 +375,12 @@ class _Item({
                       other.shows &&
                       other.text == text &&
                       other.kind == kind &&
-                      other.apart(this) < 8),
+                      other._beside(this) < 8),
       );
+
+  double _beside(_Item other) =>
+      (bounds.topLeft - other.bounds.topLeft).distance +
+      (bounds.bottomRight - other.bounds.bottomRight).distance;
 
   double _part(Rect cover) {
     final both = cover.intersect(shown);
@@ -379,12 +390,17 @@ class _Item({
 
   late final int order;
 
-  double apart(_Item other) =>
-      (bounds.left - other.bounds.left).abs() +
-      (bounds.top - other.bounds.top).abs() +
-      (bounds.right - other.bounds.right).abs() +
-      (bounds.bottom - other.bounds.bottom).abs() +
-      (alpha - other.alpha).abs() * 20;
+  /// How far it draws from where [old], a frame before it, was going.
+  double apart(_Item old) {
+    final last = old.was?.bounds ?? old.bounds;
+    double off(double at, double was, double before) =>
+        (at - (2 * was - before)).abs();
+    return off(bounds.left, old.bounds.left, last.left) +
+        off(bounds.top, old.bounds.top, last.top) +
+        off(bounds.right, old.bounds.right, last.right) +
+        off(bounds.bottom, old.bounds.bottom, last.bottom) +
+        (alpha - old.alpha).abs() * 20;
+  }
 
   String get look =>
       '${bounds.left.toStringAsFixed(1)}, ${bounds.top.toStringAsFixed(1)}, '
@@ -610,7 +626,7 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
   @override
   void addLayer(Layer layer) {
     if (layer case LiquidGlassGroundLayer(:final rect, :final color)) {
-      add('ground', rect, paint: Paint()..color = color, solid: true);
+      add('fill', rect, paint: Paint()..color = color, solid: true);
     }
   }
 

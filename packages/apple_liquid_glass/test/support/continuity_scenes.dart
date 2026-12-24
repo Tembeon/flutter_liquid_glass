@@ -1,0 +1,862 @@
+import 'dart:async';
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+
+import 'continuity.dart';
+
+/// What a scene of the continuity walk shows and what its actions change.
+class Stage() extends ChangeNotifier {
+  final navigator = GlobalKey<NavigatorState>();
+  final toaster = GlobalKey();
+  final sheet = GlassSheetController();
+  final menu = GlassMenuController();
+  final tabs = GlassTabController();
+  final search = GlassSearchController();
+  final barSearch = GlassSearchController();
+  final split = GlassSplitViewController();
+  final field = TextEditingController();
+  final focus = FocusNode();
+  final scroll = ScrollController();
+  final source = MotionSource();
+  final rows = [for (var i = 0; i < 30; i++) MotionSource()];
+  GlassToastEntry? toast;
+  int toasts = 0;
+
+  /// The numbers and switches a scene reads by name.
+  final Map<String, int> _values = {};
+
+  int operator [](String name) => _values[name] ?? 0;
+  bool on(String name) => this[name].isOdd;
+  void turn(String name) {
+    _values[name] = this[name] + 1;
+    notifyListeners();
+  }
+
+  /// Whether the whole app is still.
+  bool muted = false;
+  bool reduced = false;
+  bool rtl = false;
+
+  void change(VoidCallback change) {
+    change();
+    notifyListeners();
+  }
+
+  BuildContext get context => navigator.currentContext!;
+
+  void pop() {
+    if (navigator.currentState!.canPop()) navigator.currentState!.pop();
+  }
+
+  void push(Widget Function() page, {MotionSource? source}) => unawaited(
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: source,
+        builder: (_) => ListenableBuilder(
+          listenable: this,
+          builder: (_, _) => page(),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  void dispose() {
+    sheet.dispose();
+    tabs.dispose();
+    search.dispose();
+    barSearch.dispose();
+    split.dispose();
+    field.dispose();
+    focus.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+}
+
+/// One screen the walk interrupts.
+class const Scene(
+  final String name,
+  final Widget Function(Stage stage) page,
+
+  /// What may happen to it, by name; a name that starts with `!` moves
+  /// something at once in the frame that hears it, and only there: the app's
+  /// own content laid out anew, a tab or a search page shown in place of
+  /// another, a navigation bar back in place as its toolbar's search ends
+  /// (`SearchMotionInternal.toolbarBarSpring`).
+  final Map<String, void Function(Stage stage)> actions,
+);
+
+/// Whether [jump] is one the package makes on purpose, each where its law or
+/// its documentation says so: under Reduce Motion where [reduced], in the
+/// frame of a pop where [pops].
+bool meantToJump(Jump jump, {required bool reduced, required bool pops}) {
+  final Jump(:item, :what) = jump;
+  bool of(String owner) => item.contains(owner);
+  return
+  // A caret blinks.
+  of('_RenderEditableCustomPaint') ||
+      // "A jump of the content shows or hides it at once, as UIKit does", as
+      // does a bar that comes or goes over content (`GlassContentScroll`), and
+      // the indicator ends where the bars leave the content.
+      of('RenderScrollEdge') ||
+      of('RenderGlassScrollIndicator') ||
+      // "A switch each way, as iOS switches the color of a label's text"
+      // (`GlassTintDimming`).
+      const {'red', 'green', 'blue'}.contains(what) ||
+      // "How a badge appears, changes and leaves is not reproduced"
+      // (`GlassBadge`).
+      item.startsWith('"3"') ||
+      // The bar's titles are gone two frames into its morph into a search.
+      of('_TabTitle') && jump.how.contains('opacity') ||
+      // A title cut to less room or more is other text.
+      of('GlassBarTitleNode') && what == 'right' ||
+      // Spokes light up one after another, a step at a time.
+      of('_RenderSpokes') ||
+      // "A page change is instant, as UIKit's is" (`PageControlMotion`).
+      of('GlassPageControlIndicators') && what == 'opacity' ||
+      // "Under Reduce Motion it switches at once" (`PartPresence`), and "that
+      // the sliding island stays opaque" as it slides out from its neighbour
+      // (`GlassIslandAppearance.reduced`).
+      reduced && (of('GlassBarTitleNode') || of('_IslandContent')) ||
+      // "Under Reduce Motion it stands there at once" (`RawGlassPopover`).
+      reduced &&
+          (of('RawGlassPopover') ||
+              of('_AlertButton') ||
+              item.startsWith('"body"')) ||
+      // "An item both pages have goes with the new capsules, so it starts from
+      // nothing too", as a push cross-fades under Reduce Motion, and "a group
+      // that comes back where none stood shows at once at its full size" as a
+      // pop brings a toolbar back (`BarTransition`).
+      (reduced || pops) &&
+          of('_BarItems') &&
+          const {'appears', 'vanishes', 'opacity'}.contains(what);
+}
+
+/// The app a scene stands in.
+Widget continuityApp(
+  Stage stage,
+  Scene scene, {
+  GlassKeyboardReader? keyboard,
+}) => ListenableBuilder(
+  listenable: stage,
+  builder: (_, _) => GlassTestApp(
+    navigatorKey: stage.navigator,
+    keyboardReader: keyboard,
+    textDirection: stage.rtl ? TextDirection.rtl : TextDirection.ltr,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(disableAnimations: stage.reduced),
+      child: TickerMode(enabled: !stage.muted, child: child!),
+    ),
+    home: ListenableBuilder(
+      listenable: stage,
+      builder: (_, _) => scene.page(stage),
+    ),
+  ),
+);
+
+Widget _icon(int i) => SizedBox.square(
+  dimension: 20,
+  child: ColoredBox(color: Color(0xFF102030 + i * 0x203010)),
+);
+
+GlassBarItem _item(String name, {VoidCallback? onPressed}) => GlassBarItem(
+  key: ValueKey(name),
+  icon: _icon(name.length),
+  semanticLabel: name,
+  onPressed: onPressed ?? () {},
+);
+
+GlassBarItem _words(String name, {bool prominent = false}) => prominent
+    ? GlassBarItem.prominent(
+        key: ValueKey(name),
+        label: Text(name),
+        onPressed: () {},
+      )
+    : GlassBarItem(key: ValueKey(name), label: Text(name), onPressed: () {});
+
+List<GlassMenuEntry> _menu(Stage s) => [
+  for (var i = 0; i < 4 + s['entries'] % 3; i++)
+    GlassMenuItem(title: 'Entry $i', onPressed: () {}),
+];
+
+Widget _rows(Stage s, {ScrollController? scroll, int count = 30}) =>
+    GlassContentScroll(
+      child: ListView.builder(
+        controller: scroll,
+        itemCount: count,
+        itemBuilder: (_, i) => GlassListRow(
+          key: ValueKey('row $i'),
+          title: Text('row $i'),
+          onPressed: () {},
+        ),
+      ),
+    );
+
+GlassNavigationBar _bar(Stage s, String title, {Widget? search}) =>
+    GlassNavigationBar(
+      title: Text(title),
+      largeTitle: s.on('small') ? null : Text('$title large'),
+      subtitle: s.on('subtitle') ? const Text('A subtitle') : null,
+      searchField: search,
+      trailing: [
+        if (s.on('extra')) _item('Extra'),
+        if (s.on('swapped')) _words('Done', prominent: true) else _item('Add'),
+        GlassBarItem(
+          key: const ValueKey('More'),
+          icon: _icon(3),
+          semanticLabel: 'More',
+          menuChildren: _menu(s),
+        ),
+      ],
+    );
+
+final Map<String, void Function(Stage)> _barActions = {
+  'extra item': (s) => s.turn('extra'),
+  'swapped item': (s) => s.turn('swapped'),
+  '!small title': (s) => s.turn('small'),
+  '!subtitle': (s) => s.turn('subtitle'),
+};
+
+void _showToast(Stage s) {
+  final number = s.toasts++;
+  s.toast = showGlassToast(
+    context: s.toaster.currentContext!,
+    builder: (_, _) => GlassToast(
+      title: Text('Toast $number'),
+      subtitle: number.isOdd ? const Text('with more to say') : null,
+    ),
+  );
+}
+
+void _scrollBy(Stage s, double by) {
+  if (!s.scroll.hasClients) return;
+  final position = s.scroll.position;
+  if (!position.hasContentDimensions) return;
+  unawaited(
+    position.animateTo(
+      (position.pixels + by).clamp(0, position.maxScrollExtent),
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeInOut,
+    ),
+  );
+}
+
+final Map<String, void Function(Stage)> _scrolls = {
+  'scroll on': (s) => _scrollBy(s, 260),
+  'scroll back': (s) => _scrollBy(s, -400),
+};
+
+/// Every scene of the walk.
+final List<Scene> continuityScenes = [
+  Scene(
+    'tabs',
+    (s) => GlassToaster(
+      child: SizedBox.expand(
+        key: s.toaster,
+        child: GlassTabScaffold(
+          controller: s.tabs,
+          minimizeBehavior: s.on('minimizes')
+              ? GlassTabBarMinimizeBehavior.never
+              : GlassTabBarMinimizeBehavior.onScrollDown,
+          search: s.on('no search')
+              ? null
+              : GlassTabBarSearch(controller: s.search),
+          searchBuilder: s.on('no search')
+              ? null
+              : (_) => const Center(child: Text('results')),
+          bottomAccessory: s.on('accessory')
+              ? SizedBox(
+                  key: const ValueKey('accessory'),
+                  height: 48,
+                  child: Center(child: Text('Now playing ${s['song']}')),
+                )
+              : null,
+          tabs: [
+            for (var i = 0; i < 3 + s['tabs'] % 3; i++)
+              GlassTab(
+                id: 'Tab $i',
+                icon: _icon(i),
+                label: Text('Tab $i'),
+                badge: s.on('badge') && i == 1 ? const Text('3') : null,
+                builder: (_) => GlassPageScaffold(
+                  navigationBar: _bar(s, 'Page $i'),
+                  child: _rows(s, scroll: i == 0 ? s.scroll : null),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+    {
+      for (var i = 0; i < 3; i++)
+        '!tab $i': (s) => s.tabs.selectedTab = 'Tab $i',
+      'accessory': (s) => s.turn('accessory'),
+      'song': (s) => s.turn('song'),
+      'badge': (s) => s.turn('badge'),
+      'another tab': (s) => withSpring(Spring.snappy, () => s.turn('tabs')),
+      'minimizes': (s) => s.turn('minimizes'),
+      '!search opens': (s) {
+        if (!s.on('no search')) s.search.openView();
+      },
+      '!search closes': (s) => s.search.closeView(),
+      '!search': (s) => s.turn('no search'),
+      'toast': _showToast,
+      'toast goes': (s) => s.toast?.dismiss(),
+      ..._scrolls,
+      ..._barActions,
+      'push': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        final depth = s.tabs.pagesOf(tab).length;
+        if (depth > 2) return;
+        s.tabs.push(
+          tab,
+          GlassPage(
+            title: 'Deep $depth',
+            child: GlassPageScaffold(
+              hidesTabBar: depth.isOdd,
+              navigationBar: GlassNavigationBar(
+                title: Text('Deep $depth'),
+                trailing: [_words('Edit'), _item('Add')],
+              ),
+              toolbar: depth.isOdd
+                  ? GlassToolbar(items: [_item('Reply'), _words('Send')])
+                  : null,
+              child: Center(child: Text('deep $depth')),
+            ),
+          ),
+        );
+      },
+      'pop': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        if (s.tabs.pagesOf(tab).isNotEmpty) s.tabs.pop(tab);
+      },
+    },
+  ),
+  Scene(
+    'bars',
+    (s) => GlassPageScaffold(
+      navigationBar: _bar(
+        s,
+        'Mail',
+        search: s.on('search')
+            ? GlassSearchField(controller: s.barSearch)
+            : null,
+      ),
+      toolbar: s.on('no toolbar')
+          ? null
+          : GlassToolbar(
+              items: [
+                _item('Archive'),
+                if (s.on('count')) _words('Count ${s['number']}'),
+                const GlassBarSpacer(),
+                if (s.on('tool')) _words('Mark all'),
+                GlassBarSearchItem(
+                  key: const ValueKey('search item'),
+                  controller: s.search,
+                ),
+                if (!s.on('tool')) _item('Compose'),
+              ],
+            ),
+      child: _rows(s, scroll: s.scroll),
+    ),
+    {
+      ..._barActions,
+      ..._scrolls,
+      '!field': (s) => s.turn('search'),
+      'field opens': (s) {
+        if (s.on('search')) s.barSearch.openView();
+      },
+      'field closes': (s) => s.barSearch.closeView(),
+      '!toolbar': (s) => s.turn('no toolbar'),
+      'count': (s) => s.turn('count'),
+      'number': (s) => s.turn('number'),
+      'tool': (s) => s.turn('tool'),
+      'search opens': (s) {
+        if (!s.navigator.currentState!.canPop()) s.search.openView();
+      },
+      '!search closes': (s) => s.search.closeView(),
+      'push': (s) => s.push(
+        () => GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Letter'),
+            trailing: [
+              if (s.on('swapped')) _words('Edit'),
+              _item('Add'),
+              if (s.on('extra')) _item('Share'),
+            ],
+          ),
+          toolbar: GlassToolbar(
+            items: [
+              _item('Reply'),
+              const GlassBarSpacer(),
+              _item('Compose'),
+            ],
+          ),
+          child: const Center(child: Text('Dear reader')),
+        ),
+      ),
+      'pop': (s) => s.pop(),
+    },
+  ),
+  Scene(
+    'a menu',
+    (s) => GlassPageScaffold(
+      child: AnimatedAlign(
+        duration: const Duration(milliseconds: 500),
+        alignment: s.on('moved')
+            ? const Alignment(0.6, 0.5)
+            : const Alignment(-0.5, -0.4),
+        child: GlassContainer(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassMenuAnchor(
+                controller: s.menu,
+                menuChildren: [
+                  ..._menu(s),
+                  GlassSubmenu(
+                    title: 'More of it',
+                    children: [
+                      for (var i = 0; i < 3; i++)
+                        GlassMenuItem(title: 'Deeper $i', onPressed: () {}),
+                    ],
+                  ),
+                ],
+                builder: (_, menu, _) => GlassButton(
+                  onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                  child: Text(s.on('label') ? 'A longer label' : 'Menu'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GlassButton(onPressed: () {}, child: const Text('Beside')),
+            ],
+          ),
+        ),
+      ),
+    ),
+    {
+      'open': (s) => s.menu.open(),
+      'close': (s) => s.menu.close(),
+      'entries': (s) => s.turn('entries'),
+      '!label': (s) => s.turn('label'),
+      'anchor moves': (s) => s.turn('moved'),
+      'toggle': (s) => s.menu.isOpen ? s.menu.close() : s.menu.open(),
+    },
+  ),
+  Scene(
+    'a sheet',
+    (s) => GlassPageScaffold(
+      navigationBar: _bar(s, 'Under'),
+      child: Center(
+        child: GlassZoomSource(
+          source: s.source,
+          child: GlassButton(onPressed: () {}, child: const Text('Anchor')),
+        ),
+      ),
+    ),
+    {
+      for (final (name, detents, zooms) in [
+        ('medium', _medium, false),
+        ('fitted', const [GlassSheetDetent.fitted], false),
+        ('zoomed', _medium, true),
+      ])
+        'open $name': (s) {
+          if (s.sheet.isAttached) return;
+          unawaited(
+            showGlassSheet<void>(
+              context: s.context,
+              controller: s.sheet,
+              detents: detents,
+              source: zooms ? s.source : null,
+              builder: (_) => ListenableBuilder(
+                listenable: s,
+                builder: (_, _) => _sheetBody(s, name == 'fitted'),
+              ),
+            ),
+          );
+        },
+      'pop': (s) => s.pop(),
+      'large': (s) => _detent(s, GlassSheetDetent.large),
+      'medium': (s) => _detent(s, GlassSheetDetent.medium),
+      '!taller': (s) {
+        s.turn('taller');
+        if (s.sheet.isAttached) s.sheet.invalidateDetents();
+      },
+      'over': (s) => unawaited(
+        showGlassSheet<void>(
+          context: s.context,
+          detents: _medium,
+          builder: (_) => const Center(child: Text('second sheet')),
+        ),
+      ),
+      'alert': _alert,
+      'detents': (s) {
+        if (!s.sheet.isAttached || s.sheet.detents.length < 2) return;
+        s.sheet.setDetents(
+          s.sheet.detents.length == 2
+              ? const [GlassSheetDetent.height(240), ..._medium]
+              : _medium,
+        );
+      },
+    },
+  ),
+  Scene(
+    'a popover',
+    (s) => GlassPageScaffold(
+      toolbar: GlassToolbar(items: [_item('Tool'), _words('Words')]),
+      child: AnimatedAlign(
+        duration: const Duration(milliseconds: 500),
+        alignment: const [
+          Alignment.center,
+          Alignment(-0.8, -0.6),
+          Alignment(0.7, 0.6),
+        ][s['moved'] % 3],
+        child: GlassZoomSource(
+          source: s.source,
+          child: GlassButton(onPressed: () {}, child: const Text('Anchor')),
+        ),
+      ),
+    ),
+    {
+      'open': (s) => unawaited(
+        showGlassPopover<void>(
+          context: s.context,
+          anchor: GlassAnchor.source(s.source),
+          adaptation: GlassPopoverAdaptation.none,
+          builder: (_) => ListenableBuilder(
+            listenable: s,
+            builder: (_, _) => SizedBox(
+              width: s.on('wide') ? 300 : 200,
+              height: s.on('tall') ? 260 : 140,
+              child: const Center(child: Text('body')),
+            ),
+          ),
+        ),
+      ),
+      'pop': (s) => s.pop(),
+      'anchor moves': (s) => s.turn('moved'),
+      'wider': (s) => s.turn('wide'),
+      'taller': (s) => s.turn('tall'),
+      'alert': _alert,
+      'action sheet': (s) => unawaited(
+        showGlassActionSheet(
+          context: s.context,
+          anchor: GlassAnchor.source(s.source),
+          actions: const [
+            GlassAlertAction(child: Text('Keep')),
+            GlassAlertAction(child: Text('Drop')),
+          ],
+        ),
+      ),
+      'full screen': (s) {
+        if (s.navigator.currentState!.canPop()) return;
+        unawaited(
+          showGlassFullScreen<void>(
+            context: s.context,
+            source: s.source,
+            builder: (_) => const GlassPageScaffold(
+              navigationBar: GlassNavigationBar(title: Text('Full')),
+              child: Center(child: Text('full body')),
+            ),
+          ),
+        );
+      },
+    },
+  ),
+  Scene(
+    'a zoom from a row',
+    (s) => GlassPageScaffold(
+      navigationBar: _bar(s, 'Photos'),
+      child: ListView.builder(
+        controller: s.scroll,
+        itemCount: 30,
+        itemBuilder: (_, i) => Padding(
+          padding: const EdgeInsets.all(8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: GlassZoomSource(
+              source: s.rows[i],
+              child: SizedBox(
+                width: s.on('wide') ? 240 : 160,
+                height: 90,
+                child: ColoredBox(
+                  color: Color(0xFF204060 + i * 0x050301),
+                  child: Text('photo $i'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    {
+      ..._scrolls,
+      ..._barActions,
+      '!wider': (s) => s.turn('wide'),
+      for (final row in const [1, 3])
+        'zoom $row': (s) {
+          if (s.navigator.currentState!.canPop()) return;
+          s.push(
+            source: s.rows[row],
+            () => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: Text('Photo $row'),
+                trailing: [_item('Share')],
+              ),
+              child: ColoredBox(
+                color: const Color(0xFF604020),
+                child: Center(child: Text('zoomed $row')),
+              ),
+            ),
+          );
+        },
+      'pop': (s) => s.pop(),
+    },
+  ),
+  Scene(
+    'controls',
+    (s) => GlassPageScaffold(
+      child: ListView(
+        controller: s.scroll,
+        padding: const EdgeInsets.all(20),
+        children: [
+          GlassSegmentedControl<int>(
+            segments: [
+              for (var i = 0; i < 3 + s['segments'] % 3; i++)
+                GlassSegment(
+                  value: i,
+                  label: Text(s.on('longer') && i == 1 ? 'Longer one' : 'S $i'),
+                ),
+            ],
+            groupValue: s['segment'] % 3,
+            onChanged: (i) => s.change(() => s._values['segment'] = i),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GlassSwitch(
+              value: s.on('switch'),
+              onChanged: (_) => s.turn('switch'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          GlassSlider(
+            value: (s['slider'] % 11) / 10,
+            animated: true,
+            onChanged: (v) =>
+                s.change(() => s._values['slider'] = (v * 10).round()),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GlassStepper(
+              value: s['step'] % 10,
+              max: 10,
+              onChanged: (_) => s.turn('step'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          GlassPageControl(
+            count: 5 + (s.on('pages') ? 12 : 0),
+            page: s['page'] % 5,
+            onChanged: (i) => s.change(() => s._values['page'] = i),
+          ),
+          const SizedBox(height: 12),
+          GlassProgressView(value: (s['progress'] % 5) / 4),
+          const SizedBox(height: 12),
+          GlassTextField(
+            controller: s.field,
+            focusNode: s.focus,
+            labelText: s.on('label') ? 'Label' : null,
+            placeholder: 'Placeholder',
+            errorText: s.on('error') ? 'An error' : null,
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GlassButton(
+              loading: s.on('loading'),
+              isSelected: s.on('selected'),
+              onPressed: s.on('disabled') ? null : () => s.turn('pressed'),
+              child: Text(s.on('longer') ? 'A longer button' : 'Button'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GlassPopUpButton<int>(
+              value: s['pop up'] % 3,
+              onChanged: (i) => s.change(() => s._values['pop up'] = i),
+              menuChildren: [
+                for (var i = 0; i < 3; i++)
+                  GlassPopUpItem<int>(value: i, title: 'Choice $i'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          GlassDatePicker(
+            value: DateTime(2026, 5, 4 + s['day'] % 20),
+            onChanged: (_) {},
+          ),
+          const SizedBox(height: 600),
+        ],
+      ),
+    ),
+    {
+      ..._scrolls,
+      for (final name in const [
+        'segment', 'switch', 'slider', 'page', 'progress', //
+      ])
+        name: (s) => s.turn(name),
+      // Other content, which the app's own layout lays out at once.
+      for (final name in const [
+        'segments', 'longer', 'step', 'pages', 'label', 'error', //
+        'loading', 'selected', 'disabled', 'pop up', 'day',
+      ])
+        '!$name': (s) => s.turn(name),
+      'focus': (s) =>
+          s.focus.hasFocus ? s.focus.unfocus() : s.focus.requestFocus(),
+      'text': (s) => s.field.text = s.field.text.isEmpty ? 'words' : '',
+    },
+  ),
+  Scene(
+    'islands',
+    (s) => GlassPageScaffold(
+      child: Center(
+        child: GlassContainer(
+          spacing: 16,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (i, name) in ['a', 'b', 'c'].indexed)
+                if (!s.on('no $name')) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  GlassIsland(
+                    key: ValueKey(name),
+                    id: name,
+                    union: s.on('union') && i < 2 ? 'both' : null,
+                    interactive: true,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      width: s.on('wide') && i == 1 ? 110 : 60,
+                      height: 48,
+                      child: Center(child: Text(name)),
+                    ),
+                  ),
+                ],
+            ],
+          ),
+        ),
+      ),
+    ),
+    {
+      for (final name in const ['no a', 'no b', 'no c', 'union', 'wide'])
+        name: (s) => s.turn(name),
+    },
+  ),
+  Scene(
+    'a split view',
+    (s) => GlassSplitView(
+      controller: s.split,
+      primary: GlassPageScaffold(
+        navigationBar: _bar(s, 'Boxes'),
+        child: _rows(s, scroll: s.scroll),
+      ),
+      secondary: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Letter'),
+          trailing: [_words('Edit')],
+        ),
+        toolbar: GlassToolbar(items: [_item('Reply'), _words('Send')]),
+        child: const Center(child: Text('Dear reader')),
+      ),
+    ),
+    {
+      ..._barActions,
+      ..._scrolls,
+      'secondary': (s) => s.split.show(GlassSplitViewColumn.secondary),
+      'primary': (s) => s.split.show(GlassSplitViewColumn.primary),
+      'hide primary': (s) => s.split.hide(GlassSplitViewColumn.primary),
+      'wider': (s) => s.split.primaryWidth = 420,
+      'narrower': (s) => s.split.primaryWidth = 300,
+    },
+  ),
+  Scene(
+    'a chat',
+    (s) => GlassPageScaffold(
+      navigationBar: _bar(s, 'Chat'),
+      child: GlassKeyboardBar(
+        bar: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GlassTextField(
+            controller: s.field,
+            focusNode: s.focus,
+            placeholder: 'Message',
+            maxLines: 4,
+            minLines: 1,
+          ),
+        ),
+        child: _rows(s, scroll: s.scroll),
+      ),
+    ),
+    {
+      ..._barActions,
+      ..._scrolls,
+      'focus': (s) =>
+          s.focus.hasFocus ? s.focus.unfocus() : s.focus.requestFocus(),
+      '!text': (s) => s.field.text = switch (s.field.text) {
+        '' => 'words',
+        'words' => 'words\nover\nlines',
+        _ => '',
+      },
+      'alert': _alert,
+    },
+  ),
+];
+
+const _medium = [GlassSheetDetent.medium, GlassSheetDetent.large];
+
+void _detent(Stage s, GlassSheetDetent detent) {
+  if (s.sheet.isAttached && s.sheet.detents.contains(detent)) {
+    s.sheet.animateTo(detent);
+  }
+}
+
+void _alert(Stage s) => unawaited(
+  showGlassAlert(
+    context: s.context,
+    title: const Text('Alert'),
+    message: const Text('A message that says a little more.'),
+    actions: const [
+      GlassAlertAction(child: Text('Yes')),
+      GlassAlertAction(child: Text('No')),
+    ],
+  ),
+);
+
+Widget _sheetBody(Stage s, bool fitted) => fitted
+    ? SizedBox(
+        height: s.on('taller') ? 320 : 180,
+        child: const Center(child: Text('fitted body')),
+      )
+    : GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Sheet'),
+          trailing: [_words('Save', prominent: true)],
+        ),
+        child: GlassKeyboardBar(
+          bar: SizedBox(
+            height: s.on('taller') ? 90 : 50,
+            child: GlassTextField(
+              controller: s.field,
+              placeholder: 'Footer',
+            ),
+          ),
+          child: _rows(s, count: 20),
+        ),
+      );
