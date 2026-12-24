@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
@@ -460,6 +462,7 @@ class RenderFlatGlass({
         ),
         sigma: (resting?.blurSigma ?? _liftBaseBlur) + _liftBlur * lift,
         shift: resting?.offset ?? _liftBaseOffset,
+        spread: resting?.spreadRadius ?? 0,
       );
     }
     final fill = Paint();
@@ -505,11 +508,14 @@ class RenderFlatGlass({
     Color color, {
     required double sigma,
     required Offset shift,
+    double spread = 0,
   }) => body.silhouette.paintShadows(canvas, [
     LiquidGlassShadow(
       color: color,
       offset: shift,
-      blurRadius: (sigma - 0.5) / 0.57735,
+      // A sharp shadow has a sigma of 0, short of any radius's.
+      blurRadius: math.max((sigma - 0.5) / 0.57735, 0),
+      spreadRadius: spread,
     ),
   ]);
 

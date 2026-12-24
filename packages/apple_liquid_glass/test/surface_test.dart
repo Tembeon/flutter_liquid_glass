@@ -132,6 +132,55 @@ void main() {
       );
     });
 
+    testWidgets('a resting lens casts its shadow as sharp and as far spread as '
+        'its control says', (tester) async {
+      const screen = Key('screen');
+      debugDisableShadows = false;
+      try {
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: screen,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: _app(
+                const FlatGlassRenderer(),
+                const SizedBox(
+                  width: 120,
+                  height: 40,
+                  child: GlassSurface(
+                    role: GlassRole.lens,
+                    lens: GlassLens.selection(
+                      restingShadow: BoxShadow(
+                        color: Color(0xFF000000),
+                        spreadRadius: 8,
+                      ),
+                    ),
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final edge = tester.getRect(find.byType(GlassSurface));
+        final bytes = await tester.runAsync(() async {
+          final image = await tester
+              .renderObject<RenderRepaintBoundary>(find.byKey(screen))
+              .toImage();
+          final data = (await image.toByteData())!;
+          int red(double y) => data.getUint8(
+            (y.toInt() * image.width + edge.center.dx.toInt()) * 4,
+          );
+          final read = [red(edge.top - 4), red(edge.top - 12)];
+          image.dispose();
+          return read;
+        });
+        expect(bytes, [0, 0xFF]);
+      } finally {
+        debugDisableShadows = true;
+      }
+    });
+
     testWidgets('a translucent lens shows what is under it, not its own '
         'shadow, and casts the shadow outside', (tester) async {
       const lens = GlassLens.selection(
