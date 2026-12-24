@@ -86,7 +86,7 @@ class const Matched({
   /// The participant itself clips nothing: what draws the flight
   /// ([MatchedParticipant.drawsFlight]) clips by them, and [child] draws its
   /// own at rest.
-  final BorderRadius borderRadius = BorderRadius.zero,
+  final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
   /// What this box takes part as, or null for a participant that moves its
   /// child to the identity: one that answers how the identity comes in and
@@ -118,7 +118,7 @@ class const Matched({
           namespace: namespace ?? MotionNamespaceScope.of(context),
           role: role,
           policy: policy,
-          borderRadius: borderRadius,
+          borderRadius: borderRadius.resolve(Directionality.maybeOf(context)),
           participant: participant,
           onStage: _onStage(context),
           itemLeaving: LayoutItemScope.leavingOf(context),
@@ -140,7 +140,7 @@ class const Matched({
       ..identity = (namespace ?? MotionNamespaceScope.of(context), id)
       ..role = role
       ..policy = policy
-      ..borderRadius = borderRadius
+      ..borderRadius = borderRadius.resolve(Directionality.maybeOf(context))
       ..participant = participant
       ..onStage = _onStage(context)
       ..itemLeaving = LayoutItemScope.leavingOf(context)
@@ -178,7 +178,7 @@ class const Matched({
         ),
       )
       ..add(
-        DiagnosticsProperty<BorderRadius>(
+        DiagnosticsProperty<BorderRadiusGeometry>(
           'borderRadius',
           borderRadius,
           defaultValue: BorderRadius.zero,

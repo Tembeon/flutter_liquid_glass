@@ -266,7 +266,7 @@ uses all of it.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the `MotionNamespaceScope`'s.
 - `role`: `MatchRole`, by default `MatchRole.automatic`. What this participant does with the identity.
 - `policy`: `MatchPolicy`, by default `const MatchPolicy()`. How the identity flies to this participant when it takes it.
-- `borderRadius`: `BorderRadius`, by default `BorderRadius.zero`. The corners of this participant, which a flight turns from and to.
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of this participant, which a flight turns from and to.
 - `participant`: `MatchedParticipant?`. What this box takes part as, or null for a participant that moves its child to the identity: one that answers how the identity comes in and goes, or draws its flight itself (`MatchedParticipant.drawsFlight`).
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.model`. Where the child takes touches while the identity flies or cross-fades here: by default where layout put it, as UIKit hit-tests a view's model layer during an animation.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.everyFrame`. When accessibility reads the child while the identity flies here: by default where it is drawn, in every frame.
@@ -275,7 +275,7 @@ uses all of it.
 ### MotionSourceBox
 
 - `source`: `MotionSource`. The source shown.
-- `borderRadius`: `BorderRadius`, by default `BorderRadius.zero`. The source's corners.
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners.
 - `measureBorderRadius`: `BorderRadius? Function(RenderBox box)?`. Measures the source's corners where only layout tells them, as those of a capsule in [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html): given the render box of this widget, laid out, each time a presentation asks where the source is. Where it answers null, or is null, the corners are `borderRadius`.
 - `child`: `Widget?`. The widget below this widget in the tree.
 

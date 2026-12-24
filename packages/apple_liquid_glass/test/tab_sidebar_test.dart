@@ -514,6 +514,27 @@ void main() {
     expect(rect('row 1').top, rect('row 2').bottom);
   });
 
+  testWidgets('right to left a padding given by its start keeps the rows in '
+      'from the right, and one given by its left from the left', (
+    tester,
+  ) async {
+    for (final (padding, left, right) in [
+      (const EdgeInsetsDirectional.only(start: 12, end: 30), 30.0, 268.0),
+      (const EdgeInsets.only(left: 12, right: 30), 12.0, 250.0),
+    ]) {
+      await _pump(
+        tester,
+        width: 280,
+        header: false,
+        footer: false,
+        direction: TextDirection.rtl,
+        style: GlassTabSidebarStyle(padding: padding),
+      );
+      final row = tester.getRect(find.byType(GlassTabSidebarRow).first);
+      expect((row.left, row.right), (left, right), reason: '$padding');
+    }
+  });
+
   testWidgets("a style lays the rows out by its height and padding, the "
       "theme's under the sidebar's, and the rail keeps them circles", (
     tester,

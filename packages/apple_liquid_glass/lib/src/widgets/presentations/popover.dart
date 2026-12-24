@@ -52,7 +52,7 @@ final class const GlassPopoverStyle({
   /// A popover that adapts to a sheet takes none: the sheet spans the screen.
   ///
   /// Measured: the 10 points (popover passport, "Sizes").
-  final EdgeInsets? margin,
+  final EdgeInsetsGeometry? margin,
 
   /// Builds what stands under the content and its arrow in place of
   /// [GlassPopoverBackground], which it may keep, such as a speech bubble of
@@ -414,7 +414,8 @@ class _PopoverViewState() extends State<_PopoverView> {
       motion: widget.motion,
       permittedArrowDirections: widget.permitted,
       canOverlapAnchor: widget.canOverlapSource,
-      margin: look.margin ?? EdgeInsets.zero,
+      margin:
+          look.margin?.resolve(Directionality.of(context)) ?? EdgeInsets.zero,
       backgroundBuilder: (context, details) =>
           look.backgroundBuilder?.call(context, details) ??
           GlassPopoverBackground(details: details, color: look.backgroundColor),

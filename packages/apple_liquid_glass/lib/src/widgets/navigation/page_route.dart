@@ -626,7 +626,7 @@ class const GlassZoomSource({
 
   /// The source's corners, which the zoom's corners turn from into the
   /// display's; a glass control as [child] gives its own in their place.
-  final BorderRadius borderRadius = BorderRadius.zero,
+  final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
   /// Whether [child] is a context menu's lifted preview, which a page
   /// pushed with [source] commits out of as UIKit commits a tapped preview:

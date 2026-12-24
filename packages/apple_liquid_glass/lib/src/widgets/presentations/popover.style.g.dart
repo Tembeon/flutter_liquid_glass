@@ -21,7 +21,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
   GlassPopoverStyle copyWith({
     TextStyle? textStyle,
     Color? backgroundColor,
-    EdgeInsets? margin,
+    EdgeInsetsGeometry? margin,
     GlassPopoverBackgroundBuilder? backgroundBuilder,
   }) {
     final self = _self;
@@ -44,7 +44,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
         other.backgroundColor,
         t,
       ),
-      margin: GlassStyle.lerpNullable(EdgeInsets.lerp)(
+      margin: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
         self.margin,
         other.margin,
         t,
@@ -96,7 +96,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
       ),
     );
     properties.add(
-      DiagnosticsProperty<EdgeInsets>(
+      DiagnosticsProperty<EdgeInsetsGeometry>(
         'margin',
         self.margin,
         defaultValue: null,

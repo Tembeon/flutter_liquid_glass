@@ -62,6 +62,29 @@ void main() {
 }
 
 void _cases() {
+  testWidgets('right to left a source whose corner is given by its start has '
+      'it on the right', (tester) async {
+    final link = MotionSource();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.rtl,
+        child: Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: const BorderRadiusDirectional.only(
+              topStart: Radius.circular(16),
+            ),
+            child: const SizedBox(width: 160, height: 100),
+          ),
+        ),
+      ),
+    );
+    expect(
+      link.geometry!.borderRadius,
+      const BorderRadius.only(topRight: Radius.circular(16)),
+    );
+  });
+
   testWidgets('the page grows out of the card and fills the screen; the card '
       'hides meanwhile', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

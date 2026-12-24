@@ -177,7 +177,7 @@ class const GlassTabSidebar({
     TextStyle? selectedTextStyle,
     double? iconSize,
     double? rowHeight,
-    EdgeInsetsDirectional? padding,
+    EdgeInsetsGeometry? padding,
   }) {
     WidgetStateProperty<T?>? selectable<T>(T? any, T? selected) =>
         any == null && selected == null
@@ -355,7 +355,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   ) {
     final padding = MediaQuery.paddingOf(context);
     final tint = GlassTheme.tintOf(context);
-    final room = look.room;
+    final room = look.roomIn(Directionality.of(context));
     final widths = _SideWidths(
       rail: widget.railWidth,
       minimum: widget.minWidth ?? GlassTabLayout.defaultSidebarWidth.min,

@@ -18,11 +18,15 @@ Widget _app({
   required void Function(BuildContext context) onPresent,
   GlassRenderer renderer = const FlatGlassRenderer(),
   Alignment at = Alignment.bottomCenter,
+  TextDirection direction = TextDirection.ltr,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassScope(renderer: renderer, child: child!),
+  builder: (context, child) => Directionality(
+    textDirection: direction,
+    child: GlassScope(renderer: renderer, child: child!),
+  ),
   home: ColoredBox(
     color: const Color(0xFFF2F2F7),
     child: Align(
@@ -174,6 +178,43 @@ void main() {
       tester.getTopLeft(find.byKey(const Key('card'))).dx,
       greaterThanOrEqualTo(10 + 40 - 0.01),
     );
+  });
+
+  testWidgets('right to left a margin given by its start keeps the popover '
+      'in from the right', (tester) async {
+    screenWindow(const Size(1024, 768)).apply(tester);
+    for (final (direction, at, insets) in [
+      (TextDirection.ltr, Alignment.bottomLeft, (50.0, 0.0)),
+      (TextDirection.rtl, Alignment.bottomRight, (0.0, 50.0)),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          at: at,
+          direction: direction,
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context: context,
+              anchor: GlassAnchor.context(context),
+              style: const GlassPopoverStyle(
+                margin: EdgeInsetsDirectional.only(start: 40),
+              ),
+              builder: (context) => const SizedBox(
+                key: Key('card'),
+                width: 300,
+                height: 60,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      final card = tester.getRect(find.byKey(const Key('card')));
+      expect(card.left, greaterThanOrEqualTo(insets.$1 - 0.01));
+      expect(card.right, lessThanOrEqualTo(1024 - insets.$2 + 0.01));
+      await tester.dismissGlassPresentation();
+      await tester.settleMotion();
+    }
   });
 
   testWidgets("in landscape wide content fills the room to the safe area's "

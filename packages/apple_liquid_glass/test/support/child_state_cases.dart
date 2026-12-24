@@ -36,6 +36,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'AutovalidateMode': 'AutovalidateMode.always',
     'BorderRadius': 'BorderRadius.zero',
     'BorderRadius? Function(RenderBox)': '(_) => BorderRadius.zero',
+    'BorderRadiusGeometry': 'BorderRadius.zero',
     'BoxConstraints': 'const BoxConstraints(maxWidth: 300)',
     'Clip': 'Clip.hardEdge',
     'Color': 'heldColor',

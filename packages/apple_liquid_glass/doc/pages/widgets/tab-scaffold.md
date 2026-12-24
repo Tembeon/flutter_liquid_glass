@@ -368,7 +368,7 @@ GlassTabScaffold(
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a row's title: the theme's body style, 17 points, medium on the selected row, by default.
 - `iconSize`: `double?`. The size of a row's glyph: 24 by default.
 - `rowHeight`: `double?`. The height of a row at the default text size, which a `GlassTabSidebarRow` grows past with its text, and the width of its circle on the rail: 44 by default.
-- `padding`: `EdgeInsetsDirectional?`. The room around the rows inside the sidebar: from its leading and trailing sides, from the top of its safe area, which leaves the sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20 by default; the rail centers its rows instead of `padding`'s sides.
+- `padding`: `EdgeInsetsGeometry?`. The room around the rows inside the sidebar: from its leading and trailing sides, from the top of its safe area, which leaves the sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20 by default; the rail centers its rows instead of `padding`'s sides.
 
 `sidebarRowBuilder` draws the rows your way. The sidebar still makes each row one button, with its
 keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDetails`:

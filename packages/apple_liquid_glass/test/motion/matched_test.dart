@@ -1176,6 +1176,42 @@ void main() {
     expect(corners.topRight, Radius.zero);
   });
 
+  testWidgets('right to left a corner given by its start flies to the right', (
+    tester,
+  ) async {
+    Widget place(Offset at, BorderRadiusGeometry corners, Key key) => _at(
+      at,
+      Matched(id: #corners, borderRadius: corners, child: _box(key, 40)),
+    );
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Stack(
+            children: [
+              if (step == 0)
+                place(Offset.zero, BorderRadius.zero, _a)
+              else
+                place(
+                  const Offset(300, 300),
+                  const BorderRadiusDirectional.only(
+                    topStart: Radius.circular(20),
+                  ),
+                  _b,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await pumpFrames(tester, 4);
+    final corners = _matched(tester, _b).debugPresented!.borderRadius;
+    expect(corners.topRight.x, inExclusiveRange(0, 20));
+    expect(corners.topLeft, Radius.zero);
+  });
+
   testWidgets('a displaced participant takes no touch and is not read', (
     tester,
   ) async {

@@ -294,7 +294,7 @@ To change one popover, pass a `GlassPopoverStyle` as its `style`. For every popo
 
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.
 - `backgroundColor`: `Color?`. The tint of the popover's glass, or null for clear glass (`popoverPresentationController.backgroundColor`); on a phone, where the popover presents as a sheet, the sheet's background.
-- `margin`: `EdgeInsets?`. How much further in from the screen's sides the popover keeps, past the 10 points it always keeps and the safe area, as UIKit's `popoverLayoutMargins` does; none by default.
+- `margin`: `EdgeInsetsGeometry?`. How much further in from the screen's sides the popover keeps, past the 10 points it always keeps and the safe area, as UIKit's `popoverLayoutMargins` does; none by default.
 
 `backgroundColor` tints the glass, so give it some transparency. On a phone the same color is the solid
 background of the sheet, and the page shows through what is transparent. Ask

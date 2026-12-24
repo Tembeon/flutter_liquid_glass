@@ -153,7 +153,7 @@ class const MotionSourceBox({
   required final MotionSource source,
 
   /// The source's corners.
-  final BorderRadius borderRadius = BorderRadius.zero,
+  final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
   /// Measures the source's corners where only layout tells them, as those of
   /// a capsule in [child]: given the render box of this widget, laid out,
@@ -170,7 +170,7 @@ class const MotionSourceBox({
   RenderObject createRenderObject(BuildContext context) =>
       RenderMotionSourceBox(
         source: source,
-        borderRadius: borderRadius,
+        borderRadius: borderRadius.resolve(Directionality.maybeOf(context)),
         measureBorderRadius: measureBorderRadius,
       );
 
@@ -178,7 +178,7 @@ class const MotionSourceBox({
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as RenderMotionSourceBox)
       ..source = source
-      ..borderRadius = borderRadius
+      ..borderRadius = borderRadius.resolve(Directionality.maybeOf(context))
       ..measureBorderRadius = measureBorderRadius;
   }
 
@@ -188,7 +188,7 @@ class const MotionSourceBox({
     properties
       ..add(DiagnosticsProperty<MotionSource>('source', source))
       ..add(
-        DiagnosticsProperty<BorderRadius>(
+        DiagnosticsProperty<BorderRadiusGeometry>(
           'borderRadius',
           borderRadius,
           defaultValue: BorderRadius.zero,

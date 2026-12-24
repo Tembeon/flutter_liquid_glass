@@ -47,7 +47,7 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
     WidgetStateProperty<TextStyle?>? textStyle,
     double? iconSize,
     double? rowHeight,
-    EdgeInsetsDirectional? padding,
+    EdgeInsetsGeometry? padding,
   }) {
     final self = _self;
     return GlassTabSidebarStyle(
@@ -124,7 +124,7 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         other.rowHeight,
         t,
       ),
-      padding: GlassStyle.lerpNullable(EdgeInsetsDirectional.lerp)(
+      padding: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
         self.padding,
         other.padding,
         t,
@@ -235,7 +235,7 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
       DoubleProperty('rowHeight', self.rowHeight, defaultValue: null),
     );
     properties.add(
-      DiagnosticsProperty<EdgeInsetsDirectional>(
+      DiagnosticsProperty<EdgeInsetsGeometry>(
         'padding',
         self.padding,
         defaultValue: null,

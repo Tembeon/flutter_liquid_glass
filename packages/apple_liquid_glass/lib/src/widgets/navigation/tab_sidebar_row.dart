@@ -135,7 +135,7 @@ final class const GlassTabSidebarStyle({
   /// trailing sides, from the top of its safe area, which leaves the
   /// sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20
   /// by default; the rail centers its rows instead of [padding]'s sides.
-  final EdgeInsetsDirectional? padding,
+  final EdgeInsetsGeometry? padding,
 }) extends GlassStyle<GlassTabSidebarStyle> with _$GlassTabSidebarStyle {
   /// Creates a style.
   this;
@@ -186,7 +186,16 @@ extension on GlassTabSidebarStyle {
 
   double get glyph => iconSize ?? _Regular.rowIconSize;
 
-  EdgeInsetsDirectional get room => padding ?? _Regular.rowsPadding;
+  // The room around the rows, from the sides [direction] starts and ends at.
+  EdgeInsetsDirectional roomIn(TextDirection direction) {
+    final padding = this.padding ?? _Regular.rowsPadding;
+    if (padding is EdgeInsetsDirectional) return padding;
+    final EdgeInsets(:left, :top, :right, :bottom) = padding.resolve(direction);
+    return switch (direction) {
+      TextDirection.ltr => .fromSTEB(left, top, right, bottom),
+      TextDirection.rtl => .fromSTEB(right, top, left, bottom),
+    };
+  }
 
   // The glyph's center from the row's start on the open row: 30 on a row
   // 44 tall (tab sidebar passport), as far past the rail's center on any
