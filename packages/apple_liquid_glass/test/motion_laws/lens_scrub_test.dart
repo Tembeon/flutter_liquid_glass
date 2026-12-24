@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_tuning.dart';
@@ -171,6 +174,55 @@ void main() {
       final e = _tabBar(file);
       expect(e.selected, 2, reason: file);
     }
+  });
+
+  test('a slide off the selected segment selects what lies this side of a '
+      'disabled one, with Reduce Motion as without', () {
+    var stopped = 0;
+    for (var seed = 0; seed < 300; seed++) {
+      final random = math.Random(seed);
+      const count = 5;
+      final selected = random.nextInt(count);
+      final disabled = {
+        for (var i = 0; i < count; i++)
+          if (i != selected && random.nextInt(3) == 0) i,
+      };
+      final to = random.nextInt(count);
+      final between = [
+        for (var i = math.min(selected, to); i <= math.max(selected, to); i++)
+          i,
+      ];
+      final blocked = between.any(disabled.contains);
+      if (blocked && !disabled.contains(to)) stopped++;
+      for (final reduce in [false, true]) {
+        final motion =
+            LensMotion.segmented(
+                slots: [
+                  for (var i = 0; i < count; i++)
+                    LensSlot(center: 40.0 + 80 * i, width: 76),
+                ],
+                selected: selected,
+                height: 28,
+                clock: ManualMotionClock(),
+              )
+              ..traits = MotionTraits(reduceMotion: reduce)
+              ..isSelectable = (i) => !disabled.contains(i);
+        final from = 40.0 + 80 * selected;
+        motion.pointerDown(0, from);
+        for (var i = 1; i <= 20; i++) {
+          motion.pointerMove(i / 60, from + 80.0 * (to - selected) * i / 20);
+        }
+        motion.pointerUp(0.4, 40.0 + 80 * to);
+        for (var t = 0.4; t < 3; t += 1 / 60) {
+          motion.advance(t);
+        }
+        final expected = blocked ? selected : to;
+        final reason = '$selected to $to past $disabled, reduce $reduce';
+        expect(motion.selected, expected, reason: reason);
+        expect(motion.center, closeTo(40.0 + 80 * expected, 0.2));
+      }
+    }
+    expect(stopped, greaterThan(20));
   });
 
   test('a tap on the selected item lifts it in place', () {

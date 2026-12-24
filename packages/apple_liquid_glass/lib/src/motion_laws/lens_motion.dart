@@ -432,7 +432,7 @@ final class LensMotion._({
       offset: center - x,
       pressedSelected: onSelected,
       x: x,
-    );
+    )..fromSelected = index == _selected;
     _pointer = pointer;
     _pressChrome(t, pointer, Offset(x, y));
     if (onSelected) {
@@ -444,6 +444,7 @@ final class LensMotion._({
       });
     } else if (_tuning.selectsOnPointerDown) {
       pointer.pressedSelected = true;
+      pointer.fromSelected = true;
       pointer.offset = 0;
       _selectWithLift(t, index, holder: pointer);
     }
@@ -455,7 +456,8 @@ final class LensMotion._({
   void pointerDrag(double t, double x, {double y = 0}) {
     advance(t);
     if (_slots.isEmpty || _pointer != null) return;
-    final pointer = _Pointer(offset: 0, pressedSelected: true, x: x);
+    final pointer = _Pointer(offset: 0, pressedSelected: true, x: x)
+      ..fromSelected = true;
     pointer.dragging = true;
     pointer.unfollowed = true;
     _pointer = pointer;
@@ -502,7 +504,7 @@ final class LensMotion._({
     if (pointer.inert) return;
     final under = slotAt(x);
     final (low, high) = _reachableSlots();
-    final reached = !pointer.pressedSelected || (under >= low && under <= high);
+    final reached = !pointer.fromSelected || (under >= low && under <= high);
     final index = _selectable(under) && reached ? under : _selected;
     if (pointer.pressedSelected) {
       if (index != _selected) _setSelected(index);
@@ -729,6 +731,9 @@ class _Pointer({
   required var bool pressedSelected,
   required var double x,
 }) {
+  // Whether the finger landed on the selected slot, whose lens its slide moves
+  // or, where the lens never lifts, stands for.
+  bool fromSelected = false;
   bool dragging = false;
   bool cancelled = false;
   bool inert = false;
