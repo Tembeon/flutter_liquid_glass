@@ -56,7 +56,7 @@ void galleryTests({bool onDevice = false}) {
           matching: find.byType(GlassListRow),
         ),
       ))
-        if (row.selected) (row.title! as Text).data,
+        if (row.isSelected) (row.title! as Text).data,
     ];
     expect(selected(), ['Button']);
     final page = tester.getRect(componentPage);

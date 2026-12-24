@@ -335,7 +335,7 @@ class const ComponentsPage({
                   leading: SettingsIcon(icon: icon, color: color),
                   title: Text(title),
                   subtitle: Text(_atWords(classes)),
-                  selected: title == open,
+                  isSelected: title == open,
                   accessories: const [
                     GlassListAccessory.disclosureIndicator(),
                   ],
@@ -354,7 +354,7 @@ class const ComponentsPage({
                 color: Color(0xFF5E5CE6),
               ),
               title: const Text('Brands'),
-              selected: open == 'Brands',
+              isSelected: open == 'Brands',
               subtitle: const Text('GlassThemeData, GlassColorScheme'),
               accessories: const [GlassListAccessory.disclosureIndicator()],
               onPressed: () => GlassTabStack.of(context).push(
