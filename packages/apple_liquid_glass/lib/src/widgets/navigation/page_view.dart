@@ -41,6 +41,11 @@ enum GlassPageIndexDisplay() {
 /// UIKit scroll view's does, where Flutter waits 18; the pages' own
 /// recognizers take the same slop.
 ///
+/// Pages inside another scroll view of the same axis, such as those of a page,
+/// give it a drag that starts off their first or last page and has nowhere to
+/// go in them, for as long as the finger stays down: a fling there turns the
+/// page around them.
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the control's place at the
 /// foot of a full-screen `TabView` (page control API passport, "SwiftUI page
 /// styles"), the dot that changes once at a tap's lift, and the scrub's pages,
@@ -48,7 +53,7 @@ enum GlassPageIndexDisplay() {
 /// 0.31 s after the lift there, as one from code does, 0.32 s easing in and out
 /// ([GlassPageScrollPhysics.turnFromCodeDuration]). Not measured: the dot while
 /// a finger catches that turn, which shows the page nearest the finger here:
-/// NEAR.
+/// NEAR; and the drag pages give to those around them.
 ///
 /// See also:
 ///
@@ -134,6 +139,13 @@ class GlassPageView extends StatefulWidget {
 
 class _GlassPageViewState() extends State<GlassPageView> {
   final _hold = _ArenaHold();
+  late final _around = _DragAround(this);
+  late final _physics = WholePixelScrollPhysics(
+    parent: _PagesInsidePhysics(
+      _around,
+      parent: const GlassPageScrollPhysics(),
+    ),
+  );
   PageController? _own;
 
   // The page in view, and the one a tap on the control turns to until that
@@ -147,6 +159,9 @@ class _GlassPageViewState() extends State<GlassPageView> {
 
   @override
   void dispose() {
+    // After the frame: the tree is locked here, and what hears of the end of
+    // the drag may rebuild it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _around.cancel());
     _page.dispose();
     _picked.dispose();
     _own?.dispose();
@@ -176,12 +191,16 @@ class _GlassPageViewState() extends State<GlassPageView> {
 
   // A count that shrinks under the page on show, or an offset Flutter
   // restores, turns the pages without a word to `onPageChanged`.
-  bool _laidOut(ScrollMetricsNotification notification) {
-    if (notification case ScrollMetricsNotification(
-      depth: 0,
-      metrics: PageMetrics(page: final at?),
-    )) {
-      _page.value = at.round();
+  bool _heard(Notification notification) {
+    switch (notification) {
+      case ScrollMetricsNotification(
+        depth: 0,
+        metrics: PageMetrics(page: final at?),
+      ):
+        _page.value = at.round();
+      case ScrollStartNotification(depth: 0, dragDetails: _?):
+        _around.begins();
+      default:
     }
     return false;
   }
@@ -213,7 +232,7 @@ class _GlassPageViewState() extends State<GlassPageView> {
       controller: _controller,
       scrollDirection: widget.scrollDirection,
       pageSnapping: false,
-      physics: const WholePixelScrollPhysics(parent: GlassPageScrollPhysics()),
+      physics: _physics,
       onPageChanged: _shown,
       childrenDelegate: builder == null
           ? SliverChildListDelegate([
@@ -245,8 +264,8 @@ class _GlassPageViewState() extends State<GlassPageView> {
     }
     pages = InputRegion(
       interactions: [_hold],
-      child: NotificationListener<ScrollMetricsNotification>(
-        onNotification: _laidOut,
+      child: NotificationListener<Notification>(
+        onNotification: _heard,
         child: pages,
       ),
     );
@@ -306,4 +325,126 @@ final class _ArenaHold() extends Interaction {
     ),
     _ => InteractionUpdate.none,
   };
+}
+
+/// The drag of the pages in [_pages] while it moves the scroll view around
+/// them in their place.
+///
+/// Which of the two follows a finger is settled by its first move, as UIKit's
+/// pans settle it: the pages where they can go its way, else the nearest scroll
+/// view around them along the same axis that can, else the pages again, past
+/// their end.
+final class _DragAround(final State<GlassPageView> _pages) {
+  bool _begins = false;
+  bool _holds = false;
+  Drag? _drag;
+
+  /// A finger starts to drag the pages.
+  void begins() {
+    cancel();
+    _begins = true;
+  }
+
+  /// Whether [delta], a move toward the start of the pages at [position] where
+  /// positive, went to the scroll view around them.
+  bool takes(ScrollMetrics position, double delta) {
+    if (_begins && delta != 0) {
+      _begins = false;
+      final screen = _onScreen(position, delta);
+      if (!_goes(position, screen)) {
+        final around = _aroundFor(position.axis, screen);
+        _holds = around != null;
+        _drag = around?.drag(DragStartDetails(), () => _drag = null);
+      }
+    }
+    if (!_holds) return false;
+    final screen = _onScreen(position, delta);
+    _drag?.update(
+      DragUpdateDetails(
+        globalPosition: Offset.zero,
+        delta: _along(position.axis, screen),
+        primaryDelta: screen,
+      ),
+    );
+    return true;
+  }
+
+  /// Whether the drag that the finger lets go of at [velocity], the pages' own,
+  /// was the scroll view's around them.
+  bool ends(ScrollMetrics position, double velocity) {
+    _begins = false;
+    if (!_holds) return false;
+    _holds = false;
+    final screen = -_onScreen(position, velocity);
+    _drag?.end(
+      DragEndDetails(
+        velocity: Velocity(pixelsPerSecond: _along(position.axis, screen)),
+        primaryVelocity: screen,
+      ),
+    );
+    return true;
+  }
+
+  /// Lets go of the scroll view around the pages where it is.
+  void cancel() {
+    _begins = false;
+    _holds = false;
+    _drag?.cancel();
+  }
+
+  static double _onScreen(ScrollMetrics position, double along) =>
+      axisDirectionIsReversed(position.axisDirection) ? -along : along;
+
+  static Offset _along(Axis axis, double distance) => switch (axis) {
+    Axis.horizontal => Offset(distance, 0),
+    Axis.vertical => Offset(0, distance),
+  };
+
+  // Whether the content at [position] can follow a finger moving by [screen].
+  static bool _goes(ScrollMetrics position, double screen) =>
+      _onScreen(position, screen) > 0
+      ? position.extentBefore > 0
+      : position.extentAfter > 0;
+
+  ScrollPosition? _aroundFor(Axis axis, double screen) {
+    var around = _pages.context.findAncestorStateOfType<ScrollableState>();
+    while (around != null) {
+      final position = around.position;
+      if (position.axis == axis &&
+          position.hasContentDimensions &&
+          position.physics.shouldAcceptUserOffset(position) &&
+          _goes(position, screen)) {
+        return position;
+      }
+      around = around.context.findAncestorStateOfType<ScrollableState>();
+    }
+    return null;
+  }
+}
+
+/// The physics of pages that may stand inside another scroll view: a drag
+/// [_around] takes leaves them where they are.
+class const _PagesInsidePhysics(final _DragAround _around, {super.parent})
+    extends ScrollPhysics {
+  @override
+  _PagesInsidePhysics applyTo(ScrollPhysics? ancestor) =>
+      _PagesInsidePhysics(_around, parent: buildParent(ancestor));
+
+  @override
+  bool get allowImplicitScrolling => parent!.allowImplicitScrolling;
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) =>
+      _around.takes(position, offset)
+      ? 0
+      : super.applyPhysicsToUserOffset(position, offset);
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) => super.createBallisticSimulation(
+    position,
+    _around.ends(position, velocity) ? 0 : velocity,
+  );
 }
