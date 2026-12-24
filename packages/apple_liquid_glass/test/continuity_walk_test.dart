@@ -4,7 +4,8 @@
 // A failure names its scene, its seed, the frame and what was done before it.
 // The suite walks the seeds that found a jump since fixed. To walk others, when
 // hunting: --dart-define=CONTINUITY_SEEDS=40, from another seed with
-// CONTINUITY_FROM, in one scene with CONTINUITY_SCENE. Not every jump such a
+// CONTINUITY_FROM, or those of CONTINUITY_LIST=9003,9018, in one scene with
+// CONTINUITY_SCENE. Not every jump such a
 // walk names is one to fix: a jump small beside what moves, or two changes in
 // the frames of one another, takes a look at what was drawn:
 // CONTINUITY_TRACE=240-250 prints that of those frames.
@@ -22,6 +23,7 @@ import 'support/device_time.dart';
 
 const _seeds = int.fromEnvironment('CONTINUITY_SEEDS');
 const _from = int.fromEnvironment('CONTINUITY_FROM');
+const _list = String.fromEnvironment('CONTINUITY_LIST');
 const _only = String.fromEnvironment('CONTINUITY_SCENE');
 const _steps = int.fromEnvironment('CONTINUITY_STEPS', defaultValue: 40);
 const _out = String.fromEnvironment('CONTINUITY_OUT');
@@ -369,7 +371,9 @@ void main() {
   for (final scene in continuityScenes) {
     if (_only.isNotEmpty && scene.name != _only) continue;
     for (final seed
-        in _seeds > 0
+        in _list.isNotEmpty
+            ? [for (final seed in _list.split(',')) int.parse(seed)]
+            : _seeds > 0
             ? [for (var i = 0; i < _seeds; i++) _from + i]
             : _walked[scene.name] ?? const <int>[]) {
       testWidgets('nothing jumps in ${scene.name} ($seed)', (tester) async {
