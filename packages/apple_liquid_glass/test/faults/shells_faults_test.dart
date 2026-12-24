@@ -62,7 +62,7 @@ void main() {
                   presentation: Presentation(
                     motion: (_) => _Card(instant: instant),
                     dismiss: DismissPolicy.allButOutside,
-                    onVeto: (_) => app.add('veto'),
+                    onDismissAttempt: (_) => app.add('veto'),
                     onDismissed: (_) => app.add('dismissed'),
                     builder: (context, motion) =>
                         const Center(child: Text('Content')),
@@ -104,7 +104,7 @@ class _PortalState() extends State<_Portal> {
     presentation: Presentation<Object?, _Card>(
       motion: (_) => _Card(instant: widget.instant),
       dismiss: DismissPolicy.allButOutside,
-      onVeto: (_) => widget.app.add('veto'),
+      onDismissAttempt: (_) => widget.app.add('veto'),
       onDismissed: (_) => widget.app.add('dismissed'),
       builder: (context, motion) => const Center(child: Text('Content')),
     ),

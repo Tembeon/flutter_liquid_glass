@@ -55,7 +55,7 @@ class const MotionText(
   final TextScaler? textScaler,
 
   /// Optional alternative semantics label for screen readers.
-  final String? semanticsLabel,
+  final String? semanticLabel,
   super.key,
 }) extends LeafRenderObjectWidget {
   /// Creates an animated text widget driven by [style].
@@ -76,7 +76,7 @@ class const MotionText(
       maxLines: ambient.maxLines,
       locale: ambient.locale,
       textScaler: ambient.scaler,
-      semanticsLabel: semanticsLabel,
+      semanticLabel: semanticLabel,
     )..following = ambient.following;
   }
 
@@ -96,7 +96,7 @@ class const MotionText(
         styleListenable: style,
         defaultStyle: ambient.style,
         readerStyle: ambient.readerStyle,
-        semanticsLabel: semanticsLabel,
+        semanticLabel: semanticLabel,
         following: ambient.following,
       );
   }
@@ -147,7 +147,7 @@ class const MotionText(
         ),
       )
       ..add(
-        StringProperty('semanticsLabel', semanticsLabel, defaultValue: null),
+        StringProperty('semanticLabel', semanticLabel, defaultValue: null),
       );
   }
 }
@@ -177,7 +177,7 @@ final class _RenderMotionText({
   required super.maxLines,
   required super.locale,
   required super.textScaler,
-  required var String? _semanticsLabel,
+  required var String? _semanticLabel,
 }) extends RenderParagraph with RenderMotionFollowMixin {
   this
     : super(
@@ -186,7 +186,7 @@ final class _RenderMotionText({
           style: _defaultStyle
               .merge(_styleListenable.value)
               .merge(_readerStyle),
-          semanticsLabel: _semanticsLabel,
+          semanticsLabel: _semanticLabel,
         ),
       ) {
     motionFollow.hear([(_styleListenable, _syncSpan)]);
@@ -197,7 +197,7 @@ final class _RenderMotionText({
     required ValueListenable<TextStyle> styleListenable,
     required TextStyle defaultStyle,
     required TextStyle? readerStyle,
-    required String? semanticsLabel,
+    required String? semanticLabel,
     required bool following,
   }) {
     var spanChanged = false;
@@ -213,8 +213,8 @@ final class _RenderMotionText({
       _readerStyle = readerStyle;
       spanChanged = true;
     }
-    if (semanticsLabel != _semanticsLabel) {
-      _semanticsLabel = semanticsLabel;
+    if (semanticLabel != _semanticLabel) {
+      _semanticLabel = semanticLabel;
       spanChanged = true;
     }
     if (!identical(styleListenable, _styleListenable)) {
@@ -230,7 +230,7 @@ final class _RenderMotionText({
     text = TextSpan(
       text: _data,
       style: _defaultStyle.merge(_styleListenable.value).merge(_readerStyle),
-      semanticsLabel: _semanticsLabel,
+      semanticsLabel: _semanticLabel,
     );
   }
 }

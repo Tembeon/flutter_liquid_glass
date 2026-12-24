@@ -88,7 +88,7 @@ class const PresentationRoot({
   @override
   Widget build(BuildContext context) {
     final presentation = session.presentation;
-    final label = presentation.semanticsLabel;
+    final label = presentation.semanticLabel;
     final root = Semantics(
       scopesRoute: true,
       namesRoute: label != null,

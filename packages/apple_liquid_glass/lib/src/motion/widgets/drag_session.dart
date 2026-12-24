@@ -670,7 +670,7 @@ final class DragSession._({
     final context = _context;
     final site = news == .over || news == .dropped ? _site : null;
     final position = site?.positionOf(this);
-    final text = MotionDragScope.lookOf(context).tell(
+    final text = MotionDragScopeInternal.lookOf(context).tell(
       context,
       news,
       operation: operation,

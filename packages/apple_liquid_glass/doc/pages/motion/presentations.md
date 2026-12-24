@@ -24,7 +24,7 @@ void _show() => showPresentation<void>(
       ),
       dim: (motion) => 0.3 * motion.shown.progress.clamp(0.0, 1.0),
       builder: (context, motion) => ParkCard(motion),
-      semanticsLabel: 'Lake path',
+      semanticLabel: 'Lake path',
       barrierLabel: 'Close',
     ),
   ),
@@ -169,9 +169,9 @@ The source starts it: `MotionSource.pullOpen` runs your push and gives you the m
 - `dimBuilder`: `WidgetBuilder?`. Builds the dim at opacity 1 in place of `dimColor`, filling the place the presentation shows in: a color that follows the theme while the presentation is up, or a gradient.
 - `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps; always when null.
 - `dismissResult`: `T?`. What a dismissal without a result completes with, such as the value a picker opened with.
-- `onVeto`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
+- `onDismissAttempt`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
 - `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the handler of the chosen action, or of its cancel action, here.
-- `semanticsLabel`: `String?`. The name screen readers announce for the content.
+- `semanticLabel`: `String?`. The name screen readers announce for the content.
 - `barrierLabel`: `String?`. What screen readers call the barrier behind the content while the presentation is modal and an outside tap may dismiss it, such as "Dismiss menu"; the barrier then offers that dismissal and comes after the content in the reading order.
 - `focusNode`: `FocusNode?`. The presentation's own node, which has the focus when nothing inside it does, so Escape reaches the presentation.
 - `initialFocus`: `FocusNode?`. The node that takes the focus when the presentation opens, keyboard or not, such as the field of a sheet that asks for a name.
@@ -191,7 +191,7 @@ the content, and Tab stays inside. Leave it out for a presentation that holds th
 works again the moment it starts to leave. Give it for one the page can be used beside, as a sheet at half its
 height that does not dim.
 
-A screen reader says `semanticsLabel` when the presentation opens, and `barrierLabel` for the area around it that
+A screen reader says `semanticLabel` when the presentation opens, and `barrierLabel` for the area around it that
 closes it. Without them both stay silent, so pass strings in the reader's language.
 
 ## Show it
@@ -221,7 +221,7 @@ late final _bar = Presentation<void, ReactMotion>(
   motion: (environment) =>
       _open = ReactMotion(_barRect(), clock: environment.clock),
   builder: (context, motion) => ReactBar(motion),
-  semanticsLabel: 'Reactions',
+  semanticLabel: 'Reactions',
 );
 ```
 
@@ -366,7 +366,7 @@ class PourRoute({
     motion: (environment) =>
         PourMotion(environment.bounds, clock: environment.clock),
     dim: (motion) => 0.6 * motion.opacity,
-    semanticsLabel: habit.title,
+    semanticLabel: habit.title,
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.base,
       child: PouredPage(motion: motion, habit: habit),
@@ -443,9 +443,9 @@ the drag calls `PresentationHandle.beginInteraction` when the finger takes the c
 `PresentationHandle.endInteraction` when it lets go, last of all. A page that was covered whole is not painted at
 all, and this is what brings it back: it stays until the content is at rest again or gone.
 
-If the policy or a `PopScope` refuses, `Presentation.onVeto` hears which trigger it was. Shake the card
+If the policy or a `PopScope` refuses, `Presentation.onDismissAttempt` hears which trigger it was. Shake the card
 there, so the reader sees that the tap arrived. An Escape the policy leaves out is no dismissal at all: the
-key goes on to what lies around the presentation, and `onVeto` hears nothing.
+key goes on to what lies around the presentation, and `onDismissAttempt` hears nothing.
 
 ## For shells you write yourself
 

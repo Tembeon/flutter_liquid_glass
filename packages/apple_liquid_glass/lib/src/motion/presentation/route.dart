@@ -340,8 +340,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// A [DismissTrigger.programmatic] dismissal pops at once; any other
   /// goes through the [presentation]'s [Presentation.dismiss] and the
   /// content's `PopScope`s first, and a refusal by either calls its
-  /// [Presentation.onVeto]. An [DismissTrigger.interaction] one that no
-  /// longer reaches the presentation ([canDismiss]) does nothing.
+  /// [Presentation.onDismissAttempt]. An [DismissTrigger.interaction] one that
+  /// no longer reaches the presentation ([canDismiss]) does nothing.
   void dismiss(DismissTrigger trigger, [T? result]) {
     final nav = navigator;
     if (nav == null || !isActive || isDismissing) return;
@@ -350,7 +350,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       if (!_session.admits(trigger)) return;
       if (super.popDisposition != RoutePopDisposition.pop) {
         super.onPopInvokedWithResult(false, result);
-        tellApp(() => presentation.onVeto?.call(trigger));
+        tellApp(() => presentation.onDismissAttempt?.call(trigger));
         return;
       }
     }
@@ -715,7 +715,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// dismiss, a gesture of the content) goes through one gate: the
 /// [Presentation.dismiss] policy for the trigger, then the content's
 /// `PopScope`s. A `PopScope` veto tells the `PopScope`s with `didPop`
-/// false, as a blocked Back does, and calls [Presentation.onVeto], as a
+/// false, as a blocked Back does, and calls
+/// [Presentation.onDismissAttempt], as a
 /// trigger the policy refuses does. On the first route of its navigator
 /// Back goes on to whatever is outside the navigator. A dismissal always
 /// pops this route, never whatever is on top: one under another route

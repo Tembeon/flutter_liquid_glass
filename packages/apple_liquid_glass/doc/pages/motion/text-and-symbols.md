@@ -284,7 +284,7 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 - `textDirection`: `TextDirection?`. The text direction; [`Directionality.of`](https://api.flutter.dev/flutter/widgets/Directionality/of.html) when null.
 - `textScaler`: `TextScaler?`. The text scaling; [`MediaQuery.textScalerOf`](https://api.flutter.dev/flutter/widgets/MediaQuery/textScalerOf.html) when null.
 - `locale`: `Locale?`. The locale for font selection; the one a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) here picks its fonts by when null.
-- `semanticsLabel`: `String?`. What screen readers read instead of `text`.
+- `semanticLabel`: `String?`. What screen readers read instead of `text`.
 
 ### MotionContentTransition
 
@@ -307,7 +307,7 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 - `maxLines`: `int?`. The most lines the text spans; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
 - `locale`: `Locale?`. The locale for font selection; the one a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) here picks its fonts by when null.
 - `textScaler`: `TextScaler?`. Optional text scaling strategy; defaults to [`MediaQuery.textScalerOf`](https://api.flutter.dev/flutter/widgets/MediaQuery/textScalerOf.html).
-- `semanticsLabel`: `String?`. Optional alternative semantics label for screen readers.
+- `semanticLabel`: `String?`. Optional alternative semantics label for screen readers.
 
 ### MotionSymbol
 

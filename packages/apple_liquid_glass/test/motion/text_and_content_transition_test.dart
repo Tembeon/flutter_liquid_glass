@@ -606,10 +606,10 @@ void main() {
           style: style,
           maxLines: 2,
           locale: const Locale('ja'),
-          semanticsLabel: 'A',
+          semanticLabel: 'A',
         ),
       ),
-      containsAll(['maxLines: 2', 'locale: ja', 'semanticsLabel: "A"']),
+      containsAll(['maxLines: 2', 'locale: ja', 'semanticLabel: "A"']),
     );
   });
 

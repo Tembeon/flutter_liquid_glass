@@ -120,7 +120,7 @@ final class const Presentation<T, M extends Presented>({
   /// Called when [dismiss] or a `PopScope` refused a dismissal, but not for
   /// an Escape that [dismiss] leaves out: the key goes on to what lies around
   /// the presentation.
-  final void Function(DismissTrigger trigger)? onVeto,
+  final void Function(DismissTrigger trigger)? onDismissAttempt,
 
   /// Called once the presentation has gone, with what it completed with, as
   /// UIKit calls a dismissal's completion: an alert runs the handler of the
@@ -138,7 +138,7 @@ final class const Presentation<T, M extends Presented>({
   /// (`namesRoute`), and screen readers announce the label when the
   /// presentation opens. Without one, VoiceOver plays its sound and
   /// TalkBack says nothing, as for a route.
-  final String? semanticsLabel,
+  final String? semanticLabel,
 
   /// What screen readers call the barrier behind the content while the
   /// presentation is modal and an outside tap may dismiss it, such as "Dismiss

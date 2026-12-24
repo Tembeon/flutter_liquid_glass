@@ -73,10 +73,10 @@ Presentation<T, _Panel> _presentation<T>(
           }),
         ),
   modal: (_) => log.modalNow,
-  onVeto: log.attempts.add,
+  onDismissAttempt: log.attempts.add,
   onDismissed: (Object? result) => log.finished.add(result as String?),
   barrierLabel: 'Dismiss',
-  semanticsLabel: label,
+  semanticLabel: label,
 );
 
 class _Route._(

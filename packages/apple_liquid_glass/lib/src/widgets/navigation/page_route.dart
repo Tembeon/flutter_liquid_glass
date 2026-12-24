@@ -242,7 +242,7 @@ class GlassPageRoute<T>({
               ),
         source: _zooms ? source : null,
         dismiss: DismissPolicy.allButOutside,
-        semanticsLabel: title,
+        semanticLabel: title,
       );
 
   // The motion time of the call that presented the page.

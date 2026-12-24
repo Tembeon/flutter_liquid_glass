@@ -12,3 +12,15 @@ void open(MotionValue<double> card, void Function(bool finished) ended) {
     completion: (finished) => ended(finished),
   );
 }
+
+Presentation<void, M> named<M extends Presented>(Presentation<void, M> old) =>
+    Presentation(
+      motion: old.motion,
+      builder: old.builder,
+      semanticsLabel: old.semanticsLabel,
+      onVeto: old.onVeto,
+    );
+
+const total = MotionText('12', semanticsLabel: 'twelve');
+
+String? spoken(MotionText text) => text.semanticsLabel;

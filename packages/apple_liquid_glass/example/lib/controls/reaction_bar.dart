@@ -174,7 +174,7 @@ class _GlassReactionBarState() extends State<GlassReactionBar> {
           environment.bounds,
           clock: environment.clock,
         ),
-        semanticsLabel: widget.semanticLabel,
+        semanticLabel: widget.semanticLabel,
         barrierLabel: widget.closeLabel,
         builder: (context, motion) => _Bar(
           motion: motion,

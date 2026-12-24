@@ -526,7 +526,7 @@ final frames = resolveGlassArrangement(
   const GlassArrangementLayout.split(
     primary: GlassSplitProperties(
       width: GlassDimensionRange(
-        minimum: GlassDimension.absolute(320),
+        min: GlassDimension.absolute(320),
         preferred: GlassDimension.fractional(0.4),
       ),
     ),

@@ -860,8 +860,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       source: _heldSource,
       dim: _dim,
       dimBuilder: (context) => dimmingFill(context, _said.style.dimmingColor),
-      semanticsLabel:
-          _semanticLabel ?? GlassLocalizations.of(context).menuLabel,
+      semanticLabel: _semanticLabel ?? GlassLocalizations.of(context).menuLabel,
       barrierLabel: GlassLocalizations.of(context).menuDismissLabel,
       semanticsRole: (_listed = _lists) ? ui.SemanticsRole.menu : null,
       focusNode: _menuFocus,

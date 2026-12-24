@@ -156,7 +156,7 @@ the content, and Tab stays inside. Leave it out for a presentation that holds th
 works again the moment it starts to leave. Give it for one the page can be used beside, as a sheet at half its
 height that does not dim.
 
-A screen reader says `semanticsLabel` when the presentation opens, and `barrierLabel` for the area around it that
+A screen reader says `semanticLabel` when the presentation opens, and `barrierLabel` for the area around it that
 closes it. Without them both stay silent, so pass strings in the reader's language.
 
 ## Show it
@@ -267,9 +267,9 @@ the drag calls `PresentationHandle.beginInteraction` when the finger takes the c
 `PresentationHandle.endInteraction` when it lets go, last of all. A page that was covered whole is not painted at
 all, and this is what brings it back: it stays until the content is at rest again or gone.
 
-If the policy or a `PopScope` refuses, `Presentation.onVeto` hears which trigger it was. Shake the card
+If the policy or a `PopScope` refuses, `Presentation.onDismissAttempt` hears which trigger it was. Shake the card
 there, so the reader sees that the tap arrived. An Escape the policy leaves out is no dismissal at all: the
-key goes on to what lies around the presentation, and `onVeto` hears nothing.
+key goes on to what lies around the presentation, and `onDismissAttempt` hears nothing.
 
 ## For shells you write yourself
 

@@ -91,11 +91,11 @@ final class PresentationSession({
   }
 
   /// Whether the policy lets [trigger] through; a refusal calls the
-  /// presentation's `onVeto`.
+  /// presentation's `onDismissAttempt`.
   bool admits(DismissTrigger trigger) {
     final presentation = _presentation();
     if (presentation.dismiss.allows(trigger)) return true;
-    tellApp(() => presentation.onVeto?.call(trigger));
+    tellApp(() => presentation.onDismissAttempt?.call(trigger));
     return false;
   }
 

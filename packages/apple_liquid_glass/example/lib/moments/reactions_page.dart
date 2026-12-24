@@ -369,7 +369,7 @@ class _ReactableState() extends State<_Reactable> {
             clock: environment.clock,
           ),
           dim: (motion) => 0.22 * motion.shown,
-          semanticsLabel: 'Reactions',
+          semanticLabel: 'Reactions',
           barrierLabel: 'Close',
           builder: (context, motion) => _Lifted(
             motion: motion,

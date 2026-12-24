@@ -124,7 +124,7 @@ class PourRoute({
     motion: (environment) =>
         PourMotion(environment.bounds, clock: environment.clock),
     dim: (motion) => 0.6 * motion.opacity,
-    semanticsLabel: habit.title,
+    semanticLabel: habit.title,
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.base,
       child: PouredPage(motion: motion, habit: habit),

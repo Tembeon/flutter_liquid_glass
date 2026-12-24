@@ -127,6 +127,7 @@ void main() {
         'Two 1',
         'Foot 1',
         'Reply 1',
+        'Column divider',
         ..._pageOrder(' 2'),
       ],
     ),
@@ -203,7 +204,8 @@ void main() {
         columns.add(second ? 2 : 1);
       }
       expect(columns.where((column) => column == 1), hasLength(5));
-      expect(columns.where((column) => column == 2), hasLength(5));
+      // The divider between them, and then the second one's own.
+      expect(columns.where((column) => column == 2), hasLength(6));
       expect(columns, [...columns]..sort());
     });
   }

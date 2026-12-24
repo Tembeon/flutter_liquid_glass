@@ -61,8 +61,10 @@ Windows and Linux, with fake glass on the web.
   which makes a route, was `onOpen`, and `MotionDropTarget.onSpringLoad`, which
   is told of a thing held over the place, was `opens`. `dart fix` renames them,
   and with them `isSelected` of a list row, its mark, a day of a calendar and a
-  sidebar's row, `isPreview` of a `GlassZoomSource` and `previewBuilder` of a
-  `MotionDragSource`.
+  sidebar's row, `isPreview` of a `GlassZoomSource`, `previewBuilder` of a
+  `MotionDragSource`, the `semanticLabel` of a `Presentation`, a `MotionText` and
+  a `MotionNumericText`, `Presentation.onDismissAttempt`, which was `onVeto`, and
+  `min` and `max` of a `GlassDimensionRange`.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.

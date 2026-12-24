@@ -367,9 +367,11 @@ class _FullScreenRoute<T>({
         DismissTrigger.interaction,
       }),
     },
-    semanticsLabel: semanticLabel,
+    semanticLabel: semanticLabel,
     semanticsRole: SemanticsRole.dialog,
-    onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt!(),
+    onDismissAttempt: onDismissAttempt == null
+        ? null
+        : (_) => onDismissAttempt!(),
     onDismissed: onDismissed == null ? null : (_) => onDismissed!(),
   );
 }

@@ -117,7 +117,7 @@ class _PeekSectionState() extends State<PeekSection> {
     dim: (motion) => 0.25 * motion.shown.progressAt(motion.now),
     modal: (motion) => motion.presence != PresenceStatus.leaving,
     builder: (context, motion) => _PeekPanel(motion: motion),
-    semanticsLabel: 'Peek',
+    semanticLabel: 'Peek',
   );
 
   late final _reactionsPresentation = Presentation<Object?, _ReactionsMotion>(
@@ -128,7 +128,7 @@ class _PeekSectionState() extends State<PeekSection> {
     ),
     modal: (motion) => motion.presence != PresenceStatus.leaving,
     builder: (context, motion) => _ReactionsBar(motion: motion),
-    semanticsLabel: 'Reactions',
+    semanticLabel: 'Reactions',
   );
 
   Rect _anchor() {

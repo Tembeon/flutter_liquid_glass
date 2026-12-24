@@ -165,7 +165,7 @@ void main() {
           ),
         ),
       );
-      final glass = MotionDragScope.lookOf(context);
+      final glass = MotionDragScopeInternal.lookOf(context);
       expect(glass.runtimeType, isNot(MotionDragLook));
       List<String?> said(MotionDragLook look) => [
         look.moveUp(context),

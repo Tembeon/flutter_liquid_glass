@@ -25,7 +25,7 @@ class const PlayerScreen({super.key}) extends StatelessWidget {
         axes: {if (wide) Axis.horizontal else Axis.vertical},
         primary: const GlassSplitProperties(
           width: GlassDimensionRange(
-            minimum: GlassDimension.absolute(320),
+            min: GlassDimension.absolute(320),
             preferred: GlassDimension.fractional(0.6),
           ),
           height: GlassDimensionRange(

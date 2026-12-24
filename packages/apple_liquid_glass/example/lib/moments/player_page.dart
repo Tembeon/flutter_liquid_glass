@@ -309,7 +309,7 @@ class _PlayerPageState() extends State<PlayerPage> {
                 dim: (motion) => 0.3 * motion.extras * motion.opacity,
                 modal: (motion) => motion.headsOpen,
                 dismiss: DismissPolicy.allButOutside,
-                semanticsLabel: 'Player',
+                semanticLabel: 'Player',
                 builder: (context, motion) =>
                     _Player(motion: motion, playing: _playing),
               ),

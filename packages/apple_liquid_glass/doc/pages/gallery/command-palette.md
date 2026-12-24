@@ -37,7 +37,7 @@ Future<void> showCommandPalette(
       presentation: Presentation<Command, PaletteMotion>(
         motion: (environment) => PaletteMotion(clock: environment.clock),
         dim: (motion) => 0.12 * motion.progress.clamp(0, 1),
-        semanticsLabel: 'Commands',
+        semanticLabel: 'Commands',
         barrierLabel: 'Close',
         builder: (context, motion) => Palette(commands, motion),
       ),
@@ -406,7 +406,7 @@ Future<void> showCommandPalette(
       presentation: Presentation<Command, PaletteMotion>(
         motion: (environment) => PaletteMotion(clock: environment.clock),
         dim: (motion) => 0.12 * motion.progress.clamp(0, 1),
-        semanticsLabel: 'Commands',
+        semanticLabel: 'Commands',
         barrierLabel: 'Close',
         builder: (context, motion) => Palette(commands, motion),
       ),

@@ -28,7 +28,7 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 ///     primary: GlassSplitProperties(
 ///       width: GlassDimensionRange(
 ///         preferred: GlassDimension.fractional(0.4),
-///         minimum: GlassDimension.absolute(320),
+///         min: GlassDimension.absolute(320),
 ///       ),
 ///     ),
 ///   ),

@@ -147,7 +147,7 @@ Future<T?> showGlassDrawer<T>({
         motion: (environment) =>
             DrawerMotion(look.width! + look.margin!, clock: environment.clock),
         dim: (motion) => look.dimOpacity! * motion.progress.clamp(0, 1),
-        semanticsLabel: semanticLabel,
+        semanticLabel: semanticLabel,
         barrierLabel: barrierLabel,
         builder: (context, motion) => _Drawer(
           motion: motion,

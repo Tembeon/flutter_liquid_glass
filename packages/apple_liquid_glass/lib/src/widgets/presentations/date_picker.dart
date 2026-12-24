@@ -329,7 +329,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
             clock: environment.clock,
           ),
           onDismissed: (_) => days.dispose(),
-          semanticsLabel: widget.semanticLabel,
+          semanticLabel: widget.semanticLabel,
           semanticsRole: SemanticsRole.dialog,
           barrierLabel: loc.datePickerDismissLabel,
           initialFocus: part == _Part.date ? days : null,

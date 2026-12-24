@@ -29,7 +29,7 @@ class _ParkButtonState() extends State<ParkButton> {
         ),
         dim: (motion) => 0.3 * motion.shown.progress.clamp(0.0, 1.0),
         builder: (context, motion) => ParkCard(motion),
-        semanticsLabel: 'Lake path',
+        semanticLabel: 'Lake path',
         barrierLabel: 'Close',
       ),
     ),

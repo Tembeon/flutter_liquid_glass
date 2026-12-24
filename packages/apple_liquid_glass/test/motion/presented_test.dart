@@ -188,9 +188,9 @@ Presentation<String, _Card> _presentation(
       : modal
       ? null
       : (_) => false,
-  onVeto: vetoes?.add,
+  onDismissAttempt: vetoes?.add,
   onDismissed: dismissed?.add,
-  semanticsLabel: label,
+  semanticLabel: label,
   semanticsRole: role,
   barrierLabel: barrierLabel,
   initialFocus: named ? initialFocus : null,

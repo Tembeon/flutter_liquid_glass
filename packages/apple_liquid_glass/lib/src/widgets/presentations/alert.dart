@@ -937,7 +937,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
       if (action?.onPressed case final onPressed?) tellApp(onPressed);
       tellApp(() => onDismissed?.call());
     },
-    semanticsLabel:
+    semanticLabel:
         glassLabelTextOf(title) ??
         glassLabelTextOf(message) ??
         strings.alertLabel,

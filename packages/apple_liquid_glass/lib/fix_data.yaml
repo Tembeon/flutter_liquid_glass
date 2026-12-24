@@ -2956,3 +2956,129 @@ transforms:
       horizontal:
         kind: 'fragment'
         value: 'arguments[horizontal]'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      constructor: ''
+      inClass: 'Presentation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'semanticsLabel'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      field: 'semanticsLabel'
+      inClass: 'Presentation'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'onDismissAttempt'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      constructor: ''
+      inClass: 'Presentation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onVeto'
+        newName: 'onDismissAttempt'
+
+  - title: "Rename to 'onDismissAttempt'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      field: 'onVeto'
+      inClass: 'Presentation'
+    changes:
+      - kind: 'rename'
+        newName: 'onDismissAttempt'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionText'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'semanticsLabel'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'semanticsLabel'
+      inClass: 'MotionText'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionNumericText'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'semanticsLabel'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'semanticsLabel'
+      inClass: 'MotionNumericText'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      constructor: ''
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimum'
+        newName: 'min'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      field: 'minimum'
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'rename'
+        newName: 'min'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      constructor: ''
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'maximum'
+        newName: 'max'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      field: 'maximum'
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'rename'
+        newName: 'max'

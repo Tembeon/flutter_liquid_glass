@@ -259,7 +259,7 @@ class const MotionDragScope({
     required int of,
   }) {
     if (!SemanticsBinding.instance.semanticsEnabled) return;
-    final text = lookOf(context).tell(
+    final text = MotionDragScopeInternal.lookOf(context).tell(
       context,
       .dropped,
       operation: .move,
@@ -274,11 +274,6 @@ class const MotionDragScope({
       overlay: Overlay.maybeOf(context, rootOverlay: true),
     );
   }
-
-  /// The look at [context], for something that asks it once.
-  static MotionDragLook lookOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<MotionDragScope>()?.look ??
-      const MotionDragLook();
 
   /// Whether a thing at [context] is a Tab stop ([takesFocus]).
   static bool takesFocusAt(BuildContext context) =>
@@ -305,6 +300,15 @@ class const MotionDragScope({
         FlagProperty('takesFocus', value: takesFocus, ifFalse: 'no Tab stops'),
       );
   }
+}
+
+/// Package-internal members of [MotionDragScope].
+@internal
+extension MotionDragScopeInternal on MotionDragScope {
+  /// The look at [context], for something that asks it once.
+  static MotionDragLook lookOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<MotionDragScope>()?.look ??
+      const MotionDragLook();
 }
 
 /// Asks the thing that has the focus to be picked up by the keyboard.

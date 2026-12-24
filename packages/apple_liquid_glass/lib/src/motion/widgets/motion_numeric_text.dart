@@ -160,7 +160,7 @@ class const MotionNumericText(
   final Locale? locale,
 
   /// What screen readers read instead of [text].
-  final String? semanticsLabel,
+  final String? semanticLabel,
   super.key,
 }) extends LeafRenderObjectWidget {
   /// Creates a rolling numeric text.
@@ -186,7 +186,7 @@ class const MotionNumericText(
       animation: animation,
       transition: transition,
       traits: ambient.traits,
-      semanticsLabel: semanticsLabel,
+      semanticLabel: semanticLabel,
       clock: MotionClockScope.of(context),
     )..following = ambient.following;
   }
@@ -204,7 +204,7 @@ class const MotionNumericText(
       animation: animation,
       transition: transition,
       traits: ambient.traits,
-      semanticsLabel: semanticsLabel,
+      semanticLabel: semanticLabel,
       following: ambient.following,
     );
   }
@@ -249,7 +249,7 @@ class const MotionNumericText(
       )
       ..add(DiagnosticsProperty<Locale>('locale', locale, defaultValue: null))
       ..add(
-        StringProperty('semanticsLabel', semanticsLabel, defaultValue: null),
+        StringProperty('semanticLabel', semanticLabel, defaultValue: null),
       );
   }
 }
@@ -274,7 +274,7 @@ class RenderMotionNumericText({
   required MotionAnimation animation,
   required var NumericTextTransition _transition,
   required MotionTraits traits,
-  required var String? _semanticsLabel,
+  required var String? _semanticLabel,
   required final MotionClock _clock,
 }) extends RenderBox
     with
@@ -328,7 +328,7 @@ class RenderMotionNumericText({
     required MotionAnimation animation,
     required NumericTextTransition transition,
     required MotionTraits traits,
-    required String? semanticsLabel,
+    required String? semanticLabel,
     required bool following,
   }) {
     if (traits != _motion.traits) markNeedsPaint();
@@ -339,8 +339,8 @@ class RenderMotionNumericText({
       _transition = transition;
       markNeedsPaint();
     }
-    if (semanticsLabel != _semanticsLabel) {
-      _semanticsLabel = semanticsLabel;
+    if (semanticLabel != _semanticLabel) {
+      _semanticLabel = semanticLabel;
       markNeedsSemanticsUpdate();
     }
     if (style != _style ||
@@ -603,7 +603,7 @@ class RenderMotionNumericText({
     super.describeSemanticsConfiguration(config);
     config
       ..isSemanticBoundary = true
-      ..label = _semanticsLabel ?? _motion.text
+      ..label = _semanticLabel ?? _motion.text
       ..textDirection = _textDirection;
   }
 }

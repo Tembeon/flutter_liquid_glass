@@ -337,14 +337,16 @@ PresentationRoute<T> glassPopoverRoute<T>({
       dismiss: isDismissible
           ? DismissPolicy.all
           : const DismissPolicy({DismissTrigger.back}),
-      semanticsLabel: semanticLabel,
+      semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
       barrierLabel: isDismissible
           ? GlassLocalizations.of(context).popoverDismissLabel
           : null,
       modal: modal ? null : (_) => false,
       takesFocus: takesFocus,
-      onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
+      onDismissAttempt: onDismissAttempt == null
+          ? null
+          : (_) => onDismissAttempt(),
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
       dismissesOnScroll: isDismissible,
       dismissesOnOutsideTap: modal,

@@ -563,14 +563,14 @@ void main() {
           textDirection: TextDirection.rtl,
           textScaler: TextScaler.noScaling,
           locale: Locale('ar'),
-          semanticsLabel: 'one',
+          semanticLabel: 'one',
         ),
       ),
       containsAll([
         'textDirection: rtl',
         'textScaler: no scaling',
         'locale: ar',
-        'semanticsLabel: "one"',
+        'semanticLabel: "one"',
       ]),
     );
   });

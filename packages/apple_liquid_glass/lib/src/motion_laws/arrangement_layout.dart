@@ -135,13 +135,13 @@ final class const _Absolute(final double points) extends GlassDimension {
 @immutable
 final class const GlassDimensionRange({
   /// The least length.
-  final GlassDimension minimum = GlassDimension.automatic,
+  final GlassDimension min = GlassDimension.automatic,
 
   /// The length the child asks for.
   final GlassDimension preferred = GlassDimension.automatic,
 
   /// The most length.
-  final GlassDimension maximum = GlassDimension.automatic,
+  final GlassDimension max = GlassDimension.automatic,
 }) {
   /// A range; every bound automatic by default.
   this;
@@ -150,8 +150,8 @@ final class const GlassDimensionRange({
   // arrangement.
   double? _resolve(double extent, double Function() intrinsic) {
     final preferred = this.preferred._resolve(extent, intrinsic);
-    final maximum = this.maximum._resolve(extent, intrinsic);
-    final minimum = this.minimum._resolve(extent, intrinsic);
+    final maximum = max._resolve(extent, intrinsic);
+    final minimum = min._resolve(extent, intrinsic);
     if (preferred == null && maximum == null && minimum == null) return null;
     var length = preferred ?? extent / 2;
     if (maximum != null) length = math.min(length, maximum);
@@ -162,17 +162,17 @@ final class const GlassDimensionRange({
   @override
   bool operator ==(Object other) =>
       other is GlassDimensionRange &&
-      other.minimum == minimum &&
+      other.min == min &&
       other.preferred == preferred &&
-      other.maximum == maximum;
+      other.max == max;
 
   @override
-  int get hashCode => Object.hash(minimum, preferred, maximum);
+  int get hashCode => Object.hash(min, preferred, max);
 
   @override
   String toString() =>
-      'GlassDimensionRange(minimum: $minimum, preferred: $preferred, '
-      'maximum: $maximum)';
+      'GlassDimensionRange(min: $min, preferred: $preferred, '
+      'max: $max)';
 }
 
 /// How a child of a split arrangement takes its share.

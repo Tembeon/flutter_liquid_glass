@@ -9001,7 +9001,6 @@ class MotionDragScope extends InheritedTheme
     Key? key,
   })
   final MotionDragLook look
-  static MotionDragLook lookOf(BuildContext context)
   static MotionDragLook of(BuildContext context)
   final bool takesFocus
   static bool takesFocusAt(BuildContext context)
@@ -9107,14 +9106,14 @@ class MotionNumericText extends LeafRenderObjectWidget
     TextDirection? textDirection,
     TextScaler? textScaler,
     Locale? locale,
-    String? semanticsLabel,
+    String? semanticLabel,
     Key? key,
   })
   final MotionAnimation animation
   static const MotionAnimation defaultAnimation
   final Locale? locale
   final NumericRollDirection? roll
-  final String? semanticsLabel
+  final String? semanticLabel
   final TextStyle? style
   final String text
   final TextDirection? textDirection
@@ -9253,14 +9252,14 @@ class MotionText extends LeafRenderObjectWidget
     int? maxLines,
     Locale? locale,
     TextScaler? textScaler,
-    String? semanticsLabel,
+    String? semanticLabel,
     Key? key,
   })
   final String data
   final Locale? locale
   final int? maxLines
   final TextOverflow? overflow
-  final String? semanticsLabel
+  final String? semanticLabel
   final bool? softWrap
   final ValueListenable<TextStyle> style
   final TextAlign? textAlign
@@ -9606,9 +9605,9 @@ final class Presentation<T, M extends Presented>
     Widget Function(BuildContext)? dimBuilder,
     bool Function(M)? modal,
     T? dismissResult,
-    void Function(DismissTrigger)? onVeto,
+    void Function(DismissTrigger)? onDismissAttempt,
     void Function(T?)? onDismissed,
-    String? semanticsLabel,
+    String? semanticLabel,
     String? barrierLabel,
     FocusNode? focusNode,
     FocusNode? initialFocus,
@@ -9632,9 +9631,9 @@ final class Presentation<T, M extends Presented>
   final FocusNode? initialFocus
   final bool Function(M)? modal
   final M Function(PresentationEnvironment) motion
+  final void Function(DismissTrigger)? onDismissAttempt
   final void Function(T?)? onDismissed
-  final void Function(DismissTrigger)? onVeto
-  final String? semanticsLabel
+  final String? semanticLabel
   final SemanticsRole? semanticsRole
   final MotionSource? source
   final bool takesFocus
@@ -10704,12 +10703,12 @@ sealed class GlassDimension
   static const GlassDimension intrinsic
 final class GlassDimensionRange
   const GlassDimensionRange({
-    GlassDimension minimum = ...,
+    GlassDimension min = ...,
     GlassDimension preferred = ...,
-    GlassDimension maximum = ...,
+    GlassDimension max = ...,
   })
-  final GlassDimension maximum
-  final GlassDimension minimum
+  final GlassDimension max
+  final GlassDimension min
   final GlassDimension preferred
   overrides: ==, hashCode, toString
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)

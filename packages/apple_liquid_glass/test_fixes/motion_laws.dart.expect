@@ -11,3 +11,13 @@ ListRowHighlightMotion? row;
 GlassPopoverArrowDirection? side;
 GlassMenuMetrics? menuMetrics;
 GlassScrollIndicatorShade? shade;
+
+const third = GlassDimensionRange(
+  min: GlassDimension.absolute(200),
+  max: GlassDimension.absolute(400),
+);
+
+List<GlassDimension> ends(GlassDimensionRange range) => [
+  range.min,
+  range.max,
+];

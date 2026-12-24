@@ -862,7 +862,7 @@ const _pastTheDoor = {
   'lib/src/widgets/presentations/date_picker_overlay.dart':
       'the overlay tells the compact picker, which tells the app',
   'lib/src/widgets/presentations/full_screen.dart':
-      "what a Presentation's onVeto and onDismissed call",
+      "what a Presentation's onDismissAttempt and onDismissed call",
   'lib/src/widgets/presentations/menu_anchor_inputs.dart':
       "a menu's own input tells its host",
 };

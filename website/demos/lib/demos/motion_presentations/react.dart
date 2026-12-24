@@ -29,7 +29,7 @@ class _HoldToReactState() extends State<HoldToReact> {
     motion: (environment) =>
         _open = ReactMotion(_barRect(), clock: environment.clock),
     builder: (context, motion) => ReactBar(motion),
-    semanticsLabel: 'Reactions',
+    semanticLabel: 'Reactions',
   );
   // #enddocregion hold
 

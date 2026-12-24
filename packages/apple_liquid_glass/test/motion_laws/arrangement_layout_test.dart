@@ -28,8 +28,8 @@ GlassSplitProperties _width({
 }) => GlassSplitProperties(
   width: GlassDimensionRange(
     preferred: preferred,
-    minimum: minimum,
-    maximum: maximum,
+    min: minimum,
+    max: maximum,
   ),
 );
 
