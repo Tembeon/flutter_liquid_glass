@@ -722,6 +722,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @protected
   void clearGlassShadows() => _shadows.clear();
 
+  @override
+  void reassemble() {
+    _shadows.debugForget();
+    super.reassemble();
+  }
+
   /// Forgets every registered geometry.
   @override
   @mustCallSuper
