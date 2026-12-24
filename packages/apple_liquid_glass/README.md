@@ -80,7 +80,8 @@ change the glass as they do on iOS.
    [listed here](../liquid_glass_renderer/README.md#requirements). Without it
    you get fake glass.
 3. Copy from [`example/lib/main.dart`](example/lib/main.dart), a whole app in
-   one short file: tabs, a list, a switch, a sheet and a toast.
+   one short file: tabs, a list, a switch, a sheet and a toast. Its icons come
+   from `cupertino_ui`: run `flutter pub add cupertino_ui` too.
 
 The documentation is in the package too. `dart run apple_liquid_glass:docs`
 searches and prints it in a terminal, for the version you have.
