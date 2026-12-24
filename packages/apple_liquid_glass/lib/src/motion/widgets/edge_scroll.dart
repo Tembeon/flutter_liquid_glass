@@ -1,4 +1,11 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
+import 'package:apple_liquid_glass/src/motion/animation/loop.dart';
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
+import 'package:apple_liquid_glass/src/motion/animation/selection.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -7,8 +14,8 @@ import 'package:flutter/widgets.dart';
 /// what it shows between the bars.
 ///
 /// UIKit: a table's or a collection's scroll under a drag. Flutter:
-/// [EdgeDraggingAutoScroller], which scrolls here at the speed of Flutter's
-/// own reorderable lists. UIKit's was not measured.
+/// [EdgeDraggingAutoScroller], at the speed it has in Flutter's own reorderable
+/// lists, here the same at every frame rate. UIKit's was not measured.
 ///
 /// Give it where the carried thing is with every move of the finger
 /// ([carry]); it scrolls on by itself while the finger rests at an end, and
@@ -30,29 +37,35 @@ final class MotionEdgeScroll({
     _hear();
   }
 
-  // The default of Flutter's reorderable lists.
+  // The points a second for each point past the end, and the most points that
+  // count: the defaults of Flutter's reorderable lists.
   static const double _perPoint = 50;
+  static const double _most = 20;
+
+  // How much speed it gains in a second: all of it in a fifth of one, where
+  // Flutter's lists set off at once. Not measured.
+  static const double _gain = _perPoint * _most / 0.2;
 
   final double _from;
   final MotionFollow _follow = MotionFollow.widget(following: true);
-  late final EdgeDraggingAutoScroller _scroller = EdgeDraggingAutoScroller(
-    scrollable,
-    velocityScalar: _perPoint,
-    onScrollViewScrolled: () {
-      if (scrollable.mounted && _hear()) onScrolled();
-    },
+  Rect? _held;
+  late final MotionClock _clock = MotionClockScope.of(scrollable.context);
+  late final _EdgeMotion _motion = _EdgeMotion(clock: _clock);
+  late final MotionSelection<double> _frames = _motion.select(
+    (motion) => motion.now,
   );
+  double _time = 0;
+  double _speed = 0;
 
   // A scroll view given other physics scrolls on by another position, which
   // says so to no one: it is asked for with each move and each scroll.
   ScrollPosition? _heard;
 
-  bool _hear() {
+  void _hear() {
     final position = scrollable.position;
-    if (identical(position, _heard)) return false;
+    if (identical(position, _heard)) return;
     _heard = position;
-    _follow.hear([(position, onScrolled)]);
-    return true;
+    _follow.hear([(position, onScrolled), (_frames, _scroll)]);
   }
 
   /// How far the scroll view has scrolled since the start.
@@ -65,25 +78,75 @@ final class MotionEdgeScroll({
   /// Nothing larger than what shows scrolls it.
   void carry(Rect rect) {
     if (!scrollable.mounted) return;
-    final box = scrollable.context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
+    _held = rect;
     _hear();
-    final bars = _barsOver(scrollable);
-    final vertical =
-        axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical;
-    final extent = vertical
-        ? rect.height + bars.vertical
-        : rect.width + bars.horizontal;
-    if (extent > (vertical ? box.size.height : box.size.width)) return stop();
-    _scroller.startAutoScrollIfNecessary(
-      vertical
-          ? Rect.fromLTRB(0, rect.top - bars.top, 0, rect.bottom + bars.bottom)
-          : Rect.fromLTRB(rect.left - bars.left, 0, rect.right + bars.right, 0),
+    if (_motion.loop.isMoving || _velocity == 0) return;
+    _speed = 0;
+    _time = _clock.frameTime;
+    _motion.loop.wake(_time);
+  }
+
+  // By what the frame took: steps of a length of their own end between two
+  // frames, and move the view by turns far and near.
+  void _scroll() {
+    final time = _clock.frameTime - _time;
+    if (!_motion.loop.isMoving || time <= 0) return;
+    _time += time;
+    final velocity = _velocity;
+    _motion.loop.isOn = velocity != 0;
+    if (velocity == 0) return;
+    _hear();
+    final gain = _gain * time;
+    _speed += (velocity - _speed).clamp(-gain, gain);
+    final position = scrollable.position;
+    position.jumpTo(
+      (position.pixels + _speed * time).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
     );
   }
 
+  // How fast what is held has the view scroll now, in points a second.
+  double get _velocity {
+    final held = _held;
+    if (held == null || !scrollable.mounted) return 0;
+    final box = scrollable.context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return 0;
+    final view = _barsOver(scrollable).deflateRect(
+      MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        Offset.zero & box.size,
+      ),
+    );
+    final direction = scrollable.axisDirection;
+    final (before, after, room) = switch (axisDirectionToAxis(direction)) {
+      .vertical => (
+        view.top - held.top,
+        held.bottom - view.bottom,
+        view.height - held.height,
+      ),
+      .horizontal => (
+        view.left - held.left,
+        held.right - view.right,
+        view.width - held.width,
+      ),
+    };
+    if (room < 0) return 0;
+    final past = before > 0 ? -math.min(before, _most) : math.min(after, _most);
+    if (before <= 0 && after <= 0 || past.abs() < 1) return 0;
+    final velocity =
+        _perPoint * (axisDirectionIsReversed(direction) ? -past : past);
+    final ScrollPosition(:pixels, :minScrollExtent, :maxScrollExtent) =
+        scrollable.position;
+    return velocity < 0 && pixels <= minScrollExtent ||
+            velocity > 0 && pixels >= maxScrollExtent
+        ? 0
+        : velocity;
+  }
+
   /// Stops scrolling, as when the finger leaves the scroll view.
-  void stop() => _scroller.stopAutoScroll();
+  void stop() => _held = null;
 
   /// Stops scrolling and hearing the scroll view.
   void dispose() {
@@ -110,4 +173,22 @@ void showClearOfBars(BuildContext context, RenderBox box) {
   final position = scrollable.position;
   final to = revealOffsetOf(position, box, covered: _barsOver(scrollable));
   if (to != position.pixels) position.jumpTo(to);
+}
+
+// Has the clock step for as long as something scrolls the view.
+final class _EdgeMotion({super.clock}) extends Motion {
+  late final loop = own(_EdgeLoop());
+}
+
+final class _EdgeLoop() extends MotionLoop {
+  bool isOn = false;
+
+  @override
+  void wake(double t) {
+    isOn = true;
+    super.wake(t);
+  }
+
+  @override
+  bool step(double t) => isOn;
 }
