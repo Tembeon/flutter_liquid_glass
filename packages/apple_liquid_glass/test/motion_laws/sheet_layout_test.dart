@@ -482,4 +482,42 @@ void main() {
       );
     });
   });
+
+  test('a floating sheet keeps its top below the safe area in a window of any '
+      'proportions', () {
+    for (final size in const [Size(402, 874), Size(700, 391), Size(980, 391)]) {
+      for (final padding in const [
+        EdgeInsets.zero,
+        EdgeInsets.only(top: 24, bottom: 20),
+      ]) {
+        for (final keyboard in const [0.0, 291.0]) {
+          for (final detent in const [
+            GlassSheetDetent.fitted,
+            GlassSheetDetent.height(900),
+            GlassSheetDetent.fraction(1),
+          ]) {
+            final motion = SheetMotion.presented()
+              ..open(0)
+              ..layout(
+                0,
+                SheetLayout(
+                  size: size,
+                  padding: padding,
+                  keyboard: keyboard,
+                  detents: [detent],
+                  selected: detent,
+                  fittedHeight: 200,
+                ),
+              )
+              ..advance(10);
+            expect(
+              motion.visibleRect(size.height).top,
+              greaterThanOrEqualTo(padding.top - 1e-6),
+              reason: '$detent in $size, $padding, keyboard $keyboard',
+            );
+          }
+        }
+      }
+    }
+  });
 }

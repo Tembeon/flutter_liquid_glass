@@ -232,7 +232,7 @@ final class SheetMotion extends Motion
   /// it floats this far from the sides and the bottom of the screen.
   ///
   /// Measured (sheets passport, "Spec - laws").
-  static const double floatingInset = 8;
+  static const double floatingInset = sheetFloatingInset;
 
   /// The gap around a capsule, a detent [SheetLayout.capsuleHeight] tall
   /// or less: this far, in points, from the sides and the bottom.

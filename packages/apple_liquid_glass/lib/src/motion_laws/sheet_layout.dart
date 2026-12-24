@@ -8,6 +8,11 @@ import 'package:flutter/painting.dart';
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassSheetDetent, GlassSizeClass;
 
+/// The gap of a sheet that rests below the large detent
+/// (`SheetMotion.floatingInset`).
+@internal
+const double sheetFloatingInset = 8;
+
 /// What a sheet's host tells its law (`SheetMotion.layout`): the room the
 /// sheet has and the detents it rests at.
 ///
@@ -310,7 +315,8 @@ final class const SheetLayout({
   /// The detents resolved for this layout: their heights in pixels, ascending,
   /// each raised by the keyboard up to the maximum as UIKit's sheet raises it,
   /// the bottom safe area included but under a capsule or a sheet that is not
-  /// [edgeAttached].
+  /// [edgeAttached]. A sheet that floats at its detent takes no more than
+  /// leaves its top below the top safe area in a window much wider than tall.
   ///
   /// A custom detent its resolver turns inactive has no height. Where every
   /// detent is inactive, each stands at the maximum, so the sheet still has a
@@ -349,11 +355,27 @@ final class const SheetLayout({
             edgeAttached &&
             math.min(r + raise, maximum) <= capsuleHeight,
     ];
+    // A sheet that floats is drawn [sheetFloatingInset] above the bottom and
+    // narrower by it on each side, its height in proportion: in a window much
+    // wider than tall that takes less than the inset off the height, and its
+    // top would stand over the safe area's.
+    final floats = size.width > 2 * sheetFloatingInset
+        ? math.max(0, size.height - padding.top - sheetFloatingInset) /
+              (1 - 2 * sheetFloatingInset / size.width)
+        : double.infinity;
+    double hung(int i, double height) => capsule[i]
+        ? height
+        : math.min(
+            height + padding.bottom,
+            detents[i].isLarge ? double.infinity : floats,
+          );
     final values = [
       for (var i = 0; i < raw.length; i++)
         if (raw[i] case final r?)
-          math.min(r + raise, maximum) +
-              (capsule[i] || !edgeAttached ? 0 : padding.bottom)
+          if (edgeAttached)
+            hung(i, math.min(r + raise, maximum))
+          else
+            math.min(r + raise, maximum)
         else
           0.0,
     ];
