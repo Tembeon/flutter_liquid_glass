@@ -445,7 +445,7 @@ the events. `InteractionSession.nextDue` is the next time worth calling `advance
 - AdjustInput: The region's value was asked to step without a touch: by a key or an accessibility action.
 - ContextMenuInput: The region was asked for its context menu without a pointer: a key of `ContextMenuIntent.defaultShortcuts` or an app's own key for it.
 - DismissInput: The region was asked to dismiss what it shows without a touch: by an assistive action.
-- InputCapture: Takes the touches that land where no input host of a control lies yet, anywhere on the screen, while it is `armed`.
+- InputCapture: Takes the touches that land where no input host of a control lies yet, anywhere in the view of its context, while it is `armed`.
 - InputKind: A kind of input an `Interaction` takes (`Interaction.takes`).
 - InputPort: Where the rest of a touch goes after a hand-off: a receiving region in another subtree or an overlay (`InputRegion(port:)`).
 - InputRegion: Turns pointer, keyboard, hover and accessibility input into the input of its `interactions`.

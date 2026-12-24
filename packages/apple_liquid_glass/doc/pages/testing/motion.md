@@ -329,7 +329,7 @@ of a `GlassTestApp` is flat and costs nothing. In both cases the test fails and 
 high, the `reason` shows the frame that took the most, and [Keeping it fast](guide/performance) says what
 its lines mean.
 
-- `passes`: `int`. The most passes a frame took for its glass: textures the GPU drew into before it could go on.
+- `passes`: `int`. The most passes a frame took for its glass: textures the GPU drew into before it could go on. An image that glass reads for many frames is drawn aside once, and `worstFrame` tells of it, not this.
 - `reads`: `int`. The most areas of the page a frame's glass read, one for each cluster of glass where neighbors share.
 - `backdropReads`: `int`. The most reads of a frame that took the whole screen, which is 0 on a page whose glass can be drawn from copies.
 - `worstFrame`: `String`. The report of the frame that took the most passes, as `debugPrintLiquidGlassFrameReports` prints it.

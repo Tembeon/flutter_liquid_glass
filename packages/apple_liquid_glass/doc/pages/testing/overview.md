@@ -1,7 +1,7 @@
 ---
 title: Testing an app
 words: widget test, WidgetTester, pumpAndSettle, unit test
-names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody, GlassContainerBodyKind, GlassContainerProbe, GlassContainerProbing, GlassFinders, GlassFrameWork, GlassFrameWorkTester, GlassKeyboardTester, GlassSemanticsFinders, GlassTestApp, GlassTestKeyboard, GlassTestScope, GlassTestWindow, GlassTestWindows, GlassTester, MotionClockTester, glassPumpStep, setUpGlassGoldens
+names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody, GlassContainerBodyKind, GlassContainerProbe, GlassContainerProbing, GlassCost, GlassCostTester, GlassFinders, GlassFrameWork, GlassFrameWorkTester, GlassKeyboardTester, GlassSemanticsFinders, GlassTestApp, GlassTestKeyboard, GlassTestScope, GlassTestWindow, GlassTestWindows, GlassTester, MotionClockTester, glassPumpStep, setUpGlassGoldens
 ---
 
 # Testing an app
@@ -501,6 +501,8 @@ from the tree and still fades out where it was.
 - GlassContainerBodyKind: What drew a `GlassContainerBody`.
 - GlassContainerProbe: What one `GlassContainer` draws now, as a test reads it.
 - GlassContainerProbing: The probe of a container.
+- GlassCost: What the glass of a stretch of a test took of the GPU, from `GlassCostTester.watchGlassCost`: the most any one of its frames did.
+- GlassCostTester: Counts what the glass of a screen costs the GPU, so that a test can hold it.
 - GlassFinders: Finders for the widgets of `apple_liquid_glass`.
 - GlassFrameWork: What the frames of a stretch of a test did on the UI thread, from `GlassFrameWorkTester.watchFrameWork`.
 - GlassFrameWorkTester: Checks on what a screen costs while nothing changes on it and while a finger moves.
