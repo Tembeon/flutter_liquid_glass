@@ -572,6 +572,57 @@ void main() {
       expect(corners(tester, 370), closeTo(32 * 370 / 402, 0.1));
     });
 
+    testWidgets('is never offered more than the window', (tester) async {
+      final given = <Size>{};
+      final (shown, _) = await open(
+        tester,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            given.add(constraints.biggest);
+            return const SizedBox(width: 300, height: 640);
+          },
+        ),
+      );
+      expect(given, isNotEmpty);
+      for (final size in given) {
+        expect(size.width, lessThanOrEqualTo(402));
+        expect(size.height, lessThanOrEqualTo(874));
+      }
+      expect(shown.width / shown.height, closeTo(300 / 640, 0.001));
+    });
+
+    testWidgets('that is a list builds the rows of its own room alone', (
+      tester,
+    ) async {
+      final built = <int>{};
+      final (shown, _) = await open(
+        tester,
+        ListView.builder(
+          padding: EdgeInsets.zero,
+          itemExtent: 64,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+          itemBuilder: (_, i) {
+            built.add(i);
+            return Text('$i');
+          },
+        ),
+      );
+      expect(shown.width / shown.height, closeTo(402 / 574, 0.001));
+      expect(built, hasLength((574 / 64).ceil()));
+    });
+
+    for (final (height, laid) in [(640.0, 640.0), (900.0, 874.0)]) {
+      testWidgets('$height points tall keeps its height, up to the window', (
+        tester,
+      ) async {
+        final (shown, _) = await open(
+          tester,
+          SizedBox(width: 300, height: height),
+        );
+        expect(shown.width / shown.height, closeTo(300 / laid, 0.001));
+      });
+    }
+
     testWidgets('that has no size at all, as a bare color, stands at the '
         "lifted view's", (tester) async {
       final (shown, _) = await open(

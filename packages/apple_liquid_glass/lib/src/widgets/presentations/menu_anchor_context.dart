@@ -701,28 +701,62 @@ class _RenderPreviewBox(var Size _window, var Size _lifted)
     markNeedsLayout();
   }
 
+  double get _offer => _window.height * 2;
+
+  // How tall [child] would be with twice the window to take, without laying it
+  // out; null for one that cannot say, as a LayoutBuilder, which answers less
+  // than it has just taken.
+  double? _dryHeight(RenderBox child) {
+    final checking = RenderObject.debugCheckingIntrinsics;
+    // A debug build would throw for such a child, a release one does not.
+    assert(() {
+      RenderObject.debugCheckingIntrinsics = true;
+      return true;
+    }(), 'lets a child answer that it cannot say');
+    try {
+      final height = child
+          .getDryLayout(BoxConstraints.loose(Size(_window.width, _offer)))
+          .height;
+      return height < child.size.height - precisionErrorTolerance
+          ? null
+          : height;
+    } finally {
+      assert(() {
+        RenderObject.debugCheckingIntrinsics = checking;
+        return true;
+      }(), 'as it was');
+    }
+  }
+
   @override
   void performLayout() {
     final child = this.child!;
-    // Offered twice the window, a preview that takes all of it along a side
-    // has no size of its own there.
-    final offer = _window * 2;
     Size laidOut(BoxConstraints constraints) {
       child.layout(constraints, parentUsesSize: true);
       return child.size;
     }
 
-    final own = laidOut(BoxConstraints.loose(offer));
-    final fill = GlassContextMenuInternal.previewFill(_window);
-    double most(double own, double offer, double window, double fill) =>
-        own >= offer - precisionErrorTolerance ? fill : window;
-    final room = BoxConstraints.loose(
-      Size(
-        most(own.width, offer.width, _window.width, fill.width),
-        most(own.height, offer.height, _window.height, fill.height),
-      ),
+    final fill = BoxConstraints.loose(
+      GlassContextMenuInternal.previewFill(_window),
     );
+    final window = BoxConstraints.loose(_window);
+    var room = fill;
     size = laidOut(room);
+    // As tall as a preview without a height of its own: it is one, or it has
+    // more of its own. Nothing is laid out past the window to tell, as a layout
+    // by its size would take another shape there and a list build more rows.
+    if (size.height >= fill.maxHeight && fill.maxHeight < window.maxHeight) {
+      final own = _dryHeight(child);
+      final tall = own == null
+          ? laidOut(window).height < window.maxHeight
+          : own < _offer;
+      if (tall) {
+        room = window;
+        size = laidOut(room);
+      } else if (own == null) {
+        size = laidOut(room);
+      }
+    }
     if (!size.isEmpty) return;
     // At least so large, not tightly so: laid out tightly the child would not
     // tell of the size it takes later, as a picture does once it loads.
