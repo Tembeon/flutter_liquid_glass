@@ -96,6 +96,7 @@ export const searchWords = {
   'gallery/filter-chips': ['FilterChip', 'ChoiceChip', 'chip', 'filter'],
   'gallery/photo-viewer': ['InteractiveViewer', 'lightbox', 'flick away', 'swipe to dismiss', 'pinch to zoom', 'image viewer', 'media viewer', 'photo grid'],
   'gallery/assistant': ['ai chat', 'llm', 'streaming text', 'typewriter', 'prompt'],
+  'gallery/first-minute': ['onboarding', 'welcome', 'intro', 'introduction', 'walkthrough', 'morph', 'shape morph'],
   'gallery/year-chart': ['chart', 'graph', 'bar chart', 'zoom', 'range', 'span', 'health', 'selection'],
   'gallery/scrub-chart': ['bar chart', 'line chart', 'graph', 'chart', 'sparkline', 'scrub'],
   'gallery/slide-to-pay': ['slide to confirm', 'swipe to pay', 'slide to unlock', 'swipe button', 'wallet', 'card stack', 'stack of cards', 'fan out', 'bank card', 'payment'],
