@@ -190,7 +190,7 @@ final class const GlassSegmentedStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassSelector], the core it is built on.
+///  * [RawGlassSelector], the core it is built on, in `raw.dart`.
 ///  * [GlassSegmentedStyle], its look.
 ///  * `GlassTabBar`, the selector of an app's tabs.
 ///  * `CupertinoSlidingSegmentedControl`, Flutter's iOS control.

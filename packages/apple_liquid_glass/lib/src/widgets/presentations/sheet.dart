@@ -39,6 +39,8 @@ export 'package:apple_liquid_glass/motion_laws.dart'
         SheetStance;
 export 'package:apple_liquid_glass/raw.dart'
     show
+        GlassSheet,
+        GlassSheetCapsule,
         GlassSheetController,
         GlassSheetPlacement,
         GlassSheetSizing,

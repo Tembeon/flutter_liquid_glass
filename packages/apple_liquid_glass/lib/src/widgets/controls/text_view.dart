@@ -76,7 +76,7 @@ final class const GlassTextViewStyle({
 ///
 ///  * [GlassTextViewStyle], its look.
 ///  * `GlassTextField`, a field of a few lines.
-///  * [RawGlassTextField], the core it is built on.
+///  * [RawGlassTextField], the core it is built on, in `raw.dart`.
 ///  * `TextField`, whose `expands` form Flutter offers.
 class const GlassTextView({
   /// The text, or null for the view's own.

@@ -112,7 +112,7 @@ enum GlassTextFieldBorderStyle({
 ///
 ///  * [GlassTextField], the field it styles, and [GlassTextField.styleFrom],
 ///    which builds one from plain values.
-///  * [RawGlassTextField], its core.
+///  * [RawGlassTextField], its core, in `raw.dart`.
 @immutable
 final class const GlassTextFieldStyle({
   /// The fill of the field; by default the [borderStyle]'s: none without a
@@ -268,7 +268,7 @@ final class const GlassTextFieldStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassTextField], the core it is built on.
+///  * [RawGlassTextField], the core it is built on, in `raw.dart`.
 ///  * [GlassTextFieldStyle], its look.
 ///  * `GlassTextView`, a field for text of any length.
 ///  * `CupertinoTextField` and `CupertinoTextFormFieldRow`, Flutter's iOS

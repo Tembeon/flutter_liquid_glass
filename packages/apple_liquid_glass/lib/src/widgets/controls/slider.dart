@@ -123,7 +123,7 @@ final class const GlassSliderStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassSlider], the core it is built on.
+///  * [RawGlassSlider], the core it is built on, in `raw.dart`.
 ///  * [GlassSliderStyle], its look.
 ///  * `GlassStepper`, which steps a value instead.
 ///  * `CupertinoSlider`, Flutter's iOS slider.

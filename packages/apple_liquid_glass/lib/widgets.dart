@@ -107,7 +107,7 @@ export 'src/widgets/controls/list.dart'
         GlassSwitchRow,
         GlassTextFieldRow;
 export 'src/widgets/controls/list_section_index.dart'
-    show GlassSectionIndex, GlassSectionIndexStyle;
+    show GlassSectionIndex, GlassSectionIndexStyle, GlassSectionIndexTarget;
 export 'src/widgets/controls/list_style.dart'
     show GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListStyle;
 export 'src/widgets/controls/page_control.dart'
@@ -178,7 +178,8 @@ export 'src/widgets/controls/swipe_actions.dart'
         GlassSwipeActionDetails,
         GlassSwipeActions,
         GlassSwipeActionsController,
-        GlassSwipeActionsStyle;
+        GlassSwipeActionsStyle,
+        GlassSwipeSide;
 export 'src/widgets/controls/switch.dart'
     show
         GlassSwitch,
@@ -393,9 +394,11 @@ export 'src/widgets/presentations/sheet.dart'
         FormSheetStance,
         FullScreenSheetStance,
         GlassFrame,
+        GlassSheet,
         GlassSheetBackground,
         GlassSheetBackgroundBuilder,
         GlassSheetBackgroundDetails,
+        GlassSheetCapsule,
         GlassSheetController,
         GlassSheetDetent,
         GlassSheetDragHandle,

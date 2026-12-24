@@ -84,7 +84,7 @@ final class const GlassRefreshControlStyle({
 ///
 ///  * [GlassRefreshControlStyle], its look.
 ///  * [GlassRefreshController], which starts and ends a refresh from code.
-///  * [RawGlassSliverRefreshControl], its core.
+///  * [RawGlassSliverRefreshControl], its core, in `raw.dart`.
 ///  * `GlassActivityIndicator`, the spinner of a task with no pull.
 ///  * [RefreshMotion], how it pulls, spins and ends.
 ///  * `CupertinoSliverRefreshControl`, Flutter's iOS control.

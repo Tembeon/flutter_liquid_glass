@@ -30,7 +30,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/page_control.style.g.dart'
 /// See also:
 ///
 ///  * [GlassPageControl], the control it styles.
-///  * [RawGlassPageControl], its core.
+///  * [RawGlassPageControl], its core, in `raw.dart`.
 @immutable
 final class const GlassPageControlStyle({
   /// The dots of the other pages (UIKit `pageIndicatorTintColor`).
@@ -87,7 +87,7 @@ final class const GlassPageControlStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassPageControl], the core it is built on.
+///  * [RawGlassPageControl], the core it is built on, in `raw.dart`.
 ///  * [GlassPageControlStyle], its look.
 ///  * [GlassPageControlTimer], which turns its pages.
 ///  * `GlassPageView`, the pages it can count.

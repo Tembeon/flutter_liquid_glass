@@ -22,6 +22,10 @@ Windows and Linux, with fake glass on the web.
   controllers, renderers, transitions and interactions are `base`. A class of
   yours that extends one is `final` or `base` too, and a motion takes a finger
   `with PointerFollower`.
+- The main import holds what an app's pages name, and no longer the `Raw*` cores
+  and their builders' types (`raw.dart`), what a renderer of your own takes
+  (`surfaces.dart`, `liquid.dart`) and the values under a body of glass and the
+  keyboard (`foundation.dart`). `dart fix` adds the import a name moved to.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes

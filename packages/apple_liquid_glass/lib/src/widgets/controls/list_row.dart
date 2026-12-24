@@ -95,7 +95,7 @@ part of 'list.dart';
 ///
 /// See also:
 ///
-///  * [RawGlassListRow], the core it is built on.
+///  * [RawGlassListRow], the core it is built on, in `raw.dart`.
 ///  * [GlassListStyle], its look.
 ///  * [GlassListSection], the card it stands on.
 ///  * [GlassSwipeActions], which gives it swipe actions.

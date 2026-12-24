@@ -33,7 +33,7 @@ const double _clearInset = 13.33;
 ///
 ///  * [GlassSearchField], the field it styles, and
 ///    [GlassSearchField.styleFrom], which builds one from plain values.
-///  * [RawGlassSearchField], its core.
+///  * [RawGlassSearchField], its core, in `raw.dart`.
 @immutable
 final class const GlassSearchFieldStyle({
   /// A tint over the field's glass, or, disabled, the plain fill that
@@ -135,7 +135,7 @@ final class const GlassSearchFieldStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassSearchField], the core it is built on.
+///  * [RawGlassSearchField], the core it is built on, in `raw.dart`.
 ///  * [GlassSearchFieldStyle], its look.
 ///  * `GlassTextField`, a field that is not a search.
 ///  * `CupertinoSearchTextField`, Flutter's iOS search field.

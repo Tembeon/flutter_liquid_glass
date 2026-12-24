@@ -16,7 +16,8 @@
 /// to a presentation that grows out of it.
 ///
 /// For the author of a design system who wants iOS behaviour with a look
-/// of their own. A core runs the measured motion of its control and takes
+/// of their own. The main import, `apple_liquid_glass.dart`, leaves it out:
+/// import it beside that one. A core runs the measured motion of its control and takes
 /// its input, focus, keys and semantics; it gives its builder where each
 /// part of the control is and the control's states, and the builder
 /// draws.

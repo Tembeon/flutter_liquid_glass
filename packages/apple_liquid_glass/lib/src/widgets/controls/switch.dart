@@ -112,7 +112,7 @@ const _thumbLens = GlassLens.switchThumb();
 ///
 /// See also:
 ///
-///  * [RawGlassSwitch], the core it is built on.
+///  * [RawGlassSwitch], the core it is built on, in `raw.dart`.
 ///  * [GlassSwitchStyle], its look.
 ///  * `GlassListRow`, whose trailing control it often is.
 ///  * `CupertinoSwitch`, Flutter's iOS switch.

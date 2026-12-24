@@ -1,0 +1,1479 @@
+# The names the main import, apple_liquid_glass.dart, no longer brings: each is
+# imported from the library of its layer. The fix leaves the name and adds the
+# import.
+# Checked against test_fixes/main_import.dart.
+version: 1
+transforms:
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'FlatGlassSurface'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'FlatGlassSurface'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'FlatMagnifier'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'FlatMagnifier'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassBackdropFillDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassBackdropFillDetails'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassBody'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassBody'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassButtonBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassButtonBuilder'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassContainerDrawing'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassContainerDrawing'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassCornerRadii'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassCornerRadii'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassDateBounds'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassDateBounds'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassDatePickerArrowBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassDatePickerArrowBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassDatePickerDayBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassDatePickerDayBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassDatePickerMonthYearBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassDatePickerMonthYearBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassDatePickerTitleBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassDatePickerTitleBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassDatePickerWeekdayBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassDatePickerWeekdayBuilder'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassGroupDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassGroupDetails'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassHighlight'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassHighlight'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassHighlights'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassHighlights'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassKeyboardDismissRegion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassKeyboardDismissRegion'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassKeyboardGuide'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassKeyboardGuide'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassKeyboardInsets'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassKeyboardInsets'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      enum: 'GlassKeyboardPhase'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          enum: 'GlassKeyboardPhase'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassKeyboardReader'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassKeyboardReader'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassKeyboardReading'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassKeyboardReading'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassLensContent'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassLensContent'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassLensContentLaw'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'GlassLensContentLaw'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      enum: 'GlassLensKind'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          enum: 'GlassLensKind'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassLensShadowLaw'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'GlassLensShadowLaw'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassLensShadows'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'GlassLensShadows'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassListRowBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassListRowBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassListRowDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassListRowDetails'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassMagnifierDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassMagnifierDetails'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassOutline'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassOutline'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassPageControlBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassPageControlBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassPageControlPose'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassPageControlPose'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassPickerCylinder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassPickerCylinder'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassPlatformScope'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassPlatformScope'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassPopoverDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassPopoverDetails'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassPopoverGlassBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassPopoverGlassBuilder'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassPresentationBoundary'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassPresentationBoundary'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassRefreshBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassRefreshBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassRefreshCallback'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassRefreshCallback'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassRefreshDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassRefreshDetails'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassRefreshSpin'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassRefreshSpin'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassScrollEdgeDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassScrollEdgeDetails'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassScrollEdgeMask'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassScrollEdgeMask'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSearchFieldBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSearchFieldBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSearchFieldHost'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSearchFieldHost'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSearchScope'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSearchScope'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSectionIndexBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSectionIndexBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSectionIndexDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSectionIndexDetails'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSectionIndexMetrics'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSectionIndexMetrics'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSectionIndexTitleBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSectionIndexTitleBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSectionIndexTitleDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSectionIndexTitleDetails'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSelectorBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSelectorBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSelectorCollapse'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSelectorCollapse'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSelectorItemBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSelectorItemBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSelectorItemDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSelectorItemDetails'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSheetDetentResolver'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          typedef: 'GlassSheetDetentResolver'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSheetStackHost'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSheetStackHost'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSliderBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSliderBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSource'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSource'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSourceContent'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSourceContent'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSourceDescription'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSourceDescription'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSourceScope'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassSourceScope'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassStackHost'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassStackHost'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassStackedPresence'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassStackedPresence'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassStepperBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassStepperBuilder'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassSurfaceDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'GlassSurfaceDetails'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSwipeActionBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSwipeActionBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassSwitchBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassSwitchBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassTextFieldBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassTextFieldBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassTextLoupeBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassTextLoupeBuilder'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassTextMeasure'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassTextMeasure'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassTintDimming'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'GlassTintDimming'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'GlassWheelSelectionBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'GlassWheelSelectionBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'GlassWheelSelectionDetails'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'GlassWheelSelectionDetails'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassBody'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'LiquidGlassBody'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassContentBend'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'LiquidGlassContentBend'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassField'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'LiquidGlassField'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassFrameReport'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'LiquidGlassFrameReport'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'LiquidGlassFrameReportCallback'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          typedef: 'LiquidGlassFrameReportCallback'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassFrameReports'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'LiquidGlassFrameReports'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassFrostBand'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'LiquidGlassFrostBand'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassHardFrostBand'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'LiquidGlassHardFrostBand'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassPathSilhouette'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'LiquidGlassPathSilhouette'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassReadReport'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'LiquidGlassReadReport'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      enum: 'LiquidGlassReadSource'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          enum: 'LiquidGlassReadSource'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassReportOverlay'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'LiquidGlassReportOverlay'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassShapeSilhouette'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'LiquidGlassShapeSilhouette'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassSilhouette'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          class: 'LiquidGlassSilhouette'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidGlassSoftFrostBand'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'LiquidGlassSoftFrostBand'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'LiquidLensContent'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          class: 'LiquidLensContent'
+
+  - title: "Import 'motion.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'MotionTraits'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motion.dart']
+          class: 'MotionTraits'
+
+  - title: "Import 'motion.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      mixin: 'PointerFollower'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motion.dart']
+          mixin: 'PointerFollower'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'PopoverMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'PopoverMotion'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'PopoverShape'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'PopoverShape'
+
+  - title: "Import 'motion.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'PressReach'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motion.dart']
+          class: 'PressReach'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassButton'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassButton'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassDatePicker'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassDatePicker'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassList'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassList'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassListRow'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassListRow'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassPageControl'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassPageControl'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassPopover'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassPopover'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassReorderHandle'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassReorderHandle'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSearchField'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSearchField'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSectionIndex'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSectionIndex'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSelector'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSelector'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSheet'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSheet'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'RawGlassSheetBackgroundBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'RawGlassSheetBackgroundBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      typedef: 'RawGlassSheetDragHandleBuilder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          typedef: 'RawGlassSheetDragHandleBuilder'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSlider'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSlider'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSliverRefreshControl'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSliverRefreshControl'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassStepper'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassStepper'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSwipeActions'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSwipeActions'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassSwitch'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassSwitch'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassTextField'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassTextField'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawGlassWheel'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawGlassWheel'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      mixin: 'RawTooltipClaim'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          mixin: 'RawTooltipClaim'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RawTooltipScope'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'RawTooltipScope'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RenderScrollEdge'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'RenderScrollEdge'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'RenderScrollEdgeMasked'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'RenderScrollEdgeMasked'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'ScrollEdgeBand'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'ScrollEdgeBand'
+
+  - title: "Import 'surfaces.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'ScrollEdgeMasked'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart']
+          class: 'ScrollEdgeMasked'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'SegmentedSelectorLayout'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'SegmentedSelectorLayout'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'SelectorLayout'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'SelectorLayout'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'SheetMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'SheetMotion'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'SwipeGroup'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'SwipeGroup'
+
+  - title: "Import 'raw.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'TabBarSelectorLayout'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['raw.dart']
+          class: 'TabBarSelectorLayout'
+
+  - title: "Import 'liquid.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      variable: 'debugPrintLiquidGlassFrameReports'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['liquid.dart']
+          variable: 'debugPrintLiquidGlassFrameReports'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      variable: 'glassButtonReach'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          variable: 'glassButtonReach'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      function: 'glassCornerRadii'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          function: 'glassCornerRadii'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      variable: 'glassKeyboardDuration'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          variable: 'glassKeyboardDuration'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      function: 'glassLabelTextOf'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          function: 'glassLabelTextOf'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      variable: 'glassMinimumTargetExtent'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          variable: 'glassMinimumTargetExtent'
+
+  - title: "Import 'foundation.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      variable: 'glassTargetReach'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart']
+          variable: 'glassTargetReach'

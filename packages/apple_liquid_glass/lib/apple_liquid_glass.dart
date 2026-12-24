@@ -2,9 +2,11 @@
 /// UIKit's measured motion.
 ///
 /// This library is the one import for an app, as Flutter's `material.dart`
-/// is: it exports the app's part of `motion.dart`, every other library below
-/// but `motion_laws.dart`, and, through `foundation.dart`, the glass renderer's
-/// shapes and fields, which the controls take.
+/// is: the widgets with their styles, and what an app themes, places and moves
+/// them with. What it takes to build a control, a renderer or a gesture of your
+/// own stays in the library of its layer, below, and the documentation of the
+/// type you stand on names it: `GlassSwitch` its core `RawGlassSwitch`, in
+/// `raw.dart`.
 ///
 /// ## Where to start
 ///
@@ -46,27 +48,33 @@
 /// ## The libraries
 ///
 /// Lowest first: none depends on one listed after it. A package that builds
-/// on one layer imports that layer's library alone.
+/// on one layer imports that layer's library alone, and an app that needs more
+/// of one imports it beside this one.
 ///
 ///  * `motion.dart`, with its parts under `motion/`: the motion, input and
 ///    overlays every widget moves by, on Flutter alone. This library shows
 ///    the app's part: springs, `MotionValue` and `withSpring`,
 ///    `MotionTransition` and `MotionLayout`, `VisibleTickerMode`, the
-///    presentation routes and `MotionHapticScope`. The rest is imported by
-///    name.
+///    presentation routes and `MotionHapticScope`. Gestures (`InputRegion`),
+///    motions of several parts and overlays are imported from it.
 ///  * `foundation.dart`: the iOS design language as values: colours, type,
 ///    the theme, the traits and the environment, the values that describe a
 ///    body of glass, and the values an app hands the controls (a sheet's
-///    detents, the controls' metrics).
+///    detents, the controls' metrics). This library leaves out what the glass
+///    is drawn and the keyboard is followed with, such as `GlassOutline` and
+///    `GlassKeyboardReading`.
 ///  * `motion_laws.dart`: the measured laws of iOS motion as pure classes, for
 ///    the author of a component that moves as iOS does and for tests. This
-///    library leaves it out: import it on its own.
+///    library leaves it out.
 ///  * `surfaces.dart`: `GlassSurface`, a body of glass of your own, and
-///    `GlassRenderer`, the seam a renderer implements.
+///    `GlassRenderer`, the seam a renderer implements, whose details, such as
+///    `GlassSurfaceDetails`, this library leaves out.
 ///  * `liquid.dart`: the glass renderers and `GlassScope`, the only layer
-///    that draws with `liquid_glass_renderer`.
+///    that draws with `liquid_glass_renderer`. This library leaves out the
+///    laws of its lenses and the report of a frame
+///    (`debugPrintLiquidGlassFrameReports`).
 ///  * `raw.dart`: the behaviour of the controls with no look, for a design
-///    system of your own.
+///    system of your own. This library leaves it out.
 ///  * `widgets.dart`: the finished iOS controls, bars and presentations.
 ///  * `app.dart`: `GlassApp`, which puts the scope and what else stands above
 ///    an app's pages together.
@@ -76,8 +84,74 @@
 library;
 
 export 'app.dart';
-export 'foundation.dart';
-export 'liquid.dart';
+export 'foundation.dart'
+    show
+        DefaultGlassLocalizations,
+        Glass,
+        GlassAlertMetrics,
+        GlassBarColumn,
+        GlassBarColumnBehavior,
+        GlassBarColumnSide,
+        GlassBarMetrics,
+        GlassColorScheme,
+        GlassColors,
+        GlassDefaultTextStyle,
+        GlassDynamicColor,
+        GlassEnvironment,
+        GlassEnvironmentOverride,
+        GlassFormFactor,
+        GlassFrame,
+        GlassInsets,
+        GlassInterfaceLevel,
+        GlassKeyboard,
+        GlassKeyboardDismissBehavior,
+        GlassLens,
+        GlassListRowAnimation,
+        GlassLocalizations,
+        GlassMenuMetrics,
+        GlassPathBorder,
+        GlassPopoverArrowDirection,
+        GlassResolvedColorScheme,
+        GlassRole,
+        GlassScrollIndicatorShade,
+        GlassSegmentedMetrics,
+        GlassSheetDetent,
+        GlassSheetDetentContext,
+        GlassSizeClass,
+        GlassSliderMetrics,
+        GlassStyle,
+        GlassSwitchMetrics,
+        GlassTabBarMinimizeBehavior,
+        GlassTextRole,
+        GlassTextScale,
+        GlassTextTheme,
+        GlassTheme,
+        GlassThemeData,
+        GlassTintAdjustment,
+        GlassTintAdjustmentMode,
+        GlassTouchGlow,
+        GlassTraits,
+        GlassTraitsOverride,
+        GlassTraitsOverrideData,
+        GlassWindowControls,
+        LiquidOval,
+        LiquidPathShape,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
+        LiquidShape,
+        PresenceStatus;
+export 'liquid.dart'
+    show
+        AdaptiveGlassRenderer,
+        FakeGlassRenderer,
+        GlassScope,
+        LiquidGlassAvailableSupport,
+        LiquidGlassDeviceClass,
+        LiquidGlassPendingSupport,
+        LiquidGlassRenderer,
+        LiquidGlassSupport,
+        LiquidGlassUnavailableSupport,
+        precacheGlass;
 export 'motion.dart'
     show
         AdjustRange,
@@ -104,21 +178,17 @@ export 'motion.dart'
         MotionSize,
         MotionSource,
         MotionSourceBox,
-        MotionTraits,
         MotionTraitsOverride,
         MotionTransition,
         MotionValue,
         MotionValueAnimation,
         MotionValueBuilder,
         MotionValueWidgetBuilder,
-        PointerFollower,
         PresenceStatus,
         PresentationLevel,
         PresentationPageRoute,
         PresentationRoute,
-        PressReach,
         Projection,
-        RenderMotionFollowMixin,
         RotateSymbolEffect,
         Spring,
         SymbolEffect,
@@ -129,6 +199,30 @@ export 'motion.dart'
         withAnimation,
         withSpring,
         withoutAnimation;
-export 'raw.dart';
-export 'surfaces.dart';
+export 'surfaces.dart'
+    show
+        FlatGlassRenderer,
+        GlassBackdropFill,
+        GlassClip,
+        GlassContainer,
+        GlassContainerChange,
+        GlassContainerController,
+        GlassContainerSlot,
+        GlassContainerVariant,
+        GlassGroup,
+        GlassHighlightLook,
+        GlassHighlightPaint,
+        GlassIsland,
+        GlassIslandController,
+        GlassIslandTransition,
+        GlassMagnifier,
+        GlassMaterialContext,
+        GlassMaterialScope,
+        GlassMerge,
+        GlassRenderer,
+        GlassRendererScope,
+        GlassSurface,
+        GlassVibrancy,
+        GlassVibrantFill,
+        withGlassContainerAnimation;
 export 'widgets.dart';

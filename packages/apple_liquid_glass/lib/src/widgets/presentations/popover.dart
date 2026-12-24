@@ -142,7 +142,7 @@ final class const GlassPopoverStyle({
 ///
 ///  * [glassPopoverRoute], the route it pushes.
 ///  * [showGlassSheet], what it adapts to in a compact window.
-///  * [RawGlassPopover], its core.
+///  * [RawGlassPopover], its core, in `raw.dart`.
 ///  * `GlassMenuAnchor`, a menu on a control.
 Future<T?> showGlassPopover<T>({
   required BuildContext context,

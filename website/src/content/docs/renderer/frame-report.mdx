@@ -18,7 +18,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 [The composer](/renderer/composer/) writes a `LiquidGlassFrameReport` for every frame that shows glass, in
 debug and profile builds, while something asks for one. Without the composer there is nothing to report,
-and a release build writes none. There are three ways to ask:
+and a release build writes none. Its names come from `package:liquid_glass_renderer/composer.dart`, or
+from `package:apple_liquid_glass/liquid.dart` in an app on the widgets. There are three ways to ask:
 
 - **On the screen.** `LiquidGlassReportOverlay` lays the last report over its child, as above. It updates
   every 30 frames, and in a release build it is its child and nothing else.

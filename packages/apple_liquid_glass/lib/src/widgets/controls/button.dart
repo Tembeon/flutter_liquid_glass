@@ -147,7 +147,7 @@ enum GlassControlSize(
 ///
 /// See also:
 ///
-///  * [RawGlassButton], the core it is built on.
+///  * [RawGlassButton], the core it is built on, in `raw.dart`.
 ///  * [GlassButtonStyle], its look.
 ///  * `GlassMenuAnchor`, which gives it a menu.
 ///  * `FilledButton`, Flutter's Material button.

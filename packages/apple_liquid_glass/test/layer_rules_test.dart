@@ -120,7 +120,6 @@ final _rules = LayerRules(
     'foundation',
     'surfaces',
     'liquid',
-    'raw',
     'widgets',
     'app',
   },

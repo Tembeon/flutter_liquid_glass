@@ -94,7 +94,7 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 ///
 /// See also:
 ///
-///  * [RawGlassDatePicker], the core it is built on.
+///  * [RawGlassDatePicker], the core it is built on, in `raw.dart`.
 ///  * [GlassDatePickerStyle], its colors and text.
 ///  * [GlassTimePicker], the wheels of a time of day.
 ///  * `GlassCompactDatePicker`, which shows it in an overlay.

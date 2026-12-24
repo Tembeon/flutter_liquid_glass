@@ -1,0 +1,31 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/liquid.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/widgets.dart';
+
+// raw.dart: a core by its constructor, and a typedef.
+Widget bareSwitch(GlassSwitchBuilder builder) =>
+    RawGlassSwitch(value: true, onChanged: null, builder: builder);
+
+// surfaces.dart: a class in a signature.
+Widget childOf(GlassSurfaceDetails details) => details.child;
+
+// liquid.dart: a variable.
+void printFrames() {
+  debugPrintLiquidGlassFrameReports = true;
+}
+
+// foundation.dart: an enum, a function and a constant.
+bool isRising(GlassKeyboardPhase phase) => phase == GlassKeyboardPhase.showing;
+
+double labelTop(LiquidShape shape, Size size) =>
+    glassCornerRadii(shape, size).top + glassMinimumTargetExtent;
+
+// motion.dart: a mixin class.
+abstract base class Finger extends PointerFollower {}
+
+// What the main import still brings.
+Widget button() => GlassButton(onPressed: () {}, child: const Text('Ok'));
+

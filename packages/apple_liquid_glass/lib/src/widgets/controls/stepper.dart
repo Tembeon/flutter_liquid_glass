@@ -101,7 +101,7 @@ final class const GlassStepperStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassStepper], the core it is built on.
+///  * [RawGlassStepper], the core it is built on, in `raw.dart`.
 ///  * [GlassStepperStyle], its look.
 ///  * `GlassSlider`, which drags a value instead.
 class GlassStepper extends StatelessWidget {

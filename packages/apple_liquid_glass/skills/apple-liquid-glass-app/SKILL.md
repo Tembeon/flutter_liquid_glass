@@ -67,7 +67,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | glass behind a widget of your own | `GlassSurface` | `glass/surface` |
 | glass that merges, splits, turns into other glass | `GlassContainer` of `GlassIsland`s | `glass/containers` |
 | loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a player pulled up from its bar, a chart, a slide to confirm, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
-| a control with your look and iOS behavior | its `style`, then a `Raw*` core | `guide/customization`, `widgets/raw` |
+| a control with your look and iOS behavior | its `style`, then a `Raw*` core, from `package:apple_liquid_glass/raw.dart` | `guide/customization`, `widgets/raw` |
 
 More names, one by one: `guide/from-cupertino` and
 `guide/existing-app#what-takes-the-place-of-what`. Whole small apps to take

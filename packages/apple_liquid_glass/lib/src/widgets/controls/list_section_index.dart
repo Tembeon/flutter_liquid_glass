@@ -9,6 +9,8 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/raw.dart' show GlassSectionIndexTarget;
+
 part 'package:apple_liquid_glass/src/widgets/controls/list_section_index.style.g.dart';
 
 /// The look of a [GlassSectionIndex]; a null field leaves it to the theme's
@@ -113,7 +115,7 @@ final class const GlassSectionIndexStyle({
 /// See also:
 ///
 ///  * [GlassSectionIndexStyle], its look.
-///  * [RawGlassSectionIndex], its core.
+///  * [RawGlassSectionIndex], its core, in `raw.dart`.
 ///  * `GlassListSection` and `GlassSliverListSection`, the sections it jumps
 ///    between.
 ///  * `Scrollbar`, Flutter's way to scroll a long list.

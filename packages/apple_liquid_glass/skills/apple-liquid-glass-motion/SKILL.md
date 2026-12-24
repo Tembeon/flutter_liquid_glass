@@ -40,7 +40,7 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 
 The main import has the part most apps need. `InputRegion`, the interactions,
 `Motion` and `Presentation` come from `package:apple_liquid_glass/motion.dart`,
-the test clock from `package:apple_liquid_glass/motion/testing.dart`.
+the `Raw*` cores from `package:apple_liquid_glass/raw.dart`, the test clock from `package:apple_liquid_glass/motion/testing.dart`.
 
 ## Start with the widget that does it
 

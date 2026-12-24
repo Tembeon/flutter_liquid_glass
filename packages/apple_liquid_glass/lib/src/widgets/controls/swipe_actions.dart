@@ -10,7 +10,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/raw.dart'
-    show GlassSwipeAction, GlassSwipeActionDetails, GlassSwipeActionsController;
+    show
+        GlassSwipeAction,
+        GlassSwipeActionDetails,
+        GlassSwipeActionsController,
+        GlassSwipeSide;
 
 part 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.style.g.dart';
 
@@ -161,7 +165,7 @@ final class const GlassSwipeActionsStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassSwipeActions], the core it is built on.
+///  * [RawGlassSwipeActions], the core it is built on, in `raw.dart`.
 ///  * [GlassSwipeAction], one of its actions.
 ///  * [GlassSwipeActionsStyle], its look.
 ///  * `GlassListRow`, a row it usually wraps.
