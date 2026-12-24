@@ -746,7 +746,7 @@ final class MotionValue<T>._(
   void _changed() {
     _memoT = double.nan;
     _restMemoTolerance = double.nan;
-    _simulations.fillRange(0, _n, null);
+    _simulations.fillRange(0, _n);
   }
 
   // Whether the value stands at its target at [t], with no velocity.
