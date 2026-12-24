@@ -160,7 +160,8 @@ showGlassPopover<void>(
 - `right`: The popover sits to the left of its source; the arrow points right.
 
 An open popover keeps its side while its anchor moves. Only when another side would show more of it does it change, and
-then it travels there, its arrow drawing in and growing out again. With Reduce Motion it stands there at once.
+then it travels there, its arrow drawing in and growing out again. Content of a new size takes the popover with it on
+the same spring. With Reduce Motion it stands there at once.
 
 If a side hasn't the room, the popover is squeezed into it, so let tall content
 scroll. With `canOverlapAnchor` it keeps its size and slides over the anchor.

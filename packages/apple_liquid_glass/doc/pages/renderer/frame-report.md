@@ -310,7 +310,7 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - `planned`: `bool`. Whether the frame planned; a frame nothing changed in stands on the last plan and takes only the `walkDuration`.
 - `reads`: `List<LiquidGlassReadReport>`. The frame's reads in paint order.
 - `passBudget`: `int`. The passes a frame may issue before reads move to images.
-- `passes`: `int`. The passes the frame takes, each an offscreen target.
+- `passes`: `int`. The passes the frame takes, each an offscreen target: those of its `reads` (`LiquidGlassReadReport.passes`), and what `passBudget` holds.
 - `walkDuration`: `Duration`. Time spent comparing the layer tree with the last frame's.
 - `compileDuration`: `Duration`. Time spent deciding the plan.
 - `emitDuration`: `Duration`. Time spent drawing the plan into layers and images.
@@ -333,7 +333,7 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - `glassCount`: `int`. How many glass surfaces draw from it.
 - `hasBand`: `bool`. Whether a scroll edge draws from it too.
 - `footprint`: `Rect`. What it holds of what lies under the glass, in logical pixels.
-- `passes`: `int`. The passes of the frame it takes, each an offscreen target.
+- `passes`: `int`. The passes of the frame it takes, each an offscreen target. A read of the backdrop counts one, the pass of the screen it starts again: Impeller's blur of what it reads is in `LiquidGlassFrameReport.work`.
 - `changed`: `bool`. Whether what it holds differs from the last frame.
 
 - LiquidGlassBackdropCause: Why a read takes the screen behind its glass, as a backdrop filter does, rather than a copy of what lies under it: on Impeller the frame goes offscreen for it, a pass over the whole screen, every frame it shows.

@@ -257,11 +257,13 @@ class _PulledCardState() extends State<PulledCard> {
   first, and then the content scrolls again.
 - `isAway` answers whether the card is out of its place. While it is, a finger on the list moves the card wherever
   the list stands, so a card that still flies home can be caught by its content.
+- A list the app scrolls or takes away under the finger cancels the pull: the drag's `onCancel` hears it, or its
+  `onEnd`, at no speed, where it has none.
 - The drag's callbacks get the travel and the velocity along the scroll's axis, in the finger's own directions, and
   no positions.
 
 A sheet and a zoomed page of the package move by the same controller. For rules of your own, such as a card that
-grows before its content scrolls up, implement `ScrollHandoff`, which is asked at every move, and pass it to the
+grows before its content scrolls up, extend `ScrollHandoff`, which is asked at every move, and pass it to the
 plain constructor.
 
 ## Paint from a motion
