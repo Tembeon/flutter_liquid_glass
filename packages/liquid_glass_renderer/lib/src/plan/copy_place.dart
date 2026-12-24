@@ -596,8 +596,11 @@ final class CornerPlace extends CopyPlace {
   @override
   int get share => max(layout.share, targetShare);
 
+  // A place is asked for its corners and its rects many times a frame, and one
+  // laid out over a layout the plan keeps lives as long: each is worked out
+  // once.
   @override
-  Offset get zero =>
+  late final Offset zero =
       device.topLeft - (inset + lead) * fragmentsPerTexel.toDouble();
 
   /// Where the fragments a shader over the layer counts from [zero] start,
@@ -611,12 +614,13 @@ final class CornerPlace extends CopyPlace {
   DeviceBox get replayed => layout.copyBox;
 
   @override
-  Offset get at => Offset(
+  late final Offset at = Offset(
     (layout.copyBox.left - zero.dx) / fragmentsPerTexel,
     (layout.copyBox.top - zero.dy) / fragmentsPerTexel,
   );
 
-  Size get _copyBoxPixels => layout.copyBox.size / fragmentsPerTexel.toDouble();
+  late final Size _copyBoxPixels =
+      layout.copyBox.size / fragmentsPerTexel.toDouble();
 
   /// The screen rect (logical pixels) the copy covers, past which the read
   /// holds nothing, as the final shader takes it: the shader keeps its reads
@@ -653,33 +657,24 @@ final class CornerPlace extends CopyPlace {
 
   /// The part of the layer the copy's own pixels fill, in the layer's own
   /// pixels.
-  Size get copySize {
-    final at = this.at;
-    final footprint = _copyBoxPixels;
-    return Size(
-      min(
-        (max(at.dx, inset.dx) + footprint.width).ceilToDouble(),
-        device.width,
-      ),
-      min(
-        (max(at.dy, inset.dy) + footprint.height).ceilToDouble(),
-        device.height,
-      ),
-    );
-  }
+  late final Size copySize = Size(
+    min(
+      (max(at.dx, inset.dx) + _copyBoxPixels.width).ceilToDouble(),
+      device.width,
+    ),
+    min(
+      (max(at.dy, inset.dy) + _copyBoxPixels.height).ceilToDouble(),
+      device.height,
+    ),
+  );
 
   /// The part of the screen [copyRect] holds, in device pixels.
-  Rect get held {
-    final rect = copyRect;
-    final texel = fragmentsPerTexel.toDouble();
-    final zero = this.zero;
-    return Rect.fromLTRB(
-      zero.dx + rect.left * texel,
-      zero.dy + rect.top * texel,
-      zero.dx + rect.right * texel,
-      zero.dy + rect.bottom * texel,
-    );
-  }
+  late final Rect held = Rect.fromLTRB(
+    zero.dx + copyRect.left * fragmentsPerTexel,
+    zero.dy + copyRect.top * fragmentsPerTexel,
+    zero.dx + copyRect.right * fragmentsPerTexel,
+    zero.dy + copyRect.bottom * fragmentsPerTexel,
+  );
 
   /// What the copy holds of the screen in the frame, in logical pixels:
   /// [held], cut to the clip where Impeller cuts the layer to it.
@@ -702,17 +697,12 @@ final class CornerPlace extends CopyPlace {
   }
 
   /// The rect the copy fills in the layer, in the layer's own pixels.
-  Rect get copyRect {
-    final at = this.at;
-    final size = copySize;
-    final footprint = _copyBoxPixels;
-    return Rect.fromLTRB(
-      max(at.dx, inset.dx),
-      max(at.dy, inset.dy),
-      min(at.dx + footprint.width, size.width),
-      min(at.dy + footprint.height, size.height),
-    );
-  }
+  late final Rect copyRect = Rect.fromLTRB(
+    max(at.dx, inset.dx),
+    max(at.dy, inset.dy),
+    min(at.dx + _copyBoxPixels.width, copySize.width),
+    min(at.dy + _copyBoxPixels.height, copySize.height),
+  );
 
   @override
   double get baked => layout.bakedIn(targetShare);
@@ -831,7 +821,7 @@ final class CornerPlace extends CopyPlace {
       layerHalvings;
 
   @override
-  Offset get levelAt => copyRect.topLeft / targetShare.toDouble();
+  late final Offset levelAt = copyRect.topLeft / targetShare.toDouble();
 
   /// The part of the layer, from its corner, the passes of its [levels]
   /// draw: the copy and its levels beside it, in the layer's coordinates;

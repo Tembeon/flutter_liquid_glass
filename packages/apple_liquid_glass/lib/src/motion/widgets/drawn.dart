@@ -362,18 +362,28 @@ class MotionTransitionLayer() extends OffsetLayer {
       return;
     }
     _transform = transform;
+    _total = null;
     _clip = clip;
     _alpha = alpha;
     _blur = blur;
     markNeedsAddToScene();
   }
 
-  /// The transform the layer adds, its offset included.
+  // Asked several times a frame, of a layer at rest too: by the scene, by
+  // what looks for the layers under a point, and by glass that reads through
+  // it.
+  Matrix4? _total;
+  Offset _totalFrom = Offset.zero;
+
+  /// The transform the layer adds, its offset included: the same matrix until
+  /// it changes, to be read and not written to.
   Matrix4 get total {
+    if (_total case final held? when _totalFrom == offset) return held;
     final total = Matrix4.translationValues(offset.dx, offset.dy, 0);
     final transform = _transform;
     if (transform != null) total.multiply(transform);
-    return total;
+    _totalFrom = offset;
+    return _total = total;
   }
 
   /// The rounded clip the layer adds inside [total], or null.
@@ -492,6 +502,14 @@ class MotionTransitionLayer() extends OffsetLayer {
     Offset localPosition, {
     required bool onlyFirst,
   }) {
+    // Flutter looks for the status bar's style under a point in every frame.
+    if (_transform == null) {
+      return super.findAnnotations(
+        result,
+        localPosition,
+        onlyFirst: onlyFirst,
+      );
+    }
     final inverse = Matrix4.tryInvert(total);
     if (inverse == null) return false;
     final inside = MatrixUtils.transformPoint(inverse, localPosition);

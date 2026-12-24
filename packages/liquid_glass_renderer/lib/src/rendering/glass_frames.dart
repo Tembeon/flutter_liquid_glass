@@ -148,6 +148,7 @@ final class GlassFrames extends PipelineOwner {
   factory GlassFrames._adopt(PipelineOwner owner) {
     if (_of(owner) case final frames?) return frames;
     final frames = GlassFrames._(owner);
+    _byView[owner] = frames;
     final helper = _inFrame ? _helperOf(owner) : null;
     if (helper == null) {
       owner.adoptChild(frames);
@@ -388,6 +389,7 @@ final class GlassFrames extends PipelineOwner {
       if (box.attached) box.markNeedsSemanticsUpdate();
     }
     _parent?.dropChild(this);
+    _byView[_view] = null;
     dispose();
   }
 
@@ -403,19 +405,10 @@ final class GlassFrames extends PipelineOwner {
     _ => null,
   };
 
-  static GlassFrames? _of(PipelineOwner owner) {
-    GlassFrames? found;
-    void look(PipelineOwner child) {
-      if (child is GlassFrames) {
-        found = child;
-      } else if (child.rootNode == null) {
-        child.visitChildren(look);
-      }
-    }
+  // Each tracked object that paints asks for it.
+  static final _byView = Expando<GlassFrames>();
 
-    owner.visitChildren(look);
-    return found;
-  }
+  static GlassFrames? _of(PipelineOwner view) => _byView[view];
 
   /// The glass of the views under [root] and its descendant owners, for
   /// benches and tests.
