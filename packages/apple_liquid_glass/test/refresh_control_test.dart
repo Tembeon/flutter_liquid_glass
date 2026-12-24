@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
@@ -382,5 +383,63 @@ void main() {
       1,
       reason: 'no other refresh as the content springs back',
     );
+  });
+
+  testWidgets('a thumb that lifts while another finger pulls leaves the pull '
+      'to that finger: it starts the refresh', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    var refreshes = 0;
+    await tester.pumpWidget(_app(() async => refreshes++));
+    final thumb = await tester.startGesture(const Offset(300, 700));
+    await tester.pump(glassPumpStep);
+    final gesture = await pullRefresh(tester, 120);
+    await thumb.up();
+    for (var i = 0; i < 30; i++) {
+      await gesture.moveBy(const Offset(0, 20));
+      await tester.pump(glassPumpStep);
+    }
+    expect(refreshes, 1);
+    await gesture.up();
+    await tester.pumpMotionFrames(90);
+  });
+
+  testWidgets('a finger that rests on a bar makes no pull of a fling past the '
+      'trigger', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    var refreshes = 0;
+    await tester.pumpWidget(
+      Stack(
+        textDirection: TextDirection.ltr,
+        children: [
+          _app(() async => refreshes++),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 100,
+            child: ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ],
+      ),
+    );
+    final thumb = await tester.startGesture(const Offset(200, 850));
+    final pull = await tester.startGesture(const Offset(200, 200));
+    for (var i = 0; i < 6; i++) {
+      await pull.moveBy(
+        const Offset(0, 40),
+        timeStamp: Duration(milliseconds: 5 * i),
+      );
+      await tester.pump(glassPumpStep);
+    }
+    expect(refreshes, 0);
+    await pull.up(timeStamp: const Duration(milliseconds: 25));
+    var furthest = 0.0;
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(glassPumpStep);
+      furthest = math.max(furthest, firstRowTop(tester) - 62);
+    }
+    expect(furthest, greaterThan(180), reason: 'the trigger is at 173.1');
+    expect(refreshes, 0);
+    await thumb.up();
   });
 }

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:flutter/foundation.dart';
@@ -262,8 +261,6 @@ class _RawGlassSliverRefreshControlState()
   late final _reveal = _motion.select((motion) => motion.opacity);
   late final _spin = _motion.select(GlassRefreshSpin._of);
   ScrollPosition? _position;
-  final _finger = _Finger();
-  InputCapture? _capture;
   bool _revealed = false;
 
   // Counts the refreshes, so the end of one that is over leaves a later one
@@ -294,10 +291,6 @@ class _RawGlassSliverRefreshControlState()
     super.didChangeDependencies();
     _position = Scrollable.maybeOf(context)?.position;
     if (kDebugMode && !_debugAsked) _debugAskPhysics();
-    (_capture ??= InputCapture(
-      context: context,
-      interactions: [_finger],
-    )).arm();
   }
 
   @override
@@ -347,16 +340,13 @@ class _RawGlassSliverRefreshControlState()
     super.deactivate();
   }
 
-  @override
-  void dispose() {
-    _capture?.dispose();
-    super.dispose();
-  }
-
-  // The sliver sits inside the scrollable, below where its scroll
-  // notifications travel, so the finger is heard through a capture.
+  // Whether a finger drags the scroll view, whichever of those on the screen
+  // it is. The sliver sits inside the scrollable, below where its scroll
+  // notifications travel, and only the position's activity tells a drag from
+  // the glide after it.
   bool _dragging() =>
-      _finger.down && (_position?.isScrollingNotifier.value ?? false);
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      _position?.activity is DragScrollActivity;
 
   // Called from the sliver's layout: the motion only takes the pull, and
   // the app's refresh runs once the frame is through, outside layout.
@@ -474,29 +464,6 @@ class _RawGlassSliverRefreshControlState()
         ),
       ),
     );
-  }
-}
-
-// Whether a finger is down, or two pan on a trackpad, for the control's
-// capture.
-final class _Finger() extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  bool down = false;
-
-  @override
-  Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput():
-        down = true;
-      case PointerUpInput() || PointerCancelInput():
-        down = false;
-      default:
-    }
-    return InteractionUpdate.none;
   }
 }
 
