@@ -168,14 +168,36 @@ final style = GlassPopoverStyle(
 
 ### Draw your own bubble
 
-`RawGlassPopover` finds the side, moves the arrow and follows the anchor, and asks `glassBuilder` for
-what to draw around the content. You show it with a `Presentation` that runs its `PopoverMotion`:
+`backgroundBuilder` draws what stands under the content and its arrow. The popover still finds the side,
+moves the arrow, follows the anchor and closes as before:
+
+```dart
+showGlassPopover<void>(
+  context: button,
+  anchor: GlassAnchor.context(button),
+  style: GlassPopoverStyle(
+    backgroundBuilder: (context, details) => MotionTransition(
+      opacity: details.opacity,
+      child: CustomPaint(painter: BubblePainter(details.shape.path)),
+    ),
+  ),
+  builder: (context) => const Bookmarks(),
+)
+```
 
 <Fields of="GlassPopoverDetails" />
 
 `PopoverShape.path` is the outline of the content and the arrow in one, in the coordinates of the box
-you draw in. For glass, hand `PopoverShape.outline` to a `GlassSurface`. The content doesn't fade with the
-bubble by itself: wrap it in a `MotionTransition` as the demo does.
+you draw in. Fade what you draw by the details' `opacity`; the content fades by itself. To keep the glass
+and add to it, put a `GlassPopoverBackground` in what you return. On a phone, where the popover is a sheet,
+the sheet has its own background.
+
+### Run it yourself
+
+`RawGlassPopover` is the layout and the motion alone. It asks `glassBuilder` for the same background, and
+you show it with a `Presentation` that runs its `PopoverMotion`, as the demo with the raw level does. For
+glass, hand `PopoverShape.outline` to a `GlassSurface`. Here the content doesn't fade with the bubble by
+itself: wrap it in a `MotionTransition`.
 
 <Params of="RawGlassPopover" />
 

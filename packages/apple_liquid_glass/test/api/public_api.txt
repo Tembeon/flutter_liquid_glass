@@ -3381,17 +3381,37 @@ enum GlassPopoverArrowDirection
   left,
   right,
   static const Set<GlassPopoverArrowDirection> any
+class GlassPopoverBackground extends StatefulWidget
+  const GlassPopoverBackground({
+    required GlassPopoverDetails details,
+    Color? color,
+    Key? key,
+  })
+  final Color? color
+  final GlassPopoverDetails details
+  overrides: createState
+final class GlassPopoverDetails
+  const GlassPopoverDetails({
+    required PopoverShape shape,
+    required MotionSelection<double> opacity,
+  })
+  final MotionSelection<double> opacity
+  final PopoverShape shape
+typedef GlassPopoverGlassBuilder = Widget Function(BuildContext, GlassPopoverDetails)
 final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   const GlassPopoverStyle({
     TextStyle? textStyle,
     Color? backgroundColor,
     EdgeInsets? margin,
+    Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
+  final Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder
   final Color? backgroundColor
   GlassPopoverStyle copyWith({
     TextStyle? textStyle,
     Color? backgroundColor,
     EdgeInsets? margin,
+    Widget Function(BuildContext, GlassPopoverDetails)? backgroundBuilder,
   })
   final EdgeInsets? margin
   final TextStyle? textStyle
@@ -11747,14 +11767,8 @@ final class GlassPageControlPose
 class GlassPageControlTimer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/motion_laws.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassPopoverDetails
-  const GlassPopoverDetails({
-    required PopoverShape shape,
-    required MotionSelection<double> opacity,
-  })
-  final MotionSelection<double> opacity
-  final PopoverShape shape
-typedef GlassPopoverGlassBuilder = Widget Function(BuildContext, GlassPopoverDetails)
+class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassPopoverGlassBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassRefreshBuilder = Widget Function(BuildContext, GlassRefreshDetails)
 typedef GlassRefreshCallback = Future<void> Function()
 class GlassRefreshController (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12997,6 +13011,9 @@ class GlassPopUpItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverAdaptation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPopoverAdaptsTo (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPopoverBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassPopoverGlassBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassProgressView (see package:apple_liquid_glass/apple_liquid_glass.dart)

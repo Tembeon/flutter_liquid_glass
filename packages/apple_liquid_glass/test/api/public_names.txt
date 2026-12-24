@@ -278,6 +278,7 @@ GlassPopUpItem
 GlassPopoverAdaptation
 GlassPopoverAdaptsTo
 GlassPopoverArrowDirection
+GlassPopoverBackground
 GlassPopoverDetails
 GlassPopoverGlassBuilder
 GlassPopoverStyle

@@ -13,6 +13,7 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
       margin: self.margin ?? other.margin,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
     );
   }
 
@@ -21,12 +22,14 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     TextStyle? textStyle,
     Color? backgroundColor,
     EdgeInsets? margin,
+    GlassPopoverGlassBuilder? backgroundBuilder,
   }) {
     final self = _self;
     return GlassPopoverStyle(
       textStyle: textStyle ?? self.textStyle,
       backgroundColor: backgroundColor ?? self.backgroundColor,
       margin: margin ?? self.margin,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
     );
   }
 
@@ -46,6 +49,9 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
         other.margin,
         t,
       ),
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
     );
   }
 
@@ -56,13 +62,19 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return other is GlassPopoverStyle &&
         other.textStyle == self.textStyle &&
         other.backgroundColor == self.backgroundColor &&
-        other.margin == self.margin;
+        other.margin == self.margin &&
+        other.backgroundBuilder == self.backgroundBuilder;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.textStyle, self.backgroundColor, self.margin);
+    return Object.hash(
+      self.textStyle,
+      self.backgroundColor,
+      self.margin,
+      self.backgroundBuilder,
+    );
   }
 
   @override
@@ -88,6 +100,12 @@ base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
         'margin',
         self.margin,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassPopoverGlassBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
       ),
     );
   }

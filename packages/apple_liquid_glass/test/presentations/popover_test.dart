@@ -92,6 +92,62 @@ void main() {
     expect(find.text('pop'), findsNothing);
   });
 
+  testWidgets("a style's builder draws the background in place of the glass, "
+      'along the shape and as present as the popover', (tester) async {
+    screenWindow(const Size(1024, 768)).apply(tester);
+    GlassPopoverDetails? details;
+    Future<void> show(GlassPopoverStyle style) async {
+      await tester.pumpWidget(
+        _app(
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context: context,
+              anchor: GlassAnchor.context(context),
+              style: style,
+              builder: (context) => const SizedBox(width: 200, height: 60),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+    }
+
+    await show(
+      GlassPopoverStyle(
+        backgroundBuilder: (context, given) {
+          details = given;
+          return const Text('bubble');
+        },
+      ),
+    );
+    expect(find.text('bubble'), findsOneWidget);
+    expect(find.byType(GlassPopoverBackground), findsNothing);
+    expect(
+      tester.getSize(
+        find.ancestor(
+          of: find.text('bubble'),
+          matching: find.byType(LayoutBuilder),
+        ),
+      ),
+      details!.shape.bounds.size,
+    );
+    expect(details!.opacity.value, 1);
+    await tester.dismissGlassPresentation();
+    expect(find.text('bubble'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await show(
+      GlassPopoverStyle(
+        backgroundBuilder: (context, details) => GlassPopoverBackground(
+          details: details,
+          color: const Color(0x8834C759),
+        ),
+      ),
+    );
+    expect(find.byType(GlassPopoverBackground), findsOneWidget);
+  });
+
   testWidgets("a style's margin keeps the popover further in from the "
       'sides', (tester) async {
     screenWindow(const Size(1024, 768)).apply(tester);

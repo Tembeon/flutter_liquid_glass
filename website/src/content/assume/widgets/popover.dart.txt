@@ -15,3 +15,15 @@ class ReaderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
 }
+
+class BubblePainter extends CustomPainter {
+  const BubblePainter(this.path);
+
+  final Path path;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(path, Paint());
+
+  @override
+  bool shouldRepaint(BubblePainter oldDelegate) => path != oldDelegate.path;
+}

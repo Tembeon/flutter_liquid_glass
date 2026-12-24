@@ -134,6 +134,8 @@ Windows and Linux, with fake glass on the web.
   or dark, and a bar's style takes a `brightness` of its own.
 - `GlassMenuStyle.backgroundColor` tints the glass of a menu, as the styles of
   popovers, sheets and toasts do theirs.
+- `GlassPopoverStyle.backgroundBuilder` draws a popover's background in place of
+  its glass, such as a speech bubble, along the content and its arrow.
 - `GlassAlertStyle.backgroundColor` tints the glass of an alert and an action
   sheet.
 - `GlassColorScheme.destructive`: a brand's red, once for alerts, menus,

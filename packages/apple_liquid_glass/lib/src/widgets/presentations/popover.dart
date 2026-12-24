@@ -17,6 +17,8 @@ import 'package:flutter/rendering.dart' show SemanticsRole;
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassEnvironment;
+export 'package:apple_liquid_glass/raw.dart'
+    show GlassPopoverDetails, GlassPopoverGlassBuilder;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart';
 
@@ -51,6 +53,20 @@ final class const GlassPopoverStyle({
   ///
   /// Measured: the 10 points (popover passport, "Sizes").
   final EdgeInsets? margin,
+
+  /// Builds what stands under the content and its arrow in place of
+  /// [GlassPopoverBackground], which it may keep, such as a speech bubble of
+  /// the app's own drawn along the details' shape.
+  ///
+  /// The popover keeps its place, its motion, its dismissal and its
+  /// semantics. What the builder returns grows out of the arrow's tip with the
+  /// content, but fades only as it draws itself by the details' opacity. It
+  /// runs when the shape changes, not as the popover opens. [backgroundColor]
+  /// is the builder's to draw, and a popover that adapts to a sheet has the
+  /// sheet's background.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassPopoverBackground].
+  final GlassPopoverGlassBuilder? backgroundBuilder,
 }) extends GlassStyle<GlassPopoverStyle> with _$GlassPopoverStyle {
   /// Creates a style.
   this;
@@ -123,9 +139,9 @@ final class const GlassPopoverStyle({
 /// whose content is compact across, the popover adapts too.
 ///
 /// [style] sets the text of the content, the tint of the glass and the margin
-/// over the theme's ([GlassPopoverStyle]). The popover is [RawGlassPopover]
-/// with the popover's glass and the content's look; build on that core for a
-/// popover of another look.
+/// over the theme's, and takes a builder for another background
+/// ([GlassPopoverStyle]). The popover is [RawGlassPopover], in `raw.dart`, with
+/// the popover's glass and the content's look.
 ///
 /// Fidelity. Measured: the default size, the 1024 point cap and the 10 point
 /// margins (popover passport, "Sizes"); at runtime UIKit takes its larger
@@ -400,7 +416,8 @@ class _PopoverViewState() extends State<_PopoverView> {
       canOverlapAnchor: widget.canOverlapSource,
       margin: look.margin ?? EdgeInsets.zero,
       glassBuilder: (context, details) =>
-          PopoverGlass(details: details, tint: look.backgroundColor),
+          look.backgroundBuilder?.call(context, details) ??
+          GlassPopoverBackground(details: details, color: look.backgroundColor),
       child: MotionTransition(
         opacity: _opacity,
         child: GlassLookText(
@@ -433,29 +450,34 @@ class _PopoverViewState() extends State<_PopoverView> {
   }
 }
 
-/// The glass of a popover: its content box and arrow as one outline, tinted
-/// [tint].
-@internal
-class const PopoverGlass({
+/// A glass popover's background, the default one and a part a
+/// [GlassPopoverStyle.backgroundBuilder] may keep: glass in the outline of the
+/// content and its arrow, tinted [color].
+///
+/// See also:
+///
+///  * [GlassPopoverDetails], what it draws.
+///  * [GlassPopoverStyle.backgroundColor], its tint.
+class const GlassPopoverBackground({
   /// The popover's shape and presence.
   required final GlassPopoverDetails details,
 
   /// The tint of the glass, or null for clear glass.
-  final Color? tint,
+  final Color? color,
   super.key,
 }) extends StatefulWidget {
-  /// The glass of the popover [details] describes.
+  /// Creates the default background for [details].
   this;
 
   @override
-  State<PopoverGlass> createState() => _PopoverGlassState();
+  State<GlassPopoverBackground> createState() => _GlassPopoverBackgroundState();
 }
 
-class _PopoverGlassState() extends State<PopoverGlass> {
+class _GlassPopoverBackgroundState() extends State<GlassPopoverBackground> {
   late MotionSelection<GlassFrame> _frame = _frameNow();
 
   @override
-  void didUpdateWidget(PopoverGlass oldWidget) {
+  void didUpdateWidget(GlassPopoverBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
     // A selection hears only the motions it reads, never a new shape: a new
     // selection is what makes the glass take the shape in this frame. The
@@ -485,7 +507,7 @@ class _PopoverGlassState() extends State<PopoverGlass> {
   @override
   Widget build(BuildContext context) => GlassSurface.live(
     role: GlassRole.panel,
-    glass: switch (widget.tint) {
+    glass: switch (widget.color) {
       final tint? => Glass.regular(
         tint: GlassDynamicColor.resolve(tint, context),
       ),

@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/popover.dart'
-    show PopoverGlass;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -77,8 +75,10 @@ void _popover(BuildContext context, {WidgetBuilder? builder}) => unawaited(
   ),
 );
 
-PopoverShape _shapeOf(WidgetTester tester) =>
-    tester.widget<PopoverGlass>(find.byType(PopoverGlass)).details.shape;
+PopoverShape _shapeOf(WidgetTester tester) => tester
+    .widget<GlassPopoverBackground>(find.byType(GlassPopoverBackground))
+    .details
+    .shape;
 
 void main() {
   group('GlassAnchor', () {
@@ -299,7 +299,7 @@ void main() {
       await tester.pumpWidget(_app(onPresent: _popover));
       final built = <PopoverShape>[];
       debugOnRebuildDirtyWidget = (element, _) {
-        if (element.widget case PopoverGlass(:final details)) {
+        if (element.widget case GlassPopoverBackground(:final details)) {
           built.add(details.shape);
         }
       };
@@ -313,7 +313,10 @@ void main() {
       final [unplaced, shown] = built;
       expect(
         shown,
-        tester.widget<PopoverGlass>(find.byType(PopoverGlass)).details.shape,
+        tester
+            .widget<GlassPopoverBackground>(find.byType(GlassPopoverBackground))
+            .details
+            .shape,
       );
       expect(nodes(unplaced), lessThan(nodes(shown) / 10));
     });
