@@ -5146,6 +5146,18 @@ final class GlassIslandController() {
   }
 }
 
+/// Package-internal members of [GlassIslandController].
+@internal
+extension GlassIslandControllerInternal on GlassIslandController {
+  /// Whether glass elsewhere holds the identity of the island, which then
+  /// draws none; so does one no island has taken yet. An island whose body has
+  /// still to come in, held for a change's delay, is not elsewhere.
+  bool get isElsewhere => switch (_island) {
+    final island? => island._participant.membership?.hidden ?? false,
+    null => true,
+  };
+}
+
 // What a controller reads [of] the island it drives, or [idle], which never
 // moves, while it drives none; its listeners move with the controller from
 // island to island and hear it move.

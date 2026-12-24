@@ -378,4 +378,50 @@ void main() {
     await tester.settleMotion();
     expect(tester.getTopLeft(title), centered);
   });
+
+  testWidgets('a button of a bar stays as another beside it turns into one '
+      'that takes a capsule of its own', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final done = ValueNotifier(false);
+    addTearDown(done.dispose);
+    GlassBarItem icon(String name) => GlassBarItem(
+      key: ValueKey(name),
+      icon: const SizedBox.square(
+        dimension: 20,
+        child: ColoredBox(color: Color(0xFF204060)),
+      ),
+      semanticLabel: name,
+      onPressed: () {},
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: done,
+          builder: (_, done, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                icon('Share'),
+                if (done)
+                  GlassBarItem.prominent(
+                    key: const ValueKey('Done'),
+                    label: const Text('Done'),
+                    onPressed: () {},
+                  )
+                else
+                  icon('Edit'),
+                icon('More'),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final next in [true, false]) {
+      done.value = next;
+      await _frames(tester, probe, 60);
+      expect(probe.take(), isEmpty, reason: '$next');
+    }
+  });
 }

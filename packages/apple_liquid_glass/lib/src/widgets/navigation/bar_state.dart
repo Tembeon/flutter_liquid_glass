@@ -335,7 +335,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// key of an item alone in its capsule, whose island draws none, and its
   /// glyph hides with it.
   bool identityElsewhere(Object item) =>
-      _loneKeyOf(item) != null && _inputs[item]?.island.bodyRect() == null;
+      _loneKeyOf(item) != null && (_inputs[item]?.island.isElsewhere ?? true);
 
   /// Whether a presentation has taken over the capsule [item] stands in: a
   /// menu of one of its items, or a page or sheet zoomed out of one, which
