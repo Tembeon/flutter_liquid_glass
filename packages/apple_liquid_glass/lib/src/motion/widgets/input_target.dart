@@ -394,6 +394,10 @@ abstract class InputTarget(
     InputKind.dismiss,
   };
 
+  /// Whether the target speaks for what it holds, as a field does for its
+  /// text, though it only watches it.
+  bool get saysDisabled => true;
+
   /// Writes what the target can do into its semantics node: enabled,
   /// focus, the tap of one that takes [InputKind.activation], increase and
   /// decrease of one that takes [InputKind.adjustment], as far as its
@@ -406,10 +410,11 @@ abstract class InputTarget(
   /// or the toast they belong to. One that only watches, such as a
   /// tooltip's, says nothing there: a button around it says itself that it
   /// is enabled and takes focus, and what two say stays on two nodes, the
-  /// button's without its label.
+  /// button's without its label. Nor does it say that it is disabled unless
+  /// [saysDisabled]: swipe actions with none to offer disable no row.
   void describe(SemanticsConfiguration config) {
     final node = focusNode;
-    if (enabled &&
+    if ((enabled || !saysDisabled) &&
         (node?.skipTraversal ?? true) &&
         _takes.intersection(_offered).isEmpty) {
       return;

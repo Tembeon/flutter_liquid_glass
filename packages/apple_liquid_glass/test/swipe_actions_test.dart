@@ -272,6 +272,24 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a row without actions reads as it does without swipe actions', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: Center(
+          child: GlassSwipeActions(trailing: [], child: Text('Message')),
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.text('Message')),
+      matchesSemantics(label: 'Message'),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('a drag that starts on an action moves the row and presses '
       'nothing; a tap presses it', (tester) async {
     final log = <String>[];

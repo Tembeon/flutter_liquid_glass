@@ -37,4 +37,30 @@ void main() {
       semantics.dispose();
     });
   }
+
+  final silent = <String, Widget Function(Widget child)>{
+    'a region that only watches': (child) =>
+        InputRegion(interactions: const [], child: child),
+    'one that is disabled': (child) =>
+        InputRegion(interactions: const [], enabled: false, child: child),
+    'commands': (child) => InputCommands(child: child),
+  };
+  for (final MapEntry(key: name, value: wrap) in silent.entries) {
+    testWidgets('$name leaves what it holds the nodes it has', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Semantics(
+            container: true,
+            explicitChildNodes: true,
+            child: wrap(const Column(children: [Text('one'), Text('two')])),
+          ),
+        ),
+      );
+      final nodes = tester.semantics.simulatedAccessibilityTraversal();
+      expect([for (final node in nodes) node.label], ['one', 'two']);
+      semantics.dispose();
+    });
+  }
 }
