@@ -238,4 +238,30 @@ void main() {
       expect(calls, i);
     }
   });
+
+  testWidgets("a value the app gives a wheel moves the app's scroll controller "
+      'where what listens to it may set its state', (tester) async {
+    final controller = FixedExtentScrollController(initialItem: 2);
+    addTearDown(controller.dispose);
+    final app = _App(tester);
+    var value = 2;
+    await app.show(
+      () => SizedBox(
+        width: 200,
+        height: 216,
+        child: RawGlassWheel(
+          count: 12,
+          value: value,
+          scrollController: controller,
+          onChanged: (_) {},
+          rowBuilder: (context, row) => Center(child: Text('$row')),
+        ),
+      ),
+    );
+    controller.addListener(() => app.hear('at ${controller.selectedItem}'));
+    app._setState(() => value = 5);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(app.heard, ['at 5']);
+  });
 }

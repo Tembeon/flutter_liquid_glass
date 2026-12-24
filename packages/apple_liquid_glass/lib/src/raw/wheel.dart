@@ -373,7 +373,7 @@ class _RawGlassWheelState()
       _heading = null;
       _item = value;
       if (_turnFrom != null) _turnFrom = _item;
-      if (_controller.hasClients) _controller.jumpToItem(_item);
+      if (_controller.hasClients) _jumpTo(_item);
     } else if (_turnFrom != null &&
         value != oldWidget.value &&
         value != _item % _count) {
@@ -423,9 +423,17 @@ class _RawGlassWheelState()
           });
     } else {
       _heading = null;
-      _controller.jumpToItem(to);
+      _jumpTo(to);
     }
   }
+
+  // What listens to a controller of the app's may be a widget that cannot
+  // build in the build that gives the value.
+  void _jumpTo(int item) => widget.scrollController == null
+      ? _controller.jumpToItem(item)
+      : tellApp(() {
+          if (mounted && _controller.hasClients) _controller.jumpToItem(item);
+        });
 
   // The item showing [row] closest to [item], in the lap of [item] or the
   // one beside it.
