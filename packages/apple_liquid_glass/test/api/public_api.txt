@@ -10961,7 +10961,8 @@ final class GlassIslandMotion extends Motion
     double delay = ...,
     GlassIslandMomentum? start,
   })
-  Size size
+  Size get size
+  set size(Size value)
   void slide(
     double t, {
     required Rect from,

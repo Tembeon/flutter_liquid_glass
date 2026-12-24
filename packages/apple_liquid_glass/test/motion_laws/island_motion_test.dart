@@ -89,6 +89,65 @@ void main() {
     });
   }
 
+  test('content that turns to leave on its way leaves from where, how large '
+      'and how opaque it is drawn, at the speed it has', () {
+    final clock = ManualMotionClock();
+    const animation = RectAnimation.all(Spring.smooth);
+    const box = Rect.fromLTWH(0, 0, 90, 48);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+      ..size = box.size
+      ..carryContent(
+        0,
+        const GlassFrame(
+          rect: Rect.fromLTWH(80, 0, 90, 48),
+          scaleX: 0.5,
+          scaleY: 0.5,
+          opacity: 0.2,
+          contentBlur: 6,
+        ),
+        stands: true,
+        animation: animation.center,
+      );
+    const step = 0.002;
+    GlassFrame go(double t) {
+      clock.advanceTo(t);
+      motion.advance(t);
+      return motion.standingContent;
+    }
+
+    final first = go(0.1 - step);
+    final before = go(0.1);
+    motion.takeContentAway(
+      0.1,
+      to: const Rect.fromLTWH(-40, 10, 18, 10),
+      drawn: before,
+      animation: animation.center,
+      fades: true,
+      blur: 10,
+    );
+    final turned = motion.standingContent;
+    expect(turned.rect, rectMoreOrLessEquals(before.rect!));
+    expect(turned.scaleX, moreOrLessEquals(before.scaleX));
+    expect(turned.opacity, moreOrLessEquals(before.opacity));
+    expect(turned.contentBlur, moreOrLessEquals(before.contentBlur));
+    final after = go(0.1 + step);
+    double speed(double from, double to) => (to - from) / step;
+    expect(
+      speed(turned.rect!.center.dx, after.rect!.center.dx),
+      moreOrLessEquals(
+        speed(first.rect!.center.dx, before.rect!.center.dx),
+        epsilon: 40,
+      ),
+    );
+    expect(
+      speed(turned.opacity, after.opacity),
+      moreOrLessEquals(speed(first.opacity, before.opacity), epsilon: 0.5),
+    );
+    go(3);
+    expect(motion.leaves, isFalse);
+    expect(motion.standingContent.opacity, 0);
+  });
+
   test('content that stands while its glass grows keeps its middle and its '
       'scale as its box is resized', () {
     final clock = ManualMotionClock();
@@ -575,6 +634,22 @@ void main() {
         Rect.fromCenter(center: const Offset(40, 20), width: 16, height: 8),
       );
     });
+  });
+
+  test('a body that swells for a neighbour as its box is laid out at another '
+      'size while its identity flies fills that box as the flight lands', () {
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule)
+      ..size = const Size(60, 48)
+      ..place(const Rect.fromLTWH(-20, 0, 60, 48))
+      ..react(0, box: const Size(60, 48), anchor: const Offset(0, 0.5))
+      ..advance(0.1)
+      ..size = const Size(110, 48)
+      ..place(const Rect.fromLTWH(0, 0, 110, 48));
+    double width() => (motion.frame.rect?.width ?? 110) * motion.frame.scaleX;
+    final flown = width();
+    expect(flown, greaterThan(110));
+    motion.place(null);
+    expect(width(), moreOrLessEquals(flown));
   });
 
   test('a partner swells about the edge away from the island, by up to '

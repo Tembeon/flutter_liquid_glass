@@ -1363,4 +1363,165 @@ void main() {
       }
     }
   });
+
+  group('nothing drawn jumps as', () {
+    const one = {'a': 'one', 'b': 'one', 'c': 'one', 'd': 'one'};
+    const pairs = {'a': 'one', 'b': 'one', 'c': 'two', 'd': 'two'};
+    const front = {'a': 'one', 'b': 'one'};
+    const none = <String, String>{};
+    // Each step, its letters and unions, and the frames it runs.
+    for (final (name, slides, start, steps) in [
+      (
+        'an island that split off its union leaves with its glass',
+        true,
+        ('abcd', front),
+        [('abcd', none, 14), ('acd', none, 60)],
+      ),
+      (
+        'an island leaves while its content is on its way into a union',
+        true,
+        ('abcd', none),
+        [('bcd', one, 5), ('bd', one, 60)],
+      ),
+      (
+        'an island nearly at rest joins a union as its row moves',
+        true,
+        ('ac', front),
+        [('cd', front, 41), ('bcd', front, 23), ('abcd', one, 60)],
+      ),
+      (
+        'an island leaves a union while its identity flies',
+        true,
+        ('ac', none),
+        [('acd', front, 9), ('acd', one, 13), ('ac', one, 60)],
+      ),
+      (
+        'layout moves an island whose content had nearly come in',
+        true,
+        ('abcd', one),
+        [('abc', one, 6), ('abcd', one, 19), ('abd', none, 60)],
+      ),
+      (
+        'a union that still fades in is left to its one island',
+        false,
+        ('ab', one),
+        [('abc', pairs, 15), ('abc', front, 60)],
+      ),
+      (
+        'an island that swelled before it joined a union has its glass',
+        false,
+        ('bd', none),
+        [('abd', none, 6), ('ab', one, 7), ('b', none, 60)],
+      ),
+      (
+        'an island joins a union again while its glass still goes into one',
+        true,
+        ('abcd', front),
+        [('bcd', pairs, 6), ('bd', one, 60)],
+      ),
+      (
+        'a union ends before its body reached a member',
+        true,
+        ('abd', none),
+        [('ab', one, 2), ('ab', none, 60)],
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final row = GlobalKey<_LettersState>();
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: _Letters(start.$1, slides: slides, key: row),
+          ),
+        );
+        row.currentState!.show(start.$1, unions: start.$2);
+        await tester.settleMotion();
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(3);
+        for (final (letters, unions, frames) in steps) {
+          row.currentState!.show(letters, unions: unions);
+          await probe.pump(1);
+          for (final surface in tester.widgetList<GlassSurface>(
+            find.byType(GlassSurface),
+          )) {
+            final width = surface.frame?.value.rect?.width ?? 0;
+            expect(width, isNonNegative);
+          }
+          await probe.pump(frames - 1);
+        }
+        expect(probe.takeJumps(), isEmpty);
+      });
+    }
+  });
+
+  // A centred row of islands closes up as one leaves it, so its box moves by
+  // half the island's place in one frame.
+  for (final (:name, :first, :last, :back) in [
+    (name: 'freed of its union', first: 'one', last: null, back: false),
+    (name: 'back in its union', first: 'one', last: 'one', back: true),
+  ]) {
+    testWidgets('content of an island $name leaves a row that closes up from '
+        'where it stands', (tester) async {
+      late StateSetter set;
+      String? union = first;
+      var ids = back ? ['b', 'c', 'd'] : ['a', 'b', 'c', 'd'];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: StatefulBuilder(
+              builder: (_, setState) {
+                set = setState;
+                return GlassContainer(
+                  spacing: 16,
+                  child: MotionLayout(
+                    layoutBuilder: (_, children) =>
+                        Row(mainAxisSize: .min, children: children),
+                    children: [
+                      for (final id in ids)
+                        Padding(
+                          key: ValueKey(id),
+                          padding: const .all(4),
+                          child: GlassIsland(
+                            id: id,
+                            union: 'ab'.contains(id) ? union : null,
+                            child: SizedBox(
+                              width: 60,
+                              height: 48,
+                              child: Center(child: Text(id)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      void change(VoidCallback values) =>
+          withGlassContainerAnimation(() => set(values));
+      if (back) {
+        change(() => union = null);
+        await tester.pumpMotionFrames(24);
+        change(() => ids = ['a', 'b', 'c', 'd']);
+        await tester.pumpMotionFrames(3);
+      }
+      change(() => union = first);
+      await tester.pumpMotionFrames(24);
+      change(() => union = last);
+      await tester.pumpMotionFrames(5);
+
+      final was = tester.getCenter(find.text('a')).dx;
+      change(() => ids = ['b', 'c', 'd']);
+      await tester.pump(glassPumpStep);
+      expect(
+        tester.getCenter(find.text('a')).dx,
+        moreOrLessEquals(was, epsilon: 5),
+      );
+      await tester.settleMotion();
+      expect(find.text('a'), findsNothing);
+    });
+  }
 }

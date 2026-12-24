@@ -782,7 +782,12 @@ final class GlassIslandMotion({
   }
 
   /// The island's laid out size, which a materializing body grows from.
-  Size size = Size.zero;
+  Size get size => _size;
+  Size _size = Size.zero;
+  set size(Size value) {
+    _size = value;
+    _partner.boxed(value);
+  }
 
   // Where the identity's flight draws the body, or null at rest.
   Rect? _flown;
@@ -855,13 +860,24 @@ final class GlassIslandMotion({
   /// ([showContent], [leaveContent]), unseen once it left with nothing to
   /// draw.
   GlassFrame get contentFrame {
-    if (_left && !_content.leaves) {
-      return const GlassFrame(rect: Rect.zero, opacity: 0);
-    }
+    if (_left) return _leavingContent;
     final placed = _placed;
     if (_content.isIdle) return GlassFrame(shape: _shape, rect: placed);
     return _content.frameIn(placed ?? Offset.zero & size, shape: _shape);
   }
+
+  // The body turns to leave, or its content alone: it goes its own way from
+  // here, whatever moved it until now.
+  void _turnOut() {
+    _left = true;
+    _growing = false;
+  }
+
+  // Content that leaves by itself, from where it was drawn in the box: nothing
+  // that moved it until then carries it any further.
+  GlassFrame get _leavingContent => _content.leaves
+      ? _content.frameIn(Offset.zero & size, shape: _shape)
+      : const GlassFrame(rect: Rect.zero, opacity: 0);
 
   /// Shows the content of a member of a union at [t] from [from], in its
   /// box, as it joins the union: it grows from there into its box on
@@ -893,10 +909,10 @@ final class GlassIslandMotion({
   }
 
   /// Takes the content of a member of a union away at [t] as the island
-  /// leaves, its body drawn by the union: it shrinks from its box into [to]
-  /// on [animation] after [delay] seconds, fading out when [fades] and blurring
-  /// to [blur] points, while the island's presence owner keeps it built
-  /// ([leaves]).
+  /// leaves, its body drawn by the union: it shrinks from where it is drawn in
+  /// its box into [to] on [animation] after [delay] seconds, fading out when
+  /// [fades] and blurring to [blur] points, while the island's presence owner
+  /// keeps it built ([leaves]).
   void leaveContent(
     double t, {
     required Rect to,
@@ -904,12 +920,33 @@ final class GlassIslandMotion({
     bool fades = true,
     double blur = 0,
     double delay = 0,
+  }) => _leaveContent(
+    t,
+    to: to,
+    animation: animation,
+    fades: fades,
+    blur: blur,
+    delay: delay,
+  );
+
+  void _leaveContent(
+    double t, {
+    required Rect to,
+    required MotionAnimation animation,
+    required bool fades,
+    required double blur,
+    required double delay,
+    GlassFrame? drawn,
+    RectVelocity carried = RectVelocity.zero,
   }) {
-    _left = true;
-    _leaving.stop();
+    final from = drawn ?? (_contentStands ? standingContent : contentFrame);
+    _turnOut();
     _content.leave(
       t,
       to: to,
+      box: size,
+      drawn: from,
+      carried: carried,
       animation: animation,
       fades: fades,
       blur: blur,
@@ -942,9 +979,7 @@ final class GlassIslandMotion({
   // The hand over of the content last carried ([carryContent]).
   ({double at, void Function() again})? _carried;
 
-  // Whether the content is drawn by [standingContent], so that a slide of the
-  // box carries it too.
-  bool _stands = false;
+  bool _contentStands = false;
 
   /// Whether the identity's flight draws the body now ([place]).
   bool get flies => _flown != null;
@@ -1042,8 +1077,9 @@ final class GlassIslandMotion({
     if (rect != null) _growing = false;
     _flown = rect;
     // The flight takes the box in after the island handed its content over in
-    // it: the content stays where it was drawn, in the flight as it is now.
-    if (_carried case final carried? when carried.at == now) {
+    // it: the content stays where it was drawn, in the flight as it is now. The
+    // clock tells the frame: the time of a motion at rest is of one before.
+    if (_carried case final carried? when carried.at == clock.now) {
       carried.again();
     }
     changed();
@@ -1081,7 +1117,7 @@ final class GlassIslandMotion({
     final drawn = (moving ? _grown.valueAt(t) : Offset.zero & from.size).shift(
       from.topLeft - to.topLeft,
     );
-    if (_stands) {
+    if (_contentStands) {
       // As it was drawn in the box it had, which layout has resized since; it
       // keeps its middle and its scale there, as glass that carries it has it.
       size = from.size;
@@ -1102,7 +1138,6 @@ final class GlassIslandMotion({
       );
     }
     size = to.size;
-    _partner.boxed(size);
     if (animation == null) {
       _growing = false;
       changed();
@@ -1137,8 +1172,7 @@ final class GlassIslandMotion({
     GlassIslandMomentum? momentum,
     double delay = 0,
   }) {
-    _left = true;
-    _growing = false;
+    _turnOut();
     _leaving.leave(
       t,
       from: from,
@@ -1155,8 +1189,7 @@ final class GlassIslandMotion({
   /// Draws nothing from now on, as an island that leaves with no body of its
   /// own does: a member of a union whose body takes the change.
   void vanish() {
-    _left = true;
-    _growing = false;
+    _turnOut();
     _leaving.stop();
     _content.cut();
     changed();
@@ -1172,10 +1205,9 @@ final class GlassIslandMotion({
   /// Comes back at [t] while it leaves, its box moved by [offset] since it
   /// turned to leave, on [animation] after [delay] seconds: a body shrinking
   /// into a neighbour grows again from where it is, keeping its presence and
-  /// its speed, with no hold; one materializing out materializes in from its
-  /// own start, as [appearance] has it (islands passport, interruption).
-  /// With no [animation], or once its leave has ended, it stands in its box
-  /// at once.
+  /// its speed, with no hold; one materializing out, or whose leave has just
+  /// ended, materializes in from its own start, as [appearance] has it (islands
+  /// passport, interruption). With no [animation] it stands in its box at once.
   ///
   /// Returns whether the body grows again out of the neighbour it shrank
   /// into, which then reacts as to an island coming in.
@@ -1187,6 +1219,8 @@ final class GlassIslandMotion({
     double delay = 0,
   }) {
     if (!_left) return false;
+    // Its body has gone, or was its union's, which it does not come back to.
+    final gone = !_leaving.isActive && (_contentStands || !_content.leaves);
     _left = false;
     _content.carry(offset);
     _content.comeBack(
@@ -1195,12 +1229,12 @@ final class GlassIslandMotion({
       box: Offset.zero & size,
       delay: delay,
     );
-    final active = _leaving.isActive;
     final momentum = _leaving.momentumAt(t);
+    final materializes = gone || _leaving.isActive && momentum == null;
     final rect = _leaving.rectAt(t).shift(offset);
     _leaving.stop();
     _growing = false;
-    if (!active || animation == null) {
+    if (animation == null || !materializes && momentum == null) {
       _materializing = null;
       _apart = false;
       _holdUntil = t;
@@ -1208,13 +1242,13 @@ final class GlassIslandMotion({
       changed();
       return false;
     }
-    if (momentum == null) {
+    if (materializes) {
       materialize(t, animation.center, appearance: appearance, delay: delay);
       return false;
     }
     _growing = true;
     _grown.snap(t, rect);
-    _grown.setVelocity(t, momentum.velocity);
+    _grown.setVelocity(t, momentum!.velocity);
     _grown.retarget(t, Offset.zero & size, animation: animation, delay: delay);
     fadeInFrom(
       t,
@@ -1344,46 +1378,57 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   /// it was.
   void resized(double t, {required Size from, required Size to}) {
     size = to;
-    _partner.boxed(to);
     if (from == to || !_growing || _grown.settledAt(t)) return;
     _grown.shift(Offset.zero & from, Offset.zero & to);
   }
 
   /// Grows the body into its box as [growFrom] does, as the glass of a union
-  /// left to this island alone: it keeps the speed, the swell and the press
-  /// [glass] has.
+  /// left to its islands: as present as [glass] is, and on its way there as it
+  /// was. One island [alone] takes it whole, with its speed, its swell and its
+  /// press; several have it in parts.
   void growOn(
     double t,
     Rect from,
     RectAnimation animation, {
     required GlassHandOver glass,
+    required bool alone,
     double delay = 0,
   }) {
-    _growing = true;
-    _grown
-      ..snap(t, from)
-      ..setVelocity(t, glass.momentum.velocity)
-      ..retarget(t, Offset.zero & size, animation: animation, delay: delay);
+    fadeInFrom(t, animation.center, glass.momentum, delay: delay);
+    _matching = null;
+    _materializing = glass.materializes;
+    _apart = glass.materializes != null;
+    growFrom(t, from, animation, delay: delay);
+    if (!alone) return;
+    _grown.setVelocity(t, glass.momentum.velocity);
     _partner.takeOver(glass.partner, box: size);
     press.takeOver(t, glass.press);
   }
 
-  /// The content goes on at [t] as the island joins a union or leaves one, from
+  /// How fast the body carries what it draws as it grows or slides in its box.
+  RectVelocity get placedVelocity =>
+      _growing && _flown == null ? _grown.velocityAt(now) : RectVelocity.zero;
+
+  /// The content goes on at [t] as the island joins a union or leaves one from
   /// [content], how it was drawn, in the island's box as it is laid out now:
   /// into its place on [animation] after [delay] seconds, or there at once with
-  /// none. Where it [stands] its own glass grows around it
-  /// ([standingContent]).
+  /// none, at the speed it has and the one it was [carried] at. Where it
+  /// [stands] its own glass grows around it ([standingContent]).
   void carryContent(
     double t,
     GlassFrame content, {
     required bool stands,
+    RectVelocity carried = RectVelocity.zero,
     MotionAnimation? animation,
     double delay = 0,
   }) {
-    _stands = stands;
+    _contentStands = stands;
     // The union's body takes the glass it was on, so what that did is over.
-    if (!stands) _growing = false;
-    void hand() {
+    if (!stands) {
+      _growing = false;
+      _partner.rest();
+    }
+    void hand([RectVelocity carried = RectVelocity.zero]) {
       final box = _flown ?? Offset.zero & size;
       _content.goOn(
         t,
@@ -1391,19 +1436,51 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
         box: Offset.zero & box.size,
         blur: content.contentBlur,
         presence: content.opacity,
+        carried: carried,
         animation: animation,
         delay: delay,
       );
     }
 
-    hand();
+    hand(carried);
     _carried = (at: t, again: hand);
   }
 
+  /// Takes content that is drawn by itself away at [t], as [leaveContent] does,
+  /// from where it was [drawn] in the box, at the speed it has and the one it
+  /// was [carried] at, beside the glass that leaves with it ([leave]) if any.
+  void takeContentAway(
+    double t, {
+    required Rect to,
+    required MotionAnimation animation,
+    required GlassFrame? drawn,
+    required bool fades,
+    required double blur,
+    RectVelocity carried = RectVelocity.zero,
+    double delay = 0,
+  }) => _leaveContent(
+    t,
+    to: to,
+    animation: animation,
+    drawn: drawn,
+    fades: fades,
+    blur: blur,
+    delay: delay,
+    carried: carried,
+  );
+
+  /// Whether the content is drawn by itself ([standingContent]), over the glass
+  /// of its own that grows around it since the island split off a union, until
+  /// both rest or the island joins one again.
+  bool get contentStands => _contentStands;
+  set contentStands(bool stands) => _contentStands = stands;
+
   /// Where an island draws content that stood in full before its glass did, as
   /// it splits off a union: in its laid out box, or on its way there from where
-  /// it was drawn, under a press but not in the body that grows around it.
+  /// it was drawn, under a press but not in the body that grows around it; or
+  /// on its way out, as that body leaves ([takeContentAway]).
   GlassFrame get standingContent {
+    if (_left) return _leavingContent;
     final flown = _flown;
     return press.pressing(
       _content.isIdle
@@ -1418,9 +1495,6 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     _partner.reacting(GlassFrame(rect: box)),
     box.size,
   ).drawnRect;
-
-  /// Its glass draws the content from now on, which stood in place.
-  void takeContent() => _stands = false;
 
   /// The glass as another island's goes on from it at [t], its rect moving at
   /// [velocity]; or null where there is none to go on from: before a body
@@ -1702,40 +1776,148 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   }
 }
 
-/// The content of a member of a union of islands, which has no glass of its
-/// own, as it joins the union or leaves it: from a rect in its box it grows
-/// into the box, fading in and sharpening, or shrinks back into the rect.
+// Where content is at one end of its way, in its box, and how it draws there.
+typedef _ContentEnd = ({Rect rect, double opacity, double blur});
+
+/// The content of an island that no glass of its own draws, as that of a member
+/// of a union, on its way: from a rect in its box it grows into the box, fading
+/// in and sharpening, or shrinks out of it; or it goes on from where something
+/// else drew it.
+///
+/// It goes between two ends, each a place, an opacity and a blur, and one
+/// spring says how far of the way it is. Whatever sends it another way finds
+/// it where it is drawn, and the speed it had runs out beside the new way: how
+/// opaque content draws never says how far it went.
 @internal
 final class GlassMemberContentMotion({super.clock}) extends Motion {
   /// Creates the motion, its content in place.
   this;
 
-  late final MotionValue<double> _presence = own(
+  // How far the content is from [_out] to [_home].
+  late final MotionValue<double> _way = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
-  // How far beside that way it is drawn: what is left of the speed it had as it
-  // was sent another way ([goOn]).
+  // What is left of the speed it had as it was sent this way.
   late final MotionRect _beside = own(MotionRect(Rect.zero));
+  late final MotionValue<double> _fading = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
 
-  // The box it was last told, in which it goes that way.
-  Rect _box = Rect.zero;
-
-  // Where the content stands at no presence, in its box, or null while it
-  // stays in place.
-  Rect? _from;
-  bool _fades = true;
-  double _blur = 0;
+  // The end beside its place, which it comes from or leaves into, or null while
+  // it stands in place; and the other end, its place when null.
+  _ContentEnd? _out;
+  _ContentEnd? _home;
   bool _leaving = false;
 
-  // How far beside its box it leaves ([carry]).
-  Offset _away = Offset.zero;
+  // The box it was last told of.
+  Size _box = Size.zero;
 
   /// Whether the content leaves and still draws.
-  bool get leaves => _leaving && !_presence.settledAt(now);
+  bool get leaves => _leaving && !_way.settledAt(now);
 
   /// Whether the content stands in place: it neither comes nor goes.
-  bool get isIdle => _from == null;
+  bool get isIdle => _out == null;
+
+  static _ContentEnd _placeIn(Size box) =>
+      (rect: Offset.zero & box, opacity: 1, blur: 0);
+
+  // How the content draws at [t] in a box of [box].
+  _ContentEnd _drawnAt(double t, Size box) {
+    final home = _home ?? _placeIn(box);
+    final out = _out;
+    if (out == null) return home;
+    final p = _way.valueAt(t);
+    final q = p.clamp(0.0, 1.0);
+    final way = Rect.lerp(out.rect, home.rect, q)!;
+    final beside = _beside.valueAt(t);
+    return (
+      rect: Rect.fromCenter(
+        center: way.center + beside.center,
+        width: way.width + beside.width,
+        height: way.height + beside.height,
+      ),
+      opacity: _leaving && q <= 0
+          ? 0
+          : out.opacity + (home.opacity - out.opacity) * p + _fading.valueAt(t),
+      blur: out.blur + (home.blur - out.blur) * q,
+    );
+  }
+
+  // How fast the content is drawn moving and growing, and fading in.
+  (RectVelocity, double) _speedAt(double t) {
+    final out = _out;
+    if (out == null) return (RectVelocity.zero, 0);
+    final home = _home ?? _placeIn(_box);
+    final speed = _way.velocityAt(t);
+    final beside = _beside.velocityAt(t);
+    return (
+      RectVelocity(
+        center: (home.rect.center - out.rect.center) * speed + beside.center,
+        size: Size(
+          (home.rect.width - out.rect.width) * speed + beside.size.width,
+          (home.rect.height - out.rect.height) * speed + beside.size.height,
+        ),
+      ),
+      (home.opacity - out.opacity) * speed + _fading.velocityAt(t),
+    );
+  }
+
+  // Sends the content between two ends, from the one it is drawn at, at the
+  // speed it has and [carried], that of what drew it until now.
+  void _send(
+    double t, {
+    required _ContentEnd out,
+    required _ContentEnd? home,
+    required Size box,
+    required bool leaving,
+    required MotionAnimation animation,
+    required RectVelocity carried,
+    required double delay,
+  }) {
+    final (moving, fading) = _speedAt(t);
+    final velocity = RectVelocity(
+      center: moving.center + carried.center,
+      size: moving.size + Offset(carried.size.width, carried.size.height),
+    );
+    _out = out;
+    _home = home;
+    _box = box;
+    _leaving = leaving;
+    // Content that never showed has nowhere to leave from.
+    final hidden = leaving && home != null && home.opacity <= 0;
+    _way
+      ..snap(t, leaving && !hidden ? 1 : 0)
+      ..animate(t, leaving ? 0 : 1, animation: animation, delay: delay);
+    _beside.snap(t, Rect.zero);
+    if (velocity != RectVelocity.zero) {
+      _beside
+        ..setVelocity(t, velocity)
+        ..retarget(
+          t,
+          Rect.zero,
+          animation: RectAnimation.all(animation),
+          delay: delay,
+        );
+    }
+    _fading.snap(t, 0);
+    if (fading != 0) {
+      _fading
+        ..setVelocity(t, fading)
+        ..animate(t, 0, animation: animation, delay: delay);
+    }
+    changed();
+  }
+
+  void _stand(double t) {
+    _out = null;
+    _home = null;
+    _leaving = false;
+    _way.snap(t, 1);
+    _beside.snap(t, Rect.zero);
+    _fading.snap(t, 0);
+    changed();
+  }
 
   /// Grows the content at [t] from [from] into its box on [animation] after
   /// [delay] seconds, fading in when [fades], sharpening from [blur]
@@ -1751,154 +1933,110 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     double delay = 0,
     GlassIslandMomentum? start,
   }) {
-    if (start == null && (_leaving || !_presence.settledAt(t))) {
-      if (_away != Offset.zero) return comeBack(t, animation, box: box);
-      _leaving = false;
-      _presence.animate(t, 1, animation: animation);
+    if (start == null && _leaving) return comeBack(t, animation, box: box);
+    if (start == null && !_way.settledAt(t)) {
+      _way.animate(t, 1, animation: animation);
       changed();
       return;
     }
-    _from = from;
-    _box = box;
-    _beside.snap(t, Rect.zero);
-    _away = Offset.zero;
-    _fades = fades;
-    _blur = blur;
-    _leaving = false;
-    _presence.snap(t, start?.presence ?? 0);
+    _stand(t);
+    _out = (rect: from, opacity: fades ? 0 : 1, blur: blur);
+    _box = box.size;
+    _way.snap(t, start?.presence ?? 0);
     if (start != null && start.presenceVelocity != 0) {
-      _presence.setVelocity(t, start.presenceVelocity);
+      _way.setVelocity(t, start.presenceVelocity);
     }
-    _presence.animate(t, 1, animation: animation, delay: delay);
-    changed();
+    _way.animate(t, 1, animation: animation, delay: delay);
   }
 
   /// Moves content drawn at [from] by another law, blurred by [blur] points
-  /// and [presence] of the way in, into its [box] from [t] on: on [animation]
-  /// after [delay] seconds, or at once with none. It keeps the speed it has.
+  /// and [presence] opaque, into its [box] from [t] on: on [animation] after
+  /// [delay] seconds, or at once with none. It keeps the speed it has, and the
+  /// one it was [carried] at.
   void goOn(
     double t, {
     required Rect from,
     required Rect box,
     required double blur,
     required double presence,
+    RectVelocity carried = RectVelocity.zero,
     MotionAnimation? animation,
     double delay = 0,
   }) {
-    final (:velocity, presence: fading) = _speedAt(t);
-    _leaving = false;
-    _away = Offset.zero;
-    _box = box;
-    // What is part of the way in stands part of the way from where it started.
-    final way = presence >= 1 ? 0.0 : math.max<double>(0, presence);
-    final rest = 1 - way;
-    double start(double drawn, double end) => (drawn - way * end) / rest;
     final still =
         presence >= 1 &&
         blur <= 0 &&
-        (from.topLeft - box.topLeft).distance +
-                (from.bottomRight - box.bottomRight).distance <
-            1e-6;
-    if (still && velocity == RectVelocity.zero || animation == null) {
-      _from = null;
-      _presence.snap(t, 1);
-      _beside.snap(t, Rect.zero);
-      changed();
-      return;
-    }
-    _from = Rect.fromLTRB(
-      start(from.left, box.left),
-      start(from.top, box.top),
-      start(from.right, box.right),
-      start(from.bottom, box.bottom),
-    );
-    _fades = presence < 1;
-    _blur = blur / rest;
-    _presence.snap(t, way);
-    var left = velocity;
-    if (presence < 1) {
-      _presence.setVelocity(t, fading);
-      final along = _along(_from!, box, fading);
-      left = RectVelocity(
-        center: velocity.center - along.center,
-        size: Size(
-          velocity.size.width - along.size.width,
-          velocity.size.height - along.size.height,
-        ),
-      );
-    }
-    _presence.animate(t, 1, animation: animation, delay: delay);
-    _beside.snap(t, Rect.zero);
-    if (left != RectVelocity.zero) {
-      _beside
-        ..setVelocity(t, left)
-        ..retarget(
-          t,
-          Rect.zero,
-          animation: RectAnimation.all(animation),
-          delay: delay,
-        );
-    }
-    changed();
-  }
-
-  // How fast content goes from [from] into [box] as it gets more present by
-  // [presence] a second.
-  static RectVelocity _along(Rect from, Rect box, double presence) =>
-      RectVelocity(
-        center: (box.center - from.center) * presence,
-        size: Size(
-          (box.width - from.width) * presence,
-          (box.height - from.height) * presence,
-        ),
-      );
-
-  // How fast the content is drawn moving and growing, and getting present.
-  ({RectVelocity velocity, double presence}) _speedAt(double t) {
-    final from = _from;
-    if (from == null) return (velocity: RectVelocity.zero, presence: 0);
-    final presence = _presence.velocityAt(t);
-    final along = _along(from, _box, presence);
-    final beside = _beside.velocityAt(t);
-    return (
-      velocity: RectVelocity(
-        center: along.center + beside.center,
-        size: Size(
-          along.size.width + beside.size.width,
-          along.size.height + beside.size.height,
-        ),
-      ),
-      presence: _fades ? presence : 0,
+        _isPlace(from, box) &&
+        _speedAt(t).$1 == RectVelocity.zero &&
+        carried == RectVelocity.zero;
+    if (still || animation == null) return _stand(t);
+    _send(
+      t,
+      out: (rect: from, opacity: presence.clamp(0.0, 1.0), blur: blur),
+      home: null,
+      box: box.size,
+      leaving: false,
+      animation: animation,
+      carried: carried,
+      delay: delay,
     );
   }
+
+  static bool _isPlace(Rect drawn, Rect box) =>
+      (drawn.topLeft - box.topLeft).distance +
+          (drawn.bottomRight - box.bottomRight).distance <
+      1e-6;
+
+  // Whether [drawn] has content in its place, whole and sharp.
+  static bool _stillIn(Size box, GlassFrame drawn) =>
+      drawn.opacity >= 1 &&
+      drawn.contentBlur <= 0 &&
+      _isPlace(GlassBody.of(drawn, box).drawnRect, Offset.zero & box);
 
   /// How present the content is at [t].
-  GlassIslandMomentum momentumAt(double t) => isIdle
-      ? const GlassIslandMomentum(presence: 1)
-      : GlassIslandMomentum(
-          presence: _presence.valueAt(t),
-          presenceVelocity: _presence.velocityAt(t),
-        );
+  GlassIslandMomentum momentumAt(double t) => GlassIslandMomentum(
+    presence: _drawnAt(t, _box).opacity,
+    presenceVelocity: _speedAt(t).$2,
+  );
 
-  /// Shrinks the content at [t] from where it stands into [to] on [animation]
-  /// after [delay] seconds, fading out when [fades], blurring to [blur]
-  /// points.
+  /// Shrinks the content at [t] into [to] on [animation] after [delay]
+  /// seconds, fading out when [fades], blurring to [blur] points: from where it
+  /// was [drawn], in its place in [box] when null, at the speed it has and the
+  /// one it was [carried] at.
   void leave(
     double t, {
     required Rect to,
+    required Size box,
     required MotionAnimation animation,
+    GlassFrame? drawn,
+    RectVelocity carried = RectVelocity.zero,
     bool fades = true,
     double blur = 0,
     double delay = 0,
-  }) {
-    _from = to;
-    _beside.snap(t, Rect.zero);
-    _away = Offset.zero;
-    _fades = fades;
-    _blur = blur;
-    _leaving = true;
-    _presence.animate(t, 0, animation: animation, delay: delay);
-    changed();
+  }) => _send(
+    t,
+    out: (rect: to, opacity: fades ? 0 : 1, blur: blur),
+    home: drawn == null || _stillIn(box, drawn)
+        ? null
+        : (
+            rect: GlassBody.of(drawn, box).drawnRect,
+            opacity: drawn.opacity.clamp(0.0, 1.0),
+            blur: drawn.contentBlur,
+          ),
+    box: box,
+    leaving: true,
+    animation: animation,
+    carried: carried,
+    delay: delay,
+  );
+
+  /// Takes the speed [other] has at [t], whose content it draws from now on.
+  void takeSpeed(double t, GlassMemberContentMotion other) {
+    final (moving, fading) = other._speedAt(t);
+    if (moving == RectVelocity.zero && fading == 0) return;
+    _out ??= _placeIn(_box);
+    _beside.setVelocity(t, moving);
+    _fading.setVelocity(t, fading);
   }
 
   /// Turns content that leaves back at [t] on [animation], from where it
@@ -1911,106 +2049,109 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     double delay = 0,
   }) {
     if (!_leaving) return;
-    if (_away != Offset.zero) {
-      final drawn = frameIn(box, shape: LiquidShape.capsule);
-      return goOn(
-        t,
-        from: GlassBody.of(drawn, box.size).drawnRect,
-        box: box,
-        blur: drawn.contentBlur,
-        presence: drawn.opacity,
-        animation: animation,
-        delay: delay,
-      );
+    if (animation != null && _home == null) {
+      _leaving = false;
+      _way.animate(t, 1, animation: animation, delay: delay);
+      changed();
+      return;
     }
-    _leaving = false;
-    if (animation == null) {
-      _from = null;
-      _presence.snap(t, 1);
-    } else {
-      _presence.animate(t, 1, animation: animation, delay: delay);
-    }
-    changed();
+    final (:rect, :opacity, :blur) = _drawnAt(t, box.size);
+    goOn(
+      t,
+      from: rect,
+      box: box,
+      blur: blur,
+      presence: opacity,
+      animation: animation,
+      delay: delay,
+    );
   }
 
   /// Moves content that leaves by [offset], its box where it is.
   void carry(Offset offset) {
-    if (!leaves || offset == Offset.zero) return;
-    _away += offset;
+    final out = _out;
+    if (!leaves || out == null || offset == Offset.zero) return;
+    _ContentEnd moved(_ContentEnd end) =>
+        (rect: end.rect.shift(offset), opacity: end.opacity, blur: end.blur);
+    _out = moved(out);
+    _home = moved(_home ?? _placeIn(_box));
     changed();
   }
 
   /// Stops a leave where it is: the content draws nothing from now on.
   void cut() {
     if (!_leaving) return;
-    _presence.snap(now, 0);
+    _way.snap(now, 0);
     changed();
   }
 
   /// The content as it draws now in a box laid out at [box], its rect in
   /// the box's own coordinates, as an island of [shape] draws it.
   GlassFrame frameIn(Rect box, {required LiquidShape shape}) {
-    final from = _from;
-    if (from == null) return GlassFrame(shape: shape, rect: box);
-    final p = _presence.valueAt(now);
-    final q = p.clamp(0.0, 1.0);
-    return contentFrame(
-      box.shift(_away),
-      from.shift(box.topLeft + _away),
-      q,
-      beside: _beside.valueAt(now),
+    if (isIdle) return GlassFrame(shape: shape, rect: box);
+    final (:rect, :opacity, :blur) = _drawnAt(now, box.size);
+    return _frameOf(
+      box.size,
+      rect.shift(box.topLeft),
       shape: shape,
-      blur: _blur,
-      opacity: _fades ? p : (_leaving && q <= 0 ? 0 : 1),
+      blur: blur,
+      opacity: opacity,
     );
   }
 
   /// Content laid out at [box] as it draws [progress] of the way from
   /// [from] into the box, as an island of [shape] draws it: moved and
   /// scaled from [from] to the box, blurred by [blur] times what is left of
-  /// the way, at [opacity], and off that way by [beside]. An
-  /// island's content comes in and leaves by it, on a union's body and on its
-  /// own.
+  /// the way. An island's content comes in and leaves by it, on a union's body
+  /// and on its own.
   static GlassFrame contentFrame(
     Rect box,
     Rect from,
     double progress, {
     required LiquidShape shape,
     double blur = 0,
-    double opacity = 1,
-    Rect beside = Rect.zero,
   }) {
     final q = progress.clamp(0.0, 1.0);
-    final way = Rect.lerp(from, box, q)!;
-    final drawn = Rect.fromCenter(
-      center: way.center + beside.center,
-      width: way.width + beside.width,
-      height: way.height + beside.height,
-    );
-    return GlassFrame(
+    return _frameOf(
+      box.size,
+      Rect.lerp(from, box, q)!,
       shape: shape,
-      rect: Rect.fromCenter(
-        center: drawn.center,
-        width: box.width,
-        height: box.height,
-      ),
-      scaleX: box.width > 0 ? drawn.width / box.width : 1,
-      scaleY: box.height > 0 ? drawn.height / box.height : 1,
-      opacity: opacity,
-      contentBlur: blur * (1 - q),
+      blur: blur * (1 - q),
     );
   }
 
+  // Content of a box of [box] drawn over [drawn].
+  static GlassFrame _frameOf(
+    Size box,
+    Rect drawn, {
+    required LiquidShape shape,
+    required double blur,
+    double opacity = 1,
+  }) => GlassFrame(
+    shape: shape,
+    rect: Rect.fromCenter(
+      center: drawn.center,
+      width: box.width,
+      height: box.height,
+    ),
+    scaleX: box.width > 0 ? drawn.width / box.width : 1,
+    scaleY: box.height > 0 ? drawn.height / box.height : 1,
+    opacity: opacity,
+    contentBlur: blur,
+  );
+
   @override
   void didAdvance(double t) {
-    if (_from == null ||
+    if (_out == null ||
         _leaving ||
-        _presence.target != 1 ||
-        !_presence.settledAt(t) ||
-        !_beside.settledAt(t)) {
+        _way.target != 1 ||
+        !_way.settledAt(t) ||
+        !_beside.settledAt(t) ||
+        !_fading.settledAt(t)) {
       return;
     }
-    _from = null;
+    _out = null;
+    _home = null;
   }
 }
 
@@ -2059,28 +2200,35 @@ final class GlassMemberLeavesMotion<T extends Object>({
   ];
 
   /// Takes [content], laid out at [box], away at [t] as
-  /// [GlassMemberContentMotion.leave] does, into [to] in the box.
+  /// [GlassMemberContentMotion.leave] does, into [to] in the box: from where it
+  /// was [drawn] there, at the speed the island [of] had it at and the one it
+  /// was [carried] at.
   void leave(
     T content,
     Rect box,
     double t, {
     required Rect to,
     required MotionAnimation animation,
+    GlassFrame? drawn,
+    GlassIslandMotion? of,
+    RectVelocity carried = RectVelocity.zero,
     bool fades = true,
     double blur = 0,
     double delay = 0,
   }) {
-    final motion =
-        own(
-          GlassMemberContentMotion(),
-        )..leave(
-          t,
-          to: to,
-          animation: animation,
-          fades: fades,
-          blur: blur,
-          delay: delay,
-        );
+    final motion = own(GlassMemberContentMotion());
+    if (of != null) motion.takeSpeed(t, of._content);
+    motion.leave(
+      t,
+      to: to,
+      box: box.size,
+      drawn: drawn,
+      carried: carried,
+      animation: animation,
+      fades: fades,
+      blur: blur,
+      delay: delay,
+    );
     _leaves.add((content, box, motion));
     changed();
   }
@@ -2484,6 +2632,21 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
       kick.cancelReturn = null;
       kick.offset.retarget(t, Offset.zero, spring: kick.back);
     });
+  }
+
+  /// Lets every swell and push go: the body they moved is another's now.
+  void rest() {
+    if (_pulses.isEmpty && _kicks.isEmpty) return;
+    for (final pulse in _pulses) {
+      [pulse.up, pulse.width, pulse.height].forEach(disown);
+    }
+    _pulses.clear();
+    for (final kick in _kicks) {
+      kick.cancelReturn?.call();
+      disown(kick.offset);
+    }
+    _kicks.clear();
+    changed();
   }
 
   /// Takes the swells and pushes [other] still runs, which rests from then

@@ -575,7 +575,12 @@ final class MatchEntry(
         return;
       }
       final animation = next.flightAnimation();
-      final start = handedOver ? null : from ?? _appearing(previous, next);
+      // One that left in an earlier frame, with nothing to fly from, hands
+      // nothing over.
+      final gone = _away.contains(previous);
+      final start = handedOver
+          ? null
+          : from ?? _appearing(gone ? null : previous, next);
       if (start == null || animation == null) {
         _land();
         return;

@@ -748,6 +748,83 @@ void main() {
     }
   });
 
+  // Each: the islands and the union of each at rest, then those of a change,
+  // the frames until the next, and the one that leaves in it.
+  const two = {'a': 'one', 'b': 'one', 'c': 'two', 'd': 'two'};
+  const none = <String, String?>{'a': null, 'b': null, 'c': null, 'd': null};
+  for (final (what, before, change, frames, gone) in [
+    ('left its union', two, none, 8, 'a'),
+    (
+      'left its union with another island gone',
+      two,
+      <String, String?>{'b': null, 'c': null, 'd': null},
+      8,
+      'b',
+    ),
+    (
+      'joined a union',
+      none,
+      <String, String?>{'b': 'one', 'c': null, 'd': null},
+      3,
+      'b',
+    ),
+    (
+      'came into a union for another island',
+      <String, String?>{'b': 'one', 'c': null, 'd': null},
+      <String, String?>{'a': 'one', 'b': 'one', 'c': null},
+      16,
+      'a',
+    ),
+  ]) {
+    testWidgets('an island a MotionLayout lets go right after it $what leaves '
+        'from where it was drawn, and comes back from there', (tester) async {
+      final row = ValueNotifier<Map<String, String?>>(before);
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (context, row, _) => MotionLayout(
+                  layoutBuilder: (_, children) =>
+                      Row(mainAxisSize: MainAxisSize.min, children: children),
+                  children: [
+                    for (final MapEntry(key: id, value: union) in row.entries)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.all(4),
+                        child: GlassIsland(
+                          id: id,
+                          union: union,
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Center(child: Text(id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      withGlassContainerAnimation(() => row.value = change);
+      await _frames(tester, probe, frames);
+      withGlassContainerAnimation(() => row.value = {...change}..remove(gone));
+      await _frames(tester, probe, 5);
+      withGlassContainerAnimation(() => row.value = change);
+      await _frames(tester, probe, 5);
+      withGlassContainerAnimation(() => row.value = {...change}..remove(gone));
+      await _frames(tester, probe, 40);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('an island a union is left to keeps the swell of its body', (
     tester,
   ) async {
@@ -1521,6 +1598,271 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
+
+  testWidgets(
+    'an island that comes back comes in, in whichever frame its leave '
+    'ends',
+    (tester) async {
+      final row = ValueNotifier(const ['a', 'd']);
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (_, row, _) => MotionLayout(
+                  layoutBuilder: (_, children) =>
+                      Row(mainAxisSize: MainAxisSize.min, children: children),
+                  children: [
+                    for (final id in row)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.all(4),
+                        child: GlassIsland(
+                          id: id,
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Center(child: Text(id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (var frames = 42; frames < 54; frames++) {
+        withGlassContainerAnimation(() => row.value = const ['d']);
+        await _frames(tester, probe, frames);
+        withGlassContainerAnimation(() => row.value = const ['a', 'd']);
+        await _frames(tester, probe, 90);
+        expect(probe.takeJumps(), isEmpty, reason: 'back after $frames frames');
+      }
+    },
+  );
+
+  testWidgets('under Reduce Motion the glass of an island that joins a union '
+      'stands until the body of the union is there', (tester) async {
+    Widget row({required bool united}) => GlassTestApp(
+      home: MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final id in const ['a', 'b'])
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: GlassIsland(
+                      id: id,
+                      union: united || id == 'a' ? 'one' : null,
+                      child: SizedBox(
+                        width: 60,
+                        height: 48,
+                        child: Center(child: Text(id)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(row(united: false));
+    final probe = await _atRest(tester);
+    await tester.pumpWidget(row(united: true));
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+    // And no longer: the union draws alone at rest.
+    final drawn = GlassContainer.debugDrawn(tester.element(find.text('a')));
+    expect(drawn.leaving.map((body) => body.opacity), everyElement(0));
+  });
+
+  testWidgets('the content of a member that leaves its union goes on from '
+      'where it is drawn', (tester) async {
+    final column = ValueNotifier((ids: const ['a', 'c', 'd'], wide: false));
+    addTearDown(column.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: column,
+              builder: (_, column, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final id in column.ids)
+                    Padding(
+                      key: ValueKey(id),
+                      padding: const EdgeInsets.all(4),
+                      child: GlassIsland(
+                        id: id,
+                        union: 'one',
+                        child: SizedBox(
+                          width: id == 'c' && column.wide ? 160 : 60,
+                          height: 48,
+                          child: Center(child: Text(id)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    void change(List<String> ids, {required bool wide}) =>
+        withGlassContainerAnimation(
+          () => column.value = (ids: ids, wide: wide),
+        );
+    for (final frames in [2, 8, 14]) {
+      change(const ['a', 'c', 'd'], wide: true);
+      await _frames(tester, probe, frames);
+      change(const ['c', 'd'], wide: true);
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty, reason: 'moving for $frames frames');
+      change(const ['a', 'c', 'd'], wide: false);
+      await _frames(tester, probe, frames + 6);
+      change(const ['c', 'd'], wide: false);
+      await _frames(tester, probe, 90);
+      expect(
+        probe.takeJumps(),
+        isEmpty,
+        reason: 'coming in for ${frames + 6} frames',
+      );
+      change(const ['a', 'c', 'd'], wide: false);
+      await _frames(tester, probe, 90);
+      probe.takeJumps();
+    }
+  });
+
+  for (final (left, back) in [
+    (false, false),
+    (false, true),
+    (true, false),
+    (true, true),
+  ]) {
+    String as(bool member) => member ? 'in a union' : 'by itself';
+    testWidgets('an island that leaves ${as(left)} and comes back ${as(back)} '
+        'before it has gone goes on from where it is', (tester) async {
+      Widget row(List<String> ids, {required bool united}) => GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: MotionLayout(
+              layoutBuilder: (_, children) =>
+                  Row(mainAxisSize: MainAxisSize.min, children: children),
+              children: [
+                for (final id in ids)
+                  Padding(
+                    key: ValueKey(id),
+                    padding: const EdgeInsets.all(4),
+                    child: GlassIsland(
+                      id: id,
+                      union: united && id != 'c' ? 'one' : null,
+                      child: SizedBox(
+                        width: 60,
+                        height: 48,
+                        child: Center(child: Text(id)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      const all = ['a', 'b', 'c'];
+      for (final frames in [2, 6, 35]) {
+        final shown = ValueNotifier((ids: all, united: left));
+        addTearDown(shown.dispose);
+        await tester.pumpWidget(
+          ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, shown, _) => row(shown.ids, united: shown.united),
+          ),
+        );
+        final probe = await _atRest(tester);
+        withGlassContainerAnimation(
+          () => shown.value = (ids: ['b', 'c'], united: left),
+        );
+        await _frames(tester, probe, frames);
+        withGlassContainerAnimation(
+          () => shown.value = (ids: all, united: back),
+        );
+        await _frames(tester, probe, 90);
+        expect(probe.takeJumps(), isEmpty, reason: 'after $frames frames');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  testWidgets(
+    'an island that leaves on its way out of a union takes its content '
+    'along from where it is, and leaves none of it behind',
+    (tester) async {
+      final row = ValueNotifier((ids: ['b', 'c', 'd'], together: true));
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (context, row, _) => MotionLayout(
+                  layoutBuilder: (_, children) =>
+                      Row(mainAxisSize: MainAxisSize.min, children: children),
+                  children: [
+                    for (final id in row.ids)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.all(4),
+                        child: GlassIsland(
+                          id: id,
+                          union: row.together ? 'one' : null,
+                          child: SizedBox(
+                            width: 60,
+                            height: 48,
+                            child: Center(child: Text(id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      withGlassContainerAnimation(
+        () => row.value = (ids: ['a', 'b', 'c', 'd'], together: false),
+      );
+      await _frames(tester, probe, 9);
+      withGlassContainerAnimation(
+        () => row.value = (ids: ['a', 'b', 'c'], together: false),
+      );
+      await _frames(tester, probe, 90);
+      expect(
+        probe.takeJumps().where((jump) => jump.widget.startsWith('"d"')),
+        isEmpty,
+      );
+    },
+  );
 
   for (final direction in TextDirection.values) {
     testWidgets("a bar's title cut to its room, and whole again, goes from the "
