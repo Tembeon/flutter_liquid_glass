@@ -443,7 +443,7 @@ class RenderMotionTransition({
   Matrix4? _transformAt(T? Function<T>(ValueListenable<T>?) read) =>
       poseTransform(
         _poseAt(read),
-        size,
+        laidOutSize,
         pivot: _alignment,
         textDirection: _textDirection,
         shift: (read(_inputs.offset) ?? Offset.zero).translate(

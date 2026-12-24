@@ -61,6 +61,19 @@ enum MotionSemanticsPolicy() {
 /// changes.
 @internal
 mixin RenderMotionDrawnMixin on RenderProxyBox {
+  /// The size of the last layout, zero before the first: what [drawnTransform]
+  /// is worked out from. What is in the box may ask where it stands while it
+  /// lays out alone, as a text field does, when Flutter keeps [size] from it.
+  @protected
+  Size get laidOutSize => _laidOutSize;
+  Size _laidOutSize = Size.zero;
+
+  @override
+  set size(Size value) {
+    super.size = value;
+    _laidOutSize = value;
+  }
+
   /// The move, scale and turn the child is drawn with, or null at identity.
   @protected
   Matrix4? get drawnTransform;

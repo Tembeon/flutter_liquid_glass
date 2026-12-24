@@ -51,6 +51,27 @@ class _KeptState() extends State<_Kept> {
   );
 }
 
+/// Reads where it stands as it lays out alone, as a text field whose text or
+/// edit menu changes does.
+class const _Standing(final int turn) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderStanding();
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderStanding renderObject) =>
+      renderObject.markNeedsLayout();
+}
+
+class _RenderStanding() extends RenderBox {
+  Offset stands = Offset.zero;
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    stands = localToGlobal(Offset.zero);
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   GlassPageStyle? theme,
@@ -171,6 +192,49 @@ void main() {
       _navigator.currentState!.pop();
       await _run(tester, 1.1);
       expect(_at(tester, 'home'), Offset.zero & _size);
+    });
+  }
+
+  for (final above in [true, false]) {
+    testWidgets('what lays out on ${above ? 'a page' : 'the page below one'} '
+        'with a transition finds where it stands', (tester) async {
+      final turn = ValueNotifier(0);
+      addTearDown(turn.dispose);
+      final standing = Center(
+        child: SizedBox.square(
+          dimension: 100,
+          child: ValueListenableBuilder(
+            valueListenable: turn,
+            builder: (_, turn, _) => _Standing(turn),
+          ),
+        ),
+      );
+      await _pump(tester);
+      GlassPageRoute<void> page(Widget child, [GlassPageStyle? style]) =>
+          GlassPageRoute(style: style, builder: (_) => child);
+      unawaited(
+        _navigator.currentState!.push(
+          page(above ? const SizedBox() : standing),
+        ),
+      );
+      await tester.settleMotion();
+      unawaited(
+        _navigator.currentState!.push(
+          page(above ? standing : const SizedBox(), _style(_rise)),
+        ),
+      );
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        turn.value++;
+        await tester.pump(glassPumpStep);
+        expect(tester.takeException(), isNull);
+        final box = find.byType(_Standing, skipOffstage: false);
+        expect(
+          tester.renderObject<_RenderStanding>(box).stands,
+          offsetMoreOrLessEquals(tester.getTopLeft(box)),
+        );
+      }
+      await tester.settleMotion();
     });
   }
 

@@ -498,7 +498,7 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
   }
 
   @override
-  Size get drawnSize => size;
+  Size get drawnSize => laidOutSize;
 
   /// Where layout put this child, in the host's coordinates.
   @override

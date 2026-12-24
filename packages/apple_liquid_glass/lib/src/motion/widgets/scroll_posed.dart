@@ -251,7 +251,7 @@ class _RenderScrollPosed({
   Matrix4? get drawnTransform => hasSize
       ? poseTransform(
           _pose,
-          size,
+          laidOutSize,
           pivot: _alignment,
           textDirection: _textDirection,
         )

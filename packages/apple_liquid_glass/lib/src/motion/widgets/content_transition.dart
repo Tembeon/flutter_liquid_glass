@@ -814,7 +814,7 @@ class _RenderContentSlot({
   Matrix4? get drawnTransform => moving
       ? poseTransform(
           _pose,
-          size,
+          laidOutSize,
           pivot: _transition.alignment,
           textDirection: _textDirection,
         )

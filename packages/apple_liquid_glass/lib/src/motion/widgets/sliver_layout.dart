@@ -933,14 +933,16 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
     if (!ghost) {
       _lastConstraints = constraints;
       super.performLayout();
+      _drawnSize = laidOutSize;
       host?.scheduleResolve();
       return;
     }
     if (child == null) {
-      size = constraints.smallest;
+      size = _drawnSize = constraints.smallest;
       return;
     }
     child.layout(_lastConstraints ?? constraints, parentUsesSize: true);
+    _drawnSize = child.size;
     size = constraints.constrain(
       _vertical ? Size(child.size.width, 0) : Size(0, child.size.height),
     );
@@ -968,7 +970,8 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
 
   /// The child's size: a ghost takes no room but keeps what it drew.
   @override
-  Size get drawnSize => child?.size ?? size;
+  Size get drawnSize => _drawnSize;
+  Size _drawnSize = Size.zero;
 
   @override
   Rect? get placed => motion.hostLaidOut(id) == null ? null : layoutRect;
