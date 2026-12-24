@@ -1,6 +1,6 @@
 ---
 title: Presses, drags and holds
-words: GestureDetector, ScaleGestureRecognizer, onScaleUpdate, pinch to zoom, rotate gesture, drag, LongPressDraggable, long press to drag, double tap
+words: GestureDetector, ScaleGestureRecognizer, onScaleUpdate, pinch to zoom, rotate gesture, drag, long press to drag, double tap
 names: CommandInteraction, DragInteraction, DragInteractionDetails, DwellInteraction, LongPressInteraction, PinchInteraction, PinchInteractionDetails, PressInteraction, SecondaryClickInteraction, TapInteraction, TravelLimit
 ---
 
