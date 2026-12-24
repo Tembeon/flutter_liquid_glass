@@ -69,15 +69,22 @@ LiquidGlassFrostBand _soft(double presence, LiquidGlassFrostFill fill) =>
     );
 
 class _Bars extends CustomPainter {
-  const _Bars();
+  const _Bars({this.high = false});
+
+  // Black on white.
+  final bool high;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = _ground);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = high ? const Color(0xFFFFFFFF) : _ground,
+    );
     for (var x = 0.0; x < size.width; x += 16) {
       canvas.drawRect(
         Rect.fromLTWH(x, 0, 8, size.height),
-        Paint()..color = const Color(0xFF285078),
+        Paint()
+          ..color = high ? const Color(0xFF000000) : const Color(0xFF285078),
       );
     }
   }
@@ -94,6 +101,7 @@ Future<RgbaImage> _drawn(
   required bool copies,
   bool glass = false,
   Widget page = const CustomPaint(painter: _Bars()),
+  double height = _band,
 }) async {
   useView(tester, _size * _dpr, pixelRatio: _dpr);
   debugLiquidGlassReadsCopies = copies;
@@ -110,7 +118,7 @@ Future<RgbaImage> _drawn(
               left: 0,
               top: 0,
               right: 0,
-              height: _band,
+              height: height,
               child: HostedBand(band, paintsOverAt: _dpr),
             ),
           if (glass)
@@ -210,6 +218,53 @@ void main() {
           tags: copies ? 'composer' : null,
         );
       }
+    }
+  }
+
+  // The row of pixels the band's edge splits, over which nothing but the last
+  // read of the backdrop may show the page.
+  for (final (way, copies) in [
+    ('from reads of its backdrop', false),
+    ('from a copy', true),
+  ]) {
+    for (final fill in [LiquidGlassFrostFill.none, _fill]) {
+      testWidgets(
+        'a band ${fill.fills ? 'with a fill ' : ''}drawn $way shows as much as '
+        'its presence says where its edge splits a pixel',
+        (tester) async {
+          for (final height in [_band - 0.2, _band + 0.2]) {
+            Future<RgbaImage> drawn(double? presence) => _drawn(
+              tester,
+              presence == null ? null : _hard(presence, fill),
+              copies: copies,
+              page: const CustomPaint(painter: _Bars(high: true)),
+              height: height,
+            );
+            final page = await drawn(null);
+            final whole = await drawn(1);
+            for (final presence in [0.5, 0.98]) {
+              final part = await drawn(presence);
+              var most = 0.0;
+              for (var x = 0; x < page.width; x++) {
+                for (var y = 296; y < 304; y++) {
+                  final at = (y * page.width + x) * 4;
+                  final from = page.bytes[at];
+                  final to = whole.bytes[at];
+                  final off = part.bytes[at] - from - (to - from) * presence;
+                  if (off.abs() > most) most = off.abs();
+                }
+              }
+              expect(
+                most,
+                lessThanOrEqualTo(3),
+                reason: '$height high, $presence',
+              );
+            }
+          }
+        },
+        skip: !ui.ImageFilter.isShaderFilterSupported,
+        tags: copies ? 'composer' : null,
+      );
     }
   }
 

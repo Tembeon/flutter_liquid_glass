@@ -185,7 +185,14 @@ void paintFrostDissolve(Canvas canvas, Rect rect, FrostDissolve dissolve) =>
     paintFrostMask(canvas, rect, dissolve, (mask) => mask);
 
 /// Keeps of what the layer [canvas] draws into over [rect], at each of
-/// [dissolve]'s rows, [kept] of the mask there.
+/// [dissolve]'s rows, [kept] of the mask there. The layer holds nothing past
+/// [rect].
+///
+/// It is drawn past [rect]: Impeller covers a pixel an edge splits in part,
+/// whether or not the paint antialiases, and the part left out kept all of the
+/// layer. Along the edge of a band shown in part, the page the last read lays
+/// over it at 1 less its presence covered it whole there, a line up to 38
+/// levels off (band_presence_test).
 @internal
 void paintFrostMask(
   Canvas canvas,
@@ -194,10 +201,14 @@ void paintFrostMask(
   double Function(double mask) kept,
 ) {
   canvas.drawRect(
-    rect,
+    rect.inflate(_pastEdge),
     Paint()
       ..blendMode = BlendMode.dstIn
       ..isAntiAlias = false
       ..shader = dissolve.gradientOf(const Color(0xFF000000), kept),
   );
 }
+
+// How far past its rect a mask is drawn, in logical pixels: more than a
+// device pixel under any scale a band is drawn at.
+const double _pastEdge = 8;
