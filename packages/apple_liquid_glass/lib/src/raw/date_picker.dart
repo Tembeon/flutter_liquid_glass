@@ -1125,9 +1125,9 @@ class _RawGlassDatePickerState()
       clipBehavior: Clip.none,
       children: [
         if (previousGrid != null && previous != null && turning)
-          Positioned(
+          PositionedDirectional(
             key: ValueKey<DateTime>(previous),
-            left: _Metrics.reach,
+            start: _Metrics.reach,
             top: 0,
             width: _Metrics.grid,
             child: MotionTransition(
@@ -1137,9 +1137,11 @@ class _RawGlassDatePickerState()
               child: previousGrid,
             ),
           ),
-        Positioned(
+        // From the start, as the weekdays over it: the area is a hair wider
+        // than the grid.
+        PositionedDirectional(
           key: ValueKey<DateTime>(month),
-          left: 0,
+          start: 0,
           top: 0,
           width: _Metrics.grid + 2 * _Metrics.reach,
           child: MotionTransition(
