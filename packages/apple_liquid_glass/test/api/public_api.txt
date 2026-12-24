@@ -686,6 +686,8 @@ final class GlassBarButton extends GlassBarItem
     Widget? label,
     void Function()? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder = ...,
     bool isSelected = ...,
@@ -704,6 +706,8 @@ final class GlassBarButton extends GlassBarItem
     Widget? label,
     void Function()? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder = ...,
     bool isSelected = ...,
@@ -725,8 +729,10 @@ final class GlassBarButton extends GlassBarItem
   final void Function()? onPressed
   final bool prominent
   final String? semanticLabel
+  final KeyShortcut? shortcut
   final WidgetStatesController? statesController
   final Color? tint
+  final String? tooltip
   final MotionSource? zoomSource
 final class GlassBarColumn
   const GlassBarColumn({
@@ -770,6 +776,8 @@ sealed class GlassBarItem extends GlassBarEntry
     Widget? label,
     void Function()? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
     bool isSelected,
@@ -788,6 +796,8 @@ sealed class GlassBarItem extends GlassBarEntry
     Widget? label,
     void Function()? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
     bool isSelected,
@@ -2735,6 +2745,7 @@ base class GlassMenuItem extends GlassMenuEntry
     bool keepsMenuOpen = ...,
     GlassMenuItemState state = ...,
     void Function()? onPressed,
+    KeyShortcut? shortcut,
     void Function(bool)? onHighlightChanged,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
@@ -2750,6 +2761,7 @@ base class GlassMenuItem extends GlassMenuEntry
   final void Function(bool)? onHighlightChanged
   final void Function()? onPressed
   final Widget? selectedIcon
+  final KeyShortcut? shortcut
   final GlassMenuItemState state
   final WidgetStatesController? statesController
   final String? subtitle
@@ -6480,9 +6492,14 @@ class GlassTooltip extends StatefulWidget
   overrides: createState, debugFillProperties
 typedef GlassTooltipBuilder = Widget Function(BuildContext, GlassTooltipDetails)
 final class GlassTooltipConfiguration
-  const GlassTooltipConfiguration(String message, {Rect? rect})
+  const GlassTooltipConfiguration(
+    String message, {
+    Rect? rect,
+    Widget? shortcut,
+  })
   final String message
   final Rect? rect
+  final Widget? shortcut
   overrides: ==, hashCode, toString
 final class GlassTooltipDetails
   const GlassTooltipDetails({
@@ -8478,6 +8495,22 @@ enum InteractionVerdict
   none,
   claimed,
   recognized,
+final class KeyShortcut implements ShortcutActivator
+  const KeyShortcut(
+    LogicalKeyboardKey key, {
+    bool command = ...,
+    bool shift = ...,
+    bool alt = ...,
+    bool includeRepeats = ...,
+  })
+  SingleActivator get activator
+  final bool alt
+  final bool command
+  final bool includeRepeats
+  final LogicalKeyboardKey key
+  String get label
+  final bool shift
+  overrides: accepts, debugDescribeKeys, toString, triggers
 abstract final class KeyboardUse
   KeyboardUse()
   static Listenable get changes
@@ -10107,6 +10140,7 @@ class InputZones (see package:apple_liquid_glass/motion.dart)
 class InputZonesController (see package:apple_liquid_glass/motion.dart)
 class Interaction (see package:apple_liquid_glass/motion.dart)
 class InteractionEvent (see package:apple_liquid_glass/motion.dart)
+class KeyShortcut (see package:apple_liquid_glass/motion.dart)
 class KeyboardUse (see package:apple_liquid_glass/motion.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11056,6 +11090,7 @@ final class MenuLayout
     double? Function(Object)? widgetHeight,
     int Function(String, double, int, {required bool subtitle})? titleLines,
     double Function(MenuRowSpec, double, int)? textHeight,
+    double Function(String)? trailingWidth,
   })
   const MenuLayout({
     required double height,
@@ -11229,6 +11264,7 @@ final class MenuRowSpec extends MenuSpec
     bool keepsOpen = ...,
     bool marked = ...,
     bool submenu = ...,
+    String? trailing,
     Object? entry,
   })
   final bool enabled
@@ -11238,6 +11274,7 @@ final class MenuRowSpec extends MenuSpec
   final bool submenu
   final String? subtitle
   final String title
+  final String? trailing
 final class MenuSectionSpec extends MenuSpec
   const MenuSectionSpec({
     required List<MenuSpec> children,

@@ -6,7 +6,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
 /// The style a menu text is drawn in and the scale it is drawn at.
 @internal
@@ -98,6 +98,7 @@ class MenuContent({
     widgetHeight: _heightOf,
     titleLines: _lines,
     textHeight: _textHeight,
+    trailingWidth: _trailingWidth,
   );
 
   /// The card of the submenu behind [target], or null.
@@ -118,6 +119,7 @@ class MenuContent({
       widgetHeight: _heightOf,
       titleLines: _lines,
       textHeight: _textHeight,
+      trailingWidth: _trailingWidth,
     );
   }
 
@@ -191,6 +193,10 @@ class MenuContent({
     1,
     _measured(text, width, maxLines, subtitle: subtitle)?.lines ?? 1,
   );
+
+  double _trailingWidth(String text) =>
+      MenuLook.shortcutGap +
+      (_measured(text, double.infinity, 1, subtitle: false)?.size.width ?? 0);
 
   double _textHeight(MenuRowSpec row, double width, int maxLines) {
     double of(String text, {required bool subtitle}) =>
@@ -313,6 +319,42 @@ List<MenuSpec> menuSpecs(
     },
 ];
 
+/// The keys [item] shows: none on a system whose menus show none.
+@internal
+String? shownShortcutOf(GlassMenuItem item) => switch (defaultTargetPlatform) {
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => item.shortcut?.label,
+  TargetPlatform.iOS ||
+  TargetPlatform.android ||
+  TargetPlatform.fuchsia => null,
+};
+
+/// The items of [entries] that keys run ([GlassMenuItem.shortcut]), through
+/// sections and submenus, each by its keys.
+@internal
+Map<ShortcutActivator, Intent> menuShortcuts(List<GlassMenuEntry> entries) => {
+  for (final entry in entries)
+    ...switch (entry) {
+      final GlassMenuItem item &&
+          GlassMenuItem(
+            :final shortcut?,
+            onPressed: != null,
+            enabled: true,
+            hidden: false,
+          ) =>
+        {shortcut: MenuItemIntent(item)},
+      GlassMenuSection(:final children) => menuShortcuts(children),
+      GlassSubmenu(:final children, enabled: true, hidden: false) =>
+        menuShortcuts(children),
+      _ => const {},
+    },
+};
+
+/// Asks for what [item] does, by its keys.
+@internal
+class const MenuItemIntent(final GlassMenuItem item) extends Intent;
+
 /// The spec of an item, an option or a submenu; an option is the row
 /// [menuOptionRow] makes of it under [selection].
 @internal
@@ -339,6 +381,9 @@ MenuRowSpec menuRowSpec(
     enabled: entry.enabled,
     keepsOpen: entry.keepsMenuOpen,
     marked: entry.state != GlassMenuItemState.off,
+    // At the accessibility text sizes the title takes the room of the icons,
+    // and of the keys.
+    trailing: showsIcons ? shownShortcutOf(entry) : null,
     entry: entry,
   ),
   GlassPopUpItem<Object?>() => menuRowSpec(

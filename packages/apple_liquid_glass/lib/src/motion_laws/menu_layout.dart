@@ -81,8 +81,10 @@ final class const MenuLayout({
   /// more than one. [textHeight] answers the height a row's title and
   /// subtitle take in the width and the most lines given: a row whose text is
   /// taller than the measured row, as a script with tall lines is, grows to
-  /// it. [reversed] reverses the groups and the rows inside them, for a menu
-  /// opening upward; a right-to-left [textDirection] mirrors the frames.
+  /// it. [trailingWidth] answers how wide [MenuRowSpec.trailing] is, which the
+  /// titles leave free, up to two thirds of their room. [reversed] reverses the
+  /// groups and the rows inside them, for a menu opening upward; a
+  /// right-to-left [textDirection] mirrors the frames.
   factory MenuLayout.build(
     List<MenuSpec> specs, {
     GlassMenuMetrics metrics = GlassMenuMetrics.standard,
@@ -98,6 +100,7 @@ final class const MenuLayout({
     })?
     titleLines,
     double Function(MenuRowSpec row, double width, int maxLines)? textHeight,
+    double Function(String text)? trailingWidth,
   }) {
     final groups = <_Group>[];
     var loading = false;
@@ -236,6 +239,12 @@ final class const MenuLayout({
       required double titleStart,
       required int maxLines,
     }) {
+      final room = m.titleEnd - titleStart;
+      final titleEnd = switch (item.trailing) {
+        final trailing? when trailingWidth != null =>
+          m.titleEnd - math.min(trailingWidth(trailing), room * 2 / 3),
+        _ => m.titleEnd,
+      };
       int linesOf(String text, {required bool subtitle}) =>
           item.submenu || maxLines <= 1 || titleLines == null
           ? 1
@@ -243,7 +252,7 @@ final class const MenuLayout({
               maxLines,
               titleLines(
                 text,
-                m.titleEnd - titleStart,
+                titleEnd - titleStart,
                 maxLines,
                 subtitle: subtitle,
               ),
@@ -259,7 +268,7 @@ final class const MenuLayout({
             (subtitleLines - 1) * m.extraSubtitleLineHeight,
         textHeight?.call(
               item,
-              m.titleEnd - titleStart,
+              titleEnd - titleStart,
               item.submenu ? 1 : maxLines,
             ) ??
             0,
@@ -273,7 +282,7 @@ final class const MenuLayout({
           checkCenter: check,
           imageCenter: image,
           titleStart: titleStart,
-          titleEnd: m.titleEnd,
+          titleEnd: titleEnd,
           maxLines: item.submenu ? 1 : maxLines,
           target: target,
         ),

@@ -46,6 +46,41 @@ SingleActivator _backKeyFor(TargetPlatform platform) => switch (platform) {
   ),
 };
 
+/// The keys of a bar's buttons ([GlassBarButton.shortcut]) in the page around
+/// [child], the bar.
+@internal
+class const BarKeys({
+  /// The entries of the bar.
+  required final List<GlassBarEntry> items,
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Answers the keys of [items].
+  this;
+
+  static final _press = <Type, Action<Intent>>{
+    _PressIntent: CallbackAction<_PressIntent>(
+      onInvoke: (intent) {
+        if (intent.button.onPressed case final onPressed?) tellApp(onPressed);
+        return null;
+      },
+    ),
+  };
+
+  @override
+  Widget build(BuildContext context) => ScopeCommands(
+    shortcuts: {
+      for (final item in items)
+        if (item case GlassBarButton(:final shortcut?, onPressed: != null))
+          shortcut: _PressIntent(item),
+    },
+    actions: _press,
+    child: child,
+  );
+}
+
+class const _PressIntent(final GlassBarButton button) extends Intent;
+
 class const _LinkScope({
   required final GlassPageBarLink? link,
   required super.child,
@@ -428,6 +463,10 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           final back? => back.labelIn(context),
           null => _labelOf(item!),
         },
+        tooltip: switch (item) {
+          GlassBarButton(:final tooltip) => tooltip,
+          _ => null,
+        },
         value: switch (item) {
           GlassBarButton(:final badge) => badgeValueOf(badge, context),
           _ => null,
@@ -447,10 +486,38 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   // An item's title, as UIKit's: what screen readers say and its overflow
   // row shows, the label's text even where the icon is what the bar draws.
   static String? _labelOf(GlassBarItem item) => switch (item) {
-    GlassBarButton(:final semanticLabel, :final label, :final icon) =>
-      semanticLabel ?? glassLabelTextOf(label) ?? glassLabelTextOf(icon),
+    GlassBarButton(
+      :final semanticLabel,
+      :final label,
+      :final icon,
+      :final tooltip,
+    ) =>
+      semanticLabel ??
+          glassLabelTextOf(label) ??
+          glassLabelTextOf(icon) ??
+          tooltip,
     GlassBarCustomItem() || GlassBarSearchItem() => null,
   };
+
+  // The hint of the button at [position]; none over one whose menu is open.
+  GlassTooltipConfiguration? _hintAt(
+    Offset position,
+    Map<Object, _Button> roster,
+  ) {
+    final id = _zones.zoneAt(position);
+    if (id == null || bar.menuShows(id)) return null;
+    final item = roster[id]?.item;
+    if (item is! GlassBarButton) return null;
+    final GlassBarButton(:tooltip, :shortcut) = item;
+    final message = tooltip ?? (shortcut == null ? null : _labelOf(item));
+    return message == null
+        ? null
+        : GlassTooltipConfiguration(
+            message,
+            rect: bar.zoneFrameOf(id)?.rect,
+            shortcut: shortcut == null ? null : Text(shortcut.label),
+          );
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -498,6 +565,20 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
         children: [
           _islands,
           items,
+          if (roster.values.any(
+            (button) => switch (button.item) {
+              GlassBarButton(:final tooltip, :final shortcut) =>
+                tooltip != null || shortcut != null,
+              _ => false,
+            },
+          ))
+            _HintPlace(
+              shows: (position) => _hintAt(position, roster) != null,
+              child: GlassTooltipArea(
+                configurationAt: (position) => _hintAt(position, roster),
+                child: const SizedBox.expand(),
+              ),
+            ),
           // The bar builds again as another page's slot takes it.
           if (bar.host.painter.value case final page?
               when bar.kind == GlassBarKind.navigation)
@@ -536,6 +617,32 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       );
     },
   );
+}
+
+// The hints over a bar's buttons: a mouse finds them where a button [shows]
+// one, and every touch goes on to the buttons and to what lies under the bar.
+class const _HintPlace({
+  required final bool Function(Offset position) shows,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderHintPlace createRenderObject(BuildContext context) =>
+      _RenderHintPlace(shows);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHintPlace renderObject,
+  ) => renderObject.shows = shows;
+}
+
+class _RenderHintPlace(var bool Function(Offset position) shows)
+    extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (shows(position)) super.hitTest(result, position: position);
+    return false;
+  }
 }
 
 // Where a screen reader reads the inline title of [link]'s page: between the

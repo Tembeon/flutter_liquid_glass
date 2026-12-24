@@ -325,6 +325,7 @@ extension _BarRuns on _Bar {
         :final icon,
         :final onPressed,
         :final isSelected,
+        :final shortcut,
         :final menuChildren?,
       ) =>
         GlassSubmenu(
@@ -335,6 +336,7 @@ extension _BarRuns on _Bar {
               GlassMenuItem(
                 title: title,
                 icon: icon,
+                shortcut: shortcut,
                 state: isSelected
                     ? GlassMenuItemState.on
                     : GlassMenuItemState.off,
@@ -344,10 +346,16 @@ extension _BarRuns on _Bar {
             ...menuChildren,
           ],
         ),
-      GlassBarButton(:final icon, :final onPressed, :final isSelected) =>
+      GlassBarButton(
+        :final icon,
+        :final onPressed,
+        :final isSelected,
+        :final shortcut,
+      ) =>
         GlassMenuItem(
           title: title,
           icon: icon,
+          shortcut: shortcut,
           enabled: onPressed != null,
           state: isSelected ? GlassMenuItemState.on : GlassMenuItemState.off,
           onPressed: onPressed,

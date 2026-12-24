@@ -27,10 +27,29 @@ Most entries are a `GlassBarItem`. Give it an `icon` or a `label`, an `onPressed
 `semanticLabel` when there is only an icon. It makes a `GlassBarButton`, which is the type you name where you
 take one apart, such as in a builder of your own.
 
-- `selected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
+- `isSelected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
 - `badge` puts a `GlassBadge` on the corner of the glyph.
 - `tint` colors one glyph or label. On a selected or prominent item it colors the capsule.
 - `onPressed: null` disables the button, unless it has a menu to open.
+
+## Say its name and its keys
+
+On a desktop people rest the mouse on an icon to learn what it does, and look there for the keys. An item is
+no widget, so a `GlassTooltip` can't stand around it; it takes both itself:
+
+```dart
+GlassBarItem(
+  icon: const Icon(CupertinoIcons.archivebox),
+  tooltip: 'Archive',
+  shortcut: const KeyShortcut(LogicalKeyboardKey.keyE, command: true),
+  onPressed: archive,
+)
+```
+
+- `tooltip` is the hint under the button, and its name for a screen reader where it has no other.
+- `shortcut` is a [`KeyShortcut`](/motion/keyboard/#one-shortcut-everywhere). The hint shows it, and it presses
+  the button while the focus is anywhere in the page, also when the button has moved into the menu behind the
+  ellipsis. Don't bind it again. With a `shortcut` alone the hint says the button's title.
 
 ## Share a capsule or not
 

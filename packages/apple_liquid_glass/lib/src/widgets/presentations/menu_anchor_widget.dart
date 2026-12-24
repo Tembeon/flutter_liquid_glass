@@ -510,6 +510,8 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     _sourceUp(pointer, t, global);
   }
 
+  late final _keys = _MenuKey(this);
+
   // Read through the steps, so the press follows the motion's frames once
   // there is one.
   Matrix4 _pressTransform() {
@@ -528,28 +530,32 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final control =
         widget.builder?.call(context, _controller, widget.child) ??
         widget.child!;
-    return _host(
-      MenuControlSemantics(
-        expanded: _showing,
-        read: MenuControlRead.of(context, widget.controller),
-        child: InputRegion(
-          interactions: [_watch, _hold],
-          enabled: enabled,
-          reach: glassButtonReach,
-          // The control leaves the screen while the presentation holds
-          // the source, and the menu draws it live from its own layer. The
-          // source is where the control is laid out, without the press
-          // the menu gives it.
-          child: MotionSourceBox(
-            source: _source,
-            child: MotionDriven(
-              template: () => Transform(
-                transform: _pressTransform(),
-                alignment: Alignment.center,
-              ),
-              child: RepaintBoundary(
-                key: _control,
-                child: GlassSourceScope(source: _body, child: control),
+    return ScopeCommands(
+      shortcuts: menuShortcuts(widget.menuChildren),
+      actions: {MenuItemIntent: _keys},
+      child: _host(
+        MenuControlSemantics(
+          expanded: _showing,
+          read: MenuControlRead.of(context, widget.controller),
+          child: InputRegion(
+            interactions: [_watch, _hold],
+            enabled: enabled,
+            reach: glassButtonReach,
+            // The control leaves the screen while the presentation holds
+            // the source, and the menu draws it live from its own layer. The
+            // source is where the control is laid out, without the press
+            // the menu gives it.
+            child: MotionSourceBox(
+              source: _source,
+              child: MotionDriven(
+                template: () => Transform(
+                  transform: _pressTransform(),
+                  alignment: Alignment.center,
+                ),
+                child: RepaintBoundary(
+                  key: _control,
+                  child: GlassSourceScope(source: _body, child: control),
+                ),
               ),
             ),
           ),

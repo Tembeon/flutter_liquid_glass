@@ -279,11 +279,14 @@ class _GlassToolbarState() extends State<GlassToolbar> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassTraitsOverride(
-    data: GlassTraitsOverrideData(
-      brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+  Widget build(BuildContext context) => BarKeys(
+    items: widget.items,
+    child: GlassTraitsOverride(
+      data: GlassTraitsOverrideData(
+        brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+      ),
+      child: Builder(builder: _build),
     ),
-    child: Builder(builder: _build),
   );
 
   Widget _build(BuildContext context) {

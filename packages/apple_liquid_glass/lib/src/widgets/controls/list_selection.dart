@@ -30,7 +30,9 @@ part of 'list.dart';
 /// With a [GlassListContextMenu] around the rows a menu opened on a selected
 /// row acts on the whole selection, and one opened on another row on that row,
 /// which a secondary click selects first outside of Apple's platforms. The
-/// context menu key and Shift+F10 open the menu of the row the ring stands on.
+/// context menu key and Shift+F10 open the menu of the row the ring stands on,
+/// and the keys of its items (`GlassMenuItem.shortcut`) run them for the
+/// selection while the list has the focus.
 ///
 /// Only the rows whose look changes are built as the selection does. Rows in
 /// a [GlassListEditing] that is editing follow the editing instead.
@@ -210,6 +212,15 @@ class _GlassListSelectionState<T extends Object>()
   void _changed() {
     _follow();
     _tellRows();
+    if (_MenuScope.standsOver(context)) setState(() {});
+  }
+
+  Map<ShortcutActivator, Intent> _menuKeys(BuildContext context) {
+    final menus = _MenuScope.maybeOf(context)?.menu;
+    final chosen = widget.controller.value;
+    return menus == null || chosen.isEmpty
+        ? const {}
+        : menuShortcuts(menus._entries(context, chosen));
   }
 
   void _tellRows() {
@@ -530,8 +541,13 @@ class _GlassListSelectionState<T extends Object>()
     selection: this,
     ids: widget.ids,
     child: InputCommands(
-      shortcuts: _apple ? _appleKeys : _otherKeys,
+      // The keys of the menu's items are of what is selected now.
+      shortcuts: {
+        ..._apple ? _appleKeys : _otherKeys,
+        ..._menuKeys(context),
+      },
       actions: {
+        MenuItemIntent: _MenuItemAction(this),
         _ListKeyIntent: _ListKeyAction(this),
         ContextMenuIntent: CallbackAction<ContextMenuIntent>(
           onInvoke: (_) {
@@ -590,6 +606,18 @@ class _ListKeyAction(final _GlassListSelectionState<Object> _list)
 
   @override
   void invoke(_ListKeyIntent intent) => _list._answer(intent);
+}
+
+// The keys of an item of the rows' menu, for the rows that are selected.
+class _MenuItemAction(final _GlassListSelectionState<Object> _list)
+    extends Action<MenuItemIntent> {
+  @override
+  bool isEnabled(MenuItemIntent intent) => _list._focus.hasPrimaryFocus;
+
+  @override
+  void invoke(MenuItemIntent intent) {
+    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
+  }
 }
 
 Map<ShortcutActivator, Intent> _listKeys({required bool apple}) => {

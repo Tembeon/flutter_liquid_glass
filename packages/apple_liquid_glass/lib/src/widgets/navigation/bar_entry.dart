@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
@@ -181,6 +182,8 @@ sealed class const GlassBarItem._({
     Widget? label,
     VoidCallback? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
     bool isSelected,
@@ -202,6 +205,8 @@ sealed class const GlassBarItem._({
     Widget? label,
     VoidCallback? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
     bool isSelected,
@@ -309,6 +314,8 @@ final class GlassBarButton extends GlassBarItem {
     this.label,
     this.onPressed,
     this.semanticLabel,
+    this.tooltip,
+    this.shortcut,
     this.menuChildren,
     this.menuOrder = GlassMenuOrder.automatic,
     this.isSelected = false,
@@ -333,6 +340,8 @@ final class GlassBarButton extends GlassBarItem {
     this.label,
     this.onPressed,
     this.semanticLabel,
+    this.tooltip,
+    this.shortcut,
     this.menuChildren,
     this.menuOrder = GlassMenuOrder.automatic,
     this.isSelected = false,
@@ -357,8 +366,23 @@ final class GlassBarButton extends GlassBarItem {
   /// Called on a tap; null disables the button.
   final VoidCallback? onPressed;
 
-  /// What screen readers announce; the label's text by default.
+  /// What screen readers announce; the label's text by default, else
+  /// [tooltip].
   final String? semanticLabel;
+
+  /// What the hint under the button says while a mouse rests on it, as a
+  /// `GlassTooltip`'s, which can't stand around an item; null for no hint,
+  /// but with a [shortcut], whose hint says the button's title.
+  final String? tooltip;
+
+  /// The keys that press the button, or null for none.
+  ///
+  /// They answer while the focus is in the page of the bar, as
+  /// `ScopeCommands` answer, and not while the button is disabled. The hint
+  /// under the button shows them, and so does its row in the overflow menu, as
+  /// [GlassMenuItem.shortcut]. They run [onPressed]: a button that only opens a
+  /// menu has none, and the items of the menu have keys of their own.
+  final KeyShortcut? shortcut;
 
   /// The menu of this button: a tap opens it, or a hold when [onPressed] takes
   /// the tap.

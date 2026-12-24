@@ -115,6 +115,33 @@ the order carries meaning, such as text sizes from small to large.
 
 <Values of="GlassMenuOrder" />
 
+## Give an item keys
+
+`shortcut` is the [`KeyShortcut`](/motion/keyboard/#one-shortcut-everywhere) that does the same as the row:
+
+```dart
+GlassMenuItem(
+  title: 'Archive',
+  shortcut: const KeyShortcut(LogicalKeyboardKey.keyE, command: true),
+  onPressed: archive,
+)
+```
+
+On macOS, Windows and Linux the row shows it at its end, ⌘E or Ctrl+E, and its title wraps before it. On iOS
+and Android, whose menus show no keys, a screen reader still reads them.
+
+The menu also answers the keys, so don't bind them once more:
+
+- While it is open, they run the item and close the menu, as a click does.
+- A `GlassMenuAnchor`'s keys and those of a bar button's menu work while the menu is closed too, wherever the
+  focus is in the page.
+- Those of a [menu for every row](/widgets/list/#give-every-row-a-menu) around a
+  [`GlassListSelection`](/widgets/list-editing/#select-with-a-mouse-and-keys) act on the selected rows, while the
+  list has the focus.
+- A single `GlassContextMenu` answers only while it is open. Two photos on a page would want the same keys.
+
+An item that is disabled or hidden answers nothing.
+
 ## Show what is on
 
 An item's `state` draws a check or a dash before its title. As soon as one row has a mark, all rows
@@ -362,8 +389,8 @@ Draw on top of the stock parts or in their place:
 - `GlassMenuHighlight` is the plate.
 
 `GlassMenuItem` can be extended, and the row builder gets your entry back in `details.entry`. That is
-how the demo above carries a key for each item. A menu draws no key hints of its own and doesn't bind
-them either: `CallbackShortcuts` does that in the demo.
+how the demo above carries the keys of each item and draws them in small type. For keys in the platform's
+way, an item's [`shortcut`](#give-an-item-keys) is enough.
 
 <Fields of="GlassMenuRowDetails" />
 

@@ -201,6 +201,7 @@ SemanticsProperties _entrySemantics(MenuPlaced element) {
   return SemanticsProperties(
     label: label,
     value: value,
+    hint: entry is GlassMenuItem ? entry.shortcut?.label : null,
     button: true,
     enabled: enabled,
     role: checkable

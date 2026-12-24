@@ -316,6 +316,25 @@ class const GlassMenuRow({
             ],
           ),
         ),
+        // The layout ends the title before the keys where it makes them room.
+        if (element.titleEnd < details.metrics.titleEnd)
+          if (entry case GlassMenuItem(:final shortcut?))
+            PositionedDirectional(
+              start: element.titleEnd + MenuLook.shortcutGap,
+              end: element.rect.width - details.metrics.titleEnd,
+              top: 0,
+              bottom: 0,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: menuText(
+                  context,
+                  shortcut.label,
+                  MenuLook.titleRole,
+                  look.textStyle!,
+                  details.enabled ? look.secondaryColor! : look.disabledColor!,
+                ),
+              ),
+            ),
         if (submenu)
           _at(
             details.metrics.chevronCenter,

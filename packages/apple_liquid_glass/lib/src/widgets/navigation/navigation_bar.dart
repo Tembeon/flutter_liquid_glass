@@ -919,11 +919,14 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassTraitsOverride(
-    data: GlassTraitsOverrideData(
-      brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+  Widget build(BuildContext context) => BarKeys(
+    items: [...widget.leading, ...widget.trailing, ?widget.titleItem],
+    child: GlassTraitsOverride(
+      data: GlassTraitsOverrideData(
+        brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+      ),
+      child: Builder(builder: _build),
     ),
-    child: Builder(builder: _build),
   );
 
   Widget _build(BuildContext context) {

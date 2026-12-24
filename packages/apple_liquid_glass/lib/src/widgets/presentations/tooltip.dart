@@ -62,6 +62,11 @@ final class const GlassTooltipConfiguration(
   /// over where the room under it runs out; null for the whole box. UIKit:
   /// the configuration's `sourceRect`.
   final Rect? rect,
+
+  /// What follows the message for this region in place of the tooltip's own
+  /// [GlassTooltip.shortcut]; null for that. Two answers that differ in it
+  /// alone are the same region.
+  final Widget? shortcut,
 }) {
   /// A hint that says [message] by [rect].
   this;
@@ -302,7 +307,7 @@ class const GlassTooltip({
   /// What follows the message in the hint, such as the keys of the command,
   /// in the style's [GlassTooltipStyle.shortcutColor], the secondary label
   /// by default; null for none. It follows the message of every region
-  /// [configurationAt] gives.
+  /// [configurationAt] gives without a shortcut of its own.
   final Widget? shortcut,
 
   /// Whether a resting mouse shows the hint; screen readers read [message]
@@ -362,8 +367,65 @@ class const GlassTooltip({
 }
 
 class _GlassTooltipState() extends State<GlassTooltip> {
-  final _portal = OverlayPortalController();
   final _claims = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _claims.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _TooltipSemantics(
+    message: widget.message,
+    claims: _claims,
+    child: RawTooltipScope(
+      message: widget.message,
+      claims: _claims,
+      child: GlassTooltipArea(
+        enabled: widget.enabled,
+        shortcut: widget.shortcut,
+        style: widget.style,
+        configurationAt:
+            widget.configurationAt ??
+            (_) => GlassTooltipConfiguration(widget.message),
+        child: widget.child,
+      ),
+    ),
+  );
+}
+
+/// The hints of a [GlassTooltip] over the regions of [child], which name
+/// nothing for a screen reader: a control that shows them for parts of its own
+/// says there what they are.
+@internal
+class const GlassTooltipArea({
+  /// The hint at a position in [child]'s box, or null for none.
+  required final GlassTooltipConfiguration? Function(Offset position)
+  configurationAt,
+
+  /// What the hints are over.
+  required final Widget child,
+
+  /// What follows the message of a region without a shortcut of its own.
+  final Widget? shortcut,
+
+  /// Whether a resting mouse shows a hint.
+  final bool enabled = true,
+
+  /// The look, over the theme's and the tooltip's defaults.
+  final GlassTooltipStyle? style,
+  super.key,
+}) extends StatefulWidget {
+  /// Shows hints over [child].
+  this;
+
+  @override
+  State<GlassTooltipArea> createState() => _GlassTooltipAreaState();
+}
+
+class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
+  final _portal = OverlayPortalController();
   late final _follow = FollowInteraction(
     _HoverFollower(this),
     role: InteractionRole.observer,
@@ -378,13 +440,13 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   bool get _active => _portal.isShowing || _cancelWait != null;
 
   @override
-  void didUpdateWidget(GlassTooltip oldWidget) {
+  void didUpdateWidget(GlassTooltipArea oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled) {
       _drop();
     } else if (_active) {
       // The region under the mouse may say something else now, or be gone.
-      final at = _configurationAt(_position);
+      final at = widget.configurationAt(_position);
       if (at == null) {
         _drop();
       } else {
@@ -396,15 +458,7 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   @override
   void dispose() {
     _cancelWait?.call();
-    _claims.dispose();
     super.dispose();
-  }
-
-  GlassTooltipConfiguration? _configurationAt(Offset position) {
-    final configurationAt = widget.configurationAt;
-    return configurationAt == null
-        ? GlassTooltipConfiguration(widget.message)
-        : configurationAt(position);
   }
 
   void _hover(PointerHoverInput input) {
@@ -415,7 +469,7 @@ class _GlassTooltipState() extends State<GlassTooltip> {
     }
     if (!widget.enabled || _pressed) return;
     _position = input.position;
-    final at = _configurationAt(_position);
+    final at = widget.configurationAt(_position);
     if (_active && at == _at) return;
     _hide();
     if (at == null) return;
@@ -459,18 +513,10 @@ class _GlassTooltipState() extends State<GlassTooltip> {
       widget.style,
       GlassTooltip._defaults(context),
     );
-    return _TooltipSemantics(
-      message: widget.message,
-      claims: _claims,
-      child: RawTooltipScope(
-        message: widget.message,
-        claims: _claims,
-        child: OverlayPortal.overlayChildLayoutBuilder(
-          controller: _portal,
-          overlayChildBuilder: _tip,
-          child: InputRegion(interactions: [_follow], child: widget.child),
-        ),
-      ),
+    return OverlayPortal.overlayChildLayoutBuilder(
+      controller: _portal,
+      overlayChildBuilder: _tip,
+      child: InputRegion(interactions: [_follow], child: widget.child),
     );
   }
 
@@ -478,14 +524,14 @@ class _GlassTooltipState() extends State<GlassTooltip> {
     final look = _look;
     final at = _at;
     if (at == null) return const SizedBox.shrink();
-    final GlassTooltipConfiguration(:message, :rect) = at;
+    final GlassTooltipConfiguration(:message, :rect, :shortcut) = at;
     final anchor = MatrixUtils.transformRect(
       info.childPaintTransform,
       rect ?? Offset.zero & info.childSize,
     );
     final details = GlassTooltipDetails(
       message: message,
-      shortcut: widget.shortcut,
+      shortcut: shortcut ?? widget.shortcut,
       metrics: look.metrics!,
     );
     final builder =
@@ -557,7 +603,7 @@ class const _TooltipPanel({
 
 /// Hears the mouse come over a tooltip's child, move over it and leave it,
 /// and the presses on it.
-final class _HoverFollower(final _GlassTooltipState state)
+final class _HoverFollower(final _GlassTooltipAreaState state)
     extends PointerFollower {
   @override
   void down(PointerDownInput input) => state._down();

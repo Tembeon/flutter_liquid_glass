@@ -199,6 +199,36 @@ InputCommands(
 )
 ```
 
+### One shortcut everywhere
+
+A shortcut is bound in one place and written in two or three: the menu, the tooltip, a list of commands. And
+it is Command on a Mac and Control elsewhere. `KeyShortcut` is one constant for all of it:
+
+```dart
+const palette = KeyShortcut(LogicalKeyboardKey.keyK, command: true);
+
+Widget page(BuildContext context) => ScopeCommands(
+  shortcuts: const {palette: OpenPaletteIntent()},
+  actions: {
+    OpenPaletteIntent: CallbackAction<OpenPaletteIntent>(
+      onInvoke: (_) => openPalette(context),
+    ),
+  },
+  child: GlassTooltip(
+    message: 'Commands',
+    shortcut: Text(palette.label),
+    child: paletteButton,
+  ),
+);
+```
+
+`command` asks for Command on iOS and macOS and for Control on every other system. `label` is how the platform
+writes the keys: ⇧⌘K, or Ctrl+Shift+K. It is a `ShortcutActivator`, so it goes into Flutter's `Shortcuts` as
+well. A [menu item](/widgets/menu/#give-an-item-keys) and a
+[bar button](/widgets/bar-items/#say-its-name-and-its-keys) take one and answer it themselves.
+
+<Params of="KeyShortcut" />
+
 ## States without zones
 
 A control with one target keeps its states with the `ControlStates` mixin. It has a

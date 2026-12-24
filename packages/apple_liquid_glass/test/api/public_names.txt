@@ -526,6 +526,7 @@ InteractionRole
 InteractionSession
 InteractionUpdate
 InteractionVerdict
+KeyShortcut
 KeyboardUse
 KeyframeMode
 KeyframeStop

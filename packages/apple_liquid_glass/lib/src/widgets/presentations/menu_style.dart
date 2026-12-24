@@ -309,6 +309,9 @@ abstract final class MenuLook() {
   /// Measured on the view tree of an iOS 27 menu, in its 60 point subtitle row.
   static const double subtitleGap = 2.67;
 
+  /// The room between a row's title and its keys. Not measured.
+  static const double shortcutGap = 16;
+
   /// The checkmark bounds.
   static const Size checkSize = Size(13.33, 12.33);
 

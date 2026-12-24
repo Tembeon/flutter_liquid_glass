@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 import 'package:flutter/widgets.dart';
 
 /// One element of a menu: a row, an option, a section, a submenu, a
@@ -132,6 +133,22 @@ base class const GlassMenuItem({
 
   /// Called when the row is chosen; before the menu starts closing.
   final VoidCallback? onPressed,
+
+  /// The keys that do the same as the row, or null for none.
+  ///
+  /// The row shows them at its trailing end in the secondary color on macOS,
+  /// Windows and Linux; on iOS and Android, whose menus show none, a screen
+  /// reader reads them alone. A row laid out as a cell shows none.
+  ///
+  /// They answer while the menu is open; those of a `GlassMenuAnchor`'s menu
+  /// also while it is closed, as long as the focus is in the page around it (as
+  /// `ScopeCommands` answer), and those of a `GlassListContextMenu` around a
+  /// `GlassListSelection` while the list has the focus, for the selected rows.
+  /// Don't bind them once more yourself. A row that is not [enabled], is
+  /// [hidden] or has no [onPressed] answers nothing.
+  ///
+  /// Not measured on iOS: the place and the color.
+  final KeyShortcut? shortcut,
 
   /// Called when the row gains or loses the highlight under a finger or
   /// the keyboard.

@@ -427,10 +427,12 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
         ],
       ),
     );
-    return Actions(
+    return InputCommands(
+      shortcuts: menuShortcuts(_host._entries),
       actions: {
         DismissIntent: _MenuEscape(this),
         DirectionalFocusIntent: _MenuArrow(this),
+        MenuItemIntent: _MenuKey(_host),
       },
       child: TypeSelectFocus(
         focusNode: _host._menuFocus,

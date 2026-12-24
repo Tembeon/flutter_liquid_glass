@@ -114,6 +114,14 @@ Windows and Linux, with fake glass on the web.
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
   the whole list.
+- `KeyShortcut` is a key with its modifiers, Command on Apple's platforms and
+  Control elsewhere, to bind and to write: `label` is ⇧⌘K or Ctrl+Shift+K.
+- `GlassMenuItem.shortcut` shows its keys in the row on a desktop, and the menu
+  answers them.
+- A `GlassBarItem` takes a `tooltip` and a `shortcut`: a resting mouse shows both
+  under the button, and the keys press it.
+- On macOS, Windows and Linux a submenu opens under a mouse that stays on its
+  row.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
   one.
 - `GlassButton.awaitsOnPressed`: a button loads until the work its press started

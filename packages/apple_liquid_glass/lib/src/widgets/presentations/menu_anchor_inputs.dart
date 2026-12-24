@@ -243,6 +243,20 @@ final class _SourceHold(
   }
 }
 
+/// The keys of an item ([GlassMenuItem.shortcut]) run it, and close the menu
+/// if it is open, as choosing the row does.
+class _MenuKey(final _MenuHost<StatefulWidget> _host)
+    extends Action<MenuItemIntent> {
+  @override
+  bool isEnabled(MenuItemIntent intent) => _host._enabled;
+
+  @override
+  void invoke(MenuItemIntent intent) {
+    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
+    if (_host._isOpen && !intent.item.keepsMenuOpen) _host._close();
+  }
+}
+
 /// Escape on an open submenu card sends it back; on the root list it
 /// dismisses the menu through the presentation, as an app's remapping of
 /// `DismissIntent` does.
