@@ -251,9 +251,14 @@ LiquidGlassField? measuredField(
       (pieces[s] + pieces[s + 2]) / 2,
       (pieces[s + 1] + pieces[s + 3]) / 2,
     );
-    final across = Offset(-dy, dx) / length * probe;
-    if (path.contains(middle + across) != path.contains(middle - across)) {
-      outline.addAll(pieces.getRange(s, s + 4));
+    // A spike or a slit thinner than the probe looks alike on both sides of
+    // its edges: a finer probe tells it from a piece within the fill.
+    for (final part in const [1, 1 / 8, 1 / 64]) {
+      final across = Offset(-dy, dx) / length * (probe * part);
+      if (path.contains(middle + across) != path.contains(middle - across)) {
+        outline.addAll(pieces.getRange(s, s + 4));
+        break;
+      }
     }
   }
   if (outline.isEmpty) return null;
@@ -298,7 +303,9 @@ LiquidGlassField? measuredField(
       for (var k = 0; k < count; k++) {
         if (away[k] <= limit) near[nears++] = k * 4;
       }
-      final side = closest > reach + step ? path.contains(center) : null;
+      final side = closest > reach + step
+          ? _mostlyInside(path, center, step)
+          : null;
       for (var j = top; j < bottom; j++) {
         final y = origin.dy + j * step;
         for (var i = left; i < right; i++) {
@@ -345,6 +352,16 @@ LiquidGlassField? measuredField(
     step: step,
     edge: path,
   );
+}
+
+// Whether [path] fills the ground around [center], where no edge runs: most of
+// five points say so, as one of them may lie on a line that encloses nothing.
+bool _mostlyInside(Path path, Offset center, double step) {
+  var inside = 0;
+  for (final (x, y) in const [(0, 0), (1, 2), (-2, 1), (-1, -2), (2, -1)]) {
+    if (path.contains(center + Offset(x * step, y * step))) inside++;
+  }
+  return inside > 2;
 }
 
 /// What lies between the nodes of a [LiquidGlassField].

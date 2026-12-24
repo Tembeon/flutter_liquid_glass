@@ -129,6 +129,44 @@ void main() {
     }
   });
 
+  test('a spike thinner than a pixel is no deeper than a step of the grid', () {
+    // The middle of a spike decided for all the ground around it: its tip ran
+    // out into a square of glass, and the whole body was as deep as the square
+    // is far from it.
+    const round = Rect.fromLTWH(0, 0, 60, 60);
+    final field = LiquidGlassField.fromPath(
+      Path()
+        ..addOval(round)
+        ..moveTo(30, 130 / 3 - 0.5)
+        ..lineTo(200, 130)
+        ..lineTo(30, 130 / 3 + 0.5)
+        ..close(),
+    );
+    for (var j = 0; j < field.rows; j++) {
+      for (var i = 0; i < field.columns; i++) {
+        final at = field.origin + Offset(i * field.step, j * field.step);
+        if (round.inflate(2).contains(at)) continue;
+        expect(
+          field.samples[(j * field.columns + i) * 4],
+          greaterThan(-field.step),
+          reason: 'at $at',
+        );
+      }
+    }
+    expect(_node(field, const Offset(30, 30)).$4, closeTo(30, 0.5));
+  });
+
+  test('a corner of a few degrees reaches its point', () {
+    final field = LiquidGlassField.fromPath(
+      Path()..addPolygon(const [
+        Offset.zero,
+        Offset(100, 100),
+        Offset(110, 90),
+      ], true),
+    );
+    expect(_node(field, const Offset(-4, 0)).$1, closeTo(4, 0.02));
+  });
+
   test('a body thinner than a step is still a body', () {
     final field = LiquidGlassField.fromPath(
       Path()..addRect(const Rect.fromLTWH(0, 1, 80, 2)),
