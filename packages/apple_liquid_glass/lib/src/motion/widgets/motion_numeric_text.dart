@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/reader_text_style.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/text_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -154,8 +155,8 @@ class const MotionNumericText(
   /// The text scaling; [MediaQuery.textScalerOf] when null.
   final TextScaler? textScaler,
 
-  /// The locale for font selection; [Localizations.maybeLocaleOf] when
-  /// null.
+  /// The locale for font selection; the one a [Text] here picks its fonts by
+  /// when null.
   final Locale? locale,
 
   /// What screen readers read instead of [text].
@@ -214,7 +215,7 @@ class const MotionNumericText(
         .merge(readerTextStyleOf(context)),
     direction: textDirection ?? Directionality.of(context),
     scaler: textScaler ?? MediaQuery.textScalerOf(context),
-    locale: locale ?? Localizations.maybeLocaleOf(context),
+    locale: locale ?? textLocaleOf(context),
     traits: MotionTraitsOverride.of(context),
     following: followsMotion(context),
   );
@@ -310,6 +311,10 @@ class RenderMotionNumericText({
   /// builds only.
   @visibleForTesting
   int get debugLayers => _debugLayers;
+
+  /// The locale its fonts are picked by.
+  @visibleForTesting
+  Locale? get debugLocale => _locale;
 
   /// Takes the widget's configuration; a new [text] starts a change at the
   /// clock's time, on the frame's transaction or else [animation].

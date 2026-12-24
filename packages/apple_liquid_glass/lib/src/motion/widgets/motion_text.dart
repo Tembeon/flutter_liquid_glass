@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/reader_text_style.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/text_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -46,8 +47,8 @@ class const MotionText(
   /// null.
   final int? maxLines,
 
-  /// The locale for font selection; [Localizations.maybeLocaleOf] when
-  /// null.
+  /// The locale for font selection; the one a [Text] here picks its fonts by
+  /// when null.
   final Locale? locale,
 
   /// Optional text scaling strategy; defaults to [MediaQuery.textScalerOf].
@@ -110,7 +111,7 @@ class const MotionText(
       softWrap: softWrap ?? defaults.softWrap,
       overflow: overflow ?? defaults.overflow,
       maxLines: maxLines ?? defaults.maxLines,
-      locale: locale ?? Localizations.maybeLocaleOf(context),
+      locale: locale ?? textLocaleOf(context),
       scaler: textScaler ?? MediaQuery.textScalerOf(context),
       following: followsMotion(context),
     );
