@@ -1445,7 +1445,7 @@ class GlassContextMenu extends StatefulWidget
     void Function()? onClose,
     bool enabled = ...,
     String? semanticLabel,
-    GlassMenuOrder order = ...,
+    GlassMenuOrder menuOrder = ...,
     GlassMenuStyle? style,
     void Function(MotionSource)? onPreviewPressed,
     WidgetStatesController? statesController,
@@ -1457,10 +1457,10 @@ class GlassContextMenu extends StatefulWidget
   final bool enabled
   final FocusNode? focusNode
   final List<GlassMenuEntry> menuChildren
+  final GlassMenuOrder menuOrder
   final void Function()? onClose
   final void Function()? onOpen
   final void Function(MotionSource)? onPreviewPressed
-  final GlassMenuOrder order
   final Widget Function(BuildContext)? previewBuilder
   final String? semanticLabel
   final WidgetStatesController? statesController
@@ -2499,7 +2499,7 @@ class GlassMenuAnchor extends StatefulWidget
     void Function()? onClose,
     bool enabled = ...,
     String? semanticLabel,
-    GlassMenuOrder order = ...,
+    GlassMenuOrder menuOrder = ...,
     GlassMenuStyle? style,
     MenuSource? Function(RenderBox)? sourceOf,
     Widget? sourceLook,
@@ -2514,9 +2514,9 @@ class GlassMenuAnchor extends StatefulWidget
   final bool enabled
   final MotionSource? heldSource
   final List<GlassMenuEntry> menuChildren
+  final GlassMenuOrder menuOrder
   final void Function()? onClose
   final void Function()? onOpen
-  final GlassMenuOrder order
   final bool scalesOnPress
   final GlassMenuSelection? selection
   final String? semanticLabel
@@ -3315,7 +3315,7 @@ class GlassPopUpButton<T> extends StatefulWidget
     required void Function(T)? onChanged,
     Widget Function(BuildContext, GlassPopUpButtonDetails)? builder,
     GlassMenuStyle? style,
-    GlassMenuOrder order = ...,
+    GlassMenuOrder menuOrder = ...,
     GlassMenuController? controller,
     void Function()? onOpen,
     void Function()? onClose,
@@ -3328,10 +3328,10 @@ class GlassPopUpButton<T> extends StatefulWidget
   final GlassMenuController? controller
   final FocusNode? focusNode
   final List<GlassMenuEntry> menuChildren
+  final GlassMenuOrder menuOrder
   final void Function(T)? onChanged
   final void Function()? onClose
   final void Function()? onOpen
-  final GlassMenuOrder order
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassMenuStyle? style

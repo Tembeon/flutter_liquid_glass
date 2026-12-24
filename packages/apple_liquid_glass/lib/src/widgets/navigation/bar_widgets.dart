@@ -1054,7 +1054,7 @@ class const _BarItem({
             controller: bar.inputOf(id).menu,
             child: GlassMenuAnchor(
               menuChildren: menu,
-              order: action.order,
+              menuOrder: action.order,
               semanticLabel: _BandState._labelOf(item!),
               controller: bar.inputOf(id).menu,
               scalesOnPress: false,

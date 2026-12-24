@@ -133,7 +133,7 @@ class const GlassMenuAnchor({
   final String? semanticLabel,
 
   /// How the rows order in a menu that opens upward.
-  final GlassMenuOrder order = GlassMenuOrder.automatic,
+  final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
   /// The look of the menu's rows, over the theme's.
   final GlassMenuStyle? style,
@@ -214,7 +214,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   List<GlassMenuEntry> get _entries => widget.menuChildren;
 
   @override
-  GlassMenuOrder get _order => widget.order;
+  GlassMenuOrder get _order => widget.menuOrder;
 
   @override
   GlassMenuSelection? get _selection => widget.selection;

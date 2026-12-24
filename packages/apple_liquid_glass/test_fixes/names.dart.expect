@@ -1,0 +1,19 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
+List<Widget> menus(List<GlassMenuEntry> entries, Widget child) => [
+  GlassMenuAnchor(menuChildren: entries, menuOrder: GlassMenuOrder.fixed),
+  GlassContextMenu(
+    menuChildren: entries,
+    menuOrder: GlassMenuOrder.fixed,
+    child: child,
+  ),
+  GlassPopUpButton<int>(
+    value: 0,
+    menuChildren: entries,
+    onChanged: null,
+    menuOrder: GlassMenuOrder.fixed,
+  ),
+];
+
+GlassMenuOrder orderOf(GlassMenuAnchor anchor) => anchor.menuOrder;

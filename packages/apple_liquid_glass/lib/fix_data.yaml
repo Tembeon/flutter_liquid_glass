@@ -1920,3 +1920,66 @@ transforms:
           uris: ['surfaces.dart', 'apple_liquid_glass.dart']
           constructor: 'opaque'
           inClass: 'GlassMaterialScope'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'order'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'order'
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'rename'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassContextMenu'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'order'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'order'
+      inClass: 'GlassContextMenu'
+    changes:
+      - kind: 'rename'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassPopUpButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'order'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'order'
+      inClass: 'GlassPopUpButton'
+    changes:
+      - kind: 'rename'
+        newName: 'menuOrder'

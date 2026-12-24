@@ -36,7 +36,7 @@ Widget _app({
         alignment: alignment,
         child: GlassContextMenu(
           previewBuilder: previewBuilder,
-          order: order,
+          menuOrder: order,
           onOpen: onOpen,
           onClose: onClose,
           statesController: statesController,

@@ -109,7 +109,7 @@ class const GlassPopUpButton<T>({
   final GlassMenuStyle? style,
 
   /// The order of the menu's entries when opening upward or downward.
-  final GlassMenuOrder order = GlassMenuOrder.automatic,
+  final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
   /// Opens and closes the button's menu from code, or null.
   final GlassMenuController? controller,
@@ -282,7 +282,7 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
     return GlassMenuAnchor(
       controller: widget.controller,
       style: widget.style,
-      order: widget.order,
+      menuOrder: widget.menuOrder,
       semanticLabel: widget.semanticLabel,
       onOpen: widget.onOpen,
       onClose: widget.onClose,

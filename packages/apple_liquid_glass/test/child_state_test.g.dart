@@ -408,10 +408,10 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       semanticLabel: on ? 'other' : null,
     ),
-    'order': ({required on}) => GlassContextMenu(
+    'menuOrder': ({required on}) => GlassContextMenu(
       menuChildren: heldEntries,
       child: _child,
-      order: on ? GlassMenuOrder.values.last : GlassMenuOrder.values.first,
+      menuOrder: on ? GlassMenuOrder.values.last : GlassMenuOrder.values.first,
     ),
     'style': ({required on}) => GlassContextMenu(
       menuChildren: heldEntries,
@@ -1346,10 +1346,10 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       semanticLabel: on ? 'other' : null,
     ),
-    'order': ({required on}) => GlassMenuAnchor(
+    'menuOrder': ({required on}) => GlassMenuAnchor(
       menuChildren: heldEntries,
       child: _child,
-      order: on ? GlassMenuOrder.values.last : GlassMenuOrder.values.first,
+      menuOrder: on ? GlassMenuOrder.values.last : GlassMenuOrder.values.first,
     ),
     'style': ({required on}) => GlassMenuAnchor(
       menuChildren: heldEntries,

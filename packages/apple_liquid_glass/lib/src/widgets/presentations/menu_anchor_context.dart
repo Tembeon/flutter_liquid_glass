@@ -117,7 +117,7 @@ class const GlassContextMenu({
 
   /// How the rows order in a menu that opens above the preview: in their
   /// own order by default, as UIKit's context menus keep them.
-  final GlassMenuOrder order = GlassMenuOrder.automatic,
+  final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
   /// The look of the menu's rows, over the theme's.
   final GlassMenuStyle? style,
@@ -330,9 +330,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   List<GlassMenuEntry> get _entries => widget.menuChildren;
 
   @override
-  GlassMenuOrder get _order => widget.order == GlassMenuOrder.automatic
+  GlassMenuOrder get _order => widget.menuOrder == GlassMenuOrder.automatic
       ? GlassMenuOrder.fixed
-      : widget.order;
+      : widget.menuOrder;
 
   @override
   GlassMenuController? get _controller => widget.controller;
