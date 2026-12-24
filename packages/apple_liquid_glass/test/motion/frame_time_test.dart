@@ -139,6 +139,33 @@ void main() {
     expect(frames.read(), closeTo(slept + 3 + frame / 1e6, 1e-4));
   });
 
+  test('a clock that slept in a frame wakes later in it at the time of the '
+      'frame', () {
+    final engine = _Engine();
+    final frames = engine.frames();
+    for (var i = 0; i < 3; i++) {
+      final stamp = _us(i * frame);
+      frames.advance(stamp, stamp);
+      engine.now = stamp + const Duration(seconds: 10);
+    }
+    frames.sleep();
+    engine.tested = const Duration(seconds: 3);
+    // A change made between two frames, whose frame starts from it.
+    frames.wake();
+    engine.tested += _us(frame);
+    final stamp = _us(3 * frame) + const Duration(seconds: 3);
+    frames.advance(stamp, stamp);
+    final drawn = frames.time;
+    // Nothing moves yet, and the layout of that frame starts what does.
+    frames.sleep();
+    expect(frames.read(frameStamp: stamp), drawn);
+    frames.wake(frameStamp: stamp);
+    expect(frames.time, drawn);
+    frames.origin = stamp;
+    frames.advance(stamp + _us(frame), stamp + _us(frame));
+    expect(frames.time, closeTo(drawn + frame / 1e6, 1e-4));
+  });
+
   test('without a stopwatch of its own a sleep under a fake frame clock '
       'counts no time', () {
     final engine = _Engine()..watched = false;

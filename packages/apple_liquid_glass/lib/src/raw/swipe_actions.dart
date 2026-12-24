@@ -12,7 +12,6 @@ import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion_laws.dart' show GlassSwipeSide;
@@ -773,13 +772,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   void _buildActions() {
     if (_built) return;
-    if (SchedulerBinding.instance.schedulerPhase !=
-        SchedulerPhase.persistentCallbacks) {
-      setState(() => _built = true);
-      return;
-    }
-    // An app may open the row as it builds: the next frame, the first that
-    // moves the row, builds the actions, and does so as it begins.
+    // The next frame, the first that moves the row, builds the actions, and
+    // does so as it begins: an app may open the row as it builds. It wakes the
+    // clock now, so the row moves from now on, as one whose actions are built.
     _motion.clock.schedulePublish(() {
       if (mounted) setState(() => _built = true);
     });

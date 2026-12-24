@@ -810,7 +810,11 @@ final class _BindingClock() extends MotionClock {
       return;
     }
     _running = true;
-    _frames.wake();
+    _frames.wake(
+      frameStamp: phase == SchedulerPhase.idle
+          ? null
+          : scheduler.currentFrameTimeStamp,
+    );
     // As a Ticker started inside a frame does, count from that frame, so
     // the next frame already moves by a frame.
     _frames.origin =

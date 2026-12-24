@@ -82,6 +82,9 @@ final class FrameTime({
   double _heldTime = 0;
   Stopwatch? _heldWatch;
   bool _asleep = false;
+  // The latest frame before the clock fell asleep: what is read or changed
+  // later in that frame takes its time.
+  Duration? _sleptIn;
 
   /// The time of the latest frame, or of the latest input stamped while
   /// the clock sleeps, in seconds.
@@ -144,7 +147,7 @@ final class FrameTime({
   /// frame stamped [frameStamp] that the clock sits out, or between frames
   /// when [frameStamp] is null.
   double read({Duration? frameStamp}) {
-    if (_asleep) return _passed;
+    if (_asleep) return _standsIn(frameStamp) ? _time : _passed;
     final dozed = _dozeSystemStamp;
     final dozedFrame = _dozeStamp;
     if (dozed != null && dozedFrame != null) {
@@ -175,11 +178,16 @@ final class FrameTime({
     _heldWatch = _stopwatch()?..start();
   }
 
-  /// The clock asks for frames again, between two frames or in one.
-  void wake() {
+  bool _standsIn(Duration? frameStamp) =>
+      frameStamp != null && frameStamp == _sleptIn;
+
+  /// The clock asks for frames again, in the frame stamped [frameStamp] or,
+  /// where that is null, between two frames.
+  void wake({Duration? frameStamp}) {
     if (!_asleep) return;
-    _time = _base = _passed;
     _asleep = false;
+    if (_standsIn(frameStamp)) return;
+    _time = _base = _passed;
     _hold(_time);
   }
 
@@ -245,6 +253,7 @@ final class FrameTime({
     final frame = _advanced;
     if (!_stampsAgree || !_ticking || (_dozeStamp == null && frame == null)) {
       final fake = _ticking && !_stampsAgree;
+      _sleptIn = frame;
       stop();
       if (!fake) return;
       if (_heldWatch == null) _hold(_time);
