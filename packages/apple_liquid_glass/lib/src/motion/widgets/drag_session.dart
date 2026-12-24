@@ -1182,6 +1182,7 @@ final class DragSession._({
         // The finger moves, and looks as it does; once it rests, the frame
         // after its last move looks for it.
         _hasLooked = false;
+        // After the frame: it asks for the next one, and shows nothing itself.
         scheduler.addPostFrameCallback((_) => scheduler.ensureVisualUpdate());
       } else {
         // After the frame: the page under a resting finger may have moved in
