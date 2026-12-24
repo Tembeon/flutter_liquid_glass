@@ -2165,4 +2165,55 @@ void main() {
       expect(fade.progress, lessThan(fromRest.progress));
     });
   });
+
+  testWidgets('of two portals that go in one frame, neither gives the focus to '
+      'what fades out of the other', (tester) async {
+    final controllers = [
+      for (var i = 0; i < 2; i++) PresentationPortalController(),
+    ];
+    final presentations = [
+      for (var i = 0; i < 2; i++)
+        Presentation<void, _Card>(
+          motion: (_) => _Card(),
+          builder: (context, motion) => const Focus(
+            autofocus: true,
+            child: SizedBox.expand(),
+          ),
+        ),
+    ];
+    var there = true;
+    late StateSetter setState;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        home: StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            return Column(
+              children: [
+                if (there)
+                  for (final (i, presentation) in presentations.indexed)
+                    PresentationPortal(
+                      controller: controllers[i],
+                      presentation: presentation,
+                      child: const SizedBox(width: 10, height: 10),
+                    ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    for (final controller in controllers) {
+      controller.present();
+      await pumpFrames(tester, 4);
+    }
+    setState(() => there = false);
+    await pumpFrames(tester, 80);
+    final focused = FocusManager.instance.primaryFocus;
+    expect(focused?.context?.mounted, isTrue, reason: '$focused');
+  });
 }

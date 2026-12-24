@@ -249,7 +249,11 @@ class _PresentationPortalState()
     }
     _session.dispose();
     _canPop.dispose();
-    _scope.dispose();
+    // What stays to fade out takes no focus, such as that of a portal which goes
+    // with this one.
+    _scope
+      ..descendantsAreFocusable = false
+      ..dispose();
     super.dispose();
   }
 
