@@ -242,9 +242,7 @@ class _PresentationPortalState()
         final focus = FocusManager.instance;
         focus.applyFocusChangesIfNeeded();
         final now = focus.primaryFocus;
-        if (now == null || now == _scope || now.ancestors.contains(_scope)) {
-          _returnFocus();
-        }
+        if (now == null || !_isInFocusTree(now)) _returnFocus();
       });
     }
     _session.dispose();
@@ -339,7 +337,19 @@ class _PresentationPortalState()
     final restore = _restore;
     return restore != null &&
         (restore.context?.mounted ?? false) &&
+        _isInFocusTree(restore) &&
         restore.canRequestFocus;
+  }
+
+  // A node of what a portal that went leaves to fade out is mounted and stands
+  // under a scope that is gone from the tree: this portal's, or that of one
+  // which went before it in the same frame.
+  static bool _isInFocusTree(FocusNode node) {
+    var top = node;
+    for (var above = node.parent; above != null; above = above.parent) {
+      top = above;
+    }
+    return top == FocusManager.instance.rootScope;
   }
 
   @override
