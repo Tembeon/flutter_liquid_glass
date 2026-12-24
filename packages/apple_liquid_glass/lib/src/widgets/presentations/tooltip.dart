@@ -97,7 +97,7 @@ final class const GlassTooltipMetrics({
   final double cornerRadius = 10,
 
   /// The space around the panel's text, 10 across and 6 down by default.
-  final EdgeInsets padding = const EdgeInsets.symmetric(
+  final EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
     horizontal: 10,
     vertical: 6,
   ),
@@ -121,7 +121,7 @@ final class const GlassTooltipMetrics({
   /// These metrics with the given fields replaced.
   GlassTooltipMetrics copyWith({
     double? cornerRadius,
-    EdgeInsets? padding,
+    EdgeInsetsGeometry? padding,
     double? shortcutGap,
     double? maxWidth,
     double? gap,
@@ -146,7 +146,7 @@ final class const GlassTooltipMetrics({
     if (a == null || b == null) return t < 0.5 ? a : b;
     return GlassTooltipMetrics(
       cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
-      padding: EdgeInsets.lerp(a.padding, b.padding, t)!,
+      padding: EdgeInsetsGeometry.lerp(a.padding, b.padding, t)!,
       shortcutGap: lerpDouble(a.shortcutGap, b.shortcutGap, t)!,
       maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
       gap: lerpDouble(a.gap, b.gap, t)!,
@@ -173,7 +173,7 @@ final class const GlassTooltipMetrics({
     super.debugFillProperties(properties);
     properties
       ..add(DoubleProperty('cornerRadius', cornerRadius))
-      ..add(DiagnosticsProperty<EdgeInsets>('padding', padding))
+      ..add(DiagnosticsProperty<EdgeInsetsGeometry>('padding', padding))
       ..add(DoubleProperty('shortcutGap', shortcutGap))
       ..add(DoubleProperty('maxWidth', maxWidth))
       ..add(DoubleProperty('gap', gap))

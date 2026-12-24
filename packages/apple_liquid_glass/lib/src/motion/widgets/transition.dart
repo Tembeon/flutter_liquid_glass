@@ -91,7 +91,7 @@ class const MotionTransition({
 
   /// The corners of the clip, which applies when this is set or when
   /// [width] or [height] size the widget.
-  final BorderRadius? borderRadius,
+  final BorderRadiusGeometry? borderRadius,
 
   /// Where the child takes touches while its values move: by default where
   /// it is drawn, as `RenderTransform` hits its child. Under
@@ -128,7 +128,7 @@ class const MotionTransition({
           inputs: _inputs,
           alignment: alignment,
           textDirection: Directionality.maybeOf(context),
-          borderRadius: borderRadius,
+          borderRadius: borderRadius?.resolve(Directionality.maybeOf(context)),
         )
         ..following = followsMotion(context)
         ..hitPolicy = hitPolicy
@@ -140,7 +140,7 @@ class const MotionTransition({
       ..inputs = _inputs
       ..alignment = alignment
       ..textDirection = Directionality.maybeOf(context)
-      ..borderRadius = borderRadius
+      ..borderRadius = borderRadius?.resolve(Directionality.maybeOf(context))
       ..following = followsMotion(context)
       ..hitPolicy = hitPolicy
       ..semanticsPolicy = semanticsPolicy;
@@ -180,7 +180,7 @@ class const MotionTransition({
         ),
       )
       ..add(
-        DiagnosticsProperty<BorderRadius>(
+        DiagnosticsProperty<BorderRadiusGeometry>(
           'borderRadius',
           borderRadius,
           defaultValue: null,

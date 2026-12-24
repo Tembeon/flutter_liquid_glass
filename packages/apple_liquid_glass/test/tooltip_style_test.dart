@@ -10,33 +10,40 @@ import 'presentations/support.dart' show macWindow;
 const _button = Key('button');
 const _panel = Key('panel');
 
-Widget _app({GlassTooltipStyle? theme, GlassTooltipStyle? style}) => WidgetsApp(
+Widget _app({
+  GlassTooltipStyle? theme,
+  GlassTooltipStyle? style,
+  TextDirection textDirection = TextDirection.ltr,
+}) => WidgetsApp(
   color: const Color(0xFF000000),
   builder: (context, _) => GlassTestScope(
     theme: GlassThemeData(styles: [?theme]),
-    child: Overlay(
-      initialEntries: [
-        OverlayEntry(
-          builder: (context) => Align(
-            alignment: const Alignment(0, -0.5),
-            child: DefaultTextStyle(
-              style: const TextStyle(fontWeight: FontWeight.w700),
-              maxLines: 1,
-              child: GlassTooltip(
-                message: 'New letter',
-                shortcut: const Text('N'),
-                style: style,
-                child: const SizedBox(
-                  key: _button,
-                  width: 44,
-                  height: 44,
-                  child: ColoredBox(color: Color(0xFF3478F6)),
+    child: Directionality(
+      textDirection: textDirection,
+      child: Overlay(
+        initialEntries: [
+          OverlayEntry(
+            builder: (context) => Align(
+              alignment: const Alignment(0, -0.5),
+              child: DefaultTextStyle(
+                style: const TextStyle(fontWeight: FontWeight.w700),
+                maxLines: 1,
+                child: GlassTooltip(
+                  message: 'New letter',
+                  shortcut: const Text('N'),
+                  style: style,
+                  child: const SizedBox(
+                    key: _button,
+                    width: 44,
+                    height: 44,
+                    child: ColoredBox(color: Color(0xFF3478F6)),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   ),
 );
@@ -62,6 +69,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(_tip, findsOneWidget);
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('a directional padding starts where ${direction.name} text '
+        'does', (tester) async {
+      macWindow.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          textDirection: direction,
+          style: const GlassTooltipStyle(
+            waitDuration: Duration.zero,
+            metrics: GlassTooltipMetrics(
+              padding: EdgeInsetsDirectional.only(start: 30, end: 10),
+            ),
+          ),
+        ),
+      );
+      await _rest(tester);
+      await tester.settleMotion();
+      final panel = tester.getRect(find.byType(GlassSurface));
+      final text = tester.getRect(_tip);
+      expect(
+        direction == TextDirection.ltr
+            ? text.left - panel.left
+            : panel.right - text.right,
+        moreOrLessEquals(30),
+      );
+    });
+  }
 
   testWidgets("the tooltip's own style wins over the theme's", (
     tester,

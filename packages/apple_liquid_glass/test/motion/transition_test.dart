@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart'
     show MotionTransitionLayerScene;
+import 'package:apple_liquid_glass/src/motion/widgets/transition.dart'
+    show RenderMotionTransition;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -707,6 +709,29 @@ void main() {
     expect(layer.debugSubtreeNeedsAddToScene, isTrue);
     look(-0.2);
     expect(layer.alpha, 0);
+  });
+
+  testWidgets('the corners of the clip follow the reading direction', (
+    tester,
+  ) async {
+    const corners = BorderRadiusDirectional.only(topStart: Radius.circular(8));
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: direction,
+          child: const MotionTransition(
+            borderRadius: corners,
+            child: SizedBox(width: 10, height: 10),
+          ),
+        ),
+      );
+      expect(
+        tester
+            .renderObject<RenderMotionTransition>(find.byType(MotionTransition))
+            .borderRadius,
+        corners.resolve(direction),
+      );
+    }
   });
 
   testWidgets('a MotionTransition and its render object describe what '

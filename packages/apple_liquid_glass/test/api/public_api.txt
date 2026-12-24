@@ -6257,7 +6257,7 @@ final class GlassTooltipDetails
 final class GlassTooltipMetrics with Diagnosticable
   const GlassTooltipMetrics({
     double cornerRadius = ...,
-    EdgeInsets padding = ...,
+    EdgeInsetsGeometry padding = ...,
     double shortcutGap = ...,
     double maxWidth = ...,
     double gap = ...,
@@ -6265,7 +6265,7 @@ final class GlassTooltipMetrics with Diagnosticable
   })
   GlassTooltipMetrics copyWith({
     double? cornerRadius,
-    EdgeInsets? padding,
+    EdgeInsetsGeometry? padding,
     double? shortcutGap,
     double? maxWidth,
     double? gap,
@@ -6280,7 +6280,7 @@ final class GlassTooltipMetrics with Diagnosticable
   )
   final double margin
   final double maxWidth
-  final EdgeInsets padding
+  final EdgeInsetsGeometry padding
   final double shortcutGap
   overrides: ==, debugFillProperties, hashCode
 final class GlassTooltipStyle extends GlassStyle<GlassTooltipStyle>
@@ -6799,14 +6799,14 @@ class MotionTransition extends SingleChildRenderObjectWidget
     ValueListenable<MotionPose>? pose,
     ValueListenable<double>? width,
     ValueListenable<double>? height,
-    BorderRadius? borderRadius,
+    BorderRadiusGeometry? borderRadius,
     MotionHitPolicy hitPolicy = ...,
     MotionSemanticsPolicy semanticsPolicy = ...,
     Widget? child,
   })
   final AlignmentGeometry alignment
   final ValueListenable<double>? blur
-  final BorderRadius? borderRadius
+  final BorderRadiusGeometry? borderRadius
   final ValueListenable<double>? height
   final MotionHitPolicy hitPolicy
   final ValueListenable<Offset>? offset
