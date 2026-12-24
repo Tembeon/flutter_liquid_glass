@@ -124,7 +124,7 @@ class _BrandHomeState() extends State<BrandHome> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
                 // In a wide window it is a banner, with the figure in view.
-                ConstrainedBox(
+                child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 440),
                   child: AspectRatio(
                     aspectRatio: 1.05,
