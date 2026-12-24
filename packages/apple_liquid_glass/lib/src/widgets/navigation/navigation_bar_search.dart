@@ -130,8 +130,8 @@ abstract final class StackedSearchMetrics() {
 
   /// The space between the presented field and its close button.
   ///
-  /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
-  static const double closeGap = 10;
+  /// Measured on the iOS 27.2 simulator (search passport, "Stacked field").
+  static const double closeGap = 11;
 
   /// The share of the field's fold at which its text is gone.
   ///

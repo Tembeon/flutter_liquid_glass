@@ -164,7 +164,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('field')));
     await tester.settleMotion();
-    expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+    expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
     expect(tester.getTopLeft(find.text('Row 0')).dy, 222 - 106);
     final close = find.bySemanticsLabel('Close');
     expect(tester.getCenter(close).dx, closeTo(386 - 22, 1));
@@ -189,7 +189,7 @@ void main() {
       await tester.pump();
       search.openView();
       await tester.settleMotion();
-      expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+      expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
       search.text = 'milk';
       search.closeView();
       await tester.settleMotion();
@@ -448,10 +448,10 @@ void main() {
     await tester.settleMotion();
     for (final title in [null, 'Notes']) {
       await tester.pumpWidget(_app(search, scroll, largeTitle: title));
-      expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+      expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
       expect(tester.getTopLeft(find.text('Row 0')).dy, 222 - 106);
       await tester.settleMotion();
-      expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+      expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
     }
   });
 }
