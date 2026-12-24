@@ -18,6 +18,47 @@ enum _Kind() {
   search,
 }
 
+/// What an app's formatter makes of what is typed.
+enum _Rewrites(final String Function(String was, String now)? _of) {
+  nothing(null),
+  rejects(_reject),
+  raises(_raise),
+  lengthens(_lengthen),
+  shortens(_shorten);
+
+  static String _reject(String was, String now) =>
+      now.contains('x') ? was : now;
+  static String _raise(String was, String now) => now.toUpperCase();
+  static String _lengthen(String was, String now) => now.replaceAll('o', 'oo-');
+  static String _shorten(String was, String now) =>
+      now.characters.skip(1).toString();
+
+  List<TextInputFormatter> get formatters => [
+    if (_of case final rewrite?)
+      TextInputFormatter.withFunction((was, now) {
+        final text = rewrite(was.text, now.text);
+        return TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      }),
+  ];
+}
+
+/// What an input method puts in: Japanese and Korean on the way and done, a
+/// family of one grapheme, Arabic, a letter with its accent apart.
+const _pieces = [
+  'か',
+  'かn',
+  '漢字',
+  'ㅎ',
+  '한',
+  'x',
+  '👨‍👩‍👧',
+  'مرحبا',
+  'e\u0301',
+];
+
 class const _Page(final _Kind kind, {super.key}) extends StatefulWidget {
   @override
   State<_Page> createState() => _PageState();
@@ -33,12 +74,18 @@ class _PageState() extends State<_Page> {
   double? line;
   TextDirection direction = TextDirection.ltr;
   int key = 0;
+  bool obscured = false;
+  int? most;
+  _Rewrites rewrites = _Rewrites.nothing;
+  TextEditingController? given;
+  TextEditingController get text => given ?? controller;
 
   void change(VoidCallback change) => setState(change);
 
   @override
   void dispose() {
     controller.dispose();
+    given?.dispose();
     focus.dispose();
     super.dispose();
   }
@@ -64,21 +111,27 @@ class _PageState() extends State<_Page> {
               child: switch (widget.kind) {
                 _Kind.field => GlassTextField(
                   key: ValueKey(key),
-                  controller: controller,
+                  obscureText: obscured,
+                  inputFormatters: rewrites.formatters,
+                  maxLength: most,
+                  clearButtonMode: GlassClearButtonMode.whileEditing,
+                  controller: text,
                   focusNode: focus,
                   enabled: enabled,
                   readOnly: readOnly,
                 ),
                 _Kind.view => GlassTextView(
                   key: ValueKey(key),
-                  controller: controller,
+                  controller: text,
                   focusNode: focus,
                   enabled: enabled,
                   readOnly: readOnly,
                 ),
                 _Kind.search => GlassSearchField(
                   key: ValueKey(key),
-                  controller: controller,
+                  inputFormatters: rewrites.formatters,
+                  maxLength: most,
+                  controller: text,
                   focusNode: focus,
                   enabled: enabled,
                   readOnly: readOnly,
@@ -132,9 +185,9 @@ Future<void> _walk(WidgetTester tester, _Kind kind, int seed) async {
 
   for (var step = 0; step < 50; step++) {
     final state = page.currentState!;
-    final controller = state.controller;
+    final controller = state.text;
     final field = find.byType(EditableText);
-    switch (random.nextInt(18)) {
+    switch (random.nextInt(24)) {
       case 0 || 1 || 2 || 3 when fingers.length < most && state.shown:
         final rect = tester.getRect(field);
         // On the text, or on a handle that hangs below it.
@@ -235,6 +288,46 @@ Future<void> _walk(WidgetTester tester, _Kind kind, int seed) async {
           state.shown = !state.shown;
           log.add('shown ${state.shown}');
         });
+      case 18 || 19 || 20 when tester.testTextInput.hasAnyClients:
+        final was = controller.value;
+        final from = was.composing.isValid && random.nextBool()
+            ? was.composing
+            : was.selection.isValid
+            ? was.selection
+            : const TextRange.collapsed(0);
+        final piece = _pieces[random.nextInt(_pieces.length)];
+        final end = from.start + piece.length;
+        final composes = random.nextInt(3) > 0;
+        log.add('composes $piece at $from, ${composes ? 'on' : 'done'}');
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: from.textBefore(was.text) + piece + from.textAfter(was.text),
+            selection: TextSelection.collapsed(offset: end),
+            composing: composes
+                ? TextRange(start: from.start, end: end)
+                : TextRange.empty,
+          ),
+        );
+      case 21:
+        state.change(() {
+          state
+            ..rewrites = _Rewrites.values[random.nextInt(5)]
+            ..most = [null, 5, 30][random.nextInt(3)];
+          log.add('${state.rewrites}, at most ${state.most}');
+        });
+      case 22:
+        final last = state.given;
+        state.change(
+          () => state.given = random.nextBool()
+              ? null
+              : TextEditingController(text: words(random.nextInt(30))),
+        );
+        if (random.nextBool()) await tester.pump();
+        last?.dispose();
+        log.add('${state.given == null ? 'no' : 'a'} controller given');
+      case 23:
+        state.change(() => state.obscured = !state.obscured);
+        log.add('obscured ${state.obscured}');
       case 17 when random.nextInt(3) == 0:
         state.change(() {
           state.key++;
