@@ -593,83 +593,86 @@ class _NightLineState() extends State<NightLine> {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Transit.black,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ColoredBox(
-          color: Transit.yellow,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 34, 18, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('NIGHT\nLINE', style: Transit.type(66, Transit.black)),
-                const Spacer(),
-                ColoredBox(
-                  color: Transit.black,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Text('N7', style: Transit.type(52)),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: Transit.yellow,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 34, 18, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('NIGHT\nLINE', style: Transit.type(66, Transit.black)),
+                  const Spacer(),
+                  ColoredBox(
+                    color: Transit.black,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Text('N7', style: Transit.type(52)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        LampSign('${_stops[_stop]} ${_departures[_departure].$1}'),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                RollBlind(
-                  rows: _departures,
-                  value: _departure,
-                  semanticLabel: 'Departure',
-                  onChanged: (row) => setState(() => _departure = row),
-                ),
-                LineMap(
-                  stops: _stops,
-                  stop: _stop,
-                  semanticLabel: 'Where to',
-                  onChanged: (stop) => setState(() => _stop = stop),
-                ),
-                Row(
-                  children: [
-                    Text('$_riders', style: Transit.type(58, Transit.white)),
-                    const SizedBox(width: 10),
-                    TransitStepper(
-                      value: _riders,
-                      semanticLabel: 'Riders',
-                      onChanged: (riders) => setState(() => _riders = riders),
-                    ),
-                    const Spacer(),
-                    Text('STEP\nFREE', style: Transit.type(17)),
-                    const SizedBox(width: 10),
-                    TransitSwitch(
-                      value: _stepFree,
-                      semanticLabel: 'Step-free',
-                      onChanged: (on) => setState(() => _stepFree = on),
-                    ),
-                  ],
-                ),
-                TransitSelector(
-                  items: const ['Single', 'Return', 'All night'],
-                  selected: _ticket,
-                  semanticLabel: 'Ticket',
-                  onChanged: (ticket) => setState(() => _ticket = ticket),
-                ),
-                TransitButton(
-                  label: 'Pay ${(_cents / 100).toStringAsFixed(2)}',
-                  onPressed: () {},
-                ),
-              ],
+          LampSign('${_stops[_stop]} ${_departures[_departure].$1}'),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RollBlind(
+                    rows: _departures,
+                    value: _departure,
+                    semanticLabel: 'Departure',
+                    onChanged: (row) => setState(() => _departure = row),
+                  ),
+                  LineMap(
+                    stops: _stops,
+                    stop: _stop,
+                    semanticLabel: 'Where to',
+                    onChanged: (stop) => setState(() => _stop = stop),
+                  ),
+                  Row(
+                    children: [
+                      Text('$_riders', style: Transit.type(58, Transit.white)),
+                      const SizedBox(width: 10),
+                      TransitStepper(
+                        value: _riders,
+                        semanticLabel: 'Riders',
+                        onChanged: (riders) => setState(() => _riders = riders),
+                      ),
+                      const Spacer(),
+                      Text('STEP\nFREE', style: Transit.type(17)),
+                      const SizedBox(width: 10),
+                      TransitSwitch(
+                        value: _stepFree,
+                        semanticLabel: 'Step-free',
+                        onChanged: (on) => setState(() => _stepFree = on),
+                      ),
+                    ],
+                  ),
+                  TransitSelector(
+                    items: const ['Single', 'Return', 'All night'],
+                    selected: _ticket,
+                    semanticLabel: 'Ticket',
+                    onChanged: (ticket) => setState(() => _ticket = ticket),
+                  ),
+                  TransitButton(
+                    label: 'Pay ${(_cents / 100).toStringAsFixed(2)}',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -1380,76 +1383,83 @@ class _TapeDeckState()
   Widget build(BuildContext context) => DeckCase(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
-      child: Column(
-        spacing: 16,
-        children: [
-          const Expanded(child: SpeakerHoles()),
-          SizedBox(height: 156, child: Reels(turned: _reels, left: 0.7)),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              LampDigits('$_tempo', height: 56, semanticLabel: 'Tempo $_tempo'),
-              ThumbWheel(
-                value: _tempo,
-                first: 60,
-                count: 120,
-                semanticLabel: 'Tempo',
-                onChanged: (tempo) => setState(() => _tempo = tempo),
-              ),
-              Knob(
-                value: _drive,
-                size: 92,
-                semanticLabel: 'Drive',
-                onChanged: (drive) => setState(() => _drive = drive),
-              ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              for (final (i, track) in _tracks.indexed)
-                Column(
-                  spacing: 6,
-                  children: [
-                    RotatedBox(
-                      quarterTurns: 3,
-                      child: SizedBox(
-                        width: 158,
-                        child: Fader(
-                          value: _levels[i],
-                          semanticLabel: track,
-                          onChanged: (level) =>
-                              setState(() => _levels[i] = level),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1,
+        child: Column(
+          spacing: 16,
+          children: [
+            const Expanded(child: SpeakerHoles()),
+            SizedBox(height: 156, child: Reels(turned: _reels, left: 0.7)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                LampDigits(
+                  '$_tempo',
+                  height: 56,
+                  semanticLabel: 'Tempo $_tempo',
+                ),
+                ThumbWheel(
+                  value: _tempo,
+                  first: 60,
+                  count: 120,
+                  semanticLabel: 'Tempo',
+                  onChanged: (tempo) => setState(() => _tempo = tempo),
+                ),
+                Knob(
+                  value: _drive,
+                  size: 92,
+                  semanticLabel: 'Drive',
+                  onChanged: (drive) => setState(() => _drive = drive),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                for (final (i, track) in _tracks.indexed)
+                  Column(
+                    spacing: 6,
+                    children: [
+                      RotatedBox(
+                        quarterTurns: 3,
+                        child: SizedBox(
+                          width: 158,
+                          child: Fader(
+                            value: _levels[i],
+                            semanticLabel: track,
+                            onChanged: (level) =>
+                                setState(() => _levels[i] = level),
+                          ),
                         ),
                       ),
-                    ),
-                    Text(track.toUpperCase(), style: Deck.print(11)),
-                  ],
-                ),
-            ],
-          ),
-          Row(
-            spacing: 7,
-            children: [
-              for (var step = 0; step < 8; step++)
-                Expanded(
-                  child: Pad(
-                    on: _steps.contains(step),
-                    semanticLabel: 'Step ${step + 1}',
-                    onPressed: () => setState(
-                      () => _steps.remove(step) || _steps.add(step),
+                      Text(track.toUpperCase(), style: Deck.print(11)),
+                    ],
+                  ),
+              ],
+            ),
+            Row(
+              spacing: 7,
+              children: [
+                for (var step = 0; step < 8; step++)
+                  Expanded(
+                    child: Pad(
+                      on: _steps.contains(step),
+                      semanticLabel: 'Step ${step + 1}',
+                      onPressed: () => setState(
+                        () => _steps.remove(step) || _steps.add(step),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          DeckKeys(
-            keys: _transport,
-            selected: _key,
-            semanticLabel: 'Tape',
-            onChanged: _press,
-          ),
-        ],
+              ],
+            ),
+            DeckKeys(
+              keys: _transport,
+              selected: _key,
+              semanticLabel: 'Tape',
+              onChanged: _press,
+            ),
+          ],
+        ),
       ),
     ),
   );

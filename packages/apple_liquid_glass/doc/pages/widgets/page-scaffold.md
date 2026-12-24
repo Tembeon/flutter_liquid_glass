@@ -82,21 +82,24 @@ class const TripCard({
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Color(0xFFFFFFFF)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.6,
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: Color(0xFFFFFFFF)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(note),
-              ],
+                  Text(note),
+                ],
+              ),
             ),
           ),
         ),

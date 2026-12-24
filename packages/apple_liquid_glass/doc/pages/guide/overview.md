@@ -81,7 +81,7 @@ class _LakePageState() extends State<LakePage> {
             child: GlassSurface(
               role: GlassRole.panel,
               shape: const LiquidRoundedSuperellipse(radius: 34),
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

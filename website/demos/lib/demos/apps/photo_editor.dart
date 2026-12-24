@@ -170,22 +170,28 @@ class const _Before({required final MotionValue<Offset> at})
         alignment: Alignment.topLeft,
         child: MotionTransition(
           offset: MotionSelection(() => at.value - _middle),
-          child: GestureDetector(
-            onPanUpdate: (drag) => at.target += drag.delta,
-            child: const GlassSurface.interactive(
-              shape: LiquidOval(),
-              glass: Glass.clear(),
-              child: SizedBox.square(
-                dimension: _size,
-                child: Align(
-                  alignment: Alignment(0, 0.78),
-                  child: Text(
-                    'Before',
-                    style: TextStyle(
-                      color: _white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      shadows: [Shadow(blurRadius: 3), Shadow(blurRadius: 10)],
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.2,
+            child: GestureDetector(
+              onPanUpdate: (drag) => at.target += drag.delta,
+              child: const GlassSurface.interactive(
+                shape: LiquidOval(),
+                glass: Glass.clear(),
+                child: SizedBox.square(
+                  dimension: _size,
+                  child: Align(
+                    alignment: Alignment(0, 0.78),
+                    child: Text(
+                      'Before',
+                      style: TextStyle(
+                        color: _white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        shadows: [
+                          Shadow(blurRadius: 3),
+                          Shadow(blurRadius: 10),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -222,34 +228,37 @@ class const Ruler({
 
   // #docregion ruler
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: ClipRect(
-      child: SizedBox(
-        height: 64,
-        child: OverflowBox(
-          maxWidth: _length,
-          child: RawGlassSlider(
-            value: value,
-            min: -1,
-            ticks: 41,
-            onChanged: onChanged,
-            showsThumb: false,
-            metrics: GlassSliderMetrics.ios.copyWith(height: 64),
-            semanticLabel: label,
-            semanticFormatterCallback: (value) => '${(value * 100).round()}',
-            builder: (context, details) => CustomPaint(
-              painter: _Scale(details),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: Text(
-                  '${(value * 100).round()}',
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                    color: value == 0 ? _white : _amber,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.2,
+    child: Directionality(
+      textDirection: TextDirection.rtl,
+      child: ClipRect(
+        child: SizedBox(
+          height: 64,
+          child: OverflowBox(
+            maxWidth: _length,
+            child: RawGlassSlider(
+              value: value,
+              min: -1,
+              ticks: 41,
+              onChanged: onChanged,
+              showsThumb: false,
+              metrics: GlassSliderMetrics.ios.copyWith(height: 64),
+              semanticLabel: label,
+              semanticFormatterCallback: (value) => '${(value * 100).round()}',
+              builder: (context, details) => CustomPaint(
+                painter: _Scale(details),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Text(
+                    '${(value * 100).round()}',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      color: value == 0 ? _white : _amber,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),

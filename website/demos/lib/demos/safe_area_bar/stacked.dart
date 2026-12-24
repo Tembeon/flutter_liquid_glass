@@ -68,7 +68,7 @@ class const _Delivery(final String when) extends StatelessWidget {
         child: Row(
           children: [
             const Expanded(child: Text('Delivery')),
-            Text(when),
+            Flexible(child: Text(when, textAlign: TextAlign.end)),
           ],
         ),
       ),

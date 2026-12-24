@@ -32,7 +32,7 @@ class _StageKeyboardState() extends State<StageKeyboard> {
         focused?.findAncestorStateOfType<EditableTextState>() != null;
     final target = typing ? 1.0 : 0.0;
     if (_risen.target == target) return;
-    withSpring(const Spring.response(0.4), () => _risen.target = target);
+    withSpring(Spring.keyboard, () => _risen.target = target);
   }
 
   @override
@@ -85,6 +85,7 @@ class const _Keys() extends StatelessWidget {
               children: [
                 for (final row in _rows)
                   Row(
+                    textDirection: TextDirection.ltr,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       for (final letter in row.split(''))
@@ -117,6 +118,10 @@ class const _Key(
       color: cap,
       borderRadius: BorderRadius.circular(8),
     ),
-    child: Text(text, style: TextStyle(fontSize: size)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: size),
+      textScaler: TextScaler.noScaling,
+    ),
   );
 }

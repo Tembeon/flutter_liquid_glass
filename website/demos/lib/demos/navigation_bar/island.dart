@@ -62,18 +62,21 @@ class const TimerCard({required final VoidCallback onDock, super.key})
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
     onTap: onDock,
-    child: const SizedBox(
+    child: SizedBox(
       width: 300,
       height: 130,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('Pasta'),
-          Text(
-            '8:40',
-            style: TextStyle(fontSize: 52, fontWeight: FontWeight.w300),
-          ),
-        ],
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Pasta'),
+            Text(
+              '8:40',
+              style: TextStyle(fontSize: 52, fontWeight: FontWeight.w300),
+            ),
+          ],
+        ),
       ),
     ),
   );

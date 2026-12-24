@@ -62,21 +62,27 @@ class const Record(final (Photo, String, String) record, {super.key})
           borderRadius: BorderRadius.circular(20),
         ),
       ),
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(
-          color: Color(0xFFFFFFFF),
-          fontSize: 14,
-          shadows: [Shadow(blurRadius: 16)],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            Text(artist),
-          ],
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.4,
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(
+            color: Color(0xFFFFFFFF),
+            fontSize: 14,
+            shadows: [Shadow(blurRadius: 16)],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(artist),
+            ],
+          ),
         ),
       ),
     );

@@ -248,10 +248,14 @@ class _PlacesSheetState() extends State<PlacesSheet> {
     children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: GlassSearchField(
-          placeholder: 'Search the town',
-          onTap: () => GlassSheet.of(context).animateTo(GlassSheetDetent.large),
-          onChanged: (query) => setState(() => _query = query.toLowerCase()),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: GlassSearchField(
+            placeholder: 'Search the town',
+            onTap: () =>
+                GlassSheet.of(context).animateTo(GlassSheetDetent.large),
+            onChanged: (query) => setState(() => _query = query.toLowerCase()),
+          ),
         ),
       ),
       Expanded(

@@ -349,24 +349,27 @@ static Widget _captioned(BuildContext context, GlassBarItemDetails details) {
   final pressed = details.states.contains(WidgetState.pressed);
   return SizedBox(
     width: 74,
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: 3,
-      children: [
-        AnimatedScale(
-          scale: pressed ? 1.2 : 1,
-          duration: const Duration(milliseconds: 160),
-          child: details.child,
-        ),
-        Text(
-          details.item.semanticLabel!,
-          style: TextStyle(
-            color: details.foregroundColor,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 3,
+        children: [
+          AnimatedScale(
+            scale: pressed ? 1.2 : 1,
+            duration: const Duration(milliseconds: 160),
+            child: details.child,
           ),
-        ),
-      ],
+          Text(
+            details.item.semanticLabel!,
+            style: TextStyle(
+              color: details.foregroundColor,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

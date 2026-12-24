@@ -40,7 +40,7 @@ class _DemoKeyboardState() extends State<DemoKeyboard> {
     final target = _typing == null ? 0.0 : 1.0;
     if (_shown.target == target) return;
     withSpring(
-      const Spring.response(0.4),
+      Spring.keyboard,
       () => _shown.target = target,
     );
   }

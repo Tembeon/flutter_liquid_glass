@@ -115,7 +115,7 @@ class const _Stage(final int km) extends StatelessWidget {
         spacing: 16,
         children: [
           SizedBox(
-            width: 46,
+            width: MediaQuery.textScalerOf(context).scale(46),
             child: Text(
               '$km km',
               style: TextStyle(

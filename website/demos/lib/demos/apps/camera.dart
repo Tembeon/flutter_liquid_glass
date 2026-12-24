@@ -67,38 +67,41 @@ class _CameraPageState() extends State<CameraPage> {
   @override
   Widget build(BuildContext context) => GlassTraitsOverride(
     data: const GlassTraitsOverrideData(brightness: Brightness.dark),
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        // #docregion finder
-        ValueListenableBuilder(
-          valueListenable: _dial,
-          builder: (context, dial, photo) =>
-              Transform.scale(scale: _zoomAt(dial), child: photo),
-          child: Image(image: Photo.alpine.image, fit: BoxFit.cover),
-        ),
-        // #enddocregion finder
-        const IgnorePointer(child: CustomPaint(painter: _Thirds())),
-        FadeTransition(
-          opacity: _blink.asAnimation,
-          child: const IgnorePointer(
-            child: ColoredBox(color: Color(0xFF000000)),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // #docregion finder
+          ValueListenableBuilder(
+            valueListenable: _dial,
+            builder: (context, dial, photo) =>
+                Transform.scale(scale: _zoomAt(dial), child: photo),
+            child: Image(image: Photo.alpine.image, fit: BoxFit.cover),
           ),
-        ),
-        Positioned(left: 45, right: 45, bottom: 200, child: _zoom()),
-        Positioned(left: 26, right: 26, bottom: 98, child: _controls()),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 30,
-          child: AnimatedSlide(
-            offset: Offset(0, _rolling ? 2 : 0),
-            duration: const Duration(milliseconds: 380),
-            curve: Curves.easeInOutCubic,
-            child: Center(child: _selector()),
+          // #enddocregion finder
+          const IgnorePointer(child: CustomPaint(painter: _Thirds())),
+          FadeTransition(
+            opacity: _blink.asAnimation,
+            child: const IgnorePointer(
+              child: ColoredBox(color: Color(0xFF000000)),
+            ),
           ),
-        ),
-      ],
+          Positioned(left: 45, right: 45, bottom: 200, child: _zoom()),
+          Positioned(left: 26, right: 26, bottom: 98, child: _controls()),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 30,
+            child: AnimatedSlide(
+              offset: Offset(0, _rolling ? 2 : 0),
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeInOutCubic,
+              child: Center(child: _selector()),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 

@@ -77,30 +77,33 @@ class _WeatherPageState() extends State<WeatherPage> {
         fit: StackFit.expand,
         children: [
           Sky(hour: _hour),
-          CustomScrollView(
-            slivers: [
-              SliverPersistentHeader(pinned: true, delegate: Summary(_hour)),
-              Panel(
-                icon: CupertinoIcons.clock,
-                title: 'Hourly forecast',
-                child: DayStrip(hour: _hour),
-              ),
-              const Panel(
-                icon: CupertinoIcons.calendar,
-                title: '7-day forecast',
-                child: Week(),
-              ),
-              const Panel(
-                icon: CupertinoIcons.wind,
-                title: 'Wind',
-                child: Readings([
-                  ('Wind', '11 km/h'),
-                  ('Gusts', '24 km/h'),
-                  ('From', 'NW'),
-                ]),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 420)),
-            ],
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.2,
+            child: CustomScrollView(
+              slivers: [
+                SliverPersistentHeader(pinned: true, delegate: Summary(_hour)),
+                Panel(
+                  icon: CupertinoIcons.clock,
+                  title: 'Hourly forecast',
+                  child: DayStrip(hour: _hour),
+                ),
+                const Panel(
+                  icon: CupertinoIcons.calendar,
+                  title: '7-day forecast',
+                  child: Week(),
+                ),
+                const Panel(
+                  icon: CupertinoIcons.wind,
+                  title: 'Wind',
+                  child: Readings([
+                    ('Wind', '11 km/h'),
+                    ('Gusts', '24 km/h'),
+                    ('From', 'NW'),
+                  ]),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 420)),
+              ],
+            ),
           ),
         ],
       ),

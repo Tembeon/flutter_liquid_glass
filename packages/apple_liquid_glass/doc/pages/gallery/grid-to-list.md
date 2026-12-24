@@ -176,20 +176,27 @@ class _GridListSectionState() extends State<GridListSection> {
             child: _Tile(
               frame: _frameOf(ValueKey(title), shape),
               child: grid
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(icon, size: 30, color: const Color(0xFFFFFFFF)),
-                        const SizedBox(height: 6),
-                        PhotoText(title),
-                      ],
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        children: [
+                          Icon(icon, size: 30, color: const Color(0xFFFFFFFF)),
+                          const SizedBox(height: 6),
+                          PhotoText(title),
+                        ],
+                      ),
                     )
                   : Row(
                       children: [
                         const SizedBox(width: 16),
                         Icon(icon, color: const Color(0xFFFFFFFF)),
                         const SizedBox(width: 12),
-                        PhotoText(title, size: 17),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: PhotoText(title, size: 17),
+                          ),
+                        ),
                       ],
                     ),
             ),

@@ -87,18 +87,21 @@ class _TimerPageState() extends State<TimerPage> {
           const ColoredBox(color: Color(0x59200A00)),
           SafeArea(
             minimum: const EdgeInsets.all(28),
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
-                Dial(
-                  left: _left,
-                  minutes: _minutes,
-                  onDialed: _started ? null : _dial,
-                  child: _digits(),
-                ),
-                const Spacer(flex: 2),
-                _islands(),
-              ],
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: Column(
+                children: [
+                  const Spacer(flex: 3),
+                  Dial(
+                    left: _left,
+                    minutes: _minutes,
+                    onDialed: _started ? null : _dial,
+                    child: _digits(),
+                  ),
+                  const Spacer(flex: 2),
+                  _islands(),
+                ],
+              ),
             ),
           ),
         ],

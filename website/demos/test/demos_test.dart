@@ -13,6 +13,9 @@ import 'src/takes.dart';
 
 const _fps = 30;
 
+// Body text of 53 points for 17, the last of iOS's sizes.
+const _largestText = 53 / 17;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -42,6 +45,37 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 6));
     });
+    if (demo.frame == DemoFrame.phone) {
+      testWidgets('$id has its room at the largest text', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = _largestText;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final script = scripts[id] ?? const Script(seconds: 0);
+        try {
+          final player = await stageDemo(
+            tester,
+            demo: demo,
+            script: Script(seconds: script.seconds, steps: script.steps),
+            brightness: Brightness.light,
+            fps: _fps,
+            density: 1,
+          );
+          for (var frame = 0; frame <= script.seconds * _fps; frame++) {
+            try {
+              await player.play(frame);
+              // ignore: avoid_catching_errors, the player's own answer
+            } on StateError {
+              // What the script taps next may stand off the page now, which
+              // scrolls.
+            }
+            await tester.pump(const Duration(microseconds: 1000000 ~/ _fps));
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 6));
+        } finally {
+          debugDisableShadows = true;
+        }
+      });
+    }
     for (final brightness in Brightness.values) {
       testWidgets('$id plays in ${brightness.name}', (tester) async {
         final script = scripts[id] ?? const Script(seconds: 0);

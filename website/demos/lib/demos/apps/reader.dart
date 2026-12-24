@@ -162,56 +162,59 @@ class _ReaderPageState() extends State<ReaderPage> {
   // #enddocregion text
 
   // #docregion glass
-  Widget _glass(Paper paper) => SizedBox(
-    width: 342,
-    height: _tools == Tools.type ? 170 : 52,
-    child: GlassContainer(
-      spacing: 14,
-      child: Stack(
-        children: switch (_tools) {
-          Tools.bar => [
-            _button(
-              #contents,
-              0,
-              CupertinoIcons.list_bullet,
-              'Contents',
-              () {},
-            ),
-            _island(#pages, 64, const Size(214, 52), _scrubber()),
-            _button(
-              #type,
-              290,
-              CupertinoIcons.textformat_size,
-              'Text settings',
-              () => _show(Tools.type),
-            ),
-          ],
-          Tools.pill => [
-            _island(#pages, 131, const Size(80, 40), _percent()),
-          ],
-          Tools.type => [
-            _island(#type, 0, const Size(342, 170), _type(paper)),
-          ],
-          Tools.inks => [
-            for (final (index, MapEntry(key: name, value: ink))
-                in inks.entries.indexed)
+  Widget _glass(Paper paper) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.2,
+    child: SizedBox(
+      width: 342,
+      height: _tools == Tools.type ? 170 : 52,
+      child: GlassContainer(
+        spacing: 14,
+        child: Stack(
+          children: switch (_tools) {
+            Tools.bar => [
               _button(
-                index == 1 ? #pages : name,
-                index * 72.5,
-                null,
-                name,
-                () => _mark(ink),
-                tint: ink,
+                #contents,
+                0,
+                CupertinoIcons.list_bullet,
+                'Contents',
+                () {},
               ),
-            _button(
-              #type,
-              290,
-              CupertinoIcons.trash,
-              'No highlight',
-              () => _mark(null),
-            ),
-          ],
-        },
+              _island(#pages, 64, const Size(214, 52), _scrubber()),
+              _button(
+                #type,
+                290,
+                CupertinoIcons.textformat_size,
+                'Text settings',
+                () => _show(Tools.type),
+              ),
+            ],
+            Tools.pill => [
+              _island(#pages, 131, const Size(80, 40), _percent()),
+            ],
+            Tools.type => [
+              _island(#type, 0, const Size(342, 170), _type(paper)),
+            ],
+            Tools.inks => [
+              for (final (index, MapEntry(key: name, value: ink))
+                  in inks.entries.indexed)
+                _button(
+                  index == 1 ? #pages : name,
+                  index * 72.5,
+                  null,
+                  name,
+                  () => _mark(ink),
+                  tint: ink,
+                ),
+              _button(
+                #type,
+                290,
+                CupertinoIcons.trash,
+                'No highlight',
+                () => _mark(null),
+              ),
+            ],
+          },
+        ),
       ),
     ),
   );
@@ -331,7 +334,7 @@ class const _Cover() extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 290,
+    constraints: const BoxConstraints(minHeight: 290),
     margin: const EdgeInsets.only(bottom: 26),
     padding: const EdgeInsets.all(26),
     alignment: Alignment.bottomLeft,
