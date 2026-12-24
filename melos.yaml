@@ -85,7 +85,7 @@ scripts:
 
   test-without-goldens:select:
     # `macos_pixels` holds only on macOS without seeded passes; the golden job
-    # runs those tests there.
+    # runs those tests there. TEST_SHARD, such as 1/3, runs a shard of the files.
     run: >-
       bash "$MELOS_ROOT_PATH/tool/ci/test.sh"
       --exclude-tags=golden,macos_pixels

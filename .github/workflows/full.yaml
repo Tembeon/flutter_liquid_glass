@@ -75,14 +75,14 @@ jobs:
       contents: read
 
   test:
-    name: Tests on Flutter ${{ matrix.flutter }} (${{ matrix.package }})
+    name: Tests on Flutter ${{ matrix.flutter }} (${{ matrix.job.name }})
     needs: [plan, changes]
     if: needs.plan.outputs.versions != '[]'
     strategy:
       fail-fast: false
       matrix:
         flutter: ${{ fromJSON(needs.plan.outputs.versions) }}
-        package: ${{ fromJSON(needs.changes.outputs.tests) }}
+        job: ${{ fromJSON(needs.changes.outputs.test_jobs) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -101,7 +101,8 @@ jobs:
 
       - name: Run the tests without goldens
         env:
-          MELOS_PACKAGES: ${{ matrix.package }}
+          MELOS_PACKAGES: ${{ matrix.job.package }}
+          TEST_SHARD: ${{ matrix.job.shard }}
         run: melos run test-without-goldens:select --no-select
 
   coverage:
