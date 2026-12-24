@@ -71,6 +71,8 @@ final class FrameTime({
   Duration? _dozeSystemStamp;
   double _dozeTime = 0;
   Stopwatch? _dozeWatch;
+  // The latest time told to a change or an input since the clock dozed.
+  double _told = 0;
 
   /// The time of the latest frame, or of the latest input stamped while
   /// the clock sleeps, in seconds.
@@ -107,6 +109,16 @@ final class FrameTime({
       final micros =
           (_dozeTime * 1e6).round() + (frameStamp - dozed).inMicroseconds;
       _base = micros / 1e6 - seconds;
+      // A hot reload and a timeDilation set begin a new epoch, whose frame
+      // stamps leave out the wait before it: a change told a time in that wait
+      // goes on from there, by the engine's stamps.
+      final from = _dozeSystemStamp;
+      if (_stampsAgree &&
+          from != null &&
+          _base + seconds < _told - maxFrameLead) {
+        final waited = (systemStamp - from).inMicroseconds / 1e6;
+        _base = _dozeTime + waited / _dilation() - seconds;
+      }
       _dozeStamp = null;
       _dozeSystemStamp = null;
       _dozeWatch = null;
@@ -135,9 +147,14 @@ final class FrameTime({
                     1e6 /
                     _dilation()
           : _dozeTime + (frameStamp - dozedFrame).inMicroseconds / 1e6;
-      if (t > _time) return t;
+      if (t > _time) return _tell(t);
     }
     return _time;
+  }
+
+  double _tell(double t) {
+    if (t > _told) _told = t;
+    return t;
   }
 
   Duration _occurred(Duration timeStamp, Duration now) {
@@ -155,7 +172,7 @@ final class FrameTime({
       if (!_stampsAgree || tick == null) return read();
       final since = (_occurred(timeStamp, now) - tick).inMicroseconds / 1e6;
       if (since < -maxEventAge) return _time;
-      return _tickTime + since / _dilation();
+      return _tell(_tickTime + since / _dilation());
     }
     _wakeFrom = _occurred(timeStamp, now);
     final from = _stampFrom;
@@ -176,6 +193,7 @@ final class FrameTime({
 
   /// The clock dozes on a timer after its latest frame.
   void dozed() {
+    _told = _time;
     _dozeStamp = _advanced;
     _dozeSystemStamp = _tickStamp;
     _dozeTime = _time;
@@ -194,6 +212,7 @@ final class FrameTime({
     // Sleep counts as a doze without a timer: a finger held still while
     // nothing moves keeps its time.
     if (_dozeStamp == null) {
+      _told = _time;
       _dozeStamp = frame;
       _dozeSystemStamp = _tickStamp;
       _dozeTime = _time;

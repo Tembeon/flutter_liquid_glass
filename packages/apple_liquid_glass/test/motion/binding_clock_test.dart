@@ -461,4 +461,80 @@ void main() {
     expect(ran, [due]);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+
+  group('after an epoch that began while the clock slept', () {
+    const frame = Duration(microseconds: 16667);
+
+    // A clock that slept for a minute, on a device's time stamps.
+    Future<MotionClock> slept(WidgetTester tester) async {
+      MotionClock.debugEngineNow = () => Duration(
+        microseconds: tester.binding.clock.now().microsecondsSinceEpoch,
+      );
+      MotionClock.debugPointerClockOffset = () => Duration.zero;
+      addTearDown(() {
+        MotionClock.debugEngineNow = null;
+        MotionClock.debugPointerClockOffset = null;
+      });
+      await tester.pumpWidget(const SizedBox());
+      final clock = MotionClock.instance..startStepping(_Stepped(frames: 3));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(frame);
+      }
+      expect(clock.isIdle, isTrue);
+      await tester.binding.delayed(const Duration(minutes: 1));
+      return clock;
+    }
+
+    testWidgets('a change made since moves from its own time on', (
+      tester,
+    ) async {
+      final clock = await slept(tester);
+      // As a hot reload's frame does, and a timeDilation set.
+      tester.binding.resetEpoch();
+      await tester.binding.delayed(const Duration(seconds: 1));
+      final value = MotionValue<double>(0)..addListener(() {});
+      final at = clock.now;
+      withSpring(const Spring.response(0.2), () => value.target = 1);
+      await tester.pump(frame);
+      expect(clock.now, closeTo(at + 1 / 60, 0.002));
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(frame);
+      }
+      expect(value.value, 1);
+      expect(clock.isIdle, isTrue);
+    });
+
+    testWidgets("a change made in a hot reload's frame starts with the next", (
+      tester,
+    ) async {
+      final clock = await slept(tester);
+      final value = MotionValue<double>(0)..addListener(() {});
+      late double at;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            at = clock.now;
+            return const SizedBox();
+          },
+        ),
+      );
+      // The reload comes after another minute.
+      await tester.binding.delayed(const Duration(minutes: 1));
+      tester.element(find.byType(StatefulBuilder)).markNeedsBuild();
+      final started = at;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        at = clock.now;
+        withSpring(const Spring.response(0.2), () => value.target = 1);
+      });
+      tester.binding
+        ..handleBeginFrame(null)
+        ..handleDrawFrame()
+        ..resetEpoch();
+      expect(at, closeTo(started, 0.02));
+      await tester.pump(frame);
+      expect(clock.now, closeTo(at, 0.02));
+      await tester.pumpAndSettle();
+      expect(value.value, 1);
+    });
+  });
 }
