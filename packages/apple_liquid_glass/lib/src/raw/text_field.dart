@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show SemanticsProperties;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -590,6 +591,9 @@ class _RawGlassTextFieldState()
     child: InputRegion(
       interactions: _interactions,
       enabled: widget.enabled,
+      // With a direction to read in, one node of all [builder] draws: a label
+      // over the field names it, and a helper is read with it.
+      semantics: SemanticsProperties(textDirection: Directionality.of(context)),
       states: widget.states,
       isFocused: focusNode.hasFocus,
       statesController: widgetStates,
