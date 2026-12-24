@@ -40,6 +40,7 @@ const _menu = [GlassMenuItem(title: 'Copy', onPressed: _nothing)];
 final _source = MotionSource();
 final _scroll = ScrollController();
 final _half = ValueNotifier<double>(0.5);
+final _frame = ValueNotifier(const GlassFrame());
 
 GlassListRow _deletable({Widget? leading, Widget? title}) => GlassListRow(
   leading: leading,
@@ -74,6 +75,19 @@ final Map<String, Map<String, _Change>> _changes = {
       child: _child,
     ),
   },
+  'GlassClip': {
+    'the kind of its shape': ({required on}) => GlassClip(
+      shape: on
+          ? const LiquidOval()
+          : const LiquidRoundedSuperellipse(radius: 8),
+      child: _child,
+    ),
+    'live': ({required on}) => on
+        ? GlassClip.live(frame: _frame, child: _child)
+        : const GlassClip(
+            shape: LiquidRoundedRectangle(radius: 8),
+            child: _child,
+          ),
   },
   'GlassContainer': {
     'spacing': ({required on}) =>
@@ -424,7 +438,6 @@ final Map<String, _Change> _parts = {
 const Map<String, String> _steady = {
   'GlassButtonFill': "a part of a button's look, built around its label",
   'GlassButtonLabel': "a part of a button's look, built around its label",
-  'GlassClip': 'the kind of its shape picks the clip, one for its life',
   'GlassDefaultTextStyle': 'always one text style around the child',
   'GlassFloatingTabBar': 'the child lies beside the bar',
   'GlassKeyboardBar': 'the child lies beside the bar',

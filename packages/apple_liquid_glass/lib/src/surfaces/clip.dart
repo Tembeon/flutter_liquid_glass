@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -39,24 +40,27 @@ class GlassClip extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) {
-    return switch (shape) {
-      LiquidRoundedSuperellipse(:final borderRadius) => ClipRSuperellipse(
-        borderRadius: borderRadius,
-        child: child,
-      ),
-      LiquidRoundedRectangle(:final borderRadius) => ClipRRect(
-        borderRadius: borderRadius,
-        child: child,
-      ),
-      LiquidOval() => ClipOval(child: child),
-      final LiquidPathShape shape => ClipPath(
-        clipper: ShapeBorderClipper(shape: shape),
-        child: child,
-      ),
-      null => ClipPath(clipper: GlassFrameClipper(frame!), child: child),
-    };
-  }
+  Widget build(BuildContext context) => switch (child) {
+    null => _clip(null),
+    final child => KeptChild(around: _clip, child: child),
+  };
+
+  Widget _clip(Widget? child) => switch (shape) {
+    LiquidRoundedSuperellipse(:final borderRadius) => ClipRSuperellipse(
+      borderRadius: borderRadius,
+      child: child,
+    ),
+    LiquidRoundedRectangle(:final borderRadius) => ClipRRect(
+      borderRadius: borderRadius,
+      child: child,
+    ),
+    LiquidOval() => ClipOval(child: child),
+    final LiquidPathShape shape => ClipPath(
+      clipper: ShapeBorderClipper(shape: shape),
+      child: child,
+    ),
+    null => ClipPath(clipper: GlassFrameClipper(frame!), child: child),
+  };
 }
 
 /// Clips to the body [frame] draws in the clipped box, and clips again
