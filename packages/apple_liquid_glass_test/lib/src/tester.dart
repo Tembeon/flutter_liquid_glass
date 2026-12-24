@@ -1985,7 +1985,17 @@ Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
   final view = (root as RenderView).flutterView;
   final layer = root.debugLayer! as OffsetLayer;
   final whole = Offset.zero & view.physicalSize;
-  final scene = (await tester.runAsync(() => layer.toImage(whole)))!;
+  // In a task of its own: from Flutter 3.52 on, a Flutter GPU pass of the last
+  // frame waits for the next one where the engine rasters on Dart's thread,
+  // as in flutter_tester, and an image taken before it lacks the glass's
+  // shape. A task handles the first message that waits, so a timer that fired
+  // in this task may be handled before the pass: the first wait ends the task,
+  // the second outlasts the tasks behind it.
+  final scene = (await tester.runAsync(() async {
+    await Future<void>(() {});
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    return layer.toImage(whole);
+  }))!;
   final ratio = view.devicePixelRatio;
   final cut = Rect.fromLTRB(
     (rect.left * ratio).floorToDouble(),

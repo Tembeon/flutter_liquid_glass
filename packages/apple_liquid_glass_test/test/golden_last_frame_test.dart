@@ -1,0 +1,76 @@
+// Run with `flutter test --enable-impeller --enable-flutter-gpu`.
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// Keeps the pixels a golden is compared by.
+final class _Keeping() extends GoldenFileComparator {
+  final shots = <Uint8List>[];
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    shots.add(imageBytes);
+    return true;
+  }
+
+  @override
+  Future<void> update(Uri golden, Uint8List imageBytes) async {}
+}
+
+Widget _screen(double width) => GlassTestApp(
+  builder: (context, page) =>
+      GlassRendererScope(renderer: const LiquidGlassRenderer(), child: page!),
+  home: Stack(
+    fit: StackFit.expand,
+    children: [
+      for (var i = 0; i < 12; i++)
+        Positioned(
+          left: i * 25,
+          top: 0,
+          bottom: 0,
+          width: 12,
+          child: const ColoredBox(color: Color(0xFF007AFF)),
+        ),
+      Center(
+        child: TweenAnimationBuilder(
+          tween: Tween(end: width),
+          duration: const Duration(milliseconds: 100),
+          builder: (context, width, _) => GlassSurface(
+            child: SizedBox(width: width, height: 80),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+void main() {
+  testWidgets(
+    'a golden shows the glass of the last frame, whose shape it changed',
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(300, 200)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final comparator = goldenFileComparator;
+      final kept = goldenFileComparator = _Keeping();
+      addTearDown(() => goldenFileComparator = comparator);
+
+      await tester.pumpWidget(_screen(120));
+      await tester.expectGlassGolden(find.byType(GlassTestApp), 'first.png');
+      // Its shape changes as the golden waits for the motion to rest.
+      await tester.pumpWidget(_screen(200));
+      await tester.expectGlassGolden(find.byType(GlassTestApp), 'moved.png');
+      // Nothing changes any more: the geometry was drawn long ago.
+      await tester.expectGlassGolden(find.byType(GlassTestApp), 'rested.png');
+      expect(kept.shots, hasLength(3));
+      expect(kept.shots[1], isNot(kept.shots[0]));
+      expect(kept.shots[1], kept.shots[2]);
+    },
+  );
+}
