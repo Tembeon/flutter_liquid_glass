@@ -49,6 +49,16 @@ void galleryTests({bool onDevice = false}) {
     await openComponent(tester, 'Button');
     expect(find.byType(ComponentsPage), findsOneWidget);
     expect(find.text('Choose a component'), findsNothing);
+    List<String?> selected() => [
+      for (final row in tester.widgetList<GlassListRow>(
+        find.descendant(
+          of: find.byType(ComponentsPage),
+          matching: find.byType(GlassListRow),
+        ),
+      ))
+        if (row.selected) (row.title! as Text).data,
+    ];
+    expect(selected(), ['Button']);
     final page = tester.getRect(componentPage);
     expect(page.left, greaterThanOrEqualTo(catalog.right));
     expect(page.right, 1032);
@@ -61,6 +71,7 @@ void galleryTests({bool onDevice = false}) {
     await frames(tester, 90);
     expect(find.byType(ComponentsPage), findsOneWidget);
     expect(componentName(tester), 'GlassStepper');
+    expect(selected(), ['Stepper']);
     expect(
       tester.getRect(componentPage).left,
       greaterThanOrEqualTo(catalog.right),

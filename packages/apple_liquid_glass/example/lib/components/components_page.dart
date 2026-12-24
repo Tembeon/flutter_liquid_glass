@@ -41,7 +41,12 @@ typedef Component = (IconData, Color, String, String, Widget Function());
 /// The gallery's home: every component of the package, each a row that
 /// opens the component live, with its parameters to try and what can be
 /// made of it: over the catalog on a phone, beside it on a wider window.
-class const ComponentsPage({super.key}) extends StatelessWidget {
+class const ComponentsPage({
+  /// The title of the page that stands beside the catalog, whose row is
+  /// selected.
+  final String? open,
+  super.key,
+}) extends StatelessWidget {
   static const sections = <(String, List<Component>)>[
     (
       'Material',
@@ -272,6 +277,13 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
     ),
   ];
 
+  // [classes] with room to break inside a name, which a column beside the
+  // component is too narrow for: GlassKeyboard-DismissBehavior.
+  static String _atWords(String classes) => classes.replaceAllMapped(
+    RegExp('(?<=[a-z])(?=[A-Z])'),
+    (_) => '\u200B',
+  );
+
   /// Every component, in the catalog's order.
   static List<Component> get all => [
     for (final (_, components) in sections) ...components,
@@ -322,7 +334,8 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
                 GlassListRow(
                   leading: SettingsIcon(icon: icon, color: color),
                   title: Text(title),
-                  subtitle: Text(classes),
+                  subtitle: Text(_atWords(classes)),
+                  selected: title == open,
                   accessories: const [
                     GlassListAccessory.disclosureIndicator(),
                   ],
@@ -341,6 +354,7 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
                 color: Color(0xFF5E5CE6),
               ),
               title: const Text('Brands'),
+              selected: open == 'Brands',
               subtitle: const Text('GlassThemeData, GlassColorScheme'),
               accessories: const [GlassListAccessory.disclosureIndicator()],
               onPressed: () => GlassTabStack.of(context).push(

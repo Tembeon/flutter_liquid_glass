@@ -17,22 +17,22 @@ class const GallerySearchPage({
   required final ValueChanged<GalleryTab> onOpen,
 
   /// Opens a component's page in the catalog's tab.
-  required final ValueChanged<Widget> onPage,
+  required final void Function(String title, Widget page) onPage,
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = <(IconData, Color, String, String, VoidCallback)>[
       for (final (icon, color, title, classes, page) in ComponentsPage.all)
-        (icon, color, title, classes, () => onPage(page())),
+        (icon, color, title, classes, () => onPage(title, page())),
       for (final (icon, color, title, note, page) in SurfacePage.toys)
-        (icon, color, title, note, () => onPage(page())),
+        (icon, color, title, note, () => onPage(title, page())),
       (
         CupertinoIcons.paintbrush_fill,
         const Color(0xFF5E5CE6),
         'Brands',
         'GlassThemeData, GlassColorScheme, one app in five themes',
-        () => onPage(const BrandsPage()),
+        () => onPage('Brands', const BrandsPage()),
       ),
       (
         CupertinoIcons.drop_fill,
