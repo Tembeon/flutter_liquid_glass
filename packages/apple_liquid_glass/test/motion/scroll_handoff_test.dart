@@ -27,12 +27,16 @@ Future<ScrollHandoffController> _list(
   TextDirection direction = TextDirection.ltr,
   int rows = 40,
   bool hearsCancel = false,
+  ScrollPhysics physics = const ClampingScrollPhysics(),
+  ScrollHandoffController? controller,
 }) async {
-  final scroll = ScrollHandoffController.drag(
-    _drag(told, hearsCancel: hearsCancel),
-    isAway: isAway,
-  );
-  addTearDown(scroll.dispose);
+  final scroll =
+      controller ??
+      ScrollHandoffController.drag(
+        _drag(told, hearsCancel: hearsCancel),
+        isAway: isAway,
+      );
+  if (controller == null) addTearDown(scroll.dispose);
   await tester.pumpWidget(
     Directionality(
       textDirection: direction,
@@ -40,7 +44,7 @@ Future<ScrollHandoffController> _list(
         controller: scroll,
         reverse: reverse,
         scrollDirection: axis,
-        physics: const ClampingScrollPhysics(),
+        physics: physics,
         itemExtent: 50,
         itemCount: rows,
         itemBuilder: (context, i) => const SizedBox.expand(),
@@ -228,6 +232,35 @@ void main() {
         expect(told, hasLength(ended));
       }
     }
+  });
+
+  testWidgets('a pull goes on in a list given other physics under the finger', (
+    tester,
+  ) async {
+    final told = <(String, Offset)>[];
+    final scroll = await _list(tester, told, hearsCancel: true);
+    final finger = await _move(tester, const [Offset(0, 30), Offset(0, 20)]);
+    final before = told.last.$2.dy;
+    expect(before, greaterThan(0));
+    final position = scroll.position;
+    await _list(
+      tester,
+      told,
+      controller: scroll,
+      physics: const BouncingScrollPhysics(),
+    );
+    expect(scroll.position, isNot(same(position)));
+    await _move(tester, const [Offset(0, 20)], finger: finger);
+    expect(told.last, ('by', Offset(0, before + 20)));
+    await _move(tester, const [Offset(0, -10)], finger: finger);
+    expect(told.last, ('by', Offset(0, before + 10)));
+    expect(scroll.offset, 0);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect([for (final (what, _) in told) what].where((w) => w != 'by'), [
+      'start',
+      'end',
+    ]);
   });
 
   testWidgets('a pull whose list the app scrolls in a build ends as that frame '
