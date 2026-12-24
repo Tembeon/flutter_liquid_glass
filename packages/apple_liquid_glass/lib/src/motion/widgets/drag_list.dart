@@ -328,6 +328,16 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   bool get keepsPlaces => true;
 
   @override
+  (int, int)? positionOf(DragSession session) {
+    final visit = _visit;
+    if (visit == null || !identical(visit.session, session)) return null;
+    return (
+      visit.gap + 1,
+      _without(items, visit).length + session.items.length,
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     places.adopt(this, items.contains);
@@ -484,6 +494,14 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     if (at < 0 || to < 0 || to >= items.length) return;
     final drop = MotionDrop<T>(items: [item], index: to);
     withSpring(DragSprings.giveWay, () => tellApp(() => onDrop?.call(drop)));
+    final told = MotionDragScope.lookOf(context).tell(
+      context,
+      .dropped,
+      operation: .move,
+      at: to + 1,
+      of: items.length,
+    );
+    if (told != null) DragSession.announce(context, told);
   }
 
   // --- What it gives.
@@ -655,6 +673,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
         _visit = _Visit(session, to);
       }
     });
+    session.tell(.over);
   }
 
   @override

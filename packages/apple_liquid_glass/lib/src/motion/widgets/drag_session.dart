@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -152,6 +153,10 @@ abstract interface class DropSite() {
 
   /// Whether it is a list of the things it takes.
   bool get keepsPlaces;
+
+  /// Where in it [session] has its things, counted from 1, and of how many
+  /// positions; null in a place with none.
+  (int, int)? positionOf(DragSession session);
 
   /// Whether the app has [item] here since the drop.
   bool holds(Object item);
@@ -431,12 +436,14 @@ final class DragSession._({
   /// now.
   ///
   /// It sets out from where it is drawn: [drawn], for a thing a copy of which
-  /// is shown elsewhere, such as a menu's preview.
+  /// is shown elsewhere, such as a menu's preview. One that goes [toOnePlace]
+  /// at once is told of as it is there.
   static DragSession? lift(
     DragHomeState home, {
     int? pointer,
     Offset? at,
     Rect? drawn,
+    bool toOnePlace = false,
   }) {
     final places = home.places;
     if (places.held != null) return null;
@@ -499,6 +506,7 @@ final class DragSession._({
       pointer: pointer,
     );
     places.held = session;
+    session._isSilent = toOnePlace;
     session._begin(at);
     return session;
   }
@@ -642,6 +650,7 @@ final class DragSession._({
     _isNew = true;
     look();
     _isNew = false;
+    tell(.lifted);
   }
 
   /// The finger that lifted it has gone on to [at].
@@ -657,6 +666,55 @@ final class DragSession._({
     width: item.size.width,
     height: item.size.height,
   );
+
+  // What is said.
+  bool _isSilent = false;
+  String? _told;
+
+  /// What a screen reader is to say where the system takes no announcement.
+  final ValueNotifier<String> spoken = ValueNotifier('');
+
+  /// Tells a screen reader the [news].
+  void tell(MotionDragNews news) {
+    if (_isSilent || _isNew || !SemanticsBinding.instance.semanticsEnabled) {
+      return;
+    }
+    if (!_overlay.mounted) return;
+    final context = _from.mounted ? _from : _overlay.context;
+    final site = news == .over || news == .dropped ? _site : null;
+    final position = site?.positionOf(this);
+    final text = MotionDragScope.lookOf(context).tell(
+      context,
+      news,
+      operation: operation,
+      place: site?.label,
+      at: position?.$1,
+      of: position?.$2,
+    );
+    if (text == null || text == _told) return;
+    _told = text;
+    if (!announce(context, text)) spoken.value = text;
+  }
+
+  /// Has a screen reader say [text] at [context]: false where the system takes
+  /// no announcement.
+  static bool announce(BuildContext context, String text) {
+    final view = View.of(context);
+    if (!view.platformDispatcher.accessibilityFeatures.supportsAnnounce) {
+      return false;
+    }
+    final direction = context
+        .getInheritedWidgetOfExactType<Directionality>()
+        ?.textDirection;
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        view,
+        text,
+        direction ?? TextDirection.ltr,
+      ),
+    );
+    return true;
+  }
 
   /// Plays [haptic] for a finger; a key and an assistive action play none.
   void play(MotionHaptic haptic) {
@@ -838,7 +896,9 @@ final class DragSession._({
     }
     if (site == null) return;
     site.phase = .over;
-    if (site.receives) play(MotionHaptic.selection);
+    if (!site.receives) return;
+    play(MotionHaptic.selection);
+    if (!site.keepsPlaces) tell(.over);
   }
 
   // Finds what opens once the finger has rested: the place it is over that says
@@ -994,6 +1054,8 @@ final class DragSession._({
     }
     _changed();
     play(MotionHaptic.lightImpact);
+    _isSilent = false;
+    tell(.dropped);
     site.tell(this);
     _moveOn();
   }
@@ -1009,6 +1071,7 @@ final class DragSession._({
       if (item.way != .gone) item.way = .home;
     }
     _changed();
+    tell(.returned);
     _moveOn();
   }
 
@@ -1269,8 +1332,13 @@ final class DragSession._({
     _entry.remove();
     // After the frame: it takes the entry from the overlay.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (focused) _focusOn();
+      if (focused) {
+        _focusOn();
+      } else if (pointer == null) {
+        (lead.place ?? lead.home)?.takeReader();
+      }
       _entry.dispose();
+      spoken.dispose();
       focus.dispose();
       for (final item in carried) {
         item.remains.layer = null;
@@ -1337,8 +1405,10 @@ final class DragSession._({
   /// Starts a drag of the keyboard at the place the thing has now.
   void takeKeys() {
     if (source.site case final site? when answeredBy(site)) {
+      _isNew = true;
       _enter(site);
       site.hover(this, lead.motion.frame.valueAt(clock.now).center);
+      _isNew = false;
     }
     focus
       ..addListener(_focusMoved)

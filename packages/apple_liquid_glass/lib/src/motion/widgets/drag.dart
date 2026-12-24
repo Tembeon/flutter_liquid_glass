@@ -88,6 +88,21 @@ final class const MotionDrop<T extends Object>({
   String toString() => 'MotionDrop($items at $index, ${operation.name})';
 }
 
+/// What a drag has just done, for [MotionDragLook.tell].
+enum MotionDragNews() {
+  /// The things were picked up.
+  lifted,
+
+  /// They are held over a place, or over another gap of one.
+  over,
+
+  /// They were dropped there.
+  dropped,
+
+  /// They go back where they came from.
+  returned,
+}
+
 /// A thing in the hand, as [MotionDragLook.carried] draws it.
 @immutable
 final class const MotionCarried({
@@ -171,6 +186,36 @@ base class const MotionDragLook() {
   /// The action that moves a thing one place towards the end of its list.
   String moveDown(BuildContext context) => 'Move down';
 
+  /// What a screen reader says as a drag has done [news], or null for nothing.
+  ///
+  /// The [place] is the name of where the things are now, null where it has
+  /// none; in a list they stand [at] one of its [of] positions, counted from 1.
+  String? tell(
+    BuildContext context,
+    MotionDragNews news, {
+    required MotionDragOperation operation,
+    String? place,
+    int? at,
+    int? of,
+  }) {
+    final position = at == null ? null : 'position $at of $of';
+    return switch (news) {
+      .lifted => 'Picked up',
+      .over => _told([place, position]),
+      .dropped => _told([
+        switch (operation) {
+          .move => place == null ? 'Moved' : 'Moved to $place',
+          .copy => place == null ? 'Copied' : 'Copied to $place',
+        },
+        position,
+      ]),
+      .returned => 'Put back',
+    };
+  }
+
+  static String? _told(List<String?> parts) =>
+      parts.nonNulls.isEmpty ? null : parts.nonNulls.join(', ');
+
   @override
   String toString() => '${objectRuntimeType(this, 'MotionDragLook')}()';
 }
@@ -193,6 +238,11 @@ class const MotionDragScope({
   /// scope.
   static MotionDragLook of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<MotionDragScope>()?.look ??
+      const MotionDragLook();
+
+  /// The look at [context], for something that asks it once.
+  static MotionDragLook lookOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<MotionDragScope>()?.look ??
       const MotionDragLook();
 
   @override

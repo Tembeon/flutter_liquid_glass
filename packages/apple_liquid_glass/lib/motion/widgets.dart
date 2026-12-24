@@ -67,6 +67,7 @@ export '../src/motion/widgets/drag.dart'
     show
         MotionCarried,
         MotionDragLook,
+        MotionDragNews,
         MotionDragOperation,
         MotionDragScope,
         MotionDrop,

@@ -200,6 +200,21 @@ abstract base class const GlassLocalizations() {
   /// The action that copies a thing to [place].
   String copyToLabel(String place);
 
+  /// What is said as a thing is picked up without a finger.
+  String get pickedUpLabel;
+
+  /// What is said as a thing was moved to [place], which may have no name.
+  String movedToLabel(String? place);
+
+  /// What is said as a thing was copied to [place], which may have no name.
+  String copiedToLabel(String? place);
+
+  /// Where a thing stands in a list, [at] one of [of] positions.
+  String positionLabel(int at, int of);
+
+  /// What is said as a picked up thing goes back where it was.
+  String get putBackLabel;
+
   /// The weekday a calendar's week starts on, as a [DateTime] weekday, as
   /// UIKit takes it from the locale's calendar (`firstWeekday`); Flutter's
   /// `MaterialLocalizations.firstDayOfWeekIndex`.
@@ -424,6 +439,23 @@ base class const DefaultGlassLocalizations() extends GlassLocalizations {
 
   @override
   String copyToLabel(String place) => 'Copy to $place';
+
+  @override
+  String get pickedUpLabel => 'Picked up';
+
+  @override
+  String movedToLabel(String? place) =>
+      place == null ? 'Moved' : 'Moved to $place';
+
+  @override
+  String copiedToLabel(String? place) =>
+      place == null ? 'Copied' : 'Copied to $place';
+
+  @override
+  String positionLabel(int at, int of) => 'position $at of $of';
+
+  @override
+  String get putBackLabel => 'Put back';
 
   @override
   int get firstDayOfWeek => DateTime.sunday;

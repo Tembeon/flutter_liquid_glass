@@ -1323,6 +1323,112 @@ void main() {
     final focused = FocusManager.instance.primaryFocus!.context!;
     expect(focused.findAncestorStateOfType<DragHomeState>()?.item, 'c');
   });
+
+  for (final announces in [true, false]) {
+    testWidgets('a screen reader hears what a drag does, '
+        '${announces ? 'announced' : 'from a live region'}', (tester) async {
+      final semantics = tester.ensureSemantics();
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(supportsAnnounce: announces);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await board(tester);
+      String? live;
+      // What was said since the last time.
+      List<String> said() {
+        if (announces) {
+          return [for (final a in tester.takeAnnouncements()) a.message];
+        }
+        final now = find
+            .byWidgetPredicate(
+              (w) => w is Semantics && (w.properties.liveRegion ?? false),
+            )
+            .evaluate()
+            .map((e) => (e.widget as Semantics).properties.label)
+            .firstOrNull;
+        if (now == live) return const [];
+        live = now;
+        return [?now];
+      }
+
+      _places(tester).homes.firstWhere((home) => home.item == 'a').takeFocus();
+      await tester.pump(_frame);
+      Future<List<String>> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pump(_frame);
+        await tester.pump(_frame);
+        return said();
+      }
+
+      expect(await press(LogicalKeyboardKey.space), ['Picked up']);
+      expect(await press(LogicalKeyboardKey.arrowDown), [
+        'To do, position 2 of 3',
+      ]);
+      final across = await press(LogicalKeyboardKey.arrowRight);
+      expect(across.last, startsWith('Done, position '));
+      expect(await press(LogicalKeyboardKey.escape), ['Put back']);
+      await tester.pumpAndSettle(_frame);
+      said();
+      await press(LogicalKeyboardKey.space);
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(await press(LogicalKeyboardKey.space), [
+        'Moved to To do, position 2 of 3',
+      ]);
+      await tester.pumpAndSettle(_frame);
+      semantics.dispose();
+    });
+  }
+
+  testWidgets('an action of a screen reader says where the thing went, and the '
+      'reader goes on from there', (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(supportsAnnounce: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final focused = <int>[];
+    final said = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+      SystemChannels.accessibility,
+      (message) async {
+        switch (message) {
+          case {'type': 'focus', 'nodeId': final int node}:
+            focused.add(node);
+          case {'type': 'announce', 'data': {'message': final String text}}:
+            said.add(text);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(
+            SystemChannels.accessibility,
+            null,
+          ),
+    );
+    await board(tester);
+    await tester.pump(_frame);
+    void perform(String card, String label) {
+      final node = tester.getSemantics(find.text(card));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        ),
+      );
+    }
+
+    perform('b', 'Move to Done');
+    await tester.pumpAndSettle(_frame);
+    expect(focused, [tester.getSemantics(find.text('b')).id]);
+    expect(said, ['Moved to Done, position 3 of 3']);
+    perform('b', 'Move up');
+    await tester.pumpAndSettle(_frame);
+    expect(said.last, 'Moved, position 2 of 3');
+    semantics.dispose();
+  });
 }
 
 /// A second view beside the tester's.

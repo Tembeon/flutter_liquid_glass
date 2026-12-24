@@ -630,6 +630,7 @@ MotionContentTransition
 MotionConverter
 MotionDragLayout
 MotionDragLook
+MotionDragNews
 MotionDragOperation
 MotionDragRows
 MotionDragScope

@@ -341,6 +341,9 @@ class _MotionDropTargetState<T extends Object>()
   bool get keepsPlaces => false;
 
   @override
+  (int, int)? positionOf(DragSession session) => null;
+
+  @override
   void hover(DragSession session, Offset at) {}
 
   @override

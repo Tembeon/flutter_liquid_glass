@@ -263,6 +263,21 @@ class DragHomeState()
     }
   }
 
+  /// Has a screen reader go on from it, as the row its action moved.
+  void takeReader() {
+    if (!mounted || !SemanticsBinding.instance.semanticsEnabled) return;
+    // The node that reads the thing is that around the first of its content,
+    // which is as deep as the thing makes it.
+    RenderObject? inner = box?.child;
+    for (var at = inner; at != null; inner = at) {
+      RenderObject? first;
+      at.visitChildrenForSemantics((child) => first ??= child);
+      if (first == null) break;
+      at = first;
+    }
+    inner?.sendSemanticsEvent(const FocusSemanticEvent());
+  }
+
   /// What a screen reader can do with it has changed.
   void actionsChanged() {
     if (mounted) setState(() {});
@@ -346,7 +361,7 @@ class DragHomeState()
 
   void _send(DropSite site) {
     if (!mounted || !site.mounted) return;
-    DragSession.lift(this)?.sendTo(site);
+    DragSession.lift(this, toOnePlace: true)?.sendTo(site);
   }
 
   @override

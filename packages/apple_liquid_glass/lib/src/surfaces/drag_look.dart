@@ -124,6 +124,29 @@ base class const GlassDragLook() extends MotionDragLook {
   }
 
   @override
+  String? tell(
+    BuildContext context,
+    MotionDragNews news, {
+    required MotionDragOperation operation,
+    String? place,
+    int? at,
+    int? of,
+  }) {
+    final strings = GlassLocalizations.of(context);
+    final said = [
+      switch ((news, operation)) {
+        (.lifted, _) => strings.pickedUpLabel,
+        (.over, _) => place,
+        (.dropped, .move) => strings.movedToLabel(place),
+        (.dropped, .copy) => strings.copiedToLabel(place),
+        (.returned, _) => strings.putBackLabel,
+      },
+      if (at != null && of != null) strings.positionLabel(at, of),
+    ].nonNulls;
+    return said.isEmpty ? null : said.join(', ');
+  }
+
+  @override
   String moveUp(BuildContext context) =>
       GlassLocalizations.of(context).moveUpLabel;
 

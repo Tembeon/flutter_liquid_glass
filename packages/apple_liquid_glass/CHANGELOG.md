@@ -215,7 +215,8 @@ Windows and Linux, with fake glass on the web.
   one, such as a folder or a tab, which opens under a finger that waits. The
   hand has the widget itself, which flies to its new place, or home, at the
   finger's speed. Keys carry it too, and a screen reader is offered "Move to
-  Done" from the name of each place. `GlassDragLook` is how it looks under a
+  Done" from the name of each place and says where a thing is and went.
+  `GlassDragLook` is how it looks under a
   `GlassScope`. `MotionEdgeScroll` scrolls a view for a drag of your own.
   A thing with a `GlassContextMenu` is lifted by the hold that opens its menu, as
   on iOS: the finger goes on, and takes it out of the preview.
@@ -226,8 +227,10 @@ Windows and Linux, with fake glass on the web.
   what is dropped on a tab.
   `MotionDragSource.lift` lets a control of yours do the same with the finger it
   has.
-- `GlassLocalizations` has `moveToLabel` and `copyToLabel`: a class that extends
-  it itself, and not `DefaultGlassLocalizations`, writes the two.
+- `GlassLocalizations` has `moveToLabel`, `copyToLabel` and what is said of a
+  drag, `pickedUpLabel`, `movedToLabel`, `copiedToLabel`, `positionLabel` and
+  `putBackLabel`: a class that extends
+  it itself, and not `DefaultGlassLocalizations`, writes them.
 - **A list that arrives at the bottom:** `SliverMotionList` works in a reversed
   scroll view, newest first, as a chat or a log has it: a new row comes in and
   moves the others up, and a reader who has scrolled away stays with the rows

@@ -241,7 +241,7 @@ abstract base class ContentTransition
 base class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
-  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, cancelButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, copyToLabel, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveToLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
+  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, cancelButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, copiedToLabel, copyToLabel, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveToLabel, moveUpLabel, movedToLabel, nextMonthLabel, pageValue, percentValue, pickedUpLabel, popoverDismissLabel, positionLabel, postMeridiemAbbreviation, previousMonthLabel, putBackLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
 final class EdgeAttachedSheetStance extends SheetStance
   const EdgeAttachedSheetStance()
   overrides: ==, hashCode, toString
@@ -2522,6 +2522,7 @@ abstract base class GlassLocalizations
   abstract String compactDatePickerLabel(String label, String value)
   abstract String compactNumericDate(DateTime date)
   abstract String compactTime(DateTime time, {required bool use24HourFormat})
+  abstract String copiedToLabel(String? place)
   abstract String copyToLabel(String place)
   abstract String countDownHoursUnit(int hours)
   abstract String get countDownMinutesUnit
@@ -2552,13 +2553,17 @@ abstract base class GlassLocalizations
   abstract String get moveDownLabel
   abstract String moveToLabel(String place)
   abstract String get moveUpLabel
+  abstract String movedToLabel(String? place)
   abstract String get nextMonthLabel
   static GlassLocalizations of(BuildContext context)
   abstract String pageValue(int page, int count)
   abstract String percentValue(double fraction)
+  abstract String get pickedUpLabel
   abstract String get popoverDismissLabel
+  abstract String positionLabel(int at, int of)
   abstract String get postMeridiemAbbreviation
   abstract String get previousMonthLabel
+  abstract String get putBackLabel
   abstract String get reorderLabel
   abstract String get searchLabel
   abstract String get sectionIndexLabel
@@ -8912,7 +8917,20 @@ base class MotionDragLook
     BorderRadius borderRadius,
     Widget child,
   )
+  String? tell(
+    BuildContext context,
+    MotionDragNews news, {
+    required MotionDragOperation operation,
+    String? place,
+    int? at,
+    int? of,
+  })
   overrides: toString
+enum MotionDragNews
+  lifted,
+  over,
+  dropped,
+  returned,
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragScope extends InheritedTheme
   const MotionDragScope({
@@ -8921,6 +8939,7 @@ class MotionDragScope extends InheritedTheme
     Key? key,
   })
   final MotionDragLook look
+  static MotionDragLook lookOf(BuildContext context)
   static MotionDragLook of(BuildContext context)
   overrides: debugFillProperties, updateShouldNotify, wrap
 class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10190,6 +10209,7 @@ class MotionContentTransition (see package:apple_liquid_glass/motion.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragLook (see package:apple_liquid_glass/motion.dart)
+enum MotionDragNews (see package:apple_liquid_glass/motion.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragScope (see package:apple_liquid_glass/motion.dart)
 class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13411,7 +13431,7 @@ class GlassContainerSlot (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class GlassDragLook extends MotionDragLook
   const GlassDragLook()
-  overrides: carried, moveDown, moveUp, scale, sendTo, source, target
+  overrides: carried, moveDown, moveUp, scale, sendTo, source, target, tell
 class GlassFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassGroupDetails
