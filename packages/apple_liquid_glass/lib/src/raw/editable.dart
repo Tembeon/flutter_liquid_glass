@@ -275,6 +275,33 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     );
   }
 
+  // What the keyboard's Next and Previous do by default. Flutter's stop at
+  // whatever takes the focus: at the clear button of the field they leave or
+  // enter, where the keyboard closes.
+  void _moveOn(TextInputAction action) {
+    controller.clearComposing();
+    final text = focusNode;
+    final passed = <FocusNode>{};
+    FocusNode? to;
+    do {
+      final moved = action == TextInputAction.next
+          ? text.nextFocus()
+          : text.previousFocus();
+      if (!moved) return;
+      to = text.nearestScope;
+      while (to is FocusScopeNode) {
+        to = to.focusedChild;
+      }
+    } while (to != null && _besideText(to) && passed.add(to));
+  }
+
+  // Whether [node] is a part of a field other than its text.
+  static bool _besideText(FocusNode node) {
+    final field = node.context
+        ?.findAncestorStateOfType<GlassEditable<StatefulWidget>>();
+    return field != null && !identical(node, field.focusNode);
+  }
+
   void _onHandleTapped() {
     if (controller.selection.isCollapsed) {
       _editableKey.currentState?.toggleToolbar();
@@ -738,7 +765,14 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                       )
                     : null),
       onChanged: onChanged,
-      onEditingComplete: onEditingComplete,
+      onEditingComplete:
+          onEditingComplete ??
+          switch (textInputAction) {
+            final action? &&
+                (TextInputAction.next || TextInputAction.previous) =>
+              () => _moveOn(action),
+            _ => null,
+          },
       onSubmitted: onSubmitted,
       onTapOutside: onTapOutside,
       selectionControls: controls,

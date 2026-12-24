@@ -141,9 +141,9 @@ smart dashes and quotes are off in it.
 `done`, `go`, `search` and `send` give it up, with nothing to wire.
 
 <Aside type="caution" title="Next can stop at a button">
-  Next goes to whatever takes the focus next, and a clear button or a button in `suffix` does. The
-  keyboard then closes, or, with `GlassClearButtonMode.whileEditing`, the focus falls back into the
-  same field. In such a field say where to go: `onEditingComplete: passwordFocus.requestFocus`.
+  Next passes by a field's own clear button and what stands in its `prefix` and `suffix`. Past the
+  field it goes to whatever takes the focus next, and the keyboard closes at a button between two
+  fields. Before such a button say where to go: `onEditingComplete: passwordFocus.requestFocus`.
 </Aside>
 
 On a phone a tap beside the field leaves the keyboard up, as with Flutter's own fields; on a desktop
