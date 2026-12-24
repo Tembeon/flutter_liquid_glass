@@ -185,8 +185,9 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 
   /// Opens the row on [side]'s actions, as a list row's delete control does.
   ///
-  /// Nothing happens while the side has no actions or an action's confirm
-  /// is pending, or once the row has left its list.
+  /// Nothing happens while the side has no actions, an action's confirm is
+  /// pending or a full swipe has swept the row off, or once the row has left
+  /// its list.
   void open([GlassSwipeSide side = GlassSwipeSide.trailing]) {
     assert(
       _row != null,

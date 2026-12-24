@@ -196,4 +196,27 @@ void main() {
       expect(moved(tester), closeTo(0, 0.5));
     });
   }
+
+  testWidgets('a controller opens no row that is swept off; once it is closed '
+      'it opens', (tester) async {
+    await tester.pumpWidget(
+      _Rows(key: key, controller: controller, onDelete: () {}),
+    );
+    await fullSwipe(tester);
+    await tester.settleMotion();
+    final off = moved(tester);
+    expect(off, lessThan(-350));
+    controller.open();
+    await tester.settleMotion();
+    expect(moved(tester), off);
+    expect(controller.openSide, isNull);
+
+    controller.close();
+    await tester.settleMotion();
+    expect(moved(tester), 0);
+    controller.open();
+    await tester.settleMotion();
+    expect(moved(tester), inExclusiveRange(-200, -50));
+    expect(controller.openSide, GlassSwipeSide.trailing);
+  });
 }
