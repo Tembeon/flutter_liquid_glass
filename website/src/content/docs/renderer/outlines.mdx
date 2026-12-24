@@ -78,7 +78,7 @@ Lower it for a body that is thick in one place and thin in most, such as a speec
 
 ## Compute it once
 
-`fromPath` takes about 3 ms in a debug build for a rounded body of 300 by 200, and the first field of
+`fromPath` takes about 2 ms in a debug build for a rounded body of 300 by 200, and the first field of
 an app about 20. Keep the result in a `static final` or in your `State`, and compute it again only
 when the path changes.
 

@@ -141,7 +141,8 @@ class const Favorite({required final VoidCallback onPressed, super.key})
 ```
 
 An island that changes from a capsule to a path turns through every outline between. In a container
-a path draws on the same glass as the others and fuses with none of them.
+a path fuses with its neighbors as every other shape does: [Brand blossom](gallery/brand-blossom) is
+made of seven.
 [A shape from a path](renderer/path-shapes) says how to draw one and what it costs.
 
 ## Draw your own path

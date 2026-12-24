@@ -126,19 +126,101 @@ To animate without a rebuild, write the shape into the frames of a
 A layer draws any number of path shapes beside its other shapes, from one read of the page. Eight
 bubbles take the same passes over the same pixels as eight rounded rectangles.
 
-A path shape never fuses. In a `LiquidGlassBlendGroup` it draws by itself, and debug builds say so.
-Where it overlaps other glass of its layer, the two make one body with a hard join. To fuse outlines
-softly, draw the fused outline as one path.
+Where two of them overlap they make one body with a crease at the join. To have them reach for each
+other instead, put them in a [blend group](renderer/blending).
+
+## Let them run into each other
+
+In a `LiquidGlassBlendGroup` a path shape fuses with every other shape, another path or one of the
+built-in ones, by the same law: the same reach, the same neck, the colors crossing over in it.
+
+*Recording: A finger drags a gem of glass with cut corners towards a glass star. A bridge grows between the two, they melt into one body, and part again as the gem goes back.*
+
+```dart
+Path _gem(Size size) {
+  final Size(width: w, height: h) = size;
+  const cut = 34.0;
+  return Path()..addPolygon([
+    const Offset(cut, 0),
+    Offset(w, 0),
+    Offset(w, h - cut),
+    Offset(w - cut, h),
+    Offset(0, h),
+    const Offset(0, cut),
+  ], true);
+}
+
+Path _star(Size size) => const StarBorder(
+  points: 6,
+  innerRadiusRatio: 0.62,
+  pointRounding: 0.3,
+).getOuterPath(Offset.zero & size);
+
+class const TwoOutlines({super.key}) extends StatefulWidget {
+  @override
+  State<TwoOutlines> createState() => _TwoOutlinesState();
+}
+
+class _TwoOutlinesState() extends State<TwoOutlines> {
+  var _by = Offset.zero;
+
+  @override
+  Widget build(BuildContext context) => LiquidGlassLayer(
+    child: LiquidGlassBlendGroup(
+      blend: 36,
+      child: SizedBox(
+        width: 340,
+        height: 180,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Positioned(
+              right: 0,
+              top: 10,
+              child: LiquidGlass(
+                shape: LiquidPathShape(_star),
+                tint: Color(0x99FF9500),
+                child: SizedBox.square(dimension: 160),
+              ),
+            ),
+            Positioned(
+              left: _by.dx,
+              top: 30 + _by.dy,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanUpdate: (details) => setState(() => _by += details.delta),
+                child: const LiquidGlass(
+                  shape: LiquidPathShape(_gem),
+                  tint: Color(0x995E5CE6),
+                  child: SizedBox(width: 130, height: 120),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+```
+
+It keeps fusing while its outline changes, as in a morph, and a shape may turn into a path or back
+in the middle of it.
+
+Fake glass fuses nothing, paths included. There the shapes overlap as separate bodies.
 
 ## Know what it costs
 
-The outline is measured once for each size, about 3 ms in a debug build for a bubble of 300 by 200.
+The outline is measured once for each size, in about 2 ms of a debug build for a bubble of 300 by 200.
 Glass with the same function and size shares the result. Moving, turning or scaling the glass
-measures nothing.
+measures nothing, and neither does dragging two path shapes together. A `blend` above 20 measures a
+little more ground around the outline, once.
 
-A morph measures every frame, and so does a size that animates: about 2.6 ms a frame at 160 by 90
-and 5 at 300 by 200, again in a debug build. Keep such glass small, or change its size by a scale. Details finer than about two pixels are rounded off in the glass, a little more on glass
-larger than 200 by 200.
+A morph measures every frame, and so does a size that animates: about 1 ms a frame at 160 by 90, 2 at
+300 by 200 and 3 to 4 at 1000 by 700, again in a debug build. So let one such shape change at a
+time. Where several change at once, or a large one opens beside much else, animate `scaleX` and
+`scaleY` of a [live frame](renderer/live) and take the new size when it rests. Details finer than about
+two pixels are rounded off in the glass, a little more on glass larger than 200 by 200.
 
 For full control, such as a thickness of your own or an outline you know as a formula, hand the layer
 a [field](renderer/outlines) instead.

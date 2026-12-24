@@ -55,6 +55,10 @@ Drag either shape. Slide one along the other: edges that lie side by side stay s
 The distance and the shape of the neck are measured on iOS 27. There, `spacing` of a glass container
 means the same.
 
+Every kind of shape blends with every other, a
+[shape from a path](renderer/path-shapes#let-them-run-into-each-other) too. So a star, a speech bubble or
+the cut corners of a brand run together as two circles do.
+
 ## Split a button into more
 
 Shapes that lie on each other are one drop. Move them apart and they separate, so a menu of actions

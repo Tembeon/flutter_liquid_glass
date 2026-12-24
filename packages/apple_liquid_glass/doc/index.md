@@ -252,6 +252,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 ## Gallery: Glass in motion
 
+- [gallery/brand-blossom](pages/gallery/brand-blossom.md): Brand blossom. Six gems of glass with cut corners pour together into the mark of a brand, and open into its menu.
 - [gallery/lava-lamp](pages/gallery/lava-lamp.md): Lava lamp. Nine drops of glass that warm at the bottom, rise, cool and sink, and run into each other on the way. A finger stirs them.
 - [gallery/pads](pages/gallery/pads.md): Glass pads. Sixteen glass pads for as many fingers as you have. Each sinks, fills with color and sends a ring over the floor under the others.
 - [gallery/tag-cloud](pages/gallery/tag-cloud.md): Tag cloud. Tap a tag and it moves to the front, while every other tag slides to its new place in the wrap.

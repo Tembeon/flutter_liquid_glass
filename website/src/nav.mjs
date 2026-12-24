@@ -351,6 +351,7 @@ export const topics = [
       {
         title: 'Glass in motion',
         pages: [
+          { slug: 'gallery/brand-blossom', title: 'Brand blossom' },
           { slug: 'gallery/lava-lamp', title: 'Lava lamp' },
           { slug: 'gallery/pads', title: 'Glass pads' },
           { slug: 'gallery/tag-cloud', title: 'Tag cloud' },
