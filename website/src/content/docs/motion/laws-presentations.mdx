@@ -59,9 +59,9 @@ no height to go to, and `open` waits for it. `resolve` returns the `SheetDetentH
 
 `SheetMotion` does the rest. Feed it the drag. A slow release settles on the detent nearest to the finger. From 250
 points a second on, the motion looks 0.099 seconds ahead of the finger and takes the detent nearest to that, and from
-1000 it goes at least one detent further. It settles on a spring of 0.344 seconds that swings past a little. A sheet
-that still floats at its largest detent stretches by up to 100 points when it is pulled over it. Then draw what the
-motion says:
+1000 it goes at least one detent further. It settles on a spring of 0.344 seconds, which swings past a little after
+such a flick only. A sheet that still floats at its largest detent stretches by up to 100 points when it is pulled
+over it. Then draw what the motion says:
 
 <Source path="website/demos/lib/demos/laws/sheet.dart" region="frame" />
 
@@ -84,8 +84,8 @@ the top back to the smallest. `drainEvents` tells you what happened:
 | `SheetDismissed` | A drag closed it. A form sheet only asks to: you close it |
 | `SheetDismissRefused` | A sheet that must not close came down more than 50 points under a finger, and springs back. Ask about unsaved changes here |
 
-A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, its radius and how
-much of the button still shows.
+A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, how far it has come from
+the button and how much of the button still shows.
 
 ### Where a sheet stands
 
