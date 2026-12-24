@@ -45,6 +45,55 @@ void main() {
       GlassStepper(value: 1, semanticLabel: 'Pots', onChanged: (_) {}),
       {'Pots'},
     ),
+    'a segmented control': (
+      GlassSegmentedControl<int>(
+        segments: const [
+          GlassSegment(value: 0, label: Text('Day')),
+          GlassSegment(value: 1, label: Text('Week')),
+        ],
+        groupValue: 0,
+        onChanged: (_) {},
+      ),
+      {'Day', 'Week'},
+    ),
+    'a tab bar': (
+      GlassTabBar(
+        destinations: const [
+          GlassTabDestination(
+            icon: SizedBox.square(dimension: 24),
+            label: Text('Home'),
+          ),
+          GlassTabDestination(
+            icon: SizedBox.square(dimension: 24),
+            label: Text('Shop'),
+          ),
+        ],
+        selectedIndex: 0,
+        onDestinationSelected: (_) {},
+      ),
+      {'Home', 'Shop'},
+    ),
+    'a page control': (
+      GlassPageControl(
+        count: 5,
+        page: 1,
+        semanticLabel: 'Pages',
+        onChanged: (_) {},
+      ),
+      {'Pages'},
+    ),
+    'a time picker': (
+      GlassTimePicker(value: DateTime(2026, 11, 27, 10, 30), onChanged: (_) {}),
+      {'Hour', 'Minute', 'AM/PM'},
+    ),
+    'a compact date picker': (
+      GlassCompactDatePicker(
+        value: DateTime(2026, 11, 27),
+        onChanged: (_) {},
+      ),
+      {'Nov 27, 2026'},
+    ),
+    'a search field': (const GlassSearchField(), {'Search'}),
     'two buttons': (
       Row(children: [button('Fern'), button('Moss')]),
       {'Fern', 'Moss'},

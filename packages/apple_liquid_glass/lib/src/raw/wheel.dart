@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -289,7 +290,10 @@ class const WheelTurnEnd() extends Notification {}
 
 class _RawGlassWheelState()
     extends State<RawGlassWheel>
-    with ControlStates<RawGlassWheel>, ControlledValue<RawGlassWheel> {
+    with
+        ControlStates<RawGlassWheel>,
+        ControlledValue<RawGlassWheel>,
+        RowActionsClaim<RawGlassWheel> {
   // A scroll the code asks for takes 0.3 s in UIKit (picker passport,
   // "Wheel geometry"). NEAR, ours: the curve, not measured.
   static const Duration _step = Duration(milliseconds: 300);
@@ -702,6 +706,8 @@ class _RawGlassWheelState()
         decreasedValue: range.canDecrease
             ? rowLabel?.call((value - 1) % _count)
             : null,
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
       child: Stack(
         fit: StackFit.expand,

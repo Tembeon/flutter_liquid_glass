@@ -19,7 +19,9 @@ class const _CompactLabel({
   State<_CompactLabel> createState() => _CompactLabelState();
 }
 
-class _CompactLabelState() extends State<_CompactLabel> {
+class _CompactLabelState()
+    extends State<_CompactLabel>
+    with RowActionsClaim<_CompactLabel> {
   late final _motion = DatePickerLabelMotion(
     clock: MotionClockScope.of(context),
   );
@@ -73,6 +75,8 @@ class _CompactLabelState() extends State<_CompactLabel> {
           button: true,
           expanded: widget.open,
           hint: loc.compactDatePickerHint,
+          onLongPress: onRowLongPress,
+          customSemanticsActions: rowActions,
         ),
         child: ExcludeSemantics(
           child: glassPickerHighlight(

@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
@@ -456,7 +457,8 @@ class _RawGlassPageControlState()
     extends State<RawGlassPageControl>
     with
         ControlStates<RawGlassPageControl>,
-        ControlledValue<RawGlassPageControl> {
+        ControlledValue<RawGlassPageControl>,
+        RowActionsClaim<RawGlassPageControl> {
   late final PageControlMotion _motion = PageControlMotion(
     count: _count,
     page: _page,
@@ -685,6 +687,8 @@ class _RawGlassPageControlState()
         value: count == 0 ? null : value(page + 1),
         increasedValue: count == 0 ? null : value(math.min(page + 2, count)),
         decreasedValue: count == 0 ? null : value(math.max(page, 1)),
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
       reach: glassTargetReach,
       child: SizedBox.fromSize(

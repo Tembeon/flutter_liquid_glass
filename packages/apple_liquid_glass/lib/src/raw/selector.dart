@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/selector_motion.dart';
 import 'package:apple_liquid_glass/src/raw/mirror.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -266,6 +267,7 @@ class _RawGlassSelectorState()
     with
         ControlStates<RawGlassSelector>,
         ControlledValue<RawGlassSelector>,
+        RowActionsClaim<RawGlassSelector>,
         RawTooltipClaim<RawGlassSelector> {
   late SelectorMotion _motion = _create(widget.selectedIndex ?? 0);
   late _SelectorFrames _frames = _SelectorFrames(
@@ -699,6 +701,8 @@ class _RawGlassSelectorState()
             selected: i == selected,
             inMutuallyExclusiveGroup: _segmented ? true : null,
             role: _segmented ? null : SemanticsRole.tab,
+            onLongPress: onRowLongPress,
+            customSemanticsActions: rowActions,
           ),
         ),
     ];

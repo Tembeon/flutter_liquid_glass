@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
@@ -31,23 +32,32 @@ class const DatePickerHeaderPart({
   /// The part's focus node, or null for its own.
   final FocusNode? focusNode,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Creates a header part whose [interactions] answer input on [child].
   this;
 
   @override
+  State<DatePickerHeaderPart> createState() => _DatePickerHeaderPartState();
+}
+
+class _DatePickerHeaderPartState()
+    extends State<DatePickerHeaderPart>
+    with RowActionsClaim<DatePickerHeaderPart> {
+  @override
   Widget build(BuildContext context) => InputRegion(
-    interactions: interactions,
-    enabled: enabled,
-    statesController: states,
-    focusNode: focusNode,
+    interactions: widget.interactions,
+    enabled: widget.enabled,
+    statesController: widget.states,
+    focusNode: widget.focusNode,
     semantics: SemanticsProperties(
-      label: label,
+      label: widget.label,
       button: true,
-      value: value,
-      liveRegion: liveRegion,
+      value: widget.value,
+      liveRegion: widget.liveRegion,
+      onLongPress: onRowLongPress,
+      customSemanticsActions: rowActions,
     ),
     reach: glassTargetReach,
-    child: ExcludeSemantics(child: child),
+    child: ExcludeSemantics(child: widget.child),
   );
 }

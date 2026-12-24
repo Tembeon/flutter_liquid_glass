@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -255,7 +256,9 @@ class const RawGlassDatePicker({
 
 class _RawGlassDatePickerState()
     extends State<RawGlassDatePicker>
-    with RestorationMixin<RawGlassDatePicker> {
+    with
+        RestorationMixin<RawGlassDatePicker>,
+        RowActionsClaim<RawGlassDatePicker> {
   late final DatePickerCalendarMotion _motion = DatePickerCalendarMotion(
     clock: MotionClockScope.of(context),
   );
@@ -802,6 +805,8 @@ class _RawGlassDatePickerState()
               label: loc.dayLabel(day, today: _sameDay(day, today)),
               button: true,
               selected: _sameDay(day, value),
+              onLongPress: onRowLongPress,
+              customSemanticsActions: rowActions,
             ),
           ),
       ],

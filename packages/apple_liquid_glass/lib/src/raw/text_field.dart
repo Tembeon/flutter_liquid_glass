@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -497,7 +498,8 @@ class _RawGlassTextFieldState()
     with
         ControlStates<RawGlassTextField>,
         RestorationMixin<RawGlassTextField>,
-        GlassEditable<RawGlassTextField> {
+        GlassEditable<RawGlassTextField>,
+        RowActionsClaim<RawGlassTextField> {
   @override
   String? get restorationId => widget.restorationId;
 
@@ -598,6 +600,8 @@ class _RawGlassTextFieldState()
     // the field names it and a helper is read with it, while a text beside the
     // field would else join it, and the page around both read as the field.
     container: true,
+    onLongPress: onRowLongPress,
+    customSemanticsActions: rowActions,
     child: TextFieldTapRegion(
       child: InputRegion(
         interactions: _interactions,

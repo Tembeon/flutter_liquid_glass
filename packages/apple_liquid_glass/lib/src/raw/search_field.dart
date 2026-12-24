@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -462,7 +463,8 @@ class _RawGlassSearchFieldState()
     with
         ControlStates<RawGlassSearchField>,
         RestorationMixin<RawGlassSearchField>,
-        GlassEditable<RawGlassSearchField> {
+        GlassEditable<RawGlassSearchField>,
+        RowActionsClaim<RawGlassSearchField> {
   @override
   String? get restorationId => widget.restorationId;
 
@@ -632,6 +634,8 @@ class _RawGlassSearchFieldState()
       // A node of its own, as a text field's.
       child: Semantics(
         container: true,
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
         child: TextFieldTapRegion(child: field),
       ),
     );
