@@ -56,8 +56,8 @@ that it worked shouldn't:
 />
 
 The time stops while a mouse rests on the toast or a finger holds it, and starts from the beginning
-once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early: 16 points are enough, or a flick faster than
-300 points a second. A shorter drag springs back, and a drag down resists.
+once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
+16 points or ends faster than 300 points a second. A shorter drag springs back, and a drag down resists.
 
 Other code takes a toast back through the entry `showGlassToast` returned. `dismiss` is safe to
 call twice, or after the toast left by itself, and `isShown` turns false the moment it is dismissed:
