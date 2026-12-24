@@ -72,8 +72,8 @@ import 'package:flutter/widgets.dart';
 class const SliverMotionList({
   /// The rows' ids, in order: the whole data, built or not.
   ///
-  /// Give a new list for a change: a list changed in place looks the same as
-  /// before, and its change is not animated.
+  /// Unique, and equal by `==` from build to build. The list keeps a copy to
+  /// compare with, so one changed in place animates as a new one does.
   required final List<Object> ids,
 
   /// Builds the row of an id.

@@ -47,7 +47,7 @@ class _RemindersState() extends State<Reminders> {
       slivers: [
         SliverSafeArea(
           sliver: SliverMotionList(
-            ids: [..._ids],
+            ids: _ids,
             itemBuilder: (context, id) => GestureDetector(
               onTap: () => _finish(id),
               child: _Reminder(id as int, color: _colors[id % _colors.length]),

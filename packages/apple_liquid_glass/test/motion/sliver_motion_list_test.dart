@@ -191,6 +191,29 @@ void main() {
     expect(_top(tester, 'b'), 40);
   });
 
+  testWidgets('a list changed in place moves as a new one does', (
+    tester,
+  ) async {
+    final ids = ['a', 'b', 'c'];
+    await tester.pumpWidget(_List(ids: ids));
+    final list = tester.state<_ListState>(find.byType(_List));
+
+    withSpring(
+      _spring,
+      () => list.change(
+        ids
+          ..insert(1, 'x')
+          ..remove('c'),
+      ),
+    );
+    await tester.pump(frame);
+    expect(_top(tester, 'b'), 20);
+    expect(find.byKey(const ValueKey('c')), findsOneWidget);
+    await untilRest(tester);
+    expect(_top(tester, 'b'), 40);
+    expect(find.byKey(const ValueKey('c')), findsNothing);
+  });
+
   testWidgets('a ghost is not hit: the row laid out under it is', (
     tester,
   ) async {
