@@ -79,7 +79,8 @@ final class LiquidGlassUnderlayEffects {
 abstract final class LiquidGlassUnderlay {
   /// Registers how layers of type [T] draw: what [effects] returns for a
   /// layer, around its children. [effects] runs while a frame composites,
-  /// so it must be cheap. Registering [T] again replaces what it had.
+  /// so it must be cheap. Registering [T] again replaces what it had. Glass
+  /// inside the layer that reads its backdrop goes by it too.
   ///
   /// It holds for [T] exactly: a subtype can add to the scene what [effects]
   /// does not say, as only its own registration can vouch it does not. A

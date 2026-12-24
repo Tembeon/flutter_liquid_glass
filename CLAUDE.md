@@ -170,7 +170,12 @@ One frame of glass:
    view's owner, flushed after the view's paint and before any scene is built, where it
    asks its planner to plan. The composer lowers the view's layers into a `GlassForm`
    (`glass_form*.dart`; `_nodeOf` lists the layer types it can copy past), asks every site
-   (`SiteFacts`) what it needs, and compiles the plan.
+   (`SiteFacts`) what it needs, and compiles the plan. What glass that reads its backdrop asks
+   of the layers around it (does one clip, fade, draw in a pass of its own, read the backdrop)
+   is one row a type in `layerDraws` (`rendering/layer_draws.dart`), the types
+   `LiquidGlassUnderlay.registerLayer` teaches included. A new layer type goes in both, and
+   `test/src/plan/layer_draws_test.dart` holds them together; elsewhere the `layer-type` ban
+   keeps code from asking a layer for its type.
 3. **Plan** (`lib/src/plan/compile.dart`, beside its vocabulary in `lib/src/plan/`): `compilePlan`
    is a pure function of the sites' answers. It decides each read's source (`SceneRead`: the
    copy's layers replayed inside the read's filter; `ImageRead`: a held image;
