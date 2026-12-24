@@ -128,7 +128,13 @@ class SliderRow extends StatelessWidget {
                 style: TextStyle(color: secondary, fontSize: 13),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [Text(minLabel ?? ''), Text(maxLabel ?? '')],
+                  spacing: 8,
+                  children: [
+                    Flexible(child: Text(minLabel ?? '')),
+                    Flexible(
+                      child: Text(maxLabel ?? '', textAlign: TextAlign.end),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -157,7 +163,7 @@ class SwitchRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!value),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 10),
         child: Row(
           children: [
             Expanded(child: _Title(title)),

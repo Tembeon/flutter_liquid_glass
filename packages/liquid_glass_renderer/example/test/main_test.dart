@@ -48,4 +48,15 @@ void main() {
       Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio,
     );
   });
+
+  testWidgets('the glass of the short program stays light under its black '
+      'labels in the dark', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(const GlassExample());
+    expect(
+      LiquidGlassTheme.of(tester.element(find.text('Glass'))).brightness,
+      Brightness.light,
+    );
+  });
 }

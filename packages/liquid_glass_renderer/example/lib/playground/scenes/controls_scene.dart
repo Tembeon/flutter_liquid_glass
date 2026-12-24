@@ -132,9 +132,12 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const IosBottomBar(
-      tabs: _tabs,
-      accessory: NowPlayingAccessory(),
+    // The bars keep their size at every text size, as iOS's do.
+    return MediaQuery.withNoTextScaling(
+      child: const IosBottomBar(
+        tabs: _tabs,
+        accessory: NowPlayingAccessory(),
+      ),
     );
   }
 }

@@ -30,13 +30,13 @@ class ColorsScene extends StatelessWidget {
     (
       label: 'Orange',
       offset: Offset(-50, 50),
-      glyph: Color(0xFFFFFFFF),
+      glyph: Color(0xFF000000),
       tint: Color(0xFFFF9F0A),
     ),
     (
       label: 'Green',
       offset: Offset(50, 50),
-      glyph: Color(0xFFFFFFFF),
+      glyph: Color(0xFF000000),
       tint: Color(0xFF30D158),
     ),
   ];
@@ -59,15 +59,18 @@ class ColorsScene extends StatelessWidget {
                   size: const Size.square(108),
                   shape: const LiquidOval(),
                   tint: swatch.tint,
-                  child: Text(
-                    swatch.label,
-                    style: TextStyle(
-                      color: CupertinoDynamicColor.resolve(
-                        swatch.glyph,
-                        context,
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.4,
+                    child: Text(
+                      swatch.label,
+                      style: TextStyle(
+                        color: CupertinoDynamicColor.resolve(
+                          swatch.glyph,
+                          context,
+                        ),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                       ),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

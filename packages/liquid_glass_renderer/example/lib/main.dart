@@ -35,7 +35,14 @@ class GlassExample extends StatelessWidget {
               child: Text('Row $index'),
             ),
           ),
-          const Positioned.fill(child: LiquidGlassLayer(child: _Glass())),
+          // Light glass in the dark too, as the page under it stays white and
+          // the labels black.
+          Positioned.fill(
+            child: LiquidGlassTheme.merge(
+              brightness: Brightness.light,
+              child: const LiquidGlassLayer(child: _Glass()),
+            ),
+          ),
         ],
       ),
     ),
