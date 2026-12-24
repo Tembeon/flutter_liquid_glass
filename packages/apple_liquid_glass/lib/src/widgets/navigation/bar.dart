@@ -570,9 +570,10 @@ final class GlassBarHost {
       _refreshShown(time);
       return;
     }
-    _paintTop();
     final shown = _shown;
     final empty = shown == null || shown._coveredByForeign;
+    if (empty) _stand.covered();
+    _paintTop();
     // A page the app added under one that was still coming in is told of as
     // that one goes: the bar goes to it on that pop, not to the page below it.
     if (!animated &&

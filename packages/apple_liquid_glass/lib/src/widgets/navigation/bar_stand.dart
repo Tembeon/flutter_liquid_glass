@@ -112,6 +112,10 @@ final class _BarStand(final GlassBarHost _host) {
     _draws(bar: page?._declaration != null);
   }
 
+  /// A page that is not a glass page lies over the bar as another one comes in
+  /// over it: that one's bar goes on from none.
+  void covered() => _draws(bar: false);
+
   void _draws({required bool bar}) =>
       _drawn = (bar: bar, opacity: _opacity.value, shift: _shift.value);
 
