@@ -53,6 +53,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     handle: _handle,
     onOpen: _didOpen,
     onLeave: _didLeave,
+    onUnseen: _endReturn,
   );
 
   /// Starts the content's close after a dismissal by [trigger]; false when
@@ -366,6 +367,16 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
         _awaitReturn(motion, time);
       },
     );
+  }
+
+  // Under a page that covers it nothing shows of the way back, and nothing is
+  // left to show below: the gesture is over.
+  void _endReturn() {
+    if (_cancelReturn case final cancel?) {
+      cancel();
+      _cancelReturn = null;
+      endInteraction();
+    }
   }
 
   void _presentFrom(BuildContext from, NavigatorState to) {

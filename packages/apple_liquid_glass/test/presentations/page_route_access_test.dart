@@ -93,6 +93,34 @@ void main() {
     expect(find.text('Page'), findsNothing);
   });
 
+  testWidgets('a cancelled predictive back is over once a page covers the one '
+      'it returns', (tester) async {
+    final page = await open(tester);
+    final navigator = page.navigator.currentState!;
+    await backTo(tester, 0.4);
+    await backGesture(tester, 'cancelBackGesture');
+    unawaited(
+      navigator.push(
+        PageRouteBuilder<void>(
+          transitionDuration: Duration.zero,
+          pageBuilder: (context, _, _) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
+    expect(navigator.userGestureInProgress, isFalse);
+    navigator.pop();
+    await tester.settleMotion();
+    expect(left(tester), greaterThan(0));
+    expect(find.text('Opener'), findsNothing);
+    await backTo(tester, 0.2);
+    expect(navigator.userGestureInProgress, isTrue);
+    await backGesture(tester, 'commitBackGesture');
+    await tester.settleMotion();
+    expect(find.text('Page'), findsNothing);
+  });
+
   testWidgets('a page a PopScope keeps takes no predictive back', (
     tester,
   ) async {
