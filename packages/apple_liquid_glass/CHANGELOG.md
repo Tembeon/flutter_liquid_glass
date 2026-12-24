@@ -149,6 +149,8 @@ Windows and Linux, with fake glass on the web.
 - **A throw that ends on a stop:** `ScrollDeceleration.glide` carries a dial, a
   ruler or a row of cards to the stop an app picks, at the throw's own speed
   and on its own curve.
+- **On a sheet's edge:** `GlassSheetController.rect` is where the sheet is
+  drawn in each frame, so a page's own controls ride on it.
 - **Two fingers:** `PinchInteraction` zooms and turns what they hold, one that
   joins or leaves included, with a trackpad's pinch and Control and the wheel.
   An interaction of an app's own hears every finger with `InputKind.pinch`.

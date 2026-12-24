@@ -564,7 +564,8 @@ abstract interface class GlassSheetCapsule() implements Listenable {
 /// As Flutter's `MenuController`, it follows the newest sheet shown with
 /// it, its listeners moving along, and a sheet lets it go only while it
 /// still holds it, so a sheet shown with the controller of one still
-/// closing takes it.
+/// closing takes it. Where the sheet is in each frame, [rect] says, to its
+/// own listeners.
 ///
 /// See also:
 ///
@@ -575,6 +576,31 @@ base class GlassSheetController() extends ChangeNotifier {
   this;
 
   _SheetViewState? _sheet;
+  final MotionSignal<Rect?> _rect = MotionSignal(null);
+
+  /// Where the sheet is drawn, in global coordinates, or null while no sheet
+  /// is up: under a finger, on its spring, over the keyboard and on its way in
+  /// and out.
+  ///
+  /// It tells its listeners in the frame the sheet moves in, and a
+  /// `MotionSelection` that reads it follows it, so what stands on the page
+  /// rides on the sheet's edge without a build. Here a column of buttons whose
+  /// bottom is laid out 16 points over the bottom of a page as large as the
+  /// window:
+  ///
+  /// ```dart
+  /// late final rise = MotionSelection(() {
+  ///   final rect = sheet.rect.value;
+  ///   return rect == null ? 0.0 : math.min(0.0, rect.top - pageHeight);
+  /// });
+  ///
+  /// Widget build(BuildContext context) =>
+  ///     MotionTransition(translateY: rise, child: buttons);
+  /// ```
+  ///
+  /// The top edge is not all there is to ask: in a wide window a sheet floats
+  /// clear of the page's sides, and what stands beside it need not move.
+  ValueListenable<Rect?> get rect => _rect;
 
   /// Whether a sheet shown with this controller is up.
   bool get isAttached => _sheet != null;
@@ -632,13 +658,21 @@ base class GlassSheetController() extends ChangeNotifier {
     if (identical(held, sheet)) return;
     held?._detent.removeListener(notifyListeners);
     _sheet = sheet;
+    _rect.clock = sheet.widget.sheet.motion.clock;
     sheet._detent.addListener(notifyListeners);
+  }
+
+  void _drawnAt(_SheetViewState sheet, double t, ValueGetter<Rect> rect) {
+    if (!identical(_sheet, sheet)) return;
+    final drawn = rect();
+    if (_rect.value != drawn) _rect.write(t, drawn);
   }
 
   void _detach(_SheetViewState sheet) {
     if (!identical(_sheet, sheet)) return;
     sheet._detent.removeListener(notifyListeners);
     _sheet = null;
+    _rect.write(sheet._now, null);
   }
 }
 

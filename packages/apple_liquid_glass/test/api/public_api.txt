@@ -4246,6 +4246,7 @@ base class GlassSheetController extends ChangeNotifier
   void invalidateDetents()
   bool get isAttached
   GlassSheetDetent? get largestUndimmedDetent
+  ValueListenable<Rect?> get rect
   void setDetents(
     List<GlassSheetDetent> detents, {
     GlassSheetDetent? selected,

@@ -74,13 +74,13 @@ class const MapPage({super.key}) extends StatefulWidget {
 class _MapPageState() extends State<MapPage> {
   static const _low = 72.0;
   static const _high = 330.0;
+  static const _top = _high + 40;
   static const _capsule = GlassSheetDetent.height(_low);
   static const _half = GlassSheetDetent.height(_high);
 
   final _sheet = GlassSheetController();
   final _center = MotionValue<Offset>(Offset.zero);
   final _drawn = MotionValue<double>(0);
-  final _lift = ValueNotifier<double>(0);
   Place? _goal;
 
   @override
@@ -92,7 +92,6 @@ class _MapPageState() extends State<MapPage> {
   @override
   void dispose() {
     _sheet.dispose();
-    _lift.dispose();
     super.dispose();
   }
 
@@ -106,13 +105,27 @@ class _MapPageState() extends State<MapPage> {
       isDismissible: false,
       scalesOnTouch: false,
       semanticLabel: 'Places',
-      builder: (context) => PlacesSheet(
-        onRisen: (risen) => _lift.value = (_low - _high) * risen,
-        onChosen: _go,
-      ),
+      builder: (context) => PlacesSheet(onChosen: _go),
     ),
   );
   // #enddocregion sheet
+
+  // #docregion ride
+  /// How far the sheet reaches up the page.
+  late final _reach = MotionSelection<double>(() {
+    final sheet = _sheet.rect.value;
+    if (sheet == null) return 0;
+    final page = context.findRenderObject()! as RenderBox;
+    return page.size.height - page.globalToLocal(sheet.topLeft).dy;
+  });
+
+  /// The buttons ride on its edge as far as its middle height, and fade as it
+  /// goes on over them.
+  late final _ride = MotionSelection(() => -math.min(_reach.value, _top));
+  late final _shown = MotionSelection(
+    () => 1 - ((_reach.value - _top) / 60).clamp(0.0, 1.0),
+  );
+  // #enddocregion ride
 
   // #docregion go
   void _go(Place place) {
@@ -174,9 +187,10 @@ class _MapPageState() extends State<MapPage> {
         // #docregion follow
         Positioned(
           right: 14,
-          bottom: 104,
+          bottom: 14,
           child: MotionTransition(
-            translateY: _lift,
+            translateY: _ride,
+            opacity: _shown,
             child: _MapButtons(onLocate: _comeBack),
           ),
         ),
@@ -218,9 +232,7 @@ class const _MapButtons({required final VoidCallback onLocate})
   }
 }
 
-// #docregion risen
 class const PlacesSheet({
-  required final ValueChanged<double> onRisen,
   required final ValueChanged<Place> onChosen,
   super.key,
 }) extends StatefulWidget {
@@ -229,24 +241,7 @@ class const PlacesSheet({
 }
 
 class _PlacesSheetState() extends State<PlacesSheet> {
-  GlassSheetCapsule? _capsule;
   var _query = '';
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _capsule?.removeListener(_moved);
-    _capsule = GlassSheet.maybeCapsuleOf(context)?..addListener(_moved);
-  }
-
-  @override
-  void dispose() {
-    _capsule?.removeListener(_moved);
-    super.dispose();
-  }
-
-  void _moved() => widget.onRisen(1 - _capsule!.share);
-  // #enddocregion risen
 
   @override
   Widget build(BuildContext context) => Column(

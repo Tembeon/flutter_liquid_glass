@@ -777,6 +777,16 @@ class _SheetViewState()
     );
     _fill.value = motion.fill;
     _glassShare.value = 1 - motion.fill;
+    _controller?._drawnAt(this, _now, () {
+      final drawn = MatrixUtils.transformRect(transform, Offset.zero & body);
+      return switch (_container.currentContext?.findRenderObject()) {
+        final RenderBox box when box.attached => MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          drawn,
+        ),
+        _ => drawn,
+      };
+    });
   }
 
   void _down(PointerDownInput input) {

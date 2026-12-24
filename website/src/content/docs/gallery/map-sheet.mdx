@@ -32,22 +32,21 @@ than its field. With `scalesOnTouch` false it keeps its size under a finger.
 
 ### The buttons follow the sheet
 
-The buttons live on the page and the sheet lives in a route above it. What joins them is
-`GlassSheet.maybeCapsuleOf`: inside the sheet it gives a `GlassSheetCapsule`, whose `share` is 1 at
-the capsule and 0 at the next height, and which tells its listeners whenever that changes.
+The buttons live on the page and the sheet lives in a route above it. What joins them is the sheet's
+controller: `GlassSheetController.rect` is where the sheet is drawn, in every frame. Two selections work
+out from it how high the buttons stand and how much of them is left once the sheet goes on over them:
 
-<Source path="website/demos/lib/demos/apps/map_sheet.dart" region="risen" title="In the sheet" />
+<Source path="website/demos/lib/demos/apps/map_sheet.dart" region="ride" title="On the sheet's edge" />
 
-The page multiplies that by the distance between the two heights, so the gap above the sheet stays
-the same, and hands it to a `MotionTransition`:
+A `MotionTransition` around the buttons takes both:
 
 <Source path="website/demos/lib/demos/apps/map_sheet.dart" region="follow" title="On the map" />
 
 Nothing on the page rebuilds while the sheet moves, under a finger or on its spring. `MotionTransition` moves
 the layer its child is painted in, and the glass of the buttons reads the map at the new place.
 
-Above the middle height `share` stays 0, so the buttons stay where they are and the sheet covers
-them, as the controls of a map do.
+Above the middle height the buttons stay where they are and fade as the sheet covers them, as the
+controls of a map do.
 
 ### The camera is one value
 

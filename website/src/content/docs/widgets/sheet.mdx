@@ -193,6 +193,52 @@ It is a `Listenable` that tells of each new detent. Check `GlassSheetController.
 read `GlassSheetController.detent`, which throws while no sheet is up; moving a sheet that isn't there
 does nothing. You make the controller, so you dispose it.
 
+### Ride on its edge
+
+`GlassSheetController.rect` is where the sheet is drawn, in the coordinates of the window: under a finger,
+on its spring, over the keyboard, and null while no sheet is up. A `MotionSelection` that reads it follows it
+in the frame the sheet moves in, so a map's buttons stand on the sheet's edge and nothing builds:
+
+```dart
+class const MapButtons({
+  required final GlassSheetController sheet,
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<MapButtons> createState() => _MapButtonsState();
+}
+
+class _MapButtonsState extends State<MapButtons> {
+  late Size _window;
+
+  late final _rise = MotionSelection<double>(() {
+    final sheet = widget.sheet.rect.value;
+    // In a wide window the sheet floats, and the buttons may stand beside it.
+    if (sheet == null || sheet.right < _window.width - 64) return 0;
+    return math.max(sheet.top - _window.height, -_window.height / 2);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    _window = MediaQuery.sizeOf(context);
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: MotionTransition(translateY: _rise, child: widget.child),
+      ),
+    );
+  }
+}
+```
+
+The buttons stop at half the window, where the sheet goes on over them. The
+[map with places](/gallery/map-sheet/) also fades them there. The controller tells its own listeners of
+detents alone; the frames go to those of `rect`.
+
+### From inside
+
 Inside the sheet, `GlassSheet.of(context)` gives the same things and rebuilds you when the detent
 changes. That is how content shows more at full height:
 
