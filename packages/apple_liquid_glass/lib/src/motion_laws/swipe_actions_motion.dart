@@ -157,7 +157,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// The row's insets a destructive commit also keeps clear of.
   ///
   /// Fitted to the iOS 27.2 simulator's commit on a 370 point row; the
-  /// insets themselves are not read (swipe-actions passport, "The swipe
+  /// insets themselves were not measured (swipe-actions passport, "The swipe
   /// handler's rules").
   static const double _commitInsets = 21.67;
 

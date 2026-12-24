@@ -548,7 +548,7 @@ final class const TabBarLayout._({
   ///
   /// A wide bar whose tabs' content does not fit [available] shares it as a
   /// hosting bar does, the widest tabs giving room back first: this
-  /// package's rule, UIKit's is not read.
+  /// package's rule, UIKit's was not measured.
   factory TabBarLayout.of(
     List<double> naturals, {
     required double available,

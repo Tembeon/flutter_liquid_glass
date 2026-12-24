@@ -378,8 +378,9 @@ the theme's `reduceTransparency`; the renderer does not read the system value.
 
 iOS 27 has a Liquid Glass slider in Settings, from Clear (`0`) to Tinted
 (`1`). Pass its position as the theme's `sliderPosition`. The renderer does
-not read the system setting; your app decides. Everything fitted to iOS 27
-follows it:
+not read the system setting; your app decides. Without a position glass stands
+at Clear, while an iPhone whose user never moved the slider reports `0.5`.
+Everything fitted to iOS 27 follows it:
 
 - **Wash.** Regular glass makes its neutral wash more opaque, and dark glass
   denser.

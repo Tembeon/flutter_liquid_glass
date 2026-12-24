@@ -88,6 +88,11 @@ final class const GlassTraits({
   /// from 0 (Clear) to 1 (Tinted): the liquid renderer's glass takes its
   /// wash and blur from it (`LiquidGlassThemeData.sliderPosition`).
   ///
+  /// It is 0 where nothing reports the slider: off iOS 27, in tests, and on an
+  /// iPhone in an app that opted out. An iPhone whose user never moved the
+  /// slider reports 0.5, so what is seen elsewhere is clearer than glass on
+  /// such a phone; `GlassTraitsOverride` sets another position.
+  ///
   /// iOS tells the slider only through symbols UIKit does not declare. An app
   /// that would rather not name them in its binary, as App Review may ask,
   /// opts out in its own pubspec:

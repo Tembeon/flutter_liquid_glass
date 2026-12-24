@@ -212,7 +212,7 @@ final class PageControlMotion({
   // A value of the layout as the window glides: between its values for
   // the two whole windows the gliding one lies between (UIKit lays the
   // window out again from the moving page each frame; how its edge
-  // indicators scale in between is not read, so they scale linearly).
+  // indicators scale in between was not measured: they scale linearly).
   double _gliding(double Function(int first) of) {
     if (!_windowed) return of(0);
     final last = count - PageControlTuning.windowSlots;

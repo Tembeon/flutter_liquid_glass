@@ -42,6 +42,9 @@ enum LiquidGlassFallback {
 /// use and the fallback policy. Glass values carry none of
 /// these, so every shape of a layer draws under one system state.
 ///
+/// The slider stands at 0, its Clear end, unless [sliderPosition] says
+/// otherwise; an iPhone whose user never moved it reports 0.5.
+///
 /// `LiquidGlassTheme` puts it in the tree; `LiquidGlassTheme.of` resolves it.
 @immutable
 final class LiquidGlassThemeData with Diagnosticable {
