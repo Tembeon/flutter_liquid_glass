@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
 import 'motion/fixtures/work_meter.dart';
+import 'presentations/support.dart' show backGesture;
 import 'support/bar_items.dart';
 
 Widget _app(
@@ -2303,6 +2304,42 @@ void main() {
     final rest = _barUnions(tester).single.width;
     expect(rest - before, greaterThan(20));
     expect(after - before, lessThan((rest - before) / 2));
+  });
+
+  testWidgets('a page pushed while a back gesture leans the bar has its items '
+      'in their places, one the page before it had there too', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    Widget page(String item) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: const Text('Title'),
+        trailing: [GlassBarItem(label: Text(item), onPressed: () {})],
+      ),
+      child: const SizedBox.expand(),
+    );
+    void push() => unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page('Add')),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: page('Something wider')),
+    );
+    push();
+    await tester.settleMotion();
+    final add = find.text('Add').hitTestable();
+    final place = tester.getRect(add);
+
+    await backGesture(tester, 'startBackGesture');
+    await tester.pumpMotionFrames(1);
+    await backGesture(tester, 'updateBackGestureProgress', progress: 0.9);
+    await tester.pumpMotionFrames(2);
+    expect((tester.getRect(add).left - place.left).abs(), greaterThan(1));
+    push();
+    await tester.pumpMotionFrames(1);
+    await backGesture(tester, 'cancelBackGesture');
+    await tester.settleMotion();
+    expect(tester.getRect(add), rectMoreOrLessEquals(place));
   });
 }
 

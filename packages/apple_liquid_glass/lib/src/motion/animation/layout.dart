@@ -141,6 +141,7 @@ final class LayoutMotion({
     final slot = _slots[id];
     if (slot == null || slot.leaving) return;
     if (snap) {
+      slot.placed = true;
       slot.frame.snap(t, rect);
     } else {
       slot.frame.setPresentation(
@@ -285,7 +286,7 @@ final class LayoutMotion({
         continue;
       }
       final returning = slot.leaving || slot.presence.target != 1;
-      if (returning || slot.model != to) changed = true;
+      if (returning || slot.placed || slot.model != to) changed = true;
       final shown = slot.frame.valueAt(t);
       entries[id] = returning
           ? LayoutEntering(to: to, shown: shown)
@@ -411,9 +412,11 @@ final class LayoutMotion({
       case LayoutEntering(:final to):
         final existing = _slots[id];
         final slot = existing ?? _own(id, plan.origin ?? to);
-        slot.leaving = false;
-        slot.restDistance = plan.restDistance;
-        slot.model = to;
+        slot
+          ..leaving = false
+          ..placed = false
+          ..restDistance = plan.restDistance
+          ..model = to;
         slot.absent = plan.absent.wornUnder(traits);
         slot.mask = moves ? plan.mask : null;
         if (!moves) {
@@ -430,8 +433,10 @@ final class LayoutMotion({
         final slot = _slots[id]!;
         slot.restDistance = plan.restDistance;
         if (!moves) slot.mask = null;
-        if (from == to) return;
-        slot.model = to;
+        if (from == to && !slot.placed) return;
+        slot
+          ..placed = false
+          ..model = to;
         if (slot.held) return;
         if (moves) {
           frameTo(slot, to);
@@ -512,6 +517,10 @@ final class _Slot(Rect rect) {
   ValueGetter<double>? restDistance;
   bool leaving = false;
   bool held = false;
+
+  /// Whether the frame rests where [LayoutMotion.placeItem] put it, for the
+  /// next layout to move on, also one that has the item where it was.
+  bool placed = false;
 }
 
 /// What a layout host asks its motion: whether an item that left stays

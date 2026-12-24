@@ -334,6 +334,19 @@ void main() {
     expect(_at(motion, 0.05, 'a').left, inExclusiveRange(drawn.left, 100));
   });
 
+  test('an item placed with snap goes home in a layout that has it where it '
+      'was, with the others in place or not', () {
+    for (final other in [_b, _farther]) {
+      final motion = _laidOut({'a': _a, 'b': _b});
+      motion.placeItem(0, 'a', _far, snap: true);
+      motion.layout(0, {'a': _a, 'b': other}, animation: _spring);
+      expect(_at(motion, 0.05, 'a').left, inExclusiveRange(0, _far.left));
+      expect(_at(motion, 5, 'a'), _a);
+      // Once: the next one like it changes nothing.
+      expect(motion.layout(5, {'a': _a, 'b': other}), isNull);
+    }
+  });
+
   test('a held item stays where it is held through layouts that move where '
       'it belongs, and a release springs it there', () {
     final motion = _laidOut({'a': _a, 'b': _b});
