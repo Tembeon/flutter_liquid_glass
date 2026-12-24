@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/motion/input/port.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
@@ -227,9 +228,13 @@ abstract class PointerLine<P extends InputTarget>() {
     if (!mounted) return;
     final shown = TickerMode.getValuesNotifier(context);
     if (identical(shown, _shown)) return;
-    _shown?.removeListener(_shownChanged);
-    _shown = shown..addListener(_shownChanged);
+    _shown = shown;
+    (_shownFollow ??= MotionFollow.widget(following: true)..attach()).hear([
+      (shown, _shownChanged),
+    ]);
   }
+
+  MotionFollow? _shownFollow;
 
   // A tab left or a page covered under the finger takes its touches along, as
   // UIKit cancels the touches of a view that leaves its window: nothing
@@ -266,7 +271,8 @@ abstract class PointerLine<P extends InputTarget>() {
 
   /// Lets go of the port.
   void dispose() {
-    _shown?.removeListener(_shownChanged);
+    _shownFollow?.detach();
+    _shownFollow = null;
     _shown = null;
     _port?.detach(_receive);
     _port = null;
