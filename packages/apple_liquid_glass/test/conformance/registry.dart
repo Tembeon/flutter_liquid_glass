@@ -1888,6 +1888,8 @@ const Map<String, String> nonInteractive = {
   'GlassListContextMenu':
       'gives list rows their context menus; the rows and GlassContextMenu '
       'take the input',
+  'GlassListDrag':
+      'says what a section does with a drag; its rows take the input',
   'GlassListEditing':
       'puts the rows below into editing; the rows take the input',
   'GlassListSelection':
@@ -1954,6 +1956,7 @@ const Map<String, String> nonInteractive = {
   'GlassTab':
       'a tab of a GlassTabScaffold, which its GlassTabBar shows as a '
       'GlassTabDestination',
+  'GlassTabDrop': 'says what a tab does with a drop; the tab bar is an entry',
   'GlassTabScaffold':
       'switches tabs and keeps the stack of each; its tab bar is an entry',
   'GlassTheme': 'provides the theme to its subtree',
