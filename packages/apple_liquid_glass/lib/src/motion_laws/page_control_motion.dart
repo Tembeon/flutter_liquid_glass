@@ -848,7 +848,7 @@ final class PageControlMotion({
 /// See also:
 ///
 ///  * [PageControlMotion], which raises them.
-sealed class const PageControlEvent();
+abstract final class const PageControlEvent();
 
 /// A touch picked [page]: a tap on one side of the current page's dot, or a
 /// scrubbing finger ([scrubbed]) that moved the control to another page.

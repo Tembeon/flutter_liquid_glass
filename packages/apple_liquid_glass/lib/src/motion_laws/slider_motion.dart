@@ -867,7 +867,7 @@ final class const SliderTrackEnds({
 /// See also:
 ///
 ///  * [SliderMotion], which raises them.
-sealed class const SliderEvent();
+abstract final class const SliderEvent();
 
 /// The user changed the value to [value], 0 to 1.
 final class const SliderChanged(

@@ -10192,7 +10192,7 @@ abstract final class LargeTitleSnap
   static double? target(double rest, double collapseExtent)
 class LayoutMotion (see package:apple_liquid_glass/motion.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
-sealed class LensEvent
+abstract final class LensEvent
   const LensEvent()
 final class LensMotion extends Motion
   LensMotion.segmented({
@@ -10404,7 +10404,7 @@ final class MenuCard
   overrides: ==, hashCode, toString
 final class MenuDividerSpec extends MenuSpec
   const MenuDividerSpec({Object? entry})
-sealed class MenuEvent
+abstract final class MenuEvent
   const MenuEvent(double time)
   final double time
 final class MenuFlexShape
@@ -10695,7 +10695,7 @@ final class OutlineDisclosureMotion extends Motion
   OutlineDisclosureMotion({required bool expanded, MotionClock? clock})
   void expand(double t, {required bool expanded})
   late final MotionValue<double> turn
-sealed class PageControlEvent
+abstract final class PageControlEvent
   const PageControlEvent()
 final class PageControlMotion extends Motion
   PageControlMotion({
@@ -11002,7 +11002,7 @@ final class SheetDismissRefused extends SheetEvent
   const SheetDismissRefused()
 final class SheetDismissed extends SheetEvent
   const SheetDismissed()
-sealed class SheetEvent
+abstract final class SheetEvent
   const SheetEvent()
 final class SheetLayout
   const SheetLayout({
@@ -11202,7 +11202,7 @@ final class SliderChangeEnded extends SliderEvent
 final class SliderChanged extends SliderEvent
   const SliderChanged(double value)
   final double value
-sealed class SliderEvent
+abstract final class SliderEvent
   const SliderEvent()
 final class SliderFelt extends SliderEvent
   const SliderFelt({required bool detent})
@@ -11373,7 +11373,7 @@ final class SwipeReleaseResult
 final class SwitchChanged extends SwitchEvent
   const SwitchChanged({required bool on})
   final bool on
-sealed class SwitchEvent
+abstract final class SwitchEvent
   const SwitchEvent()
 final class SwitchMotion extends Motion
   SwitchMotion({

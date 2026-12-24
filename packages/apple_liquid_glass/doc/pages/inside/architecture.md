@@ -84,7 +84,8 @@ without breaking the app.
 | Controllers | `base` | Extend one to keep more in it. A mock that implements one does not compile: make the real one, which needs no widget |
 | Renderers, transitions, planners, interactions, `GlassLocalizations`, a style of your own | `abstract base` | Extend them. A member a release adds comes with a default. Your class is `final` or `base` too, as the analyzer says |
 | Bars, haptic players and other single jobs | `abstract interface` | Implement them. They stay as they are: a new ability is a second interface |
-| Menu entries, bar items, events of a motion | `sealed` | Pass them. In a `switch` of your own name the kinds you need and let `_` take the rest: a release can add a kind, as it can to an enum |
+| Menu entries, bar items | `sealed` | Pass them. In a `switch` of your own name the kinds you need and let `_` take the rest: a release can add a kind, as it can to an enum |
+| Events of a motion | `abstract final` | Take them in a `switch` with a case for each you act on. A kind a release adds goes past it |
 | Widgets, routes, render objects, layers | no modifier | Extend them as you do Flutter's. Don't implement them |
 
 `GlassMenuItem` is the one entry you can extend, to

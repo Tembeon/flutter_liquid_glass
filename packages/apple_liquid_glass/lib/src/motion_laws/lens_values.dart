@@ -25,7 +25,7 @@ final class const LensSlot({
 }
 
 /// What a [LensMotion] tells its host.
-sealed class const LensEvent();
+abstract final class const LensEvent();
 
 /// The selection changed to [index].
 final class const LensSelected(

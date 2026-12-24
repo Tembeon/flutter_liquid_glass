@@ -295,7 +295,7 @@ final class SwitchMotion({
 /// See also:
 ///
 ///  * [SwitchMotion], which raises them.
-sealed class const SwitchEvent();
+abstract final class const SwitchEvent();
 
 /// The user toggled the switch to [on].
 final class const SwitchChanged({
