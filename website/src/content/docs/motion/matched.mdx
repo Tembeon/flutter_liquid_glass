@@ -48,6 +48,18 @@ Two `Matched` that take turns at the same spot of the tree need different keys. 
 updates one into the other, and there is no second place to fly from. The covers above use the
 record for it.
 
+## Parts of a page that zooms
+
+When a page [zooms out of a widget](/widgets/page-route/#zoom-out-of-a-card), a `Matched` in the
+`GlassZoomSource` and one with the same `id` on the page are one part. It doesn't fly on a spring of
+its own: it stands as far between its two places as the zoom has come. So a cover grows with the page
+under a finger, turns back with it, and shrinks home with it. Full-screen pages and sheets that zoom do
+the same. [A player to pull up](/gallery/pull-up-player/) shows it.
+
+Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
+`MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
+`MatchedZoomPart`.
+
 ## One thing that moves between many
 
 A selection that slides from tab to tab is the same idea with a single id. An empty `Matched` behind

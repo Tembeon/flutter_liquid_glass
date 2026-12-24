@@ -140,6 +140,39 @@ The source hides while its page shows. It still takes its space and its taps.
 
 <Params of="GlassZoomSource" />
 
+### Open it by a finger
+
+With `onOpen` the source opens the page itself: on a tap, with Space or Enter, and for a screen
+reader, which reads it as one button. With `pullToOpen` a finger pulls the page out of it too:
+
+```dart {5-6}
+GlassZoomSource(
+  source: source,
+  borderRadius: BorderRadius.circular(28),
+  // The way on the screen that the finger goes.
+  pullToOpen: AxisDirection.up,
+  onOpen: () => GlassPageRoute<void>(
+    source: source,
+    builder: (context) => const PlayerPage(),
+  ),
+  child: const MiniPlayer(),
+)
+```
+
+The page is pushed as soon as the finger leans that way, and the same touch moves it. The finger can
+turn back at any moment and take the page home. On release the page opens if the finger went 150
+points, a tenth of a second of its speed included. A finger on its way back closes it, unless the page
+is nearly open. One that rested before it lifted has no speed, so the page stays with whichever side
+of the 150 points it is on.
+
+Buttons in the source keep their taps and leave a pull to the source. A scroll view that scrolls the
+same way keeps its swipes, whether it is in the source or around it.
+
+`onOpen` returns any route that grows out of the source: `glassFullScreenRoute` for a
+[full-screen page](/widgets/full-screen/), or `glassSheetRoute` for a [sheet](/widgets/sheet/). They
+follow the finger too.
+[A player to pull up](/gallery/pull-up-player/) is a whole mini player built this way.
+
 ### Pull it back
 
 A zoomed page has more ways out than a sliding one:

@@ -1,7 +1,7 @@
 ---
 title: Matched geometry
 words: Hero, shared element
-names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced
+names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MatchedZoom, MatchedZoomPart, MatchedZoomScope, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced
 ---
 
 # Matched geometry
@@ -88,6 +88,18 @@ stretched on the way.
 Two `Matched` that take turns at the same spot of the tree need different keys. Otherwise Flutter
 updates one into the other, and there is no second place to fly from. The covers above use the
 record for it.
+
+## Parts of a page that zooms
+
+When a page [zooms out of a widget](widgets/page-route#zoom-out-of-a-card), a `Matched` in the
+`GlassZoomSource` and one with the same `id` on the page are one part. It doesn't fly on a spring of
+its own: it stands as far between its two places as the zoom has come. So a cover grows with the page
+under a finger, turns back with it, and shrinks home with it. Full-screen pages and sheets that zoom do
+the same. [A player to pull up](gallery/pull-up-player) shows it.
+
+Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
+`MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
+`MatchedZoomPart`.
 
 ## One thing that moves between many
 
@@ -285,6 +297,9 @@ uses all of it.
 - MatchRole: What a `Matched` does with its identity.
 - Matched: Gives [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) an identity, `id` in `namespace`, that its geometry keeps across the tree: when another `Matched` with the same identity appears, it takes the identity and flies from where this one was presented to where it is laid out.
 - MatchedParticipant: What a `Matched` takes part in its identity as: its box says where it is laid out, presented and shown, and a subclass answers what `MatchParticipant` leaves open, how the identity comes in and goes.
+- MatchedZoom: The parts a zoom's source and its page share, such as a cover and a title: each `Matched` of the `MatchedZoomPart.look` and the one of the same identity in the `MatchedZoomPart.page` stand at one place, `progress` of the way from the first to the second.
+- MatchedZoomPart: Which part of a zoom a `MatchedZoomScope` holds.
+- MatchedZoomScope: Puts [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) in a zoom out of `source`, as the `part` it is.
 - MotionNamespace: A space of identities for `Matched`: the same id in two namespaces is two identities.
 - MotionNamespaceScope: Gives the `Matched` widgets below it a `namespace` of their own.
 - MotionRect: A rect on a `RectAnimation`: its center, width and height each on their own animation.

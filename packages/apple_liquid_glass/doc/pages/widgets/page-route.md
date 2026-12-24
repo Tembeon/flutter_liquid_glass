@@ -313,6 +313,41 @@ The source hides while its page shows. It still takes its space and its taps.
 - `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
 - `preview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
+- `onOpen`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
+- `pullToOpen`: `AxisDirection?`. The way on the screen a finger pulls the source to open it, such as [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a mini player at the bottom; null for a source that opens on a tap alone. It needs `onOpen`.
+
+### Open it by a finger
+
+With `onOpen` the source opens the page itself: on a tap, with Space or Enter, and for a screen
+reader, which reads it as one button. With `pullToOpen` a finger pulls the page out of it too:
+
+```dart {5-6}
+GlassZoomSource(
+  source: source,
+  borderRadius: BorderRadius.circular(28),
+  // The way on the screen that the finger goes.
+  pullToOpen: AxisDirection.up,
+  onOpen: () => GlassPageRoute<void>(
+    source: source,
+    builder: (context) => const PlayerPage(),
+  ),
+  child: const MiniPlayer(),
+)
+```
+
+The page is pushed as soon as the finger leans that way, and the same touch moves it. The finger can
+turn back at any moment and take the page home. On release the page opens if the finger went 150
+points, a tenth of a second of its speed included. A finger on its way back closes it, unless the page
+is nearly open. One that rested before it lifted has no speed, so the page stays with whichever side
+of the 150 points it is on.
+
+Buttons in the source keep their taps and leave a pull to the source. A scroll view that scrolls the
+same way keeps its swipes, whether it is in the source or around it.
+
+`onOpen` returns any route that grows out of the source: `glassFullScreenRoute` for a
+[full-screen page](widgets/full-screen), or `glassSheetRoute` for a [sheet](widgets/sheet). They
+follow the finger too.
+[A player to pull up](gallery/pull-up-player) is a whole mini player built this way.
 
 ### Pull it back
 

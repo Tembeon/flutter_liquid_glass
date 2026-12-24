@@ -173,7 +173,7 @@ late final List<Interaction> _interactions = [
       _from - drag.translation.dy / _travel,
       at: drag.time,
     ),
-    onEnd: (drag) => _finish(drag.velocity.dy),
+    onEnd: (drag) => _finish(drag.heldStill ? 0 : drag.velocity.dy),
     onCancel: (t) => _finish(0),
   ),
 ];

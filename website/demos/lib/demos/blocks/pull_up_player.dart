@@ -1,278 +1,97 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/semantics.dart' show SemanticsProperties;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
-// #docregion motion
-/// The bar growing into the screen and back, on a spring or under a finger:
-/// at 0 the card is the bar, at 1 the whole screen.
-final class PlayerMotion() extends PresentedProgress {
-  this
-    : super(
-        openAnimation: const Spring(
-          bounce: 0.12,
-          reduced: Spring(duration: 0.3),
-        ),
-        leaveAnimation: const Spring(duration: 0.42),
-      );
-
-  final bar = MotionSource(debugLabel: 'mini player');
-  Size screen = Size.zero;
-  Rect _bar = Rect.zero;
-  double _from = 0;
-
-  Size get barSize => _bar.size;
-  Rect get card => Rect.lerp(_bar, Offset.zero & screen, progress)!;
-
-  @override
-  void open(double t) {
-    _bar = bar.geometry?.rect ?? _bar;
-    super.open(t);
-  }
-
-  /// The finger that pulls the card, on the bar and on the open player alike.
-  /// [onOpens] hears that the player opens from where it was let go.
-  Interaction drag({
-    VoidCallback? onStart,
-    VoidCallback? onOpens,
-  }) => DragInteraction(
-    axis: Axis.vertical,
-    global: true,
-    onStart: (drag) {
-      _bar = bar.geometry?.rect ?? _bar;
-      hold(drag.time, _from = progress);
-      onStart?.call();
-    },
-    onUpdate: (drag) => hold(
-      drag.time,
-      (_from - drag.translation.dy / _bar.top).clamp(0, 1),
-    ),
-    onEnd: (drag) {
-      final speed = drag.heldStill ? 0.0 : drag.velocity.dy;
-      if (_letGo(drag.time, speed)) onOpens?.call();
-    },
-    onCancel: (t) => _letGo(t, 0),
-  );
-
-  bool _letGo(double t, double velocity) {
-    final speed = -velocity / _bar.top;
-    final opens = Projection.normal.landing(progress, speed) > 0.5;
-    release(t, shown: opens, velocity: speed);
-    return opens;
-  }
-}
-// #enddocregion motion
-
 class const PullUpPlayer({super.key}) extends StatefulWidget {
   @override
   State<PullUpPlayer> createState() => _PullUpPlayerState();
 }
 
 class _PullUpPlayerState() extends State<PullUpPlayer> {
-  // #docregion portal
-  final _portal = PresentationPortalController();
-  final _motion = PlayerMotion();
-  late final _covered = _motion.select((m) => m.progress > 0.5);
+  // #docregion pull
+  final _bar = MotionSource(debugLabel: 'mini player');
 
-  late final _player = Presentation<Object?, PlayerMotion>(
-    motion: (environment) => _motion..screen = environment.bounds,
-    source: _motion.bar,
-    catchable: true,
-    dim: (motion) => 0.3 * motion.progress.clamp(0, 1),
-    builder: (context, motion) => OpenPlayer(motion),
-    semanticsLabel: 'Now playing',
+  GlassPageRoute<void> _open() => GlassPageRoute(
+    source: _bar,
+    title: 'Now playing',
+    builder: (context) => const OpenPlayer(),
   );
 
-  late final List<Interaction> _interactions = [
-    _motion.drag(
-      onStart: _portal.present,
-      onOpens: () => MotionHaptic.softImpact.play(context),
-    ),
-    TapInteraction(onTap: (t) => _portal.present()),
-  ];
-  // #enddocregion portal
+  Widget _miniPlayer() => GlassZoomSource(
+    source: _bar,
+    borderRadius: BorderRadius.circular(28),
+    pullToOpen: AxisDirection.up,
+    onOpen: _open,
+    child: const GlassSurface(child: MiniRow()),
+  );
+  // #enddocregion pull
 
   @override
-  Widget build(BuildContext context) => PresentationPortal(
-    controller: _portal,
-    presentation: _player,
-    child: ValueListenableBuilder(
-      valueListenable: _covered,
-      builder: (context, covered, page) =>
-          ExcludeSemantics(excluding: covered, child: page),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image(image: Photo.dunes.image, fit: BoxFit.cover),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 40,
-            child: InputRegion(
-              interactions: _interactions,
-              semantics: const SemanticsProperties(
-                label: 'Now playing',
-                button: true,
-              ),
-              child: MotionSourceBox(
-                source: _motion.bar,
-                child: const GlassSurface(child: MiniRow(cover: true)),
-              ),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Image(image: Photo.dunes.image, fit: BoxFit.cover),
+      Positioned(left: 16, right: 16, bottom: 40, child: _miniPlayer()),
+    ],
+  );
+}
+
+// #docregion cover
+class const Cover({required final double radius, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Matched(
+    id: 'cover',
+    child: ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(radius),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Image(image: Photo.bloom.image, fit: BoxFit.cover),
       ),
     ),
   );
 }
+// #enddocregion cover
 
-class const Cover({required final double radius, super.key})
-    extends StatelessWidget {
+class const MiniRow({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => ClipRSuperellipse(
-    borderRadius: BorderRadius.circular(radius),
-    child: Image(image: Photo.bloom.image, fit: BoxFit.cover),
-  );
-}
-
-/// What the bar shows; the open player draws it without its cover, which is
-/// on its way already.
-class const MiniRow({required final bool cover, super.key})
-    extends StatelessWidget {
-  /// The cover's place in the bar.
-  static const place = Rect.fromLTWH(10, 9, 38, 38);
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => const SizedBox(
     height: 56,
     child: Row(
       children: [
-        const SizedBox(width: 10),
-        SizedBox.square(
-          dimension: 38,
-          child: cover ? const Cover(radius: 8) : null,
-        ),
-        const SizedBox(width: 12),
-        const Expanded(child: Text('Ranunculus', maxLines: 1)),
-        const Icon(CupertinoIcons.pause_fill, size: 22),
-        const SizedBox(width: 20),
+        SizedBox(width: 10),
+        SizedBox.square(dimension: 38, child: Cover(radius: 8)),
+        SizedBox(width: 12),
+        Expanded(child: Text('Ranunculus', maxLines: 1)),
+        Icon(CupertinoIcons.pause_fill, size: 22),
+        SizedBox(width: 20),
       ],
     ),
   );
 }
 
-class const OpenPlayer(final PlayerMotion motion, {super.key})
-    extends StatefulWidget {
+class const OpenPlayer({super.key}) extends StatelessWidget {
   @override
-  State<OpenPlayer> createState() => _OpenPlayerState();
-}
-
-class _OpenPlayerState() extends State<OpenPlayer> {
-  PlayerMotion get _motion => widget.motion;
-
-  // #docregion flight
-  /// The cover's place on the open page.
-  Rect get _open {
-    final side = math.min(
-      _motion.screen.width - 48,
-      _motion.screen.height / 2.4,
-    );
-    return Rect.fromLTWH((_motion.screen.width - side) / 2, 96, side, side);
-  }
-
-  late final _card = _motion.select((m) => m.card);
-  late final _cover = _motion.select((m) {
-    final start = Directionality.of(context) == TextDirection.ltr
-        ? MiniRow.place.left
-        : m.barSize.width - MiniRow.place.right;
-    final small = Offset(start, MiniRow.place.top) & MiniRow.place.size;
-    return Rect.lerp(small, _open, m.progress)!.shift(m.card.topLeft);
-  });
-  late final _flight = MotionSelection(
-    () => MotionPose(
-      offset: _cover.value.center - _open.center,
-      scale: _cover.value.width / _open.width,
+  Widget build(BuildContext context) => const ColoredBox(
+    color: Color(0xFF7A3410),
+    child: Column(
+      children: [
+        SizedBox(height: 96),
+        Flexible(
+          flex: 5,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            child: Cover(radius: 24),
+          ),
+        ),
+        SizedBox(height: 24),
+        Expanded(flex: 4, child: Lyrics()),
+      ],
     ),
   );
-  // #enddocregion flight
-
-  late final _top = _motion.select((m) => m.card.topLeft);
-  late final _fill = _motion.select((m) => Ramp.fraction(m.progress, 0, 0.12));
-  late final _row = _motion.select(
-    (m) => 1 - Ramp.fraction(m.progress, 0, 0.2),
-  );
-  late final _page = _motion.select(
-    (m) => Ramp.fraction(m.progress, 0.3, 0.9),
-  );
-
-  late final List<Interaction> _interactions = [
-    _motion.drag(),
-  ];
-
-  @override
-  Widget build(BuildContext context) => InputRegion(
-    interactions: _interactions,
-    child: ClipRRect(
-      clipper: _CardClip(_card),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: MotionTransition(
-              opacity: _fill,
-              child: const ColoredBox(color: Color(0xFF7A3410)),
-            ),
-          ),
-          MotionTransition(
-            offset: _top,
-            opacity: _row,
-            child: SizedBox(
-              width: _motion.barSize.width,
-              child: const MiniRow(cover: false),
-            ),
-          ),
-          Positioned.fromRect(
-            rect: _open,
-            child: MotionTransition(
-              pose: _flight,
-              child: const Cover(radius: 24),
-            ),
-          ),
-          Positioned.fill(
-            top: _open.bottom + 24,
-            child: MotionTransition(
-              offset: _top,
-              opacity: _page,
-              child: const Lyrics(),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class const _CardClip(final ValueListenable<Rect> card)
-    extends CustomClipper<RRect> {
-  this : super(reclip: card);
-
-  @override
-  RRect getClip(Size size) {
-    final rect = card.value;
-    final round = math.min(rect.height / 2, math.min(rect.top, 38));
-    return RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(math.max(0, round.toDouble())),
-    );
-  }
-
-  @override
-  bool shouldReclip(_CardClip oldClipper) => card != oldClipper.card;
 }
 
 // #docregion lyrics

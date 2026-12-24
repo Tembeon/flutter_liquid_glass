@@ -1,6 +1,6 @@
 ---
 title: A player to pull up
-description: A mini player that a finger pulls open over the whole app, or a tap. The cover flies to its place, the lyrics follow the song, and a flick down puts it away.
+description: A mini player that a finger pulls open over the whole app, or a tap. The cover goes along to its place, the lyrics follow the song, and a flick down puts it away.
 ---
 
 import Demo from '~/components/Demo.astro';
@@ -8,46 +8,36 @@ import Source from '~/components/Source.astro';
 
 <Demo
   id="blocks/pull_up_player"
-  alt="A finger pulls a glass mini player up from the foot of the dunes. It grows into a card under the finger, its cover grows with it, and it opens to the whole screen as the finger lets go. A line of the lyrics is bright, then the next. A flick down shrinks the player back into its bar."
+  alt="A finger pulls a glass mini player up from the foot of the dunes. It grows into a page under the finger, its cover grows with it, and it opens to the whole screen as the finger lets go. A line of the lyrics is bright, then the next. A flick down shrinks the player back into its bar."
 />
-
-A page that [zooms out of a bar](/gallery/now-playing/) opens on a tap, and a finger only takes it back.
-Take that one where a tap is enough: it is a few lines, and it brings the drag back and the accessibility
-along. This block is for a bar that follows the finger on the way up too.
 
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
 ## How it is built
 
-### One number, two hands on it
+### A bar that opens a page
 
-Where the card stands is one progress, from the bar at 0 to the screen at 1. A spring moves it after a tap,
-and a finger holds it with `PresentedProgress.hold`. On release it keeps the finger's speed, and `Projection` says
-where a throw would land, so a short flick is enough. A finger that rested before it lifted counts as no
-speed (`heldStill`):
+The mini player is a `GlassZoomSource`, and `onOpen` makes the page that zooms out of it. That gives you
+the tap, the keyboard, the screen reader and the drag that closes the page. `pullToOpen` adds the finger
+on the way up:
 
-<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="motion" title="The motion" />
+<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="pull" title="The mini player" />
 
-While the finger holds the card it is up, even dragged all the way back. The presentation is `catchable`, so a
-finger can take the card again on its way home; [Let a finger catch
-it](/motion/presentations/#let-a-finger-catch-it) says what that means.
+The page is pushed as the pull begins, and the same touch goes on into it. The top of the page stays under
+the finger, up and down again. A short flick is enough to open it, and a finger that rested before it
+lifted counts as no speed. [Open it by a finger](/widgets/page-route/#open-it-by-a-finger) has the rules.
 
-### A portal, because the finger goes on
+Once the player covers the screen, the page below stops drawing, its glass included.
 
-A route cancels the touches below as it is pushed, so the finger that opened it would be lost. A
-`PresentationPortal` [pushes nothing](/motion/presentations/#show-it):
+### The cover goes along
 
-<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="portal" title="The portal and the bar's input" />
+The bar and the page show the same cover, each in its own layout. Give both a `Matched` with the same
+`id`, and the two are one cover that grows with the page:
 
-Put the portal around the whole shell of your app, such as a `GlassTabScaffold` with the bar in its
-`bottomAccessory`. The player then outlives the bar when the window turns the tab bar into a sidebar.
+<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="cover" title="The cover" />
 
-### The cover flies inside the card
-
-The cover is laid out once, at its open size. Its two places are measured from the corner of the card, so it
-rides along with the card and never lags behind the finger:
-
-<Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="flight" title="The cover on its way" />
+Nothing measures where it stands, so the layouts are free to change with the window.
+[Matched geometry](/motion/matched/#parts-of-a-page-that-zooms) has more.
 
 ### The lyrics
 
@@ -58,21 +48,18 @@ and the springs do the rest:
 
 ## Accessibility
 
-- A portal leaves the page below to screen readers, so the block takes it from them with an
-  `ExcludeSemantics` while the player covers it.
-- The bar is one button to them and to the keyboard, and opens as on a tap. Escape, Back and a screen reader's
-  dismiss close the player.
-- Under Reduce Motion the card opens on a calmer spring, and a finger still moves it.
+- The bar is one button to a screen reader and to the keyboard, and opens as on a tap. Escape, Back and a
+  screen reader's dismiss close the player.
+- The page below is hidden from screen readers while the player is up.
+- With Reduce Motion a tap fades the player in. A finger still moves it.
 
 ## Take it further
 
-- A list on the open player keeps every drag along its axis. To let a pull past its top move the player,
-  listen for `OverscrollNotification` around a list with `ClampingScrollPhysics`, and hold the motion from
-  there.
-- The page below stays built and drawn under the open player, as a portal covers nothing for the
-  navigator. A finder in a test finds what is on both.
-- Give the player buttons of its own: they take their touches before the drag does.
+- Put the mini player in the `bottomAccessory` of a `GlassTabScaffold`. The scaffold draws the glass for it, so
+  leave out the `GlassSurface`.
+- Give the player a list. A swipe down that begins at its top takes the page along.
+- Give the bar a pause button. It keeps its taps, and a pull that starts on it still opens the player.
+- For controls, a scrubber and a tint from the artwork, see [Now playing](/gallery/now-playing/).
 
-The parts of this page: [presentations of your own](/motion/presentations/),
-[motions of many parts](/motion/motions/), [presses, drags and holds](/motion/gestures/) and
-[follow and throw](/motion/follow/).
+The parts of this page: [page transitions](/widgets/page-route/), [matched geometry](/motion/matched/) and
+[layout that moves](/motion/layout/).

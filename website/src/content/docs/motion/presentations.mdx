@@ -132,6 +132,15 @@ out.
 `PredictiveBack.backMoved` gets a progress from 0 to 1, and `PredictiveBack.backEnded` tells you whether
 the finger let it happen and how fast it went. A route calls them. In a portal, Back closes at once.
 
+### Open under a finger
+
+`PulledOpen` is the same for a finger that opens the presentation. `PulledOpen.pullMoved` gets how far the finger
+has gone, `PulledOpen.pullOpens` answers whether a release opens it, and `PulledOpen.pullEnded` lets it go the rest
+of the way. `presence` stays `PresenceStatus.opening` until then, or the shell takes the pull for done.
+
+The source starts it: `MotionSource.pullOpen` runs your push and gives you the motion to move. For a page, a
+[`GlassZoomSource`](/widgets/page-route/#open-it-by-a-finger) with a `pullToOpen` does all of this.
+
 ## The presentation
 
 <Params of="Presentation" />
@@ -155,7 +164,7 @@ There are two ways up, and the touch decides between them.
 
 `showPresentation` pushes a `PresentationRoute`. Its future completes with the result as soon as the thing starts
 to leave, a `PopScope` inside is asked, and Back closes it. A route cancels the touches below, as every Flutter
-route does, so it suits what a tap opens.
+route does, so it suits what a tap opens. Call `keepTouch` right before the push for a finger that goes on.
 
 Write both types on the presentation you pass, the result and the motion: `Presentation<void, CardMotion>`. Left to
 itself, Dart takes the motion for a plain `Presented`, and your builder can't read its values.
@@ -173,14 +182,14 @@ icons. `PresentationPortalController.present` opens the bar, or brings it back i
 
 | | Route | Portal |
 | --- | --- | --- |
-| The touch that opened it | Cancelled | Goes on |
+| The touch that opened it | Cancelled, or goes on after `keepTouch` | Goes on |
 | A `PopScope` inside | Asked | Not asked |
 | A result | The future of `showPresentation` | `Presentation.onDismissed` |
 | Read by a screen reader | As a page of its own | Right after the button |
 
 A portal hides nothing below it, modal or not: the page goes on drawing, and a screen reader still reads it.
-Around a page that the presentation covers whole, put an `ExcludeSemantics` that excludes while it does, as
-[the player to pull up](/gallery/pull-up-player/) has it.
+Where the presentation covers the page whole, show it with a route: the page below then stops drawing and leaves the
+screen reader.
 
 The route takes the presentation and what every Flutter route takes:
 

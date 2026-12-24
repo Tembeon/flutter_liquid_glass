@@ -354,6 +354,9 @@ now. Keep the `MotionSource` in a `State`, so both sides hold the same one acros
 `backgroundBuilder` of its own zooms as a card from a glass button too, and under Reduce Motion every
 sheet slides.
 
+A finger can pull the sheet out of its source as well. Set `GlassZoomSource.pullToOpen` and return a
+`glassSheetRoute` from its `onOpen`, as [a page does](/widgets/page-route/#open-it-by-a-finger).
+
 ## Fields and the keyboard
 
 The keyboard raises the sheet by its own height and stops at the full one. A `GlassPageScaffold` in the

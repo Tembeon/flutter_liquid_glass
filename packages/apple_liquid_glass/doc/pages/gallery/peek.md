@@ -317,12 +317,14 @@ class _PeekPanelState() extends State<_PeekPanel> {
 
   void _end(DragInteractionDetails details) {
     final motion = widget.motion;
+    // A finger that rested before it lifted throws nothing.
+    final velocity = details.heldStill ? 0.0 : details.velocity.dy;
     final dismissal = Projection.normal.exitFor(
       motion.drag.valueAt(details.time),
-      details.velocity.dy,
+      velocity,
       [ProjectionExit(threshold: motion.panel.height / 3)],
     );
-    motion.release(details.time, details.velocity.dy);
+    motion.release(details.time, velocity);
     if (dismissal != null) {
       PresentationHandle.of(context).dismiss(DismissTrigger.interaction);
     }
