@@ -517,6 +517,42 @@ void main() {
     expect(picked, isEmpty);
   });
 
+  testWidgets('a finger that lifts on another of the detents set under it '
+      'picks that one', (tester) async {
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    final picked = <GlassSheetDetent>[];
+    await _present(
+      tester,
+      detents: const [GlassSheetDetent.height(120), GlassSheetDetent.medium],
+      initialDetent: GlassSheetDetent.medium,
+      controller: controller,
+      onDetentChanged: picked.add,
+    );
+    final finger = await tester.startGesture(
+      tester.getTopLeft(find.byType(RawGlassSheet)) + const Offset(200, 480),
+    );
+    await finger.moveBy(const Offset(0, -20));
+    await tester.pump(const Duration(milliseconds: 16));
+    // The medium detent was the second and is the first.
+    controller.setDetents(const [
+      GlassSheetDetent.medium,
+      GlassSheetDetent.large,
+    ]);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.detent, GlassSheetDetent.medium);
+    for (var i = 0; i < 30; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await tester.settleMotion();
+    final motion = sheetMotion(tester);
+    expect(motion.height, motion.heights.last);
+    expect(controller.detent, GlassSheetDetent.large);
+    expect(picked, [GlassSheetDetent.large]);
+  });
+
   testWidgets('a resolver that changes its answer moves the sheet at '
       'invalidateDetents, not at the next unrelated rebuild', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

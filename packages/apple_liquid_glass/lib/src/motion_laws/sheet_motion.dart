@@ -1290,7 +1290,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       heights,
       layout.size.width,
       fullHeight: layout.fullHeight,
-      index: raised == last.raised ? null : index,
+      // Under a finger the detent only takes its place among the new heights:
+      // the release tells a change from it.
+      index: raised != last.raised || !raised && isDragging ? index : null,
       keyboardSprings: keyboardMoved && keyboardSprings,
       atOnce: keyboardMoved && !keyboardSprings,
     );
