@@ -1,6 +1,8 @@
 // Jumps the walk of continuity_walk_test.dart found, each cut down to the
 // widget and the moment that made it, and the probe that found them.
 
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -276,5 +278,58 @@ void main() {
       await _frames(tester, probe, next.last == 'three' ? 6 : 60);
       expect(probe.take(), isEmpty, reason: '$next');
     }
+  });
+
+  testWidgets('an open popover takes the new size of its content on a spring, '
+      'its content with it, also on its way to another', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final size = ValueNotifier(const Size(200, 140));
+    addTearDown(size.dispose);
+    final source = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassZoomSource(
+            source: source,
+            child: const SizedBox(
+              key: ValueKey('anchor'),
+              width: 80,
+              height: 40,
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      showGlassPopover<void>(
+        context: tester.element(find.byKey(const ValueKey('anchor'))),
+        anchor: GlassAnchor.source(source),
+        adaptation: GlassPopoverAdaptation.none,
+        builder: (_) => ValueListenableBuilder(
+          valueListenable: size,
+          builder: (_, size, _) => SizedBox.fromSize(
+            size: size,
+            child: const Center(child: Text('body')),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final (next, frames) in const [
+      (Size(200, 260), 60),
+      (Size(300, 140), 5),
+      (Size(300, 260), 60),
+      (Size(200, 140), 60),
+    ]) {
+      size.value = next;
+      await _frames(tester, probe, frames);
+      expect(probe.take(), isEmpty, reason: '$next');
+    }
+    expect(
+      tester.getSize(
+        find.ancestor(of: find.text('body'), matching: find.byType(Center)),
+      ),
+      const Size(200, 140),
+    );
   });
 }

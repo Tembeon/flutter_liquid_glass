@@ -60,9 +60,11 @@ final class const GlassPopoverDetails({
 /// anchor is ([GlassAnchor.locate]) and, where that moved, places the
 /// popover again before the frame paints. It keeps its side as long as that
 /// holds it, and where another side shows more of it travels there on the
-/// spring it presents on, its arrow drawing in and growing out again; under
-/// Reduce Motion it stands there at once. An anchor that leaves keeps the
-/// popover where it was.
+/// spring it presents on, its arrow drawing in and growing out again. Content
+/// of a new size takes it on the same spring, laid out at each size on the
+/// way; content that animates its size itself carries the popover along. Under
+/// Reduce Motion it stands there at once, as it does in a window of another
+/// size. An anchor that leaves keeps the popover where it was.
 ///
 /// The content is clipped to the popover's body, the shape the glass
 /// draws. Neither paints nor takes touches while [motion]'s opacity is 0.
@@ -314,6 +316,15 @@ class _PopoverConstraints(final PopoverShape shape) extends BoxConstraints {
   int get hashCode => shape.hashCode;
 }
 
+/// The size of content on its way to another, which hears its own size change
+/// on the way: a box laid out at tight constraints does not tell its parent.
+class _HeardConstraints(super.size) extends BoxConstraints {
+  this : super.tight();
+
+  @override
+  bool get isTight => false;
+}
+
 /// How the popover shows: at its placement, or on its way there from another
 /// side.
 typedef _Standing = ({
@@ -328,8 +339,8 @@ typedef _Standing = ({
   Offset anchor,
 });
 
-/// What a popover that changes sides leaves behind: how far it showed from the
-/// place it goes to, and its arrow.
+/// What a popover that changes sides or size leaves behind: how far it showed
+/// from the place it goes to, and its arrow.
 typedef _Departure = ({
   Offset topLeft,
   Offset bottomRight,
@@ -439,9 +450,18 @@ class _RenderPopover({
   late _Standing _standing;
   _Departure? _departure;
 
-  // Whether this frame's layout found it on another side, which its resolve
-  // starts the way to.
+  // Whether this frame's layout found it on another side or of another size,
+  // which its resolve starts the way to.
   bool _departs = false;
+
+  // Whether the content is on its way to another size, laid out at the one the
+  // popover shows.
+  bool _resizing = false;
+
+  // What the last layout measured the content at, in which room, and whether
+  // it had changed there already: content that animates its own size carries
+  // the popover along.
+  ({Size size, Size room, bool changed})? _stood;
 
   // The content's box as it was last measured, and the room it was offered;
   // none once anything but the popover's place changed.
@@ -540,6 +560,10 @@ class _RenderPopover({
       math.max(0, size.height - padding.vertical),
     );
     _measure(room);
+    final stood = _stood;
+    final changed =
+        stood != null && stood.room == room && stood.size != _measured;
+    _stood = (size: _measured!, room: room, changed: changed);
     if (anchor == null) {
       _placement = null;
       _glass.layout(_PopoverConstraints(_shape ?? _unplaced));
@@ -551,10 +575,12 @@ class _RenderPopover({
       padding: padding,
       shownOn: _opacity.value > 0 ? last?.arrowDirection : null,
     );
+    final resizes = changed && !stood.changed;
     if (turns &&
         last != null &&
-        last.arrowDirection != placement.arrowDirection &&
+        (resizes || last.arrowDirection != placement.arrowDirection) &&
         _opacity.value > 0) {
+      _resizing = resizes || _resizing && _departure != null;
       final (:content, :side, arrowAt: _, :arrowOut, anchor: from) = _standing;
       _departure = (
         topLeft: content.topLeft - placement.content.topLeft,
@@ -566,14 +592,17 @@ class _RenderPopover({
       _departs = true;
       scheduleResolve();
     }
+    final standing = _standing = _standingNow(placement, anchor);
+    if (_departure == null) _resizing = false;
     // Loose, so that content that shrinks while its side squeezes it is heard.
     _card.layout(
-      placement.content.size == _measured
+      _resizing
+          ? _HeardConstraints(standing.content.size)
+          : placement.content.size == _measured
           ? _offered
           : BoxConstraints.loose(placement.content.size),
       parentUsesSize: true,
     );
-    final standing = _standing = _standingNow(placement, anchor);
     final shape = _shapeOf(standing);
     if (!_sameShape(shape, _shape)) {
       _shape = shape;
@@ -640,6 +669,15 @@ class _RenderPopover({
       placement.content.topLeft + departure.topLeft * left,
       placement.content.bottomRight + departure.bottomRight * left,
     );
+    if (departure.side == placement.arrowDirection) {
+      return (
+        content: content,
+        side: departure.side,
+        arrowAt: popoverArrowCenter(departure.side, content, source),
+        arrowOut: departure.arrowOut + (1 - departure.arrowOut) * progress,
+        anchor: placement.anchor + departure.anchor * left,
+      );
+    }
     final arrives = progress >= 0.5;
     final side = arrives ? placement.arrowDirection : departure.side;
     return (

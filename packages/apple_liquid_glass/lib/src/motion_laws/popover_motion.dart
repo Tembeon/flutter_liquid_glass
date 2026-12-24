@@ -195,12 +195,12 @@ final class PopoverMotion({
   ).wornUnder(traits);
 }
 
-/// The way of an open popover from one side of its source to another: the
-/// content travels on the spring the popover presents on, while its arrow
-/// draws in on the old edge over the first half and grows out of the new one
-/// over the second.
+/// The way of an open popover from one side of its source to another, or to
+/// another size: the content travels on the spring the popover presents on,
+/// while its arrow, where the side changes, draws in on the old edge over the
+/// first half and grows out of the new one over the second.
 ///
-/// NEAR, ours: iOS's own way between two sides is not measured.
+/// NEAR, ours: iOS's own way between two sides or sizes is not measured.
 @internal
 final class PopoverTurn({super.clock}) extends Motion {
   /// A popover that stands on its side.
@@ -219,7 +219,7 @@ final class PopoverTurn({super.clock}) extends Motion {
   /// How far the popover is on its way, from 0 to 1 and a little past it.
   double get progress => _turned.valueAt(now);
 
-  /// Leaves for another side at time [t], from where the popover shows.
+  /// Leaves for another place at time [t], from where the popover shows.
   void start(double t) {
     advance(t);
     _turned
