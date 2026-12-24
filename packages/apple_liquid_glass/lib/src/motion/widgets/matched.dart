@@ -334,7 +334,7 @@ class RenderMatched({
     if (!_onStage || _routeLeaving || _itemLeaving || !attached || !hasSize) {
       return false;
     }
-    return Matrix4.tryInvert(getTransformTo(null)) != null;
+    return screenToPlane(this) != null;
   }
 
   SourceGeometry? _reported;
@@ -516,11 +516,7 @@ class RenderMatched({
     if (crossFades) drawnChanged();
     final shown = membership.presented;
     if (_participant.drawsFlight) {
-      SourceGeometry? local;
-      if (shown != null) {
-        final inverse = Matrix4.tryInvert(getTransformTo(null));
-        if (inverse != null) local = shown.transformed(inverse);
-      }
+      final local = shown?.inPlaneOf(this);
       if (local == _reported) return;
       _reported = local;
       _participant.presentedChanged(local);
@@ -528,7 +524,7 @@ class RenderMatched({
     }
     Matrix4? drawn;
     if (shown != null) {
-      final global = getTransformTo(null);
+      final global = planeToScreen(this);
       final inverse = Matrix4.tryInvert(global);
       final rest = MatrixUtils.transformRect(global, Offset.zero & size);
       if (inverse != null && rest.width > 0 && rest.height > 0) {

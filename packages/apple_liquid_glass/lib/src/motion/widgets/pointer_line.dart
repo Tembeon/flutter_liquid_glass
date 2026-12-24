@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -282,7 +283,7 @@ abstract class PointerLine<P extends InputTarget>() {
     final box = this.box;
     if (box == null || !box.hasSize) return;
     if (event.handOff) {
-      final handOff = Matrix4.tryInvert(box.getTransformTo(null));
+      final handOff = screenToPlane(box);
       if (handOff == null) return;
       final origin = _HandedOn(handOff);
       clock.input(
@@ -540,13 +541,11 @@ abstract class PointerLine<P extends InputTarget>() {
     if (box == null || !box.attached || !box.hasSize) {
       return Offset.zero & touch.down.regionSize;
     }
-    final global = MatrixUtils.transformRect(
-      box.getTransformTo(null),
+    final toScreen = planeToScreen(box);
+    return MatrixUtils.transformRect(
+      toLocal == null ? toScreen : toLocal.multiplied(toScreen),
       Offset.zero & box.size,
     );
-    return toLocal == null
-        ? global
-        : MatrixUtils.transformRect(toLocal, global);
   }
 
   void _begin(PointerDownInput down, _Origin origin) {

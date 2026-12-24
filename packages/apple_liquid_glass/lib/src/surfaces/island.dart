@@ -1191,7 +1191,7 @@ class _GlassContainerState()
     final host = _host;
     final toHost = host == null || !host.attached
         ? null
-        : Matrix4.tryInvert(host.getTransformTo(null));
+        : _fromScreen(host);
     final animation = _change().animation;
     if (toHost == null) return;
     _anchor();
@@ -1723,8 +1723,7 @@ class _GlassContainerState()
       return;
     }
     _anchored = true;
-    final toView = host.getTransformTo(null);
-    final inverse = Matrix4.tryInvert(toView);
+    final inverse = _fromScreen(host);
     if (inverse == null) return;
     final now = _standing(host);
     double own(double near, double far) {
@@ -2316,7 +2315,7 @@ class _GlassContainerState()
     final change = whole ? _change() : null;
     final animation = change?.animation;
     final toGlobal = host.getTransformTo(null);
-    final inverse = Matrix4.tryInvert(toGlobal);
+    final inverse = _fromScreen(host);
     if (change == null || animation == null || inverse == null) {
       if (whole || !gather()) slot.motion.follow(now, bounds);
       return;
@@ -3234,7 +3233,7 @@ class _GlassContainerState()
       }
     }
     _toLeave.clear();
-    final inverse = Matrix4.tryInvert(toGlobal);
+    final inverse = _fromScreen(host);
     if (!_settled || inverse == null) {
       for (final departure in departures) {
         departure.live?._motion.vanish();
