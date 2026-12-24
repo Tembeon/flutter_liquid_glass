@@ -261,14 +261,16 @@ final class const FlatGlassLook({
   );
 
   /// The fill under [tint], a frame's ([GlassFrame.tint]), or [fill] with
-  /// none.
+  /// none; [from] is the tint the body had before this look, while it turns
+  /// from it.
   ///
-  /// A tint that comes or goes does so by its alpha, against the glass's own
-  /// where it has one: the body turns from its untinted fill to the tint, or
-  /// back, and does not thin out with it.
-  Color fillUnder(Color? tint) {
+  /// A tint that comes or goes does so by its alpha, against the whole tint's
+  /// own: the body turns from its untinted fill to the tint, or back, and does
+  /// not thin out with it. One that turns into another is drawn as it is.
+  Color fillUnder(Color? tint, {Color? from}) {
     if (tint == null) return fill;
-    final full = untinted == null ? 1.0 : fill.a;
+    if (untinted != null && from != null) return tint;
+    final full = untinted == null ? from?.a ?? 1.0 : fill.a;
     if (tint.a >= full) return tint;
     return Color.lerp(
       untinted ?? fill,
@@ -402,9 +404,15 @@ class RenderFlatGlass({
   FlatGlassLook get look => _look;
   set look(FlatGlassLook value) {
     if (value == _look) return;
+    if (value.fill != _look.fill) {
+      _turnsFrom = _look.untinted == null ? null : _look.fill;
+    }
     _look = value;
     markNeedsPaint();
   }
+
+  // The tint of the look before this one, until the frames have turned from it.
+  Color? _turnsFrom;
 
   final _clip = LayerHandle<ClipPathLayer>();
   final _blur = LayerHandle<ImageFilterLayer>();
@@ -445,11 +453,12 @@ class RenderFlatGlass({
     final frame = _frame.value;
     final body = GlassBody.of(frame, size);
     final tint = frame.tint;
+    if (tint == null || tint == _look.fill) _turnsFrom = null;
     final lerped = tint == null
         ? _look.fill
         : Color.lerp(
             _look.fill,
-            _look.fillUnder(tint),
+            _look.fillUnder(tint, from: _turnsFrom),
             frame.drawnTintAmount,
           )!;
     final backing = _look.backing;

@@ -452,6 +452,10 @@ void main() {
       Color(0xFFFF3B30),
       null,
       Color(0x800088FF),
+      // One that shows the page turns into one that does not, and goes.
+      Color(0xFFFF3B30),
+      Color(0x660088FF),
+      null,
     ]) {
       tint.value = next;
       await _frames(tester, probe, 60);
