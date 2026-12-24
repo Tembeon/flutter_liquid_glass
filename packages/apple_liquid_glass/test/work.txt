@@ -18,21 +18,21 @@ GlassScope theme rest 0 0 0 15 0 1
 GlassSliverListSection reorder drag 83 20 38 79 0 15
 GlassSliverListSection reorder drop 477 0 38 79 0 21
 GlassSwipeActions swipe drag 66 36 21 19 0 12
-GlassSwipeActions swipe settle 2 11 19 19 0 47
+GlassSwipeActions swipe settle 2 11 19 19 0 48
 showGlassFullScreen zoom close 113 22 112 68 0 39
 showGlassFullScreen zoom drag 64 22 112 64 0 12
-showGlassFullScreen zoom drag return 65 9 70 64 0 32
-showGlassFullScreen zoom open 312 143 148 68 0 46
+showGlassFullScreen zoom drag return 65 9 70 64 0 33
+showGlassFullScreen zoom open 314 143 148 68 0 45
 showGlassSheet drag dragging 10 64 68 71 0 30
 showGlassSheet drag rest 0 0 0 59 0 1
 showGlassSheet drag settle 7 66 71 77 0 34
 showGlassSheet liquid close 92 19 104 67 1 47
 showGlassSheet liquid close docked 92 19 89 90 1 50
-showGlassSheet liquid open 394 253 153 67 1 44
+showGlassSheet liquid open 396 253 153 67 1 44
 showGlassSheet pull dragging 0 0 12 33 0 15
 showGlassSheet pull rest 0 0 0 33 0 1
 showGlassSheet pull settle 0 0 12 33 0 41
 showGlassSheet zoom close 92 6 84 61 0 30
-showGlassSheet zoom open 327 199 158 61 0 38
+showGlassSheet zoom open 329 199 158 61 0 38
 showGlassSheet zoom scrub 0 2 32 59 0 12
 showGlassSheet zoom scrub return 0 2 32 59 0 32
