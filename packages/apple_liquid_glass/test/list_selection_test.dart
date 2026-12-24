@@ -2,6 +2,8 @@ import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart' show RawGlassListRow;
+import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart'
+    show DragPlaces;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -227,6 +229,57 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyM, character: 'm');
     expect(selection.value, {'Moss'});
+  });
+
+  testWidgets('a space in a name that is typed belongs to it, and picks up no '
+      'row', (tester) async {
+    final selection = _selection();
+    const names = ['New Leaf', 'New York', 'Oslo'];
+    bool carries() => DragPlaces.of(tester.view).held != null;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassListSelection<String>(
+          controller: selection,
+          ids: names,
+          labelOf: (name) => name,
+          autofocus: true,
+          child: CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                ids: names,
+                itemCount: names.length,
+                itemBuilder: (context, i) =>
+                    GlassListRow(title: Text(names[i])),
+                drag: GlassListDrag<String>(onDrop: (_) {}),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (final (key, character) in [
+      (LogicalKeyboardKey.keyN, 'n'),
+      (LogicalKeyboardKey.keyE, 'e'),
+      (LogicalKeyboardKey.keyW, 'w'),
+      (LogicalKeyboardKey.space, ' '),
+      (LogicalKeyboardKey.keyY, 'y'),
+    ]) {
+      await tester.sendKeyEvent(key, character: character);
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(carries(), isFalse);
+    expect(selection.value, {'New York'});
+
+    // No name goes on with one here.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyO, character: 'o');
+    await tester.sendKeyEvent(LogicalKeyboardKey.space, character: ' ');
+    await tester.settleMotion();
+    expect(selection.value, {'Oslo'});
+    expect(carries(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
   });
 
   testWidgets('Return and a double click act on the selection', (tester) async {

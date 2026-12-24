@@ -20,7 +20,8 @@ part of 'list.dart';
 ///    platforms Control with one of the keys that move leaves the selection
 ///    and moves the ring alone, and Control-Space selects or deselects the row
 ///    it stands on, as lists do there.
-///  * Letters go to the next row whose [labelOf] starts with them.
+///  * Letters go to the next row whose [labelOf] starts with them, a space
+///    inside of a name included.
 ///  * Return and a double click call [onPrimaryAction].
 ///  * Space picks up the row the ring stands on where a `MotionDragSource`
 ///    holds it, or a `SliverMotionDragList`, to carry it by keys.
@@ -447,6 +448,29 @@ class _GlassListSelectionState<T extends Object>()
     return true;
   }
 
+  // A space that goes on with a name that is typed is a part of it, before it
+  // is the key that picks a row up or that of an item of the menu.
+  KeyEventResult _typeSpace(FocusNode node, KeyEvent event) {
+    final labelOf = widget.labelOf;
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.space ||
+        labelOf == null ||
+        _typed.isEmpty ||
+        !_focus.hasPrimaryFocus ||
+        KeyboardUse.isShortcut(HardwareKeyboard.instance)) {
+      return KeyEventResult.ignored;
+    }
+    final clock = MotionClockScope.of(context);
+    final time = clock.stamp(event.timeStamp);
+    final name = '$_typed ';
+    if (time - _typedAt > 1 ||
+        !widget.ids.any((id) => labelOf(id).toLowerCase().startsWith(name))) {
+      return KeyEventResult.ignored;
+    }
+    clock.input(time, () => _type(' ', time));
+    return KeyEventResult.handled;
+  }
+
   // The rows that are laid out, each with its place in the viewport of the
   // list and that viewport.
   Iterable<({T id, RenderBox box})> get _laidOut sync* {
@@ -612,6 +636,7 @@ class _GlassListSelectionState<T extends Object>()
         canRequestFocus: false,
         skipTraversal: true,
         includeSemantics: false,
+        onKeyEvent: _typeSpace,
         onFocusChange: (_) => _tellRows(),
         child: TypeSelectFocus(
           focusNode: _focus,
