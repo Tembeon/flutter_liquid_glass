@@ -54,6 +54,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     this,
   );
   RestorableTextEditingController? _ownController;
+  TextEditingController? _lastGiven;
   FocusNode? _ownFocus;
   FocusNode? _listened;
   bool _handles = false;
@@ -282,6 +283,23 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     );
   }
 
+  // As a TextField: the field goes on with the text and selection of a
+  // controller taken away, and its own controller leaves for a given one.
+  void _followController() {
+    final last = _lastGiven;
+    final given = _lastGiven = givenController;
+    if (given == null && last != null) {
+      final own = _ownController = RestorableTextEditingController.fromValue(
+        last.value,
+      );
+      if (!restorePending) registerForRestoration(own, 'text');
+    } else if (_ownController case final own? when given != null) {
+      unregisterFromRestoration(own);
+      own.dispose();
+      _ownController = null;
+    }
+  }
+
   /// The field's focus node.
   FocusNode get focusNode =>
       givenFocusNode ?? (_ownFocus ??= FocusNode(debugLabel: '$T'));
@@ -298,18 +316,14 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   @override
   void initState() {
     super.initState();
+    _lastGiven = givenController;
     _listen();
   }
 
   @override
   void didUpdateWidget(T oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (givenController == null && _ownController == null) {
-      registerForRestoration(
-        _ownController = RestorableTextEditingController(),
-        'text',
-      );
-    }
+    _followController();
     _listen();
     if (!editable && focusNode.hasFocus) focusNode.unfocus();
   }
