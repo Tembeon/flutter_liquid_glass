@@ -58,7 +58,14 @@ void main() {
 - **Actions of `GlassTester`, not raw taps.** A tap through a finder can miss: a
   bar draws its items away from where the widget is, and a menu opens on a
   spring. The actions press what is drawn, and end when the motion rests. They
-  fail on a control scrolled away or covered: call `tester.ensureVisible` first.
+  fail on a control that is disabled, covered or scrolled away, and say which.
+  `await tester.scrollGlassTo(finder)` brings one clear of the bars, where
+  `ensureVisible` leaves it under one.
+- **An expected failure takes a closure**:
+  `await expectLater(() => tester.toggleGlassSwitch(f), throwsFlutterError)`.
+- **A mouse**: `tester.glassPointer = PointerDeviceKind.mouse` makes every action
+  after it click, open context menus by the secondary button and scroll by the
+  wheel.
 - **`settleMotion()` after a raw action, not `pumpAndSettle()`.** The latter
   steps by 100 ms, and a spring crosses that in large jumps.
   `pumpMotionFrames(n)` stops part of the way.
@@ -113,11 +120,14 @@ void main() {
 
 ## Goldens and real glass
 
+- `setUpGlassGoldens(window: GlassTestWindows.iPhone)` at the top of `main`
+  loads the app's fonts and the glass, resets the clock and takes the debug
+  banner off.
 - Take a golden with `await tester.expectGlassGolden(finder, 'goldens/x.png')`.
   `matchesGoldenFile` captures a widget without the page under it, so it shows
   glass over nothing.
-- A test of liquid glass has a `GlassScope` of its own, awaits `precacheGlass()`
-  in `setUpAll`, and runs with
+- A test of liquid glass passes `renderer: const LiquidGlassRenderer()` to
+  `GlassTestApp`, sets its file up with `setUpGlassGoldens`, and runs with
   `flutter test --enable-impeller --enable-flutter-gpu`. Without the flags it
   draws fake glass, and nothing fails until a golden differs. Compare its goldens
   on one OS version and GPU, such as one CI image.

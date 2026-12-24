@@ -7,13 +7,16 @@
   `insertGlassRow`, `selectGlassRow`, `reorderGlassRow`, `toggleGlassOutlineRow`,
   `tapGlassRowDetail`, `tapGlassBarItem`, `popGlassPage`, `swipeGlassPageBack`,
   `startGlassPageBackSwipe`, `openGlassSearch`, `closeGlassSearch`, `selectGlassTab`,
-  `toggleGlassSidebar`, `scrollGlassContent`, `pullGlassRefresh`, `pickGlassMenuItem`,
+  `toggleGlassSidebar`, `scrollGlassContent`, `scrollGlassTo`, `pullGlassRefresh`, `pickGlassMenuItem`,
   `openGlassContextMenu`, `pickGlassContextMenuItem`, `pickGlassAlertAction`,
   `dismissGlassPresentation`, `dismissGlassToast`, `selectGlassSheetDetent`, `dragGlassSheet`,
   `dragGlassSheetAway`, `flingGlassSheet`, `dragGlassZoomClosed`, `closeGlassFullScreen`,
   `holdAndSlideGlassMenu`, `pickGlassIndexTitle`, `showGlassTooltip`;
   `glassPumpStep`, the step of its pumps; `pumpMotionFrames`, a count of frames;
-  `expectGlassGolden`, a golden of a widget once its glass has loaded and its motion rested.
+  `expectGlassGolden`, a golden of a widget once its glass has loaded and its motion rested;
+  `glassPointer`, the pointer the actions use, a finger or a mouse. An action on a control that is
+  disabled, covered or scrolled away fails, and says which it is.
+- `setUpGlassGoldens`: the fonts, glass, clock, window and locale of a file of goldens in one line.
 - `GlassFrameWorkTester` on `WidgetTester`: `expectFramesRest`, which fails a screen that keeps
   drawing with nothing moving on it, and `watchFrameWork`, the widgets built and the layers
   painted again in a stretch of frames, as a `GlassFrameWork`.

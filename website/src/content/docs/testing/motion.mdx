@@ -112,7 +112,7 @@ at the end let a tap tell itself from a double tap. A toast's stay is longer tha
 waited out, so a toast is still on screen when `settleMotion` returns.
 
 It returns how many frames the motion took, the quiet stretch aside. It fails after 10 s of test time,
-because a motion that never rests is a bug. An activity indicator turns for as long as it shows, so
+because a motion that never rests is a bug, and names what the last frames built and painted. An activity indicator turns for as long as it shows, so
 step a screen with one by frames:
 
 ```dart

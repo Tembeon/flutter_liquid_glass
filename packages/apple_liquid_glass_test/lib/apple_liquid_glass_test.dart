@@ -8,7 +8,11 @@
 ///   `GlassTester.pumpMotionFrames` pumps a count of frames, for motion
 ///   read mid-flight; `GlassTester.expectGlassGolden` compares what the
 ///   view shows of a widget with a golden file once the glass has loaded
-///   and the motion rested.
+///   and the motion rested; `GlassTester.scrollGlassTo` brings a control
+///   clear of the bars, and `GlassTester.glassPointer` hands the actions a
+///   mouse.
+/// - `setUpGlassGoldens`: the fonts, window, locale and clock of a file of
+///   goldens, in one line.
 /// - `GlassFrameWorkTester`: checks that a screen left alone stops drawing
 ///   (`GlassFrameWorkTester.expectFramesRest`) and counts what a gesture's
 ///   frames build and paint, as a `GlassFrameWork`.

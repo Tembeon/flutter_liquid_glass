@@ -1,7 +1,7 @@
 ---
 title: Testing an app
 words: widget test, WidgetTester, pumpAndSettle, unit test
-names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody, GlassContainerBodyKind, GlassContainerProbe, GlassContainerProbing, GlassFinders, GlassFrameWork, GlassFrameWorkTester, GlassKeyboardTester, GlassSemanticsFinders, GlassTestApp, GlassTestKeyboard, GlassTestScope, GlassTestWindow, GlassTestWindows, GlassTester, MotionClockTester, glassPumpStep
+names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody, GlassContainerBodyKind, GlassContainerProbe, GlassContainerProbing, GlassFinders, GlassFrameWork, GlassFrameWorkTester, GlassKeyboardTester, GlassSemanticsFinders, GlassTestApp, GlassTestKeyboard, GlassTestScope, GlassTestWindow, GlassTestWindows, GlassTester, MotionClockTester, glassPumpStep, setUpGlassGoldens
 ---
 
 # Testing an app
@@ -226,6 +226,7 @@ and semantics are those of any app.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls, as an app gives it (`GlassScope.theme`).
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The settings the pages see in place of the platform's, such as Reduce Motion or another place of the Liquid Glass slider (`GlassScope.traits`).
 - `keyboardReader`: `GlassKeyboardReader?`. What reads the software keyboard in place of the platform, such as a `GlassTestKeyboard` the test moves, or null for the default (`GlassScope.keyboardReader`).
+- `renderer`: `GlassRenderer`, by default `const FlatGlassRenderer()`. What draws the glass, flat by default. A `FakeGlassRenderer` or a `LiquidGlassRenderer` draws what the pages present too, but other pixels on other machines.
 - `textDirection`: `TextDirection`, by default `TextDirection.ltr`. The reading direction of the pages.
 - `builder`: `TransitionBuilder?`. Wraps every page under the scope and above the navigator.
 
@@ -266,9 +267,32 @@ it and the defaults of a fresh phone for the rest.
 `GlassTester` adds an action to `WidgetTester` for nearly everything a user does to the widgets. An
 action finds its target where the screen shows it, sends the touches of a finger, and waits with
 [`settleMotion`](testing/motion). When the target is missing, it fails with a sentence, such as `The menu
-shows no entry Weekdays.` It also fails where a finger would miss: on a control that is scrolled out of
-the window or lies under an alert, and on a finder of several controls. Bring a control on screen first,
-with `GlassTester.scrollGlassContent` or `ensureVisible`. A long menu and a long alert are scrolled for you.
+shows no entry Weekdays among Daily, Weekly.` It also fails where a finger would do nothing: on a control
+that is disabled, scrolled away or under something else, and on a finder of several controls. The failure
+names the control and what is in the way. For a switch under an alert it reads:
+
+```text
+A finger does not reach GlassSwitch at Offset(334.5, 87.2): the page, sheet, menu
+or alert over it that shows "Remove Mint?" takes the touch. Close that first.
+```
+
+Bring a control on screen with `GlassTester.scrollGlassTo`. flutter_test's `ensureVisible` leaves it at
+the edge of the list, which on a page with glass bars lies under a bar. A long menu and a long alert are
+scrolled for you.
+
+A test that expects an action to fail gives `expectLater` a closure, since the action may touch the
+screen before it fails:
+
+```dart
+testWidgets('nobody edits the beds from here', (tester) async {
+  await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
+
+  await expectLater(
+    () => tester.deleteGlassRow(find.glassListRow('Mint')),
+    throwsFlutterError,
+  );
+});
+```
 
 `tap(find.text(...))` works on a `GlassButton`, and stops working in these places:
 
@@ -279,6 +303,27 @@ with `GlassTester.scrollGlassContent` or `ensureVisible`. A long menu and a long
 - **The gesture has a shape.** A slider ignores the first points of a drag, a menu that a finger
   holds open picks nothing until the finger has left the button, and a sheet reads the speed you let
   go at.
+
+### A mouse in place of the finger
+
+`GlassTester.glassPointer` sets the pointer of every action after it. With a mouse they click and drag
+with one mouse, open a context menu by its secondary button, and scroll by its wheel. A pull for a
+refresh and a loupe fail, as a mouse does neither. The next test starts with a finger again.
+
+```dart
+testWidgets('the beds work with a mouse', (tester) async {
+  await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
+  tester.glassPointer = PointerDeviceKind.mouse;
+
+  await tester.scrollGlassTo(find.byType(GlassSlider));
+  await tester.setGlassSlider(find.byType(GlassSlider), 6);
+  expect(find.text('6 litres a bed'), findsOneWidget);
+});
+```
+
+`PointerDeviceKind` comes from `package:flutter/gestures.dart`.
+
+### Verbs
 
 The actions follow three verbs: `select` chooses among stops, `set` gives a continuous value, `pick`
 performs an entry.
@@ -473,3 +518,4 @@ from the tree and still fades out where it was.
 - GlassTester: What the widgets of `apple_liquid_glass` take from a test, as a user gives it.
 - MotionClockTester: What a test of a tree that moves on a `ManualMotionClock` takes from it: frames on that clock, and checks that the tree moves on it alone.
 - glassPumpStep: The step of every pump `GlassTester` makes, `GlassTester.settleMotion`'s by default: 16 ms of the binding's test time, about a frame of a 60 Hz display.
+- setUpGlassGoldens: Sets a test file up for goldens of an app, in one line at the top of its `main`, or of the `testExecutable` of its `flutter_test_config.dart`:

@@ -25,9 +25,11 @@ What it gives a test, by group (the API docs list every member):
   controls (`toggleGlassSwitch`, `setGlassSlider`, `selectGlassSegment`, `enterGlassText`, ...),
   list rows (`swipeGlassRow`, `deleteGlassRow`, `reorderGlassRow`, `toggleGlassOutlineRow`, ...),
   bars and pages (`tapGlassBarItem`, `selectGlassTab`, `popGlassPage`, `swipeGlassPageBack`,
-  `openGlassSearch`, `closeGlassSearch`, `scrollGlassContent`, ...) and
+  `openGlassSearch`, `closeGlassSearch`, `scrollGlassContent`, `scrollGlassTo`, ...) and
   presentations (`pickGlassMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`, ...).
   `select` chooses a value among stops, `set` a continuous one, and `pick` performs an entry.
+  An action that a finger could not do fails, names the control and says what is in the way.
+  `glassPointer` hands them a mouse in place of the finger.
 - `settleMotion()`, the wait every action ends in: it pumps real frames until nothing has asked
   for one and every motion value on the binding's clock has rested for a quiet stretch, so a
   spring rests by its own rule rather than after a count of frames. `pumpAndSettle` steps by
@@ -35,6 +37,8 @@ What it gives a test, by group (the API docs list every member):
 - `expectGlassGolden(finder, key)`, a golden in one call: it waits for the glass's shaders,
   for what glass loads off the frame and for the motion to rest, then compares the view's scene,
   cut to the widget, with `matchesGoldenFile(key)`.
+- `setUpGlassGoldens()`, one line at the top of a file of goldens: the app's fonts, the glass, a
+  fresh clock, a window and a locale, and no debug banner.
 - `GlassFinders` and `GlassSemanticsFinders`: `find.glassBarItem`, `find.glassTab`,
   `find.glassListRow` and `find.semantics.glassMenuItem`, which find what the widgets draw apart
   from the same text elsewhere.
