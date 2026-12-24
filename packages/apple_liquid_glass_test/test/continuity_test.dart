@@ -18,6 +18,15 @@ Widget _label(double left, {double opacity = 1}) => Directionality(
   ),
 );
 
+class _Filled(final Path path) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawPath(path, Paint()..color = const Color(0xFF008800));
+
+  @override
+  bool shouldRepaint(_Filled old) => old.path != path;
+}
+
 void main() {
   Future<List<GlassJump>> run(
     WidgetTester tester,
@@ -61,6 +70,35 @@ void main() {
       (5, 'opacity'),
       (8, 'vanishes'),
     ]);
+  });
+
+  testWidgets('a path that is the same outline of other curves stands still', (
+    tester,
+  ) async {
+    // Curves with their control points far outside, then the outline cut into
+    // sides, as a shape on its way into another one is.
+    final curves = Path()
+      ..moveTo(100, 200)
+      ..cubicTo(-60, 100, 20, -40, 100, 40)
+      ..cubicTo(180, -40, 260, 100, 100, 200)
+      ..close();
+    final contour = curves.computeMetrics().single;
+    final sides = Path()
+      ..addPolygon([
+        for (var i = 0; i < 300; i++)
+          contour.getTangentForOffset(contour.length * i / 300)!.position,
+      ], true);
+    expect(
+      (curves.getBounds().width - sides.getBounds().width).abs(),
+      greaterThan(100),
+    );
+    expect(
+      await run(tester, [
+        for (final path in [curves, curves, curves, sides, sides, sides])
+          CustomPaint(painter: _Filled(path)),
+      ]),
+      isEmpty,
+    );
   });
 
   testWidgets('leaves alone what is fast from its start to its end, fades '

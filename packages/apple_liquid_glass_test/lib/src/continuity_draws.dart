@@ -291,7 +291,7 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
     Clip clipBehavior = Clip.antiAlias,
     ClipPathLayer? oldLayer,
   }) => _clipped(
-    clipPath.getBounds().shift(offset),
+    _around(clipPath).shift(offset),
     () => painter(this, offset),
     oldLayer,
   );
@@ -435,7 +435,7 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   // An inverse clip, as a shadow's, bounds nothing.
   @override
   void clipPath(Path path, {bool doAntiAlias = true}) {
-    if (path.fillType == PathFillType.nonZero) _clip(path.getBounds());
+    if (path.fillType == PathFillType.nonZero) _clip(_around(path));
   }
 
   @override
@@ -526,7 +526,7 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
 
   @override
   void drawPath(Path path, Paint paint) =>
-      _draws.add(_kind(paint), path.getBounds(), paint: paint);
+      _draws.add(_kind(paint), _around(path), paint: paint);
 
   @override
   void drawShadow(
@@ -534,7 +534,7 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     Color color,
     double elevation,
     bool transparentOccluder,
-  ) => _draws.add('shadow', path.getBounds(), paint: Paint()..color = color);
+  ) => _draws.add('shadow', _around(path), paint: Paint()..color = color);
 
   @override
   void drawImage(ui.Image image, Offset offset, Paint paint) => _draws.add(
@@ -586,4 +586,36 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+// The box around what [path] draws. Path.getBounds counts the points that pull
+// its curves too, which may lie far outside of it, so the same outline made of
+// other curves, as a shape on its way into another is, would seem to jump.
+Rect _around(Path path) {
+  final bounds = path.getBounds();
+  if (!bounds.isFinite || bounds.isEmpty) return bounds;
+  var (left, top) = (double.infinity, double.infinity);
+  var (right, bottom) = (double.negativeInfinity, double.negativeInfinity);
+  for (final contour in path.computeMetrics()) {
+    const points = 128;
+    for (var i = 0; i <= points; i++) {
+      final at = contour
+          .getTangentForOffset(contour.length * i / points)
+          ?.position;
+      if (at == null) break;
+      left = math.min(left, at.dx);
+      top = math.min(top, at.dy);
+      right = math.max(right, at.dx);
+      bottom = math.max(bottom, at.dy);
+    }
+  }
+  if (left > right) return bounds;
+  // A corner between two of the points is at most this far past them.
+  const near = 4.0;
+  return Rect.fromLTRB(
+    left - bounds.left < near ? bounds.left : left,
+    top - bounds.top < near ? bounds.top : top,
+    bounds.right - right < near ? bounds.right : right,
+    bounds.bottom - bottom < near ? bounds.bottom : bottom,
+  );
 }
