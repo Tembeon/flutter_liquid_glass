@@ -301,4 +301,37 @@ void main() {
     await tester.settleMotion();
     expect(top(tester), before);
   });
+
+  for (final end in ['cancelBackGesture', 'commitBackGesture']) {
+    testWidgets('a predictive back that ends ($end) under a page pushed '
+        'meanwhile is over, and the sheet rests as the page goes', (
+      tester,
+    ) async {
+      final sheet = await open(tester);
+      final before = top(tester);
+      final navigator = sheet.navigator.currentState!;
+      await backTo(tester, 0.5);
+      unawaited(
+        navigator.push(
+          GlassPageRoute<void>(builder: (context) => const Text('Page')),
+        ),
+      );
+      for (var i = 0; i < 90; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      await backGesture(tester, end);
+      await tester.settleMotion();
+      expect(navigator.userGestureInProgress, isFalse);
+      navigator.pop();
+      await tester.settleMotion();
+      expect(find.text('Page'), findsNothing);
+      expect(top(tester), before);
+      await backTo(tester, 0.5);
+      expect(navigator.userGestureInProgress, isTrue);
+      await backGesture(tester, 'commitBackGesture');
+      await tester.settleMotion();
+      expect(find.text('Body'), findsNothing);
+      expect(navigator.userGestureInProgress, isFalse);
+    });
+  }
 }
