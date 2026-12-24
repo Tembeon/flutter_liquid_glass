@@ -404,20 +404,27 @@ class const SearchPlaceholder({
   this;
 
   @override
-  Widget build(BuildContext context) => DefaultTextStyle(
-    style: scale.resolve(
+  Widget build(BuildContext context) {
+    final style = scale.resolve(
       look.textStyle!
           .resolve(states)!
           .copyWith(
             color: StateColors(context, states)(look.placeholderColor),
           ),
-    ),
-    maxLines: 1,
-    softWrap: false,
-    child: scale.apply(
-      Text(text ?? GlassLocalizations.of(context).searchLabel),
-    ),
-  );
+    );
+    return DefaultTextStyle(
+      style: style,
+      maxLines: 1,
+      softWrap: false,
+      child: scale.apply(
+        Text(
+          text ?? GlassLocalizations.of(context).searchLabel,
+          // The line the typed text stands on, whatever the script.
+          strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+        ),
+      ),
+    );
+  }
 }
 
 /// The measured insets and colors of [GlassSearchField] and the tab bar's

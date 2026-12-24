@@ -772,6 +772,13 @@ class const _TextFieldLook({
                         GlassTextField._placeholderColor,
                       ),
                     ),
+                    // The line the typed text stands on, whatever the script.
+                    strutStyle: one
+                        ? StrutStyle.fromTextStyle(
+                            text,
+                            forceStrutHeight: true,
+                          )
+                        : null,
                     textScaler: scale.scaler,
                     textAlign: details.textAlign,
                     maxLines: details.maxLines,

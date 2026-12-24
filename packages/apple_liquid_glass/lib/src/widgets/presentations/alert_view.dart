@@ -920,6 +920,12 @@ class const _AlertFieldLook({
                             placeholder,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            // The line the typed text stands on, whatever the
+                            // script.
+                            strutStyle: StrutStyle.fromTextStyle(
+                              text,
+                              forceStrutHeight: true,
+                            ),
                             textScaler: scale.scaler,
                             style: text.copyWith(
                               color: GlassTheme.colorsOf(context).tertiaryLabel,

@@ -84,6 +84,12 @@ void _expectWhole(WidgetTester tester, String text) {
 double _middle(WidgetTester tester, Finder finder) =>
     tester.getCenter(finder).dy;
 
+double _baseline(WidgetTester tester, String text) {
+  final paragraph = _drawn(tester, text).single;
+  return paragraph.localToGlobal(Offset.zero).dy +
+      paragraph.getDryBaseline(paragraph.constraints, TextBaseline.alphabetic)!;
+}
+
 void main() {
   setUpAll(loadTallScript);
 
@@ -202,6 +208,24 @@ void main() {
       await heightOf('$tallWord\n$tallWord'),
       moreOrLessEquals(2 * 2.5 * 17, epsilon: 2),
     );
+  });
+
+  testWidgets('a placeholder in a tall script stands on the line of the text '
+      'typed in its place', (tester) async {
+    for (final field in [
+      (String placeholder) => GlassTextField(placeholder: placeholder),
+      (String placeholder) => GlassSearchField(placeholder: placeholder),
+    ]) {
+      await _pump(tester, SizedBox(width: 340, child: field('Latin')));
+      final latin = _baseline(tester, 'Latin');
+      await _pump(tester, SizedBox(width: 340, child: field(tallWord)));
+      expect(
+        _baseline(tester, tallWord),
+        moreOrLessEquals(latin, epsilon: 0.5),
+      );
+      final paragraph = _drawn(tester, tallWord).single;
+      expect(paragraph.size.height, paragraph.textSize.height);
+    }
   });
 
   testWidgets('a text measures as wide as it draws in the language around it', (
