@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -72,6 +73,33 @@ Future<void> _hold(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets('a row whose press goes stays in reach of the keyboard, which '
+      'opens its menu', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Widget list({required bool opens}) => GlassTestApp(
+      home: Center(
+        child: GlassListContextMenu<int>(
+          menuBuilder: (context, ids) => [
+            GlassMenuItem(title: 'Copy', onPressed: () {}),
+          ],
+          onPrimaryAction: opens ? (_) {} : null,
+          child: GlassListSection(
+            ids: const [1],
+            children: const [GlassListRow(title: Text('Row'))],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(list(opens: true));
+    await tester.pump();
+    await tester.pumpWidget(list(opens: false));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsOneWidget);
+  });
+
   testWidgets("the rows' menus wear the style given around the list", (
     tester,
   ) async {
