@@ -694,12 +694,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     required double sideInset,
     double bottomInset = 0,
   }) {
-    final resized =
+    final sized =
         width != this.width ||
         rtl != this.rtl ||
         sideInset != this.sideInset ||
-        bottomInset != this.bottomInset ||
-        _restyled;
+        bottomInset != this.bottomInset;
+    final resized = sized || _restyled;
     final wider = this.width == 0 || rtl != this.rtl ? 0.0 : width - this.width;
     this.width = width;
     this.rtl = rtl;
@@ -807,7 +807,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     pending.forEach(_go);
     final layout = host._shown?._layouts[kind] ?? const [];
     final moved = stood != null && !listEquals(stood, layout);
-    if (pending.isEmpty && (resized || moved)) {
+    if (resized && !sized && !moved && !motion.isSettled) {
+      // Another look that moves nothing leaves a change under way alone.
+      _rebuildIslands();
+    } else if (pending.isEmpty && (resized || moved)) {
       // An item that changes its width during a change heads to its new place
       // on the change's own springs, as all the others go on to theirs.
       final spec = resized || motion.isSettled ? null : motion.spec;

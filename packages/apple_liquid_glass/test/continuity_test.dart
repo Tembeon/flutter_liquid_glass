@@ -1025,4 +1025,78 @@ void main() {
       expect(probe.take(), isEmpty);
     }
   });
+
+  testWidgets("a bar's buttons go on from how they show as another change "
+      'comes in the middle of a cross-fade, another look too', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final state = ValueNotifier((reduced: true, swapped: false, bold: false));
+    addTearDown(state.dispose);
+    GlassBarItem item(String name) =>
+        GlassBarItem(key: ValueKey(name), label: Text(name), onPressed: () {});
+    Widget page(List<String> Function({required bool swapped}) trailing) =>
+        ValueListenableBuilder(
+          valueListenable: state,
+          builder: (context, state, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('T'),
+              trailing: [
+                for (final name in trailing(swapped: state.swapped)) item(name),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        );
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        builder: (context, child) => ValueListenableBuilder(
+          valueListenable: state,
+          builder: (context, state, _) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: state.reduced, boldText: state.bold),
+            child: child!,
+          ),
+        ),
+        home: page(({required swapped}) => ['A', if (swapped) 'C' else 'B']),
+      ),
+    );
+    final probe = ContinuityProbe(tester)
+      // Glass that comes out of its neighbour under Reduce Motion is opaque
+      // under it (`GlassIslandAppearance.reduced`).
+      ..ignores = (jump) => jump.item.startsWith('fill');
+    for (final (before, change) in [
+      // While 'B' still leaves for 'C'.
+      (5, null),
+      (0, (reduced: true, swapped: true, bold: false)),
+      (0, (reduced: true, swapped: false, bold: true)),
+      (0, (reduced: false, swapped: false, bold: false)),
+    ]) {
+      for (final frames in [10, 20]) {
+        state.value = (reduced: true, swapped: false, bold: false);
+        await tester.settleMotion();
+        await _frames(tester, probe, 3);
+        probe.take();
+        if (before > 0) {
+          state.value = (reduced: true, swapped: true, bold: false);
+          await _frames(tester, probe, before);
+        }
+        unawaited(
+          navigator.currentState!.push(
+            GlassPageRoute<void>(
+              builder: (_) =>
+                  page(({required swapped}) => [if (swapped) 'D', 'A']),
+            ),
+          ),
+        );
+        await _frames(tester, probe, frames);
+        if (change != null) state.value = change;
+        await _frames(tester, probe, 60);
+        expect(probe.take(), isEmpty, reason: '$change after $frames');
+        navigator.currentState!.pop();
+        await _frames(tester, probe, 60);
+      }
+    }
+  });
 }
