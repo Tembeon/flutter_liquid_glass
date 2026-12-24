@@ -737,6 +737,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     );
     const follow = RectAnimation.all(ZoomTuning.dragSpring);
     _zoom.retarget(t, frame, animation: follow, tracking: _scrubTracks);
+    // Up past the smallest detent the sheet is laid out as tall as the finger
+    // pulls it, what is left of a change of detent apart.
+    _laid.shift(_laid.target, _height.valueAt(t));
     // The source's glass rides inside the frame the finger holds, on from
     // where it was where the finger caught a zoom in flight.
     if (_liquid) {
