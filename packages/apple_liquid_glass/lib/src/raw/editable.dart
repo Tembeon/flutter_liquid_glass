@@ -362,9 +362,21 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
 
   void _listen() {
     final focus = focusNode;
-    if (identical(focus, _listened)) return;
-    _listened?.removeListener(focusChanged);
+    final last = _listened;
+    if (identical(focus, last)) return;
+    last?.removeListener(focusChanged);
     _listened = focus..addListener(focusChanged);
+    if (last != null && last.hasFocus) _handFocus(last);
+  }
+
+  // A field edited as the app swaps its focus node goes on under the new one:
+  // Flutter's text would keep the keyboard and the edit menu of the node taken
+  // away, with no caret. After the frame, which says whether that node left the
+  // tree or went to another field, whose focus it then is.
+  void _handFocus(FocusNode last) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && editable && last.parent == null) _requestKeyboard();
+    });
   }
 
   // Flutter shows its magnifier from the text's long press and handle drags

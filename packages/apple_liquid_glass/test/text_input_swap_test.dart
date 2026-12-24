@@ -12,15 +12,28 @@ Widget _app(Widget child) => WidgetsApp(
   home: Center(child: SizedBox(width: 300, height: 100, child: child)),
 );
 
-typedef _Field = Widget Function(TextEditingController? controller);
+typedef _Field = Widget Function(
+  TextEditingController? controller, [
+  FocusNode? focus,
+  String id,
+]);
 
 final _fields = <String, _Field>{
-  'text field': (controller) =>
-      GlassTextField(controller: controller, restorationId: 'input'),
-  'text view': (controller) =>
-      GlassTextView(controller: controller, restorationId: 'input'),
-  'search field': (controller) =>
-      GlassSearchField(controller: controller, restorationId: 'input'),
+  'text field': (controller, [focus, id = 'input']) => GlassTextField(
+    controller: controller,
+    focusNode: focus,
+    restorationId: id,
+  ),
+  'text view': (controller, [focus, id = 'input']) => GlassTextView(
+    controller: controller,
+    focusNode: focus,
+    restorationId: id,
+  ),
+  'search field': (controller, [focus, id = 'input']) => GlassSearchField(
+    controller: controller,
+    focusNode: focus,
+    restorationId: id,
+  ),
 };
 
 TextEditingValue _value(WidgetTester tester) =>
@@ -50,5 +63,47 @@ void main() {
       await tester.restartAndRestore();
       expect(_value(tester).text, 'edited');
     });
+
+    testWidgets(
+      'a $name edited as the app swaps its focus node keeps the keyboard, its '
+      'caret and the focus, unless the node went to another field',
+      (tester) async {
+        final text = TextEditingController(text: 'Hello');
+        addTearDown(text.dispose);
+        final nodes = [for (var i = 0; i < 2; i++) FocusNode()];
+        for (final node in nodes) {
+          addTearDown(node.dispose);
+        }
+        await tester.pumpWidget(_app(field(text, nodes[0])));
+        nodes[0].requestFocus();
+        await tester.pump();
+        text.selection = const TextSelection.collapsed(offset: 2);
+        await tester.pumpWidget(_app(field(text, nodes[1])));
+        await tester.pump();
+        expect(nodes[1].hasFocus, isTrue);
+        expect(tester.testTextInput.hasAnyClients, isTrue);
+        expect(text.selection, const TextSelection.collapsed(offset: 2));
+
+        Widget two(FocusNode first, FocusNode second) => _app(
+          Column(
+            children: [
+              SizedBox(height: 50, child: field(null, first)),
+              SizedBox(height: 50, child: field(null, second, 'other')),
+            ],
+          ),
+        );
+        await tester.pumpWidget(two(nodes[0], nodes[1]));
+        nodes[0].requestFocus();
+        await tester.pump();
+        await tester.pumpWidget(two(nodes[1], nodes[0]));
+        await tester.pump();
+        expect(nodes[0].hasFocus, isTrue);
+        expect(nodes[1].hasFocus, isFalse);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      }),
+    );
   }
 }
