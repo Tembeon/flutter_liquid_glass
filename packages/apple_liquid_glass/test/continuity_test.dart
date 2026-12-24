@@ -1086,6 +1086,42 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('the page below stays under one its page list takes another for '
+      'while that one comes in', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final over = ValueNotifier<String?>(null);
+    addTearDown(over.dispose);
+    GlassPage<void> page(String name) => GlassPage(
+      key: ValueKey(name),
+      child: GlassPageScaffold(child: Center(child: Text(name))),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: over,
+          builder: (_, over, _) => Navigator(
+            pages: [page('home'), if (over != null) page(over)],
+            onDidRemovePage: (_) {},
+          ),
+        ),
+      ),
+    );
+    double left() => tester
+        .renderObject<RenderBox>(find.text('home'))
+        .localToGlobal(Offset.zero)
+        .dx;
+    final probe = await _atRest(tester);
+    over.value = 'a';
+    await _frames(tester, probe, 18);
+    final stood = left();
+    over.value = 'b';
+    await _frames(tester, probe, 1);
+    // Back in place at once, 118 points further, before.
+    expect((left() - stood).abs(), lessThan(12));
+    await _frames(tester, probe, 60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets("a bar's title over a subtitle that is cut goes to its new "
       'middle as the buttons take the room', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

@@ -224,7 +224,8 @@ class GlassPageRoute<T>({
 
   // The page above this one, last, whose progress moves and dims this one, or
   // makes it recede when the page above zooms; before it those that were above
-  // it and are still on their way out, which hold it where it is meanwhile.
+  // it and still show, on their way out or until another covers them, which
+  // hold it where it is meanwhile.
   final _covers = ValueNotifier<List<GlassPageRoute<Object?>>>(const []);
   GlassPageRoute<Object?>? _below;
 
@@ -288,7 +289,7 @@ class GlassPageRoute<T>({
       _below = previousRoute;
       previousRoute._covers.value = [
         for (final cover in previousRoute._covers.value)
-          if (!cover._motion.isShown) cover,
+          if (!identical(cover, this)) cover,
         this,
       ];
     }
