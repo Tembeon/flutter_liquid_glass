@@ -167,6 +167,7 @@ final class InteractionSession(List<Interaction> interactions) {
     if (observed.events.isEmpty) return output;
     return SessionOutput(
       disposition: output.disposition,
+      others: output.others,
       events: [...observed.events, ...output.events],
     );
   }

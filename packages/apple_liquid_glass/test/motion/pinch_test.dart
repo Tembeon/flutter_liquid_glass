@@ -92,6 +92,22 @@ PinchInteraction _pinch(
   );
 }
 
+/// Watches every finger, and says something of each move.
+final class _Watcher() extends Interaction {
+  this : super(role: InteractionRole.observer);
+
+  @override
+  Set<InputKind> get takes => const {InputKind.pointer};
+
+  @override
+  InteractionUpdate handle(InteractionInput input) => switch (input) {
+    PointerMoveInput() => InteractionUpdate.activated(
+      ActivateInput(time: input.time),
+    ),
+    _ => InteractionUpdate.none,
+  };
+}
+
 DragInteraction _drag(List<String> log, {Axis? axis}) => DragInteraction(
   axis: axis,
   onStart: (_) => log.add('drag'),
@@ -415,6 +431,18 @@ void main() {
       expect(log, ['drag', 'dropped']);
       expect(other.session.isIdle, isTrue);
     });
+
+    test(
+      'a pinch takes every finger beside an observer that says something',
+      () {
+        final hand = _Hand([_Watcher(), _pinch(heard, log)])
+          ..down(0, 1, const Offset(100, 100))
+          ..down(0, 2, const Offset(200, 100));
+        final output = hand.move(0.01, 2, const Offset(220, 100));
+        expect(output.events, isNotEmpty);
+        expect(output.others[1], GestureDisposition.accepted);
+      },
+    );
 
     test('a tap goes on under a second finger that rests, and a pinch ends '
         'it', () {
