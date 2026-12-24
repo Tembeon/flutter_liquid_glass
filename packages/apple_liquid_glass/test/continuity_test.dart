@@ -1325,4 +1325,56 @@ void main() {
       }
     });
   });
+
+  testWidgets(
+    'a medium sheet goes to its largest detent on its own spring under '
+    'a keyboard no one announced, its footer on the keyboard in every frame',
+    (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      const footer = Key('footer');
+      await tester.pumpWidget(
+        GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
+      );
+      unawaited(
+        showGlassSheet<void>(
+          context: navigator.currentContext!,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          builder: (_) => const GlassKeyboardBar(
+            bar: SizedBox(key: footer, height: 50, child: Text('footer')),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Text('top of the sheet'),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      double top() => tester.getRect(find.text('top of the sheet')).top;
+      final medium = top();
+      for (final up in [true, false]) {
+        for (var i = 1; i <= 18; i++) {
+          final height =
+              300 * Curves.easeOut.transform(up ? i / 18 : 1 - i / 18);
+          tester.setGlassKeyboardInset(height);
+          await _frames(tester, probe, 1);
+          final bar = tester.getRect(find.byKey(footer));
+          // In the safe area once the keyboard is lower than that, 8 points
+          // over it before, and the sheet's own space below it where it floats.
+          if (height > 34) {
+            expect(
+              bar.bottom,
+              inInclusiveRange(874 - height - 16, 874 - height),
+            );
+          }
+          expect(top(), lessThan(bar.top));
+        }
+        await _frames(tester, probe, 90);
+        expect(probe.take(), isEmpty);
+        expect(top(), up ? lessThan(medium - 300) : closeTo(medium, 0.01));
+      }
+    },
+  );
 }

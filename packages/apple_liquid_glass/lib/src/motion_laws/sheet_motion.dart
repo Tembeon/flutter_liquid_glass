@@ -1325,10 +1325,15 @@ final class SheetMotion extends Motion
   ///
   /// A change of the keyboard moves the sheet on [keyboardSpring] where
   /// [keyboardSprings] says the keyboard moves as UIKit announces it
-  /// (`GlassKeyboardGuide.springs`), and at once otherwise: with the
-  /// keyboard's height in each frame, under a finger dragging it, or where
-  /// nothing reports it. Any other change moves it on its own spring, a
-  /// form sheet's card included; the first layout puts it in place at once.
+  /// (`GlassKeyboardGuide.springs`). Otherwise, with the keyboard's height in
+  /// each frame, under a finger dragging it, or where nothing reports it, what
+  /// the keyboard adds to a detent and to a form sheet's card comes at once,
+  /// and the change of detent on the sheet's own spring: the sheet has the room
+  /// it needs over the keyboard in every frame, and a medium one does not jump
+  /// to its largest detent in the first (by 173 points on an iPhone). NEAR,
+  /// ours: UIKit always announces its keyboard. Any other change moves it on
+  /// its own spring, a form sheet's card included; the first layout puts it in
+  /// place at once.
   void layout(
     double t,
     SheetLayout layout, {
@@ -1394,6 +1399,11 @@ final class SheetMotion extends Motion
       index: raised != last.raised || !raised && isDragging ? index : null,
       keyboardSprings: keyboardMoved && keyboardSprings,
       atOnce: keyboardMoved && !keyboardSprings,
+      least: raised
+          ? heights[order.indexOf(
+              math.max(0, layout.detents.indexOf(layout.selected)),
+            )]
+          : null,
     );
   }
 
@@ -1403,7 +1413,10 @@ final class SheetMotion extends Motion
   /// raises the sheet to is not a selection.
   ///
   /// The sheet moves there on its own spring, on [keyboardSpring] where
-  /// [keyboardSprings], or [atOnce].
+  /// [keyboardSprings], or [atOnce]: then a sheet that goes to another detent,
+  /// or is still on its way to one, goes on there on its own spring, and only
+  /// what its height there changed by comes at once, and as much as leaves it
+  /// no lower than [least].
   void relayout(
     double t,
     List<double> heights,
@@ -1412,18 +1425,31 @@ final class SheetMotion extends Motion
     int? index,
     bool keyboardSprings = false,
     bool atOnce = false,
+    double? least,
   }) {
     advance(t);
     this.width = width;
+    final was = _index;
     _heights = List<double>.unmodifiable(heights);
     _fullHeight = fullHeight ?? heights.last;
     _index = (index ?? _index).clamp(0, heights.length - 1);
     if (_dragFrom == null) {
+      final goesOn = atOnce && (_index != was || !_height.settledAt(t));
+      if (goesOn) {
+        final to = _heights[_index];
+        final carried =
+            _height.valueAt(t) + (_index == was ? to - _height.target : 0);
+        _height.setPresentation(
+          t,
+          math.max(carried, math.min(least ?? 0, to)),
+          velocity: _height.velocityAt(t),
+        );
+      }
       _transition(
         t,
         _index,
         spring: keyboardSprings ? keyboardSpring : null,
-        atOnce: atOnce,
+        atOnce: atOnce && !goesOn,
       );
     }
   }

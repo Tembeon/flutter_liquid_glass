@@ -212,8 +212,7 @@ void main() {
     });
 
     test("moves the sheet on the keyboard's own spring, critically damped "
-        'at a response of 0.2667 s, where UIKit announces the keyboard, '
-        'and at once where the keyboard comes frame by frame', () {
+        'at a response of 0.2667 s, where UIKit announces the keyboard', () {
       final motion = _shown();
       final from = motion.height;
       motion.layout(
@@ -228,12 +227,27 @@ void main() {
         motion.height,
         moreOrLessEquals(from + (to - from) * share, epsilon: 0.5),
       );
+    });
 
-      final live = _shown();
-      live.layout(3, _layout.copyWith(keyboard: 300));
-      expect(live.height, live.heights[1]);
-      live.advance(3.1);
-      expect(live.height, live.heights[1]);
+    test('that comes frame by frame leaves the sheet no lower than its detent '
+        'over the keyboard, on its own spring to the largest one and back', () {
+      final motion = _shown();
+      final medium = motion.height;
+      var last = medium;
+      var t = 3.0;
+      for (var i = 1; i <= 15; i++, t += 1 / 60) {
+        motion.layout(t, _layout.copyWith(keyboard: i * 20));
+        expect(motion.height, greaterThanOrEqualTo(medium + i * 20 - 1e-6));
+        expect(motion.height - last, lessThan(40), reason: 'frame $i');
+        last = motion.height;
+      }
+      motion.advance(t + 2);
+      final large = motion.heights[1];
+      expect(motion.height, closeTo(large, 1e-9));
+      motion.layout(t + 2, _layout);
+      expect(motion.height, closeTo(large, 1e-9));
+      motion.advance(t + 4);
+      expect(motion.height, closeTo(medium, 1e-9));
     });
 
     test('raises a sheet that turns out of the full screen under it', () {

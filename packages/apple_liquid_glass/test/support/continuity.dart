@@ -325,7 +325,8 @@ class _Frame(
         for (final old in had)
           if (old.kind == item.kind && old.text == item.text)
             if (item.apart(old) case final apart
-                when apart < within + 8 * old.moved)
+                when apart <
+                    within + 8 * old.moved + 0.03 * old.bounds.longestSide)
               (apart, item, old),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, item, old) in pairs) {
