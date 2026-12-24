@@ -151,6 +151,7 @@ final class GlassContinuityProbe(
   // Whether the clip over [item] in frame [at] went far more than in the frames
   // around it.
   bool _clipJumps(_Item item, int at) {
+    if (_cutUnseen(item, at)) return false;
     double speed(_Item? to, int frame) =>
         to?.was == null ? 0 : to!.clipped / math.max(_frames[frame].time, 1);
     final (was, next) = (item.was, item.next);
@@ -159,7 +160,35 @@ final class GlassContinuityProbe(
     if (at + 2 < _frames.length && !_frames[at + 2].cut) {
       around = math.max(around, speed(next?.next, at + 2));
     }
-    return speed(item, at) > math.max(around * _faster, _still);
+    // An edge that a finger holds goes as far as the finger.
+    final frame = _frames[at];
+    final step = item.was == null ? 0.0 : item.clipped - frame.driven;
+    return step / math.max(frame.time, 1) > math.max(around * _faster, _still);
+  }
+
+  // Whether what the clip of [item] showed or hid in frame [at] lay under
+  // something solid, in the frame that shows it.
+  bool _cutUnseen(_Item item, int at) {
+    final was = item.was;
+    if (was == null) return false;
+    bool under(_Item item, _Item other, List<_Item> frame) => _beside(
+      item.shown,
+      other.shown,
+    ).every((part) => frame.any((over) => over.covers(item, part)));
+    return under(item, was, _frames[at].items) &&
+        under(was, item, _frames[at - 1].items);
+  }
+
+  // What of [rect] is not in [of], in up to four parts.
+  static Iterable<Rect> _beside(Rect rect, Rect of) {
+    final both = rect.intersect(of);
+    if (both.isEmpty) return [rect];
+    return [
+      Rect.fromLTRB(rect.left, rect.top, both.left, rect.bottom),
+      Rect.fromLTRB(both.right, rect.top, rect.right, rect.bottom),
+      Rect.fromLTRB(both.left, rect.top, both.right, both.top),
+      Rect.fromLTRB(both.left, both.bottom, both.right, rect.bottom),
+    ].where((part) => part.width > _still && part.height > _still);
   }
 
   void _judge(int at) {
@@ -203,6 +232,15 @@ final class GlassContinuityProbe(
         }
         if (i < 4) step -= frame.driven;
         if (!(step > still)) continue;
+        // What fades within more of the same is not seen to.
+        if (name == 'opacity' &&
+            item.inLike(
+              frame.items,
+              math.max(from, to),
+              (item) => item.was,
+            )) {
+          continue;
+        }
         // Where nearly nothing shows on one side, its fade says it all.
         if (i < 4 && !(item.shows && was.shows)) continue;
         final speed = step / math.max(frame.time, 1);
@@ -409,10 +447,11 @@ class _Frame(
       for (final item in made)
         for (final old in had)
           if (old.kind == item.kind && old.text == item.text)
-            if (item.apart(old) case final apart
-                when apart <
-                    within + 8 * old.moved + 0.03 * old.bounds.longestSide)
-              (apart, item, old),
+            if (old.owner == item.owner || item.likeIn(old))
+              if (item.apart(old) case final apart
+                  when apart <
+                      within + 8 * old.moved + 0.03 * old.bounds.longestSide)
+                (apart, item, old),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, item, old) in pairs) {
       if (item.was == null && old.next == null) item.follow(old);
@@ -510,17 +549,7 @@ class _Item({
       !handed &&
       !reworded &&
       !other.any((cover) => cover.solid && _part(cover.shown) > 0.6) &&
-      // Glass that comes out of glass, or goes into it, is one body with it.
-      !(kind == 'fill' &&
-          frame.any(
-            (other) =>
-                other.owner != owner &&
-                other.kind == kind &&
-                linked(other) != null &&
-                (other.alpha - alpha).abs() < 0.05 &&
-                other.sameColor(this) &&
-                _part(other.shown.inflate(1)) > 0.99,
-          )) &&
+      !inLike(frame, alpha, linked) &&
       !frame.any(
         (other) =>
             !identical(other, this) &&
@@ -533,6 +562,25 @@ class _Item({
                       other._beside(this) < 8),
       );
 
+  /// Whether it lies in a fill of its color as strong as [alpha] that was
+  /// there: glass that comes out of glass, or goes into it, is one body with
+  /// it.
+  bool inLike(
+    List<_Item> frame,
+    double alpha,
+    _Item? Function(_Item) linked,
+  ) =>
+      kind == 'fill' &&
+      frame.any(
+        (other) =>
+            other.owner != owner &&
+            other.kind == kind &&
+            linked(other) != null &&
+            (other.alpha - alpha).abs() < 0.05 &&
+            other.sameColor(this) &&
+            _part(other.shown.inflate(1)) > 0.99,
+      );
+
   bool sameColor(_Item other) => [
     for (var i = values.length - 3; i < values.length; i++)
       (values[i] - other.values[i]).abs(),
@@ -542,6 +590,14 @@ class _Item({
       (bounds.topLeft - other.bounds.topLeft).distance +
       (bounds.bottomRight - other.bounds.bottomRight).distance;
 
+  /// Whether it hides [part] of [other], but for its corners.
+  bool covers(_Item other, Rect part) {
+    if (!solid || order <= other.order) return false;
+    final both = shown.intersect(part);
+    return !both.isEmpty &&
+        both.width * both.height > 0.8 * part.width * part.height;
+  }
+
   double _part(Rect cover) {
     final both = cover.intersect(shown);
     if (both.isEmpty) return 0;
@@ -549,6 +605,16 @@ class _Item({
   }
 
   late final int order;
+
+  /// Whether it may be what [old] was, which another object drew: a line is not
+  /// what the row over it was, nor a ground the highlight that lay there.
+  bool likeIn(_Item old) =>
+      _near(bounds.width, old.bounds.width) &&
+      _near(bounds.height, old.bounds.height) &&
+      (kind != 'fill' || sameColor(old));
+
+  static bool _near(double a, double b) =>
+      math.max(a, b) < 3 * math.min(a, b) + 8;
 
   /// How far it draws from where [old], a frame before it, was going.
   double apart(_Item old) {

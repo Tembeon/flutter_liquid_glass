@@ -47,6 +47,10 @@ bool _packageCuts(GlassJump jump, {required bool reduced}) {
       // A calendar's title names another month as its page passes the middle,
       // and its chevron stands behind the name.
       of('GlassDatePickerTitleLabel') && (what == 'left' || what == 'right') ||
+      // "The line under a row of a list, which hides while that row or the next
+      // one is swiped" (`SwipeLine`).
+      of('_RenderRowSeparator') &&
+          const {'appears', 'vanishes'}.contains(what) ||
       // Spokes light up one after another, a step at a time.
       of('_RenderSpokes') ||
       // "A page change is instant, as UIKit's is" (`PageControlMotion`).

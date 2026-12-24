@@ -126,6 +126,42 @@ void main() {
     });
   });
 
+  testWidgets('leaves alone what a clip lets go of under something solid', (
+    tester,
+  ) async {
+    // The ground behind a row, cut off [at] points down, the row over what is
+    // past the first 40 of it, or nothing over it.
+    Widget cut(double at, {required bool hidden}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRect(
+            clipper: _Above(at),
+            child: const ColoredBox(color: Color(0xFF202020)),
+          ),
+          if (hidden)
+            const Positioned.fill(
+              top: 40,
+              child: ColoredBox(color: Color(0xFFE0E0E0)),
+            ),
+        ],
+      ),
+    );
+
+    for (final hidden in [true, false]) {
+      final jumps = await run(tester, [
+        for (final at in [500.0, 500.0, 500.0, 40.0, 40.0, 40.0, 500.0])
+          cut(at, hidden: hidden),
+        for (final at in [500.0, 500.0]) cut(at, hidden: hidden),
+      ]);
+      expect(
+        jumps.map((jump) => (jump.frame, jump.value)),
+        hidden ? isEmpty : [(3, 'reveal'), (6, 'reveal')],
+      );
+    }
+  });
+
   testWidgets('names a law of the package broken on purpose: an island '
       'moved without the animation that slides it', (tester) async {
     final left = ValueNotifier<double>(0);

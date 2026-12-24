@@ -82,7 +82,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     probe.sample();
   }
 
-  Future<void> frame([Duration step = glassPumpStep]) async {
+  // [driven] is how far a finger went before it.
+  Future<void> frame([
+    Duration step = glassPumpStep,
+    double driven = 0,
+  ]) async {
     await tester.pump(step);
     // A tab or the search's page stands in place of another at once, and shows
     // as it was left for up to two frames more.
@@ -96,7 +100,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       log.add((probe.frame, 'ERROR $error'.split('\n').take(6).join(' ')));
       found.add('$error at\n${_told(probe.frame)}');
     }
-    probe.sample(step: step, cut: cut);
+    probe.sample(step: step, cut: cut, driven: driven);
     cut = false;
   }
 
@@ -298,8 +302,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     final gesture = await tester.startGesture(from, pointer: 7);
     await frames(held);
     for (var i = 0; i < moves; i++) {
-      await gesture.moveBy(by * math.min(1, i / 4), timeStamp: now());
-      await frame();
+      final step = by * math.min(1, i / 4);
+      await gesture.moveBy(step, timeStamp: now());
+      await frame(glassPumpStep, step.distance);
     }
     await gesture.up(timeStamp: now());
   }
@@ -319,8 +324,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     log.add((probe.frame, 'at $from by $by'));
     final count = 2 + random.nextInt(by == Offset.zero ? 5 : 16);
     for (var i = 0; i < count; i++) {
-      await gesture.moveBy(by * math.min(1, i / 4), timeStamp: now());
-      await frame();
+      final step = by * math.min(1, i / 4);
+      await gesture.moveBy(step, timeStamp: now());
+      await frame(glassPumpStep, step.distance);
     }
     await gesture.up(timeStamp: now());
   }
