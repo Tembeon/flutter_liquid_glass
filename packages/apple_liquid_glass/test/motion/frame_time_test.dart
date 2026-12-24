@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/motion/animation/frame_time.dart';
+import 'package:apple_liquid_glass/src/motion/input/pan_velocity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Duration _us(num micros) => Duration(microseconds: micros.round());
@@ -65,6 +66,37 @@ void main() {
     final touch = _us(3 * frame + 5000);
     engine.now = _us(3 * frame + 8000);
     expect(frames.stamp(touch), closeTo(tick + 0.005, 1e-4));
+  });
+
+  test('a finger keeps its speed as a build holds up the frame and its '
+      'moves', () {
+    for (final held in [40, 60, 200, 400, 800]) {
+      final engine = _Engine();
+      final frames = engine.frames();
+      for (var i = 0; i < 4; i++) {
+        final stamp = _us(i * frame);
+        engine.now = stamp;
+        frames.advance(stamp, stamp);
+      }
+      // A finger that moves 1000 points a second, heard once the build is over,
+      // as is the frame that waited with its moves.
+      final finger = PanVelocityTracker();
+      void hear(int micros) => finger.addPosition(
+        frames.stamp(_us(micros)),
+        Offset(micros / 1000, 0),
+      );
+      final from = (3 * frame).round();
+      final until = from + held * 1000;
+      engine.now = _us(until);
+      final late = _us(4 * frame);
+      frames.advance(late, late);
+      for (var at = from + 2000; at < until; at += 8000) {
+        hear(at);
+      }
+      engine.now = _us(until + 9000);
+      hear(until + 8000);
+      expect(finger.velocity.dx, closeTo(1000, 1), reason: '$held ms');
+    }
   });
 
   test('a doze keeps time running where the stamps agree', () {

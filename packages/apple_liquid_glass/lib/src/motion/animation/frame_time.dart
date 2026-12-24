@@ -30,10 +30,11 @@ import 'package:meta/meta.dart';
 /// latest of them, so the clock never runs backwards. An event whose time
 /// stamp does not land within [maxEventAge] before the engine clock is
 /// taken as happening one frame after its delivery. When the frame time
-/// stamps and the engine clock disagree by more than [maxFrameLead] (a
-/// test's fake frame clock), an event gets the latest frame's time while
-/// the clock runs and the time a change gets while it dozes, and the first
-/// frame after a wake continues from the latest stamp itself.
+/// stamps run ahead of the engine clock by more than [maxFrameLead] or behind
+/// it by more than [maxFrameDelay] (a test's fake frame clock), an event gets
+/// the latest frame's time while the clock runs and the time a change gets
+/// while it dozes, and the first frame after a wake continues from the latest
+/// stamp itself.
 ///
 /// It reads no scheduler: the stamps arrive as arguments, the engine clock,
 /// the pointer clock offset, `timeDilation`, the frame rate and a stopwatch
@@ -53,13 +54,18 @@ final class FrameTime({
   /// one a doze counts real time and a sleep none.
   this;
 
-  /// The largest distance, in seconds, between a frame's time stamp and
-  /// the engine clock at its callback for which the two count as one.
+  /// How far, in seconds, a frame's time stamp may run ahead of the engine
+  /// clock at its callback for the two to count as one.
   static const double maxFrameLead = 0.05;
 
+  /// How far, in seconds, a frame's time stamp may lie behind the engine clock
+  /// at its callback for the two to count as one: a build that held the frame
+  /// up makes it late, and the finger that moved on meanwhile keeps its speed.
+  static const double maxFrameDelay = 1;
+
   /// The oldest an event's time stamp may be at its delivery, in seconds,
-  /// for [stamp] to trust it.
-  static const double maxEventAge = 0.25;
+  /// for [stamp] to trust it: those that waited out a long build are.
+  static const double maxEventAge = 1;
 
   final FrameGrid _grid = FrameGrid();
   double _base = 0;
@@ -109,9 +115,8 @@ final class FrameTime({
     if (frameStamp == _advanced) return;
     _advanced = frameStamp;
     final seconds = (frameStamp - start).inMicroseconds / 1e6;
-    _stampsAgree =
-        ((systemStamp - _engineNow()).inMicroseconds / 1e6).abs() <
-        maxFrameLead;
+    final delay = (_engineNow() - systemStamp).inMicroseconds / 1e6;
+    _stampsAgree = delay > -maxFrameLead && delay < maxFrameDelay;
     _tickStamp = systemStamp;
     if (_wakeFrom case final from?) {
       _wakeFrom = null;
