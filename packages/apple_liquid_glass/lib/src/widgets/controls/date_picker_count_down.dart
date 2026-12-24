@@ -178,7 +178,7 @@ class _CountDownState()
         look: wheelLook,
         count: count,
         looping: looping,
-        animatesValue: true,
+        animated: true,
         text: text,
         value: value,
         label: label,

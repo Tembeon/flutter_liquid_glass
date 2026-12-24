@@ -182,7 +182,7 @@ class _TimeWheelsState()
                     look: wheelLook,
                     count: 2,
                     looping: false,
-                    animatesValue: _meridiemSteps,
+                    animated: _meridiemSteps,
                     text: (int i) => i == 0
                         ? loc.anteMeridiemAbbreviation
                         : loc.postMeridiemAbbreviation,

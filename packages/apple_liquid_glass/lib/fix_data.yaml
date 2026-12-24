@@ -2302,3 +2302,24 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'itemCount'
+
+  - title: "Rename to 'animated'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'animatesValue'
+        newName: 'animated'
+
+  - title: "Rename to 'animated'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'animatesValue'
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'rename'
+        newName: 'animated'

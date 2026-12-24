@@ -154,7 +154,7 @@ void main() {
         count: 10,
         value: value,
         looping: false,
-        animatesValue: true,
+        animated: true,
         cylinder: const GlassPickerCylinder(height: 200, row: _row),
         onChanged: reports.add,
         rowBuilder: (context, row) => Text('$row'),
@@ -183,7 +183,7 @@ void main() {
       RawGlassWheel(
         count: 10,
         value: value,
-        animatesValue: true,
+        animated: true,
         cylinder: const GlassPickerCylinder(height: 200, row: _row),
         onChanged: reports.add,
         onRowChanged: (row, laps) => rows.add((row, laps)),

@@ -12581,7 +12581,7 @@ class RawGlassWheel extends StatefulWidget
     double magnification = ...,
     double overAndUnderCenterOpacity = ...,
     Object? rowsKey,
-    bool animatesValue = ...,
+    bool animated = ...,
     ScrollDecelerationRate decelerationRate = ...,
     Widget Function(BuildContext, GlassWheelSelectionDetails)? selectionBuilder,
     String? semanticLabel,
@@ -12592,7 +12592,7 @@ class RawGlassWheel extends StatefulWidget
     FixedExtentScrollController? scrollController,
     Key? key,
   })
-  final bool animatesValue
+  final bool animated
   final bool autofocus
   final int count
   final GlassPickerCylinder cylinder

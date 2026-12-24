@@ -58,7 +58,7 @@ final class const GlassWheelSelectionDetails({
 /// wheel whose [value] does not follow returns to it once the turn ends.
 /// A new [value] from the app, and a move the app makes through
 /// [scrollController], turn the wheel (in a short step with
-/// [animatesValue]) without calling anything or playing a haptic.
+/// [animated]) without calling anything or playing a haptic.
 ///
 /// It is a value control: one Tab stop whose arrows step a row, Page Up and
 /// Page Down a quarter of the rows, Home and End go to the first and last
@@ -113,7 +113,7 @@ class const RawGlassWheel({
   ///
   /// A [value] the app gives while the user turns the wheel is what the row
   /// is compared with from then on, and a wheel the user catches on its way
-  /// to one ([animatesValue]) reports the row it then rests on. A wheel
+  /// to one ([animated]) reports the row it then rests on. A wheel
   /// disabled in a turn goes back to its [value] and calls nothing.
   required final ValueChanged<int>? onChanged,
 
@@ -154,7 +154,7 @@ class const RawGlassWheel({
 
   /// Whether a new [value] turns the wheel in a short step instead of
   /// jumping to it.
-  final bool animatesValue = false,
+  final bool animated = false,
 
   /// How fast a fling of the wheel slows down.
   final ScrollDecelerationRate decelerationRate = ScrollDecelerationRate.normal,
@@ -233,9 +233,9 @@ class const RawGlassWheel({
       ..add(DiagnosticsProperty<Object>('rowsKey', rowsKey, defaultValue: null))
       ..add(
         FlagProperty(
-          'animatesValue',
-          value: animatesValue,
-          ifTrue: 'animatesValue',
+          'animated',
+          value: animated,
+          ifTrue: 'animated',
         ),
       )
       ..add(
@@ -409,7 +409,7 @@ class _RawGlassWheelState()
   }
 
   void _goTo(int to) {
-    if (widget.animatesValue) {
+    if (widget.animated) {
       _heading = to;
       _controller
           .animateToItem(to, duration: _step, curve: _stepCurve)
