@@ -1035,9 +1035,10 @@ final List<_Subject<_Style>> _subjects = [
           'textStyle': (c, n) =>
               GlassPopoverStyle(textStyle: _text(n).copyWith(color: c)),
           'backgroundColor': (c, n) => GlassPopoverStyle(backgroundColor: c),
+          // Too narrow to turn the popover: one that stands on another side
+          // stays there, by the law of a popover that is up.
           if (window != null)
-            'margin': (c, n) =>
-                GlassPopoverStyle(margin: EdgeInsets.all(100 + n)),
+            'margin': (c, n) => GlassPopoverStyle(margin: EdgeInsets.all(n)),
         },
       },
     ),
