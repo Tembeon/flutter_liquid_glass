@@ -767,14 +767,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   void _buildActions() {
     if (_built) return;
-    if (SchedulerBinding.instance.schedulerPhase !=
-        SchedulerPhase.persistentCallbacks) {
-      setState(() => _built = true);
-      return;
-    }
     // An app may open the row as it builds: the next frame, the first that
     // moves the row, builds the actions.
-    _motion.clock.schedulePublish(() {
+    tellApp(() {
       if (mounted) setState(() => _built = true);
     });
   }

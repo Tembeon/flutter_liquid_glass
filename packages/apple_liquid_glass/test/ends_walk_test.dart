@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -640,7 +641,7 @@ final _subjects = [
     shows: (app, context) => showGlassToast(
       context: context,
       duration: const Duration(milliseconds: 300),
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         title: const Text('Deleted'),
         action: GlassToastAction(
           onPressed: () => app.hears('undone', -1),
@@ -703,8 +704,9 @@ final _subjects = [
           title: const Text('Alert'),
           onDismissed: onDismissed,
           actions: [
-            const GlassAlertAction.cancel(child: Text('Cancel')),
+            const GlassAlertCancel(child: Text('Cancel')),
             GlassAlertAction(
+              value: true,
               onPressed: () => app.hears('OK', -1),
               child: const Text('OK'),
             ),

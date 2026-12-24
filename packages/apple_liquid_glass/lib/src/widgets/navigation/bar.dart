@@ -6,11 +6,11 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
@@ -42,10 +42,10 @@ import 'package:flutter/widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_render.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_runs.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_search.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 
 /// The share of an interactive pop's progress the navigation bar's capsules
 /// lean toward their places on the page below while the finger drags the page:

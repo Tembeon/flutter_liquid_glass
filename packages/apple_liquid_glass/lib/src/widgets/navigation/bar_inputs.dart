@@ -102,7 +102,7 @@ final class _ItemInput(final Object id) {
   // the controller may be a widget that cannot build in it.
   void _write() {
     if (_states case final states? when !setEquals(states.value, _next)) {
-      runAfterBuild(() {
+      tellApp(() {
         if (identical(states, _states)) states.value = _next;
       });
     }

@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -94,7 +94,7 @@ class _ZoneMirror(final WidgetStatesController controller) {
   }
 
   // The app may dispose the controller in the build its zone goes in.
-  void clear() => runAfterBuild(() {
+  void clear() => tellApp(() {
     if (_isDisposed) return;
     final next = controller.value.difference(_written);
     if (!setEquals(next, controller.value)) controller.value = next;
@@ -114,7 +114,7 @@ class _ZoneMirror(final WidgetStatesController controller) {
       _written = _shown;
       return;
     }
-    runAfterBuild(() {
+    tellApp(() {
       if (_left) return;
       final next = _next;
       _written = _shown;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -202,6 +203,7 @@ void main() {
         onDismissed: () => dismissed++,
         actions: [
           GlassAlertAction(
+            value: true,
             child: const Text('OK'),
             onPressed: () => throw StateError('the app'),
           ),
