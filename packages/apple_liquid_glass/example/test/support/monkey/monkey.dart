@@ -470,7 +470,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     await _advance(const Duration(seconds: 7));
     // Again where the rows above were laid out anew and moved the scroll.
     for (var i = 0; i < 3; i++) {
-      _toTop();
+      await _toTop();
       await _rest('scrolled to the top');
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -550,7 +550,11 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
 
   // Scrolls everything up to its start as a finger does: a bar a scroll
   // minimized stays so over a jump of code.
-  void _toTop() {
+  //
+  // The bar follows the finger frame by frame, so one frame passes before it
+  // lifts.
+  Future<void> _toTop() async {
+    final drags = <Drag>[];
     for (final element
         in find.byType(Scrollable, skipOffstage: false).evaluate().toList()) {
       final state = (element as StatefulElement).state as ScrollableState;
@@ -560,6 +564,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       if (position.maxScrollExtent <= position.minScrollExtent) continue;
       final down = axisDirectionToAxis(position.axisDirection) == Axis.vertical;
       final drag = position.drag(DragStartDetails(), () {});
+      drags.add(drag);
       // What one throws leaves the others to theirs.
       try {
         for (var i = 0; i < 4; i++) {
@@ -577,6 +582,9 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       } on Object catch (error, stack) {
         _errors.add(FlutterErrorDetails(exception: error, stack: stack));
       }
+    }
+    await _advance(const Duration(milliseconds: 50));
+    for (final drag in drags) {
       drag.end(DragEndDetails(primaryVelocity: 0));
     }
   }
