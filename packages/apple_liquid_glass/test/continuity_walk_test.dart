@@ -68,9 +68,19 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         jump.frame < reducedUntil && jump.widget.startsWith('"body"') ||
         islands.explains(jump) ||
         // Cut to its room it is another text, in the middle under its title.
-        jump.widget.startsWith('"A subtitle"') && jump.value == 'left';
+        jump.widget.startsWith('"A subtitle"') && jump.value == 'left' ||
+        // "A toolbar that a pop brings back shows its items at once"
+        // (`BarTransition.toolbarPop`).
+        jump.frame < poppedUntil &&
+            jump.value == 'appears' &&
+            (jump.widget.contains('_BarIslands') ||
+                jump.widget.contains('_BarItem') ||
+                jump.widget.contains('GlassSearchField'));
   late final TurnedIslands islands;
   int reducedUntil = 0;
+  int poppedUntil = 0;
+  bool pushed = false;
+  bool scrolledUnseen = false;
   int uncut = -1;
   (String?, bool)? front;
   late final Duration Function() now = pinDeviceTime(tester);
@@ -110,6 +120,17 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       uncut = probe.frame + 4;
     }
     this.front = front;
+    final pushed = [
+      stage.navigator,
+      stage.nested,
+    ].any((key) => key.currentState?.canPop() ?? false);
+    if (this.pushed && !pushed) poppedUntil = probe.frame + 4;
+    this.pushed = pushed;
+    // A list that the app scrolls on under a page that covers it is where it
+    // would be two frames after it is back, as every muted animation is.
+    final unseen = _scrollsUnseen;
+    if (scrolledUnseen && !unseen) uncut = probe.frame + 4;
+    scrolledUnseen = unseen;
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
     final error = tester.takeException();
@@ -123,6 +144,14 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         when probe.frame >= from && probe.frame <= to) {
       debugPrint('---- ${probe.frame}\n${probe.drawn.join('\n')}');
     }
+  }
+
+  bool get _scrollsUnseen {
+    if (!stage.scroll.hasClients) return false;
+    final ScrollPosition(:isScrollingNotifier, :context) =
+        stage.scroll.positions.first;
+    return isScrollingNotifier.value &&
+        !TickerMode.valuesOf(context.storageContext).enabled;
   }
 
   Future<void> frames(int count) async {
@@ -321,7 +350,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     int held = 0,
   }) async {
     log.add((probe.frame, 'at $from by $by'));
-    final gesture = await tester.startGesture(from, pointer: 7);
+    final gesture = await tester.startGesture(from);
     await frames(held);
     for (var i = 0; i < moves; i++) {
       final step = by * math.min(1, i / 4);
@@ -337,7 +366,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       window.width * (0.05 + 0.9 * random.nextDouble()),
       window.height * (0.05 + 0.93 * random.nextDouble()),
     );
-    final gesture = await tester.startGesture(from, pointer: 7);
+    final gesture = await tester.startGesture(from);
     final by = switch (random.nextInt(4)) {
       0 || 1 => Offset.zero,
       2 => Offset(random.nextDouble() * 24 - 12, 0),

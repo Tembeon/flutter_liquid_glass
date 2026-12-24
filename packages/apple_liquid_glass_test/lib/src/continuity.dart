@@ -205,6 +205,7 @@ final class GlassContinuityProbe(
         ends: item.ends,
         fades: item.alpha < (item.was?.alpha ?? 0),
         seen: item.seen,
+        menu: frame.menu || last.menu,
       )) {
         return;
       }
@@ -362,6 +363,11 @@ class _Frame(
   required final bool cut,
   required final double driven,
 }) {
+  /// Whether a menu draws its glass in it.
+  late final bool menu = items.any(
+    (item) => item.kind == 'fill' && item.name.contains('MenuLiveGlass'),
+  );
+
   /// Finds each draw of this frame in [last].
   void follow(_Frame last) {
     final before = <(Object, String), List<_Item>>{};
@@ -601,8 +607,8 @@ class _Item({
 
   /// Whether something came to it or left it at once: not the edge of a
   /// scroll view, others that draw it in its place, one that draws the same
-  /// there beside it, or a cover that takes most of it in its [frame] or took
-  /// it in the [other] one.
+  /// there beside it or under it, or a cover that takes most of it in its
+  /// [frame] or took it in the [other] one.
   bool cutIn(
     List<_Item> frame,
     List<_Item> other,
@@ -610,6 +616,7 @@ class _Item({
   ) =>
       shows &&
       scrolls == 0 &&
+      _in > 0.3 &&
       !handed &&
       !reworded &&
       !other.any(
@@ -632,7 +639,7 @@ class _Item({
             (other.solid && other.order > order
                 ? _part(other.shown) > 0.6
                 : linked(other) != null &&
-                      other.shows &&
+                      (other.shows || other.covered) &&
                       other.text == text &&
                       other.kind == kind &&
                       other._beside(this) < 8),
@@ -673,6 +680,12 @@ class _Item({
     return !both.isEmpty &&
         both.width * both.height > 0.8 * part.width * part.height;
   }
+
+  // How much of it its clips let through, 1 for what is large all the same:
+  // what comes past the edge of a clip shows a little at first.
+  double get _in => shown.shortestSide > 24
+      ? 1
+      : shown.width * shown.height / math.max(1, bounds.width * bounds.height);
 
   double _part(Rect cover) {
     final both = cover.intersect(shown);

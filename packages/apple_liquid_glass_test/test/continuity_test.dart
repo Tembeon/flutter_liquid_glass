@@ -518,21 +518,96 @@ void main() {
     expect(await way(const [at, at, at, jumped, jumped, jumped]), ['top']);
   });
 
-  testWidgets('leaves alone what sets off before a frame of 100 ms, and names a '
-      'jump before one', (tester) async {
-    Future<Iterable<String>> way(List<double> course) async {
-      final probe = GlassContinuityProbe(tester);
-      for (final (i, left) in course.indexed) {
-        final step = i == 4 ? const Duration(milliseconds: 100) : glassPumpStep;
-        await tester.pumpWidget(_label(left), duration: step);
-        probe.sample(step: step);
+  testWidgets(
+    'leaves alone what sets off before a frame of 100 ms, and names a '
+    'jump before one',
+    (tester) async {
+      Future<Iterable<String>> way(List<double> course) async {
+        final probe = GlassContinuityProbe(tester);
+        for (final (i, left) in course.indexed) {
+          final step = i == 4
+              ? const Duration(milliseconds: 100)
+              : glassPumpStep;
+          await tester.pumpWidget(_label(left), duration: step);
+          probe.sample(step: step);
+        }
+        return {for (final jump in probe.takeJumps()) jump.value};
       }
-      return {for (final jump in probe.takeJumps()) jump.value};
-    }
 
-    expect(await way([0, 0, 0, 35, 101, 105, 108]), isEmpty);
-    expect(await way([0, 0, 0, 60, 90, 95, 98]), {'left', 'right'});
-  });
+      expect(await way([0, 0, 0, 35, 101, 105, 108]), isEmpty);
+      expect(await way([0, 0, 0, 60, 90, 95, 98]), {'left', 'right'});
+    },
+  );
+
+  testWidgets('leaves alone a button whose glass turns into its menu, a row '
+      'that lights up and a text that is typed, and names each that goes for '
+      'no such reason', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final menu = GlassMenuController();
+    final text = TextEditingController();
+    addTearDown(text.dispose);
+    final gone = ValueNotifier(false);
+    addTearDown(gone.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          child: ValueListenableBuilder(
+            valueListenable: gone,
+            builder: (_, gone, _) => ListView(
+              children: [
+                if (!gone)
+                  Align(
+                    child: GlassMenuAnchor(
+                      controller: menu,
+                      menuChildren: [
+                        GlassMenuItem(title: 'Entry', onPressed: () {}),
+                      ],
+                      builder: (_, menu, _) => GlassButton(
+                        onPressed: menu.open,
+                        child: const Text('Menu'),
+                      ),
+                    ),
+                  ),
+                GlassTextField(controller: text, placeholder: 'Name'),
+                GlassListRow(title: const Text('Row'), onPressed: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    menu.open();
+    await probe.pump(60);
+    menu.close();
+    await probe.pump(60);
+    text.text = 'words';
+    await probe.pump(3);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Row')),
+    );
+    await probe.pump(20);
+    await finger.up();
+    await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+    gone.value = true;
+    await probe.pump(3);
+    final jumps = probe.takeJumps();
+    expect(
+      [
+        for (final jump in jumps)
+          if (jump.value == 'vanishes') jump.widget.split(' (').first,
+      ],
+      ['fill', '"Menu"'],
+    );
+    // The rows below take the place of the button at once.
+    expect(
+      jumps.where((jump) => jump.widget.startsWith('"words"')),
+      isNotEmpty,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets("holds a bar's title that is cut to less room by the side its "
       'words start at', (tester) async {

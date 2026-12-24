@@ -3,13 +3,15 @@ part of 'continuity.dart';
 // Whether [jump] is one the package makes on purpose, each where its law or its
 // documentation says so, under Reduce Motion where [reduced]; [ends] is the
 // side its words end at, [fades] whether less of it shows than before, and
-// [seen] in how many frames it has been drawn.
+// [seen] in how many frames it has been drawn; [menu] whether a menu's glass is
+// drawn in that frame or the one before.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
   required String ends,
   required bool fades,
   required int seen,
+  required bool menu,
 }) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
@@ -48,6 +50,18 @@ bool _packageCuts(
       reduced && of('GlassSelectorLens') && of('GlassSegmentedControl') ||
       // "There is no motion" (`RawGlassStepper`).
       of('GlassStepperSign') && what == 'opacity' ||
+      // "It appears at full strength, without a fade. A scroll that takes the
+      // touch removes it at once" (`ListRowHighlightMotion`).
+      of('GlassHighlightPaint < GlassListRowBody') &&
+          const {'appears', 'vanishes'}.contains(what) ||
+      // Typed text stands there with its placeholder gone.
+      (item.contains('(RenderEditable <') || of('_TextFieldLook')) &&
+          const {'appears', 'vanishes'}.contains(what) ||
+      // The menu's glass takes over from that of its button, and hands it back.
+      menu &&
+          drawn.contains('RenderFlatGlass') &&
+          of('GlassSource') &&
+          const {'appears', 'vanishes'}.contains(what) ||
       // "The first frame that shows it again shows it as it left, and so does
       // the second for an AnimationController; from then on it is where it
       // would be" (`VisibleTickerMode`).
