@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
@@ -445,22 +446,7 @@ final class CornerRead extends PlacedCopy {
     ui.EngineLayer? outer;
     var toLocal = deviceToLocal;
     if (halvings > 0) {
-      final corner = place.halvedCorner;
-      outer = builder.pushTransform(
-        (deviceToLocal.clone()..translateByDouble(corner.dx, corner.dy, 0, 1))
-            .storage,
-      );
-      for (var i = 1; i <= halvings; i++) {
-        PinnedLayers.push(
-          builder,
-          halvingFilter,
-          Offset.zero,
-          place.layerSize * (1 << i).toDouble(),
-        );
-      }
-      final scale = (1 << halvings).toDouble();
-      toLocal = Matrix4.diagonal3Values(scale, scale, 1)
-        ..translateByDouble(-corner.dx, -corner.dy, 0, 1);
+      (outer, toLocal) = _pushHalved(builder, deviceToLocal, halvings);
     }
     final engine = builder.pushTransform(
       (toLocal.clone()..translateByDouble(
@@ -482,12 +468,6 @@ final class CornerRead extends PlacedCopy {
     PinnedLayers.push(builder, filter, device.topLeft, place.layerSize);
     if (!kReleaseMode) {
       GlassWork.addPass(LiquidGlassPassKind.glass, passOver(place.layerSize));
-      for (var i = 1; i <= halvings; i++) {
-        GlassWork.addPass(
-          LiquidGlassPassKind.halving,
-          passOver(device.size / (1 << i).toDouble()),
-        );
-      }
     }
     drawThroughCopyPasses(
       builder,
@@ -508,13 +488,70 @@ final class CornerRead extends PlacedCopy {
     if (clip != null) builder.pop();
     if (screenClip != null) builder.pop();
     builder.pop();
-    if (halvings > 0) {
-      for (var i = 0; i < halvings; i++) {
-        PinnedLayers.pop(builder);
-      }
-      builder.pop();
-    }
+    if (halvings > 0) _popHalved(builder, halvings);
     return outer ?? engine;
+  }
+
+  /// Adds [picture], what the glass shows from an image, to the copy this one
+  /// lies in, drawn finer than that copy and halved into it
+  /// ([CornerPlace.imageHalvings]). [builder] draws in the picture's
+  /// coordinates, which [deviceToLocal] takes the screen's device pixels to.
+  void addImageToScene(
+    ui.SceneBuilder builder,
+    ui.Picture picture,
+    Matrix4 deviceToLocal,
+  ) {
+    final halvings = place.imageHalvings;
+    final (_, toLocal) = _pushHalved(builder, deviceToLocal, halvings);
+    builder
+      ..pushTransform(
+        (toLocal.clone()..multiply(invertPlane(deviceToLocal)!)).storage,
+      )
+      ..addPicture(Offset.zero, picture)
+      ..pop();
+    _popHalved(builder, halvings);
+  }
+
+  // Pushes the layers that halve what is drawn next [halvings] times into the
+  // copy this one lies in, and returns the outermost with what takes the
+  // screen's device pixels to the innermost.
+  (ui.EngineLayer, Matrix4) _pushHalved(
+    ui.SceneBuilder builder,
+    Matrix4 deviceToLocal,
+    int halvings,
+  ) {
+    final corner = place.halvedCorner;
+    final outer = builder.pushTransform(
+      (deviceToLocal.clone()..translateByDouble(corner.dx, corner.dy, 0, 1))
+          .storage,
+    );
+    for (var i = 1; i <= halvings; i++) {
+      PinnedLayers.push(
+        builder,
+        halvingFilter,
+        Offset.zero,
+        place.layerSize * (1 << i).toDouble(),
+      );
+      if (!kReleaseMode) {
+        GlassWork.addPass(
+          LiquidGlassPassKind.halving,
+          passOver(place.device.size / (1 << i).toDouble()),
+        );
+      }
+    }
+    final scale = (1 << halvings).toDouble();
+    return (
+      outer,
+      Matrix4.diagonal3Values(scale, scale, 1)
+        ..translateByDouble(-corner.dx, -corner.dy, 0, 1),
+    );
+  }
+
+  static void _popHalved(ui.SceneBuilder builder, int halvings) {
+    for (var i = 0; i < halvings; i++) {
+      PinnedLayers.pop(builder);
+    }
+    builder.pop();
   }
 }
 

@@ -331,13 +331,17 @@ final class _Tile {
     final drawn = (1 << layout.halvings).toDouble();
     var reach = offset + bounds.size.bottomRight(Offset.zero) * drawn;
     for (final inner in copy.read.nested) {
-      if (inner.source is! SceneRead) continue;
+      if (inner.source is BackdropRead) continue;
       final corner = CornerPlace.nestedIn(
         inner.layout,
         CornerPlace.inFrame(layout),
       );
-      if (corner == null || corner.layerHalvings == 0) continue;
-      final finer = (1 << corner.layerHalvings).toDouble();
+      if (corner == null) continue;
+      final halvings = inner.source is ImageRead
+          ? corner.imageHalvings
+          : corner.layerHalvings;
+      if (halvings == 0) continue;
+      final finer = (1 << halvings).toDouble();
       final end =
           (corner.device.topLeft +
               corner.layerSize.bottomRight(Offset.zero) * finer -

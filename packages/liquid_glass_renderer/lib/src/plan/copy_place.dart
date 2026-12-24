@@ -526,6 +526,22 @@ final class CornerPlace extends CopyPlace {
   /// coarser than the layer's own pixels: a pass each.
   final int layerHalvings;
 
+  /// How many times an image of what the glass shows is halved into the copy
+  /// that holds its glass, a pass each: as often as the glass is in the scene
+  /// ([layerHalvings]), into a copy coarser than
+  /// [ImpellerLayers.mostDrawnShare].
+  ///
+  /// The glass is shaded once for each pixel it is drawn at. At a copy of 8 x
+  /// 8 device pixels its rim fell on a pixel's middle or missed it, and a
+  /// frost along the screen's edge, which repeats the copy's last pixels for
+  /// what lies past them, stepped by up to 22 levels between the image and
+  /// the scene; drawn at 4 x 4 and halved once, by 13
+  /// (glass_under_coarse_frost_test).
+  int get imageHalvings =>
+      targetShare << layerHalvings > ImpellerLayers.mostDrawnShare
+      ? layerHalvings
+      : 0;
+
   /// Where the layers that halve this one ([layerHalvings]) start, in the
   /// screen's device pixels: a hair past the layer's corner, as those that
   /// halve the copy it holds do ([halvedAt]).

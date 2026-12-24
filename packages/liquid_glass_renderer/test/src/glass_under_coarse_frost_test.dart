@@ -88,6 +88,11 @@ void main() {
     ('past the screen under a bar', Rect.fromLTRB(-40, 110, 200, 240), _wide),
     ('that ends above it', Rect.fromLTRB(-40, 110, 200, 180), _narrow),
     ('that ends in it', Rect.fromLTRB(20, 140, 140, 190), _narrow),
+    // Its rim lies in the copy's last pixels, which the frost repeats: shaded
+    // once for each of them, the image stood up to 22 levels off.
+    ('that ends with it', Rect.fromLTRB(20, 140, 140, 200), _narrow),
+    ('that ends with it under a bar', Rect.fromLTRB(-40, 110, 200, 200), _wide),
+    ('that ends a point short', Rect.fromLTRB(20, 140, 140, 199), _narrow),
   ]) {
     testWidgets('glass $name shows through a coarse frost along the bottom of '
         'the screen in the frame as in an image', (tester) async {

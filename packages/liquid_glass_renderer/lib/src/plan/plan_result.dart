@@ -5,6 +5,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
+import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/scenery.dart';
@@ -276,7 +277,8 @@ final class GlassRead {
   /// The passes it issues drawn in the scene: its filter's layer, the layers
   /// its copy passes through where it lies ([CornerPlace.passes]), what its
   /// copy draws apart of the screen, and all of that again for each read it
-  /// holds that is no image, where its copy holds some of it.
+  /// holds that is no image, where its copy holds some of it, or what halves
+  /// its image into the copy ([CornerPlace.imageHalvings]).
   int get scenePasses => source is BackdropRead
       ? 1
       : _drawnIn(CornerPlace.inFrame(layout), (place) => place.passes);
@@ -290,9 +292,11 @@ final class GlassRead {
   int _drawnIn(CornerPlace place, int Function(CornerPlace) passesOf) {
     var total = 1 + passesUnder + passesOf(place);
     for (final inner in nested) {
-      if (inner.source is ImageRead) continue;
+      final shown = inner.source is ImageRead;
+      // An image is halved into a coarse copy alone.
+      if (shown && place.share <= ImpellerLayers.mostDrawnShare) continue;
       if (CornerPlace.nestedIn(inner.layout, place) case final held?) {
-        total += inner._drawnIn(held, passesOf);
+        total += shown ? held.imageHalvings : inner._drawnIn(held, passesOf);
       }
     }
     return total;

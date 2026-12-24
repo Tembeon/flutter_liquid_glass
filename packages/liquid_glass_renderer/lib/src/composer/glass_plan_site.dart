@@ -945,7 +945,18 @@ final class GlassPainter implements ReadPainter {
     }
     if (read.source is ImageRead) {
       if (owner._rigFill.imageShown case final picture?) {
-        out.picture(picture);
+        final frame = owner._drawingFrame;
+        final corner = frame == null ? null : outer.cornerOf(read);
+        if (corner == null || corner.place.imageHalvings == 0) {
+          out.picture(picture);
+        } else {
+          out.settle();
+          corner.addImageToScene(
+            out.builder,
+            picture,
+            _screenToCanvas(frame!),
+          );
+        }
       }
       return;
     }
