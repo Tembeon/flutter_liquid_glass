@@ -224,6 +224,7 @@ class const GlassTabSidebar({
 class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _zones = InputZonesController<int>();
   final _scroll = ScrollController();
+  final _order = OrderedTraversalPolicy();
   final _layouts = ValueNotifier<int>(0);
   late final _frames = Listenable.merge([_scroll, _layouts]);
   final _host = GlobalKey(debugLabel: 'sidebar rows');
@@ -395,32 +396,6 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         ? null
         : action.statesController ??
               (_ownActionStates ??= WidgetStatesController());
-    final actionRow = action == null
-        ? null
-        : RawGlassButton(
-            onPressed: action.onPressed,
-            semanticLabel: action.semanticLabel,
-            statesController: actionStates,
-            focusNode: action.focusNode,
-            builder: (context, details) => details.label,
-            child: rowBuilder(
-              context,
-              GlassTabSidebarRowDetails(
-                destination: GlassTabDestination(
-                  icon: action.icon,
-                  label: Text(action.semanticLabel),
-                ),
-                index: null,
-                selected: false,
-                quietSelection: widget.quietSelection,
-                states: actionStates!,
-                open: open,
-                openWidth: openWidth,
-                style: look,
-              ),
-            ),
-          );
-    final first = action?.atSidebarStart ?? false;
     final ends = [
       for (final (index, destination) in destinations.indexed)
         if (destination.atSidebarEnd) index,
@@ -429,6 +404,35 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
       for (final (index, destination) in destinations.indexed)
         if (!destination.atSidebarEnd) index,
     ];
+    final first = action?.atSidebarStart ?? false;
+    final actionRow = action == null
+        ? null
+        : _tabbed(
+            first ? -1 : leads.length - 0.5,
+            RawGlassButton(
+              onPressed: action.onPressed,
+              semanticLabel: action.semanticLabel,
+              statesController: actionStates,
+              focusNode: action.focusNode,
+              builder: (context, details) => details.label,
+              child: rowBuilder(
+                context,
+                GlassTabSidebarRowDetails(
+                  destination: GlassTabDestination(
+                    icon: action.icon,
+                    label: Text(action.semanticLabel),
+                  ),
+                  index: null,
+                  selected: false,
+                  quietSelection: widget.quietSelection,
+                  states: actionStates!,
+                  open: open,
+                  openWidth: openWidth,
+                  style: look,
+                ),
+              ),
+            ),
+          );
     final header = widget.header;
     final footer = widget.footer;
     final rowsTop = top + room.top;
@@ -495,7 +499,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (header != null) slot(header),
+                              if (header != null) _tabbed(-2, slot(header)),
                               if (first) ?actionRow,
                               for (final index in leads) tab(index),
                               if (!first) ?actionRow,
@@ -508,7 +512,8 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (final index in ends) tab(index),
-                              if (footer != null) slot(footer),
+                              if (footer != null)
+                                _tabbed(destinations.length, slot(footer)),
                             ],
                           ),
                         ),
@@ -522,15 +527,15 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         ),
       ),
     );
-    // One node, in which the toggle reads before the rows it stands above, on
-    // either side.
+    // One node, and one group for Tab, in which the toggle comes before the
+    // rows it stands above, on either side.
     final sides = Stack(
       children: [
         Semantics(
           container: true,
           explicitChildNodes: true,
           sortKey: const OrdinalSortKey(1),
-          child: list,
+          child: _tabbed(1, list),
         ),
         Positioned(
           top: 0,
@@ -558,22 +563,39 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
             child: Semantics(
               container: true,
               sortKey: const OrdinalSortKey(0),
-              child: _circle(
-                onPressed: onToggle,
-                semanticLabel:
-                    widget.toggleSemanticLabel ??
-                    (open == 0
-                        ? strings.showSidebarLabel
-                        : strings.hideSidebarLabel),
-                color: tint,
-                child: const GlassSidebarGlyph(),
+              child: _tabbed(
+                0,
+                _circle(
+                  onPressed: onToggle,
+                  semanticLabel:
+                      widget.toggleSemanticLabel ??
+                      (open == 0
+                          ? strings.showSidebarLabel
+                          : strings.hideSidebarLabel),
+                  color: tint,
+                  child: const GlassSidebarGlyph(),
+                ),
               ),
             ),
           ),
       ],
     );
-    return Semantics(container: true, explicitChildNodes: true, child: sides);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: FocusTraversalGroup(
+        policy: _order,
+        child: sides,
+      ),
+    );
   }
+
+  // [child] as one stop, or one group of them, at [order] of its group for
+  // Tab. In the list the tabs' own orders are their places in it.
+  static Widget _tabbed(num order, Widget child) => FocusTraversalOrder(
+    order: NumericFocusOrder(order.toDouble()),
+    child: FocusTraversalGroup(child: child),
+  );
 }
 
 // A header or footer of the sidebar: laid out no narrower than [width] and

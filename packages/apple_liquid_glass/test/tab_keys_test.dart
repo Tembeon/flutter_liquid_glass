@@ -441,6 +441,15 @@ void main() {
       await tester.settleMotion();
     }
     expect(inSidebar(), isTrue);
+    // The toggle comes first, then the tabs.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.settleMotion();
+    expect(
+      tester
+          .getRect(find.byType(GlassTabSidebarRow).first)
+          .contains(FocusManager.instance.primaryFocus!.rect.center),
+      isTrue,
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.settleMotion();
     expect(controller.selectedTab, 'two');
@@ -457,6 +466,100 @@ void main() {
     expect(controller.selectedTab, 'one');
     expect(inSidebar(), isTrue);
   });
+
+  for (final (name, atStart, order) in [
+    ('after the tabs', false, ['Header', 'one', 'New', 'last', 'Footer']),
+    ('at their start', true, ['Header', 'New', 'one', 'last', 'Footer']),
+  ]) {
+    testWidgets('Tab goes through the sidebar as a screen reader does, its '
+        'toggle first and its action $name', (tester) async {
+      const GlassTestWindow(
+        'an iPad in landscape',
+        size: Size(1210, 834),
+        devicePixelRatio: 2,
+      ).apply(tester);
+      final semantics = tester.ensureSemantics();
+      final controller = GlassTabController(initialTab: 'one');
+      addTearDown(controller.dispose);
+      Widget button(String name) =>
+          GlassButton(onPressed: () {}, child: Text(name));
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassTabScaffold(
+            controller: controller,
+            sidebarHeader: button('Header'),
+            sidebarFooter: button('Footer'),
+            action: GlassTabBarAction(
+              icon: const SizedBox.square(dimension: 24),
+              semanticLabel: 'New',
+              onPressed: () {},
+              atSidebarStart: atStart,
+            ),
+            tabs: [
+              for (final id in ['one', 'last'])
+                GlassTab(
+                  id: id,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(id),
+                  atSidebarEnd: id == 'last',
+                  builder: (context) => const SizedBox.expand(),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final read = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.getSemanticsData().label,
+      ];
+      expect(read.take(6), ['Hide Sidebar', ...order]);
+
+      String focused() {
+        final at = FocusManager.instance.primaryFocus!.rect.center;
+        return read.firstWhere(
+          (label) => tester.getRect(find.bySemanticsLabel(label)).contains(at),
+          orElse: () => '?',
+        );
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      for (var i = 0; focused() != 'Hide Sidebar' && i < 9; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      }
+      // The tabs are one stop, at the one selected.
+      final stops = ['Hide Sidebar', ...order.where((name) => name != 'last')];
+      for (final stop in stops) {
+        expect(focused(), stop);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      }
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      for (final stop in stops.reversed) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        expect(focused(), stop);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+      // With the tab at the bottom selected the action still comes before. A
+      // tab built for the first time takes the focus' place in the scope, so
+      // the walk starts once Tab is back at the toggle.
+      controller.selectedTab = 'last';
+      await tester.settleMotion();
+      do {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      } while (focused() != 'Hide Sidebar');
+      final walked = <String>[];
+      while (walked.isEmpty || walked.last != 'Footer') {
+        walked.add(focused());
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      }
+      expect(walked, [
+        'Hide Sidebar',
+        ...order.where((name) => name != 'one'),
+      ]);
+      semantics.dispose();
+    });
+  }
 
   testWidgets('an arrow on the tab bar selects a tab not built yet and keeps '
       'the focus on the bar', (tester) async {
