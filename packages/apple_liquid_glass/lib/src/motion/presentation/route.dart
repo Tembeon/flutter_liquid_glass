@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
+    show MotionClockInternal;
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
@@ -395,8 +397,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     if (!isActive || isDismissing) return;
     final back = _BackGesture(motion);
     _gesture == null ? _beginGesture(back) : _setGesture(back);
-    motion.backStarted(motion.clock.now);
-    back.moved(1 - progress);
+    motion.clock.inputNow(() {
+      motion.backStarted(motion.clock.now);
+      back.moved(1 - progress);
+    });
   }
 
   /// Moves the presentation with the gesture.
@@ -404,7 +408,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void handleUpdateBackGestureProgress({required double progress}) {
     if (_gesture case final _BackGesture back
         when back.phase == _GesturePhase.held) {
-      back.moved(1 - progress);
+      back.motion.clock.inputNow(() => back.moved(1 - progress));
     }
   }
 
@@ -421,11 +425,12 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     final back = _gesture;
     if (back is! _BackGesture || back.phase != _GesturePhase.held) return;
     final goes = commits && isCurrent && canDismiss(DismissTrigger.back);
-    back.end(commits: goes);
-    if (goes) {
+    back.motion.clock.inputNow(() {
+      back.end(commits: goes);
+      if (!goes) return;
       back.phase = _GesturePhase.dismisses;
       dismiss(DismissTrigger.back);
-    }
+    });
     if (identical(_gesture, back)) _letGo(back);
   }
 

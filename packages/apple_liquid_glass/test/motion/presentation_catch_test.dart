@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
+    show MotionClockInternal;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -196,7 +198,12 @@ void main() {
     show.motion.open(show.motion.clock.now);
     await run(tester, 5);
     expect(show.motion.progress, 0.4);
-    show.motion.release(show.motion.clock.now, shown: true, velocity: 3);
+    // Held still it asks for no frames, and goes on from the lift.
+    final clock = show.motion.clock;
+    expect(clock.isIdle, isTrue);
+    clock.inputNow(
+      () => show.motion.release(clock.now, shown: true, velocity: 3),
+    );
     expect(show.motion.isHeld, isFalse);
     await run(tester, 1);
     expect(show.motion.progress, greaterThan(0.42));

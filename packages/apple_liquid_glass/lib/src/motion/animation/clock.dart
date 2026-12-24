@@ -231,6 +231,9 @@ sealed class MotionClock() {
     }
   }
 
+  // The time of an input that happens now.
+  double _heardNow() => now;
+
   /// The display's frame period in seconds, or null before steady frames.
   double? get framePeriod;
 
@@ -540,6 +543,10 @@ extension MotionClockInternal on MotionClock {
   /// Takes [derived] out of the coming publish phase: no one is left to
   /// hear it.
   void forget(MotionDerived derived) => _forget(derived);
+
+  /// Runs [body] as `input` that is heard as it happens and carries no time
+  /// stamp of its own, such as a message of Android's back gesture.
+  void inputNow(VoidCallback body) => input(_heardNow(), body);
 }
 
 /// Runs [steps] in the frame's resolve phase, after layout and before
@@ -794,6 +801,9 @@ final class _BindingClock() extends MotionClock {
 
   @override
   double stamp(Duration timeStamp) => _frames.stamp(timeStamp);
+
+  @override
+  double _heardNow() => stamp(_engineNow() - _pointerClockOffset());
 
   @override
   void _wake() {
