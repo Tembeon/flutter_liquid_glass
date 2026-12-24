@@ -26,6 +26,7 @@ class _Bent extends LeafRenderObjectWidget {
     this.aberration = 0,
     this.aberrationDepth = 0,
     this.shape,
+    this.devicePixelRatio = 1,
     super.key,
   });
 
@@ -35,10 +36,18 @@ class _Bent extends LeafRenderObjectWidget {
   final double aberration;
   final double aberrationDepth;
   final LiquidPathShape? shape;
+  final double devicePixelRatio;
 
   @override
-  _RenderBent createRenderObject(BuildContext context) =>
-      _RenderBent(bends, marks, color, aberration, aberrationDepth, shape);
+  _RenderBent createRenderObject(BuildContext context) => _RenderBent(
+    bends,
+    marks,
+    color,
+    aberration,
+    aberrationDepth,
+    shape,
+    devicePixelRatio,
+  );
 }
 
 class _RenderBent extends RenderBox {
@@ -49,6 +58,7 @@ class _RenderBent extends RenderBox {
     this.aberration,
     this.aberrationDepth,
     this.shape,
+    this.devicePixelRatio,
   );
 
   final List<LiquidGlassContentBend> bends;
@@ -57,6 +67,7 @@ class _RenderBent extends RenderBox {
   final double aberration;
   final double aberrationDepth;
   final LiquidPathShape? shape;
+  final double devicePixelRatio;
   final bent = LiquidGlassBentContent();
 
   /// Whether the content was painted into the context of this box.
@@ -84,7 +95,7 @@ class _RenderBent extends RenderBox {
       radius: shape == null ? _radius : 0,
       shape: shape,
       bends: bends,
-      devicePixelRatio: 1,
+      devicePixelRatio: devicePixelRatio,
       parting: _partedBy(aberration, aberrationDepth),
       content: (inner, offset) {
         paintedInPlace = identical(inner, context);
@@ -108,16 +119,21 @@ Future<List<int> Function(int x, int y)> _pixels(
   double aberration = 0,
   double aberrationDepth = 0,
   LiquidPathShape? shape,
+  double pixelRatio = 1,
 }) async {
-  useView(tester, const Size(200, 140));
+  useView(tester, const Size(200, 140) * pixelRatio, pixelRatio: pixelRatio);
   final bent = _Bent(
-    key: ValueKey((bends, marks, color, aberration, aberrationDepth, shape)),
+    key: ValueKey((
+      (bends, marks, color, pixelRatio),
+      (aberration, aberrationDepth, shape),
+    )),
     bends: bends,
     marks: marks,
     color: color,
     aberration: aberration,
     aberrationDepth: aberrationDepth,
     shape: shape,
+    devicePixelRatio: pixelRatio,
   );
   await tester.pumpWidget(
     RepaintBoundary(
@@ -125,7 +141,11 @@ Future<List<int> Function(int x, int y)> _pixels(
       child: page == null ? bent : ColoredBox(color: page, child: bent),
     ),
   );
-  final image = await boundaryImage(tester, find.byKey(_key));
+  final image = await boundaryImage(
+    tester,
+    find.byKey(_key),
+    pixelRatio: pixelRatio,
+  );
   return (int x, int y) {
     final (:r, :g, :b, :a) = image.rgbaAt(x, y);
     return [r, g, b, a];
@@ -739,6 +759,38 @@ void main() {
     }
   });
 
+  testWidgets('on a denser display an outline of a path bends its content as '
+      'the same outline of a shape does', (tester) async {
+    const bends = [LiquidGlassContentBend(amount: 14, depth: 22)];
+    const marks = [
+      Rect.fromLTWH(52, 50, 10, 30),
+      Rect.fromLTWH(90, 36, 30, 8),
+    ];
+    for (final pixelRatio in [1.0, 2.0, 3.0]) {
+      final path = await _pixels(
+        tester,
+        bends,
+        marks,
+        shape: _outline,
+        pixelRatio: pixelRatio,
+      );
+      final round = await _pixels(tester, bends, marks, pixelRatio: pixelRatio);
+      var apart = 0;
+      var lit = 0;
+      for (var y = 0; y < 140 * pixelRatio; y++) {
+        for (var x = 0; x < 200 * pixelRatio; x++) {
+          final at = Offset(x + 0.5, y + 0.5) / pixelRatio;
+          if (_rim(at).$1 < 1.5) continue;
+          final reds = (path(x, y)[0], round(x, y)[0]);
+          if (reds.$2 > 127) lit++;
+          if ((reds.$1 - reds.$2).abs() > 90) apart++;
+        }
+      }
+      expect(lit, greaterThan(500 * pixelRatio * pixelRatio));
+      expect(apart, lessThan(lit / 100), reason: 'at $pixelRatio');
+    }
+  });
+
   testWidgets('a shape of any outline bends its content by its own rim', (
     tester,
   ) async {
@@ -749,15 +801,7 @@ void main() {
       bends,
       const [mark],
       color: _white,
-      shape: LiquidPathShape(
-        (size) => Path()
-          ..addRRect(
-            RRect.fromRectAndRadius(
-              Offset.zero & size,
-              const Radius.circular(_radius),
-            ),
-          ),
-      ),
+      shape: _outline,
     );
     var bent = 0;
     for (var y = 0; y < 140; y++) {
@@ -787,6 +831,17 @@ void main() {
     expect(bent, greaterThan(100));
   });
 }
+
+// The outline of the shape as a path of the app's.
+final _outline = LiquidPathShape(
+  (size) => Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        const Radius.circular(_radius),
+      ),
+    ),
+);
 
 // Custom glass that parts colors by [aberration], fading over [depth].
 LiquidGlassLens _partedBy(double aberration, double depth) =>
