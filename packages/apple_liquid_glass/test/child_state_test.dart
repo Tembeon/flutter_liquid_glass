@@ -43,6 +43,8 @@ typedef _Change = Widget Function({required bool on});
 
 void _nothing() {}
 
+Route<void> _route() => GlassPageRoute<void>(builder: (_) => _other);
+
 const _menu = [GlassMenuItem(title: 'Copy', onPressed: _nothing)];
 final _source = MotionSource();
 final _scroll = ScrollController();
@@ -341,6 +343,12 @@ final Map<String, Map<String, _Change>> _changes = {
   'GlassZoomSource': {
     'preview': ({required on}) =>
         GlassZoomSource(source: _source, preview: on, child: _child),
+    'pullToOpen': ({required on}) => GlassZoomSource(
+      source: _source,
+      pullToOpen: on ? AxisDirection.up : null,
+      onOpen: on ? _route : null,
+      child: _child,
+    ),
   },
   'InputRegion': {
     'interactions': ({required on}) => InputRegion(
@@ -655,6 +663,7 @@ const Map<String, String> _another = {
   'RawGlassSheet': 'shown once; sheet_place_walk_test changes where it stands',
   'ScrollEdgeBand': "a part of a renderer's edge",
   'ScrollEdgeMasked': "a part of a renderer's edge",
+  'GlassZoomSource.pullToOpen': 'given with onOpen',
 };
 
 const Map<String, String> _hosts = {
@@ -680,6 +689,7 @@ const Map<String, String> _given = {
   'GlassSlider.min': '-1',
   'GlassSliverListSection.ids!': "const ['a']",
   'GlassSliverRefreshControl.onRefresh!': '() async {}',
+  'GlassZoomSource.onOpen': '_route',
   'MotionReaction.trigger!': '0',
   'MotionValueBuilder.builder!': '(_, _, child) => child!',
   'MotionValueBuilder.converter': 'MotionConverter.opacity',

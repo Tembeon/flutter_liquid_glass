@@ -132,6 +132,59 @@ Widget _app({GlobalKey<NavigatorState>? key, Widget? home}) => WidgetsApp(
 );
 
 void main() {
+  testWidgets('a touch a route is pushed under goes on where keepTouch asked '
+      'for it, through nested navigators too, and is cancelled elsewhere', (
+    tester,
+  ) async {
+    for (final keeps in [true, false]) {
+      final heard = <String>[];
+      final outer = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        WidgetsApp(
+          key: UniqueKey(),
+          navigatorKey: outer,
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: Navigator(
+            onGenerateRoute: (settings) => PageRouteBuilder<void>(
+              settings: settings,
+              pageBuilder: (context, _, _) => Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerMove: (event) {
+                  if (keeps) keepTouch(context, event.pointer);
+                  heard.add('move');
+                },
+                onPointerUp: (_) => heard.add('up'),
+                onPointerCancel: (_) => heard.add('cancel'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(const Offset(100, 100));
+      await gesture.moveBy(const Offset(0, 5));
+      unawaited(
+        outer.currentState!.push(
+          PageRouteBuilder<void>(pageBuilder: (_, _, _) => const SizedBox()),
+        ),
+      );
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 5));
+      outer.currentState!.pop();
+      await tester.pump();
+      await gesture.up();
+      expect(
+        heard,
+        keeps ? ['move', 'move', 'up'] : ['move', 'cancel'],
+        reason: 'kept: $keeps',
+      );
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('the push completes at the open and the route goes at the '
       "close's end", (tester) async {
     final nav = GlobalKey<NavigatorState>();

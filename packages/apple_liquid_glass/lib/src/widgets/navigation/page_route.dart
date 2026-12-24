@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -11,12 +12,16 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show ZoomGlass;
+import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
+    show ZoomPageTuning;
+import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
-import 'package:apple_liquid_glass/surfaces.dart' show GlassSurface;
+import 'package:apple_liquid_glass/surfaces.dart'
+    show GlassHighlightPaint, GlassSurface;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -27,6 +32,7 @@ export 'package:apple_liquid_glass/motion/presentation.dart'
 export 'package:apple_liquid_glass/motion/widgets.dart' show MotionSource;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_card.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/page_route_pull.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_slide.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 
@@ -224,6 +230,7 @@ class GlassPageRoute<T>({
   GlassPageBarLink? _link;
   GlassPageBarLink get _bar => _link!;
   bool _presenting = false;
+  Route<Object?>? _previous;
 
   // The time of the finger's lift that committed a swipe's pop.
   double? _lifted;
@@ -272,6 +279,7 @@ class GlassPageRoute<T>({
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
     super.didChangePrevious(previousRoute);
+    _previous = previousRoute;
     _uncover();
     if (previousRoute is GlassPageRoute) {
       _below = previousRoute;
@@ -279,6 +287,7 @@ class GlassPageRoute<T>({
     }
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {
+      if (_motion case ZoomPageMotion(isPulled: true)) return;
       _presenting = false;
       _bar.host.presented(
         _bar,
@@ -296,6 +305,14 @@ class GlassPageRoute<T>({
         time: _motion.clock.now,
       );
     }
+  }
+
+  // The finger that pulled the page open let it go toward its place. The bar
+  // stayed the page below's until then, under this page: it changes now.
+  void _pulledOpen() {
+    if (!isActive || !_presenting) return;
+    _presented = _motion.clock.now;
+    didChangePrevious(_previous);
   }
 
   @override
@@ -612,6 +629,31 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 /// its radius as [borderRadius]. The zoom stretches [child] over the growing
 /// page, so a clip inside [child] would show its own corners stretched.
 ///
+/// With [onOpen] the source opens what grows out of it by itself, as a button
+/// does: on a tap, on Space or Enter, and for a screen reader. With
+/// [pullToOpen] a finger pulls it open too, the page growing under the finger
+/// from the moment it leans that way:
+///
+/// ```dart
+/// GlassZoomSource(
+///   source: _source,
+///   pullToOpen: AxisDirection.up,
+///   onOpen: () => GlassPageRoute<void>(
+///     source: _source,
+///     builder: (_) => const PlayerPage(),
+///   ),
+///   child: const MiniRow(),
+/// )
+/// ```
+///
+/// The finger may turn back at any moment and takes the page back into the
+/// source with it. A release opens the page by the law a drag closes it by
+/// ([GlassPageRoute]), run the other way: past 150 points from where the pull
+/// began, 0.099 s of its speed included, or, for a finger on its way back,
+/// unless it is 150 points from the open page. A finger that rested before it
+/// lifted counts as no speed. Under Reduce Motion the page follows the finger
+/// too, and a tap fades it in.
+///
 /// See also:
 ///
 ///  * [GlassPageRoute], which grows out of it.
@@ -635,10 +677,36 @@ class const GlassZoomSource({
   /// place of the zoom's crossfade and dim. `GlassContextMenu` marks its
   /// own preview; an app's own preview marks it here.
   final bool preview = false,
+
+  /// Makes the route that the source opens as a button: a [GlassPageRoute],
+  /// or a `glassFullScreenRoute`, with [source] as its source. Null for a
+  /// source that something else opens, such as the button around it.
+  ///
+  /// A [GlassPageRoute] goes onto the nearest navigator, as `Navigator.push`
+  /// takes it, and any other presentation where its own `show` function puts
+  /// it. A control in [child], such as a `GlassButton`, keeps its own taps. The
+  /// source's keyboard focus shows as a ring of [borderRadius]; screen readers
+  /// read the source as a button, named by what [child] says.
+  final ValueGetter<Route<Object?>>? onOpen,
+
+  /// The way on the screen a finger pulls the source to open it, such as
+  /// [AxisDirection.up] for a mini player at the bottom; null for a source
+  /// that opens on a tap alone. It needs [onOpen].
+  ///
+  /// The finger takes the source from a control in [child] once it moves, but
+  /// not from a scroll view that scrolls the same axis, in [child] or around
+  /// the source.
+  ///
+  /// Not measured: iOS opens no zoom by a finger.
+  final AxisDirection? pullToOpen,
   super.key,
 }) extends StatefulWidget {
   /// Marks [child] as the [source] of a page.
-  this;
+  this
+    : assert(
+        pullToOpen == null || onOpen != null,
+        'a source that a finger pulls open says what it opens: give onOpen',
+      );
 
   @override
   State<GlassZoomSource> createState() => _GlassZoomSourceState();
@@ -647,6 +715,44 @@ class const GlassZoomSource({
 class _GlassZoomSourceState() extends State<GlassZoomSource> {
   // The box of the glass body a glass control in the source describes.
   final _body = MotionSource(debugLabel: 'GlassZoomSource');
+
+  // Keeps the child as the source turns into a button and back.
+  final _kept = GlobalKey(debugLabel: 'GlassZoomSource.child');
+  WidgetStatesController? _states;
+  late final List<Interaction> _interactions = [
+    TapInteraction(onTap: (_) => _open()),
+    _ZoomPull(this),
+  ];
+
+  void _open([Route<Object?>? made]) {
+    final route = made ?? widget.onOpen?.call();
+    switch (route) {
+      case null:
+        return;
+      case final PresentationRouteMixin<Object?> shown
+          when shown is! GlassPageRoute<Object?>:
+        unawaited(showPresentation(context, shown));
+      default:
+        unawaited(Navigator.of(context).push(route));
+    }
+  }
+
+  // Opens the route under the finger of [pointer], which goes on through its
+  // push.
+  _Pulled _pull(int pointer, AxisDirection direction) {
+    final route = widget.onOpen!();
+    keepTouch(context, pointer);
+    return _Pulled(
+      route,
+      widget.source.pullOpen(direction, () => _open(route)),
+    );
+  }
+
+  @override
+  void dispose() {
+    _states?.dispose();
+    super.dispose();
+  }
 
   // The corners of the glass control the source is, at the source's size.
   BorderRadius? _glassCorners(RenderBox box) {
@@ -666,14 +772,32 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   @override
   Widget build(BuildContext context) {
     _zoomSources[widget.source] = (look: widget, state: this);
+    final shown = GlassSourceScope(
+      key: _kept,
+      source: _body,
+      presses: false,
+      child: widget.child,
+    );
     return MotionSourceBox(
       source: widget.source,
       borderRadius: widget.borderRadius,
       measureBorderRadius: _glassCorners,
-      child: GlassSourceScope(
-        source: _body,
-        presses: false,
-        child: widget.child,
+      child: widget.onOpen == null ? shown : _button(shown),
+    );
+  }
+
+  Widget _button(Widget shown) {
+    final states = _states ??= WidgetStatesController();
+    return InputRegion(
+      interactions: _interactions,
+      statesController: states,
+      semantics: const SemanticsProperties(button: true),
+      child: GlassHighlightPaint(
+        states: states,
+        shape: LiquidRoundedSuperellipse(
+          radius: widget.borderRadius.topLeft.x,
+        ),
+        child: shown,
       ),
     );
   }

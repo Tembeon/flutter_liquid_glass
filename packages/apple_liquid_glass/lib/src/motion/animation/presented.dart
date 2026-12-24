@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/src/motion/animation/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass/src/motion/animation/presence.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show AxisDirection;
 
 /// What a presentation shell needs from the motion it presents: where it
 /// stands, and the two commands, at stamped times.
@@ -15,6 +16,7 @@ import 'package:flutter/foundation.dart';
 ///
 ///  * [PresentedProgress], a ready implementation.
 ///  * [PredictiveBack], for a motion Android's back gesture drives.
+///  * [PulledOpen], for a motion a finger opens.
 ///  * `Presentation`, which holds the motion.
 base mixin Presented on Motion {
   /// Where the presentation stands at [now].
@@ -34,8 +36,9 @@ base mixin Presented on Motion {
   bool leave(double t);
 
   /// Whether the presentation's source hides while it shows, read as the
-  /// presentation commits, once its traits are set: a motion that does not
-  /// grow out of its source leaves it in place.
+  /// presentation commits, once its traits are set, and again as it starts to
+  /// leave: a motion that does not grow out of its source leaves it in place,
+  /// and one that does not go back into it shows it at once.
   bool get hidesSource => true;
 }
 
@@ -73,6 +76,51 @@ base mixin PredictiveBack on Presented {
   /// that velocity. Otherwise the presentation returns to rest open; the
   /// shell shows what is below until it settles.
   void backEnded(double t, {required bool commits, required double velocity});
+}
+
+/// A presented motion that a finger opens: the pull that shows the
+/// presentation goes on into it, and may turn back at any moment.
+///
+/// The finger pulls the source the presentation grows out of. The shell tells
+/// the motion so as it commits, before [open]; the source hands it the
+/// finger's travel, and asks as the finger lifts whether it opens. A motion
+/// without this mixin, or one that answers false to [pullStarted], opens as
+/// after a tap.
+///
+/// While the finger holds it, the motion's [presence] stays
+/// [PresenceStatus.opening], wherever the finger stands: one that turns to
+/// [PresenceStatus.shown] hides what is below for good, and one that turns to
+/// [PresenceStatus.leaving] dismisses the presentation.
+///
+/// See also:
+///
+///  * [Presented], the contract it adds to.
+///  * [PredictiveBack], a gesture that closes the presentation.
+///  * `GlassZoomSource.pullToOpen`, the source that is pulled.
+base mixin PulledOpen on Presented {
+  /// A finger opens the presentation toward [direction] on the screen from
+  /// [t]: called before [open], which leaves the presentation at its source.
+  ///
+  /// False where the motion opens by itself, as one that does not grow out of
+  /// its source: it hears nothing more of the finger then.
+  bool pullStarted(double t, AxisDirection direction);
+
+  /// Whether the finger still holds it: from [pullStarted] to [pullEnded] or
+  /// [leave].
+  bool get isPulled;
+
+  /// The finger has gone [travel] toward the pull's direction at [t], in
+  /// logical pixels; negative on the far side of where it began.
+  void pullMoved(double t, double travel);
+
+  /// Whether a finger that lifts at [velocity] opens the presentation, in
+  /// logical pixels a second toward the pull's direction, 0 for one that
+  /// rested before it lifted.
+  bool pullOpens(double velocity);
+
+  /// The finger let the presentation go at [t], and it opens the rest of the
+  /// way; where it goes back into its source, [leave] comes instead.
+  void pullEnded(double t);
 }
 
 /// A presentation that rides one progress from 0, hidden, to 1, shown.

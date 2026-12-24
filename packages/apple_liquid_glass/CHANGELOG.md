@@ -113,6 +113,12 @@ Windows and Linux, with fake glass on the web.
   presentations. `VisibleTickerMode` stops an endless animation while it is
   off the screen, and a value that creeps along a line, such as a timer's
   progress, asks for a frame only once it has moved far enough to show.
+- **A page a finger pulls open:** `GlassZoomSource.onOpen` makes the source a
+  button that opens a page, on a tap, a key or for a screen reader, and
+  `pullToOpen` lets a finger pull the page out of it, turn back and let go, as
+  a drag closes it. `PulledOpen` is what a presented motion of your own takes
+  the finger by, and `keepTouch` lets a touch go on through the push of any
+  route.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).

@@ -4532,6 +4532,11 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       preview: on,
     ),
+    'onOpen': ({required on}) => GlassZoomSource(
+      source: heldSource,
+      child: _child,
+      onOpen: on ? _route : null,
+    ),
   },
   'MotionHapticScope, child': {
     'enabled': ({required on}) => MotionHapticScope(

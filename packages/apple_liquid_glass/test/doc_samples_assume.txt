@@ -171,6 +171,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 late WidgetTester tester;
 
+# lib/src/motion/presentation/route.dart
+late PointerMoveInput input;
+late Route<void> route;
+
 # lib/src/motion/widgets/input_capture.dart
 late Interaction _earlyTouch;
 
@@ -405,6 +409,16 @@ late Widget card;
 late Widget compose;
 
 # lib/src/widgets/navigation/page_route.dart
+final _source = MotionSource();
+
+class PlayerPage extends _AppPage {
+  const PlayerPage();
+}
+
+class MiniRow extends _AppPage {
+  const MiniRow();
+}
+
 Mail? open;
 
 # lib/src/widgets/navigation/page_scroll_physics.dart

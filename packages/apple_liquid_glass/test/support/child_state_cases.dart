@@ -32,6 +32,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
   /// source of its own by is made in the test's own library, as `held...`.
   static const Map<String, String> values = {
     'Alignment': 'Alignment.topLeft',
+    'AxisDirection': 'AxisDirection.up',
     'AlignmentGeometry': 'Alignment.topLeft',
     'AutovalidateMode': 'AutovalidateMode.always',
     'BorderRadius': 'BorderRadius.zero',

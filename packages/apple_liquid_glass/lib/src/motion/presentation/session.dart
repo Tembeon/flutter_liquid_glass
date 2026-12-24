@@ -72,6 +72,7 @@ final class PresentationSession({
     motion.traits = environment.traits;
     final source = presentation.source;
     source?.debugTellHolders();
+    source?.givePull(environment.time, motion);
     final lease = motion.hidesSource ? source?.lease() : null;
     if (source != null && motion is Sourced) {
       (motion as Sourced).sourceMoved(environment.time, source.geometry);
@@ -114,9 +115,18 @@ final class PresentationSession({
 
   /// Starts the motion's leave at its clock's time; false when there is
   /// nothing to close, which ends the presentation at once.
+  ///
+  /// A source the motion no longer hides shows from here on
+  /// ([Presented.hidesSource]).
   bool startLeave() {
     final motion = _motion;
-    return motion != null && motion.leave(motion.clock.now);
+    if (motion == null) return false;
+    final leaves = motion.leave(motion.clock.now);
+    if (!motion.hidesSource) {
+      _lease?.call();
+      _lease = null;
+    }
+    return leaves;
   }
 
   /// [markDismissing] with [result], then [startLeave].

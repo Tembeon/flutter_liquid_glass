@@ -49,4 +49,5 @@ export '../src/motion/presentation/route.dart'
         PresentationRoute,
         PresentationRouteMixin,
         Presented,
+        keepTouch,
         showPresentation;

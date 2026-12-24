@@ -57,7 +57,7 @@ export '../src/motion/animation/part.dart' show MotionPart;
 export '../src/motion/animation/pose.dart' show MotionPose;
 export '../src/motion/animation/presence.dart' show Presence, PresenceStatus;
 export '../src/motion/animation/presented.dart'
-    show PredictiveBack, Presented, PresentedProgress;
+    show PredictiveBack, Presented, PresentedProgress, PulledOpen;
 export '../src/motion/animation/projection.dart'
     show Projection, ProjectionDirection, ProjectionExit;
 export '../src/motion/animation/ramp.dart' show Ramp;

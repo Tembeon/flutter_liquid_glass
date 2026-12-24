@@ -154,7 +154,7 @@ export '../src/motion/widgets/scroll_posed.dart'
 export '../src/motion/widgets/size.dart' show MotionSize;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/motion/widgets/source.dart'
-    show MotionSource, MotionSourceBox, MotionSourceView;
+    show MotionSource, MotionSourceBox, MotionSourceView, PulledOpen;
 export '../src/motion/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/motion/widgets/transition.dart' show MotionTransition;

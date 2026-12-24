@@ -234,4 +234,4 @@ export 'src/motion_laws/text_loupe_motion.dart' show TextLoupeMotion;
 export 'src/motion_laws/toast_motion.dart' show RubberBand, ToastMotion;
 export 'src/motion_laws/touch_glow.dart' show TouchGlowMotion;
 export 'src/motion_laws/zoom_frame.dart' show ZoomPlacement;
-export 'src/motion_laws/zoom_page_motion.dart' show ZoomPageMotion;
+export 'src/motion_laws/zoom_page_motion.dart' show PulledOpen, ZoomPageMotion;

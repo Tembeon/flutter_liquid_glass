@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
+
 /// The identity of what a presentation grows out of, held like a
 /// `LayerLink`: a [MotionSourceBox] or a zone of an `InputZones` host
 /// (`InputZonesController.sourceOf`) shows it, a presentation leases it.
@@ -30,6 +32,10 @@ final class MotionSource({
 
   final List<MotionSourceView> _views = [];
   int _leases = 0;
+  // While [pullOpen] presents: the way of the pull, and the motion a shell
+  // gave the finger to.
+  AxisDirection? _pull;
+  PulledOpen? _pulled;
 
   /// Whether a presentation leases the source.
   bool get isHidden => _leases > 0;
@@ -40,6 +46,28 @@ final class MotionSource({
       if (view.geometry case final geometry?) return geometry;
     }
     return null;
+  }
+
+  /// Shows what grows out of the source under a finger that pulls the source
+  /// toward [direction]: runs [present], and returns the motion that follows
+  /// the finger, or null where what it shows opens by itself.
+  ///
+  /// [present] shows the presentation before it returns, as a
+  /// `showPresentation` or a `Navigator.push` does. The finger then moves the
+  /// motion ([PulledOpen.pullMoved]) and, as it lifts, asks it whether it opens
+  /// ([PulledOpen.pullOpens]). Then [PulledOpen.pullEnded] lets it go, or a
+  /// dismissal takes the presentation back.
+  ///
+  /// `GlassZoomSource.pullToOpen` does all of it for a page.
+  PulledOpen? pullOpen(AxisDirection direction, VoidCallback present) {
+    _pull = direction;
+    try {
+      present();
+      return _pulled;
+    } finally {
+      _pull = null;
+      _pulled = null;
+    }
   }
 
   void _leaseChanged() {
@@ -67,6 +95,14 @@ extension MotionSourceInternal on MotionSource {
       _leases--;
       _leaseChanged();
     };
+  }
+
+  /// Gives the finger that pulls the source open, if one does, to [motion],
+  /// which a shell commits at [t].
+  void givePull(double t, Presented motion) {
+    final direction = _pull;
+    if (direction == null || _pulled != null || motion is! PulledOpen) return;
+    if (motion.pullStarted(t, direction)) _pulled = motion;
   }
 
   /// How many views show the source: a test's leak check.

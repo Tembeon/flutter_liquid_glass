@@ -712,6 +712,7 @@ ProgressMotion
 Projection
 ProjectionDirection
 ProjectionExit
+PulledOpen
 PulseSymbolEffect
 Ramp
 RawGlassButton
@@ -854,6 +855,7 @@ glassMinimumTargetExtent
 glassPopoverRoute
 glassSheetRoute
 glassTargetReach
+keepTouch
 layoutGlassBar
 overflowGlassNavigationBar
 overflowGlassToolbar
