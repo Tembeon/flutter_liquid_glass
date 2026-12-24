@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -13,13 +15,21 @@ const _wide = Key('wide');
 Widget _app([
   GlassToastStyle? style,
   TextDirection direction = TextDirection.ltr,
+  List<Widget> above = const [],
 ]) => WidgetsApp(
   color: const Color(0xFF000000),
   builder: (context, _) => Directionality(
     textDirection: direction,
     child: GlassTestScope(
       theme: GlassThemeData(styles: [?style]),
-      child: const GlassToaster(child: SizedBox.expand(key: _page)),
+      child: GlassToaster(
+        child: Stack(
+          children: [
+            const SizedBox.expand(key: _page),
+            ...above,
+          ],
+        ),
+      ),
     ),
   ),
 );
@@ -120,6 +130,76 @@ void main() {
       expect(under.left, greaterThanOrEqualTo(0));
       expect(under.right, lessThanOrEqualTo(320));
     }
+  });
+
+  testWidgets('a toast is as large as its text over its action, which takes '
+      'its taps, and turns with the direction of the page', (tester) async {
+    toastWindow.apply(tester);
+    var pressed = 0;
+    Future<(Rect, Rect, Rect)> shown(
+      Size text,
+      Size action,
+      TextDirection direction,
+    ) async {
+      await tester.pumpWidget(
+        _app(null, direction, [
+          Center(
+            child: SizedBox(
+              width: 300,
+              child: Align(
+                child: GlassToast(
+                  title: SizedBox.fromSize(key: const Key('text'), size: text),
+                  action: GestureDetector(
+                    key: const Key('action'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => pressed++,
+                    child: SizedBox.fromSize(size: action),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      );
+      return (
+        tester.getRect(find.byType(GlassToast)),
+        tester.getRect(find.byKey(const Key('text'))),
+        tester.getRect(find.byKey(const Key('action'))),
+      );
+    }
+
+    const metrics = GlassToastMetrics();
+    final insets = Offset(
+      metrics.leadingInset + metrics.actionInset,
+      2 * metrics.actionInset,
+    );
+    for (final (text, action) in const [
+      (Size(200, 30), Size(180, 40)),
+      (Size(160, 30), Size(220, 40)),
+    ]) {
+      final (body, over, under) = await shown(text, action, TextDirection.ltr);
+      expect(
+        body.size,
+        Size(math.max(text.width, action.width), 70) + insets,
+      );
+      expect(under.top, over.bottom);
+      expect(under.right, body.right - metrics.actionInset);
+      final (_, first, last) = await shown(text, action, TextDirection.rtl);
+      expect(first.right, body.right - metrics.leadingInset);
+      expect(last.left, body.left + metrics.actionInset);
+    }
+
+    // Beside each other where the text is short, though the action is not.
+    final (body, text, action) = await shown(
+      const Size(40, 20),
+      const Size(180, 40),
+      TextDirection.ltr,
+    );
+    expect(body.size, const Size(40 + 180, 40) + insets.translate(8, 0));
+    expect(action.left, text.right + metrics.actionGap);
+    expect(action.center.dy, text.center.dy);
+    await tester.tap(find.byKey(const Key('action')));
+    expect(pressed, 1);
   });
 
   testWidgets("a toast's icon grows with the text size as its title does", (

@@ -50,6 +50,71 @@ void main() {
     expect(outline.getBounds(), const Rect.fromLTWH(0, 0, 100, 44));
   });
 
+  test('details of a surface change what is given and keep the rest', () {
+    GlassSurfaceDetails make({
+      required GlassRole role,
+      required Glass glass,
+      required GlassLens lens,
+      required Color color,
+      required Widget child,
+    }) => GlassSurfaceDetails(
+      role: role,
+      glass: glass,
+      frame: ValueNotifier(const GlassFrame()),
+      lens: lens,
+      statesListenable: ValueNotifier(const {}),
+      focusColor: color,
+      hoverColor: color,
+      lensContent: ValueNotifier(null),
+      child: child,
+    );
+    List<Object?> of(GlassSurfaceDetails details) => [
+      details.role,
+      details.glass,
+      details.frame,
+      details.lens,
+      details.statesListenable,
+      details.focusColor,
+      details.hoverColor,
+      details.lensContent,
+      details.child,
+    ];
+    final a = make(
+      role: GlassRole.control,
+      glass: const Glass.regular(),
+      lens: const GlassLens.selection(),
+      color: const Color(0xFF000001),
+      child: const SizedBox(key: Key('a')),
+    );
+    final b = make(
+      role: GlassRole.lens,
+      glass: const Glass.clear(),
+      lens: const GlassLens.switchThumb(),
+      color: const Color(0xFF000002),
+      child: const SizedBox(key: Key('b')),
+    );
+    for (final (at, value) in of(b).indexed) {
+      expect(value, isNot(of(a)[at]), reason: 'field $at');
+    }
+    expect(of(a.copyWith()), of(a));
+    expect(
+      of(
+        a.copyWith(
+          role: b.role,
+          glass: b.glass,
+          frame: b.frame,
+          lens: b.lens,
+          statesListenable: b.statesListenable,
+          focusColor: b.focusColor,
+          hoverColor: b.hoverColor,
+          lensContent: b.lensContent,
+          child: b.child,
+        ),
+      ),
+      of(b),
+    );
+  });
+
   test('a frame draws its content where it draws the body', () {
     const size = Size(100, 40);
     const frame = GlassFrame(

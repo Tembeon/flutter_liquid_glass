@@ -1760,6 +1760,28 @@ void main() {
     }
   });
 
+  for (final (where, start) in [('the page above', -60.0), ('it', 40.0)]) {
+    testWidgets('a sheet goes back where the system takes the finger that '
+        'pulls it down from $where', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await _present(
+        tester,
+        sheetContent,
+        largestUndimmedDetent: GlassSheetDetent.medium,
+      );
+      final rest = sheetRect(tester).top;
+      final finger = await tester.startGesture(Offset(200, rest + start));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(0, 20));
+        await tester.pump(glassPumpStep);
+      }
+      expect(sheetRect(tester).top, greaterThan(rest + 80));
+      await finger.cancel();
+      await tester.settleMotion();
+      expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+    });
+  }
+
   testWidgets('a second finger on a sheet picked up from the page above '
       'waits for the first one', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

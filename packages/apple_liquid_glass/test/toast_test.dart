@@ -114,6 +114,42 @@ void main() {
     expect(toast.isShown, isFalse);
   });
 
+  testWidgets('a toast a screen reader kept past its time stays as the text '
+      'size changes', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    final scale = ValueNotifier<double>(1);
+    addTearDown(scale.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, page) => ValueListenableBuilder(
+          valueListenable: scale,
+          builder: (context, scale, _) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              accessibleNavigation: true,
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: GlassToaster(child: page!),
+          ),
+        ),
+        home: const SizedBox.expand(key: _page),
+      ),
+    );
+    final toast = _toast(
+      _context(tester),
+      'Deleted',
+      action: (toast) =>
+          GlassButton.plain(onPressed: () {}, child: const Text('Undo')),
+    );
+    await _pumpRest(tester);
+    await tester.pump(GlassToaster.duration * 2);
+    await _pumpRest(tester);
+    scale.value = 1.5;
+    await tester.pump();
+    await _pumpRest(tester);
+    expect(toast.isShown, isTrue);
+  });
+
   testWidgets('an action dismisses its toast and acts, once', (tester) async {
     toastWindow.apply(tester);
     motionOnTestClock(tester);
