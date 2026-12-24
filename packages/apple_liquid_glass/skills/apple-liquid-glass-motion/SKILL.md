@@ -2,12 +2,12 @@
 name: apple-liquid-glass-motion
 description: >-
   Use when something should move, spring, follow a finger, drag, fling, morph,
-  fly between places or react to a press in a Flutter app that has
+  fly between places, be dragged into another list or react to a press in a Flutter app that has
   apple_liquid_glass in its pubspec.yaml, in place of AnimationController,
   AnimatedContainer, GestureDetector drags or Hero. Also for overlays of your
   own, haptics, Reduce Motion, an animation that jumps, restarts or drops its
   speed, and tests of motion frame by frame. Covers MotionPosed, MotionReaction,
-  MotionLayout, MotionValue, withSpring, Spring, MotionTransition, InputRegion, DragInteraction, Motion,
+  MotionLayout, SliverMotionDragList, MotionDropTarget, MotionValue, withSpring, Spring, MotionTransition, InputRegion, DragInteraction, Motion,
   Presentation, Matched and ManualMotionClock.
 ---
 
@@ -29,6 +29,7 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 | animate a value, pick a spring | `motion/values`, `motion/springs` |
 | move, fade or scale a widget, shake it, let it pulse | `motion/transitions` |
 | animate a layout, a list, a widget that changes places | `motion/layout`, `motion/matched` |
+| drag and drop: a board, rows into folders, chips into a field | `motion/drag-and-drop` |
 | a collapsing header, a parallax, a carousel | `motion/scroll` |
 | take presses, drags, holds, keys | `motion/gestures`, `motion/input`, `motion/keyboard` |
 | project a fling, resist past an end, snap | `motion/follow` |
@@ -63,6 +64,8 @@ their speed when it changes on the way, and build nothing per frame:
 | an item looks different by its place in a scroll view | `MotionScrollPosed(poseAt: ...)` |
 | a drag of a list moves the card, player or page around it | `ScrollHandoffController.drag(drag)` as the list's controller |
 | one thing goes from one place to another | `Matched` |
+| a person carries things between lists | `SliverMotionDragList(items: ..., onDrop: ...)`, `MotionDragLayout` for a grid |
+| a person puts a thing into a folder, onto a tab | `MotionDragSource(item: ...)` onto `MotionDropTarget(label: ..., onDrop: ...)` |
 
 `MotionValueBuilder` and `MotionSize` grow calm by the `reduced` spring you give
 them, the others by themselves. Take a `MotionValue` when a finger drives it or
@@ -97,6 +100,11 @@ several widgets draw it.
 - An overlay of your own that a finger pulls, throws and catches again is a
   `PresentedProgress` with `hold` and `release`, in a `Presentation` that is
   `catchable`.
+- Never build drag and drop from `Draggable` and `DragTarget`, or from a
+  `DragInteraction`. Change the data once, in `onDrop`: `drop.outOf(list)` for every
+  list the things may come from, then `drop.into(list)` for the one they were dropped
+  on. Give each place a `label`, which is what a screen reader offers ("Move to Done"),
+  and the room between rows as `margin`, not as padding in `itemBuilder`.
 - For Reduce Motion give the spring its calm version, `Spring(reduced: ...)`.
   The value picks it by itself.
 - Several values that belong together are one `Motion` subclass, which registers

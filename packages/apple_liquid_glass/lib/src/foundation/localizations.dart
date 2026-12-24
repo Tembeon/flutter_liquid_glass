@@ -193,6 +193,13 @@ abstract base class const GlassLocalizations() {
   /// The action that moves a list row one place down.
   String get moveDownLabel;
 
+  /// The action that moves a thing to [place], such as a column of a board: a
+  /// screen reader's way to drag and drop.
+  String moveToLabel(String place);
+
+  /// The action that copies a thing to [place].
+  String copyToLabel(String place);
+
   /// The weekday a calendar's week starts on, as a [DateTime] weekday, as
   /// UIKit takes it from the locale's calendar (`firstWeekday`); Flutter's
   /// `MaterialLocalizations.firstDayOfWeekIndex`.
@@ -411,6 +418,12 @@ base class const DefaultGlassLocalizations() extends GlassLocalizations {
 
   @override
   String get moveDownLabel => 'Move down';
+
+  @override
+  String moveToLabel(String place) => 'Move to $place';
+
+  @override
+  String copyToLabel(String place) => 'Copy to $place';
 
   @override
   int get firstDayOfWeek => DateTime.sunday;

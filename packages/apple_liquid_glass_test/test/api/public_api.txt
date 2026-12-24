@@ -204,6 +204,11 @@ extension GlassTester on WidgetTester
   Future<void> deleteGlassRow(Finder row)
   Future<void> dismissGlassPresentation()
   Future<void> dismissGlassToast(Finder toast)
+  Future<void> dragGlassItem(
+    Finder item, {
+    required Finder onto,
+    Alignment at = ...,
+  })
   Future<void> dragGlassSheet(Finder inSheet, double by)
   Future<void> dragGlassSheetAway(Finder inSheet)
   Future<void> dragGlassZoomClosed(Finder inPage)
@@ -218,6 +223,7 @@ extension GlassTester on WidgetTester
     List<String> submenus = ...,
   })
   Future<void> insertGlassRow(Finder row)
+  Future<TestGesture> liftGlassItem(Finder item)
   Future<void> openGlassContextMenu(Finder target)
   Future<void> openGlassSearch([Finder? search])
   Future<void> pickGlassAlertAction(String title)

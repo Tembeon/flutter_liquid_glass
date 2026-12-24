@@ -920,6 +920,55 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
+  /// Lifts what [item] finds, a thing that can be dragged and dropped
+  /// (`MotionDragSource`, an item of a `SliverMotionDragList` or a
+  /// `MotionDragLayout`), and returns the finger that holds it.
+  ///
+  /// A finger holds still until the thing lifts, and a mouse drags it a few
+  /// points. Then move the gesture ([TestGesture.moveTo]) a frame at a time and
+  /// lift it to drop the thing: for a test that looks at what shows on the way.
+  /// [dragGlassItem] does all of it.
+  Future<TestGesture> liftGlassItem(Finder item) async {
+    final from = _reached(item.first, name: 'the item');
+    final before = (item.evaluate().length, getCenter(item.first));
+    final gesture = await _press(from);
+    for (var i = 0; i < 40 && !_byMouse; i++) {
+      await pump(glassPumpStep);
+    }
+    const nudge = Offset(0, 6);
+    await gesture.moveBy(nudge);
+    await pump(glassPumpStep);
+    // What is lifted goes with the finger, or a copy of it does.
+    if ((item.evaluate().length, getCenter(item.first)) == before) {
+      await gesture.up();
+      throw FlutterError(
+        'A finger held on ${_nameOf(element(item.first))} lifted nothing: it '
+        'is in no MotionDragSource, SliverMotionDragList or MotionDragLayout '
+        'that lets it be picked up.',
+      );
+    }
+    return gesture;
+  }
+
+  /// Drags what [item] finds, as [liftGlassItem] lifts it, onto what [onto]
+  /// finds, drops it there and waits until it has landed.
+  ///
+  /// The finger lets go at [at] in the box of [onto] as that stood before the
+  /// drag. Over a row of a list the item takes the row's place; to put it last,
+  /// let go below the last row, as with `at: const Alignment(0, 5)`.
+  Future<void> dragGlassItem(
+    Finder item, {
+    required Finder onto,
+    Alignment at = Alignment.center,
+  }) async {
+    final from = getCenter(item.first);
+    final to = at.withinRect(getRect(onto.first).deflate(1));
+    final gesture = await liftGlassItem(item);
+    await _slide(gesture, from, to - from);
+    await gesture.up();
+    await settleMotion();
+  }
+
   /// Taps the outline chevron of the row [row] finds, a `GlassListRow` with
   /// a `GlassListAccessory.outlineDisclosure`, and waits: the chevron's
   /// `onPressed` usually expands or collapses the row.

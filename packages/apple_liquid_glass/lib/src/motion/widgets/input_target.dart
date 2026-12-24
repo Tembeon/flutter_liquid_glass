@@ -169,6 +169,11 @@ abstract class InputTarget(
       _takes.contains(InputKind.activation) ||
       _takes.contains(InputKind.adjustment);
 
+  /// Whether the target is a control that a drag moves, as a slider's thumb or
+  /// a switch's knob: a touch on it is its own.
+  bool get followsDrag =>
+      acts && _interactions.any((i) => i.dragAxes.isNotEmpty);
+
   /// Whether focus traversal passes the target by: it is no control of its
   /// own ([acts]).
   bool get skipsTraversal => !acts;

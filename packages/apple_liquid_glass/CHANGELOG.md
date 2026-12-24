@@ -177,6 +177,17 @@ Windows and Linux, with fake glass on the web.
 - **Motion without an end** says so: `MotionPart.isEndless`, true by itself for
   what repeats forever. The actions of `apple_liquid_glass_test` do not wait
   for it, so a test drives a screen with a spinner or typing dots.
+- **Drag and drop:** a `SliverMotionDragList` lifts its rows, makes room for what
+  is held over it, scrolls at its ends and takes what is dropped, from any list
+  of the same type; a `MotionDragLayout` does so for a grid or any other
+  layout. A `MotionDragSource` lifts one thing and a `MotionDropTarget` takes
+  one, such as a folder or a tab, which opens under a finger that waits. The
+  hand has the widget itself, which flies to its new place, or home, at the
+  finger's speed. Keys carry it too, and a screen reader is offered "Move to
+  Done" from the name of each place. `GlassDragLook` is how it looks under a
+  `GlassScope`. `MotionEdgeScroll` scrolls a view for a drag of your own.
+- `GlassLocalizations` has `moveToLabel` and `copyToLabel`: a class that extends
+  it itself, and not `DefaultGlassLocalizations`, writes the two.
 - **A list that arrives at the bottom:** `SliverMotionList` works in a reversed
   scroll view, newest first, as a chat or a log has it: a new row comes in and
   moves the others up, and a reader who has scrolled away stays with the rows

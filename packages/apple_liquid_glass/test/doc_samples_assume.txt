@@ -186,6 +186,61 @@ import 'package:flutter_test/flutter_test.dart';
 
 late WidgetTester tester;
 
+# lib/src/motion/widgets/drag.dart
+class BoardColumn {
+  dynamic cards;
+}
+
+late List<BoardColumn> columns;
+late BoardColumn column;
+late dynamic tags;
+
+# lib/src/motion/widgets/drag_list.dart
+class Task {
+  const Task();
+}
+
+class TaskCard extends _AppPage {
+  const TaskCard(Task task);
+}
+
+class Tag {
+  const Tag();
+}
+
+class TagChip extends _AppPage {
+  const TagChip(Tag tag);
+}
+
+class TaskColumn {
+  List<Task> tasks = const [];
+}
+
+late List<TaskColumn> columns;
+late TaskColumn column;
+late List<Tag> tags;
+
+# lib/src/motion/widgets/drag_target.dart
+class Message {
+  const Message();
+}
+
+class MessageRow extends _AppPage {
+  const MessageRow(Message message);
+}
+
+class Folder {
+  String get name => '';
+  void add(List<Message> messages) {}
+}
+
+class FolderRow extends _AppPage {
+  const FolderRow(Folder folder);
+}
+
+late Message message;
+late Folder folder;
+
 # lib/src/motion/widgets/keep_touch.dart
 late PointerMoveInput input;
 late Route<void> route;

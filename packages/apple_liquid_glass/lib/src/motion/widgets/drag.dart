@@ -1,0 +1,229 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+/// What a drag does with the things it carries.
+///
+/// UIKit: `UIDropOperation`. SwiftUI: `DropOperation`.
+enum MotionDragOperation() {
+  /// They leave where they were: the place they were lifted from is empty
+  /// while they are carried.
+  move,
+
+  /// They stay where they were, and what is carried is another of each.
+  copy,
+}
+
+/// How a place that takes drops stands to the drag that runs.
+///
+/// See also:
+///
+///  * `MotionDropTarget`, which shows it.
+enum MotionDropPhase() {
+  /// Nothing is carried that the place would take.
+  idle,
+
+  /// Something the place would take is carried, elsewhere.
+  offered,
+
+  /// It is held over the place, which takes it on release.
+  over,
+}
+
+/// What was dropped, and where: what an app changes its data by, once, as the
+/// finger lets go.
+///
+/// ```dart
+/// onDrop: (drop) => setState(() {
+///   for (final other in columns) {
+///     other.cards = drop.outOf(other.cards);
+///   }
+///   column.cards = drop.into(column.cards);
+/// }),
+/// ```
+///
+/// See also:
+///
+///  * `MotionDropTarget`, `SliverMotionDragList` and `MotionDragLayout`, which
+///    tell of it.
+@immutable
+final class const MotionDrop<T extends Object>({
+  /// The things dropped, in the order they were carried in.
+  required final List<T> items,
+
+  /// Where they go among the items of a list or a layout, counted without
+  /// [items] themselves: take them out of the list first, then insert them
+  /// here. Zero on a `MotionDropTarget`, which has no items.
+  final int index = 0,
+
+  /// Whether they move or are copied.
+  final MotionDragOperation operation = MotionDragOperation.move,
+}) {
+  /// Describes a drop of [items] at [index].
+  this;
+
+  /// [list] after the drop: [items] taken out of it where they were in it, and
+  /// put in at [index].
+  ///
+  /// ```dart
+  /// onDrop: (drop) => setState(() => tags = drop.into(tags)),
+  /// ```
+  List<T> into(List<T> list) => [
+    for (final item in list)
+      if (!items.contains(item)) item,
+  ]..insertAll(index, items);
+
+  /// [list] without [items]: what is left where they came from.
+  ///
+  /// The list a copy was made from keeps them.
+  List<T> outOf(List<T> list) => operation == MotionDragOperation.copy
+      ? list
+      : [
+          for (final item in list)
+            if (!items.contains(item)) item,
+        ];
+
+  @override
+  String toString() => 'MotionDrop($items at $index, ${operation.name})';
+}
+
+/// A thing in the hand, as [MotionDragLook.carried] draws it.
+@immutable
+final class const MotionCarried({
+  /// How far it is lifted: 0 where it lay, 1 in the hand, and back to 0 as it
+  /// lands.
+  ///
+  /// It moves without a build.
+  required final ValueListenable<double> lift,
+
+  /// How many things are carried, on the one on top; 1 on those under it.
+  required final int count,
+
+  /// What the drag does.
+  required final MotionDragOperation operation,
+
+  /// Its corners, or null where the app does not say them.
+  required final BorderRadius? borderRadius,
+}) {
+  /// Describes a carried thing.
+  this;
+}
+
+/// How a drag looks and what it is called: the lifted thing, the places that
+/// take it, and the words a screen reader offers.
+///
+/// This one draws nothing of its own and speaks English. `GlassScope` gives
+/// its subtree one with a shadow, a count and a highlight. An app that wants
+/// another extends either and gives it to a [MotionDragScope].
+///
+/// UIKit: `UIDragPreviewParameters` and the badge of a drag. Flutter:
+/// `Draggable.feedback`.
+base class const MotionDragLook() {
+  /// Creates the look that adds nothing.
+  this;
+
+  /// How much larger a lifted thing is drawn than where it lay.
+  double get scale => 1;
+
+  /// Draws what lies around a [carried] thing, such as its shadow and the
+  /// count of a stack, around [child], the thing itself.
+  Widget carried(BuildContext context, MotionCarried carried, Widget child) =>
+      child;
+
+  /// Draws a place [child] that takes drops in its [phase].
+  Widget target(
+    BuildContext context,
+    MotionDropPhase phase,
+    BorderRadius borderRadius,
+    Widget child,
+  ) => child;
+
+  /// Draws a thing [child] that can be lifted while the keyboard has it
+  /// [focused], and offers [actions] to screen readers on it.
+  Widget source(
+    BuildContext context, {
+    required Map<CustomSemanticsAction, VoidCallback> actions,
+    required bool focused,
+    required BorderRadius borderRadius,
+    required Widget child,
+  }) => actions.isEmpty
+      ? child
+      : Semantics(
+          container: true,
+          customSemanticsActions: actions,
+          child: child,
+        );
+
+  /// The action that moves a thing to [place], or copies it there.
+  String sendTo(
+    BuildContext context,
+    String place,
+    MotionDragOperation operation,
+  ) => switch (operation) {
+    .move => 'Move to $place',
+    .copy => 'Copy to $place',
+  };
+
+  /// The action that moves a thing one place towards the start of its list.
+  String moveUp(BuildContext context) => 'Move up';
+
+  /// The action that moves a thing one place towards the end of its list.
+  String moveDown(BuildContext context) => 'Move down';
+}
+
+/// Gives the drags below it a [look].
+///
+/// See also:
+///
+///  * [MotionDragLook], what it gives.
+class const MotionDragScope({
+  /// The look of the drags below.
+  required final MotionDragLook look,
+  required super.child,
+  super.key,
+}) extends InheritedTheme {
+  /// Gives [look] to the drags in [child].
+  this;
+
+  /// The look at [context], one that draws nothing of its own outside any
+  /// scope.
+  static MotionDragLook of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MotionDragScope>()?.look ??
+      const MotionDragLook();
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      MotionDragScope(look: look, child: child);
+
+  @override
+  bool updateShouldNotify(MotionDragScope oldWidget) => look != oldWidget.look;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<MotionDragLook>('look', look));
+  }
+}
+
+/// Asks the thing that has the focus to be picked up by the keyboard.
+///
+/// See also:
+///
+///  * `MotionDragSource`, which answers it.
+class const MotionPickUpIntent({
+  /// Whether a part inside the thing may have the focus, such as its button.
+  final bool fromWithin = false,
+}) extends Intent {
+  /// Creates the intent.
+  this;
+
+  /// The keys that ask for it: Space on the thing itself, and Shift+Space on
+  /// the thing or any control in it, which keeps Space for itself.
+  static const Map<ShortcutActivator, Intent> defaultShortcuts = {
+    SingleActivator(LogicalKeyboardKey.space): MotionPickUpIntent(),
+    SingleActivator(LogicalKeyboardKey.space, shift: true): MotionPickUpIntent(
+      fromWithin: true,
+    ),
+  };
+}

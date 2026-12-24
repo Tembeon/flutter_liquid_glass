@@ -387,7 +387,10 @@ finger catches in flight. A child that has left takes no touches and isn't read 
 For a list, take what is there: [`RawGlassList`](widgets/list-editing) reorders rows of any look by a
 handle, scrolls at its ends and tells a screen reader how to move a row.
 
-Anything else, such as a grid, is a `MotionLayout` with a `LayoutMotion` that you hold on to. While a finger
+For a grid or any other layout that a hold may reorder, and for things that go from one place into another,
+there is [drag and drop](motion/drag-and-drop).
+
+A drag of your own is a `MotionLayout` with a `LayoutMotion` that you hold on to. While a finger
 has a tile, `holdItem` draws it at the finger. Wherever its middle lies over another tile's place, the data
 changes, and the others make room:
 

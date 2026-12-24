@@ -63,9 +63,23 @@ export '../src/motion/widgets/content_transition.dart'
         MotionPose;
 export '../src/motion/widgets/control_states.dart' show ControlStates;
 export '../src/motion/widgets/controlled_value.dart' show ControlledValue;
+export '../src/motion/widgets/drag.dart'
+    show
+        MotionCarried,
+        MotionDragLook,
+        MotionDragOperation,
+        MotionDragScope,
+        MotionDrop,
+        MotionDropPhase,
+        MotionPickUpIntent;
+export '../src/motion/widgets/drag_list.dart'
+    show MotionDragLayout, SliverMotionDragList;
+export '../src/motion/widgets/drag_target.dart'
+    show MotionDragSource, MotionDropTarget;
 export '../src/motion/widgets/drawn.dart'
     show MotionHitPolicy, MotionSemanticsPolicy, MotionTransitionLayer;
 export '../src/motion/widgets/driven.dart' show MotionDriven;
+export '../src/motion/widgets/edge_scroll.dart' show MotionEdgeScroll;
 export '../src/motion/widgets/follow.dart'
     show MotionFollow, RenderMotionFollowMixin, followsMotion;
 export '../src/motion/widgets/frame_cadence_scope.dart' show FrameCadenceScope;

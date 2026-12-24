@@ -1,0 +1,1054 @@
+import 'dart:ui' show Scene, SemanticsUpdate;
+
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _frame = Duration(milliseconds: 16);
+
+/// A card that counts its builds and the states made for it.
+class const _Card(final String name, {super.key}) extends StatefulWidget {
+  static final builds = <String, int>{};
+  static final states = <String, int>{};
+
+  static void reset() {
+    builds.clear();
+    states.clear();
+  }
+
+  @override
+  State<_Card> createState() => _CardState();
+}
+
+class _CardState() extends State<_Card> {
+  @override
+  void initState() {
+    super.initState();
+    _Card.states.update(widget.name, (n) => n + 1, ifAbsent: () => 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _Card.builds.update(widget.name, (n) => n + 1, ifAbsent: () => 1);
+    return SizedBox(
+      height: 60,
+      child: Center(child: Text(widget.name)),
+    );
+  }
+}
+
+/// Columns of cards, each its own scroll view, side by side.
+class const _Board(
+  final Map<String, List<String>> columns, {
+  final bool takes = true,
+  final Set<MotionDragOperation> operations = const {.move},
+  final List<String> Function(String item)? carries,
+  final Widget Function(Widget board)? around,
+}) extends StatefulWidget {
+  @override
+  State<_Board> createState() => _BoardState();
+}
+
+class _BoardState() extends State<_Board> {
+  late final Map<String, List<String>> columns = {
+    for (final MapEntry(:key, :value) in widget.columns.entries)
+      key: List.of(value),
+  };
+  final drops = <(String, MotionDrop<String>)>[];
+  final gone = <String>{};
+
+  void change(VoidCallback change) => setState(change);
+
+  Widget _column(String name) => Expanded(
+    key: ValueKey(name),
+    child: CustomScrollView(
+      key: ValueKey('scroll $name'),
+      slivers: [
+        SliverMotionDragList<String>(
+          items: columns[name]!,
+          label: name,
+          operations: widget.operations,
+          carries: widget.carries,
+          itemBuilder: (context, item) => _Card(item, key: ValueKey(item)),
+          onDrop: (drop) {
+            drops.add((name, drop));
+            if (!widget.takes) return;
+            setState(() {
+              for (final other in columns.keys) {
+                columns[other] = drop.outOf(columns[other]!);
+              }
+              columns[name] = drop.into(columns[name]!);
+            });
+          },
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final board = Row(
+      children: [
+        for (final name in columns.keys)
+          if (!gone.contains(name)) _column(name),
+      ],
+    );
+    return widget.around?.call(board) ?? board;
+  }
+}
+
+Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
+    WidgetsApp(
+      color: const Color(0xFF000000),
+      debugShowCheckedModeBanner: false,
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => builder(context),
+      ),
+      home: Directionality(textDirection: direction, child: child),
+    );
+
+/// Where [name] is drawn on the screen.
+Rect _drawn(WidgetTester tester, String name) =>
+    tester.getRect(find.text(name));
+
+Future<TestGesture> _lift(
+  WidgetTester tester,
+  Finder finder, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
+  final gesture = await tester.startGesture(
+    tester.getCenter(finder),
+    kind: kind,
+  );
+  for (var i = 0; i < 34; i++) {
+    await tester.pump(_frame);
+  }
+  return gesture;
+}
+
+Future<void> _carry(
+  WidgetTester tester,
+  TestGesture gesture,
+  Offset to, {
+  int steps = 20,
+}) async {
+  final from = await _at(gesture);
+  for (var i = 1; i <= steps; i++) {
+    await gesture.moveTo(Offset.lerp(from, to, i / steps)!);
+    await tester.pump(_frame);
+  }
+  _last[gesture] = to;
+}
+
+final _last = Expando<Offset>();
+Future<Offset> _at(TestGesture gesture) async =>
+    _last[gesture] ??
+    DragPlaces.of(
+      TestWidgetsFlutterBinding.instance.platformDispatcher.views.first,
+    ).held!.finger;
+
+DragPlaces _places(WidgetTester tester) => DragPlaces.of(tester.view);
+
+void main() {
+  setUp(_Card.reset);
+
+  testWidgets('a card goes from one column into another: it is the card itself '
+      'that is carried, the others make room, and the data changes once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const _Board({
+          'To do': ['a', 'b', 'c'],
+          'Done': ['x', 'y'],
+        }),
+      ),
+    );
+    final board = tester.state<_BoardState>(find.byType(_Board));
+    final gesture = await _lift(tester, find.text('b'));
+    expect(_places(tester).held, isNotNull);
+    expect(_drawn(tester, 'b').center.dy, moreOrLessEquals(90, epsilon: 1));
+
+    // Over the other column, between its two cards.
+    await _carry(tester, gesture, const Offset(600, 92));
+    expect(_drawn(tester, 'c').center.dy, lessThan(100));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(_drawn(tester, 'c').center.dy, moreOrLessEquals(90, epsilon: 1));
+    expect(_drawn(tester, 'x').center.dy, moreOrLessEquals(30, epsilon: 1));
+    expect(_drawn(tester, 'y').center.dy, moreOrLessEquals(150, epsilon: 1));
+    expect(board.drops, isEmpty);
+
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(board.drops, hasLength(1));
+    expect(board.columns, {
+      'To do': ['a', 'c'],
+      'Done': ['x', 'b', 'y'],
+    });
+    expect(find.text('b'), findsOneWidget);
+    expect(_drawn(tester, 'b').center, const Offset(600, 90));
+    expect(_places(tester).running, isEmpty);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  Future<_BoardState> board(
+    WidgetTester tester, {
+    bool takes = true,
+    Map<String, List<String>> columns = const {
+      'To do': ['a', 'b', 'c'],
+      'Done': ['x', 'y'],
+    },
+    Set<MotionDragOperation> operations = const {.move},
+    List<String> Function(String item)? carries,
+    Widget Function(Widget board)? around,
+  }) async {
+    await tester.pumpWidget(
+      _app(
+        _Board(
+          columns,
+          takes: takes,
+          operations: operations,
+          carries: carries,
+          around: around,
+        ),
+      ),
+    );
+    return tester.state<_BoardState>(find.byType(_Board));
+  }
+
+  void expectRest(WidgetTester tester) {
+    expect(_places(tester).running, isEmpty);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(tester.takeException(), isNull);
+  }
+
+  testWidgets('the carried card is not built again, and home again it has its '
+      'state', (tester) async {
+    await board(tester);
+    final state = tester.state(find.widgetWithText(_Card, 'b'));
+    final builds = Map.of(_Card.builds);
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(200, 400));
+    await _carry(tester, gesture, const Offset(200, 95));
+    expect(_Card.builds, builds);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(_Card.builds, builds);
+    expect(tester.state(find.widgetWithText(_Card, 'b')), same(state));
+    expectRest(tester);
+  });
+
+  testWidgets('let go over nothing it flies home at the speed of the finger', (
+    tester,
+  ) async {
+    final state = await board(
+      tester,
+      around: (board) => Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 600, height: 300, child: board),
+      ),
+    );
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(300, 420));
+    // A flick on down.
+    for (var i = 1; i <= 4; i++) {
+      await gesture.moveTo(Offset(300, 420 + i * 16));
+      await tester.pump(_frame);
+    }
+    final let = _drawn(tester, 'b').center;
+    await gesture.up();
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(_drawn(tester, 'b').center.dy, greaterThan(let.dy));
+    await tester.pumpAndSettle(_frame);
+    expect(_drawn(tester, 'b').center, const Offset(150, 90));
+    expect(state.drops, isEmpty);
+    expectRest(tester);
+  });
+
+  testWidgets('a cancel of the system and Escape take it home', (tester) async {
+    final state = await board(tester);
+    for (final way in ['cancel', 'escape']) {
+      final gesture = await _lift(tester, find.text('a'));
+      await _carry(tester, gesture, const Offset(600, 92));
+      if (way == 'cancel') {
+        await gesture.cancel();
+      } else {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      }
+      await tester.pumpAndSettle(_frame);
+      expect(state.drops, isEmpty, reason: way);
+      expect(_drawn(tester, 'a').center, const Offset(200, 30), reason: way);
+      if (way == 'escape') await gesture.up();
+      await tester.pump(_frame);
+      expectRest(tester);
+      _last[gesture] = null;
+    }
+  });
+
+  testWidgets('a quick finger scrolls, and a mouse lifts as it drags', (
+    tester,
+  ) async {
+    await board(
+      tester,
+      columns: {
+        'long': [for (var i = 0; i < 30; i++) 'row $i'],
+      },
+    );
+    final finger = await tester.startGesture(const Offset(200, 300));
+    await tester.pump(_frame);
+    await finger.moveBy(const Offset(0, -60));
+    await finger.moveBy(const Offset(0, -60));
+    await tester.pump(_frame);
+    expect(_places(tester).held, isNull);
+    expect(_drawn(tester, 'row 5').center.dy, lessThan(330));
+    await finger.up();
+    await tester.pumpAndSettle(_frame);
+
+    final mouse = await tester.startGesture(
+      const Offset(200, 300),
+      kind: PointerDeviceKind.mouse,
+    );
+    final row = tester
+        .widgetList<_Card>(find.byType(_Card))
+        .firstWhere(
+          (card) => tester
+              .getRect(find.byWidget(card))
+              .contains(const Offset(200, 300)),
+        )
+        .name;
+    final before = _drawn(tester, row).center;
+    await mouse.moveBy(const Offset(0, 6));
+    await tester.pump(_frame);
+    expect(_places(tester).held, isNotNull);
+    // It has come as far as the mouse.
+    expect(_drawn(tester, row).center, before + const Offset(0, 6));
+    await mouse.up();
+    await tester.pumpAndSettle(_frame);
+    expectRest(tester);
+  });
+
+  testWidgets(
+    'it goes on as the list it came from leaves the tree, and drops',
+    (
+      tester,
+    ) async {
+      final state = await board(tester);
+      final gesture = await _lift(tester, find.text('b'));
+      await _carry(tester, gesture, const Offset(600, 92));
+      state.change(() => state.gone.add('To do'));
+      await tester.pump(_frame);
+      await tester.pump(_frame);
+      expect(_places(tester).held, isNotNull);
+      await _carry(tester, gesture, const Offset(600, 400));
+      await gesture.up();
+      await tester.pumpAndSettle(_frame);
+      expect(state.columns['Done'], ['x', 'y', 'b']);
+      expect(find.text('b'), findsOneWidget);
+      expectRest(tester);
+    },
+  );
+
+  testWidgets('it goes home as the list it is over leaves the tree', (
+    tester,
+  ) async {
+    final state = await board(tester);
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(600, 92));
+    state.change(() => state.gone.add('Done'));
+    await tester.pumpAndSettle(_frame);
+    // The other column is as wide as the screen now, and under the finger.
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns['To do'], ['a', 'b', 'c']);
+    expect(_drawn(tester, 'b').center, const Offset(400, 90));
+    expectRest(tester);
+  });
+
+  testWidgets('a card the app deletes under the finger is not brought back', (
+    tester,
+  ) async {
+    final state = await board(tester);
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(600, 92));
+    state.change(() => state.columns['To do'] = ['a', 'c']);
+    await tester.pump(_frame);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.drops, isEmpty);
+    expect(find.text('b'), findsNothing);
+    expectRest(tester);
+  });
+
+  testWidgets('a card the app does not take flies home once it has landed', (
+    tester,
+  ) async {
+    final state = await board(tester, takes: false);
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(600, 92));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.drops, hasLength(1));
+    expect(find.text('b'), findsOneWidget);
+    expect(_drawn(tester, 'b').center, const Offset(200, 90));
+    expect(_drawn(tester, 'y').center.dy, 90);
+    expectRest(tester);
+  });
+
+  testWidgets('a copy stays where it was, and goes only where there is none', (
+    tester,
+  ) async {
+    final state = await board(tester, operations: const {.copy});
+    var gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(600, 92));
+    expect(find.text('b'), findsWidgets);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns, {
+      'To do': ['a', 'b', 'c'],
+      'Done': ['x', 'b', 'y'],
+    });
+    expect(state.drops.single.$2.operation, MotionDragOperation.copy);
+    gesture = await _lift(tester, find.text('b').first);
+    await _carry(tester, gesture, const Offset(600, 30));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.drops, hasLength(1));
+    expectRest(tester);
+  });
+
+  testWidgets('several go together and land one after the other', (
+    tester,
+  ) async {
+    final state = await board(
+      tester,
+      carries: (item) => item == 'x' ? [item] : ['c', 'a'],
+    );
+    final gesture = await _lift(tester, find.text('a'));
+    expect(_places(tester).held!.items, ['a', 'c']);
+    await _carry(tester, gesture, const Offset(600, 92));
+    await tester.pump(const Duration(milliseconds: 700));
+    // One gap while they are held.
+    expect(_drawn(tester, 'y').center.dy, moreOrLessEquals(150, epsilon: 1));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns, {
+      'To do': ['b'],
+      'Done': ['x', 'a', 'c', 'y'],
+    });
+    expect(_drawn(tester, 'c').center, const Offset(600, 150));
+    expectRest(tester);
+  });
+
+  testWidgets('held at the end of a long column it scrolls it', (tester) async {
+    final state = await board(
+      tester,
+      columns: {
+        'one': ['a'],
+        'long': [for (var i = 0; i < 40; i++) 'row $i'],
+      },
+    );
+    final gesture = await _lift(tester, find.text('a'));
+    await _carry(tester, gesture, const Offset(600, 590));
+    await tester.pump(const Duration(seconds: 2));
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(_frame);
+    }
+    expect(find.text('row 0'), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns['one'], isEmpty);
+    expect(state.columns['long']!.indexOf('a'), greaterThan(12));
+    expectRest(tester);
+  });
+
+  testWidgets('a hold over a target opens a page, and the finger carries on '
+      'there', (tester) async {
+    final drops = <String>[];
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const MotionDragSource<String>(
+                item: 'photo',
+                child: _Card('photo'),
+              ),
+              MotionDropTarget<String>(
+                opens: () => Navigator.of(context).push(
+                  PageRouteBuilder<void>(
+                    pageBuilder: (_, _, _) => MotionDropTarget<String>(
+                      onDrop: (drop) => drops.addAll(drop.items),
+                      child: const Center(child: Text('album')),
+                    ),
+                  ),
+                ),
+                child: const _Card('albums'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final gesture = await _lift(tester, find.text('photo'));
+    await _carry(tester, gesture, const Offset(400, 92));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle(_frame);
+    expect(find.text('album'), findsOneWidget);
+    expect(_places(tester).held, isNotNull);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(drops, ['photo']);
+    expectRest(tester);
+  });
+
+  testWidgets('a row in a list takes what is over its middle, and past it the '
+      'rows part', (tester) async {
+    final into = <String>[];
+    final at = <int>[];
+    await tester.pumpWidget(
+      _app(
+        CustomScrollView(
+          slivers: [
+            SliverMotionDragList<String>(
+              items: const ['folder', 'b', 'c'],
+              itemBuilder: (context, item) => item == 'folder'
+                  ? MotionDropTarget<String>(
+                      onDrop: (drop) => into.addAll(drop.items),
+                      child: _Card(item),
+                    )
+                  : _Card(item),
+              onDrop: (drop) => at.add(drop.index),
+            ),
+          ],
+        ),
+      ),
+    );
+    var gesture = await _lift(tester, find.text('c'));
+    await _carry(tester, gesture, const Offset(400, 30));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(into, ['c']);
+    expect(at, isEmpty);
+    gesture = await _lift(tester, find.text('c'));
+    await _carry(tester, gesture, const Offset(400, 5));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(into, ['c']);
+    expect(at, [0]);
+    expectRest(tester);
+  });
+
+  testWidgets('in a grid a folder takes what is over its middle, and at its '
+      'sides the thing goes beside it', (tester) async {
+    final into = <String>[];
+    final at = <int>[];
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.topLeft,
+          child: MotionDragLayout<String>(
+            items: const ['a', 'folder', 'c'],
+            layoutBuilder: (context, children) => Row(children: children),
+            itemBuilder: (context, item) {
+              final tile = SizedBox.square(
+                dimension: 100,
+                child: Center(child: Text(item)),
+              );
+              return item == 'folder'
+                  ? MotionDropTarget<String>(
+                      onDrop: (drop) => into.addAll(drop.items),
+                      child: tile,
+                    )
+                  : tile;
+            },
+            onDrop: (drop) => at.add(drop.index),
+          ),
+        ),
+      ),
+    );
+    for (final (dx, index) in [(190.0, null), (150.0, null), (108.0, 1)]) {
+      at.clear();
+      into.clear();
+      final gesture = await _lift(tester, find.text('c'));
+      await _carry(tester, gesture, Offset(dx, 50));
+      await gesture.up();
+      await tester.pumpAndSettle(_frame);
+      expect(into, [if (dx == 150) 'c'], reason: '$dx');
+      expect(at, [?index], reason: '$dx');
+    }
+    expectRest(tester);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('a grid makes room at the cell it is over, ${direction.name}', (
+      tester,
+    ) async {
+      var items = [for (var i = 0; i < 6; i++) '$i'];
+      await tester.pumpWidget(
+        _app(
+          direction: direction,
+          StatefulBuilder(
+            builder: (context, setState) => Align(
+              alignment: AlignmentDirectional.topStart,
+              child: SizedBox(
+                width: 300,
+                child: MotionDragLayout<String>(
+                  items: items,
+                  itemBuilder: (context, item) => SizedBox.square(
+                    dimension: 100,
+                    child: Center(child: Text(item)),
+                  ),
+                  layoutBuilder: (context, children) =>
+                      Wrap(children: children),
+                  onDrop: (drop) => setState(() => items = drop.into(items)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final to = _drawn(tester, '4').center;
+      final gesture = await _lift(tester, find.text('0'));
+      await _carry(tester, gesture, to);
+      await gesture.up();
+      await tester.pumpAndSettle(_frame);
+      expect(items, ['1', '2', '3', '4', '0', '5']);
+      expect(_drawn(tester, '0').center, to);
+      expectRest(tester);
+    });
+  }
+
+  testWidgets('moving over a list of 300 rows builds none of them', (
+    tester,
+  ) async {
+    final state = await board(
+      tester,
+      columns: {
+        'one': ['a'],
+        'long': [for (var i = 0; i < 300; i++) 'row $i'],
+      },
+    );
+    final gesture = await _lift(tester, find.text('a'));
+    await _carry(tester, gesture, const Offset(500, 30));
+    final builds = Map.of(_Card.builds);
+    await _carry(tester, gesture, const Offset(600, 520), steps: 60);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_Card.builds, builds);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns['long']!.indexOf('a'), greaterThan(6));
+    expectRest(tester);
+  });
+
+  testWidgets('the keyboard picks up, moves, carries across, drops and gives '
+      'up', (tester) async {
+    final state = await board(tester);
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle(_frame);
+    }
+
+    await press(LogicalKeyboardKey.tab);
+    await press(LogicalKeyboardKey.space);
+    expect(_places(tester).held?.items, ['a']);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(_drawn(tester, 'b').center.dy, 30);
+    expect(_drawn(tester, 'a').center.dy, moreOrLessEquals(90, epsilon: 1));
+    await press(LogicalKeyboardKey.escape);
+    expect(state.drops, isEmpty);
+    expect(_drawn(tester, 'a').center.dy, 30);
+    expectRest(tester);
+
+    await press(LogicalKeyboardKey.space);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.enter);
+    expect(state.columns, {
+      'To do': ['b', 'c'],
+      'Done': ['x', 'a', 'y'],
+    });
+    expect(_drawn(tester, 'a').center, const Offset(600, 90));
+    expectRest(tester);
+    // The focus came along.
+    await press(LogicalKeyboardKey.space);
+    expect(_places(tester).held?.items, ['a']);
+    await press(LogicalKeyboardKey.escape);
+  });
+
+  testWidgets('a screen reader is offered each place by its name', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final state = await board(tester);
+    await tester.pump(_frame);
+    Set<String?> offered(String card) => {
+      for (final id
+          in tester
+                  .getSemantics(find.text(card))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)!.label,
+    };
+    expect(offered('a'), {'Move down', 'Move to Done'});
+    expect(offered('b'), {'Move up', 'Move down', 'Move to Done'});
+    expect(offered('y'), {'Move up', 'Move to To do'});
+    void perform(String card, String label) {
+      final node = tester.getSemantics(find.text(card));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        ),
+      );
+    }
+
+    perform('b', 'Move to Done');
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns, {
+      'To do': ['a', 'c'],
+      'Done': ['x', 'y', 'b'],
+    });
+    expect(offered('b'), {'Move up', 'Move to To do'});
+    perform('b', 'Move up');
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns['Done'], ['x', 'b', 'y']);
+    expectRest(tester);
+    semantics.dispose();
+  });
+
+  testWidgets('under Reduce Motion it fades to its place', (tester) async {
+    final state = await board(
+      tester,
+      around: (board) => MotionTraitsOverride(reduceMotion: true, child: board),
+    );
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(600, 92));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns['Done'], ['x', 'b', 'y']);
+    expect(_drawn(tester, 'b').center, const Offset(600, 90));
+    expectRest(tester);
+  });
+
+  testWidgets('a finger plays the lift, each new place and the drop; a key '
+      'plays nothing', (tester) async {
+    final recorder = MotionHapticRecorder();
+    await board(
+      tester,
+      around: (board) => MotionHapticScope(player: recorder, child: board),
+    );
+    final gesture = await _lift(tester, find.text('b'));
+    // The place it lay in is no new one.
+    expect(recorder.played, [MotionHaptic.mediumImpact]);
+    await _carry(tester, gesture, const Offset(600, 100));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    final played = recorder.played;
+    expect(played.first, MotionHaptic.mediumImpact);
+    expect(played.where((haptic) => haptic == .mediumImpact), hasLength(1));
+    expect(played.last, MotionHaptic.lightImpact);
+    expect(played.where((haptic) => haptic == .selection), isNotEmpty);
+    final before = played.length;
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle(_frame);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle(_frame);
+    expect(recorder.played, hasLength(before));
+  });
+
+  testWidgets('at a hold it is lifted from where it is, and in the hand it is '
+      'as far from the finger as it was', (tester) async {
+    await board(tester);
+    final before = _drawn(tester, 'b');
+    final gesture = await tester.startGesture(
+      before.center + const Offset(90, 20),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(_frame);
+      expect(_drawn(tester, 'b').center, before.center, reason: '$i');
+      // Nor do the others close up behind it.
+      expect(_drawn(tester, 'c').center.dy, 150, reason: '$i');
+    }
+    expect(_places(tester).held, isNotNull);
+    await gesture.moveBy(const Offset(30, 7));
+    await tester.pump(_frame);
+    expect(_drawn(tester, 'b').center, before.center + const Offset(30, 7));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expectRest(tester);
+  });
+
+  testWidgets('a thing in a list that is scrolled away goes on being carried, '
+      'and a row out of view lands', (tester) async {
+    final state = await board(
+      tester,
+      columns: {
+        'long': [for (var i = 0; i < 60; i++) 'row $i'],
+        'one': ['x'],
+      },
+    );
+    final gesture = await _lift(tester, find.text('row 2'));
+    await _carry(tester, gesture, const Offset(600, 300));
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(2400);
+    await tester.pumpAndSettle(_frame);
+    expect(_places(tester).held, isNotNull);
+    expect(find.text('row 3'), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns['one'], ['x', 'row 2']);
+    expect(state.columns['long'], hasLength(59));
+    expectRest(tester);
+  });
+
+  testWidgets('what lands can be caught, and goes on from where it is', (
+    tester,
+  ) async {
+    await board(tester);
+    var gesture = await _lift(tester, find.text('c'));
+    await _carry(tester, gesture, const Offset(330, 520));
+    await gesture.up();
+    // Down on its place while it is still on its way there.
+    final from = _drawn(tester, 'c').center;
+    gesture = await tester.startGesture(
+      const Offset(200, 150),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(0, 5));
+    await tester.pump(_frame);
+    expect(_places(tester).held, isNotNull);
+    expect((_drawn(tester, 'c').center - from).distance, lessThan(40));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(_drawn(tester, 'c').center, const Offset(200, 150));
+    expectRest(tester);
+  });
+
+  testWidgets('a preview takes the place of the thing in the hand', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 200,
+            child: MotionDragSource<String>(
+              item: 'a',
+              preview: (context) => const Text('preview'),
+              child: const _Card('a'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final gesture = await _lift(tester, find.text('a'));
+    await _carry(tester, gesture, const Offset(400, 300));
+    expect(tester.getCenter(find.text('preview')), const Offset(400, 300));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(find.text('preview'), findsNothing);
+    expectRest(tester);
+  });
+
+  testWidgets('a target says that it would take a thing, and that it is over '
+      'it; one that refuses says nothing', (tester) async {
+    final phases = <String, MotionDropPhase>{};
+    Widget target<T extends Object>(String name, {bool accepts = true}) =>
+        MotionDropTarget<T>(
+          onDrop: (_) {},
+          accepts: (_) => accepts,
+          builder: (context, phase, child) {
+            phases[name] = phase;
+            return child;
+          },
+          child: _Card(name),
+        );
+    await tester.pumpWidget(
+      _app(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const MotionDragSource<String>(item: 'a', child: _Card('a')),
+            target<String>('takes'),
+            target<String>('refuses', accepts: false),
+            target<int>('numbers'),
+          ],
+        ),
+      ),
+    );
+    final gesture = await _lift(tester, find.text('a'));
+    await tester.pump(_frame);
+    expect(phases, {
+      'takes': MotionDropPhase.offered,
+      'refuses': MotionDropPhase.idle,
+      'numbers': MotionDropPhase.idle,
+    });
+    await _carry(tester, gesture, const Offset(400, 90));
+    expect(phases['takes'], MotionDropPhase.over);
+    await _carry(tester, gesture, const Offset(400, 150));
+    expect(phases.values.toSet(), {
+      MotionDropPhase.offered,
+      MotionDropPhase.idle,
+    });
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(phases.values.toSet(), {MotionDropPhase.idle});
+    expectRest(tester);
+  });
+
+  testWidgets('a barrier over a place keeps a drop from it', (tester) async {
+    final state = await board(tester);
+    final context = tester.element(find.byType(_Board));
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(600, 92));
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        pageBuilder: (_, _, _) => const Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(height: 100, child: Text('sheet')),
+        ),
+        barrierColor: const Color(0x55000000),
+      ),
+    );
+    await tester.pumpAndSettle(_frame);
+    expect(_places(tester).held, isNotNull);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.drops, isEmpty);
+    expect(state.columns['To do'], ['a', 'b', 'c']);
+    expectRest(tester);
+  });
+
+  testWidgets('a drop into a column that scrolls sideways lands in a row that '
+      'scrolls', (tester) async {
+    // A board wider than the view scrolls sideways at its end.
+    final columns = {
+      for (var i = 0; i < 6; i++) 'c$i': ['$i a', '$i b'],
+    };
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final state = await board(
+      tester,
+      columns: columns,
+      around: (board) => SingleChildScrollView(
+        controller: scroll,
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(width: 1800, height: 600, child: board),
+      ),
+    );
+    final gesture = await _lift(tester, find.text('0 a'));
+    await _carry(tester, gesture, const Offset(790, 200));
+    for (var i = 0; i < 160; i++) {
+      await tester.pump(_frame);
+    }
+    expect(scroll.offset, scroll.position.maxScrollExtent);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns['c5'], ['5 a', '5 b', '0 a']);
+    expectRest(tester);
+  });
+
+  testWidgets('a frame of a drag over nothing new builds and paints nothing', (
+    tester,
+  ) async {
+    await board(tester);
+    final gesture = await _lift(tester, find.text('b'));
+    await _carry(tester, gesture, const Offset(200, 300));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(_frame);
+    }
+    final built = <Element>[];
+    final painted = <RenderObject>[];
+    debugOnRebuildDirtyWidget = (element, _) => built.add(element);
+    debugOnProfilePaint = painted.add;
+    addTearDown(() {
+      debugOnRebuildDirtyWidget = null;
+      debugOnProfilePaint = null;
+    });
+    for (var i = 1; i <= 10; i++) {
+      await gesture.moveTo(Offset(200, 300 + i.toDouble()));
+      await tester.pump(_frame);
+    }
+    debugOnRebuildDirtyWidget = null;
+    debugOnProfilePaint = null;
+    expect(built, isEmpty);
+    expect(painted, isEmpty);
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+  });
+
+  testWidgets('each view has drags of its own', (tester) async {
+    final other = _OtherView(tester.view);
+    addTearDown(other.dispose);
+    final heard = <String>[];
+    Widget page(String name) => _app(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MotionDragSource<String>(item: name, child: _Card(name)),
+          MotionDropTarget<String>(
+            onDrop: (drop) => heard.add('$name took ${drop.items.single}'),
+            child: _Card('$name target'),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      wrapWithView: false,
+      ViewCollection(
+        views: [
+          View(view: tester.view, child: page('one')),
+          View(view: other, child: page('two')),
+        ],
+      ),
+    );
+    expect(DragPlaces.of(tester.view).sites, hasLength(1));
+    expect(DragPlaces.of(other).sites, hasLength(1));
+    final gesture = await _lift(tester, find.text('one'));
+    expect(DragPlaces.of(tester.view).held, isNotNull);
+    expect(DragPlaces.of(other).held, isNull);
+    await _carry(tester, gesture, const Offset(400, 90));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(heard, ['one took one']);
+    expectRest(tester);
+  });
+}
+
+/// A second view beside the tester's.
+class _OtherView(final TestFlutterView of) extends TestFlutterView {
+  this
+    : super(
+        view: of,
+        platformDispatcher: of.platformDispatcher,
+        display: of.display,
+      );
+
+  void dispose() {}
+
+  @override
+  int get viewId => of.viewId + 100;
+
+  @override
+  void render(Scene scene, {Size? size}) {}
+
+  @override
+  void updateSemantics(SemanticsUpdate update) {}
+}

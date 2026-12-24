@@ -128,6 +128,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 - [motion/input](pages/motion/input.md): Input regions. InputRegion turns touches, the mouse, keys and screen reader actions into the input of the gestures you give it, and settles which one gets the finger.
 - [motion/gestures](pages/motion/gestures.md): Presses, drags and holds. The gestures an input region runs, from a tap to a drag that starts on a button, with what each one waits for and when it lets go.
+- [motion/drag-and-drop](pages/motion/drag-and-drop.md): Drag and drop. Carry things from one place into another - cards between columns, mail into a folder, a photo onto a tab - with gaps that open under the finger.
 - [motion/follow](pages/motion/follow.md): Velocity, projection and follow. Follow a finger, resist past an end, and work out from the speed of a release where the thing you let go should land.
 - [motion/keyboard](pages/motion/keyboard.md): Keys, commands and zones. The keys a control answers without extra code, how arrows move among the parts of one control, and how a page gets keys of its own.
 - [motion/haptics](pages/motion/haptics.md): Haptics. Play a tick, an impact or a notification for what a finger does, turn it off for a part of the app, and check it in a test.
@@ -207,6 +208,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/page-states](pages/gallery/page-states.md): Loading, empty, offline. A page for each state its data can be in. Bones as tall as the rows to come, a notice with a way on, and the content, fading into one another.
 - [gallery/filter-chips](pages/gallery/filter-chips.md): Filter chips. A row of filters under the bar that narrows the list below. One chip opens a menu, the others are on or off, and one clears them all.
 - [gallery/inbox](pages/gallery/inbox.md): Inbox. A list of conversations with swipe actions on both sides, under a grid of pinned ones that a held finger drags into another order.
+- [gallery/board](pages/gallery/board.md): Board. A board of columns whose cards are carried from one into the other, and into a glass bin that swells under them.
 - [gallery/photo-viewer](pages/gallery/photo-viewer.md): Photo viewer. A grid whose photos open to the whole screen. Swipe to the next one, pinch or tap twice to zoom, and throw it down to send it back into the grid.
 - [gallery/pull-up-player](pages/gallery/pull-up-player.md): A player to pull up. A mini player that a finger pulls open over the whole app, or a tap. The cover goes along to its place, the lyrics follow the song, and a flick down puts it away.
 - [gallery/assistant](pages/gallery/assistant.md): Assistant. A question and an answer that is written as you watch. The words fade in at an even pace, the page follows them, and Send turns into Stop.

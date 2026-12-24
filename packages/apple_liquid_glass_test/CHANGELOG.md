@@ -5,7 +5,7 @@
   `selectGlassDate`, `enterGlassText`, `submitGlassText`, `clearGlassField`, `raiseGlassLoupe`,
   `swipeGlassRow`, `pickGlassSwipeAction`, `closeGlassSwipeActions`, `deleteGlassRow`,
   `insertGlassRow`, `selectGlassRow`, `reorderGlassRow`, `toggleGlassOutlineRow`,
-  `tapGlassRowDetail`, `tapGlassBarItem`, `popGlassPage`, `swipeGlassPageBack`,
+  `liftGlassItem`, `dragGlassItem`, `tapGlassRowDetail`, `tapGlassBarItem`, `popGlassPage`, `swipeGlassPageBack`,
   `startGlassPageBackSwipe`, `openGlassSearch`, `closeGlassSearch`, `selectGlassTab`,
   `toggleGlassSidebar`, `scrollGlassContent`, `scrollGlassTo`, `pullGlassRefresh`, `pickGlassMenuItem`,
   `openGlassContextMenu`, `pickGlassContextMenuItem`, `pickGlassAlertAction`,

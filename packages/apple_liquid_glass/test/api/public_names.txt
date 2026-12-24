@@ -153,6 +153,7 @@ GlassDatePickerWeekdayDetails
 GlassDefaultTextStyle
 GlassDimension
 GlassDimensionRange
+GlassDragLook
 GlassDynamicColor
 GlassEditMenu
 GlassEnvironment
@@ -617,11 +618,21 @@ MotionAnimation
 MotionAnimator
 MotionAnimatorPosition
 MotionAnimatorState
+MotionCarried
 MotionClock
 MotionClockScope
 MotionContentTransition
 MotionConverter
+MotionDragLayout
+MotionDragLook
+MotionDragOperation
+MotionDragScope
+MotionDragSource
 MotionDriven
+MotionDrop
+MotionDropPhase
+MotionDropTarget
+MotionEdgeScroll
 MotionFollow
 MotionHaptic
 MotionHapticCall
@@ -641,6 +652,7 @@ MotionNamespace
 MotionNamespaceScope
 MotionNumericText
 MotionPart
+MotionPickUpIntent
 MotionPlatformTraits
 MotionPose
 MotionPosed
@@ -803,6 +815,7 @@ SliderEvent
 SliderFelt
 SliderMotion
 SliderTrackEnds
+SliverMotionDragList
 SliverMotionList
 SmallLensMotion
 SourceGeometry

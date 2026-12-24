@@ -155,7 +155,10 @@ class const GlassScope({
                   child: GlassTintAdjustmentInternal.window(
                     child: GlassPlaceStyle(
                       decoration: TextDecoration.none,
-                      child: child,
+                      child: MotionDragScope(
+                        look: const GlassDragLook(),
+                        child: child,
+                      ),
                     ),
                   ),
                 ),

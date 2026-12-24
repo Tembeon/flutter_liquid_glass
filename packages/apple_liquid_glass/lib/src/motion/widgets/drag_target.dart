@@ -1,0 +1,349 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_site.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+
+/// Lets [child] be picked up and carried to a place that takes [item].
+///
+/// UIKit: `UIDragInteraction`. SwiftUI: `draggable(_:)`. Flutter:
+/// [Draggable] and [LongPressDraggable].
+///
+/// ```dart
+/// MotionDragSource<Message>(item: message, child: MessageRow(message))
+/// ```
+///
+/// A finger lifts it by a hold, so that a quick one still scrolls, and a mouse
+/// as soon as it drags. What is lifted is [child] itself, drawn over
+/// everything of its view: it is not built again, keeps its state and goes on
+/// moving, and a [MotionDropTarget], a `SliverMotionDragList` or a
+/// `MotionDragLayout` of the same type takes it. Let go anywhere else, or
+/// where it is refused, it flies home at the speed the finger gave it.
+///
+/// While it is carried by [MotionDragOperation.move], its place stays and is
+/// empty. By [MotionDragOperation.copy] it stays where it is, and the hand has
+/// [child] built once more, in the themes of its place: like [preview], it
+/// finds no other inherited widget from below the app's overlay, and no key in
+/// it may be a [GlobalKey].
+///
+/// The keyboard picks it up with [MotionPickUpIntent], sends it from place to
+/// place with the arrows and Tab, drops it with Space or Enter and gives up
+/// with Escape. A screen reader offers an action for each place that has a
+/// name and takes it, such as "Move to Done".
+///
+/// The drag goes on as [child] leaves the tree: as its row is scrolled away,
+/// or a page opens. A child that changes its [item] under the finger is not
+/// brought along: the thing is gone.
+///
+/// See also:
+///
+///  * [MotionDropTarget], a place that takes it.
+///  * `SliverMotionDragList` and `MotionDragLayout`, whose items can all be
+///    picked up and make room for others.
+///  * [MotionDragScope], which says how drags look.
+///  * [Draggable], the Flutter counterpart.
+class const MotionDragSource<T extends Object>({
+  /// What is carried, as places receive it.
+  ///
+  /// Things are told apart by `==`.
+  required final T item,
+
+  /// What is picked up.
+  required final Widget child,
+
+  /// Everything that is carried when [item] is picked up, such as all that is
+  /// selected; [item] alone when null.
+  ///
+  /// It is asked at the lift. Things that show as a [MotionDragSource] too
+  /// gather under this one, and a count says how many there are.
+  final ValueGetter<List<T>>? carries,
+
+  /// What a drag may do; the first is what it does by itself.
+  ///
+  /// With [MotionDragOperation.copy] among them, Option on Apple's platforms
+  /// and Control on others, held at the lift, copies.
+  final Set<MotionDragOperation> operations = const {.move},
+
+  /// Draws what the hand has instead of [child], which turns into it as it is
+  /// lifted.
+  final WidgetBuilder? preview,
+
+  /// The corners of [child]: a look lays a lifted thing whose corners it knows
+  /// on a platter with a shadow.
+  final BorderRadiusGeometry? borderRadius,
+
+  /// Whether it can be picked up.
+  final bool enabled = true,
+  super.key,
+}) extends StatefulWidget {
+  /// Lets [child] be picked up as [item].
+  this;
+
+  @override
+  State<MotionDragSource<T>> createState() => _MotionDragSourceState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<T>('item', item))
+      ..add(ObjectFlagProperty<ValueGetter<List<T>>>.has('carries', carries))
+      ..add(IterableProperty<MotionDragOperation>('operations', operations))
+      ..add(ObjectFlagProperty<WidgetBuilder>.has('preview', preview))
+      ..add(
+        DiagnosticsProperty<BorderRadiusGeometry>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'));
+  }
+}
+
+class _MotionDragSourceState<T extends Object>()
+    extends State<MotionDragSource<T>>
+    implements DragSource {
+  final GlobalKey<DragHomeState> _home = GlobalKey();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    DragPlaces.of(View.of(context)).adopt(this, (item) => item == widget.item);
+  }
+
+  @override
+  void didUpdateWidget(MotionDragSource<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item == widget.item) return;
+    final held = _home.currentState?.places.held;
+    if (!identical(held?.source, this)) return;
+    tellAppThrough(() => held!.lose(oldWidget.item));
+  }
+
+  @override
+  List<Object> carries(Object item) =>
+      askApp<List<T>?>(() => widget.carries?.call(), otherwise: null) ??
+      [widget.item];
+
+  @override
+  Set<MotionDragOperation> get operations => widget.operations;
+
+  @override
+  Widget? preview(BuildContext context, Object item) =>
+      item == widget.item && widget.preview != null
+      ? Builder(builder: widget.preview!)
+      : null;
+
+  @override
+  BorderRadius? cornersOf(BuildContext context, Object item) =>
+      widget.borderRadius?.resolve(Directionality.maybeOf(context));
+
+  @override
+  DragHomeState? homeOf(Object item) {
+    final home = _home.currentState;
+    if (item == widget.item) return home;
+    return home?.places.homes
+        .where(
+          (home) =>
+              home.item == item && home.source is _MotionDragSourceState<T>,
+        )
+        .firstOrNull;
+  }
+
+  @override
+  DropSite? get site => null;
+
+  @override
+  void dragChanged() {}
+
+  @override
+  Widget build(BuildContext context) => DragHome(
+    key: _home,
+    item: widget.item,
+    source: this,
+    enabled: widget.enabled,
+    child: widget.child,
+  );
+}
+
+/// A place that takes what a drag carries: a folder, an album, a trash, a tab.
+///
+/// UIKit: `UIDropInteraction`, with `isSpringLoaded`. SwiftUI:
+/// `dropDestination(for:)` and `springLoadingBehavior(_:)`. Flutter:
+/// [DragTarget].
+///
+/// ```dart
+/// MotionDropTarget<Message>(
+///   label: folder.name,
+///   onDrop: (drop) => setState(() => folder.add(drop.items)),
+///   child: FolderRow(folder),
+/// )
+/// ```
+///
+/// It takes a drag whose things are all of type [T] and that [accepts] lets
+/// in; what is dropped flies into it and is gone. The things a drag moves are
+/// still in the app's data at [onDrop]: change it there, once. A thing that
+/// stays where it was shows there again.
+///
+/// Inside a list that takes the same things, a target has the middle half of
+/// its height, and above and below it they go between the rows.
+///
+/// See also:
+///
+///  * [MotionDragSource], what it takes.
+///  * `SliverMotionDragList` and `MotionDragLayout`, which make room for what
+///    is dropped.
+///  * [DragTarget], the Flutter counterpart.
+class const MotionDropTarget<T extends Object>({
+  /// The place.
+  final Widget child = const SizedBox.shrink(),
+
+  /// Called when something is dropped here; null for a place that only [opens].
+  final ValueChanged<MotionDrop<T>>? onDrop,
+
+  /// Its name, such as "Done": a screen reader offers "Move to Done" on
+  /// everything that can be dropped here. Null offers nothing.
+  final String? label,
+
+  /// Whether it takes these things; it takes all of its type when null.
+  ///
+  /// It is asked as something is lifted, and again as it is dropped here.
+  final bool Function(List<T> items)? accepts,
+
+  /// What a thing held over it for a moment opens, such as a folder's page or a
+  /// tab: the finger goes on carrying it there.
+  final VoidCallback? opens,
+
+  /// Builds the place in each phase of a drag, in place of the highlight the
+  /// [MotionDragScope] gives it.
+  final Widget Function(
+    BuildContext context,
+    MotionDropPhase phase,
+    Widget child,
+  )?
+  builder,
+
+  /// The corners of its highlight.
+  final BorderRadiusGeometry borderRadius = BorderRadius.zero,
+
+  /// How far past its box it still takes a drop: for a small [child], such as
+  /// the symbol of a tab.
+  final EdgeInsets reach = EdgeInsets.zero,
+  super.key,
+}) extends StatefulWidget {
+  /// Makes [child] take drops.
+  this;
+
+  @override
+  State<MotionDropTarget<T>> createState() => _MotionDropTargetState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<ValueChanged<MotionDrop<T>>>.has('onDrop', onDrop),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('opens', opens))
+      ..add(
+        ObjectFlagProperty<bool Function(List<T>)>.has('accepts', accepts),
+      )
+      ..add(ObjectFlagProperty<Object>.has('builder', builder))
+      ..add(
+        DiagnosticsProperty<BorderRadiusGeometry>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: BorderRadius.zero,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'reach',
+          reach,
+          defaultValue: EdgeInsets.zero,
+        ),
+      );
+  }
+}
+
+class _MotionDropTargetState<T extends Object>()
+    extends State<MotionDropTarget<T>>
+    with DropSiteState<T, MotionDropTarget<T>> {
+  @override
+  ValueChanged<MotionDrop<T>>? get onDrop => widget.onDrop;
+
+  @override
+  String? get label => widget.label;
+
+  @override
+  bool Function(List<T> items)? get accepts => widget.accepts;
+
+  @override
+  VoidCallback? get opens => widget.opens;
+
+  @override
+  EdgeInsets get reach => widget.reach;
+
+  @override
+  bool get keepsPlaces => false;
+
+  @override
+  void didUpdateWidget(MotionDropTarget<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.label != widget.label) places.changed();
+  }
+
+  @override
+  void hover(DragSession session, Offset at) {}
+
+  @override
+  bool? sideOf(Rect row, Offset at) => null;
+
+  @override
+  void hoverBeside(DragSession session, DropSite row, {required bool after}) {}
+
+  @override
+  void hoverEnd(DragSession session) {}
+
+  @override
+  bool step(DragSession session, Offset way) => false;
+
+  @override
+  void leave(DragSession session) {}
+
+  @override
+  bool drop(DragSession session) => true;
+
+  @override
+  int get dropIndex => 0;
+
+  @override
+  DragHomeState? placeOf(Object item) => null;
+
+  @override
+  bool holds(Object item) => true;
+
+  @override
+  void landed(DragSession session) {}
+
+  @override
+  Widget build(BuildContext context) => DropArea(
+    site: this,
+    child: switch (widget.builder) {
+      final builder? => Builder(
+        builder: (context) => builder(context, phase, widget.child),
+      ),
+      null => MotionDragScope.of(context).target(
+        context,
+        phase,
+        widget.borderRadius.resolve(Directionality.maybeOf(context)),
+        widget.child,
+      ),
+    },
+  );
+}

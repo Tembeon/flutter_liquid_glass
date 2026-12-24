@@ -4621,6 +4621,72 @@ final Map<String, Map<String, _Change>> _written = {
       onOpen: on ? _route : null,
     ),
   },
+  'MotionDragSource, child': {
+    'carries': ({required on}) => MotionDragSource(
+      item: 'a',
+      child: _child,
+      carries: on ? () => const ['a', 'b'] : null,
+    ),
+    'operations': ({required on}) => on
+        ? MotionDragSource(
+            item: 'a',
+            child: _child,
+            operations: const {MotionDragOperation.copy},
+          )
+        : MotionDragSource(
+            item: 'a',
+            child: _child,
+          ),
+    'preview': ({required on}) => MotionDragSource(
+      item: 'a',
+      child: _child,
+      preview: on ? (_) => heldOther : null,
+    ),
+    'borderRadius': ({required on}) => MotionDragSource(
+      item: 'a',
+      child: _child,
+      borderRadius: on ? BorderRadius.zero : null,
+    ),
+    'enabled': ({required on}) => MotionDragSource(
+      item: 'a',
+      child: _child,
+      enabled: on,
+    ),
+  },
+  'MotionDropTarget, child': {
+    'onDrop': ({required on}) => MotionDropTarget(
+      child: _child,
+      onDrop: on ? (_) {} : null,
+    ),
+    'label': ({required on}) => MotionDropTarget(
+      child: _child,
+      label: on ? 'other' : null,
+    ),
+    'accepts': ({required on}) => MotionDropTarget(
+      child: _child,
+      accepts: on ? (_) => false : null,
+    ),
+    'opens': ({required on}) => MotionDropTarget(
+      child: _child,
+      opens: on ? () {} : null,
+    ),
+    'borderRadius': ({required on}) => on
+        ? MotionDropTarget(
+            child: _child,
+            borderRadius: BorderRadius.zero,
+          )
+        : MotionDropTarget(
+            child: _child,
+          ),
+    'reach': ({required on}) => on
+        ? MotionDropTarget(
+            child: _child,
+            reach: const EdgeInsets.all(3),
+          )
+        : MotionDropTarget(
+            child: _child,
+          ),
+  },
   'MotionHapticScope, child': {
     'enabled': ({required on}) => MotionHapticScope(
       child: _child,

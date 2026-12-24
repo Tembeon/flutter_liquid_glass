@@ -241,7 +241,7 @@ abstract base class ContentTransition
 base class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
-  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, cancelButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
+  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, cancelButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, copyToLabel, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveToLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
 final class EdgeAttachedSheetStance extends SheetStance
   const EdgeAttachedSheetStance()
   overrides: ==, hashCode, toString
@@ -2510,6 +2510,7 @@ abstract base class GlassLocalizations
   abstract String compactDatePickerLabel(String label, String value)
   abstract String compactNumericDate(DateTime date)
   abstract String compactTime(DateTime time, {required bool use24HourFormat})
+  abstract String copyToLabel(String place)
   abstract String countDownHoursUnit(int hours)
   abstract String get countDownMinutesUnit
   abstract String get datePickerDismissLabel
@@ -2537,6 +2538,7 @@ abstract base class GlassLocalizations
   abstract String get moreInfoLabel
   abstract String get moreLabel
   abstract String get moveDownLabel
+  abstract String moveToLabel(String place)
   abstract String get moveUpLabel
   abstract String get nextMonthLabel
   static GlassLocalizations of(BuildContext context)
@@ -6744,6 +6746,94 @@ class MotionClockScope extends InheritedTheme
   final MotionClock clock
   static MotionClock of(BuildContext context)
   overrides: debugFillProperties, updateShouldNotify, wrap
+class MotionDragLayout<T extends Object> extends StatefulWidget
+  const MotionDragLayout({
+    required List<T> items,
+    required Widget Function(BuildContext, T) itemBuilder,
+    required Widget Function(BuildContext, List<Widget>) layoutBuilder,
+    void Function(MotionDrop<T>)? onDrop,
+    String? label,
+    bool Function(List<T>)? accepts,
+    List<T> Function(T)? carries,
+    Set<MotionDragOperation> operations = ...,
+    Widget Function(BuildContext, T)? previewBuilder,
+    BorderRadiusGeometry? borderRadius,
+    bool Function(T)? canLift,
+    LayoutPlanner planner = ...,
+    Key? key,
+  })
+  final bool Function(List<T>)? accepts
+  final BorderRadiusGeometry? borderRadius
+  final bool Function(T)? canLift
+  final List<T> Function(T)? carries
+  final Widget Function(BuildContext, T) itemBuilder
+  final List<T> items
+  final String? label
+  final Widget Function(BuildContext, List<Widget>) layoutBuilder
+  final void Function(MotionDrop<T>)? onDrop
+  final Set<MotionDragOperation> operations
+  final LayoutPlanner planner
+  final Widget Function(BuildContext, T)? previewBuilder
+  overrides: createState, debugFillProperties
+enum MotionDragOperation
+  move,
+  copy,
+class MotionDragSource<T extends Object> extends StatefulWidget
+  const MotionDragSource({
+    required T item,
+    required Widget child,
+    List<T> Function()? carries,
+    Set<MotionDragOperation> operations = ...,
+    Widget Function(BuildContext)? preview,
+    BorderRadiusGeometry? borderRadius,
+    bool enabled = ...,
+    Key? key,
+  })
+  final BorderRadiusGeometry? borderRadius
+  final List<T> Function()? carries
+  final Widget child
+  final bool enabled
+  final T item
+  final Set<MotionDragOperation> operations
+  final Widget Function(BuildContext)? preview
+  overrides: createState, debugFillProperties
+final class MotionDrop<T extends Object>
+  const MotionDrop({
+    required List<T> items,
+    int index = ...,
+    MotionDragOperation operation = ...,
+  })
+  final int index
+  List<T> into(List<T> list)
+  final List<T> items
+  final MotionDragOperation operation
+  List<T> outOf(List<T> list)
+  overrides: toString
+enum MotionDropPhase
+  idle,
+  offered,
+  over,
+class MotionDropTarget<T extends Object> extends StatefulWidget
+  const MotionDropTarget({
+    Widget child = ...,
+    void Function(MotionDrop<T>)? onDrop,
+    String? label,
+    bool Function(List<T>)? accepts,
+    void Function()? opens,
+    Widget Function(BuildContext, MotionDropPhase, Widget)? builder,
+    BorderRadiusGeometry borderRadius = ...,
+    EdgeInsets reach = ...,
+    Key? key,
+  })
+  final bool Function(List<T>)? accepts
+  final BorderRadiusGeometry borderRadius
+  final Widget Function(BuildContext, MotionDropPhase, Widget)? builder
+  final Widget child
+  final String? label
+  final void Function(MotionDrop<T>)? onDrop
+  final void Function()? opens
+  final EdgeInsets reach
+  overrides: createState, debugFillProperties
 enum MotionHaptic
   selection,
   lightImpact,
@@ -7278,6 +7368,35 @@ sealed class SheetStance
     double keyboard = ...,
   })
   static Size formSize(double screen)
+class SliverMotionDragList<T extends Object> extends StatefulWidget
+  const SliverMotionDragList({
+    required List<T> items,
+    required Widget Function(BuildContext, T) itemBuilder,
+    void Function(MotionDrop<T>)? onDrop,
+    String? label,
+    bool Function(List<T>)? accepts,
+    List<T> Function(T)? carries,
+    Set<MotionDragOperation> operations = ...,
+    Widget Function(BuildContext, T)? previewBuilder,
+    BorderRadiusGeometry? borderRadius,
+    EdgeInsetsGeometry margin = ...,
+    bool Function(T)? canLift,
+    LayoutPlanner planner = ...,
+    Key? key,
+  })
+  final bool Function(List<T>)? accepts
+  final BorderRadiusGeometry? borderRadius
+  final bool Function(T)? canLift
+  final List<T> Function(T)? carries
+  final Widget Function(BuildContext, T) itemBuilder
+  final List<T> items
+  final String? label
+  final EdgeInsetsGeometry margin
+  final void Function(MotionDrop<T>)? onDrop
+  final Set<MotionDragOperation> operations
+  final LayoutPlanner planner
+  final Widget Function(BuildContext, T)? previewBuilder
+  overrides: createState, debugFillProperties
 final class Spring extends MotionAnimation
   const Spring.mass({
     required double stiffness,
@@ -8618,6 +8737,17 @@ enum MotionAnimatorState
   inactive,
   active,
   stopped,
+final class MotionCarried
+  const MotionCarried({
+    required ValueListenable<double> lift,
+    required int count,
+    required MotionDragOperation operation,
+    required BorderRadius? borderRadius,
+  })
+  final BorderRadius? borderRadius
+  final int count
+  final ValueListenable<double> lift
+  final MotionDragOperation operation
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition extends StatefulWidget
@@ -8659,6 +8789,42 @@ abstract base class MotionConverter<T>
   static const MotionConverter<double> single
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
+class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
+base class MotionDragLook
+  const MotionDragLook()
+  Widget carried(BuildContext context, MotionCarried carried, Widget child)
+  String moveDown(BuildContext context)
+  String moveUp(BuildContext context)
+  double get scale
+  String sendTo(
+    BuildContext context,
+    String place,
+    MotionDragOperation operation,
+  )
+  Widget source(
+    BuildContext context, {
+    required Map<CustomSemanticsAction, void Function()> actions,
+    required bool focused,
+    required BorderRadius borderRadius,
+    required Widget child,
+  })
+  Widget target(
+    BuildContext context,
+    MotionDropPhase phase,
+    BorderRadius borderRadius,
+    Widget child,
+  )
+enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDragScope extends InheritedTheme
+  const MotionDragScope({
+    required MotionDragLook look,
+    required Widget child,
+    Key? key,
+  })
+  final MotionDragLook look
+  static MotionDragLook of(BuildContext context)
+  overrides: debugFillProperties, updateShouldNotify, wrap
+class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDriven extends StatelessWidget
   const MotionDriven({
     required SingleChildRenderObjectWidget Function() template,
@@ -8668,6 +8834,20 @@ class MotionDriven extends StatelessWidget
   final Widget? child
   final SingleChildRenderObjectWidget Function() template
   overrides: build, debugFillProperties
+class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionDropPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDropTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
+final class MotionEdgeScroll
+  MotionEdgeScroll({
+    required ScrollableState scrollable,
+    required void Function() onScrolled,
+  })
+  void carry(Rect rect)
+  void dispose()
+  final void Function() onScrolled
+  final ScrollableState scrollable
+  double get scrolled
+  void stop()
 final class MotionFollow
   MotionFollow.render({
     required bool following,
@@ -8766,6 +8946,10 @@ abstract base class MotionPart
   bool settledAt(double t)
   @protected Iterable<MotionPart> get subparts
   double? wakeAt(double t)
+class MotionPickUpIntent extends Intent
+  const MotionPickUpIntent({bool fromWithin = ...})
+  static const Map<ShortcutActivator, Intent> defaultShortcuts
+  final bool fromWithin
 class MotionPlatformTraits extends StatefulWidget
   const MotionPlatformTraits({
     required Widget child,
@@ -9515,6 +9699,7 @@ final class SessionOutput
   final List<InteractionEvent> events
   static const SessionOutput none
   final Map<int, GestureDisposition> others
+class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList extends StatefulWidget
   const SliverMotionList({
     required List<Object> ids,
@@ -9889,11 +10074,21 @@ enum MatchedZoomPart (see package:apple_liquid_glass/motion.dart)
 class MatchedZoomScope (see package:apple_liquid_glass/motion.dart)
 class Motion (see package:apple_liquid_glass/motion.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionCarried (see package:apple_liquid_glass/motion.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/motion.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
+class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDragLook (see package:apple_liquid_glass/motion.dart)
+enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDragScope (see package:apple_liquid_glass/motion.dart)
+class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDriven (see package:apple_liquid_glass/motion.dart)
+class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionDropPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDropTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionEdgeScroll (see package:apple_liquid_glass/motion.dart)
 class MotionFollow (see package:apple_liquid_glass/motion.dart)
 enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/motion.dart)
@@ -9908,6 +10103,7 @@ class MotionMeasure (see package:apple_liquid_glass/motion.dart)
 class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespaceScope (see package:apple_liquid_glass/motion.dart)
 class MotionNumericText (see package:apple_liquid_glass/motion.dart)
+class MotionPickUpIntent (see package:apple_liquid_glass/motion.dart)
 class MotionPlatformTraits (see package:apple_liquid_glass/motion.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9948,6 +10144,7 @@ class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ScopeCommands (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
+class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/motion.dart)
@@ -13086,6 +13283,9 @@ final class GlassContainerDrawing
   final List<GlassFrame> unions
 class GlassContainerSlot (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
+base class GlassDragLook extends MotionDragLook
+  const GlassDragLook()
+  overrides: carried, moveDown, moveUp, scale, sendTo, source, target
 class GlassFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassGroupDetails
@@ -13194,6 +13394,7 @@ class GlassVibrancy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassVibrantFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionDragLook (see package:apple_liquid_glass/motion.dart)
 class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/motion.dart)

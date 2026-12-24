@@ -41,7 +41,7 @@ export 'package:apple_liquid_glass/motion/animation.dart' show LayoutPlanner;
 /// moved. A cancel, or [ids] changed by the app during the drag, puts the
 /// rows back without a call. Held at an end of what the scroll view around the
 /// list shows between the bars, the row scrolls it, as Flutter's
-/// `SliverReorderableList` does ([EdgeDraggingAutoScroller]).
+/// `SliverReorderableList` does ([MotionEdgeScroll]).
 ///
 /// Fidelity. Fitted to the iOS 27.2 simulator's frames: the lift, the swap rule
 /// and the swap and release springs ([ListReorder]; list API passport, "Reorder
@@ -169,15 +169,9 @@ class _RawGlassListState() extends State<RawGlassList> {
       ? _built[id] = widget.itemBuilder(context, id)
       : _built[id] ?? const SizedBox.shrink();
 
-  // The scroll view a held row scrolls at its ends, and where it stood as the
-  // row was picked up.
-  EdgeDraggingAutoScroller? _scroller;
-  ScrollPosition? _scrolls;
-  double _scrolledFrom = 0;
+  // Scrolls the scroll view around at its ends while a row is held.
+  MotionEdgeScroll? _scroll;
   double _finger = 0;
-
-  // The default of Flutter's reorderable lists.
-  static const double _scrollPerPoint = 50;
 
   List<Object> get _shown => _order ?? widget.ids;
 
@@ -281,42 +275,18 @@ class _RawGlassListState() extends State<RawGlassList> {
     _finger = y;
     final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
     if (scrollable != null && scrollable.axisDirection == AxisDirection.down) {
-      _scroller = EdgeDraggingAutoScroller(
-        scrollable,
-        velocityScalar: _scrollPerPoint,
+      _scroll = MotionEdgeScroll(
+        scrollable: scrollable,
+        // The row stays under the finger as the content passes below it.
+        onScrolled: () => _move(_motion.clock.now, _finger),
       );
-      _scrolledFrom = scrollable.position.pixels;
-      _scrolls = scrollable.position..addListener(_scrolled);
     }
     return true;
   }
 
   void _stopScrolling() {
-    _scroller?.stopAutoScroll();
-    _scroller = null;
-    _scrolls?.removeListener(_scrolled);
-    _scrolls = null;
-  }
-
-  // The row stays under the finger as the content passes below it.
-  void _scrolled() => _move(_motion.clock.now, _finger);
-
-  // The finger, with the held row's [height] around it, scrolls once that
-  // passes what shows between the bars.
-  void _scrollAt(double y, double height) {
-    final scroller = _scroller;
-    final box = scroller?.scrollable.context.findRenderObject();
-    if (scroller == null || box is! RenderBox || !box.hasSize) return;
-    final bars = MediaQuery.paddingOf(scroller.scrollable.context);
-    if (height + bars.vertical > box.size.height) return;
-    scroller.startAutoScrollIfNecessary(
-      Rect.fromLTRB(
-        0,
-        y - height / 2 - bars.top,
-        0,
-        y + height / 2 + bars.bottom,
-      ),
-    );
+    _scroll?.dispose();
+    _scroll = null;
   }
 
   void _move(double t, double y) {
@@ -324,8 +294,10 @@ class _RawGlassListState() extends State<RawGlassList> {
     final id = _held;
     final laid = id == null ? null : _motion.laidOut(id);
     if (id == null || laid == null) return;
-    _scrollAt(y, laid.height);
-    final scrolled = (_scrolls?.pixels ?? 0) - _scrolledFrom;
+    _scroll?.carry(
+      Rect.fromLTRB(0, y - laid.height / 2, 0, y + laid.height / 2),
+    );
+    final scrolled = _scroll?.scrolled ?? 0;
     final top = _rowCenter + y - _fingerStart + scrolled - laid.height / 2;
     _motion.holdItem(
       t,

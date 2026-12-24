@@ -184,6 +184,7 @@ export const topics = [
         pages: [
           { slug: 'motion/input', title: 'Input regions', api: ['motion:widgets/input_region.dart', 'motion:widgets/input_capture.dart', 'motion:input/port.dart', 'motion:input/interaction.dart', 'motion:input/interaction_event.dart', 'motion:input/interaction_input.dart', 'motion:input/interaction_session.dart', 'motion:input/interaction_values.dart', 'motion:input/press_reach.dart'] },
           { slug: 'motion/gestures', title: 'Presses, drags and holds', api: ['motion:input/press_interaction.dart', 'motion:input/tap_interaction.dart', 'motion:input/drag_interaction.dart', 'motion:input/pinch_interaction.dart', 'motion:input/long_press_interaction.dart', 'motion:input/dwell_interaction.dart', 'motion:input/secondary_click_interaction.dart', 'motion:input/command_interaction.dart', 'motion:input/travel_limit.dart'] },
+          { slug: 'motion/drag-and-drop', title: 'Drag and drop', api: ['motion:widgets/drag.dart', 'motion:widgets/drag_list.dart', 'motion:widgets/drag_target.dart', 'motion:widgets/edge_scroll.dart', 'apple:surfaces/drag_look.dart'] },
           { slug: 'motion/follow', title: 'Velocity, projection and follow', api: ['motion:input/follow.dart', 'motion:input/pan_velocity.dart', 'motion:animation/projection.dart', 'motion:animation/rubber_band.dart'] },
           { slug: 'motion/keyboard', title: 'Keys, commands and zones', api: ['motion:widgets/input_commands.dart', 'motion:widgets/input_intents.dart', 'motion:widgets/input_zone.dart', 'motion:widgets/input_zones.dart', 'motion:widgets/keyboard_use.dart', 'motion:widgets/type_select_focus.dart', 'motion:widgets/control_states.dart'] },
           { slug: 'motion/haptics', title: 'Haptics', api: ['motion:widgets/haptics.dart'] },
@@ -302,6 +303,7 @@ export const topics = [
           { slug: 'gallery/page-states', title: 'Loading, empty, offline' },
           { slug: 'gallery/filter-chips', title: 'Filter chips' },
           { slug: 'gallery/inbox', title: 'Inbox' },
+          { slug: 'gallery/board', title: 'Board' },
           { slug: 'gallery/photo-viewer', title: 'Photo viewer' },
           { slug: 'gallery/pull-up-player', title: 'A player to pull up' },
           { slug: 'gallery/assistant', title: 'Assistant' },
