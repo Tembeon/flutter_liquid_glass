@@ -596,5 +596,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(value.value, 1);
     });
+
+    testWidgets("a change made in a hot reload's frame starts with the next "
+        'where the time was read in the wait before it', (tester) async {
+      final clock = await slept(tester);
+      final value = MotionValue<double>(0)..addListener(() {});
+      // As a widget reads it as it is reassembled, before the frame.
+      final read = clock.now;
+      late double at;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        at = clock.now;
+        withSpring(const Spring.response(0.2), () => value.target = 1);
+      });
+      tester.binding
+        ..handleBeginFrame(null)
+        ..handleDrawFrame()
+        ..resetEpoch();
+      expect(at, greaterThanOrEqualTo(read));
+      await tester.pump(frame);
+      expect(clock.now, closeTo(at, 0.02));
+      expect(value.value, lessThan(0.5));
+      await tester.pumpAndSettle();
+      expect(value.value, 1);
+    });
   });
 }

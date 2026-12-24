@@ -169,7 +169,8 @@ final class FrameTime({
     if (dozed != null && dozedFrame != null) {
       // In a frame the clock sits out, a change made now shows in that frame,
       // so it takes that frame's time; the clock's next frame counts on from
-      // it.
+      // it. The frame of a hot reload is stamped as the last one before the
+      // wait: a change in it goes on from what was told in the wait.
       final t = frameStamp == null
           ? _goingOn(
               _dozeTime +
@@ -177,7 +178,9 @@ final class FrameTime({
                       1e6 /
                       _dilation(),
             )
-          : _dozeTime + (frameStamp - dozedFrame).inMicroseconds / 1e6;
+          : frameStamp > dozedFrame
+          ? _dozeTime + (frameStamp - dozedFrame).inMicroseconds / 1e6
+          : _told;
       if (t > _time) return _tell(t);
     }
     return _time;
