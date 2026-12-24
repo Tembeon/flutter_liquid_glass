@@ -706,9 +706,9 @@ PresentationRoute<T> _sheetRoute<T>(
           : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
                 ? motion.dimOpacity * motion.dimming
                 : 0,
-      dimBuilder: (_) => DimmingFill(
-        given: (context) =>
-            GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
+      dimBuilder: (context) => dimmingFill(
+        context,
+        GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
       ),
       modal: (motion) => !motion.isLaidOut || motion.dimming > 0,
       onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),

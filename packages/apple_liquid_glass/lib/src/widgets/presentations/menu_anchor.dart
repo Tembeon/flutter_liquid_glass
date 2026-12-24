@@ -852,7 +852,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       ),
       source: _heldSource,
       dim: _dim,
-      dimBuilder: (_) => DimmingFill(given: (_) => _style.dimmingColor),
+      dimBuilder: (context) => dimmingFill(context, _style.dimmingColor),
       semanticsLabel:
           _semanticLabel ?? GlassLocalizations.of(context).menuLabel,
       barrierLabel: GlassLocalizations.of(context).menuDismissLabel,

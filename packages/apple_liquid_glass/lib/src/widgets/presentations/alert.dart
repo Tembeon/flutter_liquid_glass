@@ -922,8 +922,9 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
     dim: anchor == null
         ? (motion) => (motion as AlertMotion).dimOpacity * motion.dimming
         : null,
-    dimBuilder: (_) => DimmingFill(
-      given: (context) => GlassTheme.givenStyle(context, style)?.dimmingColor,
+    dimBuilder: (context) => dimmingFill(
+      context,
+      GlassTheme.givenStyle(context, style)?.dimmingColor,
     ),
     onDismissed: (answer) {
       // Without a choice or an answer of the app's the alert was cancelled.
