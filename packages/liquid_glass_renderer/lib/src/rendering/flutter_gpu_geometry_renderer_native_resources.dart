@@ -145,7 +145,7 @@ final class GeometryBundle {
         shader,
         oneTargetPerPass: backend.oneColorAttachmentPerPass,
       );
-      await _PassOrder.learn();
+      unawaited(_PassOrder.learn());
       return null;
     } on Object catch (error, stackTrace) {
       return AsyncError(error, stackTrace);

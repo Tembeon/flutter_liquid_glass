@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/surfaces/island.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/widgets.dart';
 
@@ -23,6 +24,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   debugCheckIslandRecords = true;
   installLiquidGlassComposer();
   await precacheLiquidGlass();
+  await FlutterGpuGeometryRenderer.debugLearnPassOrder();
   debugPlansImagesAsFrames = true;
   final copies = debugLiquidGlassReadsCopies;
   final policy = debugGlassPolicy;

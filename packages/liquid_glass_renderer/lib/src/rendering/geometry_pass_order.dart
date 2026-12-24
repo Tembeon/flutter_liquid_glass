@@ -19,8 +19,20 @@ abstract final class _PassOrder {
   /// Finds out whether a submitted pass waits for the thread's next task, by
   /// an image of a texture that a pass has just filled. It tells nothing
   /// while the engine rasters on a thread of its own.
-  static Future<void> learn() async {
-    if (_waits != null) return;
+  ///
+  /// Nothing that glass needs may wait for it: the image comes back only
+  /// between two tasks of the thread, which a widget test's pumps never reach.
+  static Future<void> learn() => _waits != null
+      ? Future.value()
+      : _learning ??= Zone.root.run(_learn).whenComplete(() {
+          _learning = null;
+        });
+
+  // The try that runs, in the root zone: a widget test's own stands still once
+  // the test is over.
+  static Future<void>? _learning;
+
+  static Future<void> _learn() async {
     try {
       final texture = gpu.gpuContext.createTexture(
         gpu.StorageMode.devicePrivate,

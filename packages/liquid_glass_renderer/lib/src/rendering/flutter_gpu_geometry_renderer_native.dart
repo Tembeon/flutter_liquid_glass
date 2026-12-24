@@ -293,6 +293,11 @@ class FlutterGpuGeometryRenderer {
   @visibleForTesting
   static bool? get debugPassesWait => _PassOrder._waits;
 
+  /// Waits until [debugPassesWait] is known, for a run of tests whose first
+  /// image is to be drawn as every later one.
+  @visibleForTesting
+  static Future<void> debugLearnPassOrder() => _PassOrder.learn();
+
   /// Forgets the size the pages grew to and drops the spares, as a new
   /// process starts. Where an atlas lies in its page moves a pixel's last
   /// bit, so a test that compares pixels starts from here, whatever ran

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 
 import '../../test/src/shared.dart';
@@ -22,7 +23,10 @@ DeviceTestBinding deviceTests() {
   final binding = DeviceTestBinding();
   installLiquidGlassComposer();
   debugPlansImagesAsFrames = true;
-  setUpAll(precacheLiquidGlass);
+  setUpAll(() async {
+    await precacheLiquidGlass();
+    await FlutterGpuGeometryRenderer.debugLearnPassOrder();
+  });
   startTestsFresh();
   return binding;
 }
