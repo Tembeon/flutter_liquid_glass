@@ -1097,9 +1097,6 @@ const _unlikeNew = {
   '*.loading': 'its spinner turns on its own',
   'parts.GlassPageView, a page after':
       "Flutter's PageView says it scrolls once its second page has gone too",
-  // Known, and of the semantics alone. A context menu's anchor says it takes
-  // the focus where nothing in it does, and hears of no change in there.
-  'GlassListContextMenu by hand.primary action': 'the anchor of the menu',
 };
 
 final _holdsChild = RegExp(r'^  final Widget\?? child$');

@@ -825,16 +825,20 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                 statesListenable: _shownStates,
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
-                child: RowActions(
-                  actions: actions,
-                  onLongPress: enabled ? _openFromCode : null,
-                  child: widget.onPreviewPressed == null
-                      ? held
-                      : GlassZoomSource(
-                          source: _showing ? _idleSource : _previewSource,
-                          preview: !_showing,
-                          child: held,
-                        ),
+                child: _HeldStops(
+                  node: _focus,
+                  anchor: () => context.findRenderObject(),
+                  child: RowActions(
+                    actions: actions,
+                    onLongPress: enabled ? _openFromCode : null,
+                    child: widget.onPreviewPressed == null
+                        ? held
+                        : GlassZoomSource(
+                            source: _showing ? _idleSource : _previewSource,
+                            preview: !_showing,
+                            child: held,
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -959,6 +963,46 @@ class _AnchorFocusNode() extends FocusNode {
   // stop inside.
   @override
   set skipTraversal(bool value) {}
+}
+
+/// Has what is around [child] up to the [anchor] say itself anew to assistive
+/// technology as a Tab stop under the anchor's [node] comes or goes, in the
+/// frame it does: what the anchor says of its own focus goes by them, and a
+/// node tells nothing of those under it.
+class const _HeldStops({
+  required final FocusNode node,
+  required final RenderObject? Function() anchor,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderHeldStops createRenderObject(BuildContext context) =>
+      _RenderHeldStops(node, anchor);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHeldStops renderObject,
+  ) => renderObject.node = node;
+}
+
+class _RenderHeldStops(
+  var FocusNode node,
+  final RenderObject? Function() _anchor,
+) extends RenderProxyBox with MotionResolveHost {
+  bool _holds = false;
+
+  @override
+  bool get resolvesEveryFrame => _holdsStop(node) != _holds;
+
+  @override
+  void resolve() {
+    _holds = _holdsStop(node);
+    final anchor = _anchor();
+    for (var above = parent; above != null; above = above.parent) {
+      above.markNeedsSemanticsUpdate();
+      if (identical(above, anchor)) return;
+    }
+  }
 }
 
 /// Whether a Tab stop lies inside [node].
