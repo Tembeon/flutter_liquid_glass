@@ -210,7 +210,7 @@ class _MonthYearWheelsState()
                 count: _years,
                 looping: false,
                 animatesValue: true,
-                text: (int i) => '${i + 1}',
+                text: (int i) => loc.yearName(i + 1),
                 value: _year - 1,
                 label: loc.yearLabel,
                 enabled: widget.enabled,

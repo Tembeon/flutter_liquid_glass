@@ -152,6 +152,24 @@ abstract class const GlassLocalizations() {
   /// simulator capture); Flutter's `MaterialLocalizations.formatDecimal`.
   String formatDecimal(int number);
 
+  /// [number] in the locale's digits, ungrouped and with zeros before it up to
+  /// [minimumDigits]: the days of a calendar, and the hours and minutes of the
+  /// time and count-down wheels. Flutter's
+  /// `CupertinoLocalizations.datePickerHour` and its siblings.
+  ///
+  /// It writes the digits 0 to 9 unless a subclass overrides it; the English
+  /// dates and times take their digits from it.
+  String formatDigits(int number, {int minimumDigits = 1}) =>
+      number.toString().padLeft(minimumDigits, '0');
+
+  /// The name of [year] on the wheel of years, such as "2026", as
+  /// [monthName] names a month; Flutter's
+  /// `CupertinoLocalizations.datePickerYear`.
+  ///
+  /// It is [formatDigits] of the year unless a subclass overrides it, as for
+  /// "2026年" or the year of a Buddhist calendar.
+  String yearName(int year) => formatDigits(year);
+
   /// A list row's delete control in editing, and the action it reveals.
   String get deleteLabel;
 
@@ -430,31 +448,35 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
   String weekdayNarrow(int weekday) => _weekdays[weekday - 1].substring(0, 1);
 
   @override
-  String monthYear(DateTime month) => '${monthName(month.month)} ${month.year}';
+  String monthYear(DateTime month) =>
+      '${monthName(month.month)} ${yearName(month.year)}';
 
   @override
   String dayLabel(DateTime date, {required bool today}) =>
-      '${date.day}, ${_weekdays[date.weekday - 1]}, '
-      '${monthName(date.month)} ${date.day}, ${date.year}'
+      '${formatDigits(date.day)}, ${_weekdays[date.weekday - 1]}, '
+      '${monthName(date.month)} ${formatDigits(date.day)}, '
+      '${yearName(date.year)}'
       '${today ? ', Today' : ''}';
 
   @override
   String compactDate(DateTime date) =>
-      '${monthName(date.month).substring(0, 3)} ${date.day}, ${date.year}';
+      '${monthName(date.month).substring(0, 3)} ${formatDigits(date.day)}, '
+      '${yearName(date.year)}';
 
   @override
   String compactNumericDate(DateTime date) =>
-      '${date.month}/${date.day}/${date.year}';
+      '${formatDigits(date.month)}/${formatDigits(date.day)}/'
+      '${yearName(date.year)}';
 
   @override
   String compactTime(DateTime time, {required bool use24HourFormat}) {
-    String two(int v) => v.toString().padLeft(2, '0');
+    String two(int v) => formatDigits(v, minimumDigits: 2);
     if (use24HourFormat) return '${two(time.hour)}:${two(time.minute)}';
     final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
     final period = time.hour < 12
         ? anteMeridiemAbbreviation
         : postMeridiemAbbreviation;
-    return '$hour:${two(time.minute)} $period';
+    return '${formatDigits(hour)}:${two(time.minute)} $period';
   }
 
   @override

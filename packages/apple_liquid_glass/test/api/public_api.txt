@@ -2630,6 +2630,7 @@ abstract class GlassLocalizations
   abstract String get expandLabel
   abstract int get firstDayOfWeek
   abstract String formatDecimal(int number)
+  String formatDigits(int number, {int minimumDigits = ...})
   abstract String get hideSidebarLabel
   abstract String get hideYearPickerLabel
   abstract String get hourLabel
@@ -2667,6 +2668,7 @@ abstract class GlassLocalizations
   abstract String weekdayAbbreviation(int weekday)
   abstract String weekdayNarrow(int weekday)
   abstract String get yearLabel
+  String yearName(int year)
 class GlassMagnifier extends StatelessWidget
   const GlassMagnifier({
     required MotionSelection<GlassFrame> frame,

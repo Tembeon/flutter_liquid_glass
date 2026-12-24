@@ -209,7 +209,7 @@ class const GlassDatePickerDayCell({
       highlights:
           highlights ?? GlassHighlightLook.of(context, tint: accentColor),
       child: Text(
-        '${details.date.day}',
+        GlassLocalizations.of(context).formatDigits(details.date.day),
         textScaler: scale?.scaler,
         style: (picked ? selectedStyle : style).copyWith(color: number),
       ),

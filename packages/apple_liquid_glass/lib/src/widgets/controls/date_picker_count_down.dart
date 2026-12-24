@@ -233,7 +233,7 @@ class _CountDownState()
                         count: 24,
                         looping: false,
                         value: _hours,
-                        text: (int i) => '$i',
+                        text: loc.formatDigits,
                         label: loc.hourLabel,
                         onRowChanged: (row, laps) =>
                             setState(() => _hours = row),
@@ -246,7 +246,7 @@ class _CountDownState()
                         count: 60 ~/ _step,
                         looping: true,
                         value: _minutes ~/ _step,
-                        text: (int i) => '${i * _step}',
+                        text: (int i) => loc.formatDigits(i * _step),
                         label: loc.minuteLabel,
                         onRowChanged: (row, laps) =>
                             setState(() => _minutes = row * _step),

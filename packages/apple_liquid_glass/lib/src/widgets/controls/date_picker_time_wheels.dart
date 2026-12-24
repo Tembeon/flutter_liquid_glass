@@ -66,10 +66,9 @@ class _TimeWheelsState()
     );
   }
 
-  String _hourText(int h) {
-    if (_twentyFour) return _two(h);
-    return '${h == 0 ? 12 : h}';
-  }
+  String _hourText(GlassLocalizations loc, int h) => _twentyFour
+      ? loc.formatDigits(h, minimumDigits: 2)
+      : loc.formatDigits(h == 0 ? 12 : h);
 
   void _hourArrived(int row, int laps) {
     final pm = laps.isOdd != _pm;
@@ -134,7 +133,7 @@ class _TimeWheelsState()
                   geometry: geometry,
                   look: wheelLook,
                   count: _hourCount,
-                  text: _hourText,
+                  text: (int i) => _hourText(loc, i),
                   value: _hour % _hourCount,
                   label: loc.hourLabel,
                   alignment: twelve ? Alignment.centerRight : Alignment.center,
@@ -144,7 +143,7 @@ class _TimeWheelsState()
                   enabled: _enabled,
                   onRowChanged: _hourArrived,
                   part: parts[0],
-                  rowsKey: _twentyFour,
+                  rowsKey: (_twentyFour, loc),
                   context: context,
                 ),
                 shift: shift,
@@ -155,13 +154,14 @@ class _TimeWheelsState()
                   geometry: geometry,
                   look: wheelLook,
                   count: _minuteCount,
-                  text: (int i) => _two(i * _step),
+                  text: (int i) =>
+                      loc.formatDigits(i * _step, minimumDigits: 2),
                   value: _minute ~/ _step,
                   label: loc.minuteLabel,
                   enabled: _enabled,
                   onRowChanged: _minuteArrived,
                   part: parts[1],
-                  rowsKey: _step,
+                  rowsKey: (_step, loc),
                   context: context,
                 ),
                 shift: shift,

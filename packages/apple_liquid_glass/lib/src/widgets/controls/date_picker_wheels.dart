@@ -1,7 +1,5 @@
 part of 'date_picker.dart';
 
-String _two(int v) => v.toString().padLeft(2, '0');
-
 /// One of UIKit's picker wheels: a column of rows on a cylinder behind a
 /// band that shows the selected row larger and in full, every other row
 /// smaller, at [_wheelFadedOpacity] and darkened toward the
