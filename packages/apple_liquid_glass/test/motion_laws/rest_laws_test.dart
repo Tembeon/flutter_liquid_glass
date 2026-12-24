@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/date_picker_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/full_screen_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_values.dart';
@@ -14,10 +16,20 @@ import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/page_control_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/popover_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/progress_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/refresh_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/scroll_indicator_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_tab_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/switch_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/tab_circle_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_minimize.dart';
+import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
@@ -48,38 +60,160 @@ double _flag(bool value) => value ? 1 : 0;
 
 // Whatever fingers, taps and code ask of a motion, in any order and in the
 // middle of anything, it settles showing the state it says it is in: no
-// command leaves a part behind, lifted, half way or out of place.
+// command leaves a part behind, lifted, half way or out of place. A motion is
+// [framed] when some commands of its walk come with a frame alone: one its host
+// gives as it lays out, or one that looks at the motion first.
 void _settlesOnItsState(
   String name,
-  _Subject Function(MotionClock clock, math.Random random) make,
-) => test('$name settles showing its state, whatever is asked of it', () {
-  for (var seed = 0; seed < _seeds; seed++) {
-    final random = math.Random(seed);
-    final clock = ManualMotionClock();
-    final (:motion, :commands, :letGo, :rest) = make(clock, random);
-    void run(double seconds) {
-      for (final end = clock.now + seconds; clock.now < end - 1e-9;) {
-        clock.advanceTo(math.min(end, clock.now + 1 / 60));
-        motion.advance(clock.now);
+  _Subject Function(MotionClock clock, math.Random random) make, {
+  bool framed = false,
+}) {
+  _framesDoNotCount(name, make, framed: framed);
+  test('$name settles showing its state, whatever is asked of it', () {
+    for (var seed = 0; seed < _seeds; seed++) {
+      final random = math.Random(seed);
+      final clock = ManualMotionClock();
+      final (:motion, :commands, :letGo, :rest) = make(clock, random);
+      void run(double seconds) {
+        for (final end = clock.now + seconds; clock.now < end - 1e-9;) {
+          clock.advanceTo(math.min(end, clock.now + 1 / 60));
+          motion.advance(clock.now);
+        }
       }
+
+      final log = StringBuffer('seed $seed:');
+      final names = commands.keys.toList();
+      for (var k = 0; k < 14; k++) {
+        // In pairs: one right after another, then some of the motion between.
+        run((1 + random.nextInt(k.isEven ? 6 : 40)) / 60);
+        final command = names[random.nextInt(names.length)];
+        log.write(' $command@${clock.now.toStringAsFixed(3)}');
+        commands[command]!(clock.now);
+      }
+      letGo(clock.now);
+      run(8);
+      expect(motion.isSettled, isTrue, reason: '$log');
+      rest().forEach((part, values) {
+        final (shown, said) = values;
+        expect(shown, closeTo(said, 0.1), reason: '$part of $log');
+      });
+    }
+  });
+}
+
+/// The times of the frames after one time up to another, the last included.
+typedef _Frames = Iterable<double> Function(
+  double from,
+  double to,
+  math.Random random,
+);
+
+_Frames _steady(double rate) => (from, to, random) sync* {
+  for (var k = (from * rate).floor() + 1; k / rate < to; k++) {
+    yield k / rate;
+  }
+  yield to;
+};
+
+final Map<String, _Frames> _schedules = {
+  'at 60 Hz': _steady(60),
+  'at 60 Hz, the commands between frames': _steady(60),
+  'at 90 Hz': _steady(90),
+  'uneven, some twice': (from, to, random) sync* {
+    var t = from;
+    while (true) {
+      t += switch (random.nextInt(5)) {
+        0 => 0,
+        1 => 0.001,
+        2 => 0.25 * random.nextDouble(),
+        _ => 1 / 120,
+      };
+      if (t >= to) break;
+      yield t;
+    }
+    yield to;
+    yield to;
+  },
+  'none between the commands, as in an app that was away': (from, to, _) => [
+    to,
+  ],
+};
+
+// A motion is a function of its commands: what it shows at any time is the
+// same however many frames were drawn on the way, one that comes twice and
+// seconds without any among them. What a part is declared to rest at is settled
+// in a frame, so it may differ by less than shows: by hundredths of a point, or
+// thousandths of a share.
+void _framesDoNotCount(
+  String name,
+  _Subject Function(MotionClock clock, math.Random random) make, {
+  required bool framed,
+}) => test('$name shows the same whatever frames it is drawn in', () {
+  for (var seed = 0; seed < _seeds; seed++) {
+    // With [between] a command comes between two frames, as a touch does: the
+    // motion has not been told of its time.
+    List<Map<String, double>> run(
+      _Frames frames,
+      StringBuffer log, {
+      bool between = false,
+    }) {
+      final script = math.Random(seed);
+      final uneven = math.Random(seed + 1);
+      final clock = ManualMotionClock();
+      final (:motion, :commands, :letGo, :rest) = make(
+        clock,
+        math.Random(seed),
+      );
+      final names = commands.keys.toList();
+      final seen = <Map<String, double>>[];
+      void look() => seen.add({
+        for (final MapEntry(:key, value: (shown, _)) in rest().entries)
+          key: shown,
+      });
+      void runTo(double end) {
+        for (final t in frames(clock.now, end, uneven)) {
+          clock.advanceTo(t);
+          if (t < end || !between) motion.advance(t);
+        }
+      }
+
+      for (var k = 0; k < 14; k++) {
+        final wait = script.nextInt(8) == 0
+            ? 3 * script.nextDouble()
+            : 0.3 * script.nextDouble();
+        runTo(clock.now + wait);
+        final command = names[script.nextInt(names.length)];
+        log.write(' $command@${clock.now.toStringAsFixed(3)}');
+        commands[command]!(clock.now);
+        motion.advance(clock.now);
+        look();
+      }
+      letGo(clock.now);
+      for (final wait in [0.1, 8]) {
+        runTo(clock.now + wait);
+        motion.advance(clock.now);
+        look();
+      }
+      return seen;
     }
 
     final log = StringBuffer('seed $seed:');
-    final names = commands.keys.toList();
-    for (var k = 0; k < 14; k++) {
-      // In pairs: one right after another, then some of the motion between.
-      run((1 + random.nextInt(k.isEven ? 6 : 40)) / 60);
-      final command = names[random.nextInt(names.length)];
-      log.write(' $command@${clock.now.toStringAsFixed(3)}');
-      commands[command]!(clock.now);
+    final expected = run(_steady(120), log);
+    for (final MapEntry(key: how, value: frames) in _schedules.entries) {
+      final between = how == 'at 60 Hz, the commands between frames';
+      if (between && framed) continue;
+      final seen = run(frames, StringBuffer(), between: between);
+      for (final (i, state) in expected.indexed) {
+        final at = 'after ${i + 1} commands of $log, frames $how';
+        expect(seen[i].keys, state.keys, reason: at);
+        state.forEach((part, value) {
+          // A status turns in the frame that sees it.
+          if (part == 'presence' && i < expected.length - 1) return;
+          final unseen = value.abs() > 2 ? 0.05 : 0.007;
+          expect(seen[i][part], closeTo(value, unseen), reason: '$part $at');
+        });
+      }
     }
-    letGo(clock.now);
-    run(8);
-    expect(motion.isSettled, isTrue, reason: '$log');
-    rest().forEach((part, values) {
-      final (shown, said) = values;
-      expect(shown, closeTo(said, 0.1), reason: '$part of $log');
-    });
   }
 });
 
@@ -153,7 +287,7 @@ void main() {
           };
         },
       );
-    });
+    }, framed: true);
   }
 
   test("a touch a tab bar loses before its lens lifts lifts nothing", () {
@@ -222,7 +356,7 @@ void main() {
         };
       },
     );
-  });
+  }, framed: true);
 
   _settlesOnItsState("a tab bar's search", (clock, random) {
     final motion = SearchTabMotion(open: false, clock: clock);
@@ -286,7 +420,7 @@ void main() {
         'press': (motion.press, 0),
       },
     );
-  });
+  }, framed: true);
 
   _settlesOnItsState('pressed glass', (clock, random) {
     final motion = GlassPressMotion(size: const Size(100, 44), clock: clock);
@@ -310,7 +444,7 @@ void main() {
         'drift': (motion.values.driftX.abs() + motion.values.driftY.abs(), 0),
       },
     );
-  });
+  }, framed: true);
 
   _settlesOnItsState("a list row's highlight", (clock, random) {
     final motion = ListRowHighlightMotion(clock: clock);
@@ -442,7 +576,7 @@ void main() {
         'presence': _presence(motion, shown: motion.isShown),
       },
     );
-  });
+  }, framed: true);
 
   _settlesOnItsState('a zooming page', (clock, random) {
     const source = Rect.fromLTWH(20, 200, 170, 120);
@@ -495,7 +629,7 @@ void main() {
         'presence': _presence(motion, shown: motion.isShown),
       },
     );
-  });
+  }, framed: true);
 
   _settlesOnItsState('a menu with submenus', (clock, random) {
     final source = Rect.fromCenter(
@@ -596,6 +730,338 @@ void main() {
       );
     });
   }
+
+  for (final (name, ticks, snaps) in [
+    ('a slider', 0, true),
+    ('a stepped slider', 5, true),
+    ('a slider whose ticks only catch', 6, false),
+  ]) {
+    _settlesOnItsState(name, (clock, random) {
+      final motion = SliderMotion(
+        width: 300,
+        value: 0.4,
+        ticks: ticks,
+        snapsToTicks: snaps,
+        clock: clock,
+      );
+      var held = false;
+      double x() => random.nextDouble() * 420 - 60;
+      return (
+        motion: motion,
+        commands: {
+          'take': (t) {
+            if (held) return;
+            held = true;
+            motion.pointerDown(t, motion.thumbCenter);
+          },
+          'move': (t) => motion.pointerMove(t, x()),
+          'up': (t) {
+            held = false;
+            motion.pointerUp(t, x());
+          },
+          'cancel': (t) {
+            held = false;
+            motion.pointerCancel(t, revert: random.nextBool());
+          },
+          'set': (t) => motion.setValue(
+            t,
+            random.nextDouble(),
+            animated: random.nextBool(),
+          ),
+          'width': (t) => motion.width = 200.0 + random.nextInt(200),
+        },
+        letGo: motion.pointerCancel,
+        rest: () => {
+          'position': (motion.position, motion.value),
+          'reported': (motion.reportedValue, motion.value),
+          'thumb': (
+            motion.thumbCenter,
+            motion.metrics.thumbCenterAt(motion.width, motion.value),
+          ),
+          'stretch': (motion.stretch, 0),
+          'lift': (motion.lens.progress(motion.now), 0),
+          'flex': (motion.lens.scaleX(motion.now), 1),
+        },
+      );
+    }, framed: true);
+  }
+
+  _settlesOnItsState('a progress view', (clock, random) {
+    final motion = ProgressMotion(progress: 0.3, clock: clock);
+    var said = 0.3;
+    double next() => random.nextInt(3) == 0 ? 0 : random.nextDouble();
+    return (
+      motion: motion,
+      commands: {
+        'animate': (t) => motion.set(said = next(), animated: true),
+        'set': (t) => motion.set(said = next(), animated: false),
+        'run': (t) =>
+            motion.run(t, next(), said = next(), 3 * random.nextDouble()),
+      },
+      letGo: (t) {},
+      rest: () => {
+        'fraction': (motion.fraction.valueAt(motion.now), said),
+        'opacity': (motion.opacity.valueAt(motion.now), _flag(said > 0)),
+      },
+    );
+  });
+
+  _settlesOnItsState('a refresh control', (clock, random) {
+    final motion = RefreshMotion(clock: clock);
+    final full = RefreshMotion.fullPullFor(874);
+    var pull = 0.0;
+    return (
+      motion: motion,
+      commands: {
+        'pull': (t) {
+          if (!motion.refreshing) pull = random.nextDouble() * 200;
+          motion.pull(pull, full: full);
+        },
+        'trigger': motion.trigger,
+        'end': motion.end,
+        'reset': (t) {
+          pull = 0;
+          motion.reset();
+        },
+      },
+      letGo: motion.end,
+      rest: () => {
+        'opacity': (
+          motion.opacity,
+          motion.refreshing ? 1 : RefreshMotion.revealOf(pull, full: full),
+        ),
+        'turns': (motion.rotation, motion.rotation),
+      },
+    );
+  });
+
+  _settlesOnItsState('a scroll indicator', (clock, random) {
+    final motion = ScrollIndicatorMotion(clock: clock);
+    var shown = false;
+    return (
+      motion: motion,
+      commands: {
+        'show': (t) {
+          shown = true;
+          motion.show(t, animated: random.nextBool());
+        },
+        'hide': (t) {
+          shown = false;
+          motion.hide(t, animated: random.nextBool());
+        },
+        'flash': (t) {
+          shown = false;
+          motion.flash(t);
+        },
+        'expand': (t) => motion.setExpanded(
+          t,
+          expanded: random.nextBool(),
+          animated: random.nextBool(),
+        ),
+      },
+      letGo: (t) {},
+      rest: () => {
+        'opacity': (motion.opacity, _flag(shown)),
+        'expansion': (motion.expansion, _flag(motion.isExpanded)),
+      },
+    );
+  });
+
+  _settlesOnItsState('a search field', (clock, random) {
+    final motion = SearchMotion(clock: clock);
+    return (
+      motion: motion,
+      commands: {
+        'focus': motion.focus,
+        'unfocus': motion.unfocus,
+        'focus after the keyboard': motion.focusAfterKeyboard,
+        'keyboard': (t) => motion.keyboardRose(t, lag: 0.015),
+        'snap': (t) => motion.snap(t, focused: random.nextBool()),
+      },
+      letGo: (t) {},
+      rest: () => {
+        'progress': (motion.progress, _flag(motion.isFocused)),
+        'turned': (_flag(motion.isTurnedToFocus), _flag(motion.isFocused)),
+        'waiting': (_flag(motion.waitsForKeyboard), 0),
+      },
+    );
+  });
+
+  _settlesOnItsState('a sidebar', (clock, random) {
+    final motion = TabSidebarMotion(side: 320, clock: clock);
+    var out = false;
+    var side = 320.0;
+    return (
+      motion: motion,
+      commands: {
+        'morph': (t) => motion.morph(t, toSidebar: out = random.nextBool()),
+        'jump': (t) => motion.jump(t, toSidebar: out = random.nextBool()),
+        'fold': (t) => motion.fold(t, to: side = random.nextInt(2) * 320),
+        'jump side': (t) =>
+            motion.jumpSide(t, to: side = random.nextInt(2) * 320),
+      },
+      letGo: (t) {},
+      rest: () => {
+        'across': (motion.across.valueAt(motion.now), _flag(out)),
+        'down': (motion.down.valueAt(motion.now), _flag(out)),
+        'side': (motion.side.valueAt(motion.now), side),
+      },
+    );
+  });
+
+  _settlesOnItsState('the circle beside a tab bar', (clock, random) {
+    final motion = TabCircleMotion(shown: true, clock: clock);
+    var shown = true;
+    return (
+      motion: motion,
+      commands: {
+        'show': (t) =>
+            motion.show(t, shown: shown = random.nextBool(), away: 31),
+      },
+      letGo: (t) {},
+      rest: () => {
+        'shown': (motion.shown.valueAt(motion.now), _flag(shown)),
+        'slide': (motion.slide.valueAt(motion.now), shown ? 0 : 31),
+        'gone': (_flag(motion.isGone), _flag(!shown)),
+      },
+    );
+  });
+
+  for (final (name, make)
+      in <(String, PresentedProgress Function(MotionClock))>[
+        ('an alert', (clock) => AlertMotion(clock: clock)),
+        ('a popover', (clock) => PopoverMotion(clock: clock)),
+        (
+          'a full screen page',
+          (clock) => FullScreenMotion(height: 874, clock: clock),
+        ),
+      ]) {
+    _settlesOnItsState(name, (clock, random) {
+      final motion = make(clock);
+      var shown = false;
+      var swiping = false;
+      return (
+        motion: motion,
+        commands: {
+          'open': (t) {
+            if (swiping) return;
+            shown = true;
+            motion.open(t);
+          },
+          'leave': (t) {
+            if (swiping || !shown) return;
+            shown = false;
+            motion.leave(t);
+          },
+          'swipe back': (t) {
+            if (swiping || !shown) return;
+            swiping = true;
+            motion.backStarted(t);
+          },
+          'swipe': (t) {
+            if (swiping) motion.backMoved(t, random.nextDouble());
+          },
+          'let go': (t) {
+            if (!swiping) return;
+            swiping = false;
+            final commits = random.nextBool();
+            motion.backEnded(
+              t,
+              commits: commits,
+              velocity: random.nextDouble() * 4 - 1,
+            );
+            if (!commits) return;
+            shown = false;
+            motion.leave(t);
+          },
+        },
+        letGo: (t) {
+          if (swiping) motion.backEnded(t, commits: false, velocity: 0);
+        },
+        rest: () => {
+          'progress': (motion.progress, _flag(shown)),
+          'presence': _presence(motion, shown: shown),
+        },
+      );
+    });
+  }
+
+  _settlesOnItsState("a swiped row's actions", (clock, random) {
+    final motion = SwipeActionsMotion(clock: clock);
+    var held = false;
+    void layOut(double t) => motion.layOut(
+      t,
+      width: 340.0 + random.nextInt(3) * 40,
+      trailing: [for (var i = 0; i < 1 + random.nextInt(3); i++) 70],
+      leading: [for (var i = 0; i < random.nextInt(2); i++) 80],
+    );
+    motion
+      ..trailingDestructive = true
+      ..layOut(0, width: 370, trailing: const [70, 70], leading: const [80]);
+    void release(double t) {
+      if (!held) return;
+      held = false;
+      motion.release(
+        t,
+        random.nextDouble() * 2000 - 1000,
+        canPerform: random.nextBool(),
+      );
+    }
+
+    return (
+      motion: motion,
+      commands: {
+        'take': (t) {
+          if (held) return;
+          held = true;
+          motion.grab(t);
+        },
+        'drag': (t) {
+          if (held) motion.drag(t, random.nextDouble() * 700 - 450);
+        },
+        'release': release,
+        'open': (t) {
+          if (!held) motion.open(t);
+        },
+        'close': (t) {
+          if (!held) motion.moveTo(t, 0);
+        },
+        'lay out': layOut,
+      },
+      letGo: release,
+      rest: () => {
+        'offset': (motion.offset.valueAt(motion.now), motion.offset.target),
+        'held': (_flag(motion.held), _flag(held)),
+        'swiped': (_flag(motion.swiped), _flag(motion.offset.target != 0)),
+        for (final (i, button) in motion.strip.buttons.indexed)
+          'button $i': (button.width, button.width),
+      },
+    );
+  });
+
+  _settlesOnItsState("a tab bar's glow", (clock, random) {
+    final glow = TouchGlowMotion.tabBar();
+    return (
+      motion: glow,
+      commands: {
+        'down': (t) => glow.pointerDown(
+          t,
+          Offset(random.nextDouble() * 274, 31),
+        ),
+        'move': (t) => glow.pointerMove(
+          t,
+          Offset(random.nextDouble() * 274, 31),
+        ),
+        'up': glow.pointerUp,
+      },
+      letGo: glow.pointerUp,
+      rest: () => {
+        'wash': (glow.washOpacity(glow.now), 0),
+        'spot': (glow.spotOpacity(glow.now), 0),
+        'glow': (_flag(glow.glow != null), 0),
+      },
+    );
+  });
 }
 
 // A bar of up to two capsules a side holding some of twelve items.
