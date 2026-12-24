@@ -100,9 +100,11 @@ void main() {
             .bodies
             .where((body) => body.isShown && body.rect.left > 60);
         if (!glass.any((body) => _covers(body.rect, _mark))) continue;
-        if (await _redIn(tester, view.last) case final center?) {
+        final image = await view.image();
+        if (await _redIn(tester, image) case final center?) {
           found.add((center - _mark.center).distance);
         }
+        image.dispose();
       }
     }
     return found;

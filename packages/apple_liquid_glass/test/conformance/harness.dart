@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/capturing_view.dart';
 import '../support/windows.dart';
 
 /// The root every entry is built under. The package's root widget is
@@ -564,13 +565,10 @@ Future<Uint8List> screenshot(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_screenKey),
   );
-  final bytes = await tester.runAsync(() async {
-    final image = await boundary.toImage();
-    final data = await image.toByteData();
-    image.dispose();
-    return data!.buffer.asUint8List();
-  });
-  return bytes!;
+  final image = await imageNextTask(tester, boundary.toImage);
+  final data = await tester.runAsync(image.toByteData);
+  image.dispose();
+  return data!.buffer.asUint8List();
 }
 
 /// Whether two screenshots differ.

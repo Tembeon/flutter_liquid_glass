@@ -144,8 +144,7 @@ Future<void> expectGoldenGrid(
       final held = cell.clock != null;
       if (!held) await tester.settleMotion();
       cell.verify?.call();
-      await view.rastered();
-      images.add(view.last.clone());
+      images.add(await view.image());
       await end?.call();
       if (!held) await tester.settleMotion();
     }

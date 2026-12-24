@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -23,29 +22,6 @@ const _origin = Offset(52, 65);
 // one before it.
 const _spots = [Offset.zero, Offset(62, 0), Offset(124, 0), Offset(124, 62)];
 
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _size * _dpr;
-    devicePixelRatio = _dpr;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      (_size.width * _dpr).toInt(),
-      (_size.height * _dpr).toInt(),
-    );
-  }
-}
-
 class _Stripes() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -65,7 +41,7 @@ class _Stripes() extends CustomPainter {
   bool shouldRepaint(_Stripes oldDelegate) => false;
 }
 
-Widget _scene(_CapturingView view, int islands) => View(
+Widget _scene(CapturingView view, int islands) => View(
   view: view,
   child: Directionality(
     textDirection: TextDirection.ltr,
@@ -110,10 +86,9 @@ Widget _scene(_CapturingView view, int islands) => View(
   ),
 );
 
-Future<Uint8List> _frame(WidgetTester tester, _CapturingView view) async {
+Future<Uint8List> _frame(WidgetTester tester, CapturingView view) async {
   await tester.pump(glassPumpStep);
-  final data = (await tester.runAsync(view.last!.toByteData))!;
-  return data.buffer.asUint8List();
+  return (await view.pixels()).bytes;
 }
 
 // The most any channel of a pixel of the first island differs between [a]
@@ -142,7 +117,7 @@ void main() {
   testWidgets('islands far from one that grows in or leaves stay still', (
     tester,
   ) async {
-    final view = _CapturingView(tester);
+    final view = CapturingView(tester, logicalSize: _size, pixelRatio: _dpr);
     addTearDown(view.reset);
 
     // How far the first island moves in each frame after the container

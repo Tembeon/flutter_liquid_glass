@@ -429,15 +429,11 @@ void main() {
     await tester.settleMotion();
 
     Future<(double, double)> shown() async {
-      final pixels = await tester.runAsync(view.last.toByteData);
+      final pixels = (await view.pixels()).bytes;
       var red = 0;
       var blue = 0;
-      for (var i = 0; i < pixels!.lengthInBytes; i += 4) {
-        final (r, g, b) = (
-          pixels.getUint8(i),
-          pixels.getUint8(i + 1),
-          pixels.getUint8(i + 2),
-        );
+      for (var i = 0; i < pixels.length; i += 4) {
+        final (r, g, b) = (pixels[i], pixels[i + 1], pixels[i + 2]);
         red = math.max(red, r - math.max(g, b));
         blue = math.max(blue, b - math.max(r, g));
       }
