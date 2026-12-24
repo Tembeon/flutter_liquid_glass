@@ -783,6 +783,17 @@ final class CornerPlace extends CopyPlace {
         null => false,
       };
 
+  /// Whether what the layer is drawn under cuts so much off it that Impeller
+  /// starts it at the cut: a copy coarser than the target lies on its own
+  /// pixels, past a clip by up to one of them, which is much of a layer where
+  /// little of the copy shows. The passes that draw the copy count from the
+  /// layer's own corner and lose what the cut leaves out.
+  ///
+  /// A frost of 6 points under a clip 10 points wide, held at 8 x 8 device
+  /// pixels a pixel, stood 62 levels off its backdrop so
+  /// (frost_under_narrow_clip_test).
+  bool get isCutShort => share > targetShare && !_keepsWhole(levelsSize);
+
   /// The layers the copy passes through where it lies, each a pass of the
   /// frame: the frost drawn into it at its own pixels, then its levels'
   /// passes, or the blur in their place ([ImpellerBlur.passes]), and the

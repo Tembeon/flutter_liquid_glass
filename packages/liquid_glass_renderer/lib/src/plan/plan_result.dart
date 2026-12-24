@@ -261,8 +261,14 @@ final class GlassRead {
 
   /// Whether it reads an image in every frame it can: its lead reads no
   /// scene, or its copy in the frame has no room for its fill
-  /// ([CornerPlace.losesFill]).
-  bool get readsNoScene => lead.readsNoScene || (inFrame?.losesFill ?? false);
+  /// ([CornerPlace.losesFill]) or is cut where it lies
+  /// ([CornerPlace.isCutShort]).
+  bool get readsNoScene =>
+      lead.readsNoScene ||
+      switch (inFrame) {
+        final place? => place.losesFill || place.isCutShort,
+        null => false,
+      };
 
   /// Whether an image of it blurs its copy where it lies
   /// ([ReadLayout.imageBlursInPlace]), as its copy in the frame does.
