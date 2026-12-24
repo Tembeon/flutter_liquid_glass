@@ -10,7 +10,7 @@ class const _Zoom({
 }
 
 /// The page's zoom out of its source and back, and its drag to dismiss.
-class _ZoomState() extends State<_Zoom> {
+class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
   late final _input = _ZoomDrag(this);
   late final _pinch = _ZoomPinch(this);
   final _finger = _ZoomFinger();
@@ -42,19 +42,11 @@ class _ZoomState() extends State<_Zoom> {
   PresentationRouteMixin<Object?> get route => host.route;
   ZoomPageMotion get motion => widget.motion;
 
-  ValueListenable<TickerModeData>? _ticking;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _resize();
     motion.onReturned = route.endInteraction;
-    final ticking = TickerMode.getValuesNotifier(context);
-    if (!identical(ticking, _ticking)) {
-      _ticking?.removeListener(_tickingChanged);
-      _ticking = ticking..addListener(_tickingChanged);
-      _tickingChanged();
-    }
     if (_begun) return;
     _begun = true;
     // A page added without a push, as a navigator's first, stands in place.
@@ -68,7 +60,6 @@ class _ZoomState() extends State<_Zoom> {
   @override
   void dispose() {
     _cancelStart?.call();
-    _ticking?.removeListener(_tickingChanged);
     motion.onReturned = null;
     _scroll.dispose();
     super.dispose();
@@ -107,7 +98,7 @@ class _ZoomState() extends State<_Zoom> {
   // The finger lifted moving at [velocity], or a pinch ended with none.
   void _released(double t, {Offset velocity = Offset.zero}) {
     // One that returns shows the page below until it has ([motion.onReturned]).
-    if (!motion.dragEnd(t, velocity: velocity)) return;
+    if (!motion.dragEnd(t, velocity: velocity)) return movesChanged();
     route.endInteraction();
     if (!route.isCurrent) {
       // A page pushed over this one under the finger keeps it below.
@@ -124,11 +115,14 @@ class _ZoomState() extends State<_Zoom> {
   }
 
   // A cancelled touch chose nothing: the page returns wherever it stands.
-  void _cancelled(double t) => motion.stay(t);
+  void _cancelled(double t) {
+    motion.stay(t);
+    movesChanged();
+  }
 
-  // Out of sight it would never come back to rest.
-  void _tickingChanged() {
-    if (!_ticking!.value.enabled && !motion.isDragging) route.endInteraction();
+  @override
+  void movesChanged() {
+    if (!moves && !motion.isDragging) route.endInteraction();
   }
 
   @override

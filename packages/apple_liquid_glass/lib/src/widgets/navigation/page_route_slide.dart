@@ -9,9 +9,38 @@ class const _Slide({
   State<_Slide> createState() => _SlideState();
 }
 
+/// Tells a page a finger moves whether it moves: under others, or in a tab left
+/// behind, it stands where it is and would never come back to rest. Heard, not
+/// depended on: nothing the page builds changes with it.
+mixin _MovesInSight<T extends StatefulWidget> on State<T> {
+  ValueListenable<TickerModeData>? _ticking;
+
+  /// Whether the page moves now.
+  bool get moves => _ticking?.value.enabled ?? true;
+
+  /// [moves] has changed, or is known for the first time.
+  void movesChanged();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ticking = TickerMode.getValuesNotifier(context);
+    if (identical(ticking, _ticking)) return;
+    _ticking?.removeListener(movesChanged);
+    _ticking = ticking..addListener(movesChanged);
+    movesChanged();
+  }
+
+  @override
+  void dispose() {
+    _ticking?.removeListener(movesChanged);
+    super.dispose();
+  }
+}
+
 /// The page's slide, its cross-fade for Prefer Cross-Fade Transitions and its
 /// interactive pop.
-class _SlideState() extends State<_Slide> {
+class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
   late final _input = _SwipePop(this);
   late final List<Interaction> _interactions = [_input];
   bool _phone = true;
@@ -21,12 +50,6 @@ class _SlideState() extends State<_Slide> {
   PageSlideMotion get motion => widget.motion;
 
   VoidCallback? _cancelStart;
-
-  // Whether the page moves: under others, or in a tab left behind, it stands
-  // where it is and would never come back to rest. Heard, not depended on:
-  // nothing the page builds changes with it.
-  ValueListenable<TickerModeData>? _ticking;
-  bool get _moves => _ticking?.value.enabled ?? true;
 
   @override
   void initState() {
@@ -41,23 +64,13 @@ class _SlideState() extends State<_Slide> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final ticking = TickerMode.getValuesNotifier(context);
-    if (identical(ticking, _ticking)) return;
-    _ticking?.removeListener(_tickingChanged);
-    _ticking = ticking..addListener(_tickingChanged);
-    _tickingChanged();
-  }
-
-  void _tickingChanged() {
-    if (!_moves && !_input.dragged) route.endInteraction();
+  void movesChanged() {
+    if (!moves && !_input.dragged) route.endInteraction();
   }
 
   @override
   void dispose() {
     _cancelStart?.call();
-    _ticking?.removeListener(_tickingChanged);
     motion.onReturned = null;
     super.dispose();
   }
@@ -75,7 +88,7 @@ class _SlideState() extends State<_Slide> {
   }
 
   void _released(double t, {required bool pops, required double velocity}) {
-    if (!_moves) {
+    if (!moves) {
       motion.release(t, pops: false, velocity: 0);
       route.endInteraction();
       return;
