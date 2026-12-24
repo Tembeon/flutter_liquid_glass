@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_opener.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_site.dart';
 import 'package:flutter/foundation.dart';

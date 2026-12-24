@@ -7,11 +7,10 @@ import 'package:apple_liquid_glass/src/motion/widgets/announce.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_carrier.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
-import 'package:apple_liquid_glass/src/motion/widgets/edge_scroll.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_opener.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_scroller.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
-import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
-import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -163,19 +162,6 @@ abstract interface class DropSite() {
 
   /// What was dropped here has landed, or the app did not take it.
   void landed(DragSession session);
-}
-
-/// Whether what a drag carries opens the controls below.
-@internal
-class const SpringScope({
-  /// Whether these things do.
-  required final bool Function(List<Object> items) opens,
-  required super.child,
-  super.key,
-}) extends InheritedWidget {
-  // It is read as something is held over a control.
-  @override
-  bool updateShouldNotify(SpringScope oldWidget) => false;
 }
 
 /// Everything of one view that is lifted from or dropped on, and the drags
@@ -428,9 +414,6 @@ final class DragSession._({
   // How much each thing under the top one stands out below it. Not measured.
   static const Offset _showing = Offset(0, 7);
 
-  // How long a thing is held over a place until it opens. Not measured.
-  static const double _dwell = 0.8;
-
   /// Lifts [home]'s thing, and what its source carries with it, for the finger
   /// [pointer] at [at] or for the keyboard; null where nothing can be lifted
   /// now.
@@ -525,7 +508,8 @@ final class DragSession._({
   late final OverlayEntry _entry;
   late final MotionFollow _follow = MotionFollow.widget(following: true);
   final PanVelocityTracker _speed = PanVelocityTracker();
-  final Map<ScrollableState, MotionEdgeScroll> _scrolls = {};
+  late final DragOpener _opener = DragOpener(this);
+  late final DragScroller _scroller = DragScroller(this, from: _from);
 
   /// The focus of a drag the keyboard moves.
   late final FocusNode focus = FocusNode(debugLabel: 'MotionDrag');
@@ -538,23 +522,10 @@ final class DragSession._({
   // Whether the finger looked where it is since the last frame.
   bool _hasLooked = false;
 
-  // What opens once the finger has rested: a place or a control, and where the
-  // finger has rested since.
-  Object? _opener;
-  Offset _rested = Offset.zero;
-
-  // The control asked about last, and whether the app lets it open.
-  InputTarget? _asked;
-  bool _askedOpens = false;
-
-  // How far a finger goes on a control and still rests. Not measured.
-  static const double _rest = 10;
-
   // The list that keeps its gap while the hand is over a row of it that takes a
   // drop itself.
   DropSite? _around;
   final Map<DropSite, bool> _answers = {};
-  VoidCallback? _cancelDwell;
   bool _isNew = false;
   Offset _velocity = Offset.zero;
 
@@ -796,9 +767,9 @@ final class DragSession._({
       if (at == depth && away >= apart) continue;
       (under, depth, apart) = (site, at, away);
     }
-    _wait(under, hits);
+    _opener.over(under, hits);
     _hoverOver(under, path);
-    _scroll(path);
+    _scroller.at(path);
   }
 
   // A row that takes a drop in a list that takes it too has the middle half of
@@ -897,141 +868,6 @@ final class DragSession._({
     if (!site.keepsPlaces) tell(.over);
   }
 
-  // Finds what opens once the finger has rested: the place it is over that says
-  // so, or a control that a tap opens where the app lets that. A list has its
-  // own use for a finger that rests.
-  void _wait(DropSite? site, HitTestResult hits) {
-    final control = site == null || site.opens == null && !site.keepsPlaces
-        ? _controlIn(hits)
-        : null;
-    final opener = site?.opens != null ? site : control;
-    final moved = control != null && (_finger - _rested).distance >= _rest;
-    if (identical(opener, _opener) && !moved) return;
-    _stopWaiting();
-    _opener = opener;
-    _rested = _finger;
-    if (opener == null || pointer == null) return;
-    _cancelDwell = clock.schedule(clock.now + _dwell, (_) {
-      _cancelDwell = null;
-      if (!isHeld) return;
-      play(MotionHaptic.lightImpact);
-      control != null ? _press() : tellApp(() => site!.opens?.call());
-    });
-  }
-
-  void _stopWaiting() {
-    _opener = null;
-    _cancelDwell?.call();
-    _cancelDwell = null;
-  }
-
-  InputTarget? _controlIn(HitTestResult hits) {
-    for (final entry in hits.path) {
-      if (entry.target case MouseTarget(:final mouseTarget?)
-          when mouseTarget.acts && mouseTarget.enabled) {
-        if (!identical(mouseTarget, _asked)) {
-          final scope = mouseTarget.context
-              .getInheritedWidgetOfExactType<SpringScope>();
-          _asked = mouseTarget;
-          _askedOpens =
-              scope != null &&
-              askApp(() => scope.opens(items), otherwise: false);
-        }
-        return _askedOpens ? mouseTarget : null;
-      }
-    }
-    return null;
-  }
-
-  // The ids of the engine's own touches count up from zero.
-  static int _pressed = 0x40000000;
-
-  // Taps what lies under the finger, as another finger would, at the times of
-  // the frames it is called in.
-  void _press() {
-    final binding = GestureBinding.instance;
-    final scheduler = SchedulerBinding.instance;
-    final hits = HitTestResult();
-    binding.hitTestInView(hits, _finger, places.view.viewId);
-    final (id, at, t) = (_pressed++, _finger, clock.now);
-    binding.dispatchEvent(
-      PointerDownEvent(
-        viewId: places.view.viewId,
-        timeStamp: scheduler.currentSystemFrameTimeStamp,
-        pointer: id,
-        position: at,
-      ),
-      hits,
-    );
-    // Long enough to be seen. Not measured.
-    clock.schedule(t + 0.12, (_) {
-      binding.dispatchEvent(
-        PointerUpEvent(
-          viewId: places.view.viewId,
-          timeStamp: scheduler.currentSystemFrameTimeStamp,
-          pointer: id,
-          position: at,
-        ),
-        hits,
-      );
-    });
-  }
-
-  void _scroll(Map<Object, int> path) {
-    final around = <ScrollableState>{};
-    final axes = <Axis>{};
-    void walk(BuildContext context) {
-      var scrollable = context.findAncestorStateOfType<ScrollableState>();
-      while (scrollable != null) {
-        final axis = axisDirectionToAxis(scrollable.axisDirection);
-        final box = scrollable.context.findRenderObject();
-        if (path.containsKey(box) &&
-            scrollable.position.maxScrollExtent >
-                scrollable.position.minScrollExtent &&
-            axes.add(axis)) {
-          around.add(scrollable);
-        }
-        scrollable = scrollable.context
-            .findAncestorStateOfType<ScrollableState>();
-      }
-    }
-
-    // The innermost first: that of the place it is over, or of any place whose
-    // scroll view it is over.
-    if (_site case final site? when site.mounted) walk(site.context);
-    for (final site in places.sites) {
-      if (answeredBy(site)) walk(site.context);
-    }
-    if (_from.mounted) walk(_from);
-    for (final gone
-        in _scrolls.keys.where((s) => !around.contains(s)).toList()) {
-      _scrolls.remove(gone)!.dispose();
-    }
-    // No more of it than a finger's surroundings: a tall card held in the
-    // middle of a column scrolls nothing.
-    final held = Rect.fromCenter(
-      center: _finger,
-      width: math.min(lead.size.width, _reachAtEdge),
-      height: math.min(lead.size.height, _reachAtEdge),
-    );
-    for (final scrollable in around) {
-      (_scrolls[scrollable] ??= MotionEdgeScroll(
-        scrollable: scrollable,
-        onScrolled: look,
-      )).carry(held);
-    }
-  }
-
-  // Not measured.
-  static const double _reachAtEdge = 88;
-
-  void _stopScrolls() {
-    for (final scroll in _scrolls.values) {
-      scroll.dispose();
-    }
-    _scrolls.clear();
-  }
-
   /// Lets go: a drop where a place takes it, the way home otherwise.
   void release() {
     if (!isHeld) return;
@@ -1085,8 +921,8 @@ final class DragSession._({
     }
     if (_around case final around? when around.mounted) around.leave(this);
     _around = null;
-    _stopWaiting();
-    _stopScrolls();
+    _opener.stop();
+    _scroller.stop();
   }
 
   /// Ends it where it is: the overlay it is drawn in has gone.
@@ -1150,7 +986,7 @@ final class DragSession._({
   /// [site] left the tree, for good or until its key brings it back in the same
   /// frame, which [_dropGone] finds.
   void siteGone(DropSite site) {
-    if (identical(site, _opener)) _stopWaiting();
+    _opener.gone(site);
     if (identical(site, _site) || identical(site, _around)) {
       // After the frame: another place is under the finger then.
       DragPlaces._afterFrame(look);
