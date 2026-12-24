@@ -53,6 +53,7 @@ class ContinuityProbe(final WidgetTester tester) {
       _frames.isEmpty ? 0 : _frames.last.index + 1,
       step.inMicroseconds / 16000,
       draws.close(),
+      draws.scrolled,
       cut: cut,
       driven: driven,
     );
@@ -86,13 +87,15 @@ class ContinuityProbe(final WidgetTester tester) {
     return jumps;
   }
 
+  bool _cutAfter(int at) => at + 1 >= _frames.length || _frames[at + 1].cut;
+
   void _judge(int at) {
     final frame = _frames[at];
     final last = _frames[at - 1];
     if (frame.cut) return;
 
-    void jump(_Item item, String what, String how) {
-      final found = Jump._(frame.index, item.name, what, how);
+    void jump(_Item item, String what, String how, double from, double to) {
+      final found = Jump._(frame.index, item.name, what, how, from, to);
       if (!(ignores?.call(found) ?? false)) _jumps.add(found);
     }
 
@@ -104,7 +107,7 @@ class ContinuityProbe(final WidgetTester tester) {
         if (item.cutIn(frame.items, last.items, (item) => item.was) &&
             (next == null ||
                 item.weight > (next.weight - item.weight).abs() * _faster)) {
-          jump(item, 'appears', 'at ${item.look}');
+          jump(item, 'appears', 'at ${item.look}', 0, item.alpha);
         }
         continue;
       }
@@ -118,6 +121,8 @@ class ContinuityProbe(final WidgetTester tester) {
         if (name == 'reveal') step -= item.moved;
         if (i < 4) step -= frame.driven;
         if (!(step > still)) continue;
+        // Where nearly nothing shows on one side, its fade says it all.
+        if (i < 4 && !(item.shows && was.shows)) continue;
         final speed = step / math.max(frame.time, 1);
         var (around, known) = (0.0, false);
         void near(_Item? a, _Item? b, double time) {
@@ -127,6 +132,10 @@ class ContinuityProbe(final WidgetTester tester) {
           if (d > around) around = d;
         }
 
+        // A row that has just come in went as its scroll view did.
+        if (last.scrolled[item.scroller] case final by? when i < 4) {
+          around = by / math.max(last.time, 1);
+        }
         if (at >= 2) near(was.was, was, last.time);
         if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
         final next = item.next;
@@ -136,14 +145,18 @@ class ContinuityProbe(final WidgetTester tester) {
             near(next, next?.next, _frames[at + 2].time);
           }
         }
-        if (known && speed > still && speed > around * _faster) {
+        // Next to a cut or a start no one saw only half of its course is known.
+        final faster = was.was == null || next == null || _cutAfter(at)
+            ? 2 * _faster
+            : _faster;
+        if (known && speed > still && speed > around * faster) {
           final course = [
             was.was?.values[i],
             from,
             to,
             next?.values[i],
           ].map((value) => value?.toStringAsFixed(2) ?? '-').join(' ');
-          jump(item, name, '$course at ${item.look}');
+          jump(item, name, '$course at ${item.look}', from, to);
         }
       }
     }
@@ -153,7 +166,7 @@ class ContinuityProbe(final WidgetTester tester) {
           item.cutIn(last.items, frame.items, (item) => item.next) &&
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster)) {
-        jump(item, 'vanishes', 'at ${item.look}');
+        jump(item, 'vanishes', 'at ${item.look}', item.alpha, 0);
       }
     }
   }
@@ -172,6 +185,12 @@ class const Jump._(
 
   /// The values around the jump.
   final String how,
+
+  /// What it was in the frame before, in points or as a share.
+  final double from,
+
+  /// What it is in the frame that jumps.
+  final double to,
 ) {
   @override
   String toString() => 'frame $frame: $what: $item: $how';
@@ -180,7 +199,10 @@ class const Jump._(
 class _Frame(
   final int index,
   final double time,
-  final List<_Item> items, {
+  final List<_Item> items,
+
+  /// How far each viewport scrolled in it, in points.
+  final Map<Object, double> scrolled, {
   required final bool cut,
   required final double driven,
 }) {
@@ -304,6 +326,7 @@ class _Item({
   required final double alpha,
   required final bool solid,
   required final double scrolls,
+  required final Object? scroller,
 }) {
   /// What is held of a draw, and how much of it a frame may change without
   /// being looked at.
@@ -451,6 +474,8 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
   final List<_Item> _items = [];
   final List<RenderObject> _owners = [];
   final List<double> _scrolls = [0];
+  final List<Object?> _scrollers = [null];
+  final Map<Object, double> scrolled = {};
   late final _canvas = _DrawCanvas(this);
   late _State _now = _State(Matrix4.identity(), Offset.zero & window, 1, 0);
 
@@ -533,6 +558,8 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
             (room.width - lastRoom.width).abs(),
       );
       _seen[child] = (pixels, room);
+      _scrollers.add(child);
+      scrolled[child] = (pixels - lastPixels).abs();
     }
     // ignore: invalid_use_of_protected_member, as a repaint boundary paints
     if (child.isRepaintBoundary && child.debugLayer != null) {
@@ -548,7 +575,10 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
         '$child restores the canvas it saved.',
       );
     }
-    if (child is RenderViewportBase) _scrolls.removeLast();
+    if (child is RenderViewportBase) {
+      _scrolls.removeLast();
+      _scrollers.removeLast();
+    }
     _owners.removeLast();
   }
 
@@ -584,6 +614,7 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
         shown: shown,
         alpha: alpha,
         scrolls: _scrolls.last,
+        scroller: _scrollers.last,
         solid: solid && alpha > 0.99 && _now.blur == 0,
         values: [
           place.left,

@@ -122,18 +122,24 @@ bool meantToJump(Jump jump, {required bool reduced, required bool pops}) {
       // the sliding island stays opaque" as it slides out from its neighbour
       // (`GlassIslandAppearance.reduced`).
       reduced && (of('GlassBarTitleNode') || of('_IslandContent')) ||
+      // "The sliding island stays opaque": it comes out of its neighbour at
+      // full size, from under it, where the two are one glass
+      // (`GlassIslandAppearance.reduced`).
+      reduced &&
+          of('_Bodies') &&
+          const {'appears', 'vanishes'}.contains(what) ||
+      // "An island turned to leave while it holds its appearance for the
+      // stagger snaps to its full state", as does one that still materializes
+      // (`GlassContainer`).
+      of('_Bodies') &&
+          !of('_BarIslands') &&
+          what == 'opacity' &&
+          jump.to > jump.from ||
       // "Under Reduce Motion it stands there at once" (`RawGlassPopover`).
       reduced &&
           (of('RawGlassPopover') ||
               of('_AlertButton') ||
-              item.startsWith('"body"')) ||
-      // "An item both pages have goes with the new capsules, so it starts from
-      // nothing too", as a push cross-fades under Reduce Motion, and "a group
-      // that comes back where none stood shows at once at its full size" as a
-      // pop brings a toolbar back (`BarTransition`).
-      (reduced || pops) &&
-          of('_BarItems') &&
-          const {'appears', 'vanishes', 'opacity'}.contains(what);
+              item.startsWith('"body"'));
 }
 
 /// The app a scene stands in.
