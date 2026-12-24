@@ -267,6 +267,106 @@ void main() {
     ]);
   });
 
+  testWidgets('leaves alone a body that parts in two side by side, and names '
+      'one that comes beside it', (tester) async {
+    Widget boxes(List<(Object, Rect)> boxes) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          for (final (key, rect) in boxes)
+            Positioned.fromRect(
+              key: ValueKey(key),
+              rect: rect,
+              child: const ColoredBox(color: Color(0x80204060)),
+            ),
+        ],
+      ),
+    );
+    const whole = Rect.fromLTRB(0, 0, 60, 66);
+    const first = Rect.fromLTRB(0, 0, 60, 54);
+    const second = Rect.fromLTRB(0, 54, 60, 68);
+    Future<Iterable<String>> way(Rect came) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) boxes(const [('a', whole)]),
+        for (var i = 0; i < 3; i++) boxes([('a', first), ('b', came)]),
+      ]))
+        jump.value,
+    ];
+    expect(await way(second), isNot(contains('appears')));
+    expect(await way(second.shift(const Offset(0, 40))), contains('appears'));
+  });
+
+  testWidgets('follows a wide body that another object draws on, and names a '
+      'jump of it', (tester) async {
+    Widget body(Object owner, double left) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            key: ValueKey(owner),
+            left: left,
+            child: const ColoredBox(
+              color: Color(0x80204060),
+              child: SizedBox(width: 400, height: 48),
+            ),
+          ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way(double to) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) body('a', 0),
+        for (var i = 0; i < 3; i++) body('b', to),
+      ]))
+        jump.value,
+    ];
+    expect(await way(9), isNot(contains('appears')));
+    expect(await way(80), contains('appears'));
+  });
+
+  testWidgets('leaves a shadow to what casts it', (tester) async {
+    Widget card({required bool there, required bool lit}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: there
+            ? PhysicalModel(
+                color: const Color(0xFF204060),
+                elevation: lit ? 8 : 0,
+                child: const SizedBox.square(dimension: 60),
+              )
+            : null,
+      ),
+    );
+    Future<Iterable<String>> way({
+      required bool there,
+      required bool lit,
+    }) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) card(there: true, lit: true),
+        for (var i = 0; i < 3; i++) card(there: there, lit: lit),
+      ]))
+        '${jump.widget.split(' ').first} ${jump.value}',
+    ];
+    expect(await way(there: true, lit: false), isEmpty);
+    expect(await way(there: false, lit: false), ['fill vanishes']);
+  });
+
+  testWidgets('names a fade no longer than its first step, and not one that a '
+      'long frame takes further', (tester) async {
+    Future<Iterable<String>> way(Duration first) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final (i, opacity) in const [0.0, 0.0, 0.7, 0.8, 0.9].indexed) {
+        final step = i == 2 ? first : glassPumpStep;
+        await tester.pumpWidget(_label(0, opacity: opacity), duration: step);
+        probe.sample(step: step);
+      }
+      return [for (final jump in probe.takeJumps()) jump.value];
+    }
+
+    expect(await way(glassPumpStep), ['appears']);
+    expect(await way(const Duration(milliseconds: 100)), isEmpty);
+  });
+
   testWidgets('names a blur that goes at once and what it leaves in one frame, '
       'not one through which nothing showed yet', (tester) async {
     Widget blurred(double by) => Directionality(

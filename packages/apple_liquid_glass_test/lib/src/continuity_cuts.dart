@@ -54,6 +54,9 @@ bool _packageCuts(
       // touch removes it at once" (`ListRowHighlightMotion`).
       of('GlassHighlightPaint < GlassListRowBody') &&
           const {'appears', 'vanishes'}.contains(what) ||
+      // "The row, while it is swiped over the swiped color" (`_SwipedRow`).
+      item.startsWith('fill (_RenderSwipedRow') &&
+          const {'appears', 'vanishes'}.contains(what) ||
       // Typed text stands there with its placeholder gone.
       (item.contains('(RenderEditable <') || of('_TextFieldLook')) &&
           const {'appears', 'vanishes'}.contains(what) ||
@@ -77,6 +80,9 @@ bool _packageCuts(
       // "How a badge appears, changes and leaves is not reproduced"
       // (`GlassBadge`).
       of('GlassBadge') ||
+      // A shadow lies under what casts it, and shows as that goes.
+      item.startsWith('shadow') &&
+          const {'appears', 'vanishes'}.contains(what) ||
       // The bar's titles are gone two frames into its morph into a search.
       of('_TabTitle') ||
       // A title cut to less room or more is other text at its end.

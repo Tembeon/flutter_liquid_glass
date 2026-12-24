@@ -215,11 +215,13 @@ final class GlassContinuityProbe(
     for (final item in frame.items) {
       final was = item.was;
       if (was == null) {
-        // The first frame of a fade is no longer than those after it.
+        // The first step of a fade is no longer than those after it, but for a
+        // long frame's.
         final next = item.next;
         if (item.cutIn(frame.items, last.items, (item) => item.was) &&
             (next == null ||
-                item.weight > (next.weight - item.weight).abs() * _faster)) {
+                item.weight / math.max(frame.time / 2, 1) >
+                    (next.weight - item.weight).abs() * _faster)) {
           jump(item, 'appears', 'at ${item.look}', 0, item.alpha);
         }
         continue;
@@ -392,7 +394,7 @@ class _Frame(
           }
           // Another object may go on from where this one was: a body of glass
           // that leaves in a slot of its own as one comes in its place.
-          if (made[i].apart(had[i]) < 8 ||
+          if (made[i].apart(had[i]) < 8 + 0.05 * had[i].bounds.longestSide ||
               !_takenOver(had[i], made[i], before)) {
             made[i].follow(had[i]);
           }
@@ -500,7 +502,7 @@ class _Frame(
             if (old.owner == item.owner || item.likeIn(old))
               if (item.apart(old) case final apart
                   when apart <
-                      within + 8 * old.moved + 0.03 * old.bounds.longestSide)
+                      within + 8 * old.moved + 0.05 * old.bounds.longestSide)
                 (apart, item, old),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, item, old) in pairs) {
@@ -643,6 +645,7 @@ class _Item({
             ),
       ) &&
       !inLike(frame, alpha, linked) &&
+      !_partOf(frame, other) &&
       !frame.any(
         (other) =>
             !identical(other, this) &&
@@ -672,6 +675,24 @@ class _Item({
             (other.alpha - alpha).abs() < 0.05 &&
             other.sameColor(this) &&
             _part(other.shown.inflate(1)) > 0.99,
+      );
+
+  // Whether a fill of its color and strength that is there in both lay there in
+  // the [other] frame: one body that parts in two that lie side by side, or two
+  // that become one.
+  bool _partOf(List<_Item> frame, List<_Item> other) =>
+      kind == 'fill' &&
+      other.any(
+        (whole) =>
+            whole.owner != owner &&
+            whole.kind == kind &&
+            [
+              whole.was,
+              whole.next,
+            ].any((there) => there != null && frame.contains(there)) &&
+            (whole.alpha - alpha).abs() < 0.05 &&
+            whole.sameColor(this) &&
+            _part(whole.shown) > 0.75,
       );
 
   bool sameColor(_Item other) => [
