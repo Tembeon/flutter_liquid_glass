@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -646,8 +647,11 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       style: style,
       // Lines of several grow with a script taller than the field's font; a
       // field of one line keeps its height.
-      strutStyle: maxLines == 1 ? null : const StrutStyle(),
+      strutStyle:
+          textScale.strutOf(style) ??
+          (maxLines == 1 ? null : const StrutStyle()),
       textScaler: textScale.scaler,
+      textHeightBehavior: textScale.lineBehavior,
       cursorColor: cursorColor,
       backgroundCursorColor: _caretHidden
           ? const Color(0x00000000)

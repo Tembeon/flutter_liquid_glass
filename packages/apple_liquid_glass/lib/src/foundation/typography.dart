@@ -706,6 +706,24 @@ extension GlassTextScaleInternal on GlassTextScale {
           applyHeightToLastDescent: false,
         )
       : null;
+
+  /// The strut of text that is typed at this scale in [style], which Flutter
+  /// forces to the reader's line height whatever [lineBehavior] says: small
+  /// enough for a line as tall as [style]'s own; null as Flutter's.
+  StrutStyle? strutOf(TextStyle style) => switch (_reader?.height) {
+    final height? when _inRow && height > 0 => StrutStyle.fromTextStyle(
+      style,
+      fontSize:
+          (style.fontSize ?? _defaultSize) *
+          (style.height ?? _naturalHeight) /
+          height,
+      forceStrutHeight: true,
+    ),
+    _ => null,
+  };
+
+  // About a line of the system fonts, for a style that names no height.
+  static const double _naturalHeight = 1.2;
 }
 
 class const _Scaled({

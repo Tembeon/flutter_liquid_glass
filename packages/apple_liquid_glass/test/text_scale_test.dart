@@ -751,6 +751,50 @@ void main() {
     }
   });
 
+  testWidgets(
+    "a search field's text stays on its line at the reader's own line "
+    'height',
+    (tester) async {
+      final baselines = <double>[];
+      final controller = TextEditingController(text: 'Words');
+      addTearDown(controller.dispose);
+      for (final height in [null, 3.0]) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData.fromView(tester.view).withLineHeight(height),
+            child: GlassTestScope(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Overlay.wrap(
+                  child: Center(
+                    child: GlassSearchField(controller: controller),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final text = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .renderEditable;
+        baselines.add(
+          text
+              .localToGlobal(
+                Offset(
+                  0,
+                  text.getDryBaseline(
+                    BoxConstraints.tight(text.size),
+                    TextBaseline.alphabetic,
+                  )!,
+                ),
+              )
+              .dy,
+        );
+      }
+      expect(baselines.last, closeTo(baselines.first, 0.1));
+    },
+  );
+
   testWidgets("a menu's section header holds its line at the reader's own "
       'line height, the rows after it below it', (tester) async {
     final menu = GlassMenuController();
