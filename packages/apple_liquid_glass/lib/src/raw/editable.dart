@@ -930,8 +930,19 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
     );
   }
 
+  // Whether the text was read-only as the long press began: the caret Flutter
+  // moves for one that takes text starts there alone.
+  bool _longOnReadOnly = false;
+
+  @override
+  void onSingleLongTapMoveUpdate(LongPressMoveUpdateDetails details) {
+    if (renderEditable.readOnly != _longOnReadOnly) return;
+    super.onSingleLongTapMoveUpdate(details);
+  }
+
   @override
   void onSingleLongTapStart(LongPressStartDetails details) {
+    _longOnReadOnly = renderEditable.readOnly;
     if (delegate.selectionEnabled &&
         !renderEditable.hasFocus &&
         (defaultTargetPlatform == TargetPlatform.iOS ||

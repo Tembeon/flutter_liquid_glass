@@ -139,6 +139,31 @@ void main() {
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('a long press goes on as a read-only field takes input, or one '
+      'that takes it turns read-only', (tester) async {
+    final controller = TextEditingController(text: _long);
+    addTearDown(controller.dispose);
+    for (final readOnly in [true, false]) {
+      Widget app({required bool readOnly}) =>
+          _app(GlassTextField(controller: controller, readOnly: readOnly));
+      await tester.pumpWidget(app(readOnly: readOnly));
+      await tester.pumpAndSettle();
+      final press = await tester.startGesture(
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(60, 8),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpWidget(app(readOnly: !readOnly));
+      for (var i = 0; i < 4; i++) {
+        await press.moveBy(const Offset(12, 0));
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'readOnly $readOnly');
+      }
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'readOnly $readOnly');
+    }
+  }, variant: const TargetPlatformVariant({.iOS, .android, .macOS}));
+
   testWidgets('text the app adds after the selection leaves the edit menu '
       'open', (tester) async {
     final controller = TextEditingController(text: _long);
