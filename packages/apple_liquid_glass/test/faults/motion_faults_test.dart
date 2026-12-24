@@ -261,7 +261,7 @@ class _LayoutState() extends State<_Layout> {
   void change() => withSpring(
     Spring.snappy,
     () => setState(() => _wide = !_wide),
-    completion: (finished) => widget.app.add('completion'),
+    onComplete: (finished) => widget.app.add('completion'),
   );
 
   @override

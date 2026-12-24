@@ -2633,3 +2633,23 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'statesListenable'
+
+  - title: "Rename to 'onComplete'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/animation.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      function: 'withAnimation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'completion'
+        newName: 'onComplete'
+
+  - title: "Rename to 'onComplete'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/animation.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      function: 'withSpring'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'completion'
+        newName: 'onComplete'

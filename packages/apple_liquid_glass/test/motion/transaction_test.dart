@@ -156,18 +156,18 @@ void main() {
       a.target = 1;
       b.target = 2;
       a.target = 3;
-    }, completion: ends.add);
+    }, onComplete: ends.add);
     clock.advanceTo(0.2);
     expect(ends, isEmpty);
     clock.advanceTo(3);
     expect(ends, [true]);
     expect(a.value, 3);
 
-    withSpring(spring, () => a.target = 0, completion: ends.add);
+    withSpring(spring, () => a.target = 0, onComplete: ends.add);
     clock.advanceTo(3.1);
     withSpring(spring, () => a.target = 5);
     expect(ends, [true, false]);
-    withSpring(spring, () => b.target = 0, completion: ends.add);
+    withSpring(spring, () => b.target = 0, onComplete: ends.add);
     b.snap(3.2, 7);
     expect(ends, [true, false, false]);
     clock.advanceTo(10);
@@ -183,15 +183,15 @@ void main() {
       withSpring(
         const Spring.response(2),
         () => a.target = 1,
-        completion: (done) => ends.add('first $done'),
+        onComplete: (done) => ends.add('first $done'),
       );
       withSpring(
         spring,
         () => a.target = 2,
-        completion: (done) => ends.add('second $done'),
+        onComplete: (done) => ends.add('second $done'),
       );
       withAnimation(const TimingCurve.linear(duration: 4), () => b.target = 1);
-    }, completion: (done) => ends.add('all $done'));
+    }, onComplete: (done) => ends.add('all $done'));
     expect(ends, ['first false']);
     clock.advanceTo(3.9);
     expect(ends, ['first false', 'second true']);
@@ -200,7 +200,7 @@ void main() {
 
     withSpring(spring, () {
       withSpring(spring, () => a.target = 0);
-    }, completion: (done) => ends.add('again $done'));
+    }, onComplete: (done) => ends.add('again $done'));
     clock.advanceTo(5.1);
     withSpring(spring, () => a.target = 5);
     expect(ends.last, 'again false');
@@ -210,11 +210,11 @@ void main() {
       'delay', () {
     final a = value();
     final ends = <bool>[];
-    withSpring(spring, () {}, completion: ends.add);
+    withSpring(spring, () {}, onComplete: ends.add);
     expect(ends, [true]);
-    withSpring(Spring.immediate, () => a.target = 1, completion: ends.add);
+    withSpring(Spring.immediate, () => a.target = 1, onComplete: ends.add);
     expect(ends, [true, true]);
-    withSpring(spring, () => a.target = 2, delay: 0.5, completion: ends.add);
+    withSpring(spring, () => a.target = 2, delay: 0.5, onComplete: ends.add);
     clock.advanceTo(0.45);
     expect(ends, [true, true]);
     clock.advanceTo(3);
@@ -229,10 +229,10 @@ void main() {
       () => withSpring(
         spring,
         () => a.target = 1,
-        completion: (done) => ends.add('inner $done'),
+        onComplete: (done) => ends.add('inner $done'),
       ),
       delay: 0.5,
-      completion: (done) => ends.add('outer $done'),
+      onComplete: (done) => ends.add('outer $done'),
     );
     expect(ends, isEmpty);
     clock.advanceTo(0.45);
@@ -247,7 +247,7 @@ void main() {
       () => withSpring(
         spring,
         () => a.target = 2,
-        completion: (done) => ends.add('jumped $done'),
+        onComplete: (done) => ends.add('jumped $done'),
       ),
     );
     expect(a.value, 2);
@@ -264,7 +264,7 @@ void main() {
     ]) {
       final ends = <bool>[];
       v.snap(clock.now, 0);
-      withSpring(spring, () => v.target = 10, completion: ends.add);
+      withSpring(spring, () => v.target = 10, onComplete: ends.add);
       expect(
         () => run(() {
           v.target = 20;
@@ -286,7 +286,7 @@ void main() {
     withSpring(
       spring,
       () => a.target = 1,
-      completion: (_) {
+      onComplete: (_) {
         targetHeard = a.target;
         b.target = 3;
       },
@@ -299,7 +299,7 @@ void main() {
     withSpring(
       spring,
       () => a.target = 0,
-      completion: (_) => targetHeard = a.target,
+      onComplete: (_) => targetHeard = a.target,
     );
     a.snap(0.1, 7);
     expect(targetHeard, 7);
@@ -339,7 +339,7 @@ void main() {
     withSpring(
       spring,
       () => offset.target = 5,
-      completion: (finished) => setState(() => heard.add(finished)),
+      onComplete: (finished) => setState(() => heard.add(finished)),
     );
     await tester.pump(const Duration(milliseconds: 50));
     rebuild(() => to = 20);

@@ -236,7 +236,7 @@ class _SlideToConfirmState() extends State<SlideToConfirm> {
     withSpring(
       Spring.snappy,
       () => _way.target = _travel,
-      completion: (arrived) {
+      onComplete: (arrived) {
         if (!arrived || !mounted) return;
         MotionHaptic.success.play(context);
         widget.onConfirmed();

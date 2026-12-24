@@ -251,7 +251,7 @@ void main() {
     withAnimation(
       const _Glide(duration: 0.5),
       () => x.target = 1,
-      completion: ends.add,
+      onComplete: ends.add,
     );
     clock.advanceTo(0.4);
     expect(ends, isEmpty);

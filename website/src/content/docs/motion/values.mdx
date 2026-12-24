@@ -77,24 +77,24 @@ that is due first runs until the next one starts.
   alt="Seven bars of a chart spring to new heights one after another when another week is picked."
 />
 
-`completion` runs when everything changed in the call has come to rest, and gets `true`. If a later
+`onComplete` runs when everything changed in the call has come to rest, and gets `true`. If a later
 change takes one of the values over, it runs right then with `false`:
 
 ```dart
 withSpring(
   Spring.smooth,
   () => height.target = 0,
-  completion: (finished) {
+  onComplete: (finished) {
     if (finished) onClosed();
   },
 );
 ```
 
-If the call changed no value, `completion` runs at once.
+If the call changed no value, `onComplete` runs at once.
 
 The change can also be a `setState`, and then it's the layout that moves. See
 [Layouts that animate](/motion/layout/). A second `withSpring` in the same handler that only sets
-targets leaves the layout on the first. `completion` doesn't wait for a layout.
+targets leaves the layout on the first. `onComplete` doesn't wait for a layout.
 
 ## Draw it
 

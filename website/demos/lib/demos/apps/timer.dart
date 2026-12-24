@@ -42,7 +42,7 @@ class _TimerPageState() extends State<TimerPage> {
     withAnimation(
       TimingCurve.linear(duration: _left.value),
       () => _left.target = 0,
-      completion: (finished) {
+      onComplete: (finished) {
         if (finished && mounted) _ring();
       },
     );

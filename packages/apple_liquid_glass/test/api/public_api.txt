@@ -7870,7 +7870,7 @@ void withAnimation(
   MotionAnimation animation,
   void Function() changes, {
   double delay = ...,
-  void Function(bool)? completion,
+  void Function(bool)? onComplete,
 })
 void withGlassContainerAnimation(
   void Function() changes, {
@@ -7881,7 +7881,7 @@ void withSpring(
   void Function() changes, {
   bool tracking = ...,
   double delay = ...,
-  void Function(bool)? completion,
+  void Function(bool)? onComplete,
 })
 void withoutAnimation(void Function() changes)
 re-exported from package:liquid_glass_renderer:

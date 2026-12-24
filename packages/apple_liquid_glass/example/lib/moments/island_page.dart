@@ -128,7 +128,7 @@ class _StreetState() extends State<_Street> {
     withAnimation(
       const TimingCurve.linear(duration: 4),
       () => _loaded.target = 1,
-      completion: (finished) {
+      onComplete: (finished) {
         if (!mounted || !finished) return;
         MotionHaptic.success.play(context);
         _end(_Activity.download);

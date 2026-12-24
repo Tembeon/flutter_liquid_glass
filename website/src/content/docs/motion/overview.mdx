@@ -110,7 +110,7 @@ in `onUpdate`. `GestureDetector` works as well: any code that knows a speed can 
 | `AnimationController` in a `State` with a ticker mixin | `MotionValue`, anywhere |
 | `Tween`, `ColorTween`, `CurvedAnimation` | the value has the type you draw |
 | `forward`, `reverse`, `animateTo` | set `target` in `withSpring` or `withAnimation` |
-| a status listener | `completion` of `withSpring`, which says whether the change came to rest |
+| a status listener | `onComplete` of `withSpring`, which says whether the change came to rest |
 | `AnimatedBuilder` | `MotionTransition`, `MotionDriven`, or a painter with `repaint: value` |
 | `Interval` on one controller | `delay` of `withSpring` |
 | `repeat` | a `MotionIdle`, or a `KeyframeValue` with a `repeatCount` |

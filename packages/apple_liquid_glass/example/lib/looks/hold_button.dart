@@ -51,7 +51,7 @@ class _HoldButtonState() extends State<HoldButton> {
       withAnimation(
         TimingCurve.linear(duration: widget.seconds),
         () => _ring.target = 1,
-        completion: (filled) {
+        onComplete: (filled) {
           if (filled && _held && mounted) widget.onConfirmed();
         },
       );

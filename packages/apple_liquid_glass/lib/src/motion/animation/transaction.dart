@@ -339,7 +339,7 @@ void noteMotionValueSent() => MotionTransaction._sentValues = true;
 /// [changes] only sets targets and another change of the frame does not. A
 /// finger drives changes through [withSpring]'s `tracking`.
 ///
-/// [completion] runs once every value [changes] sends somewhere has come to
+/// [onComplete] runs once every value [changes] sends somewhere has come to
 /// rest, with `true`, or as soon as a later change sends one of them
 /// elsewhere, with `false` (UIKit's completion, SwiftUI's `completion:`).
 /// It runs at once where nothing moves, and does not wait for the layout
@@ -354,13 +354,13 @@ void withAnimation(
   MotionAnimation animation,
   VoidCallback changes, {
   double delay = 0,
-  ValueChanged<bool>? completion,
+  ValueChanged<bool>? onComplete,
 }) => _animate(
   animation,
   changes,
   tracking: false,
   delay: delay,
-  completion: completion,
+  onComplete: onComplete,
 );
 
 void _animate(
@@ -368,12 +368,12 @@ void _animate(
   VoidCallback changes, {
   required bool tracking,
   required double delay,
-  required ValueChanged<bool>? completion,
+  required ValueChanged<bool>? onComplete,
 }) {
   final outer = MotionTransaction._current?.completion;
-  final waits = completion == null
+  final waits = onComplete == null
       ? null
-      : TransactionCompletion(completion, outer);
+      : TransactionCompletion(onComplete, outer);
   MotionTransaction._run(
     OpenTransaction(
       animation: animation,
@@ -408,7 +408,7 @@ void _animate(
 /// It also animates what layout does in the frame it closes before: a
 /// `MotionLayout` slides its children on [spring], after [delay] too.
 ///
-/// [completion] runs as [withAnimation]'s does.
+/// [onComplete] runs as [withAnimation]'s does.
 ///
 /// See also:
 ///
@@ -420,13 +420,13 @@ void withSpring(
   VoidCallback changes, {
   bool tracking = false,
   double delay = 0,
-  ValueChanged<bool>? completion,
+  ValueChanged<bool>? onComplete,
 }) => _animate(
   spring,
   changes,
   tracking: tracking,
   delay: delay,
-  completion: completion,
+  onComplete: onComplete,
 );
 
 /// Makes every motion value whose target [changes] sets jump there, even
