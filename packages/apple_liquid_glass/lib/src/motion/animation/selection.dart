@@ -81,13 +81,12 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   @override
   T get value {
     ReadTracker.read(this);
-    if (_dirty || !_followed) {
-      _evaluate();
-      // A reader between publishes may draw this value: the next publish
-      // tells the listeners even if the inputs came back by then.
-      if (!_told(_toRender)) _toRender.clear();
-      if (!_told(_toWidgets)) _toWidgets.clear();
-    }
+    if (_dirty || !_followed) _evaluate();
+    // A reader between publishes may draw this value: the next publish tells
+    // the listeners even if the inputs came back by then. A layout publishes to
+    // the render listeners alone, which leaves the others to it as well.
+    if (!_told(_toRender)) _toRender.clear();
+    if (!_told(_toWidgets)) _toWidgets.clear();
     return _value;
   }
 

@@ -125,4 +125,40 @@ void main() {
       await tester.settleMotion();
     });
   }
+
+  // Slow frames, as a phone at 30 Hz draws them: a row further in than the
+  // corner reads the same in each, but for the one it arrives in.
+  testWidgets('a card is straight between its ends once rows that left are '
+      'back', (tester) async {
+    tester.view
+      ..physicalSize = _window
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final boundary = GlobalKey();
+    final card = GlobalKey<_CardState>();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: GlassTestApp(
+          home: _Card(
+            key: card,
+            ids: 'abcde'.split(''),
+            animation: GlassListRowAnimation.automatic,
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final before = await _outline(tester, find.byKey(boundary));
+    for (final ids in ['a', 'abcde']) {
+      withSpring(Spring.smooth, () => card.currentState!.change(ids.split('')));
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 33));
+      }
+    }
+    await tester.settleMotion();
+    final after = await _outline(tester, find.byKey(boundary));
+    expect(after.$1, before.$1);
+    expect(after.$2, before.$2);
+  });
 }
