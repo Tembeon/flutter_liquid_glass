@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
-    show GlassContainerTuning, GlassUnionMotion;
+    show GlassContainerTuning, GlassIslandMotionInternal, GlassUnionMotion;
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart'
     show SearchTuning;
 import 'package:flutter/painting.dart';
@@ -39,6 +40,39 @@ void main() {
     expect(appearance.materializeScale(200, 0), 1 + 16 / 200);
     expect(appearance.materializeScale(200, 0.5), 1 + 8 / 200);
     expect(appearance.materializeScale(200, 1), 1);
+  });
+
+  test('content that stands while its glass grows keeps its middle and its '
+      'scale as its box is resized', () {
+    final clock = ManualMotionClock();
+    final animation = RectAnimation.all(const Spring());
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+      ..size = const Size(90, 48)
+      ..growFrom(0, const Rect.fromLTWH(30, 10, 30, 28), animation)
+      ..carryContent(
+        0,
+        const GlassFrame(rect: Rect.fromLTWH(20, 0, 90, 48)),
+        stands: true,
+        animation: animation.center,
+      );
+    clock.advanceTo(0.1);
+    final before = motion.standingContent;
+    // Layout writes the new size before the container hears of the move.
+    motion
+      ..size = const Size(60, 48)
+      ..slide(
+        clock.now,
+        from: const Rect.fromLTWH(10, 0, 90, 48),
+        to: const Rect.fromLTWH(25, 0, 60, 48),
+        animation: animation,
+      );
+    final after = motion.standingContent;
+    expect(
+      after.rect!.center.dx + 25,
+      moreOrLessEquals(before.rect!.center.dx + 10),
+    );
+    expect(after.scaleX, moreOrLessEquals(before.scaleX));
+    expect(after.scaleY, moreOrLessEquals(before.scaleY));
   });
 
   test('glass goes on as the nearest body of the container that takes its '

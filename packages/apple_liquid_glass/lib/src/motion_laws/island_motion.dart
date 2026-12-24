@@ -1074,11 +1074,18 @@ final class GlassIslandMotion({
       from.topLeft - to.topLeft,
     );
     if (_stands) {
-      final by = from.topLeft - to.topLeft;
+      // As it was drawn in the box it had, which layout has resized since; it
+      // keeps its middle and its scale there, as glass that carries it has it.
+      size = from.size;
       final content = standingContent;
+      final body = GlassBody.of(content, from.size);
       _content.goOn(
         t,
-        from: GlassBody.of(content, from.size).drawnRect.shift(by),
+        from: Rect.fromCenter(
+          center: body.drawnRect.center + (from.topLeft - to.topLeft),
+          width: to.width * content.scaleX,
+          height: to.height * content.scaleY,
+        ),
         box: Offset.zero & to.size,
         blur: content.contentBlur,
         presence: content.opacity,
