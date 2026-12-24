@@ -2801,12 +2801,14 @@ final class GlassMenuMetrics with Diagnosticable
     double cardHeaderHeight = ...,
     double widgetInset = ...,
     double maxHeight = ...,
+    double cornerRadius = ...,
   })
   final double bottomInset
   final double cardHeaderHeight
   final double cellInset
   final double cellsAfterHeader
   final double chevronCenter
+  final double cornerRadius
   final double extraLineHeight
   final double extraSubtitleLineHeight
   final double headerHeight

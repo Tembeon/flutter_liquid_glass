@@ -33,12 +33,9 @@ class const MenuTuning({
   /// How the menu moves under Reduce Motion.
   final MenuReducedMotion reduced = MenuReducedMotion.tap,
 
-  /// The corner radius of the open menu.
-  final double cornerRadius = 32,
-
-  /// The corner radius the opening shape starts from before it eases to
-  /// [cornerRadius]; the shape stays a capsule while it is smaller than
-  /// this.
+  /// The corner radius the opening shape starts from before it eases to the
+  /// open menu's ([GlassMenuMetrics.cornerRadius]); the shape stays a capsule
+  /// while it is smaller than this.
   final double openingRadius = 195.4,
 
   /// Seconds the corner radius lags behind the opening.
@@ -583,7 +580,6 @@ class const MenuTuning({
     morph: morph,
     dim: dim,
     reduced: reduced,
-    cornerRadius: cornerRadius,
     openingRadius: openingRadius,
     radiusDelay: radiusDelay,
     sourceEndScale: sourceEndScale,

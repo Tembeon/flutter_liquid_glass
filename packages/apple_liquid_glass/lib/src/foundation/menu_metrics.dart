@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-/// The measured layout of the inside of an iOS 27 menu.
+/// The measured layout of the inside of an iOS 27 menu, and its corners.
 ///
 /// Lengths are points from the menu's leading edge or top.
 ///
@@ -169,6 +169,14 @@ final class const GlassMenuMetrics({
 
   /// The tallest a menu gets; taller content scrolls inside it.
   final double maxHeight = 520,
+
+  /// The radius of the corners of an open menu and of its submenus' cards, 0
+  /// for square ones; a menu lower than twice the radius ends round.
+  ///
+  /// The glass comes out of the button in the button's own shape and turns
+  /// into these corners on the way. A menu that is open keeps those it opened
+  /// with.
+  final double cornerRadius = 32,
 }) with Diagnosticable {
   /// Creates metrics from explicit values.
   this;
@@ -197,8 +205,8 @@ final class const GlassMenuMetrics({
   /// Not measured, and grown by the row's own factor: rows with a subtitle,
   /// further title lines, section headers, a submenu card's header and the
   /// label part of a medium cell. Glyphs, checkmarks, palette and small
-  /// cells, the gaps between groups and [maxHeight] stay as they are. Titles
-  /// of 17 or smaller keep these metrics.
+  /// cells, the gaps between groups, [cornerRadius] and [maxHeight] stay as
+  /// they are. Titles of 17 or smaller keep these metrics.
   ///
   /// The title of a row with a glyph starts at 64 by default and at 78 where
   /// titles are 23, the largest size short of the accessibility ones, and
@@ -289,6 +297,7 @@ final class const GlassMenuMetrics({
       cardHeaderHeight: cardHeaderHeight * growth + titleRoom,
       widgetInset: widgetInset,
       maxHeight: maxHeight,
+      cornerRadius: cornerRadius,
     );
   }
 
@@ -336,7 +345,8 @@ final class const GlassMenuMetrics({
       ..add(DoubleProperty('mediumLabelTop', mediumLabelTop))
       ..add(DoubleProperty('cardHeaderHeight', cardHeaderHeight))
       ..add(DoubleProperty('widgetInset', widgetInset))
-      ..add(DoubleProperty('maxHeight', maxHeight));
+      ..add(DoubleProperty('maxHeight', maxHeight))
+      ..add(DoubleProperty('cornerRadius', cornerRadius));
   }
 
   @override
@@ -391,6 +401,7 @@ final class const GlassMenuMetrics({
     cardHeaderHeight,
     widgetInset,
     maxHeight,
+    cornerRadius,
   ];
 
   // A title's size at the default text size and at the third accessibility

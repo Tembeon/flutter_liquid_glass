@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
@@ -102,6 +104,66 @@ void main() {
     }
     expect(measured[9], greaterThan(0.97));
     expect(slow[9], lessThan(0.75));
+  });
+
+  for (final radius in [0.0, 8.0, 90.0]) {
+    testWidgets('a menu rests on corners of $radius, and its glass turns into '
+        'them from the button and back', (tester) async {
+      final s = await _anchor(
+        tester,
+        style: GlassMenuStyle(metrics: GlassMenuMetrics(cornerRadius: radius)),
+      );
+      await s.tap(1, tester.getCenter(find.text('Face')));
+      var last = opensAt;
+      var before = double.nan;
+      // The corners never jump, and the outline has a place in every frame.
+      void sample(double t) {
+        final motion = menuLayerMotion(tester);
+        if (motion == null) return;
+        final blob = motion.menuBlob;
+        expect(blob.radius.isFinite, isTrue, reason: 'at $t');
+        expect(
+          blob.radius,
+          inInclusiveRange(0, blob.rect.shortestSide / 2 + 1e-6),
+          reason: 'at $t',
+        );
+        if (before.isFinite) {
+          expect((blob.radius - before).abs(), lessThan(20), reason: 'at $t');
+        }
+        before = blob.radius;
+        last = t;
+      }
+
+      for (var k = 1; k <= 90; k++) {
+        await s.runTo(opensAt + k / 60);
+        sample(opensAt + k / 60);
+      }
+      final open = menuLayerMotion(tester)!.menuBlob;
+      expect(
+        open.radius,
+        closeTo(math.min(radius, open.rect.shortestSide / 2), 0.05),
+      );
+      s.controller.close();
+      final closes = last;
+      for (var k = 1; k <= 90; k++) {
+        await s.runTo(closes + k / 60);
+        sample(closes + k / 60);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the corners of the metrics reach a context menu, at the largest '
+      'text too', (tester) async {
+    const metrics = GlassMenuMetrics(cornerRadius: 4);
+    expect(metrics.scaled(titleSize: 53, availableWidth: 402).cornerRadius, 4);
+    final s = await _context(
+      tester,
+      style: const GlassMenuStyle(metrics: metrics),
+    );
+    s.controller.open();
+    await s.runTo(3);
+    expect(menuLayerMotion(tester)!.menuBlob.radius, closeTo(4, 0.05));
   });
 
   testWidgets('a menu whose theme changes its open spring between two openings '

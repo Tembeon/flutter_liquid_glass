@@ -236,7 +236,7 @@ final class MenuMotion._({
   double get rowHeight => _metrics.rowHeight;
 
   /// The corner radius of the open menu.
-  double get cornerRadius => _tuning.cornerRadius;
+  double get cornerRadius => _metrics.cornerRadius;
 
   late final MotionValue<double> _progress = own(
     MotionValue<double>(

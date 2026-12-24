@@ -296,6 +296,56 @@ For a body that isn't tinted glass at all, write [a renderer of your own](/glass
 it around the control that opens the menu, or around the app. Sheets, alerts and popovers are panels too, so
 around an app it draws them all.
 
+### Give it your corners
+
+`GlassMenuMetrics.cornerRadius` is the radius of an open menu and of its submenus' cards: 32 points, or 0 for a brand without a
+round corner. The glass leaves the button in the button's shape and turns into these corners on the way. The
+plate under the finger has round ends of its own. This menu is square, and so is its plate:
+
+```dart
+class Plate extends StatelessWidget {
+  const Plate(this.details, {super.key});
+
+  final GlassMenuHighlightDetails details;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: PlatePainter(details.rrect, details.style.highlightColor!),
+    child: const SizedBox.expand(),
+  );
+}
+
+class PlatePainter extends CustomPainter {
+  PlatePainter(this.place, this.color) : super(repaint: place);
+
+  final ValueListenable<RRect?> place;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (place.value case final row?) {
+      canvas.drawRect(row.outerRect, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PlatePainter old) =>
+      old.place != place || old.color != color;
+}
+
+Widget buildPlate(BuildContext _, GlassMenuHighlightDetails details) =>
+    Plate(details);
+
+const square = GlassMenuStyle(
+  metrics: GlassMenuMetrics(cornerRadius: 0),
+  highlightColor: brand,
+  highlightBuilder: buildPlate,
+);
+```
+
+A highlight fills the whole card, under the rows. Draw at `rrect` and nothing where it is null, or your color
+covers the menu.
+
 ### Draw the rows yourself
 
 `rowBuilder` draws each row and cell, `headerBuilder` each section title and `highlightBuilder` the

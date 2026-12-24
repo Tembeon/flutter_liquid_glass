@@ -192,7 +192,7 @@ class _Page(final math.Random random) extends ChangeNotifier {
 const _styles = [
   null,
   GlassMenuStyle(metrics: GlassMenuMetrics(rowHeight: 50)),
-  GlassMenuStyle(metrics: GlassMenuMetrics(width: 220)),
+  GlassMenuStyle(metrics: GlassMenuMetrics(width: 220, cornerRadius: 0)),
   GlassMenuStyle(
     motion: GlassMenuMotionStyle(
       open: Spring.response(0.4),

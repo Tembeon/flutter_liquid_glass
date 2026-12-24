@@ -58,7 +58,7 @@ extension _MenuShapes on MenuMotion {
     final slide = -_side * _tuning.reduced.closeSlide * faded;
     final rect = flexedRect(frame, flex).shift(Offset(0, slide));
     final radius =
-        math.min(_tuning.cornerRadius, frame.height / 2) * parentScale;
+        math.min(_metrics.cornerRadius, frame.height / 2) * parentScale;
     return MenuBlob(
       rect: rect,
       radius: math.max(
@@ -94,7 +94,7 @@ extension _MenuShapes on MenuMotion {
     );
     final fromRadius = from.shortestSide / 2;
     final toRadius =
-        math.min(_tuning.cornerRadius, frame.height / 2) * parentScale;
+        math.min(_metrics.cornerRadius, frame.height / 2) * parentScale;
     final radius = fromRadius + (toRadius - fromRadius) * p.clamp(0.0, 1.0);
     return MenuBlob(
       rect: rect,

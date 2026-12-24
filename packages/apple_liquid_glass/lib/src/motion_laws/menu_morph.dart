@@ -134,7 +134,7 @@ extension _MenuMorph on MenuMotion {
   }
 
   double _openingRadius(double t) {
-    final target = math.min(_tuning.cornerRadius, _frameAt(t).height / 2);
+    final target = math.min(_metrics.cornerRadius, _frameAt(t).height / 2);
     return _radiusFrom + (target - _radiusFrom) * _radius.valueAt(t);
   }
 
