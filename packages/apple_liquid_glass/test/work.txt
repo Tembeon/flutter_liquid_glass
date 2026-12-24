@@ -23,13 +23,13 @@ showGlassFullScreen zoom close 112 22 111 68 0 39
 showGlassFullScreen zoom drag 63 22 111 64 0 12
 showGlassFullScreen zoom drag return 64 9 70 64 0 32
 showGlassFullScreen zoom open 309 144 147 68 0 46
-showGlassSheet drag dragging 10 65 67 70 0 30
+showGlassSheet drag dragging 10 65 69 70 0 30
 showGlassSheet drag rest 0 0 0 58 0 1
-showGlassSheet drag settle 7 67 70 76 0 34
-showGlassSheet liquid close 92 20 102 66 1 47
-showGlassSheet liquid close docked 92 20 87 89 1 50
-showGlassSheet liquid open 382 255 150 66 1 44
-showGlassSheet zoom close 92 6 82 60 0 30
-showGlassSheet zoom open 319 199 155 60 0 38
-showGlassSheet zoom scrub 0 2 32 58 0 12
-showGlassSheet zoom scrub return 0 2 32 58 0 32
+showGlassSheet drag settle 7 67 72 76 0 34
+showGlassSheet liquid close 92 20 104 66 1 47
+showGlassSheet liquid close docked 92 20 89 89 1 50
+showGlassSheet liquid open 384 257 152 66 1 44
+showGlassSheet zoom close 92 6 84 60 0 30
+showGlassSheet zoom open 321 201 157 60 0 38
+showGlassSheet zoom scrub 0 2 34 58 0 12
+showGlassSheet zoom scrub return 0 2 34 58 0 32
