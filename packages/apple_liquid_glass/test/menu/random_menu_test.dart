@@ -386,7 +386,9 @@ class _Probe(final WidgetTester tester, final int seed) {
     }
     final hosts = <Element>{};
     for (final layer in _open(tester)) {
-      if (!hosts.add(_hostOf(layer))) _fail('two menus of one host');
+      if (_hostOf(layer) case final host? when !hosts.add(host)) {
+        _fail('two menus of one host');
+      }
       final motion = layer.motion;
       final top = motion.topCard;
       final lit = motion.highlighted;
@@ -398,12 +400,16 @@ class _Probe(final WidgetTester tester, final int seed) {
     }
   }
 
-  static Element _hostOf(MenuLayerScope layer) {
-    late Element host;
+  // What [layer] is the menu of, null for one that fades where its host has
+  // left the tree.
+  static Element? _hostOf(MenuLayerScope layer) {
+    Element? host;
     layer.context.visitAncestorElements((element) {
-      host = element;
-      return element.widget is! GlassMenuAnchor &&
-          element.widget is! GlassContextMenu;
+      if (element.widget is GlassMenuAnchor ||
+          element.widget is GlassContextMenu) {
+        host = element;
+      }
+      return host == null;
     });
     return host;
   }
