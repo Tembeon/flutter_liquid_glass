@@ -117,6 +117,21 @@ void main() {
     expect(_layouts, 1);
   });
 
+  testWidgets('asked for its size it tells the one it shows, and under other '
+      "constraints its child's", (tester) async {
+    await tester.pumpWidget(const _Card());
+    _card(tester).open(140);
+    await tester.pump();
+    await pumpFrames(tester, 6);
+    final box = tester.renderObject<RenderBox>(find.byType(MotionSize));
+    expect(box.size.height, inExclusiveRange(40, 140));
+    expect(box.getDryLayout(box.constraints), box.size);
+    expect(
+      box.getDryLayout(const BoxConstraints(maxWidth: 100)),
+      const Size(100, 280),
+    );
+  });
+
   testWidgets('a change on the way carries on at the speed it has', (
     tester,
   ) async {

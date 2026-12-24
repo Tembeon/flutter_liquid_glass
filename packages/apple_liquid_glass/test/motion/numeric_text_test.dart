@@ -128,6 +128,8 @@ void main() {
       expect(rolls(r'$1,239', r'$1,240'), NumericRollDirection.up);
       expect(rolls('2 of 10', '3 of 9'), NumericRollDirection.down);
       expect(rolls('-1.5', '-2.5'), NumericRollDirection.down);
+      expect(rolls('1.5', '1.25'), NumericRollDirection.down);
+      expect(rolls('v. 9', 'v. 10'), NumericRollDirection.up);
       expect(rolls('b', 'a'), NumericRollDirection.down);
     });
 

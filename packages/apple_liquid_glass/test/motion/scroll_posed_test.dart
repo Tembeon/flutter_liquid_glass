@@ -13,10 +13,13 @@ Widget _list(
   TextDirection textDirection = TextDirection.ltr,
   bool reduceMotion = false,
   bool lazy = true,
+  bool reverse = false,
   double first = 100,
+  AlignmentGeometry alignment = Alignment.center,
   MotionPose Function(MotionScrollPlace place)? poseAt,
 }) {
   Widget item(int i) => MotionScrollPosed(
+    alignment: alignment,
     poseAt: (place) {
       _places[i] = place;
       return poseAt?.call(place) ?? MotionPose.identity;
@@ -39,6 +42,7 @@ Widget _list(
               ? ListView.builder(
                   controller: controller,
                   scrollDirection: axis,
+                  reverse: reverse,
                   itemCount: 20,
                   itemBuilder: (context, i) => Center(child: item(i)),
                 )
@@ -130,6 +134,45 @@ void main() {
     controller.jumpTo(50);
     await tester.pump();
     expect(_places[0]!.phase, closeTo(-0.5, 1e-9));
+  });
+
+  testWidgets('in a list that grows up the start is the bottom', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _list(
+        controller,
+        reverse: true,
+        poseAt: (place) => MotionPose(offset: place.along(10)),
+      ),
+    );
+    expect(_places[0]!.center, closeTo(-2 / 3, 1e-9));
+    expect(tester.getTopLeft(find.byKey(const ValueKey(0))).dy, 190);
+    controller.jumpTo(50);
+    await tester.pump();
+    expect(_places[0]!.phase, closeTo(-0.5, 1e-9));
+    expect(_places[3]!.phase, closeTo(0.5, 1e-9));
+  });
+
+  testWidgets('the point it turns about follows the direction of the text', (
+    tester,
+  ) async {
+    Rect first() => tester.getRect(find.byKey(const ValueKey(0)));
+    for (final (direction, left) in [
+      (TextDirection.ltr, 100.0),
+      (TextDirection.rtl, 150.0),
+    ]) {
+      await tester.pumpWidget(
+        _list(
+          controller,
+          textDirection: direction,
+          alignment: AlignmentDirectional.centerStart,
+          poseAt: (_) => const MotionPose(scale: 0.5),
+        ),
+      );
+      expect(first().left, left, reason: '$direction');
+      expect(first().width, 50);
+    }
   });
 
   testWidgets('an item larger than the view shows while it fills it', (

@@ -577,6 +577,37 @@ void main() {
     expect(top('footer'), 60);
   });
 
+  testWidgets(
+    'what follows a list keeps to its last row in the motion the list '
+    'was given last',
+    (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_EndedState>();
+      for (var i = 0; i < 2; i++) {
+        final motion = LayoutMotion();
+        await tester.pumpWidget(
+          _Ended(
+            key: host,
+            controller: scroll,
+            physics: const ClampingScrollPhysics(),
+            count: 4,
+            motion: motion,
+          ),
+        );
+      }
+      double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+      withSpring(_spring, () => host.currentState!.change([0, 3]));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(frame);
+        expect(top('footer'), closeTo(top(3) + 20, 0.01));
+      }
+      expect(top('footer'), inExclusiveRange(40, 80));
+      await untilRest(tester);
+      expect(top('footer'), 40);
+    },
+  );
+
   for (final (what, from, to) in const [
     ('the first row leaves', 0.0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
     ('a row above leaves', 100.0, [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
@@ -722,6 +753,7 @@ class const _Ended({
   final int count = 30,
   final double footer = 10,
   final double Function(int id)? heightOf,
+  final LayoutMotion? motion,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -746,6 +778,7 @@ class _EndedState() extends State<_Ended> {
           physics: widget.physics,
           slivers: [
             SliverMotionList(
+              motion: widget.motion,
               ids: ids,
               itemBuilder: (context, id) => SizedBox(
                 key: ValueKey(id),
