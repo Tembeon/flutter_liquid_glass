@@ -122,6 +122,51 @@ void main() {
     expect(clock.isIdle, isFalse);
   });
 
+  testWidgets('a TickerMode that turns builds no control again', (
+    tester,
+  ) async {
+    var builds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is _Control) builds++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final control = _Control(key: key, value: 1, onChanged: (_) {});
+    for (final enabled in [true, false, true]) {
+      await tester.pumpWidget(TickerMode(enabled: enabled, child: control));
+    }
+    debugOnRebuildDirtyWidget = null;
+    expect(builds, 1);
+  });
+
+  testWidgets('a control moved under another TickerMode follows that one', (
+    tester,
+  ) async {
+    final clock = ManualMotionClock();
+    final lead = MotionValue<double>(0, clock: clock);
+    final control = KeyedSubtree(
+      key: GlobalKey(),
+      child: _Driven(
+        clock: clock,
+        driving: MotionSelection(() => lead.value > 0.5, clock: clock),
+      ),
+    );
+    Widget app({required bool muted}) => Row(
+      textDirection: TextDirection.ltr,
+      children: [
+        TickerMode(enabled: true, child: muted ? const SizedBox() : control),
+        TickerMode(enabled: false, child: muted ? control : const SizedBox()),
+      ],
+    );
+
+    await tester.pumpWidget(app(muted: true));
+    withSpring(const Spring.response(0.2), () => lead.target = 1);
+    expect(clock.isIdle, isTrue);
+    await tester.pumpWidget(app(muted: false));
+    expect(clock.isIdle, isFalse);
+    await tester.pumpWidget(app(muted: true));
+    expect(clock.isIdle, isTrue);
+  });
+
   testWidgets('an event raised while the framework lays out reaches the app '
       'in the coming publish phase, where it may rebuild', (tester) async {
     var value = 1;

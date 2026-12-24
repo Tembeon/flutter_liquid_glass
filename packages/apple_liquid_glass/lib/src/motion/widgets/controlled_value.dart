@@ -29,6 +29,12 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   ValueListenable<bool>? _driving;
   final MotionFollow _follow = MotionFollow.widget(following: false);
 
+  // Heard rather than depended on ([followsMotion]), as Flutter's own ticker
+  // mixins hear it: a tab shown or left turns it for every control on the tab,
+  // and nothing a control builds reads it.
+  ValueListenable<TickerModeData>? _tickerMode;
+  final MotionFollow _modeFollow = MotionFollow.widget(following: true);
+
   /// The clock the control's motion runs on.
   @protected
   MotionClock get valueClock;
@@ -78,6 +84,13 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     _follow.attach();
+    _modeFollow.attach();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _hearTickerMode();
   }
 
   @override
@@ -88,9 +101,20 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
 
   @override
   void dispose() {
+    _modeFollow.detach();
     _follow.detach();
     super.dispose();
   }
+
+  void _hearTickerMode() {
+    final mode = TickerMode.getValuesNotifier(context);
+    if (identical(mode, _tickerMode)) return;
+    _tickerMode = mode;
+    _modeFollow.hear([(mode, _tickerModeChanged)]);
+    _tickerModeChanged();
+  }
+
+  void _tickerModeChanged() => _follow.following = _tickerMode!.value.enabled;
 
   void _drivingChanged() {
     if (_pending && !_driving!.value) {
@@ -110,7 +134,7 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
       _pending = false;
       syncFromWidget();
     }
-    _follow.following = followsMotion(context);
+    _hearTickerMode();
     return buildControl(context);
   }
 }

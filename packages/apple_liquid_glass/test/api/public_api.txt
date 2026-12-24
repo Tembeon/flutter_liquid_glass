@@ -8495,7 +8495,7 @@ mixin ControlledValue<T extends StatefulWidget> on State<T>
   @protected @visibleForOverriding abstract void syncFromWidget()
   @protected ValueListenable<bool> get userDriving
   @protected abstract MotionClock get valueClock
-  overrides: build, didUpdateWidget, dispose, initState
+  overrides: activate, build, didUpdateWidget, dispose, initState
 final class DisappearSymbolEffect extends SymbolEffect
   const DisappearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
