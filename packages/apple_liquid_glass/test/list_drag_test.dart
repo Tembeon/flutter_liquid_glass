@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart';
@@ -125,32 +126,75 @@ void main() {
     return data;
   }
 
+  test('a section tells the inspector that its rows are dragged', () {
+    final drag = GlassListDrag<String>(onDrop: (_) {});
+    for (final section in [
+      GlassListSection(
+        ids: const ['a'],
+        drag: drag,
+        children: const [_none],
+      ),
+      GlassSliverListSection(
+        ids: const ['a'],
+        drag: drag,
+        itemCount: 1,
+        itemBuilder: (_, _) => _none,
+      ),
+    ]) {
+      expect(
+        section.toDiagnosticsNode().getProperties().map(
+          (each) => each.name,
+        ),
+        contains('drag'),
+      );
+    }
+  });
+
+  testWidgets(
+    'a drag says the same in the look of the motion library and in the '
+    "glass one's English",
+    (tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Builder(
+            builder: (at) {
+              context = at;
+              return _none;
+            },
+          ),
+        ),
+      );
+      final glass = MotionDragScope.lookOf(context);
+      expect(glass.runtimeType, isNot(MotionDragLook));
+      List<String?> said(MotionDragLook look) => [
+        look.moveUp(context),
+        look.moveDown(context),
+        for (final operation in MotionDragOperation.values) ...[
+          look.sendTo(context, 'Done', operation),
+          for (final news in MotionDragNews.values)
+            for (final place in [null, 'Done'])
+              // A thing is somewhere once it is over a place or in it.
+              for (final at in [
+                null,
+                if (news == .over || news == .dropped) 2,
+              ])
+                look.tell(
+                  context,
+                  news,
+                  operation: operation,
+                  place: place,
+                  at: at,
+                  of: at == null ? null : 5,
+                ),
+        ],
+      ];
+      expect(said(glass), said(const MotionDragLook()));
+    },
+  );
+
   for (final box in [false, true]) {
     for (final layout in GlassListLayout.values) {
-      test('a section tells the inspector that its rows are dragged', () {
-        final drag = GlassListDrag<String>(onDrop: (_) {});
-        for (final section in [
-          GlassListSection(
-            ids: const ['a'],
-            drag: drag,
-            children: const [_none],
-          ),
-          GlassSliverListSection(
-            ids: const ['a'],
-            drag: drag,
-            itemCount: 1,
-            itemBuilder: (_, _) => _none,
-          ),
-        ]) {
-          expect(
-            section.toDiagnosticsNode().getProperties().map(
-              (each) => each.name,
-            ),
-            contains('drag'),
-          );
-        }
-      });
-
       testWidgets('a row goes from one section into another without a jump, '
           '${layout.name}${box ? ' in a box' : ''}', (tester) async {
         final state = await open(tester, _Lists(box: box, layout: layout));
