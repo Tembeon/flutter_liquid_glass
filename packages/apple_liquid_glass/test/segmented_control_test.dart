@@ -83,6 +83,37 @@ Offset _at(WidgetTester tester, String label) =>
     tester.getCenter(find.text(label));
 
 void main() {
+  testWidgets('a label that is no text takes the height of the control', (
+    tester,
+  ) async {
+    const label = ValueKey('label');
+    for (final (widget, height) in const [
+      (SizedBox.expand(key: label), 32.0),
+      (FittedBox(key: label, child: SizedBox.square(dimension: 200)), 32.0),
+      (SizedBox.square(key: label, dimension: 100), 32.0),
+      (
+        FractionallySizedBox(heightFactor: 0.5, child: SizedBox(key: label)),
+        16,
+      ),
+    ]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassSegmentedControl<int>(
+              segments: [
+                GlassSegment(value: 0, label: widget),
+                const GlassSegment(value: 1, label: Text('B')),
+              ],
+              groupValue: 0,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byKey(label)).height, height);
+    }
+  });
+
   testWidgets('two segments of one value are named as the mistake', (
     tester,
   ) async {

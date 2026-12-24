@@ -499,14 +499,16 @@ class const _SegmentLabel({
       hoverColor: look.hoverColor,
       inside: true,
       wash: true,
-      // Not cut to the control: a script with tall lines keeps its middle on
-      // the control's.
-      child: OverflowBox(
-        minWidth: 0,
-        minHeight: 0,
-        maxHeight: double.infinity,
-        child: label,
-      ),
+      // Text is not cut to the control: a script with tall lines keeps its
+      // middle on the control's. An image or a box takes the control's height.
+      child: segment.label is Text
+          ? OverflowBox(
+              minWidth: 0,
+              minHeight: 0,
+              maxHeight: double.infinity,
+              child: label,
+            )
+          : SizedBox.expand(child: Center(child: label)),
     );
   }
 }
