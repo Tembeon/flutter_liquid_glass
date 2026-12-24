@@ -48,7 +48,7 @@ class _DeparturesPageState() extends State<DeparturesPage> {
     navigationBar: GlassNavigationBar(
       title: const Text('Departures'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.arrow_clockwise),
           semanticLabel: 'Reload',
           onPressed: () => unawaited(_reload()),

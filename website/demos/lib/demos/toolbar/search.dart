@@ -36,13 +36,13 @@ class _NotesPageState() extends State<NotesPage> {
     navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
           semanticLabel: 'Filter',
           onPressed: () {},
         ),
         GlassBarItem.search(controller: _search),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'New note',
           onPressed: () {},

@@ -30,7 +30,7 @@ class const TripsPage({super.key}) extends StatelessWidget {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Trips'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New trip',
           onPressed: () {},
@@ -39,18 +39,18 @@ class const TripsPage({super.key}) extends StatelessWidget {
     ),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.map),
           semanticLabel: 'Map',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Favorites',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton(label: const Text('Plan a trip'), onPressed: () {}),
+        GlassBarItem(label: const Text('Plan a trip'), onPressed: () {}),
       ],
     ),
     child: ListView(
@@ -263,13 +263,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
   toolbar: GlassToolbar(
     items: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.share),
         semanticLabel: 'Share',
         onPressed: () {},
       ),
       const GlassBarSpacer.flexible(),
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.trash),
         semanticLabel: 'Delete',
         onPressed: () {},
@@ -303,13 +303,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Lemon cake')),
   toolbar: GlassToolbar(
     items: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.timer),
         semanticLabel: 'Start a timer',
         onPressed: () {},
       ),
       const GlassBarSpacer.flexible(),
-      GlassBarButton.prominent(label: const Text('Cook'), onPressed: () {}),
+      GlassBarItem.prominent(label: const Text('Cook'), onPressed: () {}),
     ],
   ),
   child: GlassContentScroll(

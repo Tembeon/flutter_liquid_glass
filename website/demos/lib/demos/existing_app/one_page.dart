@@ -80,7 +80,7 @@ class _NewPlaybackPageState() extends State<NewPlaybackPage> {
     // #docregion look
     navigationBar: GlassNavigationBar(
       leading: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const GlassBackChevron(),
           semanticLabel: GlassLocalizations.of(context).backButtonLabel,
           onPressed: () => Navigator.maybePop(context),

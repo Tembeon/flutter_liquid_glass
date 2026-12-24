@@ -43,7 +43,7 @@ class _PlayerPageState() extends State<PlayerPage> {
       items: [
         _song,
         const GlassBarSpacer.flexible(),
-        GlassBarButton(
+        GlassBarItem(
           key: const ValueKey('play'),
           icon: Icon(
             _playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
@@ -51,7 +51,7 @@ class _PlayerPageState() extends State<PlayerPage> {
           semanticLabel: _playing ? 'Pause' : 'Play',
           onPressed: () => setState(() => _playing = !_playing),
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.forward_fill),
           semanticLabel: 'Next song',
           onPressed: () {},

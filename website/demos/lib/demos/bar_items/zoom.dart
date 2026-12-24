@@ -27,7 +27,7 @@ class _JournalPageState() extends State<JournalPage> {
     toolbar: GlassToolbar(
       items: [
         const GlassBarSpacer.flexible(),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'Write',
           zoomSource: _write,

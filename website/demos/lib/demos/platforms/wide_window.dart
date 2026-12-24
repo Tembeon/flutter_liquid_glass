@@ -67,7 +67,7 @@ class const TrailPage(final String name, {super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Save',
           onPressed: () {},

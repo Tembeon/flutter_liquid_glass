@@ -1337,7 +1337,7 @@ class const _CapsuleLook({
 /// navigator:
 ///
 /// ```dart
-/// GlassBarButton(
+/// GlassBarItem(
 ///   icon: const GlassBackChevron(),
 ///   semanticLabel: GlassLocalizations.of(context).backButtonLabel,
 ///   onPressed: () => Navigator.of(context).maybePop(),

@@ -66,7 +66,7 @@ class _CompassPageState() extends State<CompassPage> {
           (CupertinoIcons.wind, 'Wind'),
           (CupertinoIcons.sun_max, 'Sun'),
         ].indexed)
-          GlassBarButton(
+          GlassBarItem(
             icon: Icon(icon),
             semanticLabel: label,
             isSelected: index == _layer,

@@ -38,14 +38,14 @@ class _TasksPageState() extends State<TasksPage> {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Tasks'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           key: const ValueKey('filter'),
           icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
           semanticLabel: 'Due today',
           isSelected: _dueOnly,
           onPressed: () => setState(() => _dueOnly = !_dueOnly),
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.ellipsis),
           semanticLabel: 'More',
           menuChildren: [
@@ -68,7 +68,7 @@ class _TasksPageState() extends State<TasksPage> {
           ],
         ),
         const GlassBarSpacer(),
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New task',
           onPressed: () {},
@@ -100,9 +100,9 @@ of `GlassBarEntry`:
 - GlassBarItem: An item of a bar: a button (`GlassBarButton`), plain or prominent, or custom content (`GlassBarCustomItem`).
 - GlassBarSpacer: A break between capsules.
 
-Most entries are a `GlassBarButton`. Give it an `icon` or a `label`, an `onPressed`, and a
-`semanticLabel` when there is only an icon. `GlassBarItem(...)` is another way to write the same
-button.
+Most entries are a `GlassBarItem`. Give it an `icon` or a `label`, an `onPressed`, and a
+`semanticLabel` when there is only an icon. It makes a `GlassBarButton`, which is the type you name where you
+take one apart, such as in a builder of your own.
 
 - `selected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
 - `badge` puts a `GlassBadge` on the corner of the glyph.
@@ -134,7 +134,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
           ),
         ),
       ),
-      GlassBarButton.prominent(
+      GlassBarItem.prominent(
         icon: const Icon(CupertinoIcons.arrow_up),
         semanticLabel: 'Send',
         onPressed: () {},
@@ -151,7 +151,7 @@ Icons next to each other share one capsule. These things break it:
 
 - A button that shows its `label`, which has a capsule of its own, 12 points from its neighbors.
 - A `GlassBarSpacer` between them. In a toolbar, `GlassBarSpacer.flexible` also takes the free room.
-- `GlassBarButton.prominent`, which has a tinted capsule of its own. Use it for the one action the
+- `GlassBarItem.prominent`, which has a tinted capsule of its own. Use it for the one action the
   page is for.
 - `sharesBackground: false`, which draws the item with no glass at all, as the portrait above.
 
@@ -165,7 +165,7 @@ stands alone.
 ```dart
 toolbar: GlassToolbar(
   items: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.square_stack),
       semanticLabel: 'Albums',
       menuChildren: [
@@ -180,7 +180,7 @@ toolbar: GlassToolbar(
       ],
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.forward_end),
       semanticLabel: 'Next photo',
       onPressed: _next,
@@ -247,14 +247,14 @@ Widget build(BuildContext context) => GlassPageScaffold(
     trailing: _editing
         ? [
             ..._tools,
-            GlassBarButton.prominent(
+            GlassBarItem.prominent(
               icon: const Icon(CupertinoIcons.checkmark),
               semanticLabel: 'Done',
               visibilityPriority: GlassBarItemPriority.high,
               onPressed: _toggle,
             ),
           ]
-        : [GlassBarButton(label: const Text('Edit'), onPressed: _toggle)],
+        : [GlassBarItem(label: const Text('Edit'), onPressed: _toggle)],
   ),
   child: const Letter(),
 );
@@ -311,7 +311,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
     items: [
       _song,
       const GlassBarSpacer.flexible(),
-      GlassBarButton(
+      GlassBarItem(
         key: const ValueKey('play'),
         icon: Icon(
           _playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
@@ -319,7 +319,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
         semanticLabel: _playing ? 'Pause' : 'Play',
         onPressed: () => setState(() => _playing = !_playing),
       ),
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.forward_fill),
         semanticLabel: 'Next song',
         onPressed: () {},
@@ -368,7 +368,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
     items: [
       const GlassBarSpacer.flexible(),
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.square_pencil),
         semanticLabel: 'Write',
         zoomSource: _write,
@@ -391,15 +391,15 @@ As iOS draws it:
 ```dart
 toolbar: GlassToolbar(
   items: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.bag),
       semanticLabel: 'Bags',
       badge: const GlassBadge.count(2),
       onPressed: () {},
     ),
-    GlassBarButton(label: const Text('Seat 14A'), onPressed: () {}),
+    GlassBarItem(label: const Text('Seat 14A'), onPressed: () {}),
     const GlassBarSpacer.flexible(),
-    GlassBarButton.prominent(label: const Text('Board'), onPressed: () {}),
+    GlassBarItem.prominent(label: const Text('Board'), onPressed: () {}),
   ],
 ),
 ```
@@ -417,15 +417,15 @@ toolbar: GlassToolbar(
     ),
   ),
   items: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.bag),
       semanticLabel: 'Bags',
       badge: const GlassBadge.count(2),
       onPressed: () {},
     ),
-    GlassBarButton(label: const Text('Seat 14A'), onPressed: () {}),
+    GlassBarItem(label: const Text('Seat 14A'), onPressed: () {}),
     const GlassBarSpacer.flexible(),
-    GlassBarButton.prominent(label: const Text('Board'), onPressed: () {}),
+    GlassBarItem.prominent(label: const Text('Board'), onPressed: () {}),
   ],
 ),
 ```
@@ -486,7 +486,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
         (CupertinoIcons.wind, 'Wind'),
         (CupertinoIcons.sun_max, 'Sun'),
       ].indexed)
-        GlassBarButton(
+        GlassBarItem(
           icon: Icon(icon),
           semanticLabel: label,
           isSelected: index == _layer,

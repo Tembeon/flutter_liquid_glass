@@ -5,7 +5,7 @@ import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
 class const GroupsPage({super.key}) extends StatelessWidget {
-  static GlassBarButton _button(IconData icon, String label) => GlassBarButton(
+  static GlassBarItem _button(IconData icon, String label) => GlassBarItem(
     icon: Icon(icon),
     semanticLabel: label,
     onPressed: () {},
@@ -33,7 +33,7 @@ class const GroupsPage({super.key}) extends StatelessWidget {
             ),
           ),
         ),
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           icon: const Icon(CupertinoIcons.arrow_up),
           semanticLabel: 'Send',
           onPressed: () {},

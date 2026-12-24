@@ -23,14 +23,14 @@ class _LakePageState() extends State<LakePage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: Icon(
             _saved ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
           ),
           semanticLabel: 'Save',
           onPressed: () => setState(() => _saved = !_saved),
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.ellipsis),
           semanticLabel: 'More',
           menuChildren: [

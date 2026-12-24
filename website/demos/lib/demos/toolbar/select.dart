@@ -28,16 +28,16 @@ class _RecordingsPageState() extends State<RecordingsPage> {
     largeTitle: const Text('Recordings'),
     trailing: [
       if (_selecting)
-        GlassBarButton.prominent(label: const Text('Done'), onPressed: _toggle)
+        GlassBarItem.prominent(label: const Text('Done'), onPressed: _toggle)
       else
-        GlassBarButton(label: const Text('Select'), onPressed: _toggle),
+        GlassBarItem(label: const Text('Select'), onPressed: _toggle),
     ],
   );
 
   GlassToolbar get _toolbar => GlassToolbar(
     items: _selecting
         ? [
-            GlassBarButton(
+            GlassBarItem(
               icon: const Icon(CupertinoIcons.share),
               semanticLabel: 'Share',
               onPressed: _picked.isEmpty ? null : () {},
@@ -50,7 +50,7 @@ class _RecordingsPageState() extends State<RecordingsPage> {
               ),
             ),
             const GlassBarSpacer.flexible(),
-            GlassBarButton(
+            GlassBarItem(
               icon: const Icon(CupertinoIcons.trash),
               semanticLabel: 'Delete',
               tint: GlassColors.systemRed,
@@ -59,7 +59,7 @@ class _RecordingsPageState() extends State<RecordingsPage> {
           ]
         : [
             const GlassBarSpacer.flexible(),
-            GlassBarButton.prominent(
+            GlassBarItem.prominent(
               icon: const Icon(CupertinoIcons.mic_fill),
               semanticLabel: 'Record',
               onPressed: () {},

@@ -36,7 +36,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// a `NavigationStack`. Flutter: `CupertinoNavigationBar`,
 /// `CupertinoSliverNavigationBar`.
 ///
-/// Pass a [title] or a [largeTitle], and bar items such as `GlassBarButton`
+/// Pass a [title] or a [largeTitle], and bar items such as `GlassBarItem`
 /// in [leading] and [trailing]; icons side by side share a capsule. A page
 /// pushed as a `GlassPageRoute` gets a back button by itself. Put the bar
 /// in a [GlassPageScaffold] as its `navigationBar`: the large title and the
@@ -48,7 +48,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 ///   navigationBar: GlassNavigationBar(
 ///     largeTitle: const Text('Inbox'),
 ///     trailing: [
-///       GlassBarButton(
+///       GlassBarItem(
 ///         icon: const Icon(CupertinoIcons.square_pencil),
 ///         onPressed: () => debugPrint('compose'),
 ///       ),

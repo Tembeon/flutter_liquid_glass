@@ -62,7 +62,7 @@ class _BedsPageState() extends State<BedsPage> {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Beds'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           key: const ValueKey('add'),
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New bed',

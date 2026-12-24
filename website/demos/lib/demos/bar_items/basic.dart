@@ -28,14 +28,14 @@ class _TasksPageState() extends State<TasksPage> {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Tasks'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           key: const ValueKey('filter'),
           icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
           semanticLabel: 'Due today',
           isSelected: _dueOnly,
           onPressed: () => setState(() => _dueOnly = !_dueOnly),
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.ellipsis),
           semanticLabel: 'More',
           menuChildren: [
@@ -58,7 +58,7 @@ class _TasksPageState() extends State<TasksPage> {
           ],
         ),
         const GlassBarSpacer(),
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New task',
           onPressed: () {},

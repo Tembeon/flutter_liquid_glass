@@ -200,7 +200,7 @@ class const PlantPage(final String name, {super.key}) extends StatelessWidget {
     navigationBar: GlassNavigationBar(
       title: Text(name),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.drop),
           semanticLabel: 'Care',
           onPressed: () => context.go('/plants/$name/care'),

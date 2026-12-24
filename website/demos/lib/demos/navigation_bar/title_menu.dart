@@ -29,7 +29,7 @@ class const DocumentPage({super.key}) extends StatelessWidget {
         ),
       ],
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.share),
           semanticLabel: 'Share',
           onPressed: () {},

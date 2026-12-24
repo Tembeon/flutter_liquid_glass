@@ -21,13 +21,13 @@ class const RecipePage({super.key}) extends StatelessWidget {
     navigationBar: const GlassNavigationBar(title: Text('Lemon cake')),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.timer),
           semanticLabel: 'Start a timer',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton.prominent(label: const Text('Cook'), onPressed: () {}),
+        GlassBarItem.prominent(label: const Text('Cook'), onPressed: () {}),
       ],
     ),
     child: GlassContentScroll(

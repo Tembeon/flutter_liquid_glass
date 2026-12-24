@@ -19,18 +19,18 @@ class _AlbumPageState() extends State<AlbumPage> {
       largeTitle: const Text('June'),
       trailing: _selecting
           ? [
-              GlassBarButton.prominent(
+              GlassBarItem.prominent(
                 label: const Text('Done'),
                 onPressed: () => setState(() => _selecting = false),
               ),
             ]
           : [
-              GlassBarButton(
+              GlassBarItem(
                 icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
                 semanticLabel: 'Filter',
                 onPressed: () {},
               ),
-              GlassBarButton(
+              GlassBarItem(
                 label: const Text('Select'),
                 onPressed: () => setState(() => _selecting = true),
               ),

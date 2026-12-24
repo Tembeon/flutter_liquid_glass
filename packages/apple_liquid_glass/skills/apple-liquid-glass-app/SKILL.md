@@ -50,7 +50,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | an app with tabs, a sidebar on a tablet | `GlassTabScaffold` of `GlassTab`s | `widgets/tab-scaffold` |
 | tabs whose pages a router keeps | `GlassTabScaffold`, or `GlassFloatingTabBar` for the bar alone | `guide/router` |
 | a page, `Scaffold` with an `AppBar` | `GlassPageScaffold`, `GlassNavigationBar`, `GlassToolbar` | `widgets/page-scaffold` |
-| buttons in a bar | `GlassBarButton`, `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |
+| buttons in a bar | `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |
 | a push, a page that zooms out of a card | `GlassTabStack.of(context).push(GlassPage(...))`, `GlassPageRoute` | `widgets/page-route` |
 | `ListTile`s, a settings page | `GlassListSection` of `GlassListRow`s, `GlassSwitchRow` for a switch | `widgets/list` |
 | `Dismissible`, swipe to delete | `GlassSwipeActions` | `widgets/swipe-actions` |

@@ -43,7 +43,7 @@ class _PlantsPageState() extends State<PlantsPage> {
         placeholder: 'Search plants',
       ),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'Add a plant',
           onPressed: () {},

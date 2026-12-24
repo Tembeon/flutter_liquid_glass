@@ -30,18 +30,18 @@ class _AlbumPageState() extends State<AlbumPage> {
       largeTitle: const Text('June'),
       trailing: _selecting
           ? [
-              GlassBarButton.prominent(
+              GlassBarItem.prominent(
                 label: const Text('Done'),
                 onPressed: () => setState(() => _selecting = false),
               ),
             ]
           : [
-              GlassBarButton(
+              GlassBarItem(
                 icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
                 semanticLabel: 'Filter',
                 onPressed: () {},
               ),
-              GlassBarButton(
+              GlassBarItem(
                 label: const Text('Select'),
                 onPressed: () => setState(() => _selecting = true),
               ),
@@ -126,9 +126,9 @@ page with many items is better off with a large title.
 ```dart
 navigationBar: GlassNavigationBar(
   largeTitle: const Text('Inbox'),
-  leading: [GlassBarButton(label: const Text('Edit'), onPressed: () {})],
+  leading: [GlassBarItem(label: const Text('Edit'), onPressed: () {})],
   trailing: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.square_pencil),
       semanticLabel: 'New message',
       onPressed: () {},
@@ -166,7 +166,7 @@ yourself, with the stock chevron, until the page below has moved to `GlassPageRo
 GlassNavigationBar(
   title: const Text('Playback'),
   leading: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const GlassBackChevron(),
       semanticLabel: GlassLocalizations.of(context).backButtonLabel,
       onPressed: () => Navigator.maybePop(context),
@@ -212,7 +212,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
       ),
     ],
     trailing: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.share),
         semanticLabel: 'Share',
         onPressed: () {},
@@ -253,14 +253,14 @@ navigationBar: GlassNavigationBar(
     ),
   ),
   leading: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const GlassBackChevron(),
       semanticLabel: 'Back',
       onPressed: () {},
     ),
   ],
   trailing: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.video_camera),
       semanticLabel: 'Call',
       onPressed: () {},
@@ -299,7 +299,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
       placeholder: 'Search plants',
     ),
     trailing: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.plus),
         semanticLabel: 'Add a plant',
         onPressed: () {},
@@ -340,7 +340,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
     title: const Text('Cacio e pepe'),
     trailing: [
       if (_docked)
-        GlassBarButton(
+        GlassBarItem(
           key: const ValueKey(#timer),
           label: const Text('8:40'),
           semanticLabel: 'Pasta timer, 8 minutes 40',
@@ -384,12 +384,12 @@ As iOS draws it:
 navigationBar: GlassNavigationBar(
   largeTitle: const Text('Concerts'),
   trailing: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.search),
       semanticLabel: 'Search',
       onPressed: () {},
     ),
-    GlassBarButton.prominent(
+    GlassBarItem.prominent(
       icon: const Icon(CupertinoIcons.ticket),
       semanticLabel: 'My tickets',
       onPressed: () {},
@@ -417,12 +417,12 @@ navigationBar: GlassNavigationBar(
   ),
   largeTitle: const Text('Concerts'),
   trailing: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.search),
       semanticLabel: 'Search',
       onPressed: () {},
     ),
-    GlassBarButton.prominent(
+    GlassBarItem.prominent(
       icon: const Icon(CupertinoIcons.ticket),
       semanticLabel: 'My tickets',
       onPressed: () {},
@@ -487,7 +487,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
         (CupertinoIcons.wind, 'Wind'),
         (CupertinoIcons.sun_max, 'Sun'),
       ].indexed)
-        GlassBarButton(
+        GlassBarItem(
           icon: Icon(icon),
           semanticLabel: label,
           isSelected: index == _layer,

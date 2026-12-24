@@ -25,31 +25,31 @@ class _PhotoPageState() extends State<PhotoPage> {
   var _editing = false;
 
   List<GlassBarEntry> get _viewing => [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.share),
       semanticLabel: 'Share',
       onPressed: () {},
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton(
+    GlassBarItem(
       key: const ValueKey('like'),
       icon: Icon(_liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart),
       semanticLabel: 'Favorite',
       tint: _liked ? GlassColors.systemPink : null,
       onPressed: () => setState(() => _liked = !_liked),
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.info),
       semanticLabel: 'Details',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.slider_horizontal_3),
       semanticLabel: 'Edit',
       onPressed: () => setState(() => _editing = true),
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.trash),
       semanticLabel: 'Delete',
       onPressed: () {},
@@ -57,23 +57,23 @@ class _PhotoPageState() extends State<PhotoPage> {
   ];
 
   List<GlassBarEntry> get _tools => [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.crop),
       semanticLabel: 'Crop',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.slider_horizontal_3),
       semanticLabel: 'Light',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.wand_stars),
       semanticLabel: 'Enhance',
       onPressed: () {},
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton.prominent(
+    GlassBarItem.prominent(
       label: const Text('Done'),
       onPressed: () => setState(() => _editing = false),
     ),
@@ -121,17 +121,17 @@ during the push. So a page has one toolbar. With two scaffolds on one route, the
 *Recording: A segmented control spreads three buttons: one capsule, two capsules side by side, two at the ends, three spread evenly.*
 
 ```dart
-static final _pen = GlassBarButton(
+static final _pen = GlassBarItem(
   icon: const Icon(CupertinoIcons.pencil_outline),
   semanticLabel: 'Pen',
   onPressed: () {},
 );
-static final _brush = GlassBarButton(
+static final _brush = GlassBarItem(
   icon: const Icon(CupertinoIcons.paintbrush),
   semanticLabel: 'Brush',
   onPressed: () {},
 );
-static final _undo = GlassBarButton(
+static final _undo = GlassBarItem(
   icon: const Icon(CupertinoIcons.arrow_uturn_left),
   semanticLabel: 'Undo',
   onPressed: () {},
@@ -173,16 +173,16 @@ GlassNavigationBar get _bar => GlassNavigationBar(
   largeTitle: const Text('Recordings'),
   trailing: [
     if (_selecting)
-      GlassBarButton.prominent(label: const Text('Done'), onPressed: _toggle)
+      GlassBarItem.prominent(label: const Text('Done'), onPressed: _toggle)
     else
-      GlassBarButton(label: const Text('Select'), onPressed: _toggle),
+      GlassBarItem(label: const Text('Select'), onPressed: _toggle),
   ],
 );
 
 GlassToolbar get _toolbar => GlassToolbar(
   items: _selecting
       ? [
-          GlassBarButton(
+          GlassBarItem(
             icon: const Icon(CupertinoIcons.share),
             semanticLabel: 'Share',
             onPressed: _picked.isEmpty ? null : () {},
@@ -195,7 +195,7 @@ GlassToolbar get _toolbar => GlassToolbar(
             ),
           ),
           const GlassBarSpacer.flexible(),
-          GlassBarButton(
+          GlassBarItem(
             icon: const Icon(CupertinoIcons.trash),
             semanticLabel: 'Delete',
             tint: GlassColors.systemRed,
@@ -204,7 +204,7 @@ GlassToolbar get _toolbar => GlassToolbar(
         ]
       : [
           const GlassBarSpacer.flexible(),
-          GlassBarButton.prominent(
+          GlassBarItem.prominent(
             icon: const Icon(CupertinoIcons.mic_fill),
             semanticLabel: 'Record',
             onPressed: () {},
@@ -242,13 +242,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
   navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
   toolbar: GlassToolbar(
     items: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
         semanticLabel: 'Filter',
         onPressed: () {},
       ),
       GlassBarItem.search(controller: _search),
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.square_pencil),
         semanticLabel: 'New note',
         onPressed: () {},
@@ -292,18 +292,18 @@ As iOS draws it:
 ```dart
 toolbar: GlassToolbar(
   items: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.map),
       semanticLabel: 'Map',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.compass),
       semanticLabel: 'Compass',
       onPressed: () {},
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton.prominent(
+    GlassBarItem.prominent(
       label: const Text('Start'),
       onPressed: () {},
     ),
@@ -323,18 +323,18 @@ toolbar: GlassToolbar(
     prominentForegroundColor: const Color(0xFF16301F),
   ),
   items: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.map),
       semanticLabel: 'Map',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.compass),
       semanticLabel: 'Compass',
       onPressed: () {},
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton.prominent(
+    GlassBarItem.prominent(
       label: const Text('Start'),
       onPressed: () {},
     ),
@@ -389,7 +389,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
         (CupertinoIcons.map, 'Way there'),
         (CupertinoIcons.person_2, 'Friends'),
       ])
-        GlassBarButton(
+        GlassBarItem(
           icon: Icon(icon),
           semanticLabel: label,
           onPressed: () {},

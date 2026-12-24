@@ -79,7 +79,7 @@ class const BasilPage({
     toolbar: GlassToolbar(
       items: [
         const GlassBarSpacer.flexible(),
-        GlassBarButton(label: Text(setting), onPressed: onNext),
+        GlassBarItem(label: Text(setting), onPressed: onNext),
         const GlassBarSpacer.flexible(),
       ],
     ),

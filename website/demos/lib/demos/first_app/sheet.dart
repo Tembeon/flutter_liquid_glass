@@ -72,7 +72,7 @@ class _BedsPageState() extends State<BedsPage> {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Beds'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.add),
           semanticLabel: 'New bed',
           zoomSource: _add,
@@ -130,14 +130,14 @@ class _NewBedSheetState() extends State<NewBedSheet> {
     navigationBar: GlassNavigationBar(
       title: const Text('New bed'),
       leading: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.xmark),
           semanticLabel: 'Cancel',
           onPressed: () => Navigator.pop(context),
         ),
       ],
       trailing: [
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           icon: const Icon(CupertinoIcons.check_mark),
           semanticLabel: 'Plant',
           onPressed: _done,

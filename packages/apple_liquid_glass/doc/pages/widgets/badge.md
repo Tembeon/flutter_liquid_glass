@@ -88,7 +88,7 @@ Tabs and bar buttons take a badge as a parameter and place it at the corner of t
 GlassNavigationBar(
   title: const Text('Trips'),
   trailing: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.bell),
       semanticLabel: 'Alerts',
       badge: GlassBadge.count(alerts),
@@ -99,7 +99,7 @@ GlassNavigationBar(
 ```
 
 The parameters are `GlassTabDestination.badge`, which a `GlassTab` has as well, and
-`GlassBarButton.badge`. In a [tab sidebar](widgets/tab-scaffold) the badge stands at the end of
+`GlassBarItem(badge: ...)`. In a [tab sidebar](widgets/tab-scaffold) the badge stands at the end of
 the row. While the sidebar is folded to its rail, every badge there is a 10 point dot, so that it
 does not cover the icon.
 

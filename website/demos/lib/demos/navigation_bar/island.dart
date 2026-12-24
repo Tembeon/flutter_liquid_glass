@@ -26,7 +26,7 @@ class _CookingPageState() extends State<CookingPage> {
       title: const Text('Cacio e pepe'),
       trailing: [
         if (_docked)
-          GlassBarButton(
+          GlassBarItem(
             key: const ValueKey(#timer),
             label: const Text('8:40'),
             semanticLabel: 'Pasta timer, 8 minutes 40',

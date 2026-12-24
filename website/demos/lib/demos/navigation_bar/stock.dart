@@ -24,12 +24,12 @@ class const ConcertsPage({super.key}) extends StatelessWidget {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Concerts'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.search),
           semanticLabel: 'Search',
           onPressed: () {},
         ),
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           icon: const Icon(CupertinoIcons.ticket),
           semanticLabel: 'My tickets',
           onPressed: () {},

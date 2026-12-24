@@ -77,13 +77,13 @@ class const PhotoPage({
     ),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.share),
           semanticLabel: 'Share',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.trash),
           semanticLabel: 'Delete',
           onPressed: () {},

@@ -40,7 +40,7 @@ import 'package:flutter/widgets.dart';
 ///   navigationBar: const GlassNavigationBar(title: Text('Photos')),
 ///   toolbar: GlassToolbar(
 ///     items: [
-///       GlassBarButton(
+///       GlassBarItem(
 ///         icon: const Icon(CupertinoIcons.share),
 ///         onPressed: () => debugPrint('share'),
 ///       ),

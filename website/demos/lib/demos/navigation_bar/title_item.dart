@@ -37,14 +37,14 @@ class const ChatPage({super.key}) extends StatelessWidget {
         ),
       ),
       leading: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const GlassBackChevron(),
           semanticLabel: 'Back',
           onPressed: () {},
         ),
       ],
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.video_camera),
           semanticLabel: 'Call',
           onPressed: () {},

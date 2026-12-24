@@ -20,9 +20,9 @@ class const InboxPage({super.key}) extends StatelessWidget {
     // #docregion look
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Inbox'),
-      leading: [GlassBarButton(label: const Text('Edit'), onPressed: () {})],
+      leading: [GlassBarItem(label: const Text('Edit'), onPressed: () {})],
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'New message',
           onPressed: () {},
@@ -59,12 +59,12 @@ class const MessagePage({
     navigationBar: GlassNavigationBar(
       title: Text(from),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.flag),
           semanticLabel: 'Flag',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'New message',
           onPressed: () {},

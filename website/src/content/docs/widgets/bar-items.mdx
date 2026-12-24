@@ -23,9 +23,9 @@ of `GlassBarEntry`:
 
 <Subtypes of="GlassBarEntry" />
 
-Most entries are a `GlassBarButton`. Give it an `icon` or a `label`, an `onPressed`, and a
-`semanticLabel` when there is only an icon. `GlassBarItem(...)` is another way to write the same
-button.
+Most entries are a `GlassBarItem`. Give it an `icon` or a `label`, an `onPressed`, and a
+`semanticLabel` when there is only an icon. It makes a `GlassBarButton`, which is the type you name where you
+take one apart, such as in a builder of your own.
 
 - `selected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
 - `badge` puts a `GlassBadge` on the corner of the glyph.
@@ -44,7 +44,7 @@ Icons next to each other share one capsule. These things break it:
 
 - A button that shows its `label`, which has a capsule of its own, 12 points from its neighbors.
 - A `GlassBarSpacer` between them. In a toolbar, `GlassBarSpacer.flexible` also takes the free room.
-- `GlassBarButton.prominent`, which has a tinted capsule of its own. Use it for the one action the
+- `GlassBarItem.prominent`, which has a tinted capsule of its own. Use it for the one action the
   page is for.
 - `sharesBackground: false`, which draws the item with no glass at all, as the portrait above.
 

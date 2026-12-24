@@ -50,7 +50,7 @@ class const TicketPage({super.key}) extends StatelessWidget {
           (CupertinoIcons.map, 'Way there'),
           (CupertinoIcons.person_2, 'Friends'),
         ])
-          GlassBarButton(
+          GlassBarItem(
             icon: Icon(icon),
             semanticLabel: label,
             onPressed: () {},

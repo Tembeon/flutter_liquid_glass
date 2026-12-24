@@ -166,7 +166,7 @@ class const PlantPage(final String name, final String care, {super.key})
     navigationBar: GlassNavigationBar(
       title: Text(name),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Favorite',
           onPressed: () {},

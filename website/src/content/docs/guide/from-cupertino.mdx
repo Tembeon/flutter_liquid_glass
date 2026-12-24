@@ -76,7 +76,7 @@ it looks a few years old, which is the reason to swap.
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
 | `CupertinoPageScaffold` | `GlassPageScaffold` | The bars follow the page's scroll view by themselves |
-| `CupertinoNavigationBar` | `GlassNavigationBar` | `middle` is `title`. `leading` and `trailing` are lists of `GlassBarButton`, and icons side by side share a capsule of glass. `backgroundColor` is in its style, as a fill behind the bar. No `border` or `heroTag` |
+| `CupertinoNavigationBar` | `GlassNavigationBar` | `middle` is `title`. `leading` and `trailing` are lists of `GlassBarItem`, and icons side by side share a capsule of glass. `backgroundColor` is in its style, as a fill behind the bar. No `border` or `heroTag` |
 | `CupertinoNavigationBarBackButton` | None needed | A `GlassNavigationBar` draws one when the page below is glass. Over an old page, [put your own](/guide/existing-app/#move-a-page-at-a-time) in `leading` |
 | `CupertinoSliverNavigationBar` | `GlassNavigationBar` with a `largeTitle` | It is no longer a sliver: it goes into the scaffold, and your `CustomScrollView` loses its first child |
 | `CupertinoTabScaffold`, `CupertinoTabBar` | `GlassTabScaffold`, `GlassTab` | Tabs are known by an `id` and not by an index, and a wide window shows them as a sidebar |
