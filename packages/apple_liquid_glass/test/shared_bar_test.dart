@@ -977,6 +977,101 @@ void main() {
     });
   }
 
+  testWidgets('a swipe back that is let go of leaves the bar the page below '
+      'has aside, as it was', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            trailing: [
+              GlassBarItem(label: const Text('Add'), onPressed: () {}),
+            ],
+          ),
+          child: const Text('Below'),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(child: Text('Bare')),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final finger = await tester.startGesture(const Offset(3, 300));
+    for (final step in [8.0, -7.0]) {
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(Offset(step, 0));
+        await tester.pump(glassPumpStep);
+        if (step < 0) expect(find.text('Add'), findsOneWidget);
+      }
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await finger.up();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Bare'), findsOneWidget);
+
+    navigator.currentState!.pop();
+    await tester.settleMotion();
+    expect(tester.getRect(find.text('Add')).right, lessThan(402));
+  });
+
+  // The navigation bar of a page a bare one covers rides aside with it, by
+  // paint alone.
+  for (final way in ['popped', 'swiped back', 'removed']) {
+    testWidgets('a bar item is read where it stands once the bare page over '
+        'it was $way', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                GlassBarItem(label: const Text('Add'), onPressed: () {}),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      Rect read() =>
+          globalRect(tester, find.semantics.byLabel('Add').evaluate().single);
+      final stands = read();
+      final bare = GlassPageRoute<void>(
+        builder: (_) => const GlassPageScaffold(child: Text('Bare')),
+      );
+      unawaited(navigator.currentState!.push(bare));
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('Add'), findsNothing);
+      switch (way) {
+        case 'popped':
+          navigator.currentState!.pop();
+        case 'removed':
+          navigator.currentState!.removeRoute(bare);
+        default:
+          final finger = await tester.startGesture(const Offset(3, 300));
+          for (var i = 0; i < 20; i++) {
+            await finger.moveBy(const Offset(15, 0));
+            await tester.pump(glassPumpStep);
+          }
+          await finger.up();
+      }
+      await tester.settleMotion();
+      expect(read(), rectMoreOrLessEquals(stands, epsilon: 0.01));
+      expect(read().contains(tester.getCenter(find.text('Add'))), isTrue);
+      semantics.dispose();
+    });
+  }
+
   testWidgets('a dialog pushed over a page covers its bar', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();

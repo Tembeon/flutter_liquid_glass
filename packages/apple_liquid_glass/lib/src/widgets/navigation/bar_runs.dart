@@ -383,6 +383,18 @@ extension _BarRuns on _Bar {
               if (!identical(page, slides)) ...idsOf(page),
           };
     final ids = {...measuredIds, for (final frame in motion.items) frame.id};
+    // A swipe back that is let go of returns the bar aside with the items it
+    // had there, which a build in between has forgotten: they are the live
+    // pages' still.
+    if (!ids.every(buttons.containsKey)) {
+      host._pages
+          .where((page) => !pages.contains(page))
+          .forEach(
+            rememberButtons,
+          );
+      pages.reversed.forEach(rememberButtons);
+      ids.retainWhere(buttons.containsKey);
+    }
     buttons.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));
     _fillSizes.removeWhere((id, _) => !ids.contains(id));
