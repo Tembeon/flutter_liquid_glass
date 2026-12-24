@@ -58,6 +58,12 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   FocusNode? _ownFocus;
   FocusNode? _listened;
   bool _handles = false;
+  bool _mouseDown = false;
+
+  /// Whether the press the text's gestures follow, or the last they did, is a
+  /// mouse's.
+  @protected
+  bool get pressedByMouse => _mouseDown;
 
   late final TextLoupeMotion _loupe = TextLoupeMotion(
     clock: MotionClockScope.of(context),
@@ -688,6 +694,18 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
 
   @override
   void onUserTap() => _owner.onTap?.call();
+
+  @override
+  void onTapDown(TapDragDownDetails details) {
+    _owner._mouseDown = details.kind == PointerDeviceKind.mouse;
+    super.onTapDown(details);
+  }
+
+  @override
+  void onSecondaryTapDown(TapDownDetails details) {
+    _owner._mouseDown = details.kind == PointerDeviceKind.mouse;
+    super.onSecondaryTapDown(details);
+  }
 
   // Where the field's caret press takes the text's long press, the text
   // hears no long press of Flutter's.

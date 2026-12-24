@@ -116,6 +116,56 @@ void main() {
     });
 
     testWidgets(
+      "a mouse's first press on the text of a $name places the caret, drags a "
+      'selection over it, and with its other button selects the word',
+      (tester) async {
+        Future<_Input> press(int buttons, Offset by) async {
+          final input = _Input();
+          addTearDown(input.dispose);
+          await tester.pumpWidget(
+            _app(KeyedSubtree(key: UniqueKey(), child: field(input))),
+          );
+          final text = tester
+              .state<EditableTextState>(find.byType(EditableText))
+              .renderEditable;
+          final first = text.getLocalRectForCaret(
+            const TextPosition(offset: 1),
+          );
+          final mouse = await tester.startGesture(
+            text.localToGlobal(first.center),
+            kind: PointerDeviceKind.mouse,
+            buttons: buttons,
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+          await mouse.moveBy(by / 2);
+          await tester.pump(const Duration(milliseconds: 20));
+          await mouse.moveBy(by / 2);
+          await tester.pump(const Duration(milliseconds: 20));
+          await mouse.up();
+          await mouse.removePointer();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(input.focus.hasFocus, isTrue);
+          return input;
+        }
+
+        final clicked = await press(kPrimaryButton, Offset.zero);
+        expect(clicked.controller.selection.isCollapsed, isTrue);
+        expect(clicked.controller.selection.baseOffset, 1);
+        final dragged = await press(kPrimaryButton, const Offset(300, 0));
+        expect(
+          dragged.controller.selection,
+          const TextSelection(baseOffset: 1, extentOffset: 5),
+        );
+        final menu = await press(kSecondaryButton, Offset.zero);
+        expect(
+          menu.controller.selection,
+          const TextSelection(baseOffset: 0, extentOffset: 5),
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets(
       "an assistive technology's focus on a $name focuses its text, and a "
       'disabled one takes none',
       (tester) async {
