@@ -131,6 +131,36 @@ void main() {
       expect(rolls('b', 'a'), NumericRollDirection.down);
     });
 
+    test("reads the digits of every script an app counts in: '٩' to '١٠' "
+        'rolls up, and a digit stays in its column', () {
+      for (final (before, after) in [
+        ('٩', '١٠'),
+        ('۹', '۱۰'),
+        ('९', '१०'),
+        ('၉', '၁၀'),
+        ('๙', '๑๐'),
+        ('٩٫٥', '١٠٫٥'),
+      ]) {
+        final motion = _motion(before)..show(0, after);
+        expect(
+          motion.frameAt(0.05).glyphs.last.arrival?.direction ??
+              motion.frameAt(0.05).glyphs.first.departure?.direction,
+          NumericRollDirection.up,
+          reason: '$before to $after',
+        );
+      }
+      final columns = _motion('١٠')..show(0, '١٠٠');
+      expect(_shown(columns.frameAt(0.05)), '١٠٠');
+      expect(
+        [
+          for (final glyph in columns.frameAt(0.05).glyphs)
+            if (glyph.arrival != null) glyph.box.left,
+        ],
+        [0, 10],
+        reason: 'the units stay units, as in 10 to 100',
+      );
+    });
+
     test('a minus of either kind makes a number negative', () {
       for (final minus in ['-', '\u2212']) {
         for (final (from, to, way) in [
