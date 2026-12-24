@@ -1,8 +1,10 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/device_time.dart';
 import 'support/list_host.dart';
 
 /// A gesture that waits for a pointer, and whether it got it.
@@ -57,5 +59,72 @@ void main() {
         }
       });
     }
+  }
+
+  for (final springs in [true, false]) {
+    testWidgets('the lens goes to the value the app sets without a leap, '
+        '${springs ? 'in a spring, ' : ''}however long a finger has rested on '
+        'another segment in a scroll view', (tester) async {
+      final now = pinDeviceTime(tester);
+      for (final held in [20, 60, 100, 126, 144, 153, 162]) {
+        var value = 2;
+        late StateSetter set;
+        GlassSelectorDetails? details;
+        await tester.pumpWidget(
+          listHost(
+            StatefulBuilder(
+              key: UniqueKey(),
+              builder: (context, setState) {
+                set = setState;
+                return ListView(
+                  children: [
+                    GlassSegmentedControl<int>(
+                      groupValue: value,
+                      onChanged: (_) {},
+                      style: GlassSegmentedStyle(
+                        builder: (context, given) {
+                          details = given;
+                          return given.items();
+                        },
+                      ),
+                      segments: [
+                        for (var i = 0; i < 4; i++)
+                          GlassSegment(value: i, label: Text('$i')),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        double lens() => details!.lens.value.rect!.center.dx;
+        final segment = tester.getSize(find.byType(ListView)).width / 4;
+
+        final finger = await tester.createGesture();
+        await finger.down(
+          tester.getCenter(find.text('3')),
+          timeStamp: now(),
+        );
+        for (var t = 0; t < held; t += 9) {
+          await tester.pump(const Duration(milliseconds: 9));
+        }
+        void change() => set(() => value = 0);
+        springs ? withSpring(Spring.smooth, change) : change();
+        var last = lens();
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(glassPumpStep);
+          expect(
+            (lens() - last).abs(),
+            lessThan(segment / 4),
+            reason: 'held $held ms, frame $i',
+          );
+          last = lens();
+        }
+        await finger.up(timeStamp: now());
+        await tester.settleMotion();
+      }
+    });
   }
 }
