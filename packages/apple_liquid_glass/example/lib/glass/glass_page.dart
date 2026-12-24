@@ -214,18 +214,22 @@ class _KindsState() extends State<_Kinds> {
     text:
         'Clear glass passes the page through. Regular glass frosts it, so '
         'a label on it reads over anything. A tint colors either.',
-    control: Row(
-      children: [
-        for (final (index, tint) in _tints.indexed)
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: _Swatch(
-              color: tint,
-              selected: index == _tint,
-              onPressed: () => setState(() => _tint = index),
+    control: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, tint) in _tints.indexed)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: _Swatch(
+                color: tint,
+                selected: index == _tint,
+                onPressed: () => setState(() => _tint = index),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
     child: Stack(
       fit: StackFit.expand,

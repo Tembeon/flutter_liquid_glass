@@ -167,6 +167,42 @@ void galleryTests({bool onDevice = false}) {
     }
   });
 
+  testWidgets('a page keeps within a narrow window and large text', (
+    tester,
+  ) async {
+    await launchGallery(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    void lay(Size size, double text) {
+      tester.view.physicalSize = size * tester.view.devicePixelRatio;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+    }
+
+    await openComponent(tester, 'Switch');
+    lay(const Size(402, 874), 2);
+    await frames(tester, 30);
+    expect(tester.takeException(), isNull, reason: 'the cards of its levels');
+    lay(const Size(402, 874), 1);
+    await closeComponent(tester);
+
+    lay(const Size(240, 874), 1);
+    await tester.tapAt(centerOf(tester, find.bySemanticsLabel('Settings')));
+    await frames(tester, 90);
+    expect(tester.takeException(), isNull, reason: 'the accents to choose');
+    Navigator.of(tester.element(find.text('Accent'))).pop();
+    await frames(tester, 90);
+
+    await tester.tapAt(tester.getCenter(find.glassTab('glass')));
+    await frames(tester, 30);
+    final scroll = scrollOf(GlassGalleryPage).first;
+    await tester.scrollUntilVisible(
+      find.text('Clear, regular, tinted'),
+      200,
+      scrollable: scroll,
+    );
+    await frames(tester, 20);
+    expect(tester.takeException(), isNull, reason: 'the tints to choose');
+  });
+
   testWidgets('every component of the catalog opens its page: the '
       'component, its knobs and what to make of it', (tester) async {
     await launchGallery(tester, renderer: GalleryRenderer.liquid);

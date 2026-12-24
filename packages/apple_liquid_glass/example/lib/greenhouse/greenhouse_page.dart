@@ -183,6 +183,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
 
   Widget _page(BuildContext context) => GlassPageScaffold(
     backgroundColor: const Color(0xFF0B1A10),
+    resizeToAvoidBottomInset: false,
     navigationBar: GlassNavigationBar(
       leading: [
         GlassBarItem(

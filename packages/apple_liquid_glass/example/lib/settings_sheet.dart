@@ -82,17 +82,20 @@ class const _SettingsSheet() extends StatelessWidget {
               title: const Text('Accent'),
               accessories: [
                 GlassListAccessory.custom(
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final accent in GalleryAccent.values)
-                        _Swatch(
-                          accent: accent,
-                          selected: accent == settings.accent,
-                          onTap: () =>
-                              update((s) => s.copyWith(accent: accent)),
-                        ),
-                    ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final accent in GalleryAccent.values)
+                          _Swatch(
+                            accent: accent,
+                            selected: accent == settings.accent,
+                            onTap: () =>
+                                update((s) => s.copyWith(accent: accent)),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ],
