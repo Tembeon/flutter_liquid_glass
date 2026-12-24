@@ -857,6 +857,7 @@ class _SheetViewState()
   bool _exteriorAbove(Offset global) {
     final motion = _motion;
     if (motion == null ||
+        !_spec.pageDragsMoveSheet ||
         _dismissing ||
         _fullScreen ||
         _place.detached != null) {

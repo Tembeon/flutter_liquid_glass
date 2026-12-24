@@ -104,6 +104,7 @@ class _MapPageState() extends State<MapPage> {
       largestUndimmedDetent: _half,
       isDismissible: false,
       scalesOnTouch: false,
+      pageDragsMoveSheet: false,
       semanticLabel: 'Places',
       builder: (context) => PlacesSheet(onChosen: _go),
     ),

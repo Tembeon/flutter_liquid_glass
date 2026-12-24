@@ -26,9 +26,10 @@ clear of the edges, which is all it takes to turn a list into a search field:
 
 <Source path="website/demos/lib/demos/apps/map_sheet.dart" region="sheet" title="The sheet" />
 
-Three parameters make it a part of the page. `largestUndimmedDetent` keeps the map bright and open to
+Four parameters make it a part of the page. `largestUndimmedDetent` keeps the map bright and open to
 touches up to the middle height, and with `isDismissible` false the sheet has no lower place to go
-than its field. With `scalesOnTouch` false it keeps its size under a finger.
+than its field. With `scalesOnTouch` false it keeps its size under a finger, and with `pageDragsMoveSheet` false a pan
+of the map that ends over the sheet leaves it where it is.
 
 ### The buttons follow the sheet
 

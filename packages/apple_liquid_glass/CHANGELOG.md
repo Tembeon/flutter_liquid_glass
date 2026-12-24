@@ -151,6 +151,8 @@ Windows and Linux, with fake glass on the web.
   and on its own curve.
 - **On a sheet's edge:** `GlassSheetController.rect` is where the sheet is
   drawn in each frame, so a page's own controls ride on it.
+  `pageDragsMoveSheet: false` keeps the sheet where it is under a drag that
+  began on the page, such as a map's.
 - **Two fingers:** `PinchInteraction` zooms and turns what they hold, one that
   joins or leaves included, with a trackpad's pinch and Control and the wheel.
   `wheelZooms` zooms with the wheel alone, as over a map.

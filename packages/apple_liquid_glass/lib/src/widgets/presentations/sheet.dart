@@ -321,7 +321,10 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// detent by its height. A drag on the content's main scrollable, the one
 /// that hands its drags to the sheet, moves the sheet first while the
 /// content is at its top, and expands it toward its largest detent when
-/// `scrollingExpandsSheet`. A floating sheet swells under a touch and
+/// `scrollingExpandsSheet`. Where the page is live, a drag on it picks the
+/// sheet up as the finger crosses its top edge, unless `pageDragsMoveSheet`
+/// is false, as over a map that goes on following the finger. A floating
+/// sheet swells under a touch and
 /// stretches along a drag, as UIKit's sheets do; `scalesOnTouch` false
 /// keeps it its size and shape under a finger, as some apps' sheets are,
 /// Maps' among them. Back and `Navigator.pop` close it; a drag
@@ -494,6 +497,7 @@ Future<T?> showGlassSheet<T>({
   bool showDragHandle = false,
   bool isDismissible = true,
   bool scrollingExpandsSheet = true,
+  bool pageDragsMoveSheet = true,
   bool scalesOnTouch = true,
   GlassSheetStyle? style,
   String? semanticLabel,
@@ -521,6 +525,7 @@ Future<T?> showGlassSheet<T>({
       showDragHandle: showDragHandle,
       isDismissible: isDismissible,
       scrollingExpandsSheet: scrollingExpandsSheet,
+      pageDragsMoveSheet: pageDragsMoveSheet,
       scalesOnTouch: scalesOnTouch,
       style: style,
       semanticLabel: semanticLabel,
@@ -575,6 +580,7 @@ PresentationRoute<T> glassSheetRoute<T>({
   bool showDragHandle = false,
   bool isDismissible = true,
   bool scrollingExpandsSheet = true,
+  bool pageDragsMoveSheet = true,
   bool scalesOnTouch = true,
   GlassSheetStyle? style,
   String? semanticLabel,
@@ -609,6 +615,7 @@ PresentationRoute<T> glassSheetRoute<T>({
       largestUndimmedDetent: largestUndimmedDetent,
       showDragHandle: showDragHandle,
       scrollingExpandsSheet: scrollingExpandsSheet,
+      pageDragsMoveSheet: pageDragsMoveSheet,
       styleOf: (_) => style,
       onDetentChanged: onDetentChanged,
       controller: controller,
@@ -733,6 +740,7 @@ class const _SheetSpec({
   final GlassSheetDetent? largestUndimmedDetent,
   final bool showDragHandle = false,
   final bool scrollingExpandsSheet = true,
+  final bool pageDragsMoveSheet = true,
   final ValueChanged<GlassSheetDetent>? onDetentChanged,
   final GlassSheetController? controller,
   final String? restorationId,
@@ -897,6 +905,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       largestUndimmedDetent: spec.largestUndimmedDetent,
       showDragHandle: spec.showDragHandle,
       scrollingExpandsSheet: spec.scrollingExpandsSheet,
+      pageDragsMoveSheet: spec.pageDragsMoveSheet,
       onDetentChanged: spec.onDetentChanged,
       controller: spec.controller,
       restorationId: spec.restorationId,

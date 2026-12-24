@@ -57,6 +57,7 @@ Future<void> _present(
   GlassSheetStyle? style,
   GlassSheetController? controller,
   bool scalesOnTouch = true,
+  bool pageDragsMoveSheet = true,
   GlassTestKeyboard? keyboardReader,
 }) => presentSheet(
   tester,
@@ -68,6 +69,7 @@ Future<void> _present(
     showDragHandle: showDragHandle,
     isDismissible: isDismissible,
     scalesOnTouch: scalesOnTouch,
+    pageDragsMoveSheet: pageDragsMoveSheet,
     semanticLabel: semanticLabel,
     onDetentChanged: onDetentChanged,
     onDismissAttempt: onDismissAttempt,
@@ -1704,6 +1706,29 @@ void main() {
       moreOrLessEquals(top, epsilon: 0.5),
       reason: 'a drag that stops short of the edge leaves the sheet alone',
     );
+  });
+
+  testWidgets('with pageDragsMoveSheet false a drag that starts on the page '
+      'leaves the sheet alone, and one on the sheet moves it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await _present(
+      tester,
+      sheetContent,
+      detents: const [GlassSheetDetent.height(70), GlassSheetDetent.medium],
+      largestUndimmedDetent: GlassSheetDetent.medium,
+      isDismissible: false,
+      pageDragsMoveSheet: false,
+    );
+    sheetOf(tester).animateTo(GlassSheetDetent.medium);
+    await tester.settleMotion();
+    final top = sheetRect(tester).top;
+    await tester.dragFrom(Offset(200, top - 100), const Offset(0, 320));
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(top, epsilon: 0.5));
+
+    await tester.dragFrom(Offset(200, top + 20), const Offset(0, 320));
+    await tester.settleMotion();
+    expect(sheetOf(tester).detent, const GlassSheetDetent.height(70));
   });
 
   testWidgets('a sheet that only moves leaves its content painted as it was', (

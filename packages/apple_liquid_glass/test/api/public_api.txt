@@ -7619,6 +7619,7 @@ PresentationRoute<T> glassSheetRoute<T>({
   bool showDragHandle = ...,
   bool isDismissible = ...,
   bool scrollingExpandsSheet = ...,
+  bool pageDragsMoveSheet = ...,
   bool scalesOnTouch = ...,
   GlassSheetStyle? style,
   String? semanticLabel,
@@ -7708,6 +7709,7 @@ Future<T?> showGlassSheet<T>({
   bool showDragHandle = ...,
   bool isDismissible = ...,
   bool scrollingExpandsSheet = ...,
+  bool pageDragsMoveSheet = ...,
   bool scalesOnTouch = ...,
   GlassSheetStyle? style,
   String? semanticLabel,
@@ -12924,6 +12926,7 @@ class RawGlassSheet extends StatelessWidget
     GlassSheetDetent? largestUndimmedDetent,
     bool showDragHandle = ...,
     bool scrollingExpandsSheet = ...,
+    bool pageDragsMoveSheet = ...,
     void Function(GlassSheetDetent)? onDetentChanged,
     GlassSheetController? controller,
     String? restorationId,
@@ -12955,6 +12958,7 @@ class RawGlassSheet extends StatelessWidget
   final SheetMotion motion
   final void Function(GlassSheetDetent)? onDetentChanged
   final void Function() onDismiss
+  final bool pageDragsMoveSheet
   final GlassSheetPlacement placement
   final String? restorationId
   final bool scrollingExpandsSheet

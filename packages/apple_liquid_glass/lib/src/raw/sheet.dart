@@ -187,6 +187,11 @@ class const RawGlassSheet({
   /// before the content scrolls.
   final bool scrollingExpandsSheet = true,
 
+  /// Whether a drag on the page above an undimmed sheet picks the sheet up as
+  /// the finger crosses its top edge. Without, a map or a canvas the page
+  /// holds goes on following the finger under the sheet, which stays.
+  final bool pageDragsMoveSheet = true,
+
   /// Called with the detent the user picks: by a drag, a tap on the band, a
   /// key or a screen reader, not by code.
   final ValueChanged<GlassSheetDetent>? onDetentChanged,
@@ -288,6 +293,13 @@ class const RawGlassSheet({
         DiagnosticsProperty<bool>(
           'scrollingExpandsSheet',
           scrollingExpandsSheet,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'pageDragsMoveSheet',
+          pageDragsMoveSheet,
           defaultValue: true,
         ),
       )
