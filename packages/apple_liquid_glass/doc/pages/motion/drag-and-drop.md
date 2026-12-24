@@ -447,7 +447,7 @@ built, which a test of the package holds.
   thing where that is now.
 - **Haptics.** One at the lift, one at each new place and one at the drop. Keys and actions play none.
 - **Reduce Motion.** The thing still follows the finger. Let go, it fades out there and fades in at its place.
-- **Right to left.** Grids and rows count from the right.
+- **Right to left.** Grids and rows count from the right, and Tab goes to the places from there.
 
 The names of the actions come from `GlassLocalizations.moveToLabel`, `GlassLocalizations.copyToLabel`,
 `GlassLocalizations.moveUpLabel` and `GlassLocalizations.moveDownLabel`. What is said comes from `pickedUpLabel`,
