@@ -1091,6 +1091,130 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     expect(closed, 1);
   });
+
+  for (final ofList in [true, false]) {
+    testWidgets('a thing the app replaces by an equal one under the finger is '
+        'dropped as it is now, from a ${ofList ? 'list' : 'source'}', (
+      tester,
+    ) async {
+      var one = const [_Task(1, 'old'), _Task(2, 'other')];
+      var two = const [_Task(3, 'third')];
+      late StateSetter change;
+      Widget row(BuildContext context, _Task task) =>
+          SizedBox(height: 60, child: Text(task.name));
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, setState) {
+              change = setState;
+              return Row(
+                children: [
+                  Expanded(
+                    child: ofList
+                        ? CustomScrollView(
+                            slivers: [
+                              SliverMotionDragList<_Task>(
+                                items: one,
+                                itemBuilder: row,
+                                onDrop: (_) {},
+                              ),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              for (final task in one)
+                                MotionDragSource<_Task>(
+                                  item: task,
+                                  child: row(context, task),
+                                ),
+                            ],
+                          ),
+                  ),
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverMotionDragList<_Task>(
+                          items: two,
+                          itemBuilder: row,
+                          onDrop: (drop) => setState(() {
+                            one = drop.outOf(one);
+                            two = drop.into(two);
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      final gesture = await _lift(tester, find.text('old'));
+      change(() => one = const [_Task(1, 'new'), _Task(2, 'other')]);
+      await tester.pump(_frame);
+      expect(find.text('new'), findsOneWidget);
+      await _carry(tester, gesture, const Offset(600, 100));
+      await gesture.up();
+      await tester.pumpAndSettle(_frame);
+      expect([for (final task in two) task.name], contains('new'));
+      expect(find.text('old'), findsNothing);
+      expectRest(tester);
+    });
+  }
+
+  testWidgets('what is selected in two lists gathers in the hand, and stays '
+      'there as the lists are built', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        _Board(const {
+          'one': ['a', 'b'],
+          'two': ['c', 'd'],
+          'three': [],
+        }, carries: (_) => ['a', 'c']),
+      ),
+    );
+    final state = tester.state<_BoardState>(find.byType(_Board));
+    final gesture = await _lift(tester, find.text('a'));
+    expect(_places(tester).held!.carried, hasLength(2));
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      _drawn(tester, 'd').top,
+      lessThan(60),
+      reason: 'the second list closes up too',
+    );
+    state.change(() {});
+    await tester.pump(_frame);
+    await _carry(tester, gesture, const Offset(700, 100));
+    await gesture.up();
+    await tester.pumpAndSettle(_frame);
+    expect(state.columns, {
+      'one': ['b'],
+      'two': ['d'],
+      'three': ['a', 'c'],
+    });
+    expectRest(tester);
+  });
+
+  testWidgets('what is selected in two lists goes home to each', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        _Board(const {
+          'one': ['a', 'b'],
+          'two': ['c', 'd'],
+        }, carries: (_) => ['a', 'c']),
+      ),
+    );
+    final before = [_drawn(tester, 'a'), _drawn(tester, 'c')];
+    final gesture = await _lift(tester, find.text('a'));
+    await _carry(tester, gesture, const Offset(300, 500));
+    await gesture.cancel();
+    await tester.pumpAndSettle(_frame);
+    expect([_drawn(tester, 'a'), _drawn(tester, 'c')], before);
+    expectRest(tester);
+  });
 }
 
 /// A second view beside the tester's.
@@ -1112,4 +1236,14 @@ class _OtherView(final TestFlutterView of) extends TestFlutterView {
 
   @override
   void updateSemantics(SemanticsUpdate update) {}
+}
+
+/// A thing that is told by its [id], whatever its [name] is.
+@immutable
+class const _Task(final int id, final String name) {
+  @override
+  bool operator ==(Object other) => other is _Task && other.id == id;
+
+  @override
+  int get hashCode => id;
 }

@@ -53,7 +53,7 @@ abstract interface class DragSource() {
   /// The corners of [item], or null where the app does not say them.
   BorderRadius? cornersOf(BuildContext context, Object item);
 
-  /// What stands at [item]'s place now, if it is built.
+  /// What stands at [item]'s place in it now, if it is built.
   DragHomeState? homeOf(Object item);
 
   /// The place that takes drops this source is itself, or null.
@@ -167,6 +167,10 @@ final class DragPlaces._(final FlutterView view) {
   /// The things that can be lifted.
   final Set<DragHomeState> homes = {};
 
+  /// What stands at the place of [item], whatever it is in.
+  DragHomeState? homeOf(Object item) =>
+      homes.where((home) => home.item == item).firstOrNull;
+
   /// The drag that is carried now.
   DragSession? held;
 
@@ -179,21 +183,24 @@ final class DragPlaces._(final FlutterView view) {
   /// What a drag has of [item] lifted from [source], or null.
   CarriedItem? carriedFrom(DragSource source, Object item) {
     for (final session in running) {
-      if (!identical(session.source, source)) continue;
       for (final carried in session.carried) {
-        if (carried.value == item) return carried;
+        if (identical(carried.source, source) && carried.value == item) {
+          return carried;
+        }
       }
     }
     return null;
   }
 
-  /// [source] comes, with the things [has] says it has: a drag whose own source
-  /// has left the tree goes home to the one that shows its thing again, as a
-  /// list on a tab that comes back does.
+  /// [source] comes, with the things [has] says it has: a carried thing whose
+  /// own source has left the tree goes home to the one that shows it again, as
+  /// a list on a tab that comes back does.
   void adopt(DragSource source, bool Function(Object item) has) {
     for (final session in running) {
-      if (!session.source.mounted && has(session.lead.value)) {
-        session.source = source;
+      for (final carried in session.carried) {
+        if (!carried.source.mounted && has(carried.value)) {
+          carried.source = source;
+        }
       }
     }
   }
@@ -312,8 +319,11 @@ enum CarriedWay() {
 /// One thing of a drag.
 @internal
 final class CarriedItem({
-  /// The thing.
-  required final Object value,
+  /// The thing, as its source has it now.
+  required var Object value,
+
+  /// Where it came from.
+  required var DragSource source,
 
   /// Its size where it lay.
   required final Size size,
@@ -368,9 +378,6 @@ final class DragSession._({
   /// The view's places.
   required final DragPlaces places,
 
-  /// Where the things came from.
-  required var DragSource source,
-
   /// What it does.
   required final MotionDragOperation operation,
 
@@ -379,7 +386,8 @@ final class DragSession._({
   required final OverlayState _overlay,
   required final BuildContext _from,
 
-  /// Everything carried, the thing picked up first.
+  /// Everything carried, the thing picked up first, each as its source has it
+  /// now.
   required final List<Object> items,
 
   /// The things that are drawn, the one picked up first.
@@ -418,7 +426,9 @@ final class DragSession._({
     final clock = home.clock;
     final carried = <CarriedItem>[];
     for (final item in items) {
-      final from = item == home.item ? home : source.homeOf(item);
+      final from = item == home.item
+          ? home
+          : source.homeOf(item) ?? places.homeOf(item);
       final box = from?.box;
       if (from == null || box == null || !box.isLaidOut) continue;
       // One on its way goes on from where it shows.
@@ -437,8 +447,9 @@ final class DragSession._({
       carried.add(
         CarriedItem(
           value: item,
+          source: from.source,
           size: box.content,
-          corners: source.cornersOf(from.context, item),
+          corners: from.source.cornersOf(from.context, item),
           motion: motion,
           firstHome: from,
         ),
@@ -447,7 +458,6 @@ final class DragSession._({
     if (carried.isEmpty) return null;
     final session = DragSession._(
       places: places,
-      source: source,
       operation: _operationOf(operations),
       clock: clock,
       overlay: overlay,
@@ -501,6 +511,25 @@ final class DragSession._({
 
   /// The thing on top.
   CarriedItem get lead => carried.first;
+
+  /// Where the thing on top came from.
+  DragSource get source => lead.source;
+
+  /// Whether [item] was taken from [source]: a thing none is drawn for, as one
+  /// a list has out of view, came from where the one on top did.
+  bool isFrom(DragSource source, Object item) =>
+      items.contains(item) &&
+      identical(
+        carried.where((c) => c.value == item).firstOrNull?.source ??
+            this.source,
+        source,
+      );
+
+  void _changed() {
+    for (final source in {for (final item in carried) item.source}) {
+      source.dragChanged();
+    }
+  }
 
   /// Whether it goes back where it came from.
   bool get returns =>
@@ -559,7 +588,7 @@ final class DragSession._({
     for (final site in places.sites) {
       if (answeredBy(site)) site.phase = .offered;
     }
-    source.dragChanged();
+    _changed();
     play(MotionHaptic.mediumImpact);
     // It is over the place it lay in, which so keeps its gap: no new place to
     // tell the finger of.
@@ -848,7 +877,7 @@ final class DragSession._({
     for (final item in carried) {
       if (item.way != .gone) item.way = site.keepsPlaces ? .place : .into;
     }
-    source.dragChanged();
+    _changed();
     play(MotionHaptic.lightImpact);
     site.tell(this);
     _moveOn();
@@ -864,7 +893,7 @@ final class DragSession._({
     for (final item in carried) {
       if (item.way != .gone) item.way = .home;
     }
-    source.dragChanged();
+    _changed();
     _moveOn();
   }
 
@@ -919,6 +948,16 @@ final class DragSession._({
   void _moveOn() {
     _entry.markNeedsBuild();
     SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  /// The app has [item] in place of the thing equal to it that was lifted.
+  void renew(Object item) {
+    final at = items.indexOf(item);
+    if (at < 0) return;
+    items[at] = item;
+    for (final carried in carried) {
+      if (carried.value == item) carried.value = item;
+    }
   }
 
   /// [item] is no longer where it was lifted: the app took it away while it was
@@ -1086,7 +1125,7 @@ final class DragSession._({
         ..target = null;
       site.landed(this);
       item.motion.turned.animate(clock.now, 0, animation: DragSprings.land);
-      source.dragChanged();
+      _changed();
       _moveOn();
       return;
     }
@@ -1112,7 +1151,7 @@ final class DragSession._({
     final site = _site;
     _site = null;
     if (site != null && site.mounted) site.landed(this);
-    source.dragChanged();
+    _changed();
     final focused = pointer == null && focus.hasFocus;
     _entry.remove();
     // After the frame: it takes the entry from the overlay.

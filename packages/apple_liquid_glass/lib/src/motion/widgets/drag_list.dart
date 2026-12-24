@@ -288,11 +288,17 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   /// The widget was given anew, [before] having been its items.
   void _given(List<T> before) {
     _rows.clear();
-    final held = places.held;
-    if (identical(held?.source, this)) {
-      for (final item in held!.items.toList()) {
-        // It ends the drag, which other places show: once this build is over.
-        if (!items.contains(item)) tellAppThrough(() => held.lose(item));
+    if (places.held case final held?) {
+      for (final item in held.items.toList()) {
+        if (!held.isFrom(this, item)) continue;
+        switch (items.indexOf(item as T)) {
+          case < 0 when before.contains(item):
+            // It ends the drag, which other places show: once this build is
+            // over.
+            tellAppThrough(() => held.lose(item));
+          case final at when at >= 0:
+            held.renew(items[at]);
+        }
       }
     }
     if (listEquals(before, items)) return;
@@ -346,8 +352,8 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     }
     if (onDrop == null) return false;
     for (final session in places.running) {
-      if (!identical(session.source, this) || !session.empties) continue;
-      if (session.returns || !session.items.contains(item)) continue;
+      if (!session.empties || session.returns) continue;
+      if (!session.isFrom(this, item)) continue;
       // Dropped where it came from.
       if (!session.isHeld && identical(session.site, this)) continue;
       if (session.carried.any((c) => c.value == item && c.done)) continue;

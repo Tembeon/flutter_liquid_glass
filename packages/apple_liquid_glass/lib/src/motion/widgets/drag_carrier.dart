@@ -30,7 +30,7 @@ class const DragCarrier._({
     final previews = {
       for (final item in session.carried.take(DragSession.pile))
         item:
-            session.source.preview(from, item.value) ??
+            item.source.preview(from, item.value) ??
             // The one that stays keeps its picture: the hand has another.
             (session.empties ? null : item.home!.widget.child),
     };

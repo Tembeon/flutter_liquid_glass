@@ -57,8 +57,9 @@ class const MotionDragSource<T extends Object>({
   /// Everything that is carried when [item] is picked up, such as all that is
   /// selected; [item] alone when null.
   ///
-  /// It is asked at the lift. Things that show as a [MotionDragSource] too
-  /// gather under this one, and a count says how many there are.
+  /// It is asked at the lift. Those that can be picked up themselves, here or
+  /// in another list, gather under this one, and a count says how many there
+  /// are.
   final ValueGetter<List<T>>? carries,
 
   /// What a drag may do; the first is what it does by itself.
@@ -118,10 +119,10 @@ class _MotionDragSourceState<T extends Object>()
   @override
   void didUpdateWidget(MotionDragSource<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.item == widget.item) return;
     final held = _home.currentState?.places.held;
-    if (!identical(held?.source, this)) return;
-    tellAppThrough(() => held!.lose(oldWidget.item));
+    if (held == null || !held.isFrom(this, oldWidget.item)) return;
+    if (oldWidget.item == widget.item) return held.renew(widget.item);
+    tellAppThrough(() => held.lose(oldWidget.item));
   }
 
   @override
@@ -143,16 +144,8 @@ class _MotionDragSourceState<T extends Object>()
       widget.borderRadius?.resolve(Directionality.maybeOf(context));
 
   @override
-  DragHomeState? homeOf(Object item) {
-    final home = _home.currentState;
-    if (item == widget.item) return home;
-    return home?.places.homes
-        .where(
-          (home) =>
-              home.item == item && home.source is _MotionDragSourceState<T>,
-        )
-        .firstOrNull;
-  }
+  DragHomeState? homeOf(Object item) =>
+      item == widget.item ? _home.currentState : null;
 
   @override
   DropSite? get site => null;
