@@ -206,7 +206,7 @@ class _RenderSwipedRow({
   /// system gives a swiped cell's background: a row 53 tall all but ends in a
   /// half circle, a taller one does not.
   ///
-  /// Measured: read from the running iOS 27.2 simulator.
+  /// Measured on the iOS 27.2 simulator.
   static const double _corner = 26;
 
   @override

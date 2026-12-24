@@ -178,8 +178,9 @@ should always take a tap.
 
 ## Ask before it happens
 
-`confirm` runs before `onPressed` and answers with a `Future<bool>`. The row waits as the finger left
-it, and takes no touch meanwhile.
+`confirm` runs before `onPressed` and answers with a `Future<bool>`. An open row stays
+open while it waits, and one that a trailing `destructive` action swept away stays away. After any other
+full swipe the row springs home at once. Until the answer comes it takes no swipe and runs no other action.
 
 *Recording: A long swipe on a diary entry opens an alert that asks whether to delete it. Keep closes the alert and the row slides back.*
 
