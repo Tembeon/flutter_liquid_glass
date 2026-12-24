@@ -378,15 +378,18 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   }
 
   // The captured themes are values of the frame the route was shown in, which a
-  // hot reload changes in the page: it brings them to what is up, once the page
-  // has built them.
-  void _reassembled() => SchedulerBinding.instance.addPostFrameCallback((_) {
-    final navigator = this.navigator;
-    final from = _from;
-    if (navigator == null || from == null || !from.mounted) return;
-    _themes = InheritedTheme.capture(from: from, to: navigator.context);
-    changedExternalState();
-  }, debugLabel: 'PresentationRoute.reassembled');
+  // hot reload changes in the page: this brings them to what is up.
+  void _reassembled() {
+    // After the frame: a reload rebuilds the page in no order with this route,
+    // and nothing outside development runs this.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final navigator = this.navigator;
+      final from = _from;
+      if (navigator == null || from == null || !from.mounted) return;
+      _themes = InheritedTheme.capture(from: from, to: navigator.context);
+      changedExternalState();
+    }, debugLabel: 'PresentationRoute.reassembled');
+  }
 
   /// How focus traversal behaves at the content's edges: as given, or a
   /// closed loop while a popup presentation ([PopupRoute]) is modal
