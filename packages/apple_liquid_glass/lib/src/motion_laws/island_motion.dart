@@ -1082,6 +1082,16 @@ final class GlassIslandMotion({
     _grown.retarget(t, Offset.zero & size, animation: animation, delay: delay);
   }
 
+  /// Carries a body still sliding or growing into its box at [t] with a box
+  /// that layout resized [from] one size [to] another as it animates by
+  /// itself: the body heads for the box as it is now, and is as far from it as
+  /// it was.
+  void resized(double t, {required Size from, required Size to}) {
+    size = to;
+    if (from == to || !_growing || _grown.settledAt(t)) return;
+    _grown.shift(Offset.zero & from, Offset.zero & to);
+  }
+
   /// Where the body is drawn in the island's box before any swell, press or
   /// materializing scale, or null where it fills the box.
   Rect? get placed => _placed;

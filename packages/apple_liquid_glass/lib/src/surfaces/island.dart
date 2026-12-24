@@ -2757,7 +2757,10 @@ class _GlassContainerState()
       _movedNow.add(island);
       _recordAfterFrame();
       if (island._motion.flies) continue;
-      if (!transaction && _moving.contains(island)) continue;
+      if (!transaction && _moving.contains(island)) {
+        island._motion.resized(now, from: was.size, to: laidOut.size);
+        continue;
+      }
       change ??= _change();
       final animation = change.moveAnimation;
       island._motion.slide(

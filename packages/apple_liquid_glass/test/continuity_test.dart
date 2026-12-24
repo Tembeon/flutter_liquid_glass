@@ -149,4 +149,45 @@ void main() {
       expect(jumps.first.item, contains('GlassIsland'));
     });
   });
+
+  testWidgets("an island's glass follows a layout that shrinks or widens it "
+      'by itself to the end of the way', (tester) async {
+    final wide = ValueNotifier(true);
+    addTearDown(wide.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: wide,
+              builder: (context, wide, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final id in ['a', 'b', 'c']) ...[
+                    const SizedBox(width: 8),
+                    GlassIsland(
+                      id: id,
+                      child: AnimatedContainer(
+                        key: ValueKey(id),
+                        duration: const Duration(milliseconds: 300),
+                        width: wide && id == 'b' ? 110 : 60,
+                        height: 48,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final next in [false, true]) {
+      wide.value = next;
+      await _frames(tester, probe, 60);
+      expect(probe.take(), isEmpty);
+    }
+  });
 }
