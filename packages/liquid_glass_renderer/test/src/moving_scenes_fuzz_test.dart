@@ -37,9 +37,13 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
 import 'shared.dart';
 
-// Each showed a frost that a copy held otherwise than an image did: lying
-// elsewhere, short of the screen's last pixels, or of the page past its clip.
-const _seeds = [34, 77, 79, 86, 122, 134, 10030];
+// Each showed something a copy held otherwise than an image did, or not at
+// all: a frost lying elsewhere, short of the screen's last pixels or of the
+// page past its clip, glass without its fill, an anchor that moved.
+const _seeds = [
+  ...[34, 77, 79, 86, 122, 134, 480],
+  ...[10030, 10250, 10651, 11498],
+];
 const _only = String.fromEnvironment('SEEDS');
 
 const _size = Size(160, 200);
@@ -53,7 +57,15 @@ const _compared = 4;
 // NEAR: a frost drawn into a copy reads sparse taps where an image holds it
 // blurred whole, 16 levels off at the steps of a hard edge. A frost's or a
 // clip's edge between pixels takes its row from one or the other (seeds 52, 67
-// and 83).
+// and 83), and a hard clip in a copy in the frame ends a pixel further right
+// and down than on the page, as the copy lies a hair off its pixels
+// ([ImpellerLayers.nestedOriginBias], seed 526).
+//
+// Seeds past the listed ones also find what is declared elsewhere: glass that
+// reads its backdrop inside a color filter, whose pass starts empty (10069,
+// 10430, 10537, 10623), a frost held in a copy that a clip cuts, mirrored at
+// the cut ([ReadLayout.nestedIn], 10686 and 11104), and a fill that averages
+// more of the page where glass on its way holds a wider image (10124).
 const _tolerance = 16;
 const _strays = 60;
 
