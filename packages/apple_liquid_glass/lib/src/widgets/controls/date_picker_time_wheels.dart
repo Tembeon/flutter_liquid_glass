@@ -24,7 +24,8 @@ class _TimeWheelsState()
         widget.value != oldWidget.value ||
         widget.minuteInterval != oldWidget.minuteInterval ||
         widget.minimumDate != oldWidget.minimumDate ||
-        widget.maximumDate != oldWidget.maximumDate) {
+        widget.maximumDate != oldWidget.maximumDate ||
+        (widget.onChanged == null) != (oldWidget.onChanged == null)) {
       _sync();
     }
   }

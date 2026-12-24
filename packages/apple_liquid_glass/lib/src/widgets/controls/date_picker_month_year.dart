@@ -135,7 +135,10 @@ class _MonthYearWheelsState()
   @override
   void didUpdateWidget(_MonthYearWheels oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_details.month != oldWidget.details.month) _sync();
+    if (_details.month != oldWidget.details.month ||
+        widget.enabled != oldWidget.enabled) {
+      _sync();
+    }
   }
 
   @override

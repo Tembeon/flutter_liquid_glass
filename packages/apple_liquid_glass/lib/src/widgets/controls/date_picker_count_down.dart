@@ -107,7 +107,8 @@ class _CountDownState()
   void didUpdateWidget(GlassCountDownPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value ||
-        widget.minuteInterval != oldWidget.minuteInterval) {
+        widget.minuteInterval != oldWidget.minuteInterval ||
+        (widget.onChanged == null) != (oldWidget.onChanged == null)) {
       _sync();
     }
   }

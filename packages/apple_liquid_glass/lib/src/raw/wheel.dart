@@ -103,6 +103,10 @@ class const RawGlassWheel({
   /// Called with the row the wheel rests on once the user's turn ends on
   /// another row than it began on, or a full lap away; null disables the
   /// wheel.
+  ///
+  /// A [value] the app gives while the user turns the wheel is what the row
+  /// is compared with from then on. A wheel disabled in a turn goes back to
+  /// its [value] and calls nothing.
   required final ValueChanged<int>? onChanged,
 
   /// Builds each row, from 0 to the count less one; it runs when the wheel's
@@ -274,8 +278,11 @@ class _RawGlassWheelState()
   // The item the wheel last came to; a looping wheel's items run past its
   // rows both ways.
   late int _item = _controller.initialItem;
-  // The item the user's turn began on, or null while no turn runs.
+  // The item the user's turn began on, or that of a value the app gave
+  // since; null while no turn runs.
   int? _turnFrom;
+  // Whether the turn has come to a row.
+  bool _turned = false;
   final ValueNotifier<bool> _turning = ValueNotifier(false);
   int _pointers = 0;
   int _keyRun = 0;
@@ -318,11 +325,24 @@ class _RawGlassWheelState()
   void didUpdateWidget(RawGlassWheel oldWidget) {
     super.didUpdateWidget(oldWidget);
     _range.value = _rangeNow();
+    final value = widget.value;
     if (widget.count != oldWidget.count ||
         widget.looping != oldWidget.looping) {
       _heading = null;
-      _item = widget.value;
+      _item = value;
+      if (_turnFrom != null) _turnFrom = _item;
       if (_controller.hasClients) _controller.jumpToItem(_item);
+    } else if (_turnFrom != null &&
+        value != oldWidget.value &&
+        value != _item % _count) {
+      _turnFrom = _nearest(_item, value);
+    }
+    if (_turnFrom != null && widget.onChanged == null) {
+      _turnFrom = null;
+      _turning.value = false;
+      if (_controller.hasClients) {
+        _goTo(_nearest(_controller.selectedItem, value));
+      }
     }
   }
 
@@ -339,7 +359,10 @@ class _RawGlassWheelState()
     if (!_controller.hasClients) return;
     final item = _controller.selectedItem;
     final to = _nearest(item, widget.value);
-    if (to == (_heading ?? item)) return;
+    if (to != (_heading ?? item)) _goTo(to);
+  }
+
+  void _goTo(int to) {
     if (widget.animatesValue) {
       _heading = to;
       _controller
@@ -370,6 +393,7 @@ class _RawGlassWheelState()
     _heading = null;
     if (_turnFrom != null) return;
     _turnFrom = _item;
+    _turned = false;
     _turning.value = true;
   }
 
@@ -394,7 +418,7 @@ class _RawGlassWheelState()
       _turnFrom = null;
       _turning.value = false;
       final item = controller.hasClients ? controller.selectedItem : _item;
-      if (item == from) return;
+      if (!_turned || item == from) return;
       final row = item % _count;
       notifyChanged(() => widget.onChanged?.call(row));
     });
@@ -404,6 +428,7 @@ class _RawGlassWheelState()
     final laps = _lapOf(item) - _lapOf(_item);
     _item = item;
     if (_turnFrom == null) return;
+    _turned = true;
     // A row's detent is no event of the region's interactions: the wheel's
     // own scrolling turns it, so it plays as the row arrives.
     MotionHaptic.selection.play(context);

@@ -386,6 +386,48 @@ void main() {
     expect(_shownRow(tester), 0);
   });
 
+  testWidgets('a value the app gives in a turn is what the turn is compared '
+      'with: it is not reported back, and a row the finger turns to from it '
+      'is', (tester) async {
+    Future<List<int>> turned({
+      required int count,
+      required int value,
+      required double by,
+    }) async {
+      final reports = <int>[];
+      Widget wheel({required int count, required int value}) => _app(
+        RawGlassWheel(
+          count: count,
+          value: value,
+          cylinder: const GlassPickerCylinder(height: 200, row: _row),
+          onChanged: reports.add,
+          rowBuilder: (context, row) => Text('$row'),
+        ),
+      );
+      await tester.pumpWidget(wheel(count: 30, value: 4));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassWheel)),
+      );
+      await tester.pumpWidget(wheel(count: count, value: value));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(Offset(0, by * _row / 10));
+        await tester.pump(glassPumpStep);
+      }
+      await tester.pump(const Duration(seconds: 1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      return reports;
+    }
+
+    // Other rows, on which the wheel goes to the value at once.
+    expect(await turned(count: 12, value: 2, by: 0), isEmpty);
+    // The same rows: the wheel stays under the finger until it lifts.
+    expect(await turned(count: 30, value: 2, by: 0), isEmpty);
+    expect(await turned(count: 30, value: 6, by: -2), isEmpty);
+    expect(await turned(count: 30, value: 6, by: -1), [5]);
+  });
+
   testWidgets('a turn that comes back to its row reports nothing', (
     tester,
   ) async {
