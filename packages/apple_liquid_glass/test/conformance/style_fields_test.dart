@@ -250,6 +250,10 @@ final List<_Subject<_Style>> _subjects = [
         'backgroundColor': (c, n) =>
             GlassSectionIndexStyle(backgroundColor: _all(c)),
         'textStyle': (c, n) => GlassSectionIndexStyle(textStyle: _text(n / 2)),
+        'titleBuilder': (c, n) =>
+            GlassSectionIndexStyle(titleBuilder: (_, _) => _box(c)),
+        'backgroundBuilder': (c, n) =>
+            GlassSectionIndexStyle(backgroundBuilder: (_, _) => _box(c)),
       },
       _At.focus: {
         'focusColor': (c, n) => GlassSectionIndexStyle(focusColor: c),
@@ -431,6 +435,7 @@ final List<_Subject<_Style>> _subjects = [
   ),
   _Subject<GlassTextFieldStyle>(
     (probe, style, {required enabled}) => GlassTextField(
+      labelText: 'Label',
       placeholder: 'Name',
       errorText: 'Wrong',
       enabled: enabled,
@@ -456,6 +461,10 @@ final List<_Subject<_Style>> _subjects = [
                 ? GlassTextFieldBorderStyle.filled
                 : GlassTextFieldBorderStyle.line,
           ),
+          'labelTextStyle': (c, n) =>
+              GlassTextFieldStyle(labelTextStyle: _text(n)),
+          'helperTextStyle': (c, n) =>
+              GlassTextFieldStyle(helperTextStyle: _text(n)),
           'builder': (c, n) => GlassTextFieldStyle(builder: (_, _) => _box(c)),
         },
       _At.typed: {
@@ -468,11 +477,19 @@ final List<_Subject<_Style>> _subjects = [
     },
   ),
   _Subject<GlassTextViewStyle>(
-    (probe, style, {required enabled}) => GlassTextView(style: style),
+    (probe, style, {required enabled}) => GlassTextView(
+      style: style,
+      placeholder: 'Placeholder',
+    ),
     width: 340,
     height: 200,
     kind: Kind.textInput,
     {
+      _At.rest: {
+        'placeholderColor': (c, n) =>
+            GlassTextViewStyle(placeholderColor: _all(c)),
+      },
+      _At.focus: {'focusColor': (c, n) => GlassTextViewStyle(focusColor: c)},
       _At.typed: {
         'textStyle': (c, n) =>
             GlassTextViewStyle(textStyle: _all(_text(n).copyWith(color: c))),
@@ -606,6 +623,8 @@ final List<_Subject<_Style>> _subjects = [
       for (final at in [_At.rest, _At.disabled])
         at: {
           'bandColor': (c, n) => GlassPickerStyle(bandColor: c),
+          'bandBuilder': (c, n) =>
+              GlassPickerStyle(bandBuilder: (_, _) => _box(c)),
           'textStyle': (c, n) =>
               GlassPickerStyle(textStyle: _text(n).copyWith(color: c)),
         },
@@ -672,6 +691,8 @@ final List<_Subject<_Style>> _subjects = [
         'labelColor': (c, n) => GlassDatePickerStyle(labelColor: c),
         'labelTextStyle': (c, n) =>
             GlassDatePickerStyle(labelTextStyle: _text(n)),
+        'labelBuilder': (c, n) =>
+            GlassDatePickerStyle(labelBuilder: (_, _) => _box(c)),
       },
       _At.focus: {'focusColor': (c, n) => GlassDatePickerStyle(focusColor: c)},
       _At.hover: {'hoverColor': (c, n) => GlassDatePickerStyle(hoverColor: c)},
@@ -682,6 +703,7 @@ final List<_Subject<_Style>> _subjects = [
       },
       _At.open: {
         'accentColor': (c, n) => GlassDatePickerStyle(accentColor: c),
+        'backgroundColor': (c, n) => GlassDatePickerStyle(backgroundColor: c),
         'dayTextStyle': (c, n) => GlassDatePickerStyle(dayTextStyle: _text(n)),
       },
     },
@@ -860,6 +882,8 @@ final List<_Subject<_Style>> _subjects = [
             GlassColumnDividerStyle(grabberColor: _all(c)),
         'grabberSize': (c, n) =>
             GlassColumnDividerStyle(grabberSize: Size(n / 2, n * 3)),
+        'builder': (c, n) =>
+            GlassColumnDividerStyle(builder: (_, _) => _box(c)),
       },
     },
   ),
@@ -885,6 +909,7 @@ final List<_Subject<_Style>> _subjects = [
     {
       _At.open: {
         'backgroundColor': (c, n) => GlassAlertStyle(backgroundColor: c),
+        'dimmingColor': (c, n) => GlassAlertStyle(dimmingColor: c),
         'titleTextStyle': (c, n) => GlassAlertStyle(titleTextStyle: _text(n)),
         'messageTextStyle': (c, n) =>
             GlassAlertStyle(messageTextStyle: _text(n)),
@@ -981,6 +1006,7 @@ final List<_Subject<_Style>> _subjects = [
     {
       _At.open: {
         'backgroundColor': (c, n) => GlassSheetStyle(backgroundColor: c),
+        'dimmingColor': (c, n) => GlassSheetStyle(dimmingColor: c),
         'dragHandleColor': (c, n) => GlassSheetStyle(dragHandleColor: c),
         'textStyle': (c, n) => GlassSheetStyle(textStyle: _text(n)),
         'cornerRadius': (c, n) => GlassSheetStyle(cornerRadius: n * 2),
@@ -1049,6 +1075,10 @@ final List<_Subject<_Style>> _subjects = [
           'textStyle': (c, n) =>
               GlassPopoverStyle(textStyle: _text(n).copyWith(color: c)),
           'backgroundColor': (c, n) => GlassPopoverStyle(backgroundColor: c),
+          // Beside its anchor it reads whether it dims once, as it shows:
+          // presentations/dimming_test.dart.
+          if (window == null)
+            'dimmingColor': (c, n) => GlassPopoverStyle(dimmingColor: c),
           // A narrow window shows a sheet, which has its own background.
           if (window != null)
             'backgroundBuilder': (c, n) =>
@@ -1289,8 +1319,14 @@ void main() {
 /// The fields no picture of a widget at rest shows, and the tests that hold
 /// them.
 const _heldElsewhere = {
-  // menu/motion_style_widget_test.dart
-  'GlassMenuStyle': {'motion'},
+  // menu/motion_style_widget_test.dart, presentations/dimming_test.dart
+  'GlassMenuStyle': {'motion', 'dimmingColor'},
+  // page_transition_test.dart
+  'GlassPageStyle': {'motion'},
+  // presentations/motion_style_test.dart
+  'GlassAlertStyle': {'motion'},
+  'GlassPopoverStyle': {'motion'},
+  'GlassToastStyle': {'motion'},
   // presentations/sheet_motion_style_test.dart
   'GlassSheetStyle': {'motion'},
   // tooltip_style_test.dart
