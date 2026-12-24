@@ -503,10 +503,13 @@ extension MotionClockInternal on MotionClock {
 
   /// Runs [callback] now, or in the coming publish phase when the framework is
   /// building, laying out or painting.
+  ///
+  /// What it throws is reported either way, so a control that tells its app
+  /// of a change in the middle of its motion's law finishes the law's step.
   void runOutsideBuild(VoidCallback callback) {
     if (SchedulerBinding.instance.schedulerPhase !=
         SchedulerPhase.persistentCallbacks) {
-      callback();
+      guardMotion(callback, 'while telling a change');
       return;
     }
     schedulePublish(callback);

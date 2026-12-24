@@ -541,11 +541,13 @@ class _RawGlassStepperState()
   }
 
   void _stepBy(GlassStepperHalf half) {
-    if (widget._custom) return _callbackOf(half)?.call();
+    if (widget._custom) {
+      return runAfterBuild(() => _callbackOf(half)?.call());
+    }
     final next = _after(half);
     if (next == _value) return;
     if (_touched != null) _touched = next;
-    widget.onChanged?.call(next);
+    runAfterBuild(() => widget.onChanged?.call(next));
   }
 
   void _pressedTurned(GlassStepperHalf? half) {
@@ -556,8 +558,8 @@ class _RawGlassStepperState()
   }
 
   void _began() {
-    _touched = _value;
-    widget.onChangeStart?.call(_value);
+    final value = _touched = _value;
+    runAfterBuild(() => widget.onChangeStart?.call(value));
   }
 
   void _ended() {

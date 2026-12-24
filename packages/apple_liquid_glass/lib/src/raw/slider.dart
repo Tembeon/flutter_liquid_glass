@@ -465,7 +465,7 @@ class _RawGlassSliderState()
   void _start() {
     if (_changing) return;
     _changing = true;
-    widget.onChangeStart?.call(widget.value);
+    runOutsideBuild(() => widget.onChangeStart?.call(widget.value));
   }
 
   void _end(double value) {
@@ -529,7 +529,7 @@ class _RawGlassSliderState()
     if (unit == from) return;
     final value = _out(unit);
     _start();
-    widget.onChanged?.call(value);
+    runOutsideBuild(() => widget.onChanged?.call(value));
     _end(value);
   }
 

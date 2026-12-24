@@ -59,8 +59,9 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   /// follows if the parent did not take the change.
   @protected
   void notifyChanged(VoidCallback notify) => runOutsideBuild(() {
+    // Before the app hears it: an app that throws took no change.
+    setState(() => _pending = true);
     notify();
-    if (mounted) setState(() => _pending = true);
   });
 
   /// Runs [callback] immediately when safe, or defers it to the clock's next
