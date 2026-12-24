@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -179,6 +180,38 @@ class _RenderStanding(final ValueSetter<Offset> _stands) extends RenderBox {
 }
 
 void main() {
+  testWidgets('a page built under another takes the keyboard to its first '
+      'control as that one is popped', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    GlassPage<void> page(String name) => GlassPage(
+      key: ValueKey(name),
+      child: GlassPageScaffold(
+        child: Column(
+          children: [
+            for (final button in ['first', 'second'])
+              GlassButton(onPressed: () {}, child: Text('$name $button')),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Navigator(
+          key: navigator,
+          pages: [page('list'), page('detail')],
+          onDidRemovePage: (_) {},
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(Focus.of(tester.element(find.text('list first'))).hasFocus, isTrue);
+  });
+
   testWidgets('semantics read a page where it stands once the pages over it '
       'are popped', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);

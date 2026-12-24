@@ -255,6 +255,21 @@ class _FocusInState() extends State<_FocusIn> {
       return;
     }
     if (!KeyboardUse.inUse) return;
+    if (_laidOut) return _focusFirst(scope);
+    // After the frame: which node is the first is told by where they stand,
+    // and a page that was built under an opaque one stands nowhere before the
+    // frame that shows it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _laidOut && _node.hasPrimaryFocus) _focusFirst(scope);
+    });
+  }
+
+  bool get _laidOut => switch (context.findRenderObject()) {
+    RenderBox(:final hasSize) => hasSize,
+    _ => false,
+  };
+
+  void _focusFirst(FocusScopeNode scope) {
     final policy =
         FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
     final first = policy.findFirstFocus(scope, ignoreCurrentFocus: true);
