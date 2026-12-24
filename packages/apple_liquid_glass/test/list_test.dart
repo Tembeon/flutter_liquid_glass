@@ -590,6 +590,38 @@ void main() {
     expect(await rowAt(40), greaterThan(53 + 27.67 - 20.33 + 1));
   });
 
+  testWidgets('a title and a detail inside widgets of the app take the height '
+      'they take alone', (tester) async {
+    Widget faded(String text) => Opacity(
+      opacity: 0.5,
+      child: Semantics(label: text, child: Text(text)),
+    );
+    for (final scale in [1.0, 1.3, 3.1]) {
+      await tester.pumpWidget(
+        listHost(
+          textScaler: TextScaler.linear(scale),
+          GlassListSection(
+            children: [
+              const GlassListRow(
+                title: Text('Title'),
+                subtitle: Text('Subtitle'),
+                detail: Text('Detail'),
+              ),
+              GlassListRow(
+                title: faded('Title'),
+                subtitle: faded('Subtitle'),
+                detail: faded('Detail'),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final rows = find.byType(GlassListRow);
+      expect(tester.getSize(rows.last), tester.getSize(rows.first));
+    }
+  });
+
   testWidgets('the checkmark and the chevron grow with the text size; at '
       'accessibility sizes the checkmark stands on the 20 point inset', (
     tester,
