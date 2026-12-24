@@ -29,12 +29,25 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
     return _controllers.putIfAbsent(identity, () {
       final controller = ScrollController();
       controller.addListener(() {
-        if (!controller.hasClients) return;
-        _layer.motion.scrollCard(identity, controller.offset);
-        _moved.value++;
+        if (controller.hasClients) _heard(identity, controller.offset);
       });
       return controller;
     });
+  }
+
+  void _heard(Object identity, double offset) {
+    if (!_layer.mounted) return;
+    _layer.motion.scrollCard(identity, offset);
+    _moved.value++;
+  }
+
+  // Rows that leave pull a list back into its range without a scroll its
+  // controller would tell of.
+  bool _measured(ScrollMetricsNotification notification, int card) {
+    if (notification.depth == 0 && card < _layer.motion.cards.length) {
+      _heard(_layer.motion.cardIdentity(card), notification.metrics.pixels);
+    }
+    return false;
   }
 
   /// Scrolls target [index] of the top card into view when the keys move
@@ -58,17 +71,22 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
     }
   }
 
-  /// The menu now has [cards] cards, the last of which scrolls: a scroll under
-  /// way in one it covers stops where it is, and those gone let go of theirs.
-  void cover(int cards) {
+  /// The menu now has a card for each of [scrolls], which says whether it
+  /// scrolls: a scroll under way in one the last covers stops where it is, and
+  /// those gone, or with room for all of their rows, let go of theirs.
+  void cover(List<bool> scrolls) {
     final motion = _layer.motion;
-    final open = [for (var i = 0; i < cards; i++) motion.cardIdentity(i)];
+    final open = [
+      for (var i = 0; i < scrolls.length; i++) motion.cardIdentity(i),
+    ];
     _controllers.removeWhere((identity, controller) {
-      final gone = !open.contains(identity);
-      if (gone) controller.dispose();
-      return gone;
+      final card = open.indexOf(identity);
+      if (card >= 0 && scrolls[card]) return false;
+      motion.scrollCard(identity, 0);
+      controller.dispose();
+      return true;
     });
-    for (final identity in open.take(cards - 1)) {
+    for (final identity in open.take(scrolls.length - 1)) {
       final controller = _controllers[identity];
       if (controller == null || !controller.hasClients) continue;
       final position = controller.position as ScrollPositionWithSingleContext;
@@ -81,18 +99,21 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
   Widget body(int card, Widget content, GlassMenuStyle style) {
     final controller = _of(card);
     final covered = card < _layer.built.layouts.length - 1;
-    return RawScrollbar(
+    return NotificationListener<ScrollMetricsNotification>(
       key: ObjectKey(controller),
-      controller: controller,
-      thumbColor: style.secondaryColor,
-      thickness: MenuLook.scrollThickness,
-      radius: const Radius.circular(MenuLook.scrollThickness / 2),
-      mainAxisMargin: _layer.motion.cornerRadius / 2,
-      crossAxisMargin: MenuLook.scrollInset,
-      child: CustomScrollView(
+      onNotification: (notification) => _measured(notification, card),
+      child: RawScrollbar(
         controller: controller,
-        physics: covered ? const NeverScrollableScrollPhysics() : null,
-        slivers: [SliverToBoxAdapter(child: content)],
+        thumbColor: style.secondaryColor,
+        thickness: MenuLook.scrollThickness,
+        radius: const Radius.circular(MenuLook.scrollThickness / 2),
+        mainAxisMargin: _layer.motion.cornerRadius / 2,
+        crossAxisMargin: MenuLook.scrollInset,
+        child: CustomScrollView(
+          controller: controller,
+          physics: covered ? const NeverScrollableScrollPhysics() : null,
+          slivers: [SliverToBoxAdapter(child: content)],
+        ),
       ),
     );
   }

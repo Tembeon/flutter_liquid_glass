@@ -163,7 +163,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       final now = structure.layouts[structure.top];
       if (!identical(was, now)) _keys.cardRelaid(was, now);
     }
-    _scroll.cover(structure.layouts.length);
+    _scroll.cover(structure.scrolls);
     _built = structure;
     return true;
   }

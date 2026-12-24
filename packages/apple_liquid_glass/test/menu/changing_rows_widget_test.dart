@@ -357,6 +357,32 @@ void main() {
     });
   });
 
+  for (final (left, what) in [(20, 'scrolls less far'), (4, 'has room')]) {
+    testWidgets('a menu scrolled to its end that loses rows and then $what '
+        'takes a tap on the row it shows', (tester) async {
+      final ran = <String>[];
+      List<GlassMenuEntry> list(int count) => [
+        for (var i = 0; i < count; i++)
+          GlassMenuItem(title: 'Row $i', onPressed: () => ran.add('Row $i')),
+      ];
+      final rows = await open(tester, GlassMenuController(), list(30));
+      final menu = menuLayerMotion(tester)!.menuRect;
+      await tester.dragFrom(menu.center, const Offset(0, -2000));
+      await tester.settleMotion();
+      expect(find.text('Row 29').hitTestable(), findsOneWidget);
+      rows.value = list(left);
+      await tester.settleMotion();
+      final shown = menuLayerMotion(tester)!.menuRect;
+      final row = [
+        for (var i = 0; i < left; i++)
+          if (shown.contains(tester.getCenter(find.text('Row $i')))) 'Row $i',
+      ][2];
+      await tester.tapAt(tester.getCenter(find.text(row)));
+      await tester.settleMotion();
+      expect(ran, [row]);
+    });
+  }
+
   testWidgets('the "More" menu of a toolbar stays open with no row, as every '
       'item it holds turns into one without a row', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
