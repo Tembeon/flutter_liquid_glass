@@ -193,7 +193,7 @@ An interaction is a class that answers one input at a time. This one recognizes 
 turns back four times, to erase a sketch:
 
 ```dart
-class RubInteraction({required final VoidCallback onRub}) extends Interaction {
+final class RubInteraction({required final VoidCallback onRub}) extends Interaction {
   double? _turn;
   var _direction = 0.0;
   var _turns = 0;

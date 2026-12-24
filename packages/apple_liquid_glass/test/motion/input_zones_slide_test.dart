@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Follows the touch on the host whole, claiming it at the down, as a
 /// menu's stretch does.
-class _Host() extends Interaction {
+final class _Host() extends Interaction {
   final List<String> heard = [];
 
   @override
@@ -23,7 +23,7 @@ class _Host() extends Interaction {
 
 /// Writes the downs a row hears: their stamp, their contact and the scroll
 /// views around them.
-class _Downs() extends Interaction {
+final class _Downs() extends Interaction {
   this : super(role: InteractionRole.observer);
 
   final List<PointerDownInput> downs = [];
@@ -36,7 +36,7 @@ class _Downs() extends Interaction {
 }
 
 /// A [_Downs] of another kind.
-class _OtherDowns() extends _Downs {}
+final class _OtherDowns() extends _Downs {}
 
 /// Three sliding rows of 100 x 40, [gap] apart at the top of each 40
 /// point band, in a menu at (50, 50), whose host follows the touch.

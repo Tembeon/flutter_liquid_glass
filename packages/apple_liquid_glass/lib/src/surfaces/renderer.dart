@@ -33,7 +33,7 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassSurfaceDetails], what a surface asks of it.
 ///  * `FlatGlassRenderer`, the renderer without a scope above.
 @immutable
-abstract class const GlassRenderer() {
+abstract base class const GlassRenderer() {
   /// Creates a renderer.
   this;
 

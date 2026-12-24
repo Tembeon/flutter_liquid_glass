@@ -2076,7 +2076,7 @@ void main() {
   });
 }
 
-class const _MondayFirst() extends DefaultGlassLocalizations {
+final class const _MondayFirst() extends DefaultGlassLocalizations {
   static const delegate = _MondayFirstDelegate();
 
   @override

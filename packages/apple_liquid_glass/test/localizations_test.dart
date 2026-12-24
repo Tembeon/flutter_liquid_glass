@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class const _German() extends DefaultGlassLocalizations {
+final class const _German() extends DefaultGlassLocalizations {
   @override
   String get sheetDragHandleLabel => 'Blattgriff';
 }

@@ -28,7 +28,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 ///  * [MotionNumericText], which wears it.
 ///  * `ContentTransition`, the same for whole content.
 @immutable
-abstract class const NumericTextTransition() {
+abstract base class const NumericTextTransition() {
   /// Allows subclasses to have const constructors.
   this;
 

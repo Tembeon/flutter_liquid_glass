@@ -221,7 +221,7 @@ final class GlassTabLayout {
 ///
 ///  * [GlassTabLayout], what it resolves.
 ///  * [GlassTabScaffold], which takes it as its layout.
-abstract class const GlassTabLayoutPolicy() {
+abstract base class const GlassTabLayoutPolicy() {
   /// Lets a subclass be constant.
   this;
 

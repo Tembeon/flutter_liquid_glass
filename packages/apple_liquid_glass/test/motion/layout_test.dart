@@ -1075,7 +1075,7 @@ class _LabeledRowsState() extends State<_LabeledRows> {
   );
 }
 
-class const _Snapping() extends LayoutPlanner {
+final class const _Snapping() extends LayoutPlanner {
   @override
   MotionAnimation? get animation => const Spring.response(0.3);
 

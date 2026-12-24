@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// [hit] answers what lies under a position in the region's coordinates
 /// (a slot map the layout writes, a motion's row at a point), or null.
-class ScrubInteraction({
+final class ScrubInteraction({
   /// What lies under a position, or null.
   required var Object? Function(Offset position) hit,
   super.role,

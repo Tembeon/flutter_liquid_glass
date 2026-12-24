@@ -25,7 +25,7 @@ import 'package:apple_liquid_glass/src/motion/input/press_reach.dart';
 ///
 ///  * `LongPressInteraction`, a press held still, which takes the touch.
 ///  * [PointerHoverInput], the mouse input it waits on between touches.
-class DwellInteraction({
+base class DwellInteraction({
   /// How long the pointer rests before the dwell fires, in seconds.
   required final double duration,
 

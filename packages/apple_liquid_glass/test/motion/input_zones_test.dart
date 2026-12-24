@@ -34,7 +34,7 @@ void _ignore() {}
 Offset _at(ToyMotion motion, String item) => motion.rectOf(item).center;
 
 /// Takes value commands and activations, as a stepper's interaction does.
-class _Values() extends Interaction {
+final class _Values() extends Interaction {
   final List<Object> heard = [];
 
   @override
@@ -61,7 +61,7 @@ class _Values() extends Interaction {
   }
 }
 
-class _Downs() extends Interaction {
+final class _Downs() extends Interaction {
   final List<double> touchSlops = [];
 
   @override

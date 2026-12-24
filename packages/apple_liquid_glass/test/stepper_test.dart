@@ -755,7 +755,7 @@ void main() {
   });
 }
 
-class const _French() extends DefaultGlassLocalizations {
+final class const _French() extends DefaultGlassLocalizations {
   @override
   String get decrementLabel => 'Moins';
 

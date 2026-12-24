@@ -20,7 +20,7 @@ import 'package:flutter/gestures.dart';
 ///
 ///  * `LongPressInteraction`, how a finger asks for the same menu.
 ///  * [ContextMenuInput], how the keyboard asks for it.
-class SecondaryClickInteraction({
+base class SecondaryClickInteraction({
   super.role,
 
   /// Called with the time of the press, or of the key, and where it is, in

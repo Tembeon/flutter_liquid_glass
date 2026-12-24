@@ -7,7 +7,7 @@ import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
 // #docregion renderer
-class const InkRenderer() extends GlassRenderer {
+final class const InkRenderer() extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
     final dark = GlassTraits.of(context).brightness == Brightness.dark;

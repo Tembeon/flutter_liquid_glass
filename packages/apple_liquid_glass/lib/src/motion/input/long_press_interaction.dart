@@ -32,7 +32,7 @@ import 'package:flutter/foundation.dart';
 ///  * [PressInteraction], a press that activates on the release.
 ///  * `TapInteraction`, which counts taps in a row.
 ///  * `DwellInteraction`, a rest that never takes the touch.
-class LongPressInteraction({
+base class LongPressInteraction({
   super.role,
 
   /// How long the press is held, from contact, in seconds.

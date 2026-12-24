@@ -64,7 +64,7 @@ final class const DragInteractionDetails({
 ///  * [DragInteractionDetails], what its callbacks hear.
 ///  * `FollowInteraction`, which hears a pointer without claiming it.
 ///  * `PanVelocityTracker`, the velocity a lift reports.
-class DragInteraction({
+base class DragInteraction({
   super.role,
 
   /// The axis the drag follows, or null for any direction.

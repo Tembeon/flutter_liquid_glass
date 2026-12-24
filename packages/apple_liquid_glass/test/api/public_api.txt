@@ -99,7 +99,7 @@ class GlassApp extends StatefulWidget
 enum GlassBarColumnBehavior
   automatic,
   disabled,
-abstract class GlassRenderer
+abstract base class GlassRenderer
   const GlassRenderer()
   Widget buildBackdropFill(
     BuildContext context,
@@ -222,7 +222,7 @@ final class BounceSymbolEffect extends SymbolEffect
   const BounceSymbolEffect({SymbolEffectDirection direction = ...})
   final SymbolEffectDirection direction
   overrides: ==, cycleDuration, hashCode, toString
-class DefaultGlassLocalizations extends GlassLocalizations
+base class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
   overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
@@ -1964,7 +1964,7 @@ final class GlassFrame
   final double tintAmount
   static double visibleBlur(double sigma)
   overrides: ==, hashCode, toString
-abstract class GlassFullScreenTransition
+abstract base class GlassFullScreenTransition
   const GlassFullScreenTransition()
   MotionAnimation? get animation
   abstract Widget build(
@@ -2605,7 +2605,7 @@ final class GlassListStyle extends GlassStyle<GlassListStyle>
   final TextStyle? subtitleTextStyle
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-abstract class GlassLocalizations
+abstract base class GlassLocalizations
   const GlassLocalizations()
   abstract String get actionSheetDismissLabel
   abstract String get alertLabel
@@ -5789,7 +5789,7 @@ final class GlassTabLayout
   final GlassTabSidebarPanel sidebarPanel
   final GlassWidthRange sidebarWidth
   overrides: ==, hashCode, toString
-abstract class GlassTabLayoutPolicy
+abstract base class GlassTabLayoutPolicy
   const factory GlassTabLayoutPolicy.automatic({
     double sidebarBesideFrom,
     double? listBesideFrom,
@@ -6876,7 +6876,7 @@ final class KeyframeStop<T>
   final double time
   final T value
   overrides: ==, hashCode, toString
-abstract class LayoutPlanner
+abstract base class LayoutPlanner
   const factory LayoutPlanner.flip({
     MotionAnimation? animation,
     MotionPose insert,
@@ -8881,7 +8881,7 @@ final class CommandInteraction extends Interaction
   final void Function(AdjustInput)? onAdjust
   final void Function(DismissInput)? onDismiss
   overrides: handle, takes
-abstract class ContentTransition
+abstract base class ContentTransition
   const factory ContentTransition.blurReplace({double blur, double scale})
   const factory ContentTransition.fade()
   const ContentTransition()
@@ -8939,7 +8939,7 @@ enum DismissTrigger
   accessibility,
   interaction,
   programmatic,
-class DragInteraction extends Interaction
+base class DragInteraction extends Interaction
   DragInteraction({
     InteractionRole role = ...,
     Axis? axis,
@@ -8978,7 +8978,7 @@ final class DragInteractionDetails
   final double time
   final Offset translation
   final Offset velocity
-class DwellInteraction extends Interaction
+base class DwellInteraction extends Interaction
   DwellInteraction({
     required double duration,
     void Function(double)? onDwell,
@@ -9196,7 +9196,7 @@ base class InputZonesController<T extends Object> extends ChangeNotifier
   )
   T? zoneAt(Offset position)
   overrides: dispose
-abstract class Interaction
+abstract base class Interaction
   Interaction({InteractionRole role = ...})
   bool accepts(PointerDownInput down)
   InteractionUpdate advance(double time)
@@ -9361,7 +9361,7 @@ final class LongPressArmEvent extends InteractionEvent
 final class LongPressInput extends InteractionInput
   const LongPressInput({required double time, InputSource source = ...})
   overrides: source
-class LongPressInteraction extends Interaction
+base class LongPressInteraction extends Interaction
   LongPressInteraction({
     InteractionRole role = ...,
     double duration = ...,
@@ -9400,7 +9400,7 @@ final class MatchMembership
   double get opacity
   SourceGeometry? get presented
   void stir()
-abstract class MatchParticipant
+abstract base class MatchParticipant
   MatchParticipant()
   SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation)
   RenderObject? get carrier
@@ -9556,7 +9556,7 @@ class MotionContentTransition extends StatefulWidget
   final MotionSemanticsPolicy semanticsPolicy
   final ContentTransition transition
   overrides: createState, debugFillProperties
-abstract class MotionConverter<T>
+abstract base class MotionConverter<T>
   const MotionConverter()
   static const MotionConverter<Alignment> alignment
   static const MotionConverter<BorderRadius> borderRadius
@@ -9765,7 +9765,7 @@ abstract base class MotionSimulation extends MotionAnimation
 class MotionSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
-abstract class MotionSourceView
+abstract base class MotionSourceView
   MotionSourceView({required MotionSource source})
   abstract SourceGeometry? get geometry
   void join()
@@ -9856,7 +9856,7 @@ class MotionVisibility extends SingleChildRenderObjectWidget
 enum NumericRollDirection
   up,
   down,
-abstract class NumericTextTransition
+abstract base class NumericTextTransition
   const factory NumericTextTransition.fade()
   const NumericTextTransition()
   const factory NumericTextTransition.roll({
@@ -10136,7 +10136,7 @@ abstract base class PresentedProgress extends Motion with Presented, PredictiveB
   double get opacity
   double get progress
   overrides: backEnded, backMoved, backStarted, leave, open, presence
-class PressInteraction extends Interaction
+base class PressInteraction extends Interaction
   PressInteraction({
     InteractionRole role = ...,
     void Function(double, {required bool highlighted})? onHighlightChanged,
@@ -10311,7 +10311,7 @@ final class ScrollToTopCurve extends Curve
   overrides: toString, transformInternal
 final class ScrubChangeEvent extends InteractionEvent
   const ScrubChangeEvent({required double time})
-class SecondaryClickInteraction extends Interaction
+base class SecondaryClickInteraction extends Interaction
   SecondaryClickInteraction({
     InteractionRole role = ...,
     void Function(double, Offset)? onClick,
@@ -10401,7 +10401,7 @@ final class SymbolEffectOptions
 sealed class SymbolEffectRepeat
   const factory SymbolEffectRepeat.times(int count)
   static const SymbolEffectRepeat forever
-class TapInteraction extends Interaction
+base class TapInteraction extends Interaction
   TapInteraction({
     InteractionRole role = ...,
     int count = ...,

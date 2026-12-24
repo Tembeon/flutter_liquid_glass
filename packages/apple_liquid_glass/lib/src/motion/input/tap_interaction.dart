@@ -13,7 +13,7 @@ import 'package:flutter/gestures.dart';
 ///
 ///  * `PressInteraction`, a press that highlights and activates.
 ///  * `LongPressInteraction`, a press held still.
-class TapInteraction({
+base class TapInteraction({
   super.role,
 
   /// How many taps make the gesture.

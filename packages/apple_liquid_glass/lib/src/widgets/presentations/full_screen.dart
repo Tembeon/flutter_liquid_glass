@@ -197,7 +197,7 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 /// ```dart
 /// import 'package:apple_liquid_glass/motion.dart';
 ///
-/// class Fade extends GlassFullScreenTransition {
+/// final class Fade extends GlassFullScreenTransition {
 ///   const Fade();
 ///
 ///   @override
@@ -221,7 +221,7 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 ///  * [showGlassFullScreen], which takes it.
 ///  * [FullScreenMotion], the progress it reads.
 @immutable
-abstract class const GlassFullScreenTransition() {
+abstract base class const GlassFullScreenTransition() {
   /// Lets a subclass be constant.
   this;
 

@@ -61,7 +61,7 @@ enum InputKind() {
 ///    hears.
 ///  * [InteractionUpdate], what an interaction answers an input with.
 ///  * `InputRegion`, the widget that runs interactions over its box.
-abstract class Interaction({
+abstract base class Interaction({
   /// How the interaction takes part in a touch that may also scroll.
   final InteractionRole role = InteractionRole.gesture,
 }) {

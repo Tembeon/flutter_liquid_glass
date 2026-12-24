@@ -18,7 +18,7 @@ import 'package:flutter/painting.dart'
 ///  * `MotionValue.converter`, which a value moves through.
 ///  * [TextStyleMotionConverter], the one for text styles.
 ///  * `Tween`, the Flutter way to say how a type interpolates.
-abstract class const MotionConverter<T>() {
+abstract base class const MotionConverter<T>() {
   /// Creates a converter.
   this;
 
@@ -112,12 +112,12 @@ abstract class const MotionConverter<T>() {
   T read(List<double> values);
 }
 
-abstract class const _LengthConverter<T>() extends MotionConverter<T> {
+abstract final class const _LengthConverter<T>() extends MotionConverter<T> {
   @override
   double restFor(double swing) => MotionRest.length;
 }
 
-class const _DoubleConverter([final double? _rest])
+final class const _DoubleConverter([final double? _rest])
     extends MotionConverter<double> {
   @override
   double restFor(double swing) => _rest ?? MotionRest.unitless(swing);
@@ -132,7 +132,7 @@ class const _DoubleConverter([final double? _rest])
   double read(List<double> values) => values[0];
 }
 
-class const _OffsetConverter() extends _LengthConverter<Offset> {
+final class const _OffsetConverter() extends _LengthConverter<Offset> {
   @override
   int get dimensions => 2;
 
@@ -146,7 +146,7 @@ class const _OffsetConverter() extends _LengthConverter<Offset> {
   Offset read(List<double> values) => Offset(values[0], values[1]);
 }
 
-class const _SizeConverter() extends _LengthConverter<Size> {
+final class const _SizeConverter() extends _LengthConverter<Size> {
   @override
   int get dimensions => 2;
 
@@ -160,7 +160,7 @@ class const _SizeConverter() extends _LengthConverter<Size> {
   Size read(List<double> values) => Size(values[0], values[1]);
 }
 
-class const _RectConverter() extends _LengthConverter<Rect> {
+final class const _RectConverter() extends _LengthConverter<Rect> {
   @override
   int get dimensions => 4;
 
@@ -177,7 +177,7 @@ class const _RectConverter() extends _LengthConverter<Rect> {
       Rect.fromLTRB(values[0], values[1], values[2], values[3]);
 }
 
-class const _RadiusConverter() extends _LengthConverter<Radius> {
+final class const _RadiusConverter() extends _LengthConverter<Radius> {
   @override
   int get dimensions => 2;
 
@@ -198,7 +198,7 @@ Radius _radiusAt(List<double> values, int at) => Radius.elliptical(
   math.max(values[at + 1], 0),
 );
 
-class const _ColorConverter() extends MotionConverter<Color> {
+final class const _ColorConverter() extends MotionConverter<Color> {
   @override
   int get dimensions => 4;
 
@@ -228,7 +228,7 @@ class const _ColorConverter() extends MotionConverter<Color> {
   );
 }
 
-class const _EdgeInsetsConverter() extends _LengthConverter<EdgeInsets> {
+final class const _EdgeInsetsConverter() extends _LengthConverter<EdgeInsets> {
   @override
   int get dimensions => 4;
 
@@ -245,7 +245,8 @@ class const _EdgeInsetsConverter() extends _LengthConverter<EdgeInsets> {
       EdgeInsets.fromLTRB(values[0], values[1], values[2], values[3]);
 }
 
-class const _BorderRadiusConverter() extends _LengthConverter<BorderRadius> {
+final class const _BorderRadiusConverter()
+    extends _LengthConverter<BorderRadius> {
   @override
   int get dimensions => 8;
 
@@ -270,7 +271,7 @@ class const _BorderRadiusConverter() extends _LengthConverter<BorderRadius> {
   );
 }
 
-class const _AlignmentConverter() extends MotionConverter<Alignment> {
+final class const _AlignmentConverter() extends MotionConverter<Alignment> {
   @override
   int get dimensions => 2;
 
@@ -290,7 +291,7 @@ class const _AlignmentConverter() extends MotionConverter<Alignment> {
 // What is in pixels is written at 1/64, so that every component rests within
 // MotionRest.opacity: a pixel then within 0.128. Powers of two read back
 // exactly.
-class const _PoseConverter() extends MotionConverter<MotionPose> {
+final class const _PoseConverter() extends MotionConverter<MotionPose> {
   static const double _pixel = 1 / 64;
 
   @override

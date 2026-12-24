@@ -9,7 +9,7 @@ import 'support/pickers.dart';
 import 'support/roboto.dart';
 
 // Strings that replace the digits alone, as for Egypt.
-class const _ArabicDigits() extends DefaultGlassLocalizations {
+final class const _ArabicDigits() extends DefaultGlassLocalizations {
   @override
   String formatDigits(int number, {int minimumDigits = 1}) =>
       String.fromCharCodes([
@@ -22,13 +22,13 @@ class const _ArabicDigits() extends DefaultGlassLocalizations {
 }
 
 // Thailand's calendar, 543 years ahead.
-class const _BuddhistYears() extends DefaultGlassLocalizations {
+final class const _BuddhistYears() extends DefaultGlassLocalizations {
   @override
   String yearName(int year) => formatDigits(year + 543);
 }
 
 // Long names of the languages an app may show.
-class const _LongNames() extends DefaultGlassLocalizations {
+final class const _LongNames() extends DefaultGlassLocalizations {
   @override
   String monthName(int month) => month == 9 ? 'szeptember' : 'Φεβρουάριος';
 

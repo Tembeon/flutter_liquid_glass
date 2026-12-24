@@ -585,7 +585,7 @@ extension LayoutMotionHosting on LayoutMotion {
 ///  * [LayoutMotion], which asks it about every change.
 ///  * [LayoutChange], what it is asked about.
 ///  * [LayoutPlan], what it answers for an item.
-abstract class const LayoutPlanner() {
+abstract base class const LayoutPlanner() {
   /// Creates a planner.
   this;
 

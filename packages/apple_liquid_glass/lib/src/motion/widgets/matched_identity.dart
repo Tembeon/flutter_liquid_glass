@@ -118,7 +118,7 @@ enum MatchRole() {
 ///  * `Matched`, the participant that draws its child, and
 ///    `MatchedParticipant`, what a `Matched` takes part as.
 ///  * [MatchMembership], its place in an identity.
-abstract class MatchParticipant() {
+abstract base class MatchParticipant() {
   /// Creates a participant.
   this;
 

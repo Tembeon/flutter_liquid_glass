@@ -24,7 +24,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 ///  * [MotionPose], what it answers.
 ///  * `NumericTextTransition`, the same for the glyphs of a number.
 @immutable
-abstract class const ContentTransition() {
+abstract base class const ContentTransition() {
   /// Allows subclasses to have const constructors.
   this;
 

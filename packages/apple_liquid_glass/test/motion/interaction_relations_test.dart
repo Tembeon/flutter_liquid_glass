@@ -252,7 +252,7 @@ void main() {
   });
 }
 
-class _State({
+final class _State({
   @override final bool pressed = false,
   @override final bool dragged = false,
 }) extends Interaction {

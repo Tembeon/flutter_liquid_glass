@@ -692,7 +692,7 @@ class _ProbeState() extends State<_Probe> {
   );
 }
 
-class const _Turn() extends ContentTransition {
+final class const _Turn() extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) =>
       MotionPose(rotation: (incoming ? 1 - progress : -progress) * 0.5);

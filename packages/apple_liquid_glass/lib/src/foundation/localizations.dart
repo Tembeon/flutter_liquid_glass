@@ -26,7 +26,7 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * [DefaultGlassLocalizations], the English strings.
 ///  * [Localizations], through which an app loads a translation.
-abstract class const GlassLocalizations() {
+abstract base class const GlassLocalizations() {
   /// Creates the strings; for a subclass.
   this;
 
@@ -299,7 +299,7 @@ abstract class const GlassLocalizations() {
 ///
 ///  * [GlassLocalizations], whose strings it gives in English.
 ///  * [DefaultWidgetsLocalizations], Flutter's English strings for widgets.
-class const DefaultGlassLocalizations() extends GlassLocalizations {
+base class const DefaultGlassLocalizations() extends GlassLocalizations {
   /// Creates the English strings.
   this;
 

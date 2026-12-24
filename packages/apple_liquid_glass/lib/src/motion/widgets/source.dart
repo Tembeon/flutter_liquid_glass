@@ -102,7 +102,7 @@ extension MotionSourceInternal on MotionSource {
 /// own for a part: it answers [geometry] from where it paints the part,
 /// paints the part hidden while [MotionSource.isHidden] is true and repaints
 /// on [leaseChanged], and joins while the part is shown.
-abstract class MotionSourceView({required var MotionSource _source}) {
+abstract base class MotionSourceView({required var MotionSource _source}) {
   /// A view of [source].
   this;
 

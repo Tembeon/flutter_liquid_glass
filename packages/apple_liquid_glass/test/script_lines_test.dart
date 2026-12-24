@@ -275,7 +275,7 @@ void main() {
   });
 }
 
-class const _Tall() extends DefaultGlassLocalizations {
+final class const _Tall() extends DefaultGlassLocalizations {
   @override
   String monthName(int month) => month == 5 ? tallWord : 'Month';
 }

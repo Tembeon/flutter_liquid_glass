@@ -94,7 +94,7 @@ abstract final class GlassLensContentLaw() {
 /// they select as the package's do:
 ///
 /// ```dart
-/// class LensRenderer extends GlassRenderer {
+/// final class LensRenderer extends GlassRenderer {
 ///   const LensRenderer();
 ///
 ///   @override

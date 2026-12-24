@@ -5,8 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _spring = Spring.response(0.3);
 
-class _Planner(final LayoutPlan Function(Object id, LayoutEntry entry) plans)
-    extends LayoutPlanner {
+final class _Planner(
+  final LayoutPlan Function(Object id, LayoutEntry entry) plans,
+) extends LayoutPlanner {
   final List<LayoutChange> changes = [];
 
   @override

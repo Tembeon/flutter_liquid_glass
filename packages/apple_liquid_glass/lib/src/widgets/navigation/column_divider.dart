@@ -245,7 +245,7 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
 
 // A double tap of a pointer alone: a slider takes no Space, Enter or
 // screen reader tap.
-class _PointerTaps({super.onTap}) extends TapInteraction {
+final class _PointerTaps({super.onTap}) extends TapInteraction {
   this : super(count: 2);
 
   @override

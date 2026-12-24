@@ -64,7 +64,7 @@ class IntlGlassDelegate extends LocalizationsDelegate<GlassLocalizations> {
   bool shouldReload(IntlGlassDelegate old) => false;
 }
 
-class IntlGlassLocalizations extends DefaultGlassLocalizations {
+final class IntlGlassLocalizations extends DefaultGlassLocalizations {
   const IntlGlassLocalizations(String locale);
 }
 
