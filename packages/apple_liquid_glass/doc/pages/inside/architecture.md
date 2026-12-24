@@ -13,43 +13,35 @@ to take, or before you change the packages.
 In the first two, every folder of `lib/src/` is one library. A library may import the ones below it
 that its row of a table names, and a test reads every import and compares.
 
-  
-    apple_liquid_glass
-    
-      <Lib pkg="a" name="app">GlassApp, the widget at the root of an app</Lib>
-      <Lib pkg="a" name="widgets">Controls, bars, lists, text, pages and presentations, as iOS draws them</Lib>
-      
-        <Lib pkg="a" name="raw">What each control does under a finger, with a builder for its look</Lib>
-        
-          <Lib pkg="a" name="liquid">The renderers, and the scope that picks one</Lib>
-          <Lib pkg="a" name="surfaces">A body of glass, and containers that fuse them</Lib>
-        
-      
-      <Lib pkg="a" name="motion_laws">How each iOS control moves, as classes without a widget</Lib>
-      <Lib pkg="a" name="foundation">Colors, type, traits, the window, the platform's settings</Lib>
-      
-        <Lib pkg="a" name="motion/animation">Springs, values, the clock</Lib>
-        <Lib pkg="a" name="motion/input">Gestures as logic</Lib>
-        <Lib pkg="a" name="motion/widgets">Both, bound to the tree</Lib>
-        <Lib pkg="a" name="motion/presentation">Overlays</Lib>
-      
-    
-  
-  
-    liquid_glass_renderer
-    
-      
-        <Lib pkg="r" name="widgets">Glass, layers and themes in the tree</Lib>
-        <Lib pkg="r" name="composer">Copies of what lies under glass, shared among reads</Lib>
-      
-      
-        <Lib pkg="r" name="rendering">Render objects, layers, shaders' inputs</Lib>
-        <Lib pkg="r" name="plan">Which glass reads what, as a pure function</Lib>
-        <Lib pkg="r" name="ios27">The look of iOS 27 glass at each size</Lib>
-      
-      <Lib pkg="r" name="painting">Shapes, settings and colors: values that draw nothing</Lib>
-    
-  
+apple_liquid_glass
+
+- `app`: GlassApp, the widget at the root of an app
+- `widgets`: Controls, bars, lists, text, pages and presentations, as iOS draws them
+
+- `raw`: What each control does under a finger, with a builder for its look
+
+- `liquid`: The renderers, and the scope that picks one
+- `surfaces`: A body of glass, and containers that fuse them
+
+- `motion_laws`: How each iOS control moves, as classes without a widget
+- `foundation`: Colors, type, traits, the window, the platform's settings
+
+- `motion/animation`: Springs, values, the clock
+- `motion/input`: Gestures as logic
+- `motion/widgets`: Both, bound to the tree
+- `motion/presentation`: Overlays
+
+liquid_glass_renderer
+
+- `widgets`: Glass, layers and themes in the tree
+- `composer`: Copies of what lies under glass, shared among reads
+
+- `rendering`: Render objects, layers, shaders' inputs
+- `plan`: Which glass reads what, as a pure function
+- `ios27`: The look of iOS 27 glass at each size
+
+- `painting`: Shapes, settings and colors: values that draw nothing
+
   Flutter, Impeller and Flutter GPU
 
 Point at a library, or tab to it, and the ones it may import light up. Of the four
@@ -145,8 +137,8 @@ A break that has to stay for now goes into `test/rules/debt.txt`, where a review
 fails when a listed break is gone and still listed, so the file can only shrink.
 
 The rules with all their reasons are in the tests of
-<a href={sourceUrl('packages/apple_liquid_glass/test/layer_rules_test.dart')}>apple_liquid_glass</a> and
-<a href={sourceUrl('packages/liquid_glass_renderer/test/layer_rules_test.dart')}>liquid_glass_renderer</a>.
+apple_liquid_glass (`test/layer_rules_test.dart`) and
+liquid_glass_renderer (`packages/liquid_glass_renderer/test/layer_rules_test.dart`).
 A second test, `public_api_test.dart`, compares every public name and signature with a list in the
 repository, so a change of the API shows in the diff that makes it, and fails for a class an app could
 implement without being told that it may.

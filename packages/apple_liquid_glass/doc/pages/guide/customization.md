@@ -333,42 +333,42 @@ or of the `show` function. A dash means the level isn't there.
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `GlassButton`<br />`GlassButtonStyle` | `builder`: `GlassButtonFill`, `GlassButtonLabel` | `RawGlassButton` |
-| `GlassSwitch`<br />`GlassSwitchStyle` | `builder`: `GlassSwitchTrack`, `GlassSwitchLabels`, `GlassSwitchThumb` | `RawGlassSwitch` |
-| `GlassSlider`<br />`GlassSliderStyle` | `builder`: `GlassSliderTrack`, `GlassSliderThumb` | `RawGlassSlider` |
-| `GlassStepper`<br />`GlassStepperStyle` | `builder`: `GlassStepperPlatter`, `GlassStepperSign` | `RawGlassStepper` |
-| `GlassSegmentedControl`<br />`GlassSegmentedStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
-| `GlassPageControl`<br />`GlassPageControlStyle` | `builder`: `GlassPageControlIndicators` | `RawGlassPageControl` |
-| `GlassPicker`<br />`GlassPickerStyle` | `bandBuilder` | `RawGlassWheel`, in a `GlassWheelFrame` |
-| `GlassDatePicker`, `GlassCompactDatePicker`<br />`GlassDatePickerStyle` | `labelBuilder` for the compact one; `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |
-| `GlassTimePicker`, `GlassCountDownPicker`, `GlassMonthYearPicker`<br />`GlassDatePickerStyle` | `wheels.bandBuilder` | `RawGlassWheel` |
-| `GlassProgressView`<br />`GlassProgressViewStyle` | `builder`: `GlassProgressBar` | - |
-| `GlassActivityIndicator`<br />`GlassActivityIndicatorStyle` | `builder`: `GlassActivityIndicatorSpokes` | - |
-| `GlassBadge`<br />`GlassBadgeStyle` | - | - |
+| `GlassButton`, `GlassButtonStyle` | `builder`: `GlassButtonFill`, `GlassButtonLabel` | `RawGlassButton` |
+| `GlassSwitch`, `GlassSwitchStyle` | `builder`: `GlassSwitchTrack`, `GlassSwitchLabels`, `GlassSwitchThumb` | `RawGlassSwitch` |
+| `GlassSlider`, `GlassSliderStyle` | `builder`: `GlassSliderTrack`, `GlassSliderThumb` | `RawGlassSlider` |
+| `GlassStepper`, `GlassStepperStyle` | `builder`: `GlassStepperPlatter`, `GlassStepperSign` | `RawGlassStepper` |
+| `GlassSegmentedControl`, `GlassSegmentedStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
+| `GlassPageControl`, `GlassPageControlStyle` | `builder`: `GlassPageControlIndicators` | `RawGlassPageControl` |
+| `GlassPicker`, `GlassPickerStyle` | `bandBuilder` | `RawGlassWheel`, in a `GlassWheelFrame` |
+| `GlassDatePicker`, `GlassCompactDatePicker`, `GlassDatePickerStyle` | `labelBuilder` for the compact one; `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |
+| `GlassTimePicker`, `GlassCountDownPicker`, `GlassMonthYearPicker`, `GlassDatePickerStyle` | `wheels.bandBuilder` | `RawGlassWheel` |
+| `GlassProgressView`, `GlassProgressViewStyle` | `builder`: `GlassProgressBar` | - |
+| `GlassActivityIndicator`, `GlassActivityIndicatorStyle` | `builder`: `GlassActivityIndicatorSpokes` | - |
+| `GlassBadge`, `GlassBadgeStyle` | - | - |
 
 ### Text and lists
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `GlassTextField`<br />`GlassTextFieldStyle` | `builder`: `GlassClearButton` | `RawGlassTextField` |
-| `GlassTextView`<br />`GlassTextViewStyle` | - | `RawGlassTextField` |
-| `GlassSearchField`<br />`GlassSearchFieldStyle` | `builder`: `GlassSearchIcon`, `GlassClearButton` | `RawGlassSearchField` |
-| `GlassListSection`, `GlassListRow`<br />`GlassListStyle` | `builder`: `GlassListRowBody` | `RawGlassList`, `RawGlassListRow`, `RawGlassReorderHandle` |
-| `GlassSwipeActions`<br />`GlassSwipeActionsStyle` | `builder`: `GlassSwipeActionButton` | `RawGlassSwipeActions` |
-| `GlassSectionIndex`<br />`GlassSectionIndexStyle` | `titleBuilder`; `backgroundBuilder` | `RawGlassSectionIndex` |
-| `GlassScrollIndicator`<br />`GlassScrollIndicatorStyle` | - | - |
-| `GlassSliverRefreshControl`<br />`GlassRefreshControlStyle` | `builder` | `RawGlassSliverRefreshControl` |
+| `GlassTextField`, `GlassTextFieldStyle` | `builder`: `GlassClearButton` | `RawGlassTextField` |
+| `GlassTextView`, `GlassTextViewStyle` | - | `RawGlassTextField` |
+| `GlassSearchField`, `GlassSearchFieldStyle` | `builder`: `GlassSearchIcon`, `GlassClearButton` | `RawGlassSearchField` |
+| `GlassListSection`, `GlassListRow`, `GlassListStyle` | `builder`: `GlassListRowBody` | `RawGlassList`, `RawGlassListRow`, `RawGlassReorderHandle` |
+| `GlassSwipeActions`, `GlassSwipeActionsStyle` | `builder`: `GlassSwipeActionButton` | `RawGlassSwipeActions` |
+| `GlassSectionIndex`, `GlassSectionIndexStyle` | `titleBuilder`; `backgroundBuilder` | `RawGlassSectionIndex` |
+| `GlassScrollIndicator`, `GlassScrollIndicatorStyle` | - | - |
+| `GlassSliverRefreshControl`, `GlassRefreshControlStyle` | `builder` | `RawGlassSliverRefreshControl` |
 
 ### Bars
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `GlassTabBar`<br />`GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` with a `TabBarSelectorLayout` |
-| `GlassTabSidebar`<br />`GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | - |
-| `GlassNavigationBar`<br />`GlassNavigationBarStyle` | `itemBuilder`\* or `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
-| `GlassToolbar`<br />`GlassToolbarStyle` | `itemBuilder`\* or `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
-| `GlassSplitView`<br />`GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
-| `GlassColumnDivider`<br />`GlassColumnDividerStyle` | `builder` | - |
+| `GlassTabBar`, `GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` with a `TabBarSelectorLayout` |
+| `GlassTabSidebar`, `GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | - |
+| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemBuilder`\* or `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
+| `GlassToolbar`, `GlassToolbarStyle` | `itemBuilder`\* or `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
+| `GlassSplitView`, `GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
+| `GlassColumnDivider`, `GlassColumnDividerStyle` | `builder` | - |
 
 The navigation bar and the toolbar hold the look of their items in one field of their style,
 `itemStyle`, a `GlassBarItemStyle`.
@@ -377,13 +377,13 @@ The navigation bar and the toolbar hold the look of their items in one field of 
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `showGlassSheet`<br />`GlassSheetStyle` | `backgroundBuilder`: `GlassSheetBackground`; `dragHandleBuilder`: `GlassSheetDragHandle` | `RawGlassSheet` |
-| `showGlassPopover`<br />`GlassPopoverStyle` | `backgroundBuilder`: `GlassPopoverBackground` | `RawGlassPopover` |
-| `showGlassAlert`, `showGlassActionSheet`<br />`GlassAlertStyle` | `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | - |
-| `GlassMenuAnchor`<br />`GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `highlightBuilder`: `GlassMenuHighlight` | - |
-| `GlassPopUpButton`<br />`GlassMenuStyle` for its menu | `builder`\* for the button | - |
-| `GlassTooltip`<br />`GlassTooltipStyle` | `builder` | - |
-| `GlassToast`<br />`GlassToastStyle` | `toast`\* of `showGlassToast` | - |
+| `showGlassSheet`, `GlassSheetStyle` | `backgroundBuilder`: `GlassSheetBackground`; `dragHandleBuilder`: `GlassSheetDragHandle` | `RawGlassSheet` |
+| `showGlassPopover`, `GlassPopoverStyle` | `backgroundBuilder`: `GlassPopoverBackground` | `RawGlassPopover` |
+| `showGlassAlert`, `showGlassActionSheet`, `GlassAlertStyle` | `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | - |
+| `GlassMenuAnchor`, `GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `highlightBuilder`: `GlassMenuHighlight` | - |
+| `GlassPopUpButton`, `GlassMenuStyle` for its menu | `builder`\* for the button | - |
+| `GlassTooltip`, `GlassTooltipStyle` | `builder` | - |
+| `GlassToast`, `GlassToastStyle` | `toast`\* of `showGlassToast` | - |
 
 The navigation bar and the toolbar have no raw core. `GlassSafeAreaBar` holds a bar of your own at
 an edge of the page, with the scroll edge effect under it. For glass that isn't one of these

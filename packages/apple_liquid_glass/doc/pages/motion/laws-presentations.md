@@ -726,7 +726,7 @@ Take the shape alone for a bubble on a chart or a callout in a tour. `PopoverSha
 - MenuTarget: A place in a menu that reacts to a touch.
 - MenuTargetKind: What choosing a `MenuTarget` does.
 - MenuWidgetSpec: A free-form row of the presenter's own.
-- PopoverMotion: The motion of an iOS 27 popover: one progress that scales the popover about its arrow tip from `hiddenScale` and fades it in on a spring of response 0.345 s and damping 0.8, and shrinks and fades it back on one of 0.373 s and 0.85.
+- PopoverMotion: The motion of an iOS 27 popover: one progress that scales the popover about its arrow tip from a hundredth of its size and fades it in on a spring of response 0.345 s and damping 0.8, and shrinks and fades it back on one of 0.373 s and 0.85.
 - PopoverPlacement: Where a popover sits relative to its source, as UIKit places an action sheet presented from a source view on iOS 27.
 - PopoverShape: The outline of an iOS 27 popover: its content box and its arrow as one shape, the path UIKit's popover chrome draws and shades as one glass.
 - SheetDetentChanged: A settle picked detent `index`; `byUser` when a drag or a drag handle tap picked it, not the app.
