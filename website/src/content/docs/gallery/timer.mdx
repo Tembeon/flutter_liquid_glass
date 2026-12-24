@@ -42,10 +42,6 @@ rebuild only then.
 `completion` hears `true` when the count got to zero, and the toast shows. A pause or a stop takes the
 value over before that, so it hears `false`.
 
-The order in `_run` matters. The last transaction before a frame also animates what the layout moves
-in it, so `_show` comes after the count. The other way round the islands of a six minute timer would
-take six minutes to get to their places.
-
 ### The knob counts turns
 
 A `DragInteraction` reports how far the finger went. The knob adds that to where it began and takes
