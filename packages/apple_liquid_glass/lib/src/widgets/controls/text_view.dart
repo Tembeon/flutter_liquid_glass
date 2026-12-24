@@ -11,6 +11,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/raw.dart' show revealGlassText;
+
 part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 
 /// The look of a [GlassTextView], like Flutter's `ButtonStyle`.

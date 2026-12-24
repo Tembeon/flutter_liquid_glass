@@ -114,7 +114,14 @@ class const PresentationRoot({
         ),
       ),
     );
-    if (!presentation.dismissesOnOutsideTap) return root;
+    return presentation.takesFocus
+        ? _told(root)
+        : TextFieldTapRegion(child: _told(root));
+  }
+
+  // Hears a tap outside where the presentation asks for one.
+  Widget _told(Widget root) {
+    if (!session.presentation.dismissesOnOutsideTap) return root;
     return TapRegion(
       groupId: tapRegion,
       onTapOutside: (_) {

@@ -266,6 +266,7 @@ class _PresentationPortalState()
     }
     // Presented from a page that is covered, or a tab that is not shown.
     if (!followsMotion(context)) return _placeLeft();
+    if (!widget.presentation.takesFocus) return;
     final motion = _session.motion;
     // After the frame: the scope's node joins the focus tree only in the
     // build that shows the overlay, and a content brought back stays out of

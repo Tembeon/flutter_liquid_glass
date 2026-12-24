@@ -170,6 +170,15 @@ final class const Presentation<T, M extends Presented>({
   /// keyboard for a field it did not tap and a click lights no focus ring.
   final FocusNode? initialFocus,
 
+  /// Whether the focus moves into the content as the presentation opens.
+  ///
+  /// False leaves it where it is, so the keyboard stays up and the user types
+  /// on: names to complete under the caret, or a hint beside a field. The keys
+  /// then stay with what has the focus, Escape among them, and a tap in the
+  /// content is none outside the text that has it. A presentation that holds
+  /// the page takes the focus, so [modal] is false with it.
+  final bool takesFocus = true,
+
   /// What the content is to assistive technology: `SemanticsRole.dialog`,
   /// `SemanticsRole.alertDialog` or `SemanticsRole.menu` (whose children
   /// then must be menu items), set on the content's root; none when null.
@@ -208,7 +217,12 @@ final class const Presentation<T, M extends Presented>({
   final bool dismissesOnOutsideTap = false,
 }) {
   /// Describes a presentation.
-  this;
+  this
+    : assert(
+        takesFocus || modal != null,
+        'A presentation that holds the page takes the focus: with takesFocus '
+        'false give a modal that answers false.',
+      );
 
   // The calls below take the motion as a Presented and the result as an
   // Object?, so a shell holding a Presentation<Object?, Presented> calls

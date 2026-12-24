@@ -123,6 +123,13 @@ Windows and Linux, with fake glass on the web.
 - `GlassTextView` takes what a text field does of the keyboard, the cursor and
   the edit menu, with a `placeholder` and a `maxLength`: `onSubmitted` hears a
   `textInputAction`, and a view for code turns the smart quotes and dashes off.
+- A popover can point at the text of a field and let the user type on:
+  `GlassAnchor.text` takes the field's focus node and a range, or its caret, and
+  `showGlassPopover(takesFocus: false)` leaves the focus and the keyboard where
+  they are. `Presentation.takesFocus` is the same for a presentation of your
+  own.
+- `revealGlassText` scrolls a range of a field into view, clear of the bars:
+  the match a search steps to.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by

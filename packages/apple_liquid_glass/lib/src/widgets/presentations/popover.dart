@@ -138,6 +138,12 @@ final class const GlassPopoverStyle({
 /// sides. A popover that adapts to a sheet takes neither: the sheet is
 /// modal and spans the screen.
 ///
+/// With `takesFocus` false beside it the focus stays where it is, so the user
+/// types on while the popover shows: names to complete, at a
+/// `GlassAnchor.text`. The keyboard stays up and has the keys, Escape too, and
+/// a tap in the popover leaves the text its focus. A sheet it adapts to takes
+/// the focus all the same: pass [GlassPopoverAdaptation.none].
+///
 /// Where the window is compact, [adaptation] decides per axis what the
 /// popover presents as ([GlassPopoverAdaptation]): by default a sheet at its
 /// large detent where the window is compact across
@@ -191,6 +197,7 @@ Future<T?> showGlassPopover<T>({
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = true,
+  bool takesFocus = true,
   bool isDismissible = true,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
@@ -210,6 +217,7 @@ Future<T?> showGlassPopover<T>({
       style: style,
       semanticLabel: semanticLabel,
       modal: modal,
+      takesFocus: takesFocus,
       isDismissible: isDismissible,
       onDismissAttempt: onDismissAttempt,
       onDismissed: onDismissed,
@@ -269,6 +277,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = true,
+  bool takesFocus = true,
   bool isDismissible = true,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
@@ -294,6 +303,11 @@ PresentationRoute<T> glassPopoverRoute<T>({
       routeSettings: routeSettings,
     );
   }
+  assert(
+    takesFocus || !modal,
+    'A popover that holds the page takes the focus: with takesFocus false '
+    'pass modal: false.',
+  );
   final opening = anchorLaidOut(anchor, caller: 'showGlassPopover');
   final given = GlassTheme.givenStyle(context, style);
   final dimmingColor = given?.dimmingColor;
@@ -329,6 +343,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
           ? GlassLocalizations.of(context).popoverDismissLabel
           : null,
       modal: modal ? null : (_) => false,
+      takesFocus: takesFocus,
       onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
       dismissesOnScroll: isDismissible,

@@ -414,6 +414,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       super.traversalEdgeBehavior ??
       (this is PopupRoute<T> ? _session.edgesOr(null) : null);
 
+  /// Whether the route takes the focus as it comes: as given, but never where
+  /// the [presentation] leaves the focus ([Presentation.takesFocus]).
+  @override
+  bool get requestFocus => super.requestFocus && presentation.takesFocus;
+
   @override
   @nonVirtual
   Color? get barrierColor => null;

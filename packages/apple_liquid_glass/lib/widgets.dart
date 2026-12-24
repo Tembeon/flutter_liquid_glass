@@ -217,7 +217,7 @@ export 'src/widgets/controls/text_field.dart'
 export 'src/widgets/controls/text_loupe.dart'
     show GlassTextLoupe, GlassTextLoupeDetails;
 export 'src/widgets/controls/text_view.dart'
-    show GlassTextView, GlassTextViewStyle;
+    show GlassTextView, GlassTextViewStyle, revealGlassText;
 export 'src/widgets/controls/wheel_frame.dart'
     show GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame;
 export 'src/widgets/navigation/arrangement.dart'

@@ -599,6 +599,7 @@ sealed class GlassAnchor
   const factory GlassAnchor.context(BuildContext context, {Rect? rect})
   const factory GlassAnchor.rect(Rect rect)
   const factory GlassAnchor.source(MotionSource source)
+  const factory GlassAnchor.text(FocusNode field, {TextRange? range})
   abstract Rect? locate()
 class GlassApp (see package:apple_liquid_glass/app.dart)
 class GlassArrangement extends StatefulWidget
@@ -7666,6 +7667,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = ...,
+  bool takesFocus = ...,
   bool isDismissible = ...,
   void Function()? onDismissAttempt,
   void Function()? onDismissed,
@@ -7695,6 +7697,7 @@ PresentationRoute<T> glassSheetRoute<T>({
   MotionSource? source,
 })
 Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
+void revealGlassText(FocusNode field, TextRange range)
 Future<T?> showGlassActionSheet<T extends Object>({
   required BuildContext context,
   Widget? title,
@@ -7755,6 +7758,7 @@ Future<T?> showGlassPopover<T>({
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = ...,
+  bool takesFocus = ...,
   bool isDismissible = ...,
   void Function()? onDismissAttempt,
   void Function()? onDismissed,
@@ -9544,6 +9548,7 @@ final class Presentation<T, M extends Presented>
     String? barrierLabel,
     FocusNode? focusNode,
     FocusNode? initialFocus,
+    bool takesFocus = ...,
     SemanticsRole? semanticsRole,
     bool dismissesOnScroll = ...,
     bool catchable = ...,
@@ -9568,6 +9573,7 @@ final class Presentation<T, M extends Presented>
   final String? semanticsLabel
   final SemanticsRole? semanticsRole
   final MotionSource? source
+  final bool takesFocus
 class PresentationContext extends InheritedWidget
   const PresentationContext({required Widget child, Key? key})
   overrides: updateShouldNotify
@@ -9628,7 +9634,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   bool get isDismissing
   @protected bool leave(DismissTrigger trigger)
   abstract Presentation<T, Presented> get presentation
-  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
+  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
 base mixin Presented on Motion
   bool get hidesSource
   abstract bool leave(double t)
@@ -13491,6 +13497,7 @@ class SwipeGroup extends StatefulWidget
   final Widget child
   overrides: createState
 class TabBarSelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
+function revealGlassText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidOval
   LiquidPathShape
@@ -14070,6 +14077,7 @@ function glassAlertRoute (see package:apple_liquid_glass/apple_liquid_glass.dart
 function glassFullScreenRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassPopoverRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function revealGlassText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassActionSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassAlert (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassConfirmation (see package:apple_liquid_glass/apple_liquid_glass.dart)

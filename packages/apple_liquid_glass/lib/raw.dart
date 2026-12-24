@@ -185,6 +185,7 @@ export 'src/raw/text_field.dart'
     show GlassTextFieldBuilder, GlassTextFieldDetails, RawGlassTextField;
 export 'src/raw/text_loupe.dart'
     show GlassTextLoupeBuilder, GlassTextLoupeDetails;
+export 'src/raw/text_place.dart' show revealGlassText;
 export 'src/raw/tooltip_scope.dart' show RawTooltipClaim, RawTooltipScope;
 export 'src/raw/wheel.dart'
     show

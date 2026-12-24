@@ -586,3 +586,21 @@ class Task {
 List<Task> today = [];
 List<Task> later = [];
 void setState(VoidCallback fn) => fn();
+
+# lib/src/raw/anchor.dart
+late BuildContext context;
+late FocusNode noteFocus;
+late TextRange mention;
+
+class People extends _AppPage {
+  const People();
+}
+
+# lib/src/raw/text_place.dart
+late FocusNode noteFocus;
+
+class _Matches {
+  TextRange? current;
+}
+
+final controller = _Matches();
