@@ -120,25 +120,21 @@ GlassSheetGrabberBuilder? sheetDragHandleBuilder(GlassSheetStyle style) =>
 GlassSheetStyle sheetStyle(GlassSheetGrabberBuilder builder) =>
     GlassSheetStyle(grabberBuilder: builder).copyWith(grabberBuilder: builder);
 
-GlassSheetBackgroundDetails sheetBackground(
-  GlassSheetBackgroundDetails details,
-) => GlassSheetBackgroundDetails(
-  frame: details.frame,
-  fill: details.fill,
-  placement: details.placement,
-  style: details.style,
-);
+GlassSheetBackgroundDetails sheetBackground(GlassSheetBackgroundDetails details) =>
+    GlassSheetBackgroundDetails(
+      frame: details.frame,
+      fill: details.fill,
+      placement: details.placement,
+      style: details.style,
+    );
 
 Widget swipeRow(Widget row) =>
     GlassSwipeActions(trailing: const [], fullSwipe: false, child: row);
 
 bool swipesFully(GlassSwipeActions actions) => actions.fullSwipe;
 
-Widget repeatingButton(VoidCallback onPressed) => GlassButton.tinted(
-  onPressed: onPressed,
-  repeats: true,
-  child: const Text('+'),
-);
+Widget repeatingButton(VoidCallback onPressed) =>
+    GlassButton.tinted(onPressed: onPressed, repeats: true, child: const Text('+'));
 
 Widget repeatingPlainButton(VoidCallback onPressed) =>
     GlassButton(onPressed: onPressed, repeats: true, child: const Text('+'));
