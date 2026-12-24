@@ -224,7 +224,7 @@ extension GlassTester on WidgetTester {
   /// circle it opens by a tap on the circle first. It fails where a page
   /// hides the bar (`GlassPageScaffold.hidesTabBar`).
   Future<void> selectGlassTab(Object tab) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final searching = find.ancestor(
         of: find.glassTab(tab),
@@ -274,7 +274,7 @@ extension GlassTester on WidgetTester {
   /// [shell] says whose to tap: a finder of the scaffold, the sidebar or
   /// the split view.
   Future<void> toggleGlassSidebar([Finder? shell]) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final owner = shell == null
           ? null
@@ -331,7 +331,7 @@ extension GlassTester on WidgetTester {
   /// it follows the hold the menu asks for, and fails when none shows
   /// within 3 s.
   Future<void> openGlassContextMenu(Finder target) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final gesture = await startGesture(_reached(target));
       final entries = find.semantics.byPredicate(isGlassMenuItem);
@@ -384,7 +384,7 @@ extension GlassTester on WidgetTester {
     String title, {
     List<String> submenus = const [],
   }) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final menuAnchor = find.ancestor(
         of: anchor,
@@ -451,7 +451,7 @@ extension GlassTester on WidgetTester {
   /// among the buttons of the topmost dialog. An action sheet shown as a
   /// popover draws no cancel action; [dismissGlassPresentation] chooses it.
   Future<void> pickGlassAlertAction(String title) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final dialogs = find.semantics.byPredicate(
         (node) =>
@@ -487,7 +487,7 @@ extension GlassTester on WidgetTester {
   /// popover, Dismiss menu and so on, or an app's presentation's own
   /// `barrierLabel`), the same dismissal a finger's tap outside makes.
   Future<void> dismissGlassPresentation() async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final labels = {
         for (final barrier in find.byType(ModalBarrier).evaluate())
@@ -953,7 +953,7 @@ extension GlassTester on WidgetTester {
   /// shown within 120 months of the picker's value, and fails when 240
   /// turns do not bring [day] on screen.
   Future<void> selectGlassDate(Finder calendar, DateTime day) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final raw = _inside<RawGlassDatePicker>(calendar);
       final words = GlassLocalizations.of(element(raw));
@@ -1014,7 +1014,7 @@ extension GlassTester on WidgetTester {
     Finder inSheet,
     GlassSheetDetent detent,
   ) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final sheet = GlassSheet.of(element(inSheet));
       if (!sheet.detents.contains(detent)) {
@@ -1048,7 +1048,8 @@ extension GlassTester on WidgetTester {
   /// points short. The sheet's frame is the dialog a screen reader hears
   /// it as.
   Future<void> dragGlassSheet(Finder inSheet, double by) async {
-    final top = _sheetFrame(inSheet).topCenter + const Offset(0, 8);
+    final frame = await _sheetFrame(inSheet);
+    final top = frame.topCenter + const Offset(0, 8);
     final travel = by + by.sign * InteractionSession.panHysteresis;
     final (gesture, time) = await _stampedDrag(top, [
       for (var i = 0; i < 24; i++) Offset(0, travel / 24),
@@ -1067,7 +1068,8 @@ extension GlassTester on WidgetTester {
   /// apart, and lifts with the last move, so the sheet reads [velocity] as
   /// the release's.
   Future<void> flingGlassSheet(Finder inSheet, double velocity) async {
-    final top = _sheetFrame(inSheet).topCenter + const Offset(0, 8);
+    final frame = await _sheetFrame(inSheet);
+    final top = frame.topCenter + const Offset(0, 8);
     final step = velocity * glassPumpStep.inMicroseconds / 1e6;
     final (gesture, time) = await _stampedDrag(top, [
       Offset(0, velocity.sign * 20),
@@ -1091,7 +1093,8 @@ extension GlassTester on WidgetTester {
       await dragGlassZoomClosed(inSheet);
       return;
     }
-    await dragGlassSheet(inSheet, _sheetFrame(inSheet).height);
+    final frame = await _sheetFrame(inSheet);
+    await dragGlassSheet(inSheet, frame.height);
     if (inSheet.evaluate().isNotEmpty &&
         GlassSheet.maybeOf(element(inSheet)) != null) {
       throw FlutterError(
@@ -1210,7 +1213,7 @@ extension GlassTester on WidgetTester {
   /// field's `clearSemanticLabel`, or Clear text in the app's
   /// `GlassLocalizations`.
   Future<void> clearGlassField(Finder field) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final search = find.descendant(
         of: field,
@@ -1548,7 +1551,7 @@ extension GlassTester on WidgetTester {
     final route = ModalRoute.of(element(inPage));
     final (from, travel) = switch (route) {
       GlassPageRoute(source: _?) => (getCenter(inPage), _zoomTravel),
-      _ when _zoomedSheet(inPage) => switch (_sheetFrame(inPage)) {
+      _ when _zoomedSheet(inPage) => switch (await _sheetFrame(inPage)) {
         final frame => (
           frame.topCenter + const Offset(0, 8),
           frame.height + _zoomTravel,
@@ -1639,7 +1642,7 @@ extension GlassTester on WidgetTester {
       Offset(strip.center.dx, strip.top + first + (at + 0.5) * pitch),
     );
     await settleMotion();
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final picked = find.semantics.byLabel(label).evaluate();
       final value = picked.isEmpty
@@ -1726,6 +1729,16 @@ Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
 }
 
 extension on WidgetTester {
+  // Semantics on, with the tree a screen reader reads. A test that runs
+  // without them (`semanticsEnabled: false`) has none before a frame builds
+  // it.
+  Future<SemanticsHandle> _readSemantics() async {
+    final builds = !binding.semanticsEnabled;
+    final handle = ensureSemantics();
+    if (builds) await pump();
+    return handle;
+  }
+
   // The one [T] [outer] finds, or the first inside what it finds.
   Finder _inside<T extends Widget>(Finder outer) => _single(
     outer,
@@ -1844,7 +1857,7 @@ extension on WidgetTester {
   // Taps the control inside [outer] a screen reader reads as [label], or
   // fails with [missing].
   Future<void> _tapLabeled(Finder outer, String label, String missing) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final control = find.descendant(
         of: outer,
@@ -1894,7 +1907,7 @@ extension on WidgetTester {
   // reads [index]-th: its items read in index order, from the right in
   // right to left as they stand.
   Future<void> _tapSelectorItem(Finder outer, int index) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final raw = _inside<RawGlassSelector>(outer);
       final count = widget<RawGlassSelector>(raw).itemCount;
@@ -1913,7 +1926,7 @@ extension on WidgetTester {
   }
 
   Future<void> _pickInMenu(String title, List<String> submenus) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       for (final entry in [...submenus, title]) {
         await tapAt(await _scrolledToEntry(entry));
@@ -1997,9 +2010,9 @@ extension on WidgetTester {
   // The frame on screen of the sheet [inSheet] lies in: the node under
   // the dialog a screen reader hears the sheet as, whose own node covers
   // the screen.
-  Rect _sheetFrame(Finder inSheet) {
+  Future<Rect> _sheetFrame(Finder inSheet) async {
     GlassSheet.of(element(inSheet));
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       SemanticsNode? node = getSemantics(inSheet);
       while (node != null &&
