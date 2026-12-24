@@ -179,6 +179,31 @@ void main() {
     _expectWhole(tester, tallWord);
   });
 
+  testWidgets("a text view's lines are as far apart as a tall script needs", (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: tallWord);
+    addTearDown(controller.dispose);
+    Future<double> heightOf(String text) async {
+      controller.text = text;
+      await _pump(
+        tester,
+        SizedBox(width: 340, child: GlassTextView(controller: controller)),
+      );
+      return tester
+          .renderObject<RenderBox>(find.byType(EditableText))
+          .size
+          .height;
+    }
+
+    final latin = await heightOf('A');
+    expect(await heightOf('A\nB'), moreOrLessEquals(2 * latin, epsilon: 1));
+    expect(
+      await heightOf('$tallWord\n$tallWord'),
+      moreOrLessEquals(2 * 2.5 * 17, epsilon: 2),
+    );
+  });
+
   testWidgets('a text measures as wide as it draws in the language around it', (
     tester,
   ) async {

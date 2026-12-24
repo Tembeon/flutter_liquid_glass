@@ -612,6 +612,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       expands: expands,
       autofocus: autofocus,
       style: style,
+      // Lines of several grow with a script taller than the field's font; a
+      // field of one line keeps its height.
+      strutStyle: maxLines == 1 ? null : const StrutStyle(),
       textScaler: textScale.scaler,
       cursorColor: cursorColor,
       backgroundCursorColor: _caretHidden
