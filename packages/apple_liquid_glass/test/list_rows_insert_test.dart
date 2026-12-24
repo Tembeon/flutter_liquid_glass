@@ -14,6 +14,7 @@ class const _Notes({
   final bool swipe = false,
   final GlassListRowAnimation animation = GlassListRowAnimation.automatic,
   final bool box = false,
+  final Widget? footer,
 }) extends StatefulWidget {
   @override
   State<_Notes> createState() => _NotesState();
@@ -70,6 +71,7 @@ class _NotesState() extends State<_Notes> {
                   GlassListSection(
                     ids: notes,
                     rowAnimation: widget.animation,
+                    footer: widget.footer,
                     children: [for (final note in notes) _row(note)],
                   ),
                 ],
@@ -80,6 +82,7 @@ class _NotesState() extends State<_Notes> {
                     ids: notes,
                     itemCount: notes.length,
                     rowAnimation: widget.animation,
+                    footer: widget.footer,
                     itemBuilder: (context, i) => _row(notes[i]),
                   ),
                 ],
@@ -451,6 +454,49 @@ void main() {
     await tester.settleMotion();
     expect(paintIndex(tester, 'x'), greaterThan(paintIndex(tester, 'a')));
   });
+
+  for (final box in [false, true]) {
+    for (final (what, from, to) in const [
+      ('one at the end', ['a', 'b'], ['a', 'b', 'x']),
+      ('two at the end', ['a', 'b'], ['a', 'b', 'x', 'y']),
+      ('more than there were', ['a'], ['a', 'x', 'y', 'z', 'w']),
+      ('some at the end, one above', ['a', 'b'], ['a', 'v', 'b', 'x', 'y']),
+      ('several in the middle', ['a', 'b'], ['a', 'x', 'y', 'z', 'b']),
+      ('several in place of the last', ['a', 'b'], ['a', 'x', 'y', 'z']),
+      ('several into none', <String>[], ['x', 'y', 'z']),
+    ]) {
+      testWidgets('the footer of a ${box ? 'box' : 'sliver'} section stays '
+          'right under its last row as rows come: $what', (tester) async {
+        await tester.pumpWidget(
+          _Notes(notes: from, box: box, footer: const Text('Footer')),
+        );
+        await tester.pump();
+        final list = tester.state<_NotesState>(find.byType(_Notes));
+        double footer() => tester.getTopLeft(find.text('Footer')).dy;
+        final keys = {...from, ...to}.map(ValueKey.new);
+        // Null while every row is still above the section's start.
+        double? last() => keys
+            .where((key) => find.byKey(key).evaluate().isNotEmpty)
+            .map((key) => tester.getRect(find.byKey(key)).bottom)
+            .fold(null, (a, b) => a == null ? b : math.max(a, b));
+        final was = footer();
+        withSpring(_spring, () => list.change(to));
+        await tester.pump();
+        expect(footer(), moreOrLessEquals(was, epsilon: 0.01));
+        final gaps = <double>[];
+        while (tester.binding.hasScheduledFrame) {
+          if (last() case final last?) gaps.add(footer() - last);
+          await tester.pump(glassPumpStep);
+        }
+        gaps.add(footer() - last()!);
+        expect(gaps.length, greaterThan(20));
+        expect(footer(), greaterThan(was));
+        for (final (i, gap) in gaps.indexed) {
+          expect(gap, moreOrLessEquals(gaps.last, epsilon: 0.05), reason: '$i');
+        }
+      });
+    }
+  }
 
   testWidgets('a deleted last row slides up under the row above it with the '
       'end of the list, as opaque as it was', (tester) async {

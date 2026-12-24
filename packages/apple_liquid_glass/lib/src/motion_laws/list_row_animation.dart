@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -14,7 +15,9 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// [rowAnimation]'s pose.
 ///
 /// A deleted row stays while the rows below slide over it; one with none below
-/// it slides up with the end of the list, under the rows above.
+/// it slides up with the end of the list, under the rows above. An inserted
+/// row comes down from one row up, or from as far up as the list's end stood,
+/// so that of several rows the last comes down with the end of the list.
 ///
 /// A change outside a transaction jumps, as a `reloadData` does.
 ///
@@ -68,13 +71,18 @@ final class const ListRowPlanner({
         ? ListRowPlannerInternal.tableSpring
         : ListRowPlannerInternal.listSpring;
     final under = _underTheLast(change);
+    final endBefore = _endBefore(change);
     return {
       for (final MapEntry(:key, :value) in change.entries.entries)
         key:
             outline[key] ??
             switch (value) {
               LayoutStaying() => LayoutPlan(animation: spring),
-              LayoutEntering(:final to) => _enter(to, spring),
+              LayoutEntering(:final to) => _enter(
+                to,
+                spring,
+                endBefore: endBefore,
+              ),
               LayoutLeaving(:final from) => _leave(
                 from,
                 spring,
@@ -193,8 +201,24 @@ final class const ListRowPlanner({
     );
   }
 
-  LayoutPlan _enter(Rect to, Spring? spring) {
-    final up = to.translate(0, -to.height);
+  // Where the list ended before [change], or its start where it had no rows:
+  // no row that arrives starts below it.
+  static double _endBefore(LayoutChange change) {
+    var end = double.negativeInfinity;
+    var start = double.infinity;
+    for (final entry in change.entries.values) {
+      switch (entry) {
+        case LayoutStaying(:final from) || LayoutLeaving(:final from):
+          end = math.max(end, from.bottom);
+        case LayoutEntering(:final to):
+          start = math.min(start, to.top);
+      }
+    }
+    return end.isFinite ? end : start;
+  }
+
+  LayoutPlan _enter(Rect to, Spring? spring, {required double endBefore}) {
+    final up = to.translate(0, -math.max(to.height, to.bottom - endBefore));
     return switch (rowAnimation) {
       GlassListRowAnimation.none => const LayoutPlan(),
       GlassListRowAnimation.fade => LayoutPlan(
