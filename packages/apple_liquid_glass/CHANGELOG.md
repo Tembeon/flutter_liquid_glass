@@ -60,6 +60,9 @@ Windows and Linux, with fake glass on the web.
   `ListEditMotion.progress` and the like are a `double` in place of a
   `MotionValue`. Read them without `.value`, and follow one with
   `motion.select((m) => m.side)`.
+- `GlassListRowAnimation` is a class with the same constants, no longer an enum:
+  a `switch` over it needs a default, and its `values`, `name` and `index` are
+  gone.
 
 ### New
 
@@ -221,6 +224,8 @@ Windows and Linux, with fake glass on the web.
   they wear, `ContentTransition.pose` among them. A page (`GlassPageStyle`) moves
   the one below along, and a swipe still takes it back.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
+- `GlassListRowAnimation.pose` brings a list's rows in and out by poses of your
+  own, one after another with a `stagger`, and those it starts with too.
 - `GlassColorScheme.dimming`: what lies over the page behind sheets, alerts and
   context menus, once; the `dimmingColor` of a sheet's, an alert's, a menu's or a
   popover's style is one presentation's own. `Presentation.dimBuilder` draws the

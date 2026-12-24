@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart'
+    show MotionPoseMirrored;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -78,14 +80,6 @@ extension PresentedTransition on ContentTransition {
     bool incoming = true,
   }) {
     final pose = poseAt(progress, incoming: incoming);
-    if (direction == TextDirection.ltr) return pose;
-    return MotionPose(
-      offset: Offset(-pose.offset.dx, pose.offset.dy),
-      offsetFraction: Offset(-pose.offsetFraction.dx, pose.offsetFraction.dy),
-      scale: pose.scale,
-      rotation: -pose.rotation,
-      opacity: pose.opacity,
-      blur: pose.blur,
-    );
+    return direction == TextDirection.ltr ? pose : pose.mirrored;
   }
 }

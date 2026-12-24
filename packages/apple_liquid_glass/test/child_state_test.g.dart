@@ -1185,13 +1185,16 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassListSection, children': {
-    'rowAnimation': ({required on}) => GlassListSection(
-      children: const [_child],
-      ids: const ['a'],
-      rowAnimation: on
-          ? GlassListRowAnimation.values.last
-          : GlassListRowAnimation.values.first,
-    ),
+    'rowAnimation': ({required on}) => on
+        ? GlassListSection(
+            children: const [_child],
+            ids: const ['a'],
+            rowAnimation: GlassListRowAnimation.fade,
+          )
+        : GlassListSection(
+            children: const [_child],
+            ids: const ['a'],
+          ),
     'outlineLevelOf': ({required on}) => GlassListSection(
       children: const [_child],
       ids: const ['a'],
@@ -1229,14 +1232,18 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassListSection, header': {
-    'rowAnimation': ({required on}) => GlassListSection(
-      children: const [heldOther],
-      ids: const ['a'],
-      rowAnimation: on
-          ? GlassListRowAnimation.values.last
-          : GlassListRowAnimation.values.first,
-      header: _child,
-    ),
+    'rowAnimation': ({required on}) => on
+        ? GlassListSection(
+            children: const [heldOther],
+            ids: const ['a'],
+            rowAnimation: GlassListRowAnimation.fade,
+            header: _child,
+          )
+        : GlassListSection(
+            children: const [heldOther],
+            ids: const ['a'],
+            header: _child,
+          ),
     'outlineLevelOf': ({required on}) => GlassListSection(
       children: const [heldOther],
       ids: const ['a'],
@@ -1269,14 +1276,18 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassListSection, footer': {
-    'rowAnimation': ({required on}) => GlassListSection(
-      children: const [heldOther],
-      ids: const ['a'],
-      rowAnimation: on
-          ? GlassListRowAnimation.values.last
-          : GlassListRowAnimation.values.first,
-      footer: _child,
-    ),
+    'rowAnimation': ({required on}) => on
+        ? GlassListSection(
+            children: const [heldOther],
+            ids: const ['a'],
+            rowAnimation: GlassListRowAnimation.fade,
+            footer: _child,
+          )
+        : GlassListSection(
+            children: const [heldOther],
+            ids: const ['a'],
+            footer: _child,
+          ),
     'outlineLevelOf': ({required on}) => GlassListSection(
       children: const [heldOther],
       ids: const ['a'],
@@ -2661,19 +2672,28 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassSliverListSection, header': {
-    'rowAnimation': ({required on}) => CustomScrollView(
-      slivers: [
-        GlassSliverListSection(
-          itemBuilder: (_, _) => heldOther,
-          itemCount: 1,
-          ids: const ['a'],
-          rowAnimation: on
-              ? GlassListRowAnimation.values.last
-              : GlassListRowAnimation.values.first,
-          header: _child,
-        ),
-      ],
-    ),
+    'rowAnimation': ({required on}) => on
+        ? CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                itemBuilder: (_, _) => heldOther,
+                itemCount: 1,
+                ids: const ['a'],
+                rowAnimation: GlassListRowAnimation.fade,
+                header: _child,
+              ),
+            ],
+          )
+        : CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                itemBuilder: (_, _) => heldOther,
+                itemCount: 1,
+                ids: const ['a'],
+                header: _child,
+              ),
+            ],
+          ),
     'outlineLevelOf': ({required on}) => CustomScrollView(
       slivers: [
         GlassSliverListSection(
@@ -2731,19 +2751,28 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassSliverListSection, footer': {
-    'rowAnimation': ({required on}) => CustomScrollView(
-      slivers: [
-        GlassSliverListSection(
-          itemBuilder: (_, _) => heldOther,
-          itemCount: 1,
-          ids: const ['a'],
-          rowAnimation: on
-              ? GlassListRowAnimation.values.last
-              : GlassListRowAnimation.values.first,
-          footer: _child,
-        ),
-      ],
-    ),
+    'rowAnimation': ({required on}) => on
+        ? CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                itemBuilder: (_, _) => heldOther,
+                itemCount: 1,
+                ids: const ['a'],
+                rowAnimation: GlassListRowAnimation.fade,
+                footer: _child,
+              ),
+            ],
+          )
+        : CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                itemBuilder: (_, _) => heldOther,
+                itemCount: 1,
+                ids: const ['a'],
+                footer: _child,
+              ),
+            ],
+          ),
     'outlineLevelOf': ({required on}) => CustomScrollView(
       slivers: [
         GlassSliverListSection(

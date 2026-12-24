@@ -430,6 +430,31 @@ the string itself. A change outside `withSpring` jumps to the new rows.
 - `middle`: The row moves half a row up and fades, or comes from half a row up and fades in.
 - `none`: The row goes or comes at once; the others still move.
 
+For a way of your own, give two poses. `GlassListRowAnimation.pose` brings a row in from `insert` and sends
+it into `remove`, and the rows around it make room as ever:
+
+*Recording: The departures of a harbour come in from the side one after another. A tap on Next day sends them out and brings in others the same way.*
+
+```dart
+Widget _boats() => GlassListSection(
+  ids: [for (final (time, _) in _days[_day]) time],
+  rowAnimation: const GlassListRowAnimation.pose(
+    insert: MotionPose(offsetFraction: Offset(0.5, 0), opacity: 0),
+    remove: MotionPose(offsetFraction: Offset(-0.2, 0), opacity: 0),
+    stagger: 0.07,
+    appears: true,
+  ),
+  children: [
+    for (final (time, port) in _days[_day])
+      GlassListRow(title: Text(port), detail: Text(time)),
+  ],
+);
+```
+
+`stagger` is the time between two rows that come in together, and `appears` has the rows a list starts with
+come in too. An offset across goes with the reading direction, and under Reduce Motion a row fades in its
+place.
+
 Rows move on their own critically damped spring with a response of 0.3 seconds, whichever spring you
 hand to `withSpring`. That is measured on iOS, where a table has one speed. Rows of an
 [outline](#open-and-close-rows) open and close a little quicker, at 0.25.
@@ -926,7 +951,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - GlassListEditingDetails: What a `GlassListEditing` tells the rows below it: whether they are in editing, and which of them are selected, by id.
 - GlassListLayout: How a list section lays out its rows, as UIKit's table styles do.
 - GlassListRow: A row of an inset grouped list: a title with an optional subtitle, symbol, value, control and accessory.
-- GlassListRowAnimation: How a list row that is deleted leaves, and one that is inserted arrives, while the rows around them make room.
+- GlassListRowAnimation: How a list row that is deleted leaves, and one that is inserted arrives, while the rows around them make room: one of iOS's ways, or poses of the app's own (`GlassListRowAnimation.pose`).
 - GlassListRowBody: A glass list row's default body, the part of its look a `GlassListStyle.builder` may keep: the row's content under its focus ring and fill, hover wash and press, the press in the style's overlay color. Focused from the keyboard, the row fills with its tint at 0.12 under the ring, as a UIKit list cell does; the ring and the fills follow the corners the card gives the row.
 - GlassListRowBodyBuilder: Builds a glass list row's body from its `GlassListRowBodyDetails`: `GlassListStyle.builder`.
 - GlassListRowBodyDetails: What a `GlassListRowBodyBuilder` builds a row's body from: the row's states, its press, its resolved style and its `content`, the row as the list lays it out for those states (its text, accessories, edit controls and separator).

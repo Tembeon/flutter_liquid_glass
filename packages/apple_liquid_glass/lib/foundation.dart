@@ -85,7 +85,8 @@ export 'src/foundation/keyboard.dart'
         GlassKeyboardReading,
         glassKeyboardDuration;
 export 'src/foundation/label_text.dart' show glassLabelTextOf;
-export 'src/foundation/list_row_animation.dart' show GlassListRowAnimation;
+export 'src/foundation/list_row_animation.dart'
+    show GlassListRowAnimation, MotionPose;
 export 'src/foundation/localizations.dart'
     show DefaultGlassLocalizations, GlassLocalizations;
 export 'src/foundation/media.dart' show GlassInsets;

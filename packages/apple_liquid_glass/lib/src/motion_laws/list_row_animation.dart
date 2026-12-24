@@ -70,6 +70,9 @@ final class const ListRowPlanner({
         : outline.isEmpty
         ? ListRowPlannerInternal.tableSpring
         : ListRowPlannerInternal.listSpring;
+    if (rowAnimation.kind == ListRowAnimationKind.pose) {
+      return _posed(change, spring);
+    }
     final under = _underTheLast(change);
     final endBefore = _endBefore(change);
     return {
@@ -91,6 +94,23 @@ final class const ListRowPlanner({
             },
     };
   }
+
+  // The rows of [change] on [spring] in the poses the app gave.
+  Map<Object, LayoutPlan> _posed(LayoutChange change, Spring? spring) =>
+      LayoutPlanner.flip(
+        insert: rowAnimation.insert,
+        remove: rowAnimation.remove ?? rowAnimation.insert,
+        stagger: rowAnimation.stagger,
+      ).plan(
+        LayoutChange(
+          time: change.time,
+          entries: change.entries,
+          animation: spring,
+        ),
+      );
+
+  @override
+  bool get appears => rowAnimation.appears;
 
   // The plans of the rows an outline row's expansion or collapse moves:
   // each run of rows that arrive, or leave, right under a row that stays
@@ -219,27 +239,31 @@ final class const ListRowPlanner({
 
   LayoutPlan _enter(Rect to, Spring? spring, {required double endBefore}) {
     final up = to.translate(0, -math.max(to.height, to.bottom - endBefore));
-    return switch (rowAnimation) {
-      GlassListRowAnimation.none => const LayoutPlan(),
-      GlassListRowAnimation.fade => LayoutPlan(
+    return switch (rowAnimation.kind) {
+      // Planned before, with the poses the app gave ([_posed]).
+      ListRowAnimationKind.pose ||
+      ListRowAnimationKind.none => const LayoutPlan(),
+      ListRowAnimationKind.fade => LayoutPlan(
         animation: spring,
         absent: _fade,
       ),
-      GlassListRowAnimation.right => LayoutPlan(
+      ListRowAnimationKind.right => LayoutPlan(
         animation: spring,
         absent: _right,
       ),
-      GlassListRowAnimation.left => LayoutPlan(
+      ListRowAnimationKind.left => LayoutPlan(
         animation: spring,
         absent: _left,
       ),
-      GlassListRowAnimation.top || GlassListRowAnimation.automatic =>
-        LayoutPlan(animation: spring, origin: up),
-      GlassListRowAnimation.bottom => LayoutPlan(
+      ListRowAnimationKind.top || ListRowAnimationKind.automatic => LayoutPlan(
+        animation: spring,
+        origin: up,
+      ),
+      ListRowAnimationKind.bottom => LayoutPlan(
         animation: spring,
         origin: to.translate(0, to.height),
       ),
-      GlassListRowAnimation.middle => LayoutPlan(
+      ListRowAnimationKind.middle => LayoutPlan(
         animation: spring,
         origin: to.translate(0, -to.height / 2),
         absent: _fade,
@@ -251,28 +275,29 @@ final class const ListRowPlanner({
     Rect from,
     Spring? spring, {
     required _UnderTheLast? under,
-  }) => switch (rowAnimation) {
-    GlassListRowAnimation.none => const LayoutPlan(),
-    GlassListRowAnimation.fade => LayoutPlan(animation: spring, absent: _fade),
-    GlassListRowAnimation.right => LayoutPlan(
+  }) => switch (rowAnimation.kind) {
+    ListRowAnimationKind.pose ||
+    ListRowAnimationKind.none => const LayoutPlan(),
+    ListRowAnimationKind.fade => LayoutPlan(animation: spring, absent: _fade),
+    ListRowAnimationKind.right => LayoutPlan(
       animation: spring,
       absent: _right,
     ),
-    GlassListRowAnimation.left => LayoutPlan(animation: spring, absent: _left),
-    GlassListRowAnimation.top => LayoutPlan(
+    ListRowAnimationKind.left => LayoutPlan(animation: spring, absent: _left),
+    ListRowAnimationKind.top => LayoutPlan(
       animation: spring,
       destination: from.translate(0, -from.height),
     ),
-    GlassListRowAnimation.bottom || GlassListRowAnimation.automatic
+    ListRowAnimationKind.bottom || ListRowAnimationKind.automatic
         when under != null && from.bottom > under.end + 0.5 =>
       LayoutPlan(
         animation: spring,
         destination: from.translate(0, under.by),
         mask: under.shown,
       ),
-    GlassListRowAnimation.bottom ||
-    GlassListRowAnimation.automatic => LayoutPlan(animation: spring),
-    GlassListRowAnimation.middle => LayoutPlan(
+    ListRowAnimationKind.bottom ||
+    ListRowAnimationKind.automatic => LayoutPlan(animation: spring),
+    ListRowAnimationKind.middle => LayoutPlan(
       animation: spring,
       destination: from.translate(0, -from.height / 2),
       absent: _fade,

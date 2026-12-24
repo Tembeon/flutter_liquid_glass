@@ -46,6 +46,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'EdgeInsetsGeometry': 'const EdgeInsets.all(3)',
     'FocusNode': 'heldFocus',
     'Future<void> Function()': '() async {}',
+    'GlassListRowAnimation': 'GlassListRowAnimation.fade',
     'Glass': 'const Glass.clear()',
     'GlassArrangementLayout': 'const GlassArrangementLayout.overlay()',
     'GlassBarColumn': 'GlassBarColumn.none',

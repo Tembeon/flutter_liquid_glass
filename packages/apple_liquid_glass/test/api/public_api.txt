@@ -2258,15 +2258,26 @@ class GlassListRow extends StatefulWidget
   final Widget? subtitle
   final Widget? title
   overrides: createState
-enum GlassListRowAnimation
-  automatic,
-  fade,
-  right,
-  left,
-  top,
-  bottom,
-  middle,
-  none,
+final class GlassListRowAnimation
+  const GlassListRowAnimation.pose({
+    required MotionPose insert,
+    MotionPose? remove,
+    double stagger = ...,
+    bool appears = ...,
+  })
+  final bool appears
+  static const GlassListRowAnimation automatic
+  static const GlassListRowAnimation bottom
+  static const GlassListRowAnimation fade
+  final MotionPose insert
+  static const GlassListRowAnimation left
+  static const GlassListRowAnimation middle
+  static const GlassListRowAnimation none
+  final MotionPose? remove
+  static const GlassListRowAnimation right
+  final double stagger
+  static const GlassListRowAnimation top
+  overrides: ==, hashCode, toString
 class GlassListRowBody extends StatefulWidget
   const GlassListRowBody({required GlassListRowBodyDetails details, Key? key})
   final GlassListRowBodyDetails details
@@ -7590,7 +7601,7 @@ enum GlassLensKind
   loupe,
   bool get pulls
   bool get small
-enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassOutline
@@ -7655,6 +7666,7 @@ class GlassTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
 class GlassWindowControls (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum PresenceStatus (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class PressReach
   const PressReach({Size? minimumHit, double holdMargin = ...})
@@ -10311,7 +10323,7 @@ sealed class GlassIslandPlan
 final class GlassIslandStays extends GlassIslandPlan
   const GlassIslandStays()
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassNavigationBarOverflow
   const GlassNavigationBarOverflow({
@@ -10571,7 +10583,7 @@ final class ListRowPlanner extends LayoutPlanner
   })
   final int? Function(Object)? levelOf
   final GlassListRowAnimation rowAnimation
-  overrides: ==, hashCode, plan, toString
+  overrides: ==, appears, hashCode, plan, toString
 class MatchPolicy (see package:apple_liquid_glass/motion.dart)
 final class MenuActivated extends MenuEvent
   const MenuActivated(
@@ -13259,7 +13271,7 @@ class GlassListEditing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListEditingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassListRowBodyBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowBodyDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

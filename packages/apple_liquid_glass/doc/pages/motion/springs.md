@@ -12,7 +12,6 @@ Describe a movement by how long it feels and how much it bounces, or by a curve,
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/springs/_chart.dart';
 
@@ -265,7 +264,6 @@ Drag across the chart to move the moment it happens:
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/springs/_chart.dart';
 

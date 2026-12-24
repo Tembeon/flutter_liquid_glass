@@ -12,6 +12,8 @@ import 'package:apple_liquid_glass/src/foundation/colors.dart'
     show GlassDynamicColorInternal;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
+import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart'
+    show GlassListRowAnimationInternal;
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
@@ -1021,7 +1023,7 @@ Widget _section(
         key: _rowsKey,
         ids: ids,
         planner: ListRowPlanner(
-          rowAnimation: rowAnimation,
+          rowAnimation: rowAnimation.readIn(Directionality.of(context)),
           levelOf: outlineLevelOf,
         ),
         onReorderItem: onReorderItem,

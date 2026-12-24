@@ -93,6 +93,21 @@ late GlassSwitchStyle look;
 late double lift;
 late Widget panel;
 
+# lib/src/foundation/list_row_animation.dart
+class Trip {
+  const Trip(this.id);
+
+  final int id;
+}
+
+const trips = [Trip(1)];
+
+class TripRow extends _AppPage {
+  const TripRow(this.trip);
+
+  final Trip trip;
+}
+
 # lib/src/foundation/theme.dart
 late BuildContext context;
 

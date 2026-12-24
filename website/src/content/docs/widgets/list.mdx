@@ -209,6 +209,19 @@ the string itself. A change outside `withSpring` jumps to the new rows.
 
 <Values of="GlassListRowAnimation" />
 
+For a way of your own, give two poses. `GlassListRowAnimation.pose` brings a row in from `insert` and sends
+it into `remove`, and the rows around it make room as ever:
+
+<Demo
+  id="list/poses"
+  region="look"
+  alt="The departures of a harbour come in from the side one after another. A tap on Next day sends them out and brings in others the same way."
+/>
+
+`stagger` is the time between two rows that come in together, and `appears` has the rows a list starts with
+come in too. An offset across goes with the reading direction, and under Reduce Motion a row fades in its
+place.
+
 Rows move on their own critically damped spring with a response of 0.3 seconds, whichever spring you
 hand to `withSpring`. That is measured on iOS, where a table has one speed. Rows of an
 [outline](#open-and-close-rows) open and close a little quicker, at 0.25.
