@@ -22,6 +22,10 @@ class _SlideState() extends State<_Slide> {
 
   VoidCallback? _cancelStart;
 
+  // Whether the page moves: under others, or in a tab left behind, it stands
+  // where it is and would never come back to rest.
+  bool _moves = true;
+
   @override
   void initState() {
     super.initState();
@@ -32,6 +36,13 @@ class _SlideState() extends State<_Slide> {
       return;
     }
     _cancelStart = route._startAfterFirstFrame();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _moves = followsMotion(context);
+    if (!_moves && !_input.dragged) route.endInteraction();
   }
 
   @override
@@ -54,6 +65,11 @@ class _SlideState() extends State<_Slide> {
   }
 
   void _released(double t, {required bool pops, required double velocity}) {
+    if (!_moves) {
+      motion.release(t, pops: false, velocity: 0);
+      route.endInteraction();
+      return;
+    }
     motion.release(t, pops: pops, velocity: velocity);
     if (!pops && motion.isShown) return;
     if (motion.isShown) {

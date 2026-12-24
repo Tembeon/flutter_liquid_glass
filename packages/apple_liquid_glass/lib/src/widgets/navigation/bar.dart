@@ -637,28 +637,35 @@ final class GlassBarHost {
   }) {
     link._below = below;
     _pages.remove(link);
-    final int at;
     if (current) {
-      at = _pages.length;
+      _pages.add(link);
     } else if (bottom) {
-      at = 0;
+      _pages.insert(0, link);
     } else if (below != null && _pages.contains(below)) {
-      at = _placeOver(below);
+      // A new page that lies on this one, under a sheet, was told of with no
+      // place yet.
+      final stack = _withThoseOn(link, _pages);
+      _pages
+        ..removeWhere(stack.contains)
+        ..insertAll(_placeOver(below), stack);
     } else {
       final told = _told;
-      at = told == null || !_pages.contains(told)
-          ? _pages.length
-          : _pages.indexOf(told);
+      _pages.insert(
+        told == null || !_pages.contains(told)
+            ? _pages.length
+            : _pages.indexOf(told),
+        link,
+      );
     }
     _tell(link);
-    _pages.insert(at, link);
-    _settle();
     // Only a page over it keeps the bars from it, not a dialog or a sheet
     // that came with it.
-    if (at < _pages.length - 1 || link._coveredByForeign) {
+    if (!identical(link, _heir)) {
+      _settle();
       _refreshShown(time);
       return;
     }
+    _paintTop();
     final shown = _shown;
     final empty = shown == null || shown._coveredByForeign;
     _show(link);
@@ -688,22 +695,55 @@ final class GlassBarHost {
   // that one, whatever routes that are not glass pages stand between them.
   GlassPageBarLink? _told;
 
+  // The navigator told of what lies under [link]'s page. In a page list,
+  // which an app may put in another order, the page goes under the one told
+  // of before it, and the pages that kept their place on it go along: of
+  // those the navigator tells nothing. Only a build brings such a list; any
+  // other update leaves the pages it keeps in their order, and more than one
+  // can come before [_told] is forgotten.
   void _tell(GlassPageBarLink link) {
-    if (_told == null) scheduleMicrotask(() => _told = null);
+    final over = _told;
+    if (over == null) scheduleMicrotask(() => _told = null);
     _told = link;
+    if (over == null ||
+        SchedulerBinding.instance.schedulerPhase !=
+            SchedulerPhase.persistentCallbacks) {
+      return;
+    }
+    final to = _pages.indexOf(over);
+    final from = _pages.indexOf(link);
+    if (to < 0 || from < to) return;
+    final moved = _withThoseOn(link, _pages.skip(from + 1));
+    _pages
+      ..removeWhere(moved.contains)
+      ..insertAll(to, moved);
+  }
+
+  // [link]'s page and those of [pages] that lie on it, one on another.
+  static List<GlassPageBarLink> _withThoseOn(
+    GlassPageBarLink link,
+    Iterable<GlassPageBarLink> pages,
+  ) {
+    final stack = [link];
+    for (final page in pages) {
+      if (stack.contains(page._below)) stack.add(page);
+    }
+    return stack;
   }
 
   /// Reports that the page below [link]'s page changed without a push of
-  /// [link]: its back button follows.
+  /// [link]: its back button follows, and its place among the pages where the
+  /// app put them in another order.
   void previousChanged(
     GlassPageBarLink link, {
     required GlassPageBarLink? below,
     required double time,
   }) {
-    _tell(link);
-    if (identical(link._below, below)) return;
+    final same = identical(link._below, below);
     link._below = below;
-    if (identical(link, _shown)) _refreshShown(time);
+    _tell(link);
+    _settle();
+    if (!same && identical(link, _shown)) _refreshShown(time);
   }
 
   /// Reports whether a route that is not a glass page covers [link]'s page.
@@ -712,11 +752,7 @@ final class GlassBarHost {
     link._coveredByForeign = covered;
     // The pages over it left together, the foreign one among them: no pop
     // tells of it, and nothing has the bars.
-    if (!uncovered || _shown != null) return;
-    _show(link);
-    for (final bar in _bars.values) {
-      bar.enqueue(_Change(link, _now, bar.pushSpec));
-    }
+    if (uncovered && _shown == null) _settle();
   }
 
   /// Reports that a route that is not a glass page left [link]'s page on
@@ -740,7 +776,7 @@ final class GlassBarHost {
   }) {
     link._leaves = true;
     if (!identical(link, _shown)) return;
-    final below = _liveUnder(link);
+    final below = _heir;
     _show(below);
     _unswipe();
     for (final bar in _bars.values) {
@@ -754,39 +790,44 @@ final class GlassBarHost {
     }
   }
 
-  // The page the bars go to from [link]'s: the nearest under it that stays,
-  // whatever stands between them that is not a page, as a dialog that pushed
-  // [link]'s; none where a page without the host's bars covers it.
-  GlassPageBarLink? _liveUnder(GlassPageBarLink link) {
-    for (final under in _pages.take(_pages.indexOf(link)).toList().reversed) {
-      if (!under._leaves) return under._coveredByForeign ? null : under;
-    }
-    return null;
-  }
-
   /// [link]'s page has gone, its motion over.
   void finished(GlassPageBarLink link) => _drop(link);
 
-  // Takes [link] out of the live pages. A shown page goes without leaving
-  // where the navigator removes it, under a dialog or in the update that pops
-  // the page over it: the bars go to the page under it.
   void _drop(GlassPageBarLink link) {
-    final goes = identical(link, _shown) && _pages.contains(link);
-    final under = goes ? _liveUnder(link) : null;
-    _pages.remove(link);
-    _settle();
-    if (!goes) return;
-    _show(under);
-    if (under == null) return;
+    if (_pages.remove(link)) _settle();
+  }
+
+  // The topmost page that has not been left.
+  GlassPageBarLink? get _live =>
+      _pages.where((page) => !page._leaves).lastOrNull;
+
+  // The page the bars go to: the topmost, whatever stands over it that is
+  // not a page, as a dialog that pushed another one; none where a page
+  // without the host's bars covers it.
+  GlassPageBarLink? get _heir {
+    final live = _live;
+    return live == null || live._coveredByForeign ? null : live;
+  }
+
+  // What follows from the live pages and their order, where no push or pop
+  // tells it: the navigator removed the shown page, under a dialog or in the
+  // update that pops the page over it, or put another one over it.
+  void _settle() {
+    _paintTop();
+    final heir = _heir;
+    // A page that another one is on its way to cover keeps its bars.
+    if (identical(heir, _shown) || identical(_live, _shown)) return;
+    if (_swiped case final swiped?) swipeEnded(swiped);
+    _show(heir);
+    if (heir == null) return;
     final time = _now;
     for (final bar in _bars.values) {
-      bar.enqueue(_Change(under, time, bar.pushSpec));
+      bar.enqueue(_Change(heir, time, bar.pushSpec));
     }
   }
 
-  // The topmost live page paints the bars.
-  void _settle() {
-    _painter.value = _pages.isEmpty ? null : _pages.last;
+  void _paintTop() {
+    _painter.value = _pages.lastOrNull;
     _followTop();
   }
 
