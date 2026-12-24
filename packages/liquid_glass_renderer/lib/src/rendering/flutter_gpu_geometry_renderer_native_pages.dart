@@ -17,7 +17,9 @@ part of 'flutter_gpu_geometry_renderer_native.dart';
 /// changes only when a flush outgrows it, at once, or once [_shrinkAfter]
 /// flushes in a row would have fit in half of it. A page no renderer holds
 /// an atlas in is a spare for later flushes, up to [_maxSpares] of them: a
-/// page drawn every frame alternates between two.
+/// page drawn every frame alternates between two. The spares stay while any
+/// glass holds an atlas here, and go once none has for
+/// [FlutterGpuGeometryRenderer.keepUnusedFrames] or memory runs short.
 final class _Pages {
   _Pages({
     required this._pipelines,
@@ -53,6 +55,9 @@ final class _Pages {
 
   _Page? _open;
   final List<_Page> _spares = [];
+
+  // The pages out of the spares: the open one and those renderers hold.
+  int _used = 0;
 
   // The size of the pages.
   int _width = 0;
@@ -250,6 +255,7 @@ final class _Pages {
 
   // A page of the capacity no scene still reads: a spare, or a new one.
   _Page _take() {
+    _used++;
     final frame = FlutterGpuGeometryRenderer._completedFrames;
     _spares.removeWhere((spare) {
       if (spare.sized(_width, _height)) return false;
@@ -286,6 +292,7 @@ final class _Pages {
   }
 
   void _retire(_Page page) {
+    _used--;
     page
       ..retiredFrame = FlutterGpuGeometryRenderer._completedFrames
       ..disposeImages();
@@ -336,12 +343,26 @@ final class _Pages {
     _slackRows = 0;
   }
 
-  /// Drops the spares and forgets the pages' size.
-  void reset() {
+  /// Drops the spares.
+  void dropSpares() {
     for (final spare in _spares) {
       spare.drop();
     }
     _spares.clear();
+  }
+
+  /// Drops the spares once no renderer has held an atlas here for
+  /// [FlutterGpuGeometryRenderer.keepUnusedFrames].
+  void dropUnused() {
+    if (_used > 0 || _spares.isEmpty) return;
+    final unused =
+        FlutterGpuGeometryRenderer._completedFrames - _spares.last.retiredFrame;
+    if (unused >= FlutterGpuGeometryRenderer.keepUnusedFrames) dropSpares();
+  }
+
+  /// Drops the spares and forgets the pages' size.
+  void reset() {
+    dropSpares();
     _width = 0;
     _height = 0;
     _forgetSlack();

@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart'
+    show WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -287,10 +289,18 @@ class FlutterGpuGeometryRenderer {
   /// write after those reads (Metal/Vulkan hazards; GLES posting order).
   static const int reuseAfterFrames = 1;
 
+  /// Frames the spare pages outlive the last atlas of their kind, and a
+  /// scratch buffer its last write: two seconds at 60 Hz, in which glass that
+  /// comes back, or a page of an app that takes the place of another, finds
+  /// what the last one drew into.
+  static const int keepUnusedFrames = 120;
+
   static int _completedFrames = 0;
   static bool _countingFrames = false;
 
-  /// Counts scene-submitting frames for page reuse.
+  /// Counts scene-submitting frames for page reuse, and lets go of what no
+  /// glass has used for [keepUnusedFrames] of them or once the system runs
+  /// short of memory.
   ///
   /// Renders outside a frame, as in unit tests, do not advance the count,
   /// so their pages are never reused.
@@ -307,8 +317,33 @@ class FlutterGpuGeometryRenderer {
       );
       if (!RendererBinding.instance.sendFramesToEngine) return;
       _completedFrames++;
+      for (final bundle in GeometryBundle._loaded.values) {
+        for (final pages in bundle._pages) {
+          pages.dropUnused();
+        }
+      }
+      _scratch.dropUnused(_completedFrames - keepUnusedFrames);
     });
+    if (RendererBinding.instance case final WidgetsBinding binding) {
+      binding.addObserver(_MemoryPressure());
+    }
   }
+
+  static void _dropSpares() {
+    for (final bundle in GeometryBundle._loaded.values) {
+      for (final pages in bundle._pages) {
+        pages.dropSpares();
+      }
+    }
+    _scratch.dropUnused(_completedFrames);
+  }
+
+  /// Pages kept for atlases to come.
+  @visibleForTesting
+  static int get debugSparePages => [
+    for (final bundle in GeometryBundle._loaded.values)
+      for (final pages in bundle._pages) pages._spares.length,
+  ].fold(0, (sum, count) => sum + count);
 
   /// The texture of the page holding the latest atlas, compared by identity
   /// in tests.
@@ -402,6 +437,13 @@ extension FlutterGpuGeometryRendererAtlas on FlutterGpuGeometryRenderer {
     }
     return AtlasLease(image: page.image, looks: page.lookImages, place: place);
   }
+}
+
+/// Lets go of the spare pages and scratch buffers as the system runs short
+/// of memory: the garbage collector frees a texture nothing refers to.
+final class _MemoryPressure with WidgetsBindingObserver {
+  @override
+  void didHaveMemoryPressure() => FlutterGpuGeometryRenderer._dropSpares();
 }
 
 /// What a draw of a field atlas binds besides the shapes.

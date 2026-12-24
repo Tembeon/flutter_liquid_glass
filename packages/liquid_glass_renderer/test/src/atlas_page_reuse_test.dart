@@ -385,6 +385,55 @@ void runAtlasPageReuseTests() {
     skip: skipProperGlassTests,
   );
 
+  // Draws glass that changes for a few frames, so its pages alternate.
+  Future<void> pumpChangingGlass(WidgetTester tester) async {
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pumpWidget(_scene(130 + frame * 0.05));
+    }
+    expect(FlutterGpuGeometryRenderer.debugSparePages, greaterThan(0));
+  }
+
+  testWidgets(
+    'the spare pages go once the glass has been gone for a while',
+    (tester) async {
+      useDpr3(tester);
+      await pumpChangingGlass(tester);
+      await tester.pumpWidget(const SizedBox());
+      for (
+        var frame = 1;
+        frame < FlutterGpuGeometryRenderer.keepUnusedFrames;
+        frame++
+      ) {
+        await tester.pump(const Duration(milliseconds: 16));
+        tester.binding.scheduleFrame();
+      }
+      expect(FlutterGpuGeometryRenderer.debugSparePages, greaterThan(0));
+      await tester.pump();
+      expect(FlutterGpuGeometryRenderer.debugSparePages, 0);
+
+      await tester.pumpWidget(_scene(130));
+      expect(_layer(tester).debugPageImage, isNotNull);
+    },
+    skip: skipProperGlassTests,
+  );
+
+  testWidgets(
+    'the spare pages go as memory runs short, and the glass stays',
+    (tester) async {
+      useDpr3(tester);
+      await pumpChangingGlass(tester);
+      final image = _layer(tester).debugPageImage!;
+      // The passes hold their buffers until the GPU has run them.
+      await tester.runAsync(image.toByteData);
+      tester.binding.handleMemoryPressure();
+      expect(FlutterGpuGeometryRenderer.debugSparePages, 0);
+      expect(image.debugDisposed, isFalse);
+      await tester.pumpWidget(_scene(131));
+      expect(_layer(tester).debugPageImage, isNotNull);
+    },
+    skip: skipProperGlassTests,
+  );
+
   testWidgets(
     'renders within one frame never draw over the page of an earlier one',
     (tester) async {

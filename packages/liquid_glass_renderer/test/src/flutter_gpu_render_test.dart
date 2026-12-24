@@ -72,6 +72,14 @@ void main() {
         reused = renderer.debugScratchBuffers == held;
       }
       expect(reused, isTrue);
+
+      // What the GPU has read goes as memory runs short.
+      while (running && renderer.debugScratchBuffers > 0) {
+        await last.toByteData();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        TestWidgetsFlutterBinding.instance.handleMemoryPressure();
+      }
+      expect(renderer.debugScratchBuffers, 0);
     },
     skip: expectFlutterGpuFallback,
     timeout: _gpuWaitTimeout,
