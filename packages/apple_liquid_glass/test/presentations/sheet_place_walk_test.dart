@@ -4,9 +4,8 @@
 // sheet stands as one opened in that state: its frame, the detents' heights,
 // its corners, its dimming, and the media its content reads.
 //
-// Whether one sheet stacks on another is settled as it opens, by the window
-// of that moment, so a form sheet, a card in some windows and no part of a
-// stack there, walks alone.
+// A form sheet is a card in some windows and no part of a stack there: whether
+// one sheet stacks on another follows the window too.
 //
 // A failure names its seed and lists the changes. To run more of them:
 // --dart-define=SHEET_SEEDS=200, from another seed with SHEET_FROM.
@@ -18,6 +17,8 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support.dart' show pageDimOpacities;
 
 const _seeds = int.fromEnvironment('SHEET_SEEDS', defaultValue: 16);
 const _from = int.fromEnvironment('SHEET_FROM');
@@ -113,9 +114,7 @@ void main() {
           _Sheet(
             name,
             detents: one(_detents),
-            sizing: stacked
-                ? GlassSheetSizing.page
-                : one(GlassSheetSizing.values),
+            sizing: one(GlassSheetSizing.values),
             placement: one(GlassSheetPlacement.values),
           ),
       ];
@@ -150,6 +149,7 @@ void main() {
 
       List<String> stand() => [
         for (final sheet in sheets) ...sheet.stands(tester),
+        'page dims ${pageDimOpacities(tester).where((dim) => dim > 0)}',
       ];
 
       apply();

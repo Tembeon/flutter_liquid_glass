@@ -223,7 +223,8 @@ class const RawGlassSheet({
   /// Builds what the drag handle band draws; null draws nothing in it.
   final RawGlassSheetDragHandleBuilder? dragHandleBuilder,
 
-  /// The presentation this sheet was shown from, which it stacks on.
+  /// The presentation this sheet was shown from, which it stacks on, but as a
+  /// form sheet's card.
   final GlassStackHost? stackedOn,
 
   /// The host this sheet holds for what is shown from inside it.
@@ -375,36 +376,32 @@ final class GlassSheetStackHost() implements GlassStackHost {
       _sheet?._stack.unstack(presence);
 }
 
-/// The host a glass sheet shown at [context] stacks on, of [below], the
-/// host where it is shown; null where it stacks on none.
+/// Whether the sheet that [own] answers for stacks on the presentation it was
+/// shown from now.
 ///
 /// A sheet shown from inside another stacks on it: the page keeps the
 /// first one's dim, and the second dims the first's area instead. A form
 /// sheet's card takes no part in it, as host or as guest: it stays drawn
 /// under a sheet shown from it, and a page sheet stays drawn under a card
 /// shown from it, the card dimming it as a first sheet; no measurement says
-/// either recedes or hides as a page sheet below one does.
+/// either recedes or hides as a page sheet below one does. A window that
+/// grows or shrinks makes a form sheet a card, or a page sheet of the stack.
+///
+/// A page sheet over a page sheet is stacked in every window
+/// ([glassSheetAlwaysStacks]).
 @internal
-GlassStackHost? glassSheetStackedOn(
-  BuildContext context,
-  GlassStackHost? below, {
-  required GlassSheetSizing sizing,
-  required GlassSheetPlacement placement,
-  required bool detented,
-}) {
-  if (below == null) return null;
-  if (below is GlassSheetStackHost &&
-      below._sheet?._stance is FormSheetStance) {
-    return null;
-  }
-  final stance = _stanceAt(
-    context,
-    sizing: sizing,
-    placement: placement,
-    detented: detented,
-  );
-  return stance is FormSheetStance ? null : below;
-}
+bool glassSheetStacks(GlassSheetStackHost own) => own._sheet?._stacks ?? false;
+
+/// Whether a sheet of [sizing] shown on [below] stacks on it in every window:
+/// neither is a form sheet, which some windows make a card.
+@internal
+bool glassSheetAlwaysStacks(GlassStackHost below, GlassSheetSizing sizing) =>
+    sizing != GlassSheetSizing.form &&
+    switch (below) {
+      GlassSheetStackHost(:final _sheet?) =>
+        _sheet._spec.sizing != GlassSheetSizing.form,
+      _ => true,
+    };
 
 /// What the content of the sheet around [context] sits on, from 0 on the
 /// sheet's docked fill to 1 on its glass, for the material scope the glass
@@ -696,31 +693,35 @@ mixin _RestoresDetent<W extends StatefulWidget>
 
 // What is shown from inside a sheet stands on: the sheet's own stack. A
 // form sheet's card takes nothing on it, as no measurement says it recedes
-// or hides.
+// or hides, until the window makes the card a page sheet.
 final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
+  // The presentation shown from the sheet.
+  GlassStackedPresence? _shown;
+
   // The presentation stacked on the sheet.
-  GlassStackedPresence? _top;
+  GlassStackedPresence? get _top =>
+      _sheet._stance is FormSheetStance ? null : _shown;
 
   void _moved() => notifyListeners();
 
   void stack(GlassStackedPresence presence) {
-    if (_sheet._stance is FormSheetStance || identical(presence, _top)) return;
-    _top?.removeListener(_moved);
-    _top = presence..addListener(_moved);
+    if (identical(presence, _shown)) return;
+    _shown?.removeListener(_moved);
+    _shown = presence..addListener(_moved);
     notifyListeners();
   }
 
   void unstack(GlassStackedPresence presence) {
-    if (!identical(presence, _top)) return;
+    if (!identical(presence, _shown)) return;
     presence.removeListener(_moved);
-    _top = null;
+    _shown = null;
     notifyListeners();
   }
 
   @override
   void dispose() {
-    _top?.removeListener(_moved);
-    _top = null;
+    _shown?.removeListener(_moved);
+    _shown = null;
     super.dispose();
   }
 }

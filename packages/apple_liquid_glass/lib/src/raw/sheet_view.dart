@@ -330,7 +330,6 @@ class _SheetViewState()
     _controller?._attach(this);
     _stack.addListener(_publish);
     _stackHost?._sheet = this;
-    _stackedOn?.stack(_presence);
     _belowDocked?.addListener(_restand);
   }
 
@@ -365,6 +364,31 @@ class _SheetViewState()
     final host => _belowDocked?.value ?? host.dock >= 1,
   };
 
+  // Whether the sheet is stacked on what it was shown from: a card is not.
+  bool _stacked = false;
+
+  void _restack() {
+    final host = _stackedOn;
+    final stacks = host != null && _stance is! FormSheetStance;
+    if (stacks == _stacked) return;
+    _stacked = stacks;
+    if (stacks) {
+      host.stack(_presence);
+    } else {
+      host?.unstack(_presence);
+    }
+  }
+
+  // Whether what the sheet was shown from draws itself under it: a card's
+  // sheet does not either.
+  bool get _stacks =>
+      _stacked &&
+      switch (_stackedOn) {
+        GlassSheetStackHost(:final _sheet?) =>
+          _sheet._stance is! FormSheetStance,
+        _ => true,
+      };
+
   // Reads where the sheet stands and, where that or its detents changed, lays
   // it out there; whether it did.
   bool _stand({bool detentsChanged = false}) {
@@ -377,6 +401,7 @@ class _SheetViewState()
     );
     if (place == _stands && !detentsChanged) return false;
     _stands = place;
+    _restack();
     widget.sheet.motion.preferredRadius = place.cornerRadius;
     return _layout(_now, widget.sheet.motion.lastLayout?.size);
   }
@@ -399,7 +424,7 @@ class _SheetViewState()
   @override
   void dispose() {
     _belowDocked?.removeListener(_restand);
-    _stackedOn?.unstack(_presence);
+    if (_stacked) _stackedOn?.unstack(_presence);
     _stack
       ..removeListener(_publish)
       ..dispose();

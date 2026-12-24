@@ -658,13 +658,7 @@ PresentationRoute<T> _sheetRoute<T>(
   required RouteSettings? routeSettings,
   bool scalesOnTouch = true,
 }) {
-  final host = glassSheetStackedOn(
-    context,
-    GlassPresentationBoundary.maybeStackHostOf(context),
-    sizing: spec.sizing,
-    placement: spec.placement,
-    detented: spec.detents.any((detent) => !detent.isLarge),
-  );
+  final below = GlassPresentationBoundary.maybeStackHostOf(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
@@ -700,17 +694,18 @@ PresentationRoute<T> _sheetRoute<T>(
               motion: motion,
               spec: spec,
               stack: stack,
-              stackedOn: host,
+              stackedOn: below,
             ),
           ),
         ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: host != null
+      dim: below != null && glassSheetAlwaysStacks(below, spec.sizing)
           ? null
-          : (motion) =>
-                motion.isLaidOut ? motion.dimOpacity * motion.dimming : 0,
+          : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
+                ? motion.dimOpacity * motion.dimming
+                : 0,
       dimBuilder: (_) => DimmingFill(
         given: (context) =>
             GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
