@@ -720,7 +720,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                                   toggleSemanticLabel:
                                       widget.toggle?.semanticLabel,
                                   railWidth: widget.railWidth,
-                                  minimumWidth: widget.minSidebarWidth,
+                                  minWidth: widget.minSidebarWidth,
                                   panel: null,
                                   besideContent: beside,
                                 ),

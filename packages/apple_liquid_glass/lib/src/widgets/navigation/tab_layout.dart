@@ -68,7 +68,7 @@ final class GlassTabLayout {
        sidebarFolds = true,
        sidebarWidth = defaultSidebarWidth,
        railWidth = defaultRailWidth,
-       minimumContentWidth = defaultMinimumContentWidth,
+       minContentWidth = defaultMinContentWidth,
        sidebarPanel = GlassTabSidebarPanel.glass,
        sidebarMargin = defaultSidebarMargin;
 
@@ -80,7 +80,7 @@ final class GlassTabLayout {
   /// hides into its button alone, on the content's top line where the first
   /// item of the content's bar would stand, the content's bars starting past
   /// it as they start past the window buttons. A sidebar that cannot hide
-  /// stands beside the content. It leaves the content [minimumContentWidth]
+  /// stands beside the content. It leaves the content [minContentWidth]
   /// beside it.
   /// It stands on [sidebarPanel], a floating one [sidebarMargin] from the
   /// window's edges.
@@ -90,7 +90,7 @@ final class GlassTabLayout {
     bool folds = true,
     this.sidebarWidth = defaultSidebarWidth,
     this.railWidth = defaultRailWidth,
-    this.minimumContentWidth = defaultMinimumContentWidth,
+    this.minContentWidth = defaultMinContentWidth,
     this.sidebarPanel = GlassTabSidebarPanel.glass,
     this.sidebarMargin = defaultSidebarMargin,
     this.list = GlassSplitViewMode.beside,
@@ -107,9 +107,9 @@ final class GlassTabLayout {
   /// Measured on the iOS 27.2 simulator: the 280 (tab sidebar passport,
   /// "Landscape").
   static const defaultSidebarWidth = GlassWidthRange(
-    minimum: 200,
+    min: 200,
     preferred: 280,
-    maximum: 400,
+    max: 400,
   );
 
   /// The width of the sidebar folded into a rail: Flutter's
@@ -118,7 +118,7 @@ final class GlassTabLayout {
 
   /// The width the sidebar leaves the content beside it at the least: the
   /// package's own.
-  static const double defaultMinimumContentWidth = 320;
+  static const double defaultMinContentWidth = 320;
 
   /// The room between a floating sidebar and the window's edges: the
   /// package's own.
@@ -148,7 +148,7 @@ final class GlassTabLayout {
   final double railWidth;
 
   /// The width the sidebar leaves the content beside it at the least.
-  final double minimumContentWidth;
+  final double minContentWidth;
 
   /// What the sidebar stands on.
   final GlassTabSidebarPanel sidebarPanel;
@@ -174,7 +174,7 @@ final class GlassTabLayout {
       other.sidebarFolds == sidebarFolds &&
       other.sidebarWidth == sidebarWidth &&
       other.railWidth == railWidth &&
-      other.minimumContentWidth == minimumContentWidth &&
+      other.minContentWidth == minContentWidth &&
       other.sidebarPanel == sidebarPanel &&
       other.sidebarMargin == sidebarMargin &&
       other.list == list &&
@@ -188,7 +188,7 @@ final class GlassTabLayout {
     sidebarFolds,
     sidebarWidth,
     railWidth,
-    minimumContentWidth,
+    minContentWidth,
     sidebarPanel,
     sidebarMargin,
     list,
@@ -247,7 +247,7 @@ abstract base class const GlassTabLayoutPolicy() {
   /// the bar and widens again. [GlassTabController.layoutState] leaves it out,
   /// so a launch starts from what the width shows.
   ///
-  /// `sidebarWidth`, `railWidth`, `minimumContentWidth`, `sidebarPanel`,
+  /// `sidebarWidth`, `railWidth`, `minContentWidth`, `sidebarPanel`,
   /// `sidebarMargin` and `listWidth` are [GlassTabLayout]'s defaults unless
   /// given.
   const factory GlassTabLayoutPolicy.automatic({
@@ -255,7 +255,7 @@ abstract base class const GlassTabLayoutPolicy() {
     double? listBesideFrom,
     GlassWidthRange sidebarWidth,
     double railWidth,
-    double minimumContentWidth,
+    double minContentWidth,
     GlassTabSidebarPanel sidebarPanel,
     double sidebarMargin,
     GlassWidthRange listWidth,
@@ -268,7 +268,7 @@ abstract base class const GlassTabLayoutPolicy() {
   /// With `hides` the sidebar also hides, into its button alone. A list stands
   /// beside its pages from `listBesideFrom` points wide, by default where the
   /// sidebar at its preferred width, the list at its minimum and the
-  /// [GlassSplitView.defaultMinimumSecondaryWidth] a split view's detail keeps
+  /// [GlassSplitView.defaultMinSecondaryWidth] a split view's detail keeps
   /// fit, and is one stack with its pages narrower.
   ///
   /// The sidebar keeps what the user chose across every change of layout.
@@ -279,7 +279,7 @@ abstract base class const GlassTabLayoutPolicy() {
     double? listBesideFrom,
     GlassWidthRange sidebarWidth,
     double railWidth,
-    double minimumContentWidth,
+    double minContentWidth,
     GlassTabSidebarPanel sidebarPanel,
     double sidebarMargin,
     GlassWidthRange listWidth,
@@ -309,7 +309,7 @@ final class const _AutomaticTabLayoutPolicy({
   final double? listBesideFrom,
   final GlassWidthRange sidebarWidth = GlassTabLayout.defaultSidebarWidth,
   final double railWidth = GlassTabLayout.defaultRailWidth,
-  final double minimumContentWidth = GlassTabLayout.defaultMinimumContentWidth,
+  final double minContentWidth = GlassTabLayout.defaultMinContentWidth,
   final GlassTabSidebarPanel sidebarPanel = GlassTabSidebarPanel.glass,
   final double sidebarMargin = GlassTabLayout.defaultSidebarMargin,
   final GlassWidthRange listWidth = GlassTabLayout.defaultListWidth,
@@ -347,7 +347,7 @@ final class const _AutomaticTabLayoutPolicy({
       beside: true,
       sidebarWidth: sidebarWidth,
       railWidth: railWidth,
-      minimumContentWidth: minimumContentWidth,
+      minContentWidth: minContentWidth,
       sidebarPanel: sidebarPanel,
       sidebarMargin: sidebarMargin,
       list: list,
@@ -362,7 +362,7 @@ final class const _DesktopTabLayoutPolicy({
   final double? listBesideFrom,
   final GlassWidthRange sidebarWidth = GlassTabLayout.defaultSidebarWidth,
   final double railWidth = GlassTabLayout.defaultRailWidth,
-  final double minimumContentWidth = GlassTabLayout.defaultMinimumContentWidth,
+  final double minContentWidth = GlassTabLayout.defaultMinContentWidth,
   final GlassTabSidebarPanel sidebarPanel = GlassTabSidebarPanel.glass,
   final double sidebarMargin = GlassTabLayout.defaultSidebarMargin,
   final GlassWidthRange listWidth = GlassTabLayout.defaultListWidth,
@@ -378,14 +378,14 @@ final class const _DesktopTabLayoutPolicy({
     final listFrom =
         listBesideFrom ??
         sidebarWidth.preferredIn(size.width) +
-            listWidth.minimum +
-            GlassSplitView.defaultMinimumSecondaryWidth;
+            listWidth.min +
+            GlassSplitView.defaultMinSecondaryWidth;
     return GlassTabLayout.sidebar(
       beside: true,
       hides: hides,
       sidebarWidth: sidebarWidth,
       railWidth: railWidth,
-      minimumContentWidth: minimumContentWidth,
+      minContentWidth: minContentWidth,
       sidebarPanel: sidebarPanel,
       sidebarMargin: sidebarMargin,
       list: size.width >= listFrom

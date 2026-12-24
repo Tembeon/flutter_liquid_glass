@@ -169,7 +169,7 @@ enum GlassSplitViewMode() {
 
   /// UIKit's mode for a view [width] wide in [environment]: [stacked] where
   /// the window is compact across, [beside] where the primary column keeps
-  /// [primaryWidth]'s minimum beside [minimumSecondaryWidth], and
+  /// [primaryWidth]'s minimum beside [minSecondaryWidth], and
   /// [secondaryOnly] between.
   ///
   /// Measured on the iOS 27.2 simulator: an iPad window stands the primary
@@ -180,10 +180,10 @@ enum GlassSplitViewMode() {
     GlassEnvironment environment,
     double width, {
     GlassWidthRange primaryWidth = GlassSplitView.defaultPrimaryWidth,
-    double minimumSecondaryWidth = GlassSplitView.defaultMinimumSecondaryWidth,
+    double minSecondaryWidth = GlassSplitView.defaultMinSecondaryWidth,
   }) => !environment.isRegularWidth
       ? stacked
-      : width - minimumSecondaryWidth >= primaryWidth.minimum
+      : width - minSecondaryWidth >= primaryWidth.min
       ? beside
       : secondaryOnly;
 }
@@ -205,7 +205,7 @@ enum GlassSplitViewMode() {
   return (shown, showsPrimary ?? shown != GlassSplitViewMode.secondaryOnly);
 }
 
-/// A width a hand drags between [minimum] and [maximum], starting at a
+/// A width a hand drags between [min] and [max], starting at a
 /// preferred width in points or at a fraction of what holds it until it
 /// does ([preferredIn]).
 ///
@@ -219,59 +219,59 @@ enum GlassSplitViewMode() {
 ///    `GlassTabLayout.listWidth`, the widths given as ranges.
 @immutable
 final class GlassWidthRange {
-  /// Creates a range from [minimum] to [maximum] that starts at
+  /// Creates a range from [min] to [max] that starts at
   /// [preferred].
   const GlassWidthRange({
-    required this.minimum,
+    required this.min,
     required double preferred,
-    required this.maximum,
+    required this.max,
   }) : _value = preferred,
        _fractional = false,
        assert(
-         minimum <= preferred && preferred <= maximum,
+         min <= preferred && preferred <= max,
          'a preferred width within the range',
        );
 
-  /// Creates a range from [minimum] to [maximum] that starts at the
+  /// Creates a range from [min] to [max] that starts at the
   /// [fraction] of the width that holds it.
   const GlassWidthRange.fraction(
     double fraction, {
-    required this.minimum,
-    required this.maximum,
+    required this.min,
+    required this.max,
   }) : _value = fraction,
        _fractional = true,
        assert(fraction >= 0 && fraction <= 1, 'a fraction of the width'),
-       assert(minimum <= maximum, 'a minimum below the maximum');
+       assert(min <= max, 'a minimum below the maximum');
 
   /// The narrowest a hand makes it.
-  final double minimum;
+  final double min;
 
   final double _value;
   final bool _fractional;
 
   /// The widest a hand makes it.
-  final double maximum;
+  final double max;
 
   /// The width until a hand gives it another, in something [width] wide,
-  /// within [minimum] and [maximum].
+  /// within [min] and [max].
   double preferredIn(double width) =>
-      (_fractional ? _value * width : _value).clamp(minimum, maximum);
+      (_fractional ? _value * width : _value).clamp(min, max);
 
   @override
   bool operator ==(Object other) =>
       other is GlassWidthRange &&
-      other.minimum == minimum &&
+      other.min == min &&
       other._value == _value &&
       other._fractional == _fractional &&
-      other.maximum == maximum;
+      other.max == max;
 
   @override
-  int get hashCode => Object.hash(minimum, _value, _fractional, maximum);
+  int get hashCode => Object.hash(min, _value, _fractional, max);
 
   @override
   String toString() => _fractional
-      ? 'GlassWidthRange.fraction($_value, $minimum, $maximum)'
-      : 'GlassWidthRange($minimum, $_value, $maximum)';
+      ? 'GlassWidthRange.fraction($_value, $min, $max)'
+      : 'GlassWidthRange($min, $_value, $max)';
 }
 
 /// Which columns of a [GlassSplitView] show and how wide its primary column
@@ -505,7 +505,7 @@ final class const GlassSplitViewState({
 /// The primary column starts at [primaryWidth]'s preferred width, by default
 /// UIKit's 320 points between 280 and 400 ([defaultPrimaryWidth]), stays
 /// within that range, and leaves the secondary at least
-/// [minimumSecondaryWidth], by default [defaultMinimumSecondaryWidth]. A
+/// [minSecondaryWidth], by default [defaultMinSecondaryWidth]. A
 /// view too narrow for both minimums shares its width between the columns
 /// as their minimums do. A [GlassPageScaffold] in the primary column takes
 /// the sidebar's tint as its background.
@@ -653,7 +653,7 @@ class const GlassSplitView({
 
   /// The width the secondary column keeps however wide the primary is
   /// asked to be.
-  final double minimumSecondaryWidth = defaultMinimumSecondaryWidth,
+  final double minSecondaryWidth = defaultMinSecondaryWidth,
 
   /// Whether a divider between the columns resizes them.
   final bool resizable = false,
@@ -729,9 +729,9 @@ class const GlassSplitView({
   /// stands the primary column beside the secondary (iPad window passport,
   /// "Thresholds by window width").
   static const defaultPrimaryWidth = GlassWidthRange(
-    minimum: 280,
+    min: 280,
     preferred: 320,
-    maximum: 400,
+    max: 400,
   );
 
   /// The width the secondary column keeps by default: UIKit clamps the primary
@@ -740,7 +740,7 @@ class const GlassSplitView({
   /// Measured on the iOS 27.2 simulator, the Duo 867 and the iPad 834 points
   /// wide (split view passport, "Columns"; iPad window passport, "Thresholds by
   /// window width").
-  static const double defaultMinimumSecondaryWidth = 448;
+  static const double defaultMinSecondaryWidth = 448;
 
   /// The tint of the primary column's background, in light and dark.
   ///
@@ -991,8 +991,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // wide; the widest falls below the narrowest when the view is too narrow
   // for both minimums.
   (double, double) _limits(double width) => (
-    widget.primaryWidth.minimum,
-    math.min(widget.primaryWidth.maximum, width - widget.minimumSecondaryWidth),
+    widget.primaryWidth.min,
+    math.min(widget.primaryWidth.max, width - widget.minSecondaryWidth),
   );
 
   double _preferred(double width) => widget.primaryWidth.preferredIn(width);
@@ -1002,7 +1002,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   double _fit(double width, double asked) {
     final (low, high) = _limits(width);
     if (high >= low) return asked.clamp(low, high);
-    final minimums = low + widget.minimumSecondaryWidth;
+    final minimums = low + widget.minSecondaryWidth;
     return minimums <= 0 ? width / 2 : width * low / minimums;
   }
 
@@ -1088,7 +1088,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             environment,
             width,
             primaryWidth: widget.primaryWidth,
-            minimumSecondaryWidth: widget.minimumSecondaryWidth,
+            minSecondaryWidth: widget.minSecondaryWidth,
           ),
       showsPrimary: null,
       showsSidebarButton: widget.showsSidebarButton,

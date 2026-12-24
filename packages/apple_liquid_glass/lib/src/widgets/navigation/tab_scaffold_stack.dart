@@ -191,7 +191,7 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   /// preferred width ([GlassTabLayout.sidebarWidth]).
   ///
   /// The scaffold draws it within the layout's limits, leaving the content
-  /// [GlassTabLayout.minimumContentWidth]: a narrower window draws the
+  /// [GlassTabLayout.minContentWidth]: a narrower window draws the
   /// sidebar narrower and keeps this width. A drag of the sidebar's edge
   /// writes here when the hand lets go, its arrow keys at once, and a
   /// double tap on it sets it back to null.

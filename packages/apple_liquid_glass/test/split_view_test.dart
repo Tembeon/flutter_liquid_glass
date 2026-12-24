@@ -33,13 +33,13 @@ Widget _page(String title, {List<GlassBarEntry> leading = const []}) =>
     );
 
 // A primary column a hand drags down to 200, below UIKit's 280.
-const _from200 = GlassWidthRange(minimum: 200, preferred: 320, maximum: 400);
+const _from200 = GlassWidthRange(min: 200, preferred: 320, max: 400);
 
 Widget _split({
   GlassSplitViewController? controller,
   GlassSplitViewMode? mode,
   GlassWidthRange primaryWidth = GlassSplitView.defaultPrimaryWidth,
-  double minimumSecondaryWidth = GlassSplitView.defaultMinimumSecondaryWidth,
+  double minimumSecondaryWidth = GlassSplitView.defaultMinSecondaryWidth,
   bool resizable = false,
   bool showsSidebarButton = true,
   GlassSplitViewColumn topColumnWhenCollapsed = GlassSplitViewColumn.secondary,
@@ -54,7 +54,7 @@ Widget _split({
   topColumnWhenCollapsed: topColumnWhenCollapsed,
   controller: controller,
   primaryWidth: primaryWidth,
-  minimumSecondaryWidth: minimumSecondaryWidth,
+  minSecondaryWidth: minimumSecondaryWidth,
   resizable: resizable,
   showsSidebarButton: showsSidebarButton,
   primary: primary ?? _page('Primary'),
@@ -213,38 +213,38 @@ void main() {
     for (final (width, range, expected) in [
       (
         867.0,
-        const GlassWidthRange.fraction(0.25, minimum: 0, maximum: 1000),
+        const GlassWidthRange.fraction(0.25, min: 0, max: 1000),
         216.75,
       ),
       (
         867.0,
-        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 1000),
+        const GlassWidthRange.fraction(0.5, min: 0, max: 1000),
         419.0,
       ),
       (
         834.0,
-        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 1000),
+        const GlassWidthRange.fraction(0.5, min: 0, max: 1000),
         386.0,
       ),
       (
         834.0,
-        const GlassWidthRange(minimum: 0, preferred: 250, maximum: 1000),
+        const GlassWidthRange(min: 0, preferred: 250, max: 1000),
         250.0,
       ),
       (
         867.0,
-        const GlassWidthRange(minimum: 0, preferred: 400, maximum: 1000),
+        const GlassWidthRange(min: 0, preferred: 400, max: 1000),
         400.0,
       ),
       (
         867.0,
-        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 300),
+        const GlassWidthRange.fraction(0.5, min: 0, max: 300),
         300.0,
       ),
       (867.0, GlassSplitView.defaultPrimaryWidth, 320.0),
       (
         1180.0,
-        const GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400),
+        const GlassWidthRange.fraction(0.5, min: 220, max: 400),
         400.0,
       ),
     ]) {
@@ -739,7 +739,7 @@ void main() {
         leadingInset: 280,
         primaryWidth: fraction == null
             ? GlassSplitView.defaultPrimaryWidth
-            : GlassWidthRange.fraction(fraction, minimum: 280, maximum: 400),
+            : GlassWidthRange.fraction(fraction, min: 280, max: 400),
         primary: _page('Primary'),
         secondary: _page('Secondary'),
       ),
@@ -766,7 +766,7 @@ void main() {
     await tester.settleMotion();
     expect(
       _column(tester, 'Primary').width,
-      280 + GlassSplitView.defaultPrimaryWidth.maximum,
+      280 + GlassSplitView.defaultPrimaryWidth.max,
       reason:
           'the width rule takes the view beside the inset, half of it '
           'past the widest a column gets',

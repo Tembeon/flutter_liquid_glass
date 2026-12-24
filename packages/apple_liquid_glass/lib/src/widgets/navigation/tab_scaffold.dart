@@ -150,7 +150,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 ///
 /// With [resizable], a hand drags the sidebar's edge within the layout's
 /// [GlassTabLayout.sidebarWidth], the content keeping its
-/// [GlassTabLayout.minimumContentWidth] beside it and following the edge.
+/// [GlassTabLayout.minContentWidth] beside it and following the edge.
 /// 50 points past the minimum the sidebar folds into a rail of its tabs'
 /// icons [GlassTabLayout.railWidth] wide, which stands beside the content
 /// in either layout, and 50 points past the rail the rail hides, the bar at
@@ -1105,10 +1105,10 @@ class _GlassTabScaffoldState()
     final range = layout.sidebarWidth;
     final band = GlassInsets.verticalBandOf(context);
     final widest = math.max(
-      range.minimum,
+      range.min,
       math.min(
-        range.maximum,
-        size.width - layout.minimumContentWidth - 2 * margin,
+        range.max,
+        size.width - layout.minContentWidth - 2 * margin,
       ),
     );
     final maxWidth = band == null
@@ -1120,7 +1120,7 @@ class _GlassTabScaffoldState()
                     : size.width - band.right) -
                 2 * margin,
           );
-    final minWidth = math.min(range.minimum, maxWidth);
+    final minWidth = math.min(range.min, maxWidth);
     final width = (controller.sidebarWidth ?? range.preferredIn(size.width))
         .clamp(
           minWidth,

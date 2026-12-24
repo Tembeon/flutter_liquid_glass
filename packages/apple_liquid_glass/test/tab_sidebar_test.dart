@@ -186,7 +186,7 @@ void main() {
     );
     expect(header().opacity, 0);
     const rail = GlassTabLayout.defaultRailWidth;
-    final minimum = GlassTabLayout.defaultSidebarWidth.minimum;
+    final minimum = GlassTabLayout.defaultSidebarWidth.min;
     await _pump(tester, width: (rail + minimum) / 2);
     expect(_firstRow(tester).top, _top + 63 + 20);
     expect(header().opacity, 0.5);
@@ -303,7 +303,7 @@ void main() {
     final open = seen[0]!;
     expect(open.open, 1);
     const sidebar = GlassTabLayout.defaultSidebarWidth;
-    expect(open.openWidth, sidebar.minimum - sidebar.preferredIn(280) + 244);
+    expect(open.openWidth, sidebar.min - sidebar.preferredIn(280) + 244);
 
     Rect rect(int? index) => tester.getRect(find.byKey(ValueKey('row $index')));
     const rowsTop = _top + 63 + 40;

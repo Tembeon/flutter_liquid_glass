@@ -74,9 +74,9 @@ class _TripsPageState() extends State<TripsPage> {
   Widget build(BuildContext context) => GlassSplitView(
     controller: _columns,
     primaryWidth: const GlassWidthRange(
-      minimum: 230,
+      min: 230,
       preferred: 264,
-      maximum: 340,
+      max: 340,
     ),
     resizable: true,
     primary: GlassPageScaffold(

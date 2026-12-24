@@ -30,7 +30,7 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// The sidebar lays its rows out for the width it is given and fills the
 /// height. As wide as [railWidth] or narrower it is a rail: the button and
 /// each row's pill are circles around their glyphs, and the titles are
-/// gone. From [minimumWidth] it is the sidebar, and between the two the
+/// gone. From [minWidth] it is the sidebar, and between the two the
 /// titles open, so a shell that springs the width between them folds the
 /// sidebar into its rail as [GlassTabScaffold] does; the scaffold's
 /// [GlassColumnDivider] is the edge a hand drags. The rows start below the
@@ -140,7 +140,7 @@ class const GlassTabSidebar({
 
   /// The width from which the sidebar shows its titles, or null for the
   /// narrowest of [GlassTabLayout.defaultSidebarWidth].
-  final double? minimumWidth,
+  final double? minWidth,
 
   /// What the sidebar stands on, filling its box, or null for nothing: a
   /// floating panel's corners are concentric with the window's
@@ -358,8 +358,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     final room = look.room;
     final widths = _SideWidths(
       rail: widget.railWidth,
-      minimum:
-          widget.minimumWidth ?? GlassTabLayout.defaultSidebarWidth.minimum,
+      minimum: widget.minWidth ?? GlassTabLayout.defaultSidebarWidth.min,
     );
     final width = constraints.maxWidth;
     final open = widths.openAt(width);

@@ -36,7 +36,7 @@ final class const GlassTabSidebarRowDetails({
   required final ValueListenable<Set<WidgetState>> states,
 
   /// How far the sidebar stands open: 0 on the rail, where the row is a
-  /// circle's width, 1 from [GlassTabSidebar.minimumWidth] up, and between
+  /// circle's width, 1 from [GlassTabSidebar.minWidth] up, and between
   /// them while a fold springs the sidebar's width.
   required final double open,
 

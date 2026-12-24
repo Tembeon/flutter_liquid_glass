@@ -4379,7 +4379,7 @@ class GlassSplitView extends StatefulWidget
     GlassSplitViewController? controller,
     GlassSplitViewMode? mode,
     GlassWidthRange primaryWidth = ...,
-    double minimumSecondaryWidth = ...,
+    double minSecondaryWidth = ...,
     bool resizable = ...,
     bool showsSidebarButton = ...,
     GlassSplitViewStyle? style,
@@ -4392,11 +4392,11 @@ class GlassSplitView extends StatefulWidget
   })
   static bool besideOf(BuildContext context)
   final GlassSplitViewController? controller
-  static const double defaultMinimumSecondaryWidth
+  static const double defaultMinSecondaryWidth
   static const GlassWidthRange defaultPrimaryWidth
   final double leadingInset
   static GlassSplitViewColumn? maybeColumnOf(BuildContext context)
-  final double minimumSecondaryWidth
+  final double minSecondaryWidth
   final GlassSplitViewMode? mode
   final void Function(GlassPage<Object?>)? onDidRemoveSecondaryPage
   final Widget primary
@@ -4436,7 +4436,7 @@ enum GlassSplitViewMode
     GlassEnvironment environment,
     double width, {
     GlassWidthRange primaryWidth = ...,
-    double minimumSecondaryWidth = ...,
+    double minSecondaryWidth = ...,
   })
 final class GlassSplitViewState
   factory GlassSplitViewState.fromJson(Map<String, Object?> json)
@@ -5303,20 +5303,20 @@ final class GlassTabLayout
     bool folds = ...,
     GlassWidthRange sidebarWidth = ...,
     double railWidth = ...,
-    double minimumContentWidth = ...,
+    double minContentWidth = ...,
     GlassTabSidebarPanel sidebarPanel = ...,
     double sidebarMargin = ...,
     GlassSplitViewMode list = ...,
     GlassWidthRange listWidth = ...,
   })
   static const GlassWidthRange defaultListWidth
-  static const double defaultMinimumContentWidth
+  static const double defaultMinContentWidth
   static const double defaultRailWidth
   static const double defaultSidebarMargin
   static const GlassWidthRange defaultSidebarWidth
   final GlassSplitViewMode list
   final GlassWidthRange listWidth
-  final double minimumContentWidth
+  final double minContentWidth
   final GlassTabPlacement placement
   final double railWidth
   final bool sidebarBeside
@@ -5332,7 +5332,7 @@ abstract base class GlassTabLayoutPolicy
     double? listBesideFrom,
     GlassWidthRange sidebarWidth,
     double railWidth,
-    double minimumContentWidth,
+    double minContentWidth,
     GlassTabSidebarPanel sidebarPanel,
     double sidebarMargin,
     GlassWidthRange listWidth,
@@ -5347,7 +5347,7 @@ abstract base class GlassTabLayoutPolicy
     double? listBesideFrom,
     GlassWidthRange sidebarWidth,
     double railWidth,
-    double minimumContentWidth,
+    double minContentWidth,
     GlassTabSidebarPanel sidebarPanel,
     double sidebarMargin,
     GlassWidthRange listWidth,
@@ -5437,7 +5437,7 @@ class GlassTabSidebar extends StatefulWidget
     void Function()? onToggle,
     String? toggleSemanticLabel,
     double railWidth = ...,
-    double? minimumWidth,
+    double? minWidth,
     GlassTabSidebarPanel? panel = ...,
     bool besideContent = ...,
     Key? key,
@@ -5447,7 +5447,7 @@ class GlassTabSidebar extends StatefulWidget
   final List<GlassTabDestination> destinations
   final Widget? footer
   final Widget? header
-  final double? minimumWidth
+  final double? minWidth
   final void Function(int)? onDestinationSelected
   final void Function()? onToggle
   final GlassTabSidebarPanel? panel
@@ -6348,16 +6348,16 @@ class GlassWheelFrame extends SingleChildRenderObjectWidget
 final class GlassWidthRange
   const GlassWidthRange.fraction(
     double fraction, {
-    required double minimum,
-    required double maximum,
+    required double min,
+    required double max,
   })
   const GlassWidthRange({
-    required double minimum,
+    required double min,
     required double preferred,
-    required double maximum,
+    required double max,
   })
-  final double maximum
-  final double minimum
+  final double max
+  final double min
   double preferredIn(double width)
   overrides: ==, hashCode, toString
 final class GlassWindowControls

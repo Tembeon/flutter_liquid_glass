@@ -547,7 +547,7 @@ void main() {
     await tester.settleMotion();
     final split = controller.splitOf('one');
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
-    expect(split.primaryWidth, GlassTabLayout.defaultListWidth.minimum);
+    expect(split.primaryWidth, GlassTabLayout.defaultListWidth.min);
   });
 
   testWidgets('desktop keeps the sidebar beside the content, its button '
@@ -881,9 +881,9 @@ void main() {
               beside: true,
               hides: false,
               sidebarWidth: GlassWidthRange(
-                minimum: 140,
+                min: 140,
                 preferred: 220,
-                maximum: 320,
+                max: 320,
               ),
               railWidth: 56,
             ),

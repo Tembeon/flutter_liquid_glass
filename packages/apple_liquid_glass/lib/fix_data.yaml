@@ -2037,3 +2037,183 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'selected'
         newName: 'isSelected'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimum'
+        newName: 'min'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'fraction'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimum'
+        newName: 'min'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimum'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'rename'
+        newName: 'min'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'maximum'
+        newName: 'max'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'fraction'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'maximum'
+        newName: 'max'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'maximum'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'rename'
+        newName: 'max'
+
+  - title: "Rename to 'minSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumSecondaryWidth'
+        newName: 'minSecondaryWidth'
+
+  - title: "Rename to 'minSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimumSecondaryWidth'
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'rename'
+        newName: 'minSecondaryWidth'
+
+  - title: "Rename to 'defaultMinSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'defaultMinimumSecondaryWidth'
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'rename'
+        newName: 'defaultMinSecondaryWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'sidebar'
+      inClass: 'GlassTabLayout'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumContentWidth'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimumContentWidth'
+      inClass: 'GlassTabLayout'
+    changes:
+      - kind: 'rename'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'automatic'
+      inClass: 'GlassTabLayoutPolicy'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumContentWidth'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'desktop'
+      inClass: 'GlassTabLayoutPolicy'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumContentWidth'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'defaultMinContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'defaultMinimumContentWidth'
+      inClass: 'GlassTabLayout'
+    changes:
+      - kind: 'rename'
+        newName: 'defaultMinContentWidth'
+
+  - title: "Rename to 'minWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabSidebar'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumWidth'
+        newName: 'minWidth'
+
+  - title: "Rename to 'minWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimumWidth'
+      inClass: 'GlassTabSidebar'
+    changes:
+      - kind: 'rename'
+        newName: 'minWidth'
+
+  - title: "Rename to 'minSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'automatic'
+      inClass: 'GlassSplitViewMode'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumSecondaryWidth'
+        newName: 'minSecondaryWidth'

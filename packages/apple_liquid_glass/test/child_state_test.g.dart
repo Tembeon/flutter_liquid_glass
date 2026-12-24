@@ -2810,20 +2810,20 @@ final Map<String, Map<String, _Change>> _written = {
             primary: _child,
             secondary: heldOther,
             primaryWidth: const GlassWidthRange(
-              minimum: 200,
+              min: 200,
               preferred: 240,
-              maximum: 300,
+              max: 300,
             ),
           )
         : GlassSplitView(
             primary: _child,
             secondary: heldOther,
           ),
-    'minimumSecondaryWidth': ({required on}) => on
+    'minSecondaryWidth': ({required on}) => on
         ? GlassSplitView(
             primary: _child,
             secondary: heldOther,
-            minimumSecondaryWidth: 1,
+            minSecondaryWidth: 1,
           )
         : GlassSplitView(
             primary: _child,
@@ -2886,20 +2886,20 @@ final Map<String, Map<String, _Change>> _written = {
             primary: heldOther,
             secondary: _child,
             primaryWidth: const GlassWidthRange(
-              minimum: 200,
+              min: 200,
               preferred: 240,
-              maximum: 300,
+              max: 300,
             ),
           )
         : GlassSplitView(
             primary: heldOther,
             secondary: _child,
           ),
-    'minimumSecondaryWidth': ({required on}) => on
+    'minSecondaryWidth': ({required on}) => on
         ? GlassSplitView(
             primary: heldOther,
             secondary: _child,
-            minimumSecondaryWidth: 1,
+            minSecondaryWidth: 1,
           )
         : GlassSplitView(
             primary: heldOther,
@@ -3802,12 +3802,12 @@ final Map<String, Map<String, _Change>> _written = {
             onDestinationSelected: (_) {},
             header: _child,
           ),
-    'minimumWidth': ({required on}) => GlassTabSidebar(
+    'minWidth': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       header: _child,
-      minimumWidth: on ? 1 : null,
+      minWidth: on ? 1 : null,
     ),
     'panel': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -3888,12 +3888,12 @@ final Map<String, Map<String, _Change>> _written = {
             onDestinationSelected: (_) {},
             footer: _child,
           ),
-    'minimumWidth': ({required on}) => GlassTabSidebar(
+    'minWidth': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       footer: _child,
-      minimumWidth: on ? 1 : null,
+      minWidth: on ? 1 : null,
     ),
     'panel': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -3974,12 +3974,12 @@ final Map<String, Map<String, _Change>> _written = {
             onDestinationSelected: (_) {},
             topBackground: _child,
           ),
-    'minimumWidth': ({required on}) => GlassTabSidebar(
+    'minWidth': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       topBackground: _child,
-      minimumWidth: on ? 1 : null,
+      minWidth: on ? 1 : null,
     ),
     'panel': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,

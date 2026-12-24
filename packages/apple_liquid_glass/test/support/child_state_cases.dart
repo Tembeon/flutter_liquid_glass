@@ -82,7 +82,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
         'const GlassTraitsOverrideData(highContrast: true)',
     'GlassVibrancy': 'const GlassVibrancy(light: 1, dark: 1)',
     'GlassWidthRange':
-        'const GlassWidthRange(minimum: 200, preferred: 240, maximum: 300)',
+        'const GlassWidthRange(min: 200, preferred: 240, max: 300)',
     'GlassWindowControls': 'const GlassWindowControls(left: 60)',
     'Iterable<String>': "const ['name']",
     'LiquidShape': 'const LiquidOval()',

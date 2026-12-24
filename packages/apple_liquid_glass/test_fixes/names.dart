@@ -26,3 +26,31 @@ List<GlassBarItem> barItems({required bool on}) => [
 ];
 
 bool isOn(GlassBarButton button) => button.selected;
+
+const sidebar = GlassWidthRange(minimum: 200, preferred: 280, maximum: 400);
+const half = GlassWidthRange.fraction(0.5, minimum: 200, maximum: 400);
+
+double spread(GlassWidthRange range) => range.maximum - range.minimum;
+
+Widget columns(Widget list, Widget detail) => GlassSplitView(
+  primary: list,
+  secondary: detail,
+  minimumSecondaryWidth: GlassSplitView.defaultMinimumSecondaryWidth,
+);
+
+GlassSplitViewMode modeOf(GlassEnvironment environment) =>
+    GlassSplitViewMode.automatic(environment, 900, minimumSecondaryWidth: 400);
+
+const tabs = [
+  GlassTabLayout.sidebar(minimumContentWidth: 300),
+  GlassTabLayout.sidebar(
+    minimumContentWidth: GlassTabLayout.defaultMinimumContentWidth,
+  ),
+];
+
+const policies = [
+  GlassTabLayoutPolicy.automatic(minimumContentWidth: 300),
+  GlassTabLayoutPolicy.desktop(minimumContentWidth: 300),
+];
+
+double? narrowest(GlassTabSidebar bar) => bar.minimumWidth;

@@ -809,11 +809,11 @@ final List<_Subject<_Style>> _subjects = [
       style: style,
       mode: GlassSplitViewMode.beside,
       primaryWidth: const GlassWidthRange(
-        minimum: 0,
+        min: 0,
         preferred: 200,
-        maximum: 400,
+        max: 400,
       ),
-      minimumSecondaryWidth: 160,
+      minSecondaryWidth: 160,
       resizable: true,
       primary: const GlassPageScaffold(
         navigationBar: GlassNavigationBar(title: Text('List')),

@@ -176,11 +176,11 @@ class _MailState() extends State<_Mail> {
         : null,
     resizable: widget.resizable,
     primaryWidth: widget.half
-        ? const GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400)
-        : const GlassWidthRange(minimum: 220, preferred: 320, maximum: 400),
-    minimumSecondaryWidth: widget.half
+        ? const GlassWidthRange.fraction(0.5, min: 220, max: 400)
+        : const GlassWidthRange(min: 220, preferred: 320, max: 400),
+    minSecondaryWidth: widget.half
         ? 220
-        : GlassSplitView.defaultMinimumSecondaryWidth,
+        : GlassSplitView.defaultMinSecondaryWidth,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(
         largeTitle: Text('Mailboxes'),

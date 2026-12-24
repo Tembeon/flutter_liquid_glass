@@ -9,7 +9,7 @@ class const Notebook({super.key}) extends StatelessWidget {
   // #docregion look
   Widget build(BuildContext context) => const GlassSplitView(
     resizable: true,
-    primaryWidth: GlassWidthRange(minimum: 240, preferred: 320, maximum: 480),
+    primaryWidth: GlassWidthRange(min: 240, preferred: 320, max: 480),
     primary: NotesPage(),
     secondary: NotePage(),
   );

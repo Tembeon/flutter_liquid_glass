@@ -30,19 +30,19 @@ const _beside = GlassSplitViewMode.beside;
 void main() {
   test('a fraction range starts at its share of the width, within its '
       'limits', () {
-    const range = GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400);
+    const range = GlassWidthRange.fraction(0.5, min: 220, max: 400);
     expect(range.preferredIn(1180), 400);
     expect(range.preferredIn(600), 300);
     expect(range.preferredIn(300), 220);
     expect(
       range,
-      isNot(const GlassWidthRange(minimum: 220, preferred: 400, maximum: 400)),
+      isNot(const GlassWidthRange(min: 220, preferred: 400, max: 400)),
     );
     expect(
       const GlassWidthRange(
-        minimum: 200,
+        min: 200,
         preferred: 280,
-        maximum: 400,
+        max: 400,
       ).preferredIn(1180),
       280,
     );
@@ -142,7 +142,7 @@ void main() {
   });
 
   test('automatic takes its numbers as arguments', () {
-    const range = GlassWidthRange(minimum: 280, preferred: 340, maximum: 480);
+    const range = GlassWidthRange(min: 280, preferred: 340, max: 480);
     const policy = GlassTabLayoutPolicy.automatic(
       sidebarBesideFrom: 900,
       listBesideFrom: 800,
@@ -207,7 +207,7 @@ void main() {
     const tuned = GlassTabLayoutPolicy.desktop(
       sidebarFrom: 600,
       hides: true,
-      sidebarWidth: GlassWidthRange(minimum: 140, preferred: 220, maximum: 320),
+      sidebarWidth: GlassWidthRange(min: 140, preferred: 220, max: 320),
       railWidth: 56,
     );
     final layout = tuned.resolve(environment, const Size(600, 800));
