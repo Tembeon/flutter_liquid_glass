@@ -122,6 +122,9 @@ void main() {
       // Whether the app moved a sheet since the keyboard last rose, which
       // raises a sheet to its largest detent as it opens or as it comes.
       var movedOver = false;
+      // Whether a frame has shown the window without a keyboard since it last
+      // had one: one that comes back sooner never went, for a sheet.
+      var sawNone = true;
       var window = one(_windows);
       void apply() {
         window.apply(tester);
@@ -170,7 +173,7 @@ void main() {
             log.add(window.name);
           case < 5:
             keyboard = keyboard > 0 ? 0 : one([216.0, 336.0]);
-            movedOver = false;
+            if (sawNone) movedOver = false;
             apply();
             log.add('a keyboard of $keyboard');
           case < 7:
@@ -193,6 +196,7 @@ void main() {
         for (var i = 0; i < frames; i++) {
           await tester.pump(const Duration(milliseconds: 16));
         }
+        if (frames > 0) sawNone = keyboard == 0;
         log.add('  $frames frames');
         expect(tester.takeException(), isNull, reason: log.join('\n'));
         if (random.nextInt(4) != 0) continue;
@@ -202,6 +206,7 @@ void main() {
           log.add('no keyboard');
         }
         await tester.settleMotion();
+        sawNone = keyboard == 0;
         log.add('  rest');
         final walked = stand();
         await open();
