@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
@@ -513,8 +514,49 @@ final class GlassBarHost {
   final _fade = ValueNotifier<double>(1);
   ValueListenable<double>? _following;
 
-  void _show(GlassPageBarLink? link) {
+  // How far the navigation bar is on its way from the opacity and the rise it
+  // drew at, as the bars last went to another page on a change, to that
+  // page's own: a page with its search open has its bar out of the way, the
+  // one pushed from it has it in place. NEAR, ours: iOS's own way between the
+  // two is not measured.
+  late final _turned = MotionValue<double>(
+    1,
+    converter: MotionConverter.opacity,
+    clock: _clock,
+  )..addListener(_turning);
+  double _fadeFrom = 1;
+  double _riseFrom = 0;
+
+  void _turning() {
+    _faded();
+    _rose();
+  }
+
+  // The bars go to [link]'s page: on the change [on], or at once with none.
+  void _show(GlassPageBarLink? link, {BarTransition? on}) {
+    final (fade, rise) = (_fade.value, _rise.value);
+    final turns =
+        on != null &&
+        (fade != (link?._fade?.value ?? 1) ||
+            rise != (link?._rise?.value ?? 0));
     _shown = link;
+    if (turns) {
+      _fadeFrom = fade;
+      _riseFrom = rise;
+      final bar = _bars[GlassBarKind.navigation]!;
+      _turned
+        ..snap(_now, 0)
+        ..animate(
+          _now,
+          1,
+          animation: on.contentAnimation.resolve(
+            reduceMotion: bar.motion.traits.reduceMotion,
+          ),
+          delay: on.contentDelay,
+        );
+    } else if (_turned.value < 1) {
+      _turned.snap(_now, 1);
+    }
     _followFade();
     _followRise();
     _slid();
@@ -535,14 +577,25 @@ final class GlassBarHost {
 
   void _followRise() {
     final rise = _shown?._rise;
-    if (identical(rise, _risingWith)) return;
-    _risingWith?.removeListener(_rose);
-    _risingWith = rise;
-    rise?.addListener(_rose);
+    if (!identical(rise, _risingWith)) {
+      _risingWith?.removeListener(_rose);
+      _risingWith = rise;
+      rise?.addListener(_rose);
+    }
     _rose();
   }
 
-  void _rose() => _rise.value = _risingWith?.value ?? 0;
+  // On its way, a bar that comes in does so in its place, and one that goes
+  // leaves from where it stands.
+  void _rose() {
+    final to = _risingWith?.value ?? 0;
+    final p = _turned.value;
+    _rise.value = p >= 1 || _fadeFrom <= 0
+        ? to
+        : (_following?.value ?? 1) <= 0
+        ? _riseFrom
+        : lerpDouble(_riseFrom, to, p)!;
+  }
 
   /// How far the navigation bar stands aside, in its widths toward the
   /// leading side.
@@ -593,15 +646,18 @@ final class GlassBarHost {
 
   void _followFade() {
     final fade = _shown?._fade;
-    if (identical(fade, _following)) return;
-    _following?.removeListener(_faded);
-    _following = fade;
-    fade?.addListener(_faded);
+    if (!identical(fade, _following)) {
+      _following?.removeListener(_faded);
+      _following = fade;
+      fade?.addListener(_faded);
+    }
     _faded();
   }
 
   void _faded() {
-    final fade = _following?.value ?? 1;
+    final to = _following?.value ?? 1;
+    final p = _turned.value;
+    final fade = p >= 1 ? to : lerpDouble(_fadeFrom, to, p.clamp(0.0, 1.0))!;
     if (fade == _fade.value) return;
     _fade.value = fade;
     final bar = _bars[GlassBarKind.navigation]!;
@@ -668,6 +724,7 @@ final class GlassBarHost {
   void _dispose() {
     _following?.removeListener(_faded);
     _following = null;
+    _turned.removeListener(_turning);
     _top?.removeListener(_slid);
     _top = null;
     _slide.dispose();
@@ -732,7 +789,15 @@ final class GlassBarHost {
     _paintTop();
     final shown = _shown;
     final empty = shown == null || shown._coveredByForeign;
-    _show(link);
+    _show(
+      link,
+      on: animated && !empty
+          ? _bars[GlassBarKind.navigation]!.specAs(
+              link,
+              crossFades: crossFades,
+            )
+          : null,
+    );
     for (final bar in _bars.values) {
       bar.enqueue(
         _Change(
@@ -841,7 +906,14 @@ final class GlassBarHost {
     link._leaves = true;
     if (!identical(link, _shown)) return;
     final below = _heir;
-    _show(below);
+    _show(
+      below,
+      on: _bars[GlassBarKind.navigation]!.specAs(
+        link,
+        crossFades: crossFades,
+        popping: true,
+      ),
+    );
     _unswipe();
     for (final bar in _bars.values) {
       bar.enqueue(

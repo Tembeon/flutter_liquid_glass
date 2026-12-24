@@ -532,4 +532,67 @@ void main() {
       }
     },
   );
+
+  for (final stacked in [false, true]) {
+    testWidgets('the navigation bar comes in with a page pushed from a search '
+        "${stacked ? 'under the title' : 'in the toolbar'}, and goes as it "
+        'pops, at any time', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      GlassBarItem icon(String name) => GlassBarItem(
+        key: ValueKey(name),
+        icon: const SizedBox.square(
+          dimension: 20,
+          child: ColoredBox(color: Color(0xFF204060)),
+        ),
+        semanticLabel: name,
+        onPressed: () {},
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              largeTitle: const Text('Mail'),
+              trailing: [icon('Add')],
+              searchField: stacked
+                  ? GlassSearchField(controller: search)
+                  : null,
+            ),
+            toolbar: stacked
+                ? null
+                : GlassToolbar(items: [GlassBarSearchItem(controller: search)]),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      search.openView();
+      final probe = await _atRest(tester)
+        // A toolbar a pop brings back stands at once, as on iOS
+        // (`BarTransition.toolbarPop`).
+        ..ignores = (jump) => jump.how.contains(RegExp(r'at -?\d+\.\d, 8\d\d'));
+      for (final frames in [60, 8]) {
+        unawaited(
+          navigator.currentState!.push(
+            GlassPageRoute<void>(
+              builder: (_) => GlassPageScaffold(
+                navigationBar: GlassNavigationBar(
+                  title: const Text('Letter'),
+                  trailing: [icon('Add')],
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        await _frames(tester, probe, frames);
+        navigator.currentState!.pop();
+        await _frames(tester, probe, 60);
+        expect(probe.take(), isEmpty, reason: '$frames');
+      }
+    });
+  }
 }
