@@ -308,6 +308,28 @@ void main() {
     expect(opened, ['bt']);
   });
 
+  testWidgets('stepGlassStepper fails on a half the stepper disables, though '
+      "the app's own numbers would step it", (tester) async {
+    for (final stepper in [
+      GlassStepper(value: 5, min: 5, max: 5, wraps: true, onChanged: (_) {}),
+      GlassStepper(value: -5, max: 0, onChanged: (_) {}),
+    ]) {
+      await tester.pumpWidget(
+        GlassTestApp(home: Center(child: stepper)),
+      );
+      await expectLater(
+        tester.stepGlassStepper(find.byType(GlassStepper)),
+        throwsA(
+          isA<FlutterError>().having(
+            (error) => error.message,
+            'message',
+            contains('is disabled'),
+          ),
+        ),
+      );
+    }
+  });
+
   testWidgets('toggleGlassSwitch and stepGlassStepper act as a finger does', (
     tester,
   ) async {

@@ -944,8 +944,14 @@ extension GlassTester on WidgetTester {
     GlassStepperHalf half = GlassStepperHalf.increment,
   }) async {
     final raw = _inside<RawGlassStepper>(stepper);
-    if (_whyNoStep(widget<RawGlassStepper>(raw), half) case final why?) {
-      _failDisabled(raw, why);
+    final zones = widget<InputZones<GlassStepperHalf>>(
+      find.descendant(
+        of: raw,
+        matching: find.byType(InputZones<GlassStepperHalf>),
+      ),
+    ).zones;
+    if (!zones.singleWhere((zone) => zone.id == half).enabled) {
+      _failDisabled(raw, _whyNoStep(widget<RawGlassStepper>(raw), half));
     }
     final box = getRect(raw);
     final direction = Directionality.of(element(raw));
@@ -3001,30 +3007,24 @@ extension on WidgetTester {
   }
 }
 
-// Why a tap on [half] steps nothing, or null where it steps.
-String? _whyNoStep(RawGlassStepper stepper, GlassStepperHalf half) {
-  final RawGlassStepper(:onIncrement, :onDecrement) = stepper;
+// Why [half], which [stepper] disables, steps nothing.
+String _whyNoStep(RawGlassStepper stepper, GlassStepperHalf half) {
+  final RawGlassStepper(
+    :value,
+    :min,
+    :max,
+    :onChanged,
+    :onIncrement,
+    :onDecrement,
+  ) = stepper;
+  final up = half == GlassStepperHalf.increment;
   if (onIncrement != null || onDecrement != null) {
-    return switch (half) {
-      GlassStepperHalf.increment when onIncrement == null =>
-        'it has no onIncrement',
-      GlassStepperHalf.decrement when onDecrement == null =>
-        'it has no onDecrement',
-      _ => null,
-    };
+    return up ? 'it has no onIncrement' : 'it has no onDecrement';
   }
-  if (stepper.onChanged == null) return 'it has no onChanged';
-  if (stepper.wraps) return null;
-  final slack = stepper.step * 1e-9;
-  return switch (half) {
-    GlassStepperHalf.increment
-        when stepper.value + stepper.step > stepper.max + slack =>
-      'a step up from ${stepper.value} passes its max, ${stepper.max}',
-    GlassStepperHalf.decrement
-        when stepper.value - stepper.step < stepper.min - slack =>
-      'a step down from ${stepper.value} passes its min, ${stepper.min}',
-    _ => null,
-  };
+  if (onChanged == null) return 'it has no onChanged';
+  return up
+      ? 'a step up from $value passes its max, $max'
+      : 'a step down from $value passes its min, $min';
 }
 
 // The widget of [element] as an app names it: a raw control by the glass
