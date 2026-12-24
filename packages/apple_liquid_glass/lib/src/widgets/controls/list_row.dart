@@ -690,6 +690,14 @@ class _GlassListRowState() extends State<GlassListRow> {
       selected ? editing.selection : pick?.chosen ?? {id},
     );
     final selection = _selection;
+    assert(
+      selection == null ||
+          _MenuScope.standsOver(selection.context) ||
+          menuShortcuts(entries).isEmpty,
+      'The menu of the row of id $id shows keys that its GlassListSelection, '
+      'which has the focus, does not know of: put the GlassListContextMenu '
+      'around the GlassListSelection, not inside it.',
+    );
     return GlassContextMenu(
       controller: selection == null
           ? null

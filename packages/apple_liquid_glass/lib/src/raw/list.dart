@@ -77,7 +77,27 @@ final class const GlassListDrag<T extends Object>({
   /// Lets rows be dropped as [onDrop] takes them.
   this;
 
-  Widget _list(_RawGlassListState list) => SliverMotionDragList<T>(
+  Widget _list(_RawGlassListState list) {
+    assert(() {
+      for (final id in list._shown) {
+        if (id is T) continue;
+        throw FlutterError.fromParts([
+          ErrorSummary(
+            'A GlassListDrag<$T> is given to a list with the id $id of type '
+            '${id.runtimeType}, not $T.',
+          ),
+          ErrorDescription('What is dragged from row to row are the ids.'),
+          ErrorHint(
+            'Give the list its things as ids, or the drag the type of the ids.',
+          ),
+        ]);
+      }
+      return true;
+    }(), 'says what is wrong');
+    return _rows(list);
+  }
+
+  Widget _rows(_RawGlassListState list) => SliverMotionDragList<T>(
     items: switch (list._shown) {
       final List<T> items => items,
       final ids => ids.cast<T>().toList(),

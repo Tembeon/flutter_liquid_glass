@@ -189,7 +189,8 @@ whose id is not among them can't be selected. A row in it selects when it is tap
   opened on one of them. A right click on another row acts on that row, and outside of Apple's platforms
   selects it too.
 - An item of that menu with a [`shortcut`](/widgets/menu/#give-an-item-keys) acts on the selected rows without
-  opening it, while the list has the focus.
+  opening it, while the list has the focus. For that the `GlassListContextMenu` goes around the
+  `GlassListSelection`. Its keys come before those above: an item that shows Return or Space has it.
 - Only the rows that change are built, so a held arrow key costs the same in a list of 5,000.
 
 For a grid of your own, `KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click

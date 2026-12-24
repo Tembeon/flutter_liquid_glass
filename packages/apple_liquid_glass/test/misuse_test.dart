@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -211,6 +212,94 @@ void main() {
     ]) {
       expect(look, throwsA(says(parts)));
     }
+  });
+
+  // The first error of building [widget], which others follow.
+  Future<String> firstError(WidgetTester tester, Widget widget) async {
+    final errors = <String>[];
+    final tell = FlutterError.onError;
+    FlutterError.onError = (details) => errors.add('${details.exception}');
+    try {
+      await tester.pumpWidget(GlassTestApp(home: widget));
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      FlutterError.onError = tell;
+    }
+    return errors.first;
+  }
+
+  group('a list to select in or to drag from', () {
+    testWidgets('names an id its rows have twice', (tester) async {
+      final selection = GlassListSelectionController<String>();
+      addTearDown(selection.dispose);
+      expect(
+        await firstError(
+          tester,
+          GlassListSelection<String>(
+            controller: selection,
+            ids: const ['fern', 'fern'],
+            child: const SizedBox(),
+          ),
+        ),
+        stringContainsInOrder(['Two rows of a GlassListSelection', 'fern']),
+      );
+    });
+
+    testWidgets('names a menu inside it whose keys it can not answer', (
+      tester,
+    ) async {
+      final selection = GlassListSelectionController<String>();
+      addTearDown(selection.dispose);
+      Widget list({required KeyShortcut? shortcut}) =>
+          GlassListSelection<String>(
+            controller: selection,
+            ids: const ['fern'],
+            child: GlassListContextMenu<String>(
+              menuBuilder: (context, ids) => [
+                GlassMenuItem(
+                  title: 'Water',
+                  shortcut: shortcut,
+                  onPressed: () {},
+                ),
+              ],
+              child: const GlassListRow(id: 'fern', title: Text('Fern')),
+            ),
+          );
+      await tester.pumpWidget(GlassTestApp(home: list(shortcut: null)));
+      expect(tester.takeException(), isNull);
+      expect(
+        await firstError(
+          tester,
+          list(shortcut: const KeyShortcut(LogicalKeyboardKey.keyW)),
+        ),
+        contains('put the GlassListContextMenu around the GlassListSelection'),
+      );
+    });
+
+    testWidgets('names an id that is not what its drag carries', (
+      tester,
+    ) async {
+      expect(
+        await firstError(
+          tester,
+          CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                ids: const [7],
+                itemCount: 1,
+                itemBuilder: (_, _) => const GlassListRow(title: Text('7')),
+                drag: GlassListDrag<String>(onDrop: (_) {}),
+              ),
+            ],
+          ),
+        ),
+        stringContainsInOrder([
+          'GlassListDrag<String>',
+          'the id 7 of type int, not String',
+          'the type of the ids',
+        ]),
+      );
+    });
   });
 
   group('ids and values', () {

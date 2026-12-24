@@ -29,7 +29,7 @@ part of 'list.dart';
 /// list's, and the ring stands on the row the keys move from. A control
 /// inside a row, such as a switch, keeps a stop of its own.
 ///
-/// With a [GlassListContextMenu] around the rows a menu opened on a selected
+/// With a [GlassListContextMenu] around it a menu opened on a selected
 /// row acts on the whole selection, and one opened on another row on that row,
 /// which a secondary click selects first outside of Apple's platforms. The
 /// context menu key and Shift+F10 open the menu of the row the ring stands on,
@@ -571,7 +571,21 @@ class _GlassListSelectionState<T extends Object>()
       : _rows.where((row) => row._pickedId == _lead).firstOrNull;
 
   @override
-  Widget build(BuildContext context) => _SelectionScope(
+  Widget build(BuildContext context) {
+    assert(
+      debugCheckDistinct(
+        widget.ids,
+        owner: 'GlassListSelection',
+        whose: 'rows',
+        called: 'id',
+        because: 'The keys go from row to row by their ids.',
+      ),
+      'the ids of the rows differ',
+    );
+    return _build(context);
+  }
+
+  Widget _build(BuildContext context) => _SelectionScope(
     selection: this,
     ids: widget.ids,
     child: InputCommands(
