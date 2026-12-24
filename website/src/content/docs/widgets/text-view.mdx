@@ -59,6 +59,32 @@ For a border, a label, an error under the text or a place in a `Form`, let a
 the same way, without the indicator. Unlike the text view, it fails to lay out where nothing limits
 its height.
 
+## Set the keyboard up
+
+It takes what a [text field](/widgets/text-field/#set-the-keyboard-up) takes of the keyboard. Return
+starts a new line until you give the key another job: with a `textInputAction` it submits, and
+`onSubmitted` gets the text.
+
+```dart
+GlassTextView(
+  placeholder: 'Message',
+  textInputAction: TextInputAction.send,
+  onSubmitted: (text) => debugPrint('Send $text'),
+)
+```
+
+In code or in a command, curly quotes are wrong. Turn off what helps in prose:
+
+```dart
+GlassTextView(
+  textCapitalization: TextCapitalization.none,
+  autocorrect: false,
+  enableSuggestions: false,
+  smartQuotesType: SmartQuotesType.disabled,
+  smartDashesType: SmartDashesType.disabled,
+)
+```
+
 ## Change its edit menu
 
 `contextMenuBuilder` builds the menu over a selection. Leave it out for the platform's own, or add

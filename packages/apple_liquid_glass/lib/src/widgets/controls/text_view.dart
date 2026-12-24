@@ -150,9 +150,22 @@ class const GlassTextView({
   /// Called with the text as the user edits it.
   final ValueChanged<String>? onChanged,
 
+  /// Called when the user finishes editing with the keyboard's action key,
+  /// where [textInputAction] gives the keyboard one, before [onSubmitted]; null
+  /// lets the view submit and give up the focus.
+  final VoidCallback? onEditingComplete,
+
+  /// Called with the text when the user submits it from the keyboard, where
+  /// [textInputAction] gives it a key for that.
+  final ValueChanged<String>? onSubmitted,
+
   /// Called for a pointer down outside the view while it has the focus;
   /// null gives up the focus where the platform does.
   final TapRegionCallback? onTapOutside,
+
+  /// Called for a tap on the view while it takes input, focused or not: the
+  /// first tap of a series on the text; null for nothing.
+  final VoidCallback? onTap,
 
   /// The keyboard the view raises: multiline by default.
   final TextInputType keyboardType = TextInputType.multiline,
@@ -166,12 +179,24 @@ class const GlassTextView({
   /// Whether the keyboard suggests words.
   final bool enableSuggestions = true,
 
+  /// What the platform's autofill may fill the view with, such as
+  /// `AutofillHints.fullStreetAddress`, or null for nothing.
+  final Iterable<String>? autofillHints,
+
   /// The keyboard's action key, or null for the one that starts a new line.
   final TextInputAction? textInputAction,
 
   /// The keyboard's brightness, or null for the traits'; the view keeps its
   /// own look.
   final Brightness? keyboardAppearance,
+
+  /// Whether the keyboard turns two hyphens into a dash, or null for yes; a
+  /// view for code turns it off.
+  final SmartDashesType? smartDashesType,
+
+  /// Whether the keyboard turns straight quotes into curly ones, or null for
+  /// yes; a view for code turns it off.
+  final SmartQuotesType? smartQuotesType,
 
   /// How the view checks its spelling, or null for none.
   ///
@@ -182,6 +207,21 @@ class const GlassTextView({
 
   /// The undo and redo history of the text, or null for the view's own.
   final UndoHistoryController? undoController,
+
+  /// The handles of a selection, or null for UIKit's on a touch platform
+  /// and none elsewhere.
+  final TextSelectionControls? selectionControls,
+
+  /// The width of the cursor.
+  final double cursorWidth = 2,
+
+  /// The radius of the cursor's corners, or null for iOS's 1 point;
+  /// [Radius.zero] squares them.
+  final Radius? cursorRadius,
+
+  /// The cursor over the view, or null for the text cursor, and the arrow
+  /// while it is disabled.
+  final MouseCursor? mouseCursor,
 
   /// How the text scrolls, or null for the platform's.
   final ScrollPhysics? scrollPhysics,
@@ -302,8 +342,21 @@ class const GlassTextView({
         ObjectFlagProperty<ValueChanged<String>>.has('onChanged', onChanged),
       )
       ..add(
+        ObjectFlagProperty<VoidCallback>.has(
+          'onEditingComplete',
+          onEditingComplete,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<String>>.has(
+          'onSubmitted',
+          onSubmitted,
+        ),
+      )
+      ..add(
         ObjectFlagProperty<TapRegionCallback>.has('onTapOutside', onTapOutside),
       )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
       ..add(
         DiagnosticsProperty<TextInputType>(
           'keyboardType',
@@ -333,6 +386,13 @@ class const GlassTextView({
         ),
       )
       ..add(
+        IterableProperty<String>(
+          'autofillHints',
+          autofillHints,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         EnumProperty<TextInputAction>(
           'textInputAction',
           textInputAction,
@@ -347,6 +407,20 @@ class const GlassTextView({
         ),
       )
       ..add(
+        EnumProperty<SmartDashesType>(
+          'smartDashesType',
+          smartDashesType,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<SmartQuotesType>(
+          'smartQuotesType',
+          smartQuotesType,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<SpellCheckConfiguration>(
           'spellCheckConfiguration',
           spellCheckConfiguration,
@@ -357,6 +431,28 @@ class const GlassTextView({
         DiagnosticsProperty<UndoHistoryController>(
           'undoController',
           undoController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextSelectionControls>(
+          'selectionControls',
+          selectionControls,
+          defaultValue: null,
+        ),
+      )
+      ..add(DoubleProperty('cursorWidth', cursorWidth, defaultValue: 2))
+      ..add(
+        DiagnosticsProperty<Radius>(
+          'cursorRadius',
+          cursorRadius,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
           defaultValue: null,
         ),
       )
@@ -430,6 +526,9 @@ class _GlassTextViewState() extends State<GlassTextView> {
       controller: widget.controller,
       focusNode: widget.focusNode,
       onChanged: widget.onChanged,
+      onEditingComplete: widget.onEditingComplete,
+      onSubmitted: widget.onSubmitted,
+      onTap: widget.onTap,
       onTapOutside: widget.onTapOutside,
       maxLength: widget.maxLength,
       textAlign: widget.textAlign,
@@ -437,6 +536,13 @@ class _GlassTextViewState() extends State<GlassTextView> {
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       keyboardAppearance: widget.keyboardAppearance,
+      autofillHints: widget.autofillHints,
+      smartDashesType: widget.smartDashesType,
+      smartQuotesType: widget.smartQuotesType,
+      selectionControls: widget.selectionControls,
+      cursorWidth: widget.cursorWidth,
+      cursorRadius: widget.cursorRadius,
+      mouseCursor: widget.mouseCursor,
       spellCheckConfiguration: widget.spellCheckConfiguration,
       undoController: widget.undoController,
       scrollPhysics: widget.scrollPhysics,

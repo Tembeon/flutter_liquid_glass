@@ -6239,15 +6239,25 @@ class GlassTextView extends StatefulWidget
     List<TextInputFormatter>? inputFormatters,
     Widget Function(BuildContext, EditableTextState)? contextMenuBuilder = ...,
     void Function(String)? onChanged,
+    void Function()? onEditingComplete,
+    void Function(String)? onSubmitted,
     void Function(PointerDownEvent)? onTapOutside,
+    void Function()? onTap,
     TextInputType keyboardType = ...,
     TextCapitalization textCapitalization = ...,
     bool autocorrect = ...,
     bool enableSuggestions = ...,
+    Iterable<String>? autofillHints,
     TextInputAction? textInputAction,
     Brightness? keyboardAppearance,
+    SmartDashesType? smartDashesType,
+    SmartQuotesType? smartQuotesType,
     SpellCheckConfiguration? spellCheckConfiguration,
     UndoHistoryController? undoController,
+    TextSelectionControls? selectionControls,
+    double cursorWidth = ...,
+    Radius? cursorRadius,
+    MouseCursor? mouseCursor,
     ScrollPhysics? scrollPhysics,
     bool enabled = ...,
     bool readOnly = ...,
@@ -6259,9 +6269,12 @@ class GlassTextView extends StatefulWidget
     Key? key,
   })
   final bool autocorrect
+  final Iterable<String>? autofillHints
   final bool autofocus
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
+  final Radius? cursorRadius
+  final double cursorWidth
   final bool enableSuggestions
   final bool enabled
   final FocusNode? focusNode
@@ -6269,14 +6282,21 @@ class GlassTextView extends StatefulWidget
   final Brightness? keyboardAppearance
   final TextInputType keyboardType
   final int? maxLength
+  final MouseCursor? mouseCursor
   final void Function(String)? onChanged
+  final void Function()? onEditingComplete
+  final void Function(String)? onSubmitted
+  final void Function()? onTap
   final void Function(PointerDownEvent)? onTapOutside
   final String? placeholder
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
   final ScrollPhysics? scrollPhysics
+  final TextSelectionControls? selectionControls
   final String? semanticLabel
+  final SmartDashesType? smartDashesType
+  final SmartQuotesType? smartQuotesType
   final SpellCheckConfiguration? spellCheckConfiguration
   final WidgetStatesController? statesController
   final GlassTextViewStyle? style

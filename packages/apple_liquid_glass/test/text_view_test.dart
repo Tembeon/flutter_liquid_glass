@@ -486,4 +486,48 @@ void main() {
     );
     expect(shown(), own);
   });
+
+  testWidgets('a text view with an action key tells its app the text it '
+      'submits, and a tap on it', (tester) async {
+    final heard = <String>[];
+    await tester.pumpWidget(
+      _app(
+        GlassTextView(
+          textInputAction: TextInputAction.send,
+          keyboardType: TextInputType.text,
+          onTap: () => heard.add('tap'),
+          onEditingComplete: () => heard.add('complete'),
+          onSubmitted: heard.add,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GlassTextView));
+    await tester.enterGlassText(find.byType(GlassTextView), 'On my way');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.settleMotion();
+    expect(heard.first, 'tap');
+    expect(heard, containsAllInOrder(['complete', 'On my way']));
+  });
+
+  testWidgets('a text view for code keeps its quotes and dashes straight, and '
+      'wears the cursor its app gives', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const GlassTextView(
+          smartDashesType: SmartDashesType.disabled,
+          smartQuotesType: SmartQuotesType.disabled,
+          autofillHints: [AutofillHints.addressCity],
+          cursorWidth: 8,
+          cursorRadius: Radius.zero,
+          mouseCursor: SystemMouseCursors.cell,
+        ),
+      ),
+    );
+    final text = _editable(tester);
+    expect(text.smartDashesType, SmartDashesType.disabled);
+    expect(text.smartQuotesType, SmartQuotesType.disabled);
+    expect(text.autofillHints, [AutofillHints.addressCity]);
+    expect(text.cursorWidth, 8);
+    expect(text.cursorRadius, Radius.zero);
+  });
 }

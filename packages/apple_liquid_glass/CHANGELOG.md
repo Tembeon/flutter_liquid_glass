@@ -107,8 +107,9 @@ Windows and Linux, with fake glass on the web.
   time pickers, wheels, progress and activity indicators, refresh control.
 - **Forms:** a text field with a `validator` or an `onSaved` is a field of the
   `Form` above, as a `TextFormField` is.
-- `GlassTextView` has a `placeholder`, a `maxLength`, `inputFormatters` and a
-  `contextMenuBuilder`, as a text field does.
+- `GlassTextView` takes what a text field does of the keyboard, the cursor and
+  the edit menu, with a `placeholder` and a `maxLength`: `onSubmitted` hears a
+  `textInputAction`, and a view for code turns the smart quotes and dashes off.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by

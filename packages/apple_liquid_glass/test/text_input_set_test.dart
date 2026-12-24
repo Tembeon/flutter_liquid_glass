@@ -98,6 +98,23 @@ void main() {
     }
   });
 
+  test('a text view takes the whole input set, hears its action key and '
+      'forwards the rest of its core', () {
+    final view = _parameters(api, 'GlassTextView');
+    expect(view, contains('controller'));
+    expect(_inputSet.difference(view), isEmpty);
+    expect(rawText.difference(view), {
+      'builder',
+      'semanticHint',
+      'states',
+      // Fixed by what a text view is: lines without end, never dots.
+      'maxLines',
+      'minLines',
+      'expands',
+      'obscureText',
+    });
+  });
+
   test('the two cores, and the two fields, take the same parameters but '
       'the named exceptions', () {
     final exceptions = {..._textOnly, ..._lookOnly, ..._formOnly};
