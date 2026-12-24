@@ -34,7 +34,7 @@ void main() {
       'opacity and blur in range where a spring overshoots', () {
     const away = MotionPose(
       offset: Offset(30, -7.5),
-      offsetFraction: Offset(0, 1),
+      offsetFraction: Offset(-0.5, 1),
       scale: 0.3,
       rotation: 0.4,
       opacity: 0,
@@ -48,6 +48,7 @@ void main() {
       animation: const TimingCurve.linear(duration: 1),
     );
     expect(pose.valueAt(0.5).offset, const Offset(15, -3.75));
+    expect(pose.valueAt(0.5).offsetFraction, const Offset(-0.25, 0.5));
     expect(pose.valueAt(0.5).scale, closeTo(0.65, 1e-9));
     expect(pose.valueAt(1), MotionPose.identity);
 

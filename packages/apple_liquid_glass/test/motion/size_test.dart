@@ -224,6 +224,49 @@ void main() {
     }
   });
 
+  testWidgets('on its way it draws its child where its alignment and its clip '
+      'say now', (tester) async {
+    const child = Key('child');
+    Widget sized(double height, AlignmentGeometry alignment, Clip clip) =>
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: MotionSize(
+              alignment: alignment,
+              clipBehavior: clip,
+              child: SizedBox(
+                key: child,
+                width: 60,
+                height: height,
+                child: const ColoredBox(color: Color(0xFF2060FF)),
+              ),
+            ),
+          ),
+        );
+    await tester.pumpWidget(sized(40, Alignment.topCenter, Clip.hardEdge));
+    await tester.pumpWidget(sized(140, Alignment.topCenter, Clip.hardEdge));
+    await pumpFrames(tester, 6);
+    Rect shown() => tester.getRect(find.byType(MotionSize));
+    expect(shown().height, inExclusiveRange(40, 140));
+    expect(tester.getRect(find.byKey(child)).top, 0);
+    final clipped = paints
+      ..clipRect(rect: shown())
+      ..rect(rect: const Rect.fromLTWH(0, 0, 60, 140));
+    expect(find.byType(MotionSize), clipped);
+
+    await tester.pumpWidget(sized(140, Alignment.bottomCenter, Clip.none));
+    expect(shown().height, inExclusiveRange(40, 140));
+    expect(tester.getRect(find.byKey(child)).bottom, shown().bottom);
+    expect(
+      find.byType(MotionSize),
+      paints..rect(rect: Rect.fromLTWH(0, shown().bottom - 140, 60, 140)),
+    );
+    expect(find.byType(MotionSize), isNot(paints..clipRect()));
+    await untilRest(tester);
+    expect(shown().height, closeTo(140, 0.2));
+  });
+
   testWidgets('a column around it measures the size it shows', (tester) async {
     await tester.pumpWidget(const _Card());
     _card(tester).open(140);
