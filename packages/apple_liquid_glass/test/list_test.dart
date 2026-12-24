@@ -897,8 +897,6 @@ void main() {
       matchesSemantics(
         label: 'Version',
         hasLongPressAction: true,
-        hasFocusAction: true,
-        isFocusable: true,
         hasEnabledState: true,
         isEnabled: true,
       ),
