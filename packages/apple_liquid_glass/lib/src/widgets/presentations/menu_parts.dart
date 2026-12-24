@@ -332,6 +332,11 @@ class const GlassMenuRow({
     );
   }
 
+  // A cell keeps its size at every text size, and so does its glyph: an
+  // `Icon` by itself, and an emoji, which is a text, by this.
+  static Widget _unscaled(Widget icon) =>
+      icon is Icon ? icon : MediaQuery.withNoTextScaling(child: icon);
+
   Widget _cell(BuildContext context, GlassMenuStyle look) {
     final entry = details.entry;
     final metrics = details.metrics;
@@ -408,7 +413,7 @@ class const GlassMenuRow({
                         size: MenuLook.rowIconSize,
                         color: iconColor ?? color,
                       ),
-                      child: icon,
+                      child: _unscaled(icon),
                     ),
             ),
           ),
@@ -453,7 +458,7 @@ class const GlassMenuRow({
               size: palette ? metrics.paletteImageSize : MenuLook.rowIconSize,
               color: iconColor ?? color,
             ),
-            child: icon,
+            child: _unscaled(icon),
           ),
       ],
     );

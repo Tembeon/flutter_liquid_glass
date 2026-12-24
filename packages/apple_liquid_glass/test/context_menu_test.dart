@@ -66,6 +66,52 @@ Widget _ticking(ValueNotifier<int>? tick, Widget child) =>
     tick == null ? child : withRepaintTick(tick, child);
 
 void main() {
+  testWidgets('an emoji in a cell keeps its size where the cell does, at the '
+      'largest text size', (tester) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, page) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(53 / 17)),
+          child: page!,
+        ),
+        home: Center(
+          child: GlassContextMenu(
+            menuChildren: [
+              for (final (size, mark, palette) in const [
+                (GlassMenuElementSize.large, 'P', true),
+                (GlassMenuElementSize.small, 'S', false),
+                (GlassMenuElementSize.medium, 'M', false),
+              ])
+                GlassMenuSection(
+                  palette: palette,
+                  elementSize: size,
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      GlassMenuItem(
+                        title: '$mark $i',
+                        icon: Text('$mark$i'),
+                        onPressed: () {},
+                      ),
+                  ],
+                ),
+            ],
+            child: const SizedBox(key: _held, width: 120, height: 80),
+          ),
+        ),
+      ),
+    );
+    await tester.openGlassContextMenu(find.byKey(_held));
+    for (final mark in ['P0', 'S0', 'M0']) {
+      expect(
+        tester.getSize(find.text(mark)).height,
+        lessThan(30),
+        reason: mark,
+      );
+    }
+  });
+
   testWidgets('a list row under the menu carries its actions and the long '
       'press that opens it on the node a screen reader reads', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
