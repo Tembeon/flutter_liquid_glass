@@ -237,7 +237,8 @@ List<GlassMenuEntry> _menu() => [
 
 `keepsMenuOpen` leaves the menu open after a tap, for rows people set several of. The menu holds no
 state: change yours, rebuild, and the open menu shows it. Rows you add or remove make it grow or
-shrink on a spring.
+shrink on a spring. The menu knows a row again by its title: the keyboard focus, an open submenu and a
+row just tapped stay with it as others come in above.
 
 - `off`: No mark.
 - `on`: A checkmark in the selection column.
@@ -350,8 +351,8 @@ A menu is at most 520 points tall, less where the safe area is shorter. A longer
 row under the finger that starts to scroll isn't chosen. `maxHeight` in the style's metrics makes it
 scroll sooner, here at 300 points.
 
-Only the menu itself scrolls. A submenu's card has the same limit and cuts off what is past it, so keep
-a submenu short: about ten rows fit in 520 points.
+A submenu's card has the same limit and scrolls the same way, under a header that stays in place. About
+ten rows fit in it.
 
 *Recording: A long menu of cities under the headers Europe, Asia and Oceania scrolls under a finger.*
 
@@ -386,7 +387,7 @@ People have to read a menu before they can use it. Past ten rows or so, a
 
 `GlassMenuDeferred` shows a loading row, calls your function and puts what it returns in the row's
 place. The call comes as soon as a finger touches the button, before the menu shows. A group inside a
-submenu loads when its card opens.
+submenu loads when its card opens. In a section of cells the loading row stands under them.
 
 *Recording: A Play on menu opens with This phone and a loading row. After a moment the menu grows to show three speakers.*
 
