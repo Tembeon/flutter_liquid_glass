@@ -545,21 +545,32 @@ void main() {
         for (final editing in [true, false]) {
           await tester.pumpWidget(app(editing: editing));
           var laid = below();
+          // Whether the detail stands under the text.
+          bool under() =>
+              detail != null &&
+              tester.getRect(find.text(detail)).top >=
+                  tester.getRect(find.text(title)).bottom;
+          var stood = under();
           var (lastText, lastEnd) = (text(), end());
           expect(lastText, moreOrLessEquals(rests[!editing]!.$1));
           for (var frame = 0; frame < 60; frame++) {
             await tester.pump(glassPumpStep);
             final (textNow, endNow) = (text(), end());
             expect((textNow - lastText).abs(), lessThan(8));
-            // Into editing the row takes its height at once, out of it as
-            // its text gets the room; a row that has it anyway keeps one.
+            // Into editing the row takes its height at once, out of it from
+            // when its text gets the room; a row that has it anyway keeps one.
             if (below() != laid) {
               expect(editing, isFalse, reason: '"$title", frame $frame');
               expect(title, isNot('Title'));
+              expect((below() - laid).abs(), lessThan(8));
               laid = below();
-            } else if (endNow != null) {
+            }
+            // A detail that comes up beside the text hops there.
+            final stands = under();
+            if (endNow != null && stands == stood) {
               expect((endNow - lastEnd!).abs(), lessThan(8));
             }
+            stood = stands;
             (lastText, lastEnd) = (textNow, endNow);
           }
           rests[editing] = (lastText, lastEnd);
