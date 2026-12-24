@@ -138,6 +138,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       controller.selection.isValid &&
       controller.selection.isCollapsed;
 
+  // What the bars cover, read as the text shows something.
+  EdgeInsets _covered() => RevealInsets.of(context);
+
   void _drawCaretFade() {
     if (_editableKey.currentState case final text?) {
       _caretFade.attach(text.renderEditable);
@@ -725,11 +728,6 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       textAlign: textAlign,
       scrollPhysics: scrollPhysics,
       scrollController: scrollController,
-      // Only the field that holds the focus is scrolled to its caret, and the
-      // bars may move at every frame of the keyboard's.
-      scrollPadding: focusNode.hasFocus
-          ? _caretClear + RevealInsets.of(context)
-          : _caretClear,
       expands: expands,
       autofocus: autofocus,
       style: style,
@@ -811,6 +809,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       room: textAlign._leansFromLeft(Directionality.of(context))
           ? _caretGap + cursorWidth
           : 0,
+      covered: _covered,
       onLaidOut: _drawCaretFade,
       child: text,
     );
@@ -858,9 +857,6 @@ final _oneLine = FilteringTextInputFormatter.deny(
 // What a RenderEditable leaves between its text and the caret after it.
 const double _caretGap = 1;
 
-// What stays free around the caret as it is scrolled into view, Flutter's own.
-const _caretClear = EdgeInsets.all(20);
-
 // Measured on the iOS 27.2 simulator (text field passport, "Caret").
 const double _caretRadius = 1;
 
@@ -879,32 +875,52 @@ extension on TextAlign {
 /// line, so text that ends there or stands centered would lie that much, or
 /// half of it, to the left of the placeholder and the label it lines up with.
 ///
-/// It tells [onLaidOut] once the text is laid out, before it paints.
+/// What the text scrolls into view, as its caret on focus, typing and the arrow
+/// keys, stands clear of the bars over that scroll view, [covered] by them. It
+/// tells [onLaidOut] once the text is laid out, before it paints.
 class const _CaretRoom({
   required final double room,
+  required final ValueGetter<EdgeInsets> covered,
   required final VoidCallback onLaidOut,
   required Widget super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderCaretRoom(room, onLaidOut);
+      _RenderCaretRoom(room, covered, onLaidOut);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCaretRoom renderObject) {
     renderObject
       ..room = room
+      ..covered = covered
       ..onLaidOut = onLaidOut;
   }
 }
 
-class _RenderCaretRoom(var double _room, var VoidCallback onLaidOut)
-    extends RenderProxyBox {
+class _RenderCaretRoom(
+  var double _room,
+  var ValueGetter<EdgeInsets> covered,
+  var VoidCallback onLaidOut,
+) extends RenderProxyBox {
   double get room => _room;
   set room(double value) {
     if (value == _room) return;
     _room = value;
     markNeedsLayout();
   }
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) => super.showOnScreen(
+    descendant: descendant,
+    rect: covered().inflateRect(rect ?? (descendant ?? this).paintBounds),
+    duration: duration,
+    curve: curve,
+  );
 
   BoxConstraints _wider(BoxConstraints constraints) => constraints.copyWith(
     minWidth: constraints.minWidth + room,

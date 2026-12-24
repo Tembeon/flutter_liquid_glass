@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/text_caret.dart';
+
 const _count = 10;
 
 /// A form of ten fields, each a node and a text of its own.
@@ -204,6 +206,58 @@ void main() {
       lessThanOrEqualTo(tester.getRect(find.byKey(bar)).top),
     );
   });
+
+  testWidgets(
+    'the arrow keys keep the caret of a long text clear of the bars',
+    (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final text = TextEditingController(
+        text: [for (var i = 0; i < 80; i++) 'Line $i'].join('\n'),
+      );
+      addTearDown(text.dispose);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Notes')),
+            toolbar: _toolbar,
+            child: GlassContentScroll(
+              child: ListView(
+                children: [
+                  GlassTextField(
+                    controller: text,
+                    focusNode: focus,
+                    maxLines: null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final top = tester.getRect(find.byType(GlassNavigationBar)).bottom;
+      final bottom = tester.getRect(find.byType(GlassToolbar)).top;
+      focus.requestFocus();
+      text.selection = const TextSelection.collapsed(offset: 0);
+      await tester.pumpAndSettle();
+      for (final (key, times) in [
+        (LogicalKeyboardKey.arrowDown, 60),
+        (LogicalKeyboardKey.arrowUp, 50),
+      ]) {
+        for (var i = 0; i < times; i++) {
+          await tester.sendKeyEvent(key);
+          await tester.pump();
+          final caret = caretRect(tester);
+          expect(caret.top, greaterThanOrEqualTo(top), reason: '$key $i');
+          expect(caret.bottom, lessThanOrEqualTo(bottom), reason: '$key $i');
+        }
+      }
+    },
+  );
 
   testWidgets('what is typed in a field scrolled under a bar brings it out', (
     tester,
