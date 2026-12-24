@@ -553,6 +553,17 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     final line = paragraph.getLineMetricsAt(0);
     final baseline = offset.dy + (line?.baseline ?? paragraph.height);
     final left = offset.dx + (line?.left ?? 0);
+    final width = line?.width ?? 0;
+    // A line's width leaves out the ellipsis it is cut with, which stands at
+    // the end of the words: before them where they are read from the right.
+    final endsLeft =
+        paragraph.numberOfLines == 1 &&
+        switch (_draws._owners.last) {
+          RenderParagraph(:final textDirection) =>
+            textDirection == TextDirection.rtl,
+          _ => false,
+        };
+    final words = endsLeft ? left + paragraph.longestLine - width : left;
     _draws.add(
       'text of ${paragraph.numberOfLines} lines',
       Rect.fromLTWH(
@@ -565,9 +576,9 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
       // The first line's start on its baseline, and its height: a text that
       // breaks into other lines has not moved.
       held: Rect.fromLTRB(
-        left,
+        words,
         baseline - (line?.ascent ?? 0),
-        left + (line?.width ?? 0),
+        words + width,
         baseline,
       ),
     );

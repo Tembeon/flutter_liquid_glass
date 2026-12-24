@@ -200,6 +200,60 @@ void main() {
     expect(jumps.first.widget, contains('GlassIsland'));
   });
 
+  testWidgets("holds a bar's title that is cut to less room by the side its "
+      'words start at', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Widget bar(TextDirection direction, {required bool cut, double at = 0}) =>
+        GlassTestApp(
+          textDirection: direction,
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: Transform.translate(
+              offset: Offset(at, 0),
+              child: GlassNavigationBar(
+                title: SizedBox(
+                  width: cut ? 80 : null,
+                  child: const Text('Letter'),
+                ),
+              ),
+            ),
+          ),
+        );
+    for (final direction in TextDirection.values) {
+      // The words stay at the side they start at, or go 40 points aside.
+      final probe = GlassContinuityProbe(tester);
+      Rect title() => tester.getRect(find.text('Letter'));
+      await tester.pumpWidget(bar(direction, cut: false));
+      await tester.settleMotion();
+      await probe.pump(3);
+      final whole = title();
+      double start(Rect rect) =>
+          direction == TextDirection.ltr ? rect.left : rect.right;
+      for (final aside in [0.0, 40.0]) {
+        await tester.pumpWidget(bar(direction, cut: false));
+        await tester.settleMotion();
+        probe.sample(cut: true);
+        await probe.pump(3);
+        probe.takeJumps();
+        await tester.pumpWidget(bar(direction, cut: true));
+        final by = start(whole) - start(title());
+        await tester.pumpWidget(bar(direction, cut: true, at: by + aside));
+        probe.sample();
+        await probe.pump(3);
+        expect(
+          [
+            for (final jump in probe.takeJumps())
+              if (jump.widget.startsWith('"Letter"')) jump.value,
+          ],
+          aside == 0
+              ? isEmpty
+              : [if (direction == TextDirection.ltr) 'left' else 'right'],
+          reason: '$direction, $aside',
+        );
+      }
+    }
+  });
+
   testWidgets('leaves out what the test says the app cuts: one frame, or a '
       'widget in every one', (tester) async {
     final left = ValueNotifier<double>(0);

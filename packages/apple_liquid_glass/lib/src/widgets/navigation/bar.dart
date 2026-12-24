@@ -281,19 +281,21 @@ final class GlassPageBarLink._(
     clock: _navigationBar.motion.clock,
   );
 
-  // Where the title was last laid out, what it says and since when; the change
-  // that moves it, until it is laid out again; and how far it is then to go,
-  // which the bar's resolve phase starts.
-  double? _titleLeft;
+  // Where the title's line last started, from the side its words are read from;
+  // what it says and since when; the change that moves it, until it is laid out
+  // again; and how far it is then to go, which the bar's resolve phase starts.
+  ({double at, TextDirection from})? _titleStart;
   String? _titleSaid;
   double? _titleSaidAt;
   BarTransition? _titleMoves;
   double _titleAway = 0;
 
-  /// The title's line starts [left] in the bar's row, in its layout.
-  void titleStands(double left) {
-    final was = _titleLeft;
-    _titleLeft = left;
+  /// The title's line starts [at] in the bar's row, in its layout: its left
+  /// side, or its right where it is read [from] there, as a title cut to its
+  /// room or whole again keeps the side it starts at.
+  void titleStands(double at, {required TextDirection from}) {
+    final was = _titleStart?.from == from ? _titleStart?.at : null;
+    _titleStart = (at: at, from: from);
     // Its words change in a layout before the one that gives it the new room.
     if (_declaration?.title case final says when says != _titleSaid) {
       _titleSaid = says;
@@ -302,10 +304,10 @@ final class GlassPageBarLink._(
     if (was == null ||
         _titleMoves == null ||
         _titleSaidAt == host._now ||
-        was == left) {
+        was == at) {
       return;
     }
-    _titleAway += was - left;
+    _titleAway += was - at;
     _navigationBar._items?.scheduleResolve();
   }
 

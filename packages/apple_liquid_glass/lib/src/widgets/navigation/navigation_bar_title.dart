@@ -61,7 +61,11 @@ class _TitleLayout(
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final place = _placeOf(size, childSize);
-    link.titleStands(place.dx + (line?.inset ?? 0));
+    final inset = line?.inset ?? 0;
+    link.titleStands(switch (direction) {
+      TextDirection.ltr => place.dx + inset,
+      TextDirection.rtl => place.dx + childSize.width - inset,
+    }, from: direction);
     return place;
   }
 
@@ -210,9 +214,11 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
       if (line != null) return;
       if (child is RenderParagraph) {
         line = child.textSize.width;
-      } else if (child case RenderBox(
-        :final constraints,
-      ) when constraints.isTight) {
+      } else if (child
+          case RenderBox(
+            :final constraints,
+          )
+          when constraints.isTight) {
         // A box of a size of its own is the line: the text in it may be laid
         // out after this one.
         line = constraints.maxWidth;

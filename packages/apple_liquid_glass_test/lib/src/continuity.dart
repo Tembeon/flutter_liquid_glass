@@ -198,7 +198,13 @@ final class GlassContinuityProbe(
 
     void jump(_Item item, String what, String how, double from, double to) {
       final found = GlassJump._(frame.index, item.name, what, from, to, how);
-      if (_packageCuts(found, reduced: found.frame < _reducedUntil)) return;
+      if (_packageCuts(
+        found,
+        reduced: found.frame < _reducedUntil,
+        ends: item.ends,
+      )) {
+        return;
+      }
       if (!(cuts?.call(found) ?? false)) _jumps.add(found);
     }
 
@@ -534,6 +540,12 @@ class _Item({
   }
 
   bool get shows => weight > 0.3;
+
+  /// The side the words it draws end at.
+  String get ends => switch (owner) {
+    RenderParagraph(textDirection: TextDirection.rtl) => 'left',
+    _ => 'right',
+  };
 
   /// Whether something came to it or left it at once: not the edge of a
   /// scroll view, others that draw it in its place, one that draws the same

@@ -1,8 +1,13 @@
 part of 'continuity.dart';
 
 // Whether [jump] is one the package makes on purpose, each where its law or its
-// documentation says so, under Reduce Motion where [reduced].
-bool _packageCuts(GlassJump jump, {required bool reduced}) {
+// documentation says so, under Reduce Motion where [reduced]; [ends] is the
+// side its words end at.
+bool _packageCuts(
+  GlassJump jump, {
+  required bool reduced,
+  required String ends,
+}) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
   // The first of its names are of what draws it, the last of what holds it.
@@ -39,8 +44,8 @@ bool _packageCuts(GlassJump jump, {required bool reduced}) {
       of('GlassBadge') ||
       // The bar's titles are gone two frames into its morph into a search.
       of('_TabTitle') ||
-      // A title cut to less room or more is other text.
-      of('GlassBarTitleNode') && what == 'right' ||
+      // A title cut to less room or more is other text at its end.
+      of('GlassBarTitleNode') && what == ends ||
       // Under a page that covers the screen a zoom draws the page's own ground,
       // which nobody sees, and as the page goes the dim over the page below.
       of('_RenderZoom') && jump.from == 1 ||

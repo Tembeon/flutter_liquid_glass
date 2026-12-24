@@ -1449,6 +1449,58 @@ void main() {
     }
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets("a bar's title cut to its room, and whole again, goes from the "
+        '${direction.name} side its words start at', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final wide = ValueNotifier(false);
+      addTearDown(wide.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: ValueListenableBuilder(
+            valueListenable: wide,
+            builder: (_, wide, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Letter'),
+                trailing: [
+                  if (wide)
+                    GlassBarItem(
+                      key: const ValueKey('Edit'),
+                      label: const Text('Edit it all'),
+                      onPressed: () {},
+                    ),
+                  GlassBarItem(
+                    key: const ValueKey('Add'),
+                    icon: const SizedBox.square(dimension: 20),
+                    semanticLabel: 'Add',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      final title = find.text('Letter');
+      final probe = await _atRest(tester);
+      final whole = tester.getSize(title).width;
+      for (final (cut, frames) in const [(true, 18), (false, 60)]) {
+        wide.value = cut;
+        await _frames(tester, probe, frames);
+        expect(
+          tester.getSize(title).width,
+          cut ? inExclusiveRange(75, whole - 10) : whole,
+        );
+        expect(
+          probe.takeJumps().where((jump) => jump.widget.contains('Letter')),
+          isEmpty,
+        );
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
   testWidgets('titles over subtitles stand in two bars of one page', (
     tester,
   ) async {
