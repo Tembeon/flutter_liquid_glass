@@ -705,6 +705,56 @@ void main() {
     }
     expect(made, 1);
   });
+
+  for (final into in [false, true]) {
+    testWidgets('a row whose text wraps anew ${into ? 'into' : 'out of'} '
+        'editing moves the rows below at the pace of the change', (
+      tester,
+    ) async {
+      var editing = !into;
+      late StateSetter set;
+      await tester.pumpWidget(
+        listHost(
+          textScaler: const TextScaler.linear(2),
+          StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return GlassListEditing(
+                editing: editing,
+                child: GlassListSection(
+                  ids: const ['a', 'b'],
+                  children: [
+                    GlassListRow(
+                      title: const Text('Milk cups'),
+                      accessories: [
+                        GlassListAccessory.delete(onPressed: () {}),
+                      ],
+                    ),
+                    const GlassListRow(title: Text('below')),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double top() => tester.getTopLeft(find.text('below')).dy;
+      final from = top();
+      withSpring(Spring.smooth, () => set(() => editing = into));
+      var last = from;
+      var most = 0.0;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(glassPumpStep);
+        most = math.max(most, (top() - last).abs());
+        last = top();
+      }
+      final way = (last - from).abs();
+      expect(way, greaterThan(25), reason: 'the text wraps anew');
+      expect(most, lessThan(way / 4));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  }
 }
 
 RenderObject _probeOf(WidgetTester tester, String title) {

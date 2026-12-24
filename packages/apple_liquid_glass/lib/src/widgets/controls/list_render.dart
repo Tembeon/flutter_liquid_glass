@@ -526,6 +526,9 @@ class _RenderAccessoryRow(
   _EditInsets get insets => _insets;
   set insets(_EditInsets value) {
     if (value == _insets) return;
+    if (value.rest != _insets.rest && _heightWas != null) {
+      _heightWas = (height: size.height, at: _insets.progress.value);
+    }
     _insets = value;
     _moves = true;
     _hear();
@@ -745,14 +748,49 @@ class _RenderAccessoryRow(
       _moves = false;
       placed = _place(constraints, ChildLayoutHelper.layoutChild);
     }
-    final (size, offsets) = placed;
-    this.size = size;
+    final (laid, offsets) = placed;
+    size = constraints.constrain(Size(laid.width, _heightFor(laid.height)));
+    final down = (size.height - laid.height) / 2;
     var child = firstChild;
     for (final offset in offsets) {
-      (child!.parentData! as _AccessoryRowParentData).rest = offset;
+      (child!.parentData! as _AccessoryRowParentData).rest = offset.translate(
+        0,
+        down,
+      );
       child = childAfter(child);
     }
     _move();
+  }
+
+  // The height of the content as last laid out, and the height the row stood at
+  // as that changed on the way, and when.
+  double? _contentHeight;
+  ({double height, double at})? _heightWas;
+
+  // The height of a row whose content lays out [height] tall now. Content that
+  // lies between the insets of the way wraps anew at some point of it: from
+  // there the row goes to its new height with what is left of the way, and the
+  // rows below never jump.
+  double _heightFor(double height) {
+    final (last, now) = (_contentHeight, _insets.progress.value);
+    _contentHeight = height;
+    if (_moves) {
+      _heightWas = null;
+      return height;
+    }
+    if (last != null && last != height) {
+      _heightWas = (height: size.height, at: now);
+    }
+    final was = _heightWas;
+    if (was == null) return height;
+    final left = _insets.rest - was.at;
+    return left == 0
+        ? height
+        : lerpDouble(
+            was.height,
+            height,
+            ((now - was.at) / left).clamp(0.0, 1.0),
+          )!;
   }
 
   @override
