@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag.dart'
+    show MotionDragScopeInternal;
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';

@@ -1461,7 +1461,7 @@ void main() {
         const FakeAccessibilityFeatures();
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await board(tester);
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     final node = tester.getSemantics(find.text('b'));
     node.owner!.performAction(
       node.id,
@@ -1470,13 +1470,13 @@ void main() {
         const CustomSemanticsAction(label: 'Move up'),
       ),
     );
-    await tester.pump(_frame);
+    await tester.pump(dragFrame);
     final said = find.semantics.byLabel('Moved, position 1 of 3');
     expect(said, findsOne);
     expect(said.evaluate().single.flagsCollection.isLiveRegion, isTrue);
     expect(tester.takeAnnouncements(), isEmpty);
     await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(dragFrame);
     expect(said, findsNothing);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });

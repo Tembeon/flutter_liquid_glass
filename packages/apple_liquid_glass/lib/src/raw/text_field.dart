@@ -322,11 +322,11 @@ class const RawGlassTextField({
         'maxLines of a text field is above 0, or null to grow with its '
         'text, not $maxLines.',
       ),
-       assert(
-         obscuringCharacter.length == 1,
-         'obscuringCharacter is the one character that stands for each of the '
-         "text, not '$obscuringCharacter'.",
-       ),
+      assert(
+        obscuringCharacter.length == 1,
+        'obscuringCharacter is the one character that stands for each of the '
+        "text, not '$obscuringCharacter'.",
+      ),
       assert(
         !expands || (maxLines == null && minLines == null),
         'A text field that expands is as tall as its place: pass '

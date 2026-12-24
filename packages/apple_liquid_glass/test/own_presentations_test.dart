@@ -56,7 +56,7 @@ Route<Object?> _card(WidgetBuilder builder) => PresentationRoute<Object?>(
   presentation: Presentation<Object?, _CardMotion>(
     motion: (environment) => _CardMotion(clock: environment.clock),
     dim: (motion) => 0.2 * motion.opacity,
-    semanticsLabel: 'Card',
+    semanticLabel: 'Card',
     barrierLabel: 'Dismiss',
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.elevated,
@@ -117,7 +117,7 @@ class _UnfoldRoute(final WidgetBuilder _page)
   @override
   late final Presentation<Object?, _UnfoldMotion> presentation = Presentation(
     motion: (environment) => _UnfoldMotion(clock: environment.clock),
-    semanticsLabel: 'Unfolded',
+    semanticLabel: 'Unfolded',
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.base,
       child: _Unfold(
@@ -277,7 +277,7 @@ class _StagedRoute(WidgetBuilder page) extends PresentationRoute<Object?> {
         motion: (environment) =>
             _StagedMotion(environment.bounds.height, clock: environment.clock),
         dim: (motion) => 0.2 * (motion.shown / motion.half).clamp(0.0, 1.0),
-        semanticsLabel: 'Staged',
+        semanticLabel: 'Staged',
         barrierLabel: 'Dismiss',
         builder: (context, motion) => _Staged(
           motion: motion,

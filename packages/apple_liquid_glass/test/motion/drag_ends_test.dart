@@ -400,7 +400,7 @@ void main() {
                   : MotionDragLayout<String>(
                       key: ValueKey(asked),
                       items: const ['a', 'b'],
-                      itemBuilder: (context, item) => _tile(item),
+                      itemBuilder: (context, item) => dragTile(item),
                       layoutBuilder: (context, children) =>
                           Row(children: children),
                       onDrop: (_) {},
@@ -417,12 +417,12 @@ void main() {
           ),
         ]),
       );
-      final finger = await _lift(tester, 'a');
+      final finger = await liftThing(tester, 'a');
       expect(shows, isFalse);
       expect(tester.takeException(), isNull, reason: asked);
       await finger.up();
-      await tester.pumpAndSettle(_frame);
-      _expectRest(tester);
+      await tester.pumpAndSettle(dragFrame);
+      expectDragRest(tester);
     }
     // Without semantics: with them the actions ask in a build too, where no app
     // can take anything away.

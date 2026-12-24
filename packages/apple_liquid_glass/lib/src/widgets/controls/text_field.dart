@@ -538,7 +538,8 @@ class const GlassTextField({
       ),
       assert(
         obscuringCharacter.length == 1,
-        'One character stands for each of the text.',
+        'obscuringCharacter is the one character that stands for each of the '
+        "text, not '$obscuringCharacter'.",
       ),
       assert(
         initialValue == null || controller == null,

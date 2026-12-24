@@ -235,7 +235,7 @@ final Map<String, AccessibilityScene> accessibilityScenes = {
         child: GlassZoomSource(
           source: source,
           pullToOpen: AxisDirection.up,
-          onOpen: () => GlassPageRoute<void>(
+          openRoute: () => GlassPageRoute<void>(
             source: source,
             builder: (_) => const GlassPageScaffold(
               navigationBar: GlassNavigationBar(title: Text('Ranunculus')),
