@@ -2176,6 +2176,50 @@ void main() {
     expect(tester.getCenter(find.byKey(const Key('Home'))).dx, 364);
   });
 
+  testWidgets(
+    'the bar is that of the page on top, wherever the app adds a page '
+    'and however it orders them',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final names = ValueNotifier(['Foreign', 'Dialog', 'A']);
+      addTearDown(names.dispose);
+      await tester.pumpWidget(
+        _app(
+          GlobalKey<NavigatorState>(),
+          ValueListenableBuilder(
+            valueListenable: names,
+            builder: (context, names, _) => Navigator(
+              onDidRemovePage: (_) {},
+              pages: [
+                for (final name in names) _BarPage(name, key: ValueKey(name)),
+              ],
+            ),
+          ),
+        ),
+      );
+      Future<void> show(List<String> pages) async {
+        names.value = pages;
+        await tester.settleMotion();
+        expect(find.byKey(Key(pages.last)), findsOneWidget, reason: '$pages');
+        expect(tester.getCenter(find.byKey(Key(pages.last))).dx, 364);
+        for (final under in pages.take(pages.length - 1)) {
+          expect(find.byKey(Key(under)), findsNothing, reason: '$pages');
+        }
+      }
+
+      await tester.settleMotion();
+      // Under a dialog, over a page that has no glass bar.
+      await show(['Foreign', 'B', 'Dialog', 'A']);
+      await show(['Foreign', 'B', 'C', 'Dialog', 'A']);
+      await show(['Foreign', 'B', 'C', 'A']);
+      await show(['Foreign', 'C', 'A', 'B']);
+      await show(['A', 'B', 'Foreign', 'C']);
+      await show(['C', 'B', 'A']);
+      await show(['C', 'B']);
+      await show(['B', 'C']);
+    },
+  );
+
   testWidgets('a page shows its bar under a dialog that came with it, and '
       'under one it was changed under', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

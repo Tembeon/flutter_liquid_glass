@@ -1,7 +1,7 @@
 // Random pushes, pops, the system's back, back swipes and bar edits, each
-// cutting into the one before it: at rest the navigator then stands as one that
-// is built with the pages it ended with, its glass and what a screen reader
-// finds alike.
+// cutting into the one before it, and random lists of pages an app gives: at
+// rest the navigator then stands as one that is built with the pages it ended
+// with, its glass and what a screen reader finds alike.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -28,22 +28,27 @@ final class _Page(final String name, final _Kind kind) {
   List<GlassBarEntry> trailing = const [];
   List<GlassBarEntry>? toolbar;
   late Route<void> route = _make();
+  late Page<void> page = _listed();
 
-  Route<void> _make() => switch (kind) {
-    _Kind.glass => GlassPageRoute<void>(builder: _build),
+  Route<void> _make([Page<void>? page]) => switch (kind) {
+    _Kind.glass => GlassPageRoute<void>(settings: page, builder: _build),
     _Kind.plain => PageRouteBuilder<void>(
+      settings: page,
       pageBuilder: (_, _, _) => ColoredBox(
         color: const Color(0xFFFFFFFF),
         child: Center(child: Text(name)),
       ),
     ),
     _Kind.dialog => RawDialogRoute<void>(
+      settings: page,
       pageBuilder: (_, _, _) => Center(child: Text(name)),
     ),
   };
 
   // A route of the same page for the navigator the walk's is held against.
   Route<void> again() => route = _make();
+
+  Page<void> _listed() => _ListedPage(this, key: ValueKey(name));
 
   void dress(math.Random random) {
     bar = random.nextInt(5) != 0;
@@ -70,6 +75,11 @@ final class _Page(final String name, final _Kind kind) {
       child: Center(child: Text('Body $name')),
     ),
   );
+}
+
+class const _ListedPage(final _Page page, {super.key}) extends Page<void> {
+  @override
+  Route<void> createRoute(BuildContext context) => page._make(this);
 }
 
 enum _Kind() {
@@ -102,6 +112,15 @@ Widget _app(GlobalKey<NavigatorState> navigator, List<Route<void>> routes) =>
       home: Navigator(
         key: navigator,
         onGenerateInitialRoutes: (_, _) => routes,
+      ),
+    );
+
+Widget _listed(GlobalKey<NavigatorState> navigator, List<_Page> pages) =>
+    GlassTestApp(
+      home: Navigator(
+        key: navigator,
+        pages: [for (final page in pages) page.page],
+        onDidRemovePage: (_) {},
       ),
     );
 
@@ -229,6 +248,68 @@ void main() {
         _screen(tester),
         reason: '${log.join('\n')}\nleft ${[for (final p in pages) p.name]}',
       );
+    });
+  }
+
+  for (var run = 0; run < _runs; run++) {
+    testWidgets('random lists of pages $run leave a navigator as one built '
+        'with the last', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final random = math.Random(run);
+      final key = GlobalKey<NavigatorState>();
+      var made = 0;
+      final log = <String>[];
+      _Page page([_Kind? kind]) => _Page(
+        '${made++}',
+        kind ?? _Kind.values[math.max(0, random.nextInt(6) - 3)],
+      )..dress(random);
+      var pages = [page(_Kind.glass)];
+      await tester.pumpWidget(_listed(key, pages));
+
+      for (var step = 0; step < _steps; step++) {
+        final next = List.of(pages);
+        final at = random.nextInt(next.length);
+        switch (random.nextInt(12)) {
+          case < 2:
+            next.add(page());
+          case < 5:
+            next.insertAll(at, [
+              for (var i = random.nextInt(2); i >= 0; i--) page(),
+            ]);
+          case < 8 when next.length > 1:
+            next.removeAt(at);
+          case 8:
+            next[at] = page();
+          case 9 || 10:
+            next.shuffle(random);
+          default:
+            next[at].dress(random);
+        }
+        // A dialog stands over a page.
+        if (next.first.kind == _Kind.dialog) next.insert(0, page(_Kind.glass));
+        pages = next;
+        final frames = const [0, 1, 2, 5, 14, 40][random.nextInt(6)];
+        log.add(
+          '${[for (final p in pages) '${p.name} ${p.kind.name}']}, '
+          '$frames frames',
+        );
+        await tester.pumpWidget(_listed(key, pages));
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: log.join('\n'));
+      final walked = _screen(tester);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _listed(GlobalKey(), [
+          for (final p in pages) p..page = p._listed(),
+        ]),
+      );
+      await tester.settleMotion();
+      expect(walked, _screen(tester), reason: log.join('\n'));
     });
   }
 }

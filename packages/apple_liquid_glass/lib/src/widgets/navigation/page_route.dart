@@ -282,8 +282,7 @@ class GlassPageRoute<T>({
       _bar.host.presented(
         _bar,
         below: below,
-        bottom: previousRoute == null,
-        current: isCurrent,
+        previous: previousRoute,
         animated: animation?.status == AnimationStatus.forward,
         time: _presented,
         crossFades: _crossFades,
@@ -292,6 +291,7 @@ class GlassPageRoute<T>({
       _bar.host.previousChanged(
         _bar,
         below: below,
+        previous: previousRoute,
         time: _motion.clock.now,
       );
     }
@@ -300,8 +300,9 @@ class GlassPageRoute<T>({
   @override
   void didChangeNext(Route<Object?>? nextRoute) {
     super.didChangeNext(nextRoute);
-    _bar.host.coveredChanged(
+    _bar.host.nextChanged(
       _bar,
+      next: nextRoute,
       covered: nextRoute is PageRoute && nextRoute is! GlassPageRoute,
     );
   }
