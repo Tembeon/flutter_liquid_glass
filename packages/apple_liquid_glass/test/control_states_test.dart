@@ -101,7 +101,7 @@ final List<_Control> _controls = [
         GlassSegment(value: 'a', label: Text('One')),
         GlassSegment(value: 'b', label: Text('Two')),
       ],
-      groupValue: 'a',
+      value: 'a',
       onChanged: enabled ? (_) {} : null,
       statesController: states,
     ),

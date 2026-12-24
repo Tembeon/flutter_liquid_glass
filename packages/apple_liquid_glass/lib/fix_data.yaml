@@ -2672,3 +2672,255 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'itemCount'
+
+  - title: "Rename to 'openRoute'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onOpen'
+        newName: 'openRoute'
+
+  - title: "Rename to 'openRoute'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'onOpen'
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'rename'
+        newName: 'openRoute'
+
+  - title: "Rename to 'isPreview'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'preview'
+        newName: 'isPreview'
+
+  - title: "Rename to 'isPreview'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'preview'
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'rename'
+        newName: 'isPreview'
+
+  - title: "Rename to 'value'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSegmentedControl'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'groupValue'
+        newName: 'value'
+
+  - title: "Rename to 'value'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'groupValue'
+      inClass: 'GlassSegmentedControl'
+    changes:
+      - kind: 'rename'
+        newName: 'value'
+
+  - title: "Rename to 'onSpringLoad'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'opens'
+        newName: 'onSpringLoad'
+
+  - title: "Rename to 'onSpringLoad'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'opens'
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'rename'
+        newName: 'onSpringLoad'
+
+  - title: "Rename to 'previewBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDragSource'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'preview'
+        newName: 'previewBuilder'
+
+  - title: "Rename to 'previewBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'preview'
+      inClass: 'MotionDragSource'
+    changes:
+      - kind: 'rename'
+        newName: 'previewBuilder'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassListRow'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassListRow'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'multiselect'
+      inClass: 'GlassListRowMark'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassListRowMark'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isToday'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'today'
+        newName: 'isToday'
+
+  - title: "Rename to 'isToday'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      field: 'today'
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'isToday'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'selected'
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isHighlighted'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'highlighted'
+        newName: 'isHighlighted'
+
+  - title: "Rename to 'isHighlighted'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'highlighted'
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'rename'
+        newName: 'isHighlighted'

@@ -668,7 +668,7 @@ now. Keep the `MotionSource` in a `State`, so both sides hold the same one acros
 sheet slides.
 
 A finger can pull the sheet out of its source as well. Set `GlassZoomSource.pullToOpen` and return a
-`glassSheetRoute` from its `onOpen`, as [a page does](widgets/page-route#open-it-by-a-finger).
+`glassSheetRoute` from its `openRoute`, as [a page does](widgets/page-route#open-it-by-a-finger).
 
 ## Fields and the keyboard
 

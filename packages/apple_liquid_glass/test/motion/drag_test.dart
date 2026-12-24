@@ -471,7 +471,7 @@ void main() {
                 child: _Card('photo'),
               ),
               MotionDropTarget<String>(
-                opens: () => Navigator.of(context).push(
+                onSpringLoad: () => Navigator.of(context).push(
                   PageRouteBuilder<void>(
                     pageBuilder: (_, _, _) => MotionDropTarget<String>(
                       onDrop: (drop) => drops.addAll(drop.items),
@@ -837,7 +837,7 @@ void main() {
             width: 200,
             child: MotionDragSource<String>(
               item: 'a',
-              preview: (context) => const Text('preview'),
+              previewBuilder: (context) => const Text('preview'),
               child: const _Card('a'),
             ),
           ),

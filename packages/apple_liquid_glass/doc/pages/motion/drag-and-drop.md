@@ -249,7 +249,7 @@ Widget _pot() => MotionDragLayout<String>(
 
 ## Open what is under the finger
 
-A `MotionDropTarget` with `opens` calls it once a thing has been held over it for 0.8 seconds. The finger
+A `MotionDropTarget` with `onSpringLoad` calls it once a thing has been held over it for 0.8 seconds. The finger
 keeps what it carries and goes on in what has opened:
 
 *Recording: A photo is lifted out of a grid and let go on a tab, whose count goes up by one. The tab opens and shows it.*
@@ -258,7 +258,7 @@ keeps what it carries and goes on in what has opened:
 Widget _tab(String album) => MotionDropTarget<Photo>(
   label: album,
   borderRadius: BorderRadius.circular(20),
-  opens: () => setState(() => _shown = album),
+  onSpringLoad: () => setState(() => _shown = album),
   onDrop: (drop) => _put(drop, album),
   child: GlassButton(
     onPressed: () => setState(() => _shown = album),
@@ -279,7 +279,7 @@ Widget _grid() => MotionDragLayout<Photo>(
 
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
-`opens` may push a page, show a sheet or switch a tab. The drag outlives the widget it started from:
+`onSpringLoad` may push a page, show a sheet or switch a tab. The drag outlives the widget it started from:
 when the row or its page leaves the tree, the hand keeps what it looked like last. Leave `onDrop` out for
 a place that only opens.
 
@@ -538,17 +538,17 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `child`: `Widget`. What is picked up.
 - `carries`: `ValueGetter<List<T>>?`. Everything that is carried when `item` is picked up, such as all that is selected; `item` alone when null.
 - `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag may do; the first is what it does by itself.
-- `preview`: `WidgetBuilder?`. Draws what the hand has instead of `child`, which turns into it as it is lifted.
+- `previewBuilder`: `WidgetBuilder?`. Draws what the hand has instead of `child`, which turns into it as it is lifted.
 - `borderRadius`: `BorderRadiusGeometry?`. The corners of `child`: a look lays a lifted thing whose corners it knows on a platter with a shadow.
 - `enabled`: `bool`, by default `true`. Whether it can be picked up.
 
 ### MotionDropTarget
 
 - `child`: `Widget`, by default `const SizedBox.shrink()`. The place.
-- `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a place that only `opens`.
+- `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a place that only opens (`onSpringLoad`).
 - `label`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
-- `opens`: `VoidCallback?`. What a thing held over it for a moment opens, such as a folder's page or a tab: the finger goes on carrying it there.
+- `onSpringLoad`: `VoidCallback?`. Called when a thing has been held over it for a moment, to open what it stands for, such as a folder's page or a tab: the finger goes on carrying it there.
 - `builder`: `Widget Function(BuildContext context, MotionDropPhase phase, Widget child)?`. Builds the place in each phase of a drag, in place of the highlight the `MotionDragScope` gives it.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of its highlight.
 - `reach`: `EdgeInsets`, by default `EdgeInsets.zero`. How far past its box it still takes a drop: for a small `child`, such as the symbol of a tab.

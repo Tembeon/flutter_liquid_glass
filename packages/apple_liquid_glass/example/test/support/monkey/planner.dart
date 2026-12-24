@@ -278,7 +278,7 @@ class const _Trips(final _PlannerState state) extends StatelessWidget {
                   for (var i = 0; i < 5; i++)
                     GlassListRow(
                       title: Text('Trip $i'),
-                      selected: state.trip == i,
+                      isSelected: state.trip == i,
                       onPressed: () {
                         state.change(() => state.trip = i);
                         state.split.show(GlassSplitViewColumn.secondary);
@@ -343,7 +343,7 @@ class _TripState() extends State<_Trip> {
                 GlassSegment(value: 'Boat', label: Text('Boat')),
                 GlassSegment(value: 'Bus', label: Text('Bus')),
               ],
-              groupValue: state.transport,
+              value: state.transport,
               onChanged: (to) => state.change(() => state.transport = to),
             ),
             GlassListEditing<int>(

@@ -764,8 +764,8 @@ class _RawGlassDatePickerState()
                         GlassDatePickerDayDetails(
                           date: at(day),
                           size: Size(_Metrics.cell, row),
-                          selected: _sameDay(at(day), value),
-                          today: _sameDay(at(day), today),
+                          isSelected: _sameDay(at(day), value),
+                          isToday: _sameDay(at(day), today),
                           enabled: _offers(offered, day),
                           statesListenable: live
                               ? _zones.states(at(day))

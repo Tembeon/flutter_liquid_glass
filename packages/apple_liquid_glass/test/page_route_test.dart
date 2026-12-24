@@ -137,7 +137,7 @@ final _tracking = [
           GlassSegment(value: 'B', label: Text('B')),
           GlassSegment(value: 'C', label: Text('C')),
         ],
-        groupValue: value! as String,
+        value: value! as String,
         onChanged: changed,
       ),
     ),

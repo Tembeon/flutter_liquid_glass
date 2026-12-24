@@ -41,7 +41,7 @@ class _SpringPresetsState() extends State<SpringPresets> {
               for (final name in _presets.keys)
                 GlassSegment(value: name, label: Text(name)),
             ],
-            groupValue: _name,
+            value: _name,
             onChanged: _play,
           ),
         ),

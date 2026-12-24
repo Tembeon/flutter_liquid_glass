@@ -141,7 +141,7 @@ class _LevelColumnState() extends State<LevelColumn> {
             for (final (index, mode) in _modes.indexed)
               GlassSegment(value: index, label: Text(mode.title)),
           ],
-          groupValue: _picked,
+          value: _picked,
           onChanged: _pick,
           style: switch (widget.level) {
             Level.style => GlassSegmentedControl.styleFrom(

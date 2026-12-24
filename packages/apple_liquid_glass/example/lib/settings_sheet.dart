@@ -62,7 +62,7 @@ class const _SettingsSheet() extends StatelessWidget {
                   for (final renderer in GalleryRenderer.values)
                     GlassSegment(value: renderer, label: Text(renderer.title)),
                 ],
-                groupValue: settings.renderer,
+                value: settings.renderer,
                 onChanged: (renderer) =>
                     update((s) => s.copyWith(renderer: renderer)),
               ),
@@ -82,7 +82,7 @@ class const _SettingsSheet() extends StatelessWidget {
                       label: Text(appearance.title),
                     ),
                 ],
-                groupValue: _Appearance.values.firstWhere(
+                value: _Appearance.values.firstWhere(
                   (a) => a.brightness == settings.brightness,
                 ),
                 onChanged: (appearance) => update(
@@ -171,7 +171,7 @@ class const _SettingsSheet() extends StatelessWidget {
                   for (final layout in GalleryTabLayout.values)
                     GlassSegment(value: layout, label: Text(layout.title)),
                 ],
-                groupValue: settings.tabLayout,
+                value: settings.tabLayout,
                 onChanged: (layout) =>
                     update((s) => s.copyWith(tabLayout: layout)),
               ),

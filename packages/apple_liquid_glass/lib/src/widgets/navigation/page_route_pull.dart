@@ -1,6 +1,6 @@
 part of 'page_route.dart';
 
-/// The finger that pulls open what [GlassZoomSource.onOpen] makes: once it
+/// The finger that pulls open what [GlassZoomSource.openRoute] makes: once it
 /// leans the way of the pull past UIKit's slop, as the drag that closes the
 /// page does ([ZoomPageTuning.leans]), the route is pushed and follows it,
 /// and the touch goes on until it lifts.
@@ -19,7 +19,7 @@ final class _ZoomPull(final _GlassZoomSourceState _source) extends Interaction {
       axisDirectionToAxis(direction);
 
   AxisDirection? get _asked =>
-      _source.widget.onOpen == null ? null : _source.widget.pullToOpen;
+      _source.widget.openRoute == null ? null : _source.widget.pullToOpen;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};

@@ -1525,7 +1525,6 @@ Widget _splitScene(
 }) => GlassSplitView(
   controller: controller,
   mode: stacked ? GlassSplitViewMode.stacked : null,
-  resizable: true,
   primary: _barPage('Mailboxes', trailing: [_barItem('edit')]),
   secondary: _barPage('Inbox', trailing: [_barItem('compose')]),
 );

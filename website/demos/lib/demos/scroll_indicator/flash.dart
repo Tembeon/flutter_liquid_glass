@@ -50,7 +50,7 @@ class _PantryPageState() extends State<PantryPage> {
             for (final shelf in _shelves.keys)
               GlassSegment(value: shelf, label: Text(shelf)),
           ],
-          groupValue: _shelf,
+          value: _shelf,
           onChanged: (shelf) => setState(() => _shelf = shelf),
         ),
       ),

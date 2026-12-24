@@ -31,7 +31,7 @@ class _ShootingLightState() extends State<ShootingLight> {
             for (final (index, name) in _hours.indexed)
               GlassSegment(value: index, label: Text(name)),
           ],
-          groupValue: _hour,
+          value: _hour,
           onChanged: (hour) => setState(() => _hour = hour),
           style: GlassSegmentedControl.styleFrom(
             foregroundColor: const Color(0xFFFFFFFF),

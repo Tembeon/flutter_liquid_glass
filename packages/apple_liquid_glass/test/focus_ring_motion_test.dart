@@ -89,7 +89,7 @@ void main() {
           width: 300,
           child: StatefulBuilder(
             builder: (context, setState) => GlassSegmentedControl<int>(
-              groupValue: value,
+              value: value,
               onChanged: (next) => setState(() => value = next),
               segments: const [
                 GlassSegment(value: 0, label: Text('Day')),

@@ -20,7 +20,7 @@ final class _Next() extends GestureArenaMember {
 
 Widget _host({required bool scrolls}) {
   final control = GlassSegmentedControl<int>(
-    groupValue: 0,
+    value: 0,
     onChanged: (_) {},
     segments: [
       for (var i = 0; i < 4; i++) GlassSegment(value: i, label: Text('$i')),
@@ -79,7 +79,7 @@ void main() {
                 return ListView(
                   children: [
                     GlassSegmentedControl<int>(
-                      groupValue: value,
+                      value: value,
                       onChanged: (_) {},
                       style: GlassSegmentedControlStyle(
                         builder: (context, given) {

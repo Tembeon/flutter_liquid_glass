@@ -147,7 +147,7 @@ class _LavaPageState() extends State<LavaPage> {
             GlassSegment(value: _Palette.ocean, label: Text('Ocean')),
             GlassSegment(value: _Palette.aurora, label: Text('Aurora')),
           ],
-          groupValue: _palette,
+          value: _palette,
           onChanged: (palette) => setState(() => _palette = palette),
         ),
       ),

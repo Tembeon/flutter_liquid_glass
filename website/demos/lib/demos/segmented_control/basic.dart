@@ -20,7 +20,7 @@ class _RangeState() extends State<Range> {
       GlassSegment(value: 'Month', label: Text('Month')),
       GlassSegment(value: 'Year', label: Text('Year')),
     ],
-    groupValue: _range,
+    value: _range,
     onChanged: (range) => setState(() => _range = range),
     semanticLabel: 'Range',
   );

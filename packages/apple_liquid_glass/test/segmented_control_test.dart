@@ -59,7 +59,7 @@ class _ControlledState() extends State<_Controlled> {
   @override
   Widget build(BuildContext context) => GlassSegmentedControl<String>(
     segments: _segments,
-    groupValue: value,
+    value: value,
     onChanged: (next) {
       widget.onChanged?.call(next);
       setState(() => value = next);
@@ -106,7 +106,7 @@ void main() {
                 GlassSegment(value: 0, label: widget),
                 const GlassSegment(value: 1, label: Text('B')),
               ],
-              groupValue: 0,
+              value: 0,
               onChanged: (_) {},
             ),
           ),
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(
         home: GlassSegmentedControl<int>(
-          groupValue: 0,
+          value: 0,
           onChanged: (_) {},
           segments: const [
             GlassSegment(value: 0, label: Text('Day')),
@@ -220,7 +220,7 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: values.add,
           style: GlassSegmentedControlStyle(builder: probe.build),
         ),
@@ -234,7 +234,7 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'c',
+          value: 'c',
           onChanged: values.add,
           style: GlassSegmentedControlStyle(builder: probe.build),
         ),
@@ -253,7 +253,7 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: values.add,
           style: GlassSegmentedControlStyle(builder: probe.build),
         ),
@@ -296,7 +296,7 @@ void main() {
               enabled: value != disabled,
             ),
         ],
-        groupValue: 'a',
+        value: 'a',
         onChanged: values.add,
         style: GlassSegmentedControlStyle(builder: probe.build),
       ),
@@ -363,7 +363,7 @@ void main() {
     Widget control(String? value) => _app(
       GlassSegmentedControl<String>(
         segments: _segments,
-        groupValue: value,
+        value: value,
         onChanged: values.add,
         style: GlassSegmentedControlStyle(builder: probe.build),
       ),
@@ -386,7 +386,7 @@ void main() {
     Widget control(String? value) => _app(
       GlassSegmentedControl<String>(
         segments: _segments,
-        groupValue: value,
+        value: value,
         onChanged: (_) {},
         style: GlassSegmentedControlStyle(builder: probe.build),
       ),
@@ -428,7 +428,7 @@ void main() {
               GlassSegment(value: 'b', label: Text('Two'), enabled: false),
               GlassSegment(value: 'c', label: Text('Three')),
             ],
-            groupValue: value,
+            value: value,
             focusNode: focus,
             onChanged: (next) {
               values.add(next);
@@ -478,7 +478,7 @@ void main() {
                 enabled: cEnabled,
               ),
             ],
-            groupValue: value,
+            value: value,
             focusNode: focus,
             onChanged: values.add,
           ),
@@ -514,7 +514,7 @@ void main() {
             },
             child: GlassSegmentedControl<String>(
               segments: _segments,
-              groupValue: value,
+              value: value,
               focusNode: focus,
               onChanged: (next) {
                 values.add(next);
@@ -766,7 +766,7 @@ void main() {
                 width: 300,
                 child: GlassSegmentedControl<String>(
                   segments: _segments,
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: (_) {},
                 ),
               ),
@@ -801,7 +801,7 @@ void main() {
             GlassSegment(value: 'a', label: Text('One')),
             GlassSegment(value: 'b', label: Text('Two'), enabled: false),
           ],
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
         ),
       ),
@@ -817,7 +817,7 @@ void main() {
       _app(
         const GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: null,
         ),
       ),
@@ -830,7 +830,7 @@ void main() {
       _app(
         const GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: null,
         ),
       ),
@@ -843,7 +843,7 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
         ),
         theme: GlassThemeData(
@@ -875,7 +875,7 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
           proportionalWidth: true,
           style: GlassSegmentedControlStyle(builder: probe.build),
@@ -889,7 +889,7 @@ void main() {
           scrollDirection: Axis.horizontal,
           child: GlassSegmentedControl<String>(
             segments: segments,
-            groupValue: 'a',
+            value: 'a',
             onChanged: (_) {},
           ),
         ),
@@ -915,7 +915,7 @@ void main() {
           for (var i = 0; i < count; i++)
             GlassSegment(value: i, label: Text('S$i')),
         ],
-        groupValue: 0,
+        value: 0,
         onChanged: picked.add,
         statesController: states,
       ),
@@ -944,7 +944,7 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
           style: GlassSegmentedControlStyle(builder: probe.build),
         ),
@@ -963,7 +963,7 @@ void main() {
     Widget control(String value) => _app(
       GlassSegmentedControl<String>(
         segments: _segments,
-        groupValue: value,
+        value: value,
         onChanged: (_) {},
         style: GlassSegmentedControlStyle(builder: probe.build),
       ),
@@ -1015,7 +1015,7 @@ void main() {
               ),
               GlassSegmentedControl<String>(
                 segments: _segments,
-                groupValue: value,
+                value: value,
                 focusNode: focus,
                 onChanged: (next) {
                   values.add(next);

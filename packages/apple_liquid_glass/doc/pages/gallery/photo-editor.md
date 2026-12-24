@@ -134,7 +134,7 @@ class _PhotoEditorState() extends State<PhotoEditor> {
         children: [
           GlassSegmentedControl<Adjustment>(
             semanticLabel: 'Adjustment',
-            groupValue: _adjustment,
+            value: _adjustment,
             onChanged: (one) => setState(() => _adjustment = one),
             segments: [
               for (final one in Adjustment.values)

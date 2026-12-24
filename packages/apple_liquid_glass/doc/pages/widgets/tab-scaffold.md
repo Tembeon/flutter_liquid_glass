@@ -328,7 +328,7 @@ sidebarRowBuilder: (context, row) {
     padding: const EdgeInsets.only(bottom: 10),
     child: PhotoRow(
       photo: _tabs[index].$3,
-      selected: row.selected,
+      selected: row.isSelected,
       open: row.open,
       title: row.destination.label,
     ),
@@ -376,7 +376,7 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 
 - `destination`: `GlassTabDestination`. The tab the row shows; on the action's row, the action's icon with its semantic label for a title.
 - `index`: `int?`. The tab's position in `GlassTabSidebar.destinations`, or null on the action's row.
-- `selected`: `bool`. Whether the row's tab is the selected one.
+- `isSelected`: `bool`. Whether the row's tab is the selected one.
 - `quietSelection`: `bool`. Whether the selection is quiet (`GlassTabSidebar.quietSelection`).
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states as they change: pressed, hovered, focused, disabled.
 - `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minWidth` up, and between them while a fold springs the sidebar's width.

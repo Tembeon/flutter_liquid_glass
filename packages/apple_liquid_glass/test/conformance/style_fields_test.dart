@@ -265,7 +265,7 @@ final List<_Subject<_Style>> _subjects = [
   ),
   _Subject<GlassSegmentedControlStyle>(
     (probe, style, {required enabled}) => GlassSegmentedControl<int>(
-      groupValue: 1,
+      value: 1,
       onChanged: enabled ? _ignore : null,
       style: style,
       segments: const [
@@ -847,7 +847,6 @@ final List<_Subject<_Style>> _subjects = [
         max: 400,
       ),
       minSecondaryWidth: 160,
-      resizable: true,
       primary: const GlassPageScaffold(
         navigationBar: GlassNavigationBar(title: Text('List')),
         child: SizedBox.expand(),
@@ -881,7 +880,6 @@ final List<_Subject<_Style>> _subjects = [
     (probe, style, {required enabled}) => GlassSplitView(
       style: GlassSplitViewStyle(dividerStyle: style),
       mode: GlassSplitViewMode.beside,
-      resizable: true,
       primary: const SizedBox.expand(),
       secondary: const SizedBox.expand(),
     ),

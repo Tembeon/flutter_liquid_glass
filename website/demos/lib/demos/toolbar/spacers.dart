@@ -65,7 +65,7 @@ class _SketchPageState() extends State<SketchPage> {
                 for (final spread in Spread.values)
                   GlassSegment(value: spread, label: Text(spread.name)),
               ],
-              groupValue: _spread,
+              value: _spread,
               onChanged: (spread) => setState(() => _spread = spread),
             ),
           ),

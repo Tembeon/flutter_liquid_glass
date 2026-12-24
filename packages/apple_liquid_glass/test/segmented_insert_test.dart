@@ -38,7 +38,7 @@ class _SegmentsState() extends State<_Segments> {
       for (final value in values)
         GlassSegment(value: value, label: Text(value)),
     ],
-    groupValue: 'c',
+    value: 'c',
     onChanged: (_) {},
     style: GlassSegmentedControlStyle(builder: widget.probe.build),
   );
@@ -282,7 +282,7 @@ void main() {
             for (final value in values)
               GlassSegment(value: value, label: Text(value)),
           ],
-          groupValue: selected,
+          value: selected,
           onChanged: picked.add,
           style: GlassSegmentedControlStyle(builder: probe.build),
         ),
@@ -311,7 +311,7 @@ void main() {
               for (final value in values)
                 GlassSegment(value: value, label: Text(value)),
             ],
-            groupValue: selected,
+            value: selected,
             onChanged: (value) => setState(() {
               selected = value;
               values = ['a', 'x', 'b', 'c'];

@@ -93,3 +93,48 @@ const segmented = GlassSegmentedControlStyle(
   metrics: GlassSegmentedControlMetrics(height: 44, inset: 2, padding: 12),
 );
 final GlassSegmentedControlMetrics segmentedSize = GlassSegmentedControlMetrics.ios;
+
+Widget range(ValueChanged<String> onChanged) => GlassSegmentedControl<String>(
+  segments: const [GlassSegment(value: 'day', label: Text('Day'))],
+  value: 'day',
+  onChanged: onChanged,
+);
+
+String? shownBy(GlassSegmentedControl<String> control) => control.value;
+
+Widget cover(MotionSource source, Route<void> Function() open) =>
+    GlassZoomSource(
+      source: source,
+      openRoute: open,
+      isPreview: true,
+      child: const SizedBox(),
+    );
+
+bool opensItself(GlassZoomSource source) =>
+    source.openRoute != null && !source.isPreview;
+
+Widget current({required bool on}) =>
+    GlassListRow(title: const Text('Inbox'), isSelected: on);
+
+bool isCurrent(GlassListRow row) => row.isSelected;
+
+Widget circle({required bool on}) => GlassListRowMark.multiselect(isSelected: on);
+
+bool isPicked(GlassListRowMark mark) => mark.isSelected;
+
+bool isPickedDay(GlassDatePickerDayDetails day) => day.isSelected || day.isToday;
+
+bool isShownTab(GlassTabSidebarRowDetails row) => row.isSelected;
+
+Widget folder(VoidCallback open) =>
+    MotionDropTarget<String>(onSpringLoad: open, child: const SizedBox());
+
+VoidCallback? openerOf(MotionDropTarget<String> target) => target.onSpringLoad;
+
+Widget card(WidgetBuilder lifted) => MotionDragSource<String>(
+  item: 'card',
+  previewBuilder: lifted,
+  child: const SizedBox(),
+);
+
+WidgetBuilder? liftedOf(MotionDragSource<String> source) => source.previewBuilder;

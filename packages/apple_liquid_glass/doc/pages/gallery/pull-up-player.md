@@ -33,7 +33,7 @@ class _PullUpPlayerState() extends State<PullUpPlayer> {
     source: _bar,
     borderRadius: BorderRadius.circular(28),
     pullToOpen: AxisDirection.up,
-    onOpen: _open,
+    openRoute: _open,
     child: const GlassSurface(child: MiniRow()),
   );
 
@@ -164,7 +164,7 @@ class _LyricsState() extends State<Lyrics> {
 
 ### A bar that opens a page
 
-The mini player is a `GlassZoomSource`, and `onOpen` makes the page that zooms out of it. That gives you
+The mini player is a `GlassZoomSource`, and `openRoute` makes the page that zooms out of it. That gives you
 the tap, the keyboard, the screen reader and the drag that closes the page. `pullToOpen` adds the finger
 on the way up:
 
@@ -183,7 +183,7 @@ Widget _miniPlayer() => GlassZoomSource(
   source: _bar,
   borderRadius: BorderRadius.circular(28),
   pullToOpen: AxisDirection.up,
-  onOpen: _open,
+  openRoute: _open,
   child: const GlassSurface(child: MiniRow()),
 );
 ```

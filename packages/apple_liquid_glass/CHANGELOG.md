@@ -57,6 +57,15 @@ Windows and Linux, with fake glass on the web.
   `cornerRadius`, `itemCount`, `statesListenable` and others. `dart fix` renames
   them, but not in a pattern: `GlassBarButton(:final selected)` is
   `GlassBarButton(:final isSelected)`.
+- `GlassSegmentedControl.value` was `groupValue`, `GlassZoomSource.openRoute`,
+  which makes a route, was `onOpen`, and `MotionDropTarget.onSpringLoad`, which
+  is told of a thing held over the place, was `opens`. `dart fix` renames them,
+  and with them `isSelected` of a list row, its mark, a day of a calendar and a
+  sidebar's row, `isPreview` of a `GlassZoomSource` and `previewBuilder` of a
+  `MotionDragSource`.
+- The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
+  the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
+  stays where it is.
 - What `withSpring` and `withAnimation` call at the end is `onComplete`, as a
   symbol effect's is, and no longer `completion`. `dart fix` renames it.
 - iOS's own sizes are `ios` of every metrics: `GlassMenuMetrics.standard` is

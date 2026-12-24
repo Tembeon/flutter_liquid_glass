@@ -22,7 +22,7 @@ As iOS draws it:
 
 ```dart
 Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
-  groupValue: look,
+  value: look,
   onChanged: onChanged,
   segments: [
     for (final look in PhotoLook.values)
@@ -35,7 +35,7 @@ Style:
 
 ```dart
 Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
-  groupValue: look,
+  value: look,
   onChanged: onChanged,
   segments: [
     for (final look in PhotoLook.values)
@@ -57,7 +57,7 @@ Your parts:
 
 ```dart
 Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
-  groupValue: look,
+  value: look,
   onChanged: onChanged,
   segments: [
     for (final look in PhotoLook.values)
@@ -264,7 +264,7 @@ GlassScope(
       styles: [GlassSegmentedControl.styleFrom(thumbColor: brand)],
     ),
     child: GlassSegmentedControl<PhotoLook>(
-      groupValue: look,
+      value: look,
       onChanged: onChanged,
       segments: [
         for (final look in PhotoLook.values)

@@ -192,7 +192,7 @@ class const ControlsBoard({super.key}) extends StatelessWidget {
                     ].indexed)
                       GlassSegment(value: index, label: Text(name)),
                   ],
-                  groupValue: picked,
+                  value: picked,
                   onChanged: onChanged,
                 ),
               ),

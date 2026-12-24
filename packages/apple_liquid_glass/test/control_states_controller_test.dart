@@ -53,7 +53,7 @@ void main() {
       child: const Text('Go'),
     ),
     'a segmented control enabled': (on, states) => GlassSegmentedControl<int>(
-      groupValue: 0,
+      value: 0,
       statesController: states,
       onChanged: on ? change : null,
       segments: const [

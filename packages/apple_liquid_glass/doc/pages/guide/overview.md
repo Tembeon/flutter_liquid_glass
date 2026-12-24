@@ -96,7 +96,7 @@ class _LakePageState() extends State<LakePage> {
                       ),
                     ),
                     GlassSegmentedControl<Walk>(
-                      groupValue: _walk,
+                      value: _walk,
                       onChanged: (walk) => setState(() => _walk = walk),
                       segments: [
                         for (final walk in Walk.values)

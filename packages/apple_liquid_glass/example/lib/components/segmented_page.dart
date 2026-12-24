@@ -100,7 +100,7 @@ class _SegmentedPageState() extends State<SegmentedPage> {
               semanticLabel: _names[i],
             ),
         ],
-        groupValue: _picked.clamp(0, _count - 1),
+        value: _picked.clamp(0, _count - 1),
         proportionalWidth: _proportional,
         semanticLabel: 'Time of day',
         style: style,
@@ -316,7 +316,7 @@ class _SegmentedPageState() extends State<SegmentedPage> {
                     for (final room in _rooms)
                       GlassSegment(value: room, label: Text(room)),
                   ],
-                  groupValue: _room,
+                  value: _room,
                   onChanged: (room) => setState(() => _room = room),
                 ),
               ),
@@ -378,7 +378,7 @@ class const _PreviewSegments({
         GlassSegment(value: 0, label: Text('Day')),
         GlassSegment(value: 1, label: Text('Night')),
       ],
-      groupValue: picked,
+      value: picked,
       onChanged: onChanged,
       style: switch (level) {
         _Level.ios || _Level.raw => null,

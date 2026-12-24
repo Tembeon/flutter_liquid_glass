@@ -145,7 +145,7 @@ GlassScope(
       styles: [GlassSegmentedControl.styleFrom(thumbColor: brand)],
     ),
     child: GlassSegmentedControl<PhotoLook>(
-      groupValue: look,
+      value: look,
       onChanged: onChanged,
       segments: [
         for (final look in PhotoLook.values)

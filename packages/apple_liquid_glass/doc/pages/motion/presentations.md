@@ -394,7 +394,7 @@ class _HabitPlateState() extends State<HabitPlate> {
   Widget build(BuildContext context) => GlassZoomSource(
     source: _source,
     pullToOpen: AxisDirection.up,
-    onOpen: () => PourRoute(source: _source, habit: widget.habit),
+    openRoute: () => PourRoute(source: _source, habit: widget.habit),
     child: GlassSurface.interactive(
       shape: const LiquidPathShape(_plate),
       glass: Glass.regular(tint: widget.habit.color),

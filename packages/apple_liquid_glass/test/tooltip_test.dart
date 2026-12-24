@@ -132,7 +132,7 @@ void main() {
             child: GlassTooltip(
               message: 'Range',
               child: GlassSegmentedControl<int>(
-                groupValue: 0,
+                value: 0,
                 onChanged: (_) {},
                 segments: const [
                   GlassSegment(value: 0, label: Text('Day')),

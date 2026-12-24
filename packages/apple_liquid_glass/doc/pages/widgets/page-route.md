@@ -370,13 +370,13 @@ The source hides while its page shows. It still takes its space and its taps.
 - `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
 - `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
-- `preview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
-- `onOpen`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
-- `pullToOpen`: `AxisDirection?`. The way on the screen a finger pulls the source to open it, such as [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a mini player at the bottom; null for a source that opens on a tap alone. It needs `onOpen`.
+- `isPreview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
+- `openRoute`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
+- `pullToOpen`: `AxisDirection?`. The way on the screen a finger pulls the source to open it, such as [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a mini player at the bottom; null for a source that opens on a tap alone. It needs `openRoute`.
 
 ### Open it by a finger
 
-With `onOpen` the source opens the page itself: on a tap, with Space or Enter, and for a screen
+With `openRoute` the source opens the page itself: on a tap, with Space or Enter, and for a screen
 reader, which reads it as one button. With `pullToOpen` a finger pulls the page out of it too:
 
 ```dart {5-6}
@@ -385,7 +385,7 @@ GlassZoomSource(
   borderRadius: BorderRadius.circular(28),
   // The way on the screen that the finger goes.
   pullToOpen: AxisDirection.up,
-  onOpen: () => GlassPageRoute<void>(
+  openRoute: () => GlassPageRoute<void>(
     source: source,
     builder: (context) => const PlayerPage(),
   ),
@@ -402,7 +402,7 @@ of the 150 points it is on.
 Buttons in the source keep their taps and leave a pull to the source. A scroll view that scrolls the
 same way keeps its swipes, whether it is in the source or around it.
 
-`onOpen` returns any route that grows out of the source: `glassFullScreenRoute` for a
+`openRoute` returns any route that grows out of the source: `glassFullScreenRoute` for a
 [full-screen page](widgets/full-screen), or `glassSheetRoute` for a [sheet](widgets/sheet). They
 follow the finger too.
 A [route of your own](motion/presentations#a-page-that-comes-its-own-way) works as well: it follows the finger

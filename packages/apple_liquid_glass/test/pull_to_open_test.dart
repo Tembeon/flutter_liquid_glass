@@ -63,7 +63,7 @@ class const _Home({
         source: source,
         borderRadius: BorderRadius.circular(16),
         pullToOpen: pull,
-        onOpen: onOpen ?? () => _player(source),
+        openRoute: onOpen ?? () => _player(source),
         child: SizedBox(
           key: _mini,
           width: 370,
@@ -661,7 +661,7 @@ void main() {
           bottomAccessory: GlassZoomSource(
             source: source,
             pullToOpen: AxisDirection.up,
-            onOpen: () => _player(source),
+            openRoute: () => _player(source),
             child: const SizedBox.expand(
               key: _mini,
               child: Center(child: Text('Ranunculus')),

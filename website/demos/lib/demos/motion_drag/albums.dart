@@ -24,7 +24,7 @@ class _AlbumsState() extends State<Albums> {
   Widget _tab(String album) => MotionDropTarget<Photo>(
     label: album,
     borderRadius: BorderRadius.circular(20),
-    opens: () => setState(() => _shown = album),
+    onSpringLoad: () => setState(() => _shown = album),
     onDrop: (drop) => _put(drop, album),
     child: GlassButton(
       onPressed: () => setState(() => _shown = album),

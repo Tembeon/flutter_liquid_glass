@@ -160,7 +160,7 @@ class _DeskState() extends State<Desk> {
         spacing: 22,
         children: [
           GlassSegmentedControl<bool>(
-            groupValue: _inked,
+            value: _inked,
             onChanged: (inked) => setState(() => _inked = inked),
             segments: const [
               GlassSegment(value: false, label: Text('Glass')),

@@ -147,7 +147,7 @@ final class const GlassSegmentedControlStyle({
 /// `.pickerStyle(.segmented)`. Flutter: `CupertinoSlidingSegmentedControl`.
 ///
 /// Pass one [GlassSegment] per choice, each with its value and label, and
-/// the selected value as [groupValue] (null selects none); set it again in
+/// the selected value as [value] (null selects none); set it again in
 /// [onChanged], or the control returns to it. With [onChanged] and
 /// [onReselected] both null the control is disabled; a single
 /// [GlassSegment] turns off through its `enabled`. Segments share the
@@ -161,7 +161,7 @@ final class const GlassSegmentedControlStyle({
 ///     GlassSegment(value: 'day', label: Text('Day')),
 ///     GlassSegment(value: 'week', label: Text('Week')),
 ///   ],
-///   groupValue: range,
+///   value: range,
 ///   onChanged: (value) => setState(() => range = value),
 /// )
 /// ```
@@ -200,10 +200,10 @@ final class const GlassSegmentedControlStyle({
 ///  * `GlassTabBar`, the selector of an app's tabs.
 ///  * `CupertinoSlidingSegmentedControl`, Flutter's iOS control.
 class GlassSegmentedControl<T> extends StatelessWidget {
-  /// Creates a segmented control showing [groupValue] selected.
+  /// Creates a segmented control showing [value] selected.
   const GlassSegmentedControl({
     required this.segments,
-    required this.groupValue,
+    required this.value,
     required this.onChanged,
     this.onReselected,
     this.proportionalWidth = false,
@@ -233,7 +233,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     super.key,
-  }) : groupValue = null,
+  }) : value = null,
        onReselected = null,
        _momentary = true;
 
@@ -244,16 +244,16 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   /// The value of the selected segment, or null for none
   /// (`UISegmentedControl.noSegment`); see [RawGlassSelector.selectedIndex].
-  final T? groupValue;
+  final T? value;
 
   /// Called with the value of the segment the user selects; with [onReselected]
   /// null too, the control is disabled.
   ///
-  /// A control whose [groupValue] does not follow returns to it.
+  /// A control whose [value] does not follow returns to it.
   final ValueChanged<T>? onChanged;
 
   /// Called with the selected segment's value when the user selects it
-  /// again: to deselect it, set [groupValue] to null.
+  /// again: to deselect it, set [value] to null.
   final ValueChanged<T>? onReselected;
 
   /// Whether segments are as wide as their labels rather than equal (UIKit
@@ -366,7 +366,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   int? get _selectedIndex {
     for (var i = 0; i < segments.length; i++) {
-      if (segments[i].value == groupValue) return i;
+      if (segments[i].value == value) return i;
     }
     return null;
   }
@@ -385,7 +385,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       ),
       'the values of the segments differ',
     );
-    if (groupValue case final value?) {
+    if (value case final value?) {
       debugTellNoneHas(
         context,
         value,
@@ -401,7 +401,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     return RawGlassSelector(
       itemCount: segments.length,
       itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
-      selectedIndex: groupValue == null ? null : _selectedIndex,
+      selectedIndex: value == null ? null : _selectedIndex,
       onChanged: onChanged == null
           ? null
           : (index) => onChanged(segments[index].value),
@@ -463,7 +463,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     properties
       ..add(IterableProperty<GlassSegment<T>>('segments', segments))
       ..add(
-        DiagnosticsProperty<T>('groupValue', groupValue, defaultValue: null),
+        DiagnosticsProperty<T>('value', value, defaultValue: null),
       )
       ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChanged', onChanged))
       ..add(

@@ -792,7 +792,7 @@ void main() {
                 for (var i = 0; i < 3; i++)
                   GlassListRow(
                     title: Text('Page $i'),
-                    selected: selected == i,
+                    isSelected: selected == i,
                     onPressed: i == 2
                         ? null
                         : () => setState(() => selected = i),

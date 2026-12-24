@@ -194,7 +194,7 @@ class GlassPageRoute<T>({
   late final PageMotion _motion = _zooms
       ? ZoomPageMotion(
           page: _navigatorRect(),
-          commits: zoomSourceOf(source!)?.preview ?? false,
+          commits: zoomSourceOf(source!)?.isPreview ?? false,
           clock: clock,
         )
       : PageSlideMotion(
@@ -565,7 +565,7 @@ final _zoomSources =
 /// shows [source] itself last gave it ([giveZoomLook]); null if neither:
 /// what a presentation zooming out of [source] draws while the source's
 /// look crossfades into it ([GlassZoomSource.child]), and whether it commits
-/// out of a preview ([GlassZoomSource.preview]).
+/// out of a preview ([GlassZoomSource.isPreview]).
 ///
 /// A source keeps its last look after its [GlassZoomSource] leaves the tree.
 @internal
@@ -704,8 +704,8 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 /// its radius as [borderRadius]. The zoom stretches [child] over the growing
 /// page, so a clip inside [child] would show its own corners stretched.
 ///
-/// With [onOpen] the source opens what grows out of it by itself, as a button
-/// does: on a tap, on Space or Enter, and for a screen reader. With
+/// With [openRoute] the source opens what grows out of it by itself, as a
+/// button does: on a tap, on Space or Enter, and for a screen reader. With
 /// [pullToOpen] a finger pulls it open too, the page growing under the finger
 /// from the moment it leans that way:
 ///
@@ -713,7 +713,7 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 /// GlassZoomSource(
 ///   source: _source,
 ///   pullToOpen: AxisDirection.up,
-///   onOpen: () => GlassPageRoute<void>(
+///   openRoute: () => GlassPageRoute<void>(
 ///     source: _source,
 ///     builder: (_) => const PlayerPage(),
 ///   ),
@@ -751,7 +751,7 @@ class const GlassZoomSource({
   /// 0.14 s while the screen behind gives way to the page's background, in
   /// place of the zoom's crossfade and dim. `GlassContextMenu` marks its
   /// own preview; an app's own preview marks it here.
-  final bool preview = false,
+  final bool isPreview = false,
 
   /// Makes the route that the source opens as a button: a [GlassPageRoute], a
   /// `glassFullScreenRoute` or a `glassSheetRoute`, with [source] as its
@@ -763,11 +763,11 @@ class const GlassZoomSource({
   /// it. A control in [child], such as a `GlassButton`, keeps its own taps. The
   /// source's keyboard focus shows as a ring of [borderRadius]; screen readers
   /// read the source as a button, named by what [child] says.
-  final ValueGetter<Route<Object?>>? onOpen,
+  final ValueGetter<Route<Object?>>? openRoute,
 
   /// The way on the screen a finger pulls the source to open it, such as
   /// [AxisDirection.up] for a mini player at the bottom; null for a source
-  /// that opens on a tap alone. It needs [onOpen].
+  /// that opens on a tap alone. It needs [openRoute].
   ///
   /// The finger takes the source from a control in [child] once it moves, but
   /// not from a scroll view that scrolls the same axis, in [child] or around
@@ -780,8 +780,8 @@ class const GlassZoomSource({
   /// Marks [child] as the [source] of a page.
   this
     : assert(
-        pullToOpen == null || onOpen != null,
-        'a source that a finger pulls open says what it opens: give onOpen',
+        pullToOpen == null || openRoute != null,
+        'a source that a finger pulls open says what it opens: give openRoute',
       );
 
   @override
@@ -799,9 +799,14 @@ class const GlassZoomSource({
           defaultValue: BorderRadius.zero,
         ),
       )
-      ..add(DiagnosticsProperty<bool>('preview', preview, defaultValue: false))
       ..add(
-        ObjectFlagProperty<ValueGetter<Route<Object?>>>.has('onOpen', onOpen),
+        DiagnosticsProperty<bool>('isPreview', isPreview, defaultValue: false),
+      )
+      ..add(
+        ObjectFlagProperty<ValueGetter<Route<Object?>>>.has(
+          'openRoute',
+          openRoute,
+        ),
       )
       ..add(
         EnumProperty<AxisDirection>(
@@ -826,8 +831,8 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   ];
 
   // The route the app opens, or null where it could not make one.
-  Route<Object?>? _asked() => switch (widget.onOpen) {
-    final onOpen? => askApp(onOpen, otherwise: null),
+  Route<Object?>? _asked() => switch (widget.openRoute) {
+    final openRoute? => askApp(openRoute, otherwise: null),
     null => null,
   };
 
@@ -894,7 +899,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       source: widget.source,
       borderRadius: widget.borderRadius,
       measureBorderRadius: _glassCorners,
-      child: widget.onOpen == null ? shown : _button(shown),
+      child: widget.openRoute == null ? shown : _button(shown),
     );
   }
 

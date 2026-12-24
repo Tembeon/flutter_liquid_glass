@@ -26,7 +26,7 @@ void main() {
       _app(
         StatefulBuilder(
           builder: (context, set) => GlassSegmentedControl<String>(
-            groupValue: unit,
+            value: unit,
             segments: const [
               GlassSegment(value: 'km', label: Text('km')),
               GlassSegment(value: 'mi', label: Text('mi')),
@@ -67,7 +67,7 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               children: [
                 GlassSegmentedControl<String>(
-                  groupValue: 'day',
+                  value: 'day',
                   segments: const [
                     GlassSegment(value: 'day', label: Text('Day')),
                     GlassSegment(value: 'week', label: Text('Week')),
@@ -77,7 +77,7 @@ void main() {
                 const SizedBox(height: 16),
                 GlassSegmentedControl<String>(
                   key: const Key('view'),
-                  groupValue: view,
+                  value: view,
                   segments: const [
                     GlassSegment(value: 'list', label: _glyph),
                     GlassSegment(value: 'grid', label: _glyph),

@@ -19,7 +19,7 @@ bool _picked(WidgetTester tester, String title) => tester
         matching: find.byType(GlassListRowMark),
       ),
     )
-    .selected;
+    .isSelected;
 
 Widget _plants({
   required GlassListSelectionController<String> selection,

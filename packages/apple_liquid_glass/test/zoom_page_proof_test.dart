@@ -371,10 +371,10 @@ void main() {
     expect(zoomSourceOf(link), isNull);
     const look = SizedBox(width: 10, height: 10);
     await tester.pumpWidget(
-      GlassZoomSource(source: link, preview: true, child: look),
+      GlassZoomSource(source: link, isPreview: true, child: look),
     );
     expect(zoomSourceOf(link)?.child, same(look));
-    expect(zoomSourceOf(link)?.preview, isTrue);
+    expect(zoomSourceOf(link)?.isPreview, isTrue);
     await tester.pumpWidget(
       GlassZoomSource(
         source: link,
@@ -382,7 +382,7 @@ void main() {
         child: look,
       ),
     );
-    expect(zoomSourceOf(link)?.preview, isFalse);
+    expect(zoomSourceOf(link)?.isPreview, isFalse);
     expect(zoomSourceOf(link)?.borderRadius, BorderRadius.circular(8));
     await tester.pumpWidget(const SizedBox());
     expect(zoomSourceOf(link)?.child, same(look));

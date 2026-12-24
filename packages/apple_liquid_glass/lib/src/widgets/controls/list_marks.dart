@@ -238,7 +238,7 @@ class _EditMarkState() extends State<_EditMark> {
           _EditKind.delete => const GlassListRowMark.delete(),
           _EditKind.insert => const GlassListRowMark.insert(),
           _EditKind.select => GlassListRowMark.multiselect(
-            selected: widget.picked,
+            isSelected: widget.picked,
           ),
         },
       ),
@@ -391,19 +391,19 @@ class GlassListRowMark extends StatelessWidget {
   const GlassListRowMark.chevron({required Color this.color, super.key})
     : _kind = _MarkKind.chevron,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The checkmark of a checked row.
   const GlassListRowMark.checkmark({required Color this.color, super.key})
     : _kind = _MarkKind.checkmark,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The glyph of the info button ([RawGlassListRow.infoBuilder]).
   const GlassListRowMark.info({required Color this.color, super.key})
     : _kind = _MarkKind.info,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The chevron of an outline row's disclosure button, centered in its 44
   /// point box and turned a quarter toward pointing down by [turn] (0 to 1).
@@ -412,27 +412,27 @@ class GlassListRowMark extends StatelessWidget {
     required ValueListenable<double> this.turn,
     super.key,
   }) : _kind = _MarkKind.outlineDisclosure,
-       selected = false;
+       isSelected = false;
 
   /// The red disc with a white bar of a row in editing that deletes, in
   /// [color] or the destructive color of [GlassTheme.colorsOf].
   const GlassListRowMark.delete({this.color, super.key})
     : _kind = _MarkKind.delete,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The green disc with a white plus of a row in editing that inserts, in
   /// [color] or the system green.
   const GlassListRowMark.insert({this.color, super.key})
     : _kind = _MarkKind.insert,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The selection circle of a row in a list that edits and selects: a ring
-  /// in [color] or the tertiary label color, or while [selected] a disc in
+  /// in [color] or the tertiary label color, or while [isSelected] a disc in
   /// [color] or the theme's tint with a white checkmark.
   const GlassListRowMark.multiselect({
-    required this.selected,
+    required this.isSelected,
     this.color,
     super.key,
   }) : _kind = _MarkKind.multiselect,
@@ -443,7 +443,7 @@ class GlassListRowMark extends StatelessWidget {
   const GlassListRowMark.reorder({required Color this.color, super.key})
     : _kind = _MarkKind.reorder,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The mark's color; for an edit control, null takes its system color.
   final Color? color;
@@ -452,7 +452,7 @@ class GlassListRowMark extends StatelessWidget {
   final ValueListenable<double>? turn;
 
   /// Whether a selection circle shows its row selected.
-  final bool selected;
+  final bool isSelected;
 
   final _MarkKind _kind;
 
@@ -460,7 +460,7 @@ class GlassListRowMark extends StatelessWidget {
     size: const Size.square(_Metrics.editMarkBox),
     painter: _EditMarkPainter(
       kind: kind,
-      picked: selected,
+      picked: isSelected,
       fill: GlassDynamicColor.resolve(fill, context),
     ),
   );
@@ -492,7 +492,9 @@ class GlassListRowMark extends StatelessWidget {
         context,
         _EditKind.select,
         color ??
-            (selected ? GlassTheme.tintOf(context) : GlassColors.tertiaryLabel),
+            (isSelected
+                ? GlassTheme.tintOf(context)
+                : GlassColors.tertiaryLabel),
       ),
       _MarkKind.reorder => CustomPaint(
         size: const Size(_Metrics.gripWidth, 15),
@@ -513,6 +515,6 @@ class GlassListRowMark extends StatelessWidget {
           defaultValue: null,
         ),
       )
-      ..add(DiagnosticsProperty<bool>('selected', selected));
+      ..add(DiagnosticsProperty<bool>('isSelected', isSelected));
   }
 }

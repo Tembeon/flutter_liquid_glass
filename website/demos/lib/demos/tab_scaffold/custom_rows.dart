@@ -32,7 +32,7 @@ class const Expeditions({super.key}) extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: PhotoRow(
           photo: _tabs[index].$3,
-          selected: row.selected,
+          selected: row.isSelected,
           open: row.open,
           title: row.destination.label,
         ),

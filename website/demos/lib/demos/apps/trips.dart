@@ -78,7 +78,6 @@ class _TripsPageState() extends State<TripsPage> {
       preferred: 264,
       max: 340,
     ),
-    resizable: true,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
       child: ListView(
@@ -89,7 +88,7 @@ class _TripsPageState() extends State<TripsPage> {
                 GlassListRow(
                   leading: Icon(shelf.icon),
                   title: Text(shelf.title),
-                  selected: shelf == _shelf,
+                  isSelected: shelf == _shelf,
                   onPressed: () => _choose(shelf),
                 ),
             ],
@@ -315,7 +314,7 @@ class _PlanState() extends State<Plan> {
               for (final way in const ['Train', 'Car', 'Plane'])
                 GlassSegment(value: way, label: Text(way)),
             ],
-            groupValue: _way,
+            value: _way,
             onChanged: (way) => setState(() => _way = way),
           ),
           const Spacer(),

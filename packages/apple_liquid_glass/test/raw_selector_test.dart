@@ -492,7 +492,7 @@ void main() {
       _app(
         GlassSegmentedControl<int>(
           segments: segments,
-          groupValue: 1,
+          value: 1,
           onChanged: (_) {},
         ),
       ),
@@ -509,7 +509,7 @@ void main() {
       _app(
         GlassSegmentedControl<int>(
           segments: segments,
-          groupValue: 1,
+          value: 1,
           onChanged: (_) {},
           style: GlassSegmentedControlStyle(
             builder: (context, details) => Stack(
@@ -550,7 +550,7 @@ void main() {
                     GlassSegment(value: 0, label: Text('Name')),
                     GlassSegment(value: 1, label: Text('Date')),
                   ],
-                  groupValue: 0,
+                  value: 0,
                   onChanged: (_) {},
                   semanticLabel: 'Sort',
                 ),

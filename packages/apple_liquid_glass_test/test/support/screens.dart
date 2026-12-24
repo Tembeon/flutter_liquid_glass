@@ -142,7 +142,7 @@ class _SettingsPageState() extends State<SettingsPage> {
           Padding(
             padding: const EdgeInsets.all(20),
             child: GlassSegmentedControl<String>(
-              groupValue: _look,
+              value: _look,
               segments: const [
                 GlassSegment(value: 'light', label: Text('Light')),
                 GlassSegment(value: 'dark', label: Text('Dark')),

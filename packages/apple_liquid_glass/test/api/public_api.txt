@@ -1709,17 +1709,17 @@ final class GlassDatePickerDayDetails
   const GlassDatePickerDayDetails({
     required DateTime date,
     required Size size,
-    required bool selected,
-    required bool today,
+    required bool isSelected,
+    required bool isToday,
     required bool enabled,
     required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final DateTime date
   final bool enabled
-  final bool selected
+  final bool isSelected
+  final bool isToday
   final Size size
   final ValueListenable<Set<WidgetState>> statesListenable
-  final bool today
 typedef GlassDatePickerLabelBuilder = Widget Function(BuildContext, GlassDatePickerLabelDetails)
 final class GlassDatePickerLabelDetails
   const GlassDatePickerLabelDetails({
@@ -2354,7 +2354,7 @@ class GlassListRow extends StatefulWidget
     void Function()? onLongPress,
     bool enabled = ...,
     bool destructive = ...,
-    bool selected = ...,
+    bool isSelected = ...,
     bool? showsSeparator,
     GlassListStyle? style,
     WidgetStatesController? statesController,
@@ -2377,10 +2377,10 @@ class GlassListRow extends StatefulWidget
   final bool header
   final Object? id
   final int? indentationLevel
+  final bool isSelected
   final Widget? leading
   final void Function()? onLongPress
   final void Function()? onPressed
-  final bool selected
   final bool? showsSeparator
   final WidgetStatesController? statesController
   final GlassListStyle? style
@@ -2438,7 +2438,7 @@ class GlassListRowMark extends StatelessWidget
   const GlassListRowMark.info({required Color color, Key? key})
   const GlassListRowMark.insert({Color? color, Key? key})
   const GlassListRowMark.multiselect({
-    required bool selected,
+    required bool isSelected,
     Color? color,
     Key? key,
   })
@@ -2449,7 +2449,7 @@ class GlassListRowMark extends StatelessWidget
   })
   const GlassListRowMark.reorder({required Color color, Key? key})
   final Color? color
-  final bool selected
+  final bool isSelected
   final ValueListenable<double>? turn
   overrides: build, debugFillProperties
 class GlassListSection extends StatelessWidget
@@ -4199,7 +4199,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
   })
   const GlassSegmentedControl({
     required List<GlassSegment<T>> segments,
-    required T? groupValue,
+    required T? value,
     required void Function(T)? onChanged,
     void Function(T)? onReselected,
     bool proportionalWidth = ...,
@@ -4216,7 +4216,6 @@ class GlassSegmentedControl<T> extends StatelessWidget
   static const TextStyle defaultTextStyle
   static const GlassDynamicColor defaultThumbColor
   final FocusNode? focusNode
-  final T? groupValue
   final void Function(T)? onChanged
   final void Function(T)? onReselected
   final bool proportionalWidth
@@ -4235,6 +4234,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     GlassSegmentedControlMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
+  final T? value
   overrides: build, debugFillProperties
 final class GlassSegmentedControlMetrics with Diagnosticable
   const GlassSegmentedControlMetrics({
@@ -5903,7 +5903,7 @@ final class GlassTabSidebarRowDetails
   const GlassTabSidebarRowDetails({
     required GlassTabDestination destination,
     required int? index,
-    required bool selected,
+    required bool isSelected,
     required bool quietSelection,
     required ValueListenable<Set<WidgetState>> statesListenable,
     required double open,
@@ -5912,10 +5912,10 @@ final class GlassTabSidebarRowDetails
   })
   final GlassTabDestination destination
   final int? index
+  final bool isSelected
   final double open
   final double openWidth
   final bool quietSelection
-  final bool selected
   final ValueListenable<Set<WidgetState>> statesListenable
   final GlassTabSidebarStyle style
 final class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
@@ -6857,15 +6857,15 @@ class GlassZoomSource extends StatefulWidget
     required MotionSource source,
     required Widget child,
     BorderRadiusGeometry borderRadius = ...,
-    bool preview = ...,
-    Route<Object?> Function()? onOpen,
+    bool isPreview = ...,
+    Route<Object?> Function()? openRoute,
     AxisDirection? pullToOpen,
     Key? key,
   })
   final BorderRadiusGeometry borderRadius
   final Widget child
-  final Route<Object?> Function()? onOpen
-  final bool preview
+  final bool isPreview
+  final Route<Object?> Function()? openRoute
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
@@ -7014,7 +7014,7 @@ class MotionDragSource<T extends Object> extends StatefulWidget
     required Widget child,
     List<T> Function()? carries,
     Set<MotionDragOperation> operations = ...,
-    Widget Function(BuildContext)? preview,
+    Widget Function(BuildContext)? previewBuilder,
     BorderRadiusGeometry? borderRadius,
     bool enabled = ...,
     Key? key,
@@ -7033,7 +7033,7 @@ class MotionDragSource<T extends Object> extends StatefulWidget
   static ValueListenable<double>? liftOf(BuildContext context)
   static bool lifts(BuildContext context, {required Offset at})
   final Set<MotionDragOperation> operations
-  final Widget Function(BuildContext)? preview
+  final Widget Function(BuildContext)? previewBuilder
   overrides: createState, debugFillProperties
 final class MotionDrop<T extends Object>
   const MotionDrop({
@@ -7057,7 +7057,7 @@ class MotionDropTarget<T extends Object> extends StatefulWidget
     void Function(MotionDrop<T>)? onDrop,
     String? label,
     bool Function(List<T>)? accepts,
-    void Function()? opens,
+    void Function()? onSpringLoad,
     Widget Function(BuildContext, MotionDropPhase, Widget)? builder,
     BorderRadiusGeometry borderRadius = ...,
     EdgeInsets reach = ...,
@@ -7069,7 +7069,7 @@ class MotionDropTarget<T extends Object> extends StatefulWidget
   final Widget child
   final String? label
   final void Function(MotionDrop<T>)? onDrop
-  final void Function()? opens
+  final void Function()? onSpringLoad
   final EdgeInsets reach
   overrides: createState, debugFillProperties
 enum MotionHaptic
@@ -13021,8 +13021,8 @@ class RawGlassListRow extends StatefulWidget
     void Function()? onPressed,
     void Function()? onLongPress,
     bool enabled = ...,
-    bool selected = ...,
-    bool highlighted = ...,
+    bool isSelected = ...,
+    bool isHighlighted = ...,
     bool? isFocused,
     Widget Function(BuildContext, GlassListRowDetails)? infoBuilder,
     void Function()? onInfoPressed,
@@ -13039,17 +13039,17 @@ class RawGlassListRow extends StatefulWidget
   final Widget Function(BuildContext, GlassListRowDetails) builder
   final bool enabled
   final FocusNode? focusNode
-  final bool highlighted
   final Widget Function(BuildContext, GlassListRowDetails)? infoBuilder
   final double infoCenterInset
   final FocusNode? infoFocusNode
   final String? infoSemanticLabel
   final WidgetStatesController? infoStatesController
   final bool? isFocused
+  final bool isHighlighted
+  final bool isSelected
   final void Function()? onInfoPressed
   final void Function()? onLongPress
   final void Function()? onPressed
-  final bool selected
   final WidgetStatesController? statesController
   overrides: createState, debugFillProperties
 class RawGlassPageControl extends StatefulWidget

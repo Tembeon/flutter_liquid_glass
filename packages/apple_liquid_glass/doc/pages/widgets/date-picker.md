@@ -410,8 +410,8 @@ The builder gets a `GlassDatePickerDayDetails`:
 
 - `date`: `DateTime`. The day, at midnight.
 - `size`: `Size`. The day's cell: as wide as a seventh of the grid, as tall as its week's row.
-- `selected`: `bool`. Whether the day is the picked one.
-- `today`: `bool`. Whether the day is today.
+- `isSelected`: `bool`. Whether the day is the picked one.
+- `isToday`: `bool`. Whether the day is today.
 - `enabled`: `bool`. Whether the day can be picked: the picker is enabled, the day lies between its minimum and maximum dates, and its selectable-day predicate, if any, allows it.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The day's states as they change: pressed, hovered and focused (only while focus should show), selected and disabled.
 

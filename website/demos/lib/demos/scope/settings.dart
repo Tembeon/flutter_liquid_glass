@@ -106,7 +106,7 @@ class const SettingsPage({
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 22, 16, 22),
           child: GlassSegmentedControl<Accent>(
-            groupValue: accent,
+            value: accent,
             onChanged: onAccent,
             segments: [
               for (final accent in Accent.values)

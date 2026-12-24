@@ -151,7 +151,7 @@ void main() {
             ],
           ),
           GlassSegmentedControl<int>(
-            groupValue: 0,
+            value: 0,
             onChanged: (_) {},
             segments: const [
               GlassSegment(value: 0, label: Text(tallWord)),

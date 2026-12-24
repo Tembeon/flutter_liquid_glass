@@ -45,7 +45,7 @@ class _TravelGuideState() extends State<TravelGuide> {
                 GlassListRow(
                   leading: const Icon(CupertinoIcons.map_pin_ellipse),
                   title: Text(place),
-                  selected: place == _place,
+                  isSelected: place == _place,
                   onPressed: () => _open(place),
                 ),
             ],

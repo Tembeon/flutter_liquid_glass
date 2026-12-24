@@ -449,7 +449,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         GlassTabSidebarRowDetails(
           destination: destinations[index],
           index: index,
-          selected: index == widget.selectedIndex,
+          isSelected: index == widget.selectedIndex,
           quietSelection: widget.quietSelection,
           statesListenable: _zones.states(index),
           open: open,
@@ -496,7 +496,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                     label: Text(action.semanticLabel),
                   ),
                   index: null,
-                  selected: false,
+                  isSelected: false,
                   quietSelection: widget.quietSelection,
                   statesListenable: actionStates!,
                   open: open,

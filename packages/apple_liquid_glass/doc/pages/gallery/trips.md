@@ -82,7 +82,6 @@ class _TripsPageState() extends State<TripsPage> {
       preferred: 264,
       max: 340,
     ),
-    resizable: true,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
       child: ListView(
@@ -93,7 +92,7 @@ class _TripsPageState() extends State<TripsPage> {
                 GlassListRow(
                   leading: Icon(shelf.icon),
                   title: Text(shelf.title),
-                  selected: shelf == _shelf,
+                  isSelected: shelf == _shelf,
                   onPressed: () => _choose(shelf),
                 ),
             ],
@@ -314,7 +313,7 @@ class _PlanState() extends State<Plan> {
               for (final way in const ['Train', 'Car', 'Plane'])
                 GlassSegment(value: way, label: Text(way)),
             ],
-            groupValue: _way,
+            value: _way,
             onChanged: (way) => setState(() => _way = way),
           ),
           const Spacer(),
@@ -389,7 +388,7 @@ navigator, as in [Your first app](guide/first-app): without one, glass draws fla
 
 ### The columns
 
-A `GlassSplitView` stands the shelves beside the cards. `resizable` lets a pointer or a finger drag
+A `GlassSplitView` stands the shelves beside the cards. A pointer or a finger drags
 the line between them, inside the `GlassWidthRange`. Each column is a `GlassPageScaffold` with a bar
 of its own:
 
@@ -404,7 +403,6 @@ Widget build(BuildContext context) => GlassSplitView(
     preferred: 264,
     max: 340,
   ),
-  resizable: true,
   primary: GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
     child: ListView(
@@ -415,7 +413,7 @@ Widget build(BuildContext context) => GlassSplitView(
               GlassListRow(
                 leading: Icon(shelf.icon),
                 title: Text(shelf.title),
-                selected: shelf == _shelf,
+                isSelected: shelf == _shelf,
                 onPressed: () => _choose(shelf),
               ),
           ],

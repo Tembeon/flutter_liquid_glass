@@ -92,7 +92,6 @@ class _TriageState() extends State<Triage> {
 
   @override
   Widget build(BuildContext context) => GlassSplitView(
-    resizable: true,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(title: Text('Mail')),
       child: _sidebar(),
@@ -118,7 +117,7 @@ class _TriageState() extends State<Triage> {
             leading: Icon(icon),
             title: Text(folder),
             detail: Text('${_in(folder).length}'),
-            selected: folder == _open,
+            isSelected: folder == _open,
             onPressed: () => setState(() {
               _open = folder;
               _chosen.clear();
@@ -345,7 +344,7 @@ Widget _sidebar() => ListView(
           leading: Icon(icon),
           title: Text(folder),
           detail: Text('${_in(folder).length}'),
-          selected: folder == _open,
+          isSelected: folder == _open,
           onPressed: () => setState(() {
             _open = folder;
             _chosen.clear();

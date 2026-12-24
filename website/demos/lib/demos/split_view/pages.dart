@@ -81,7 +81,7 @@ class const AlbumsPage(
               GlassListRow(
                 leading: const Icon(CupertinoIcons.music_albums),
                 title: Text(album),
-                selected: album == selected,
+                isSelected: album == selected,
                 onPressed: () => onOpen(album),
               ),
           ],

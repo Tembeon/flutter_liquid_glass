@@ -535,7 +535,7 @@ final class const GlassSplitViewState({
 /// [GlassToggleSidebarIntent] from the keys, control-command-S on iOS and
 /// macOS by default ([shortcuts]), while the focus is in the view.
 ///
-/// With [resizable], a divider between the columns follows a finger or a
+/// While [resizable], a divider between the columns follows a finger or a
 /// mouse, its cursor the column resize one; it is a Tab stop whose arrow
 /// keys, like a screen reader's increment and decrement, step the primary
 /// column by a twentieth of the view in whole points. A mouse over it
@@ -662,7 +662,7 @@ class const GlassSplitView({
   final double minSecondaryWidth = defaultMinSecondaryWidth,
 
   /// Whether a divider between the columns resizes them.
-  final bool resizable = false,
+  final bool resizable = true,
 
   /// Whether the sidebar button shows (UIKit
   /// `displayModeButtonVisibility`).
@@ -835,7 +835,7 @@ class const GlassSplitView({
         ),
       )
       ..add(
-        DiagnosticsProperty<bool>('resizable', resizable, defaultValue: false),
+        DiagnosticsProperty<bool>('resizable', resizable, defaultValue: true),
       )
       ..add(
         DiagnosticsProperty<bool>(
@@ -1585,21 +1585,24 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final step = GlassColumnDivider.keyStepOf(rest);
           final divider =
               widget.resizable && band == null && (_shows || _fold != null)
-              ? GlassColumnDivider(
-                  range: AdjustRange.of(
-                    columnWidth,
-                    min: widget.showsSidebarButton ? 0 : low,
-                    max: high,
+              // Its own picture: what repaints in a column leaves it as it is.
+              ? RepaintBoundary(
+                  child: GlassColumnDivider(
+                    range: AdjustRange.of(
+                      columnWidth,
+                      min: widget.showsSidebarButton ? 0 : low,
+                      max: high,
+                    ),
+                    value: value(columnWidth),
+                    increasedValue: value(_stepped(rest, step).width),
+                    decreasedValue: value(_stepped(rest, -step).width),
+                    onDragStart: _dragStarted,
+                    onDragUpdate: _dragged,
+                    onDragEnd: _released,
+                    onStep: _step,
+                    onReset: _controller.resetPrimaryWidth,
+                    style: look.dividerStyle,
                   ),
-                  value: value(columnWidth),
-                  increasedValue: value(_stepped(rest, step).width),
-                  decreasedValue: value(_stepped(rest, -step).width),
-                  onDragStart: _dragStarted,
-                  onDragUpdate: _dragged,
-                  onDragEnd: _released,
-                  onStep: _step,
-                  onReset: _controller.resetPrimaryWidth,
-                  style: look.dividerStyle,
                 )
               : null;
           // Each column is a semantics container of its own: a modal route

@@ -119,10 +119,10 @@ final class const GlassDatePickerDayDetails({
   required final Size size,
 
   /// Whether the day is the picked one.
-  required final bool selected,
+  required final bool isSelected,
 
   /// Whether the day is today.
-  required final bool today,
+  required final bool isToday,
 
   /// Whether the day can be picked: the picker is enabled, the day lies
   /// between its minimum and maximum dates, and its selectable-day predicate,

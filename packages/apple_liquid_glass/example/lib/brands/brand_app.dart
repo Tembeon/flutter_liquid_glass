@@ -146,7 +146,7 @@ class _BrandHomeState() extends State<BrandHome> {
                 ),
                 const SizedBox(height: 10),
                 GlassSegmentedControl<int>(
-                  groupValue: _span,
+                  value: _span,
                   onChanged: (span) => setState(() => _span = span),
                   segments: [
                     for (final (i, span) in brand.spans.indexed)

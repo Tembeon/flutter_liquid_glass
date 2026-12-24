@@ -92,7 +92,7 @@ void main() {
                     GlassSegment(value: 'b', label: Text('Two')),
                     GlassSegment(value: 'c', label: Text('Three')),
                   ],
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: values.add,
                 ),
               ),

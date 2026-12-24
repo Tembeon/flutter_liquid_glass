@@ -361,7 +361,7 @@ final _subjects = [
           },
         ),
         GlassSegmentedControl<int>(
-          groupValue: app.row % 3,
+          value: app.row % 3,
           onChanged: (to) {
             page.change(() => app.row = to);
             app.hears('segment', of);

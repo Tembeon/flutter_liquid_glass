@@ -130,7 +130,7 @@ With `MotionDragOperation.copy` the thing stays where it was, and the hand has a
 
 ## Open what is under the finger
 
-A `MotionDropTarget` with `opens` calls it once a thing has been held over it for 0.8 seconds. The finger
+A `MotionDropTarget` with `onSpringLoad` calls it once a thing has been held over it for 0.8 seconds. The finger
 keeps what it carries and goes on in what has opened:
 
 <Demo
@@ -139,7 +139,7 @@ keeps what it carries and goes on in what has opened:
   alt="A photo is lifted out of a grid and let go on a tab, whose count goes up by one. The tab opens and shows it."
 />
 
-`opens` may push a page, show a sheet or switch a tab. The drag outlives the widget it started from:
+`onSpringLoad` may push a page, show a sheet or switch a tab. The drag outlives the widget it started from:
 when the row or its page leaves the tree, the hand keeps what it looked like last. Leave `onDrop` out for
 a place that only opens.
 

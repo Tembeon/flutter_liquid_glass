@@ -30,7 +30,7 @@ class _SearchScreenState() extends State<SearchScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: GlassSegmentedControl<String>(
-              groupValue: scope,
+              value: scope,
               onChanged: (v) => setState(() => scope = v),
               segments: const [
                 GlassSegment(value: 'all', label: Text('All')),

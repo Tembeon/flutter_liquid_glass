@@ -50,7 +50,7 @@ final List<_Control> _controls = [
   (
     name: 'selectGlassSegment',
     build: (heard) => GlassSegmentedControl<int>(
-      groupValue: 0,
+      value: 0,
       segments: const [
         GlassSegment(value: 0, label: Text('List')),
         GlassSegment(value: 1, label: Text('Grid')),
@@ -348,7 +348,7 @@ void main() {
     await tester.pumpWidget(
       _page([
         GlassSegmentedControl<String>(
-          groupValue: 'day',
+          value: 'day',
           segments: const [
             GlassSegment(value: 'day', label: Text('Day')),
             GlassSegment(value: 'year', label: Text('Year'), enabled: false),

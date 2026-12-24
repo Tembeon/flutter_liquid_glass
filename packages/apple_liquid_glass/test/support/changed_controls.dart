@@ -90,7 +90,7 @@ Widget _segments({
 }) => _wide(
   GlassSegmentedControl<int>(
     segments: segments,
-    groupValue: value,
+    value: value,
     onChanged: enabled ? _nothing : null,
     proportionalWidth: proportional,
     semanticLabel: label,
@@ -612,8 +612,8 @@ final Map<String, ChangedControl> changedControls = {
           GlassSegment(value: 1, label: Text('Longer')),
         ],
       ),
-      'groupValue': _segments(value: 1),
-      'groupValue.none': _segments(value: null),
+      'value': _segments(value: 1),
+      'value.none': _segments(value: null),
       'proportionalWidth': _segments(proportional: true),
       'onChanged': _segments(enabled: false),
       'semanticLabel': _segments(label: 'other'),

@@ -928,9 +928,9 @@ final Map<String, Map<String, _Change>> _written = {
       title: _child,
       destructive: on,
     ),
-    'selected': ({required on}) => GlassListRow(
+    'isSelected': ({required on}) => GlassListRow(
       title: _child,
-      selected: on,
+      isSelected: on,
     ),
     'showsSeparator': ({required on}) => GlassListRow(
       title: _child,
@@ -1010,10 +1010,10 @@ final Map<String, Map<String, _Change>> _written = {
       subtitle: _child,
       destructive: on,
     ),
-    'selected': ({required on}) => GlassListRow(
+    'isSelected': ({required on}) => GlassListRow(
       title: heldOther,
       subtitle: _child,
-      selected: on,
+      isSelected: on,
     ),
     'showsSeparator': ({required on}) => GlassListRow(
       title: heldOther,
@@ -1102,10 +1102,10 @@ final Map<String, Map<String, _Change>> _written = {
       detail: _child,
       destructive: on,
     ),
-    'selected': ({required on}) => GlassListRow(
+    'isSelected': ({required on}) => GlassListRow(
       title: heldOther,
       detail: _child,
-      selected: on,
+      isSelected: on,
     ),
     'showsSeparator': ({required on}) => GlassListRow(
       title: heldOther,
@@ -1194,10 +1194,10 @@ final Map<String, Map<String, _Change>> _written = {
       leading: _child,
       destructive: on,
     ),
-    'selected': ({required on}) => GlassListRow(
+    'isSelected': ({required on}) => GlassListRow(
       title: heldOther,
       leading: _child,
-      selected: on,
+      isSelected: on,
     ),
     'showsSeparator': ({required on}) => GlassListRow(
       title: heldOther,
@@ -4706,15 +4706,15 @@ final Map<String, Map<String, _Change>> _written = {
             source: heldSource,
             child: _child,
           ),
-    'preview': ({required on}) => GlassZoomSource(
+    'isPreview': ({required on}) => GlassZoomSource(
       source: heldSource,
       child: _child,
-      preview: on,
+      isPreview: on,
     ),
-    'onOpen': ({required on}) => GlassZoomSource(
+    'openRoute': ({required on}) => GlassZoomSource(
       source: heldSource,
       child: _child,
-      onOpen: on ? _route : null,
+      openRoute: on ? _route : null,
     ),
   },
   'MotionDragSource, child': {
@@ -4733,10 +4733,10 @@ final Map<String, Map<String, _Change>> _written = {
             item: 'a',
             child: _child,
           ),
-    'preview': ({required on}) => MotionDragSource(
+    'previewBuilder': ({required on}) => MotionDragSource(
       item: 'a',
       child: _child,
-      preview: on ? (_) => heldOther : null,
+      previewBuilder: on ? (_) => heldOther : null,
     ),
     'borderRadius': ({required on}) => MotionDragSource(
       item: 'a',
@@ -4746,6 +4746,38 @@ final Map<String, Map<String, _Change>> _written = {
     'enabled': ({required on}) => MotionDragSource(
       item: 'a',
       child: _child,
+      enabled: on,
+    ),
+  },
+  'MotionDragSource, previewBuilder': {
+    'carries': ({required on}) => MotionDragSource(
+      item: 'a',
+      child: heldOther,
+      carries: on ? () => const ['a', 'b'] : null,
+      previewBuilder: (_) => _child,
+    ),
+    'operations': ({required on}) => on
+        ? MotionDragSource(
+            item: 'a',
+            child: heldOther,
+            operations: const {MotionDragOperation.copy},
+            previewBuilder: (_) => _child,
+          )
+        : MotionDragSource(
+            item: 'a',
+            child: heldOther,
+            previewBuilder: (_) => _child,
+          ),
+    'borderRadius': ({required on}) => MotionDragSource(
+      item: 'a',
+      child: heldOther,
+      previewBuilder: (_) => _child,
+      borderRadius: on ? BorderRadius.zero : null,
+    ),
+    'enabled': ({required on}) => MotionDragSource(
+      item: 'a',
+      child: heldOther,
+      previewBuilder: (_) => _child,
       enabled: on,
     ),
   },
@@ -4762,9 +4794,9 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       accepts: on ? (_) => false : null,
     ),
-    'opens': ({required on}) => MotionDropTarget(
+    'onSpringLoad': ({required on}) => MotionDropTarget(
       child: _child,
-      opens: on ? () {} : null,
+      onSpringLoad: on ? () {} : null,
     ),
     'borderRadius': ({required on}) => on
         ? MotionDropTarget(

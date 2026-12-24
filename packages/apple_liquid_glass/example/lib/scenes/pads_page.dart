@@ -267,7 +267,7 @@ class _PadsPageState()
             GlassSegment(value: _Pattern.wave, label: Text('Wave')),
             GlassSegment(value: _Pattern.rain, label: Text('Rain')),
           ],
-          groupValue: _pattern,
+          value: _pattern,
           onChanged: (pattern) => setState(() {
             _pattern = pattern;
             _step = 0;

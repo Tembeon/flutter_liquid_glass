@@ -35,7 +35,7 @@ Widget _home(MotionSource source, {Route<Object?> Function()? onOpen}) =>
         child: GlassZoomSource(
           source: source,
           pullToOpen: onOpen == null ? null : AxisDirection.up,
-          onOpen: onOpen,
+          openRoute: onOpen,
           child: SizedBox(
             width: 370,
             height: 56,

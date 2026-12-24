@@ -55,7 +55,7 @@ part of 'list.dart';
 /// after a tap. Space and Enter press it. [onLongPress] is called when a
 /// finger holds the row still for 0.5 s; the fill then goes at once and the
 /// release presses nothing. A row with [onLongPress] alone does not fill. A
-/// [selected] row keeps that fill
+/// row with [isSelected] keeps that fill
 /// whatever touches do, pressable or not, and a screen reader reads it as
 /// selected; when it stops being selected the fill fades out as after a tap.
 /// Its text keeps the label color. Focused from the keyboard it
@@ -152,7 +152,7 @@ class const GlassListRow({
   /// Whether the row is the selected one, such as the page a sidebar shows
   /// now (UIKit `isSelected` in a table that keeps its selection): it keeps
   /// its overlay fill until this turns false.
-  final bool selected = false,
+  final bool isSelected = false,
 
   /// Whether a separator stands below the row, or null for its section's
   /// choice ([GlassListSection.showsSeparators]); the last row of a section
@@ -252,7 +252,11 @@ class const GlassListRow({
         ),
       )
       ..add(
-        DiagnosticsProperty<bool>('selected', selected, defaultValue: false),
+        DiagnosticsProperty<bool>(
+          'isSelected',
+          isSelected,
+          defaultValue: false,
+        ),
       )
       ..add(
         DiagnosticsProperty<bool>(
@@ -582,12 +586,12 @@ class _GlassListRowState() extends State<GlassListRow> {
       onPressed: onPressed,
       onLongPress: edits ? null : widget.onLongPress,
       enabled: widget.enabled,
-      selected: edit == _EditKind.select
+      isSelected: edit == _EditKind.select
           ? picked
-          : !edits && (pick?.selected ?? widget.selected || check),
-      highlighted: edit == _EditKind.select
+          : !edits && (pick?.selected ?? widget.isSelected || check),
+      isHighlighted: edit == _EditKind.select
           ? picked
-          : pick?.selected ?? widget.selected,
+          : pick?.selected ?? widget.isSelected,
       isFocused: pick?.ringed,
       statesController: widget.statesController,
       focusNode: selection == null
@@ -830,7 +834,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         ? _Metrics.gripEndInset + _Metrics.gripWidth + _Metrics.gripGap
         : restEnd;
     // A row that highlights has more than the card's color under its control.
-    final highlights = acts || widget.onPressed != null || widget.selected;
+    final highlights = acts || widget.onPressed != null || widget.isSelected;
     final card = place != null && !highlights
         ? StateColors(context, const {})(place.look.backgroundColor)
         : null;

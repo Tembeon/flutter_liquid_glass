@@ -59,7 +59,7 @@ final class const GlassListRowDetails({
 /// long press action. Without [onPressed] and [onLongPress] the row takes no
 /// input and no focus, and a screen reader reads it as text. A row that is
 /// not [enabled] ignores presses; either way its highlight clears and
-/// [builder] sees [WidgetState.disabled]. A [highlighted] row keeps its
+/// [builder] sees [WidgetState.disabled]. A [isHighlighted] row keeps its
 /// highlight at full strength whatever touches do, with or without
 /// [onPressed].
 ///
@@ -116,14 +116,14 @@ class const RawGlassListRow({
 
   /// Whether a screen reader reads the row as selected, as a row with a
   /// checkmark is.
-  final bool selected = false,
+  final bool isSelected = false,
 
   /// Whether the row stays highlighted, as UIKit draws the selected row of a
   /// table that keeps its selection (`isSelected`, a sidebar's current row):
   /// the highlight shows at once and stays, and fades out over 0.5 s when
   /// this turns false, as after a tap, or goes at once while the keyboard is in
   /// use.
-  final bool highlighted = false,
+  final bool isHighlighted = false,
 
   /// Whether the row reads as focused ([WidgetState.focused]), for a row whose
   /// keys are its list's, as those below a `GlassListSelection` are: a screen
@@ -177,9 +177,13 @@ class const RawGlassListRow({
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
       ..add(ObjectFlagProperty<VoidCallback>.has('onLongPress', onLongPress))
       ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
-      ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
+      ..add(FlagProperty('isSelected', value: isSelected, ifTrue: 'selected'))
       ..add(
-        FlagProperty('highlighted', value: highlighted, ifTrue: 'highlighted'),
+        FlagProperty(
+          'isHighlighted',
+          value: isHighlighted,
+          ifTrue: 'highlighted',
+        ),
       )
       ..add(
         DiagnosticsProperty<bool>('isFocused', isFocused, defaultValue: null),
@@ -288,11 +292,11 @@ class _RawGlassListRowState()
   // is unlit at once, or a held arrow would trail half lit rows behind it.
   void _hold() {
     final now = _highlight.clock.now;
-    _highlight.setSelected(now, selected: widget.highlighted);
-    if (_highlighted && !widget.highlighted && KeyboardUse.inUse) {
+    _highlight.setSelected(now, selected: widget.isHighlighted);
+    if (_highlighted && !widget.isHighlighted && KeyboardUse.inUse) {
       _highlight.clear(now);
     }
-    _highlighted = widget.highlighted;
+    _highlighted = widget.isHighlighted;
   }
 
   bool _highlighted = false;
@@ -314,7 +318,7 @@ class _RawGlassListRowState()
         ),
       ),
     );
-    final selected = widget.selected ? true : null;
+    final selected = widget.isSelected ? true : null;
     final longPress = widget.onLongPress == null ? onRowLongPress : null;
     final row = Semantics(
       container: true,

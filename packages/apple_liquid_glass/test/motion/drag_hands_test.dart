@@ -420,7 +420,7 @@ void main() {
           alignment: Alignment.topLeft,
           child: MotionDragSource<String>(
             item: 'a',
-            preview: (context) => const ColoredBox(
+            previewBuilder: (context) => const ColoredBox(
               color: blue,
               child: SizedBox(width: 100, height: 60),
             ),
@@ -848,7 +848,7 @@ void main() {
           label: name,
           accepts: (_) => accepts,
           onDrop: receives ? (_) {} : null,
-          opens: () {},
+          onSpringLoad: () {},
           child: const SizedBox(width: 50, height: 20),
         );
     await tester.pumpWidget(

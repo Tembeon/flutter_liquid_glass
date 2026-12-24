@@ -158,7 +158,7 @@ final class const BenchChoice<T extends Object>(
   Object get _shown => (label, value, options.values.join(', '));
 
   Widget _build() => GlassSegmentedControl<T>(
-    groupValue: value,
+    value: value,
     semanticLabel: label,
     segments: [
       for (final MapEntry(:key, value: name) in options.entries)

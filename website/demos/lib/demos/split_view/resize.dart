@@ -8,7 +8,6 @@ class const Notebook({super.key}) extends StatelessWidget {
   @override
   // #docregion look
   Widget build(BuildContext context) => const GlassSplitView(
-    resizable: true,
     primaryWidth: GlassWidthRange(min: 240, preferred: 320, max: 480),
     primary: NotesPage(),
     secondary: NotePage(),
@@ -36,7 +35,7 @@ class const NotesPage({super.key}) extends StatelessWidget {
               GlassListRow(
                 title: Text(title),
                 subtitle: Text(line),
-                selected: title == 'Long walk',
+                isSelected: title == 'Long walk',
                 onPressed: () {},
               ),
           ],

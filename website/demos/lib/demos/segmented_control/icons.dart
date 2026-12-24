@@ -31,7 +31,7 @@ class _ViewpointState() extends State<Viewpoint> {
         semanticLabel: 'Mountains',
       ),
     ],
-    groupValue: _view,
+    value: _view,
     onChanged: (view) => setState(() => _view = view),
     semanticLabel: 'Viewpoint',
     style: GlassSegmentedControl.styleFrom(

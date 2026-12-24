@@ -625,7 +625,7 @@ class _JournalState() extends State<_Journal> {
             for (final span in ['All', 'This week', 'This month'])
               GlassSegment(value: span, label: Text(span)),
           ],
-          groupValue: _span,
+          value: _span,
           onChanged: (span) => setState(() => _span = span),
         ),
       ),

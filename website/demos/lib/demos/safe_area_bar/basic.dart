@@ -37,7 +37,7 @@ class _TripsPageState() extends State<TripsPage> {
             for (final name in _trips.keys)
               GlassSegment(value: name, label: Text(name)),
           ],
-          groupValue: _shown,
+          value: _shown,
           onChanged: (name) => setState(() => _shown = name),
         ),
       ),

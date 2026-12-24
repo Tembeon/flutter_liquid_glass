@@ -202,7 +202,7 @@ final Map<String, Map<String, _Change>> _changes = {
         GlassListRow(title: _child, onPressed: on ? _nothing : null),
     'enabled': ({required on}) =>
         GlassListRow(title: _child, enabled: on, onPressed: _nothing),
-    'selected': ({required on}) => GlassListRow(title: _child, selected: on),
+    'selected': ({required on}) => GlassListRow(title: _child, isSelected: on),
     'subtitle': ({required on}) =>
         GlassListRow(title: _child, subtitle: on ? _other : null),
     'leading': ({required on}) =>
@@ -358,11 +358,11 @@ final Map<String, Map<String, _Change>> _changes = {
   },
   'GlassZoomSource': {
     'preview': ({required on}) =>
-        GlassZoomSource(source: _source, preview: on, child: _child),
+        GlassZoomSource(source: _source, isPreview: on, child: _child),
     'pullToOpen': ({required on}) => GlassZoomSource(
       source: _source,
       pullToOpen: on ? AxisDirection.up : null,
-      onOpen: on ? _route : null,
+      openRoute: on ? _route : null,
       child: _child,
     ),
   },
@@ -691,7 +691,7 @@ const Map<String, String> _another = {
   'RawGlassSheet': 'shown once; sheet_place_walk_test changes where it stands',
   'ScrollEdgeBand': "a part of a renderer's edge",
   'ScrollEdgeMasked': "a part of a renderer's edge",
-  'GlassZoomSource.pullToOpen': 'given with onOpen',
+  'GlassZoomSource.pullToOpen': 'given with openRoute',
 };
 
 const Map<String, String> _hosts = {
@@ -723,7 +723,7 @@ const Map<String, String> _given = {
   'GlassSliverRefreshControl.onRefresh!': '() async {}',
   // A row without actions does not open.
   'GlassSwipeActions.trailing!': 'heldActions',
-  'GlassZoomSource.onOpen': '_route',
+  'GlassZoomSource.openRoute': '_route',
   'MotionDragSource.carries': "() => const ['a', 'b']",
   'MotionDragSource.item!': "'a'",
   'MotionDragSource.operations': 'const {MotionDragOperation.copy}',

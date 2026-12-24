@@ -19,7 +19,7 @@ class _DeliveryState() extends State<Delivery> {
       GlassSegment(value: 'Courier', label: Text('Courier')),
       GlassSegment(value: 'Post', label: Text('Post')),
     ],
-    groupValue: _how,
+    value: _how,
     onChanged: (how) => setState(() => _how = how),
     semanticLabel: 'Delivery',
     style: const GlassSegmentedControlStyle(

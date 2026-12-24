@@ -169,7 +169,7 @@ class _BoxPageState() extends State<BoxPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 18),
           child: GlassSegmentedControl<int>(
-            groupValue: _size,
+            value: _size,
             onChanged: (size) => setState(() => _size = size),
             segments: const [
               GlassSegment(value: 0, label: Text('Small')),

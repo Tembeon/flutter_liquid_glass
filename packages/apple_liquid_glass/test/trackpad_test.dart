@@ -407,7 +407,7 @@ void main() {
                 GlassSegment(value: 0, label: Text('A')),
                 GlassSegment(value: 1, label: Text('B')),
               ],
-              groupValue: 0,
+              value: 0,
               onChanged: (_) => log.add('segments'),
             ),
           ],

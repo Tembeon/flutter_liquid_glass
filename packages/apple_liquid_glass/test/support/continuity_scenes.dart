@@ -651,7 +651,7 @@ final List<Scene> continuityScenes = [
                   label: Text(s.on('longer') && i == 1 ? 'Longer one' : 'S $i'),
                 ),
             ],
-            groupValue: s['segment'] % 3,
+            value: s['segment'] % 3,
             onChanged: (i) => s.change(() => s._values['segment'] = i),
           ),
           const SizedBox(height: 12),

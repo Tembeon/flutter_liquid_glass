@@ -336,7 +336,7 @@ class _OutlinesState() extends State<_Outlines> {
         GlassSegment(value: _Outline.rounded, label: Text('Rounded')),
         GlassSegment(value: _Outline.oval, label: Text('Oval')),
       ],
-      groupValue: _outline,
+      value: _outline,
       onChanged: (outline) => setState(() => _outline = outline),
     ),
     child: Stack(

@@ -409,7 +409,7 @@ class _YearChartState() extends State<YearChart> {
         const SizedBox(height: 14),
         GlassSegmentedControl<Scale>(
           semanticLabel: 'Range',
-          groupValue: _scale,
+          value: _scale,
           // Around the bar that was read last.
           onChanged: (scale) => _zoomTo(
             scale,

@@ -343,7 +343,7 @@ void main() {
           GlassSegment(value: 'a', label: Text('One')),
           GlassSegment(value: 'b', label: Text('Two')),
         ],
-        groupValue: 'a',
+        value: 'a',
         onChanged: (_) {},
       );
       await tester.pumpWidget(
@@ -850,7 +850,7 @@ void main() {
               GlassSegment(value: 0, label: Text('One')),
               GlassSegment(value: 1, label: Text('Two')),
             ],
-            groupValue: 0,
+            value: 0,
             onChanged: (_) {},
           ),
           const GlassLens.selection(),

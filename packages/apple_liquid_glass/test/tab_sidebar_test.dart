@@ -291,7 +291,7 @@ void main() {
     expect(find.byType(GlassTabSidebarRow), findsNothing);
     expect(
       [
-        for (final i in [0, 1, 2]) seen[i]!.selected,
+        for (final i in [0, 1, 2]) seen[i]!.isSelected,
       ],
       [
         false,

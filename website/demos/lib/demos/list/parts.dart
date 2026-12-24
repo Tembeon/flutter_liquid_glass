@@ -49,7 +49,7 @@ class _MailboxesState() extends State<Mailboxes> {
           leading: Icon(icon),
           title: Text(name),
           detail: Text(count),
-          selected: _shown == name,
+          isSelected: _shown == name,
           onPressed: () => setState(() => _shown = name),
         ),
     ],

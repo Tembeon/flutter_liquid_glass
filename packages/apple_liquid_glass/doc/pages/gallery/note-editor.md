@@ -384,7 +384,7 @@ class const _Names(
             for (final (i, name) in found.names.indexed)
               GlassListRow(
                 title: Text(name),
-                selected: i == found.picked,
+                isSelected: i == found.picked,
                 showsSeparator: false,
                 onPressed: () => onPicked(name),
               ),

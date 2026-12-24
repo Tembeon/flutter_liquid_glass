@@ -70,7 +70,7 @@ class _DepartureDayState() extends State<DepartureDay> {
         spacing: 10,
         children: [
           GlassSegmentedControl<Locale>(
-            groupValue: _locale,
+            value: _locale,
             onChanged: (locale) => setState(() => _locale = locale),
             segments: const [
               GlassSegment(value: Locale('en'), label: Text('English')),

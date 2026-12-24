@@ -72,7 +72,7 @@ class _GridListSectionState() extends State<GridListSection> {
               semanticLabel: 'List',
             ),
           ],
-          groupValue: _arrangement,
+          value: _arrangement,
           onChanged: (arrangement) => withSpring(
             Spring.snappy,
             () => setState(() => _arrangement = arrangement),

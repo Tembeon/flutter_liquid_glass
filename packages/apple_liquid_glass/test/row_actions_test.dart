@@ -51,7 +51,7 @@ void main() {
           GlassSegment(value: 0, label: Text('Day')),
           GlassSegment(value: 1, label: Text('Week')),
         ],
-        groupValue: 0,
+        value: 0,
         onChanged: (_) {},
       ),
       {'Day', 'Week'},

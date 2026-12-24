@@ -185,11 +185,11 @@ class const GlassDatePickerDayCell({
 
   @override
   Widget build(BuildContext context) {
-    final picked = details.enabled && details.selected;
+    final picked = details.enabled && details.isSelected;
     final (Color number, Color? disc) = switch ((
       details.enabled,
-      details.selected,
-      details.today,
+      details.isSelected,
+      details.isToday,
     )) {
       (false, _, _) => (unavailableColor, null),
       (_, true, true) => (onAccentColor, accentColor),

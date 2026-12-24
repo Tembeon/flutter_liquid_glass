@@ -117,7 +117,7 @@ half a second.
 - `onLongPress` runs after half a second with the finger still, and the tap then does not. A row with
   no `onPressed` beside it does not fill. For a menu, use [a context menu](#give-every-row-a-menu)
   instead.
-- `selected` keeps the fill, for the row whose content the page shows beside the list. For several rows, the
+- `isSelected` keeps the fill, for the row whose content the page shows beside the list. For several rows, the
   arrow keys and Shift, let a [selection](/widgets/list-editing/#select-with-a-mouse-and-keys) keep it.
 - `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
   [an alert](/widgets/alert/) from its `onPressed`.
@@ -367,7 +367,7 @@ is a sliver too, and [the editing page](/widgets/list-editing/) builds one.
 
 ## Accessibility
 
-- **Screen reader.** A row reads as one button with its texts. A `selected` row and one with a
+- **Screen reader.** A row reads as one button with its texts. A row that `isSelected` and one with a
   checkmark read as selected. Section headers read as headings.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
   row shows a ring inside its edges and a light fill of the tint. A list to

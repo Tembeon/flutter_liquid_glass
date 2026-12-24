@@ -1286,7 +1286,7 @@ void main() {
                     GlassSegment(value: 'a', label: Text('A')),
                     GlassSegment(value: 'b', label: Text('B')),
                   ],
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: (_) {},
                 ),
                 GlassPageControl(count: 3, page: 0, onChanged: (_) {}),

@@ -343,7 +343,7 @@ void main() {
               GlassSegment(value: 3, label: Text('a')),
               GlassSegment(value: 3, label: Text('b')),
             ],
-            groupValue: 3,
+            value: 3,
             onChanged: (_) {},
           ),
           ['Two segments of a GlassSegmentedControl', '3'],
@@ -426,7 +426,7 @@ void main() {
   testWidgets('a segmented control whose value no segment has is named once, '
       'and not with no value or no segments', (tester) async {
     Widget control(int? value, List<int> values) => GlassSegmentedControl<int>(
-      groupValue: value,
+      value: value,
       segments: [
         for (final value in values)
           GlassSegment(value: value, label: Text('$value')),

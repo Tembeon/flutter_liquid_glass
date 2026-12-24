@@ -279,11 +279,11 @@ GoldenCell _sidebarGoldenCell(
         row.details,
     ];
     final home = rows.singleWhere((row) => row.index == 0);
-    expect(home.selected, isTrue);
+    expect(home.isSelected, isTrue);
     expect(home.quietSelection, side.quiet);
     expect(home.open, side.rail ? 0 : 1);
     final library = rows.singleWhere((row) => row.index == 1);
-    expect(library.selected, isFalse);
+    expect(library.isSelected, isFalse);
     expect(
       library.statesListenable.value,
       side.pressed ? contains(WidgetState.pressed) : isEmpty,

@@ -81,7 +81,7 @@ class _StepsCardState() extends State<StepsCard> {
             ),
             const SizedBox(height: 16),
             GlassSegmentedControl<String>(
-              groupValue: _week,
+              value: _week,
               onChanged: (week) => setState(() => _week = week),
               segments: [
                 for (final week in _weeks.keys)

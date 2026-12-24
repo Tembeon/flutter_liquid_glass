@@ -34,7 +34,7 @@ Widget _row(
   bool selected = false,
 }) => RawGlassListRow(
   enabled: enabled,
-  selected: selected,
+  isSelected: selected,
   onPressed: pressable ? () => log.pressed++ : null,
   onInfoPressed: infoPressable ? () => log.info++ : null,
   infoCenterInset: 31,

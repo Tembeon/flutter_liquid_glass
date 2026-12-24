@@ -31,7 +31,7 @@ void main() {
       today = {};
       final look = GlassDatePickerStyle(
         dayBuilder: (context, details) {
-          (details.today ? today.add : today.remove)(details.date);
+          (details.isToday ? today.add : today.remove)(details.date);
           return SizedBox.fromSize(size: details.size);
         },
       );

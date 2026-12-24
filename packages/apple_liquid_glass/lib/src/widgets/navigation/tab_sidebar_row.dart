@@ -24,7 +24,7 @@ final class const GlassTabSidebarRowDetails({
   required final int? index,
 
   /// Whether the row's tab is the selected one.
-  required final bool selected,
+  required final bool isSelected,
 
   /// Whether the selection is quiet ([GlassTabSidebar.quietSelection]).
   required final bool quietSelection,
@@ -284,7 +284,7 @@ class const GlassTabSidebarRow({
       _sidebarDefaults,
     );
     final destination = details.destination;
-    final selected = details.selected;
+    final selected = details.isSelected;
     final quiet = details.quietSelection;
     final open = details.open;
     final tint = GlassTheme.tintOf(context);

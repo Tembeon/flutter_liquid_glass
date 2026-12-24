@@ -452,7 +452,7 @@ final List<Entry> registry = [
       probe: probe,
       initial: 1,
       builder: (context, value, set) => GlassSegmentedControl<int>(
-        groupValue: value,
+        value: value,
         semanticLabel: 'View',
         onChanged: enabled ? set : null,
         segments: const [
@@ -1965,6 +1965,7 @@ const Map<String, String> nonInteractive = {
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
   'LensMotion': 'the lens law; a control runs it, it takes no input',
   'MenuRowSpec': 'describes a menu row to the layout law',
+  'MenuMotion': 'the menu law; a menu anchor runs it',
   'PageControlMotion': 'the page control law; a control runs it',
   'RawGlassList': 'animates the layout of keyed children',
   'RawGlassReorderHandle':
@@ -1973,6 +1974,7 @@ const Map<String, String> nonInteractive = {
   'RawTooltipScope': "gives a tooltip's message to the raw controls under it",
   'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
   'ScrollEdgeMasked': 'masks content under the scroll edge bands',
+  'SheetMotion': 'the sheet law; a sheet runs it',
   'SliderMotion': 'the slider law; a control runs it',
   'SwipeGroup':
       'keeps one swiped row of its subtree open; the rows are entries',
@@ -2198,7 +2200,6 @@ Widget _resizableSplit(Probe probe, {GlassSplitViewStyle? style}) =>
           max: 400,
         ),
         minSecondaryWidth: 160,
-        resizable: true,
         style: style,
         primary: const SizedBox.expand(),
         secondary: const SizedBox.expand(),
@@ -2217,6 +2218,8 @@ Widget _splitOf(
   builder: (context, controller) => GlassSplitView(
     controller: controller,
     mode: mode,
+    // The button alone: the divider is a control too.
+    resizable: false,
     sidebarButtonBuilder: builder,
     primary: const GlassPageScaffold(
       navigationBar: GlassNavigationBar(title: Text('List')),

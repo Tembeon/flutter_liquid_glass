@@ -11,7 +11,6 @@ class const SandNotebook({super.key}) extends StatelessWidget {
   @override
   // #docregion look
   Widget build(BuildContext context) => const GlassSplitView(
-    resizable: true,
     style: GlassSplitViewStyle(
       primaryBackgroundColor: GlassDynamicColor.withBrightness(
         color: Color(0xFFFBEFDC),

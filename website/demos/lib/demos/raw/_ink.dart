@@ -333,7 +333,7 @@ class const PaperCalendar({
       child: Handwriting(day.label[0], size: 13, color: Ink.pencil),
     ),
     dayBuilder: (context, day) => Drawing(
-      on: day.selected,
+      on: day.isSelected,
       builder: (context, drawn) => CustomPaint(
         painter: _DayInk(day, drawn, isPast: day.date.isBefore(today)),
         child: SizedBox.fromSize(
@@ -391,7 +391,7 @@ class _DayInk(
         Ink.pen(Ink.pencil, 1.4),
       );
     }
-    if (day.today) {
+    if (day.isToday) {
       for (final y in const [-3.0, 0.5]) {
         canvas.drawPath(
           Ink.line(
@@ -462,7 +462,7 @@ class const PaperTask({
   @override
   Widget build(BuildContext context) => RawGlassListRow(
     onPressed: onPressed,
-    selected: done,
+    isSelected: done,
     builder: (context, details) => CustomPaint(
       painter: _Marker(details.highlight),
       child: Drawing(

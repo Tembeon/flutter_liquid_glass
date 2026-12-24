@@ -391,7 +391,7 @@ class _IslandPageState() extends State<IslandPage> {
       GlassListRow(
         child: GlassSegmentedControl<_Tint>(
           semanticLabel: 'Color of the tint',
-          groupValue: _tint,
+          value: _tint,
           segments: [
             for (final tint in _Tint.values)
               GlassSegment(value: tint, label: Text(tint.title)),

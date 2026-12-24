@@ -327,7 +327,7 @@ class _FullScreenRoute<T>({
     motion: (environment) => _zooms
         ? ZoomPageMotion(
             page: navigatorRect(navigator),
-            commits: zoomSourceOf(source!)?.preview ?? false,
+            commits: zoomSourceOf(source!)?.isPreview ?? false,
             clock: environment.clock,
           )
         : FullScreenMotion(

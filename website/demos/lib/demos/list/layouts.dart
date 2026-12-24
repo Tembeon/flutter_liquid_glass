@@ -30,7 +30,7 @@ class _RunsPageState() extends State<RunsPage> {
         : GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: GlassSegmentedControl<GlassListLayout>(
-        groupValue: _layout,
+        value: _layout,
         segments: const [
           GlassSegment(
             value: GlassListLayout.insetGrouped,

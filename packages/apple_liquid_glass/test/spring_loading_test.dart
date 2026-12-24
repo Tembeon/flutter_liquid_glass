@@ -31,7 +31,7 @@ void main() {
               _thing,
               MotionSpringLoading<String>(
                 child: GlassSegmentedControl<String>(
-                  groupValue: shown,
+                  value: shown,
                   onChanged: (value) => setState(() => shown = value),
                   segments: const [
                     GlassSegment(value: 'one', label: Text('One')),

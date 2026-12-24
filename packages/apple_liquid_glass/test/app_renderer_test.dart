@@ -63,7 +63,7 @@ void main() {
                     GlassSegment(value: 'a', label: Text('One')),
                     GlassSegment(value: 'b', label: Text('Two')),
                   ],
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: (_) {},
                 ),
               ),

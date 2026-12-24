@@ -25,3 +25,11 @@ Widget bubble(
 
 GlassPopoverBackgroundBuilder drawnBy(RawGlassPopover popover) =>
     popover.backgroundBuilder;
+
+Widget row({required bool on}) => RawGlassListRow(
+  isSelected: on,
+  isHighlighted: on,
+  builder: (context, details) => const SizedBox(),
+);
+
+bool stands(RawGlassListRow row) => row.isSelected || row.isHighlighted;

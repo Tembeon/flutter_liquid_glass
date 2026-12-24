@@ -53,7 +53,7 @@ class _BeforeAndAfterState() extends State<BeforeAndAfter> {
           GlassSwitch(value: _on, onChanged: _toggle),
           GlassSlider(value: _volume, onChanged: _turn),
           GlassSegmentedControl(
-            groupValue: _view,
+            value: _view,
             onChanged: _show,
             segments: const [
               GlassSegment(value: 'List', label: Text('List')),
@@ -112,7 +112,7 @@ it looks a few years old, which is the reason to swap.
 | `CupertinoButton.tinted`, `CupertinoButton.filled` | `GlassButton.tinted`, `GlassButton.filled` | These two are flat, as on iOS. The glass ones are `GlassButton` and `GlassButton.prominent` |
 | `CupertinoSwitch` | `GlassSwitch` | Colors move into `GlassSwitch.styleFrom` |
 | `CupertinoSlider` | `GlassSlider` | `divisions: 4` is `ticks: 5`: you count the stops, and they are drawn |
-| `CupertinoSlidingSegmentedControl` | `GlassSegmentedControl` | A list of `GlassSegment` in place of a map, and each can be disabled or named for a screen reader. `isMomentary` is `GlassSegmentedControl.momentary` |
+| `CupertinoSlidingSegmentedControl` | `GlassSegmentedControl` | A list of `GlassSegment` in place of a map, and each can be disabled or named for a screen reader. `groupValue` is `value`, `onValueChanged` is `onChanged`, `isMomentary` is `GlassSegmentedControl.momentary` |
 | `CupertinoSegmentedControl` | `GlassSegmentedControl` | The same. iOS dropped the bordered look long ago |
 | `CupertinoPicker` | `GlassPicker` | One widget holds all the wheels, one `GlassPickerColumn` each. `onChanged` comes when a wheel stops, not for every row it passes |
 | `CupertinoDatePicker` | `GlassTimePicker`, `GlassDatePicker`, `GlassMonthYearPicker`, `GlassCompactDatePicker` | One widget for each mode: wheels for a time, a calendar for a day, wheels for a month, and a label that opens them from a row. No wheels have a day on them |

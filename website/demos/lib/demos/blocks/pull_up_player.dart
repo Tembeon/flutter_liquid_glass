@@ -24,7 +24,7 @@ class _PullUpPlayerState() extends State<PullUpPlayer> {
     source: _bar,
     borderRadius: BorderRadius.circular(28),
     pullToOpen: AxisDirection.up,
-    onOpen: _open,
+    openRoute: _open,
     child: const GlassSurface(child: MiniRow()),
   );
   // #enddocregion pull

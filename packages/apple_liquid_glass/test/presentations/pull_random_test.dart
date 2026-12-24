@@ -88,7 +88,7 @@ class _Run(final WidgetTester tester, int seed) {
                 ? GlassZoomSource(
                     source: source,
                     pullToOpen: AxisDirection.up,
-                    onOpen: open,
+                    openRoute: open,
                     child: const SizedBox(
                       key: _mini,
                       width: 370,

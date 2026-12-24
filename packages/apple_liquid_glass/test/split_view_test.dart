@@ -1124,7 +1124,6 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(
         home: GlassSplitView(
-          resizable: true,
           primary: const SizedBox.expand(),
           secondary: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -1955,7 +1954,6 @@ void main() {
         GlassApp(
           home: GlassSplitView(
             controller: controller,
-            resizable: true,
             primary: const SizedBox.expand(key: Key('list')),
             secondary: const SizedBox.expand(),
           ),

@@ -56,7 +56,7 @@ class _TravelGuideState() extends State<TravelGuide> {
                 GlassListRow(
                   leading: const Icon(CupertinoIcons.map_pin_ellipse),
                   title: Text(place),
-                  selected: place == _place,
+                  isSelected: place == _place,
                   onPressed: () => _open(place),
                 ),
             ],
@@ -222,13 +222,12 @@ in such a view, since it has no page to push.
 
 ## Let a hand resize the sidebar
 
-With `resizable`, the line between the columns can be dragged.
+The line between the columns can be dragged, unless `resizable` is false.
 
 *Recording: A finger drags the divider and the sidebar widens to its limit, then drags it far to the left and the sidebar folds away. The sidebar button brings it back.*
 
 ```dart
 Widget build(BuildContext context) => const GlassSplitView(
-  resizable: true,
   primaryWidth: GlassWidthRange(min: 240, preferred: 320, max: 480),
   primary: NotesPage(),
   secondary: NotePage(),
@@ -337,7 +336,6 @@ What you leave null comes from the theme.
 
 ```dart
 Widget build(BuildContext context) => const GlassSplitView(
-  resizable: true,
   style: GlassSplitViewStyle(
     primaryBackgroundColor: GlassDynamicColor.withBrightness(
       color: Color(0xFFFBEFDC),
@@ -519,7 +517,7 @@ testWidgets('the sidebar makes room', (tester) async {
 - `mode`: `GlassSplitViewMode?`. How the view shows its columns, or null for UIKit's mode at its width past `leadingInset` (`GlassSplitViewMode.automatic`).
 - `primaryWidth`: `GlassWidthRange`, by default `defaultPrimaryWidth`. The primary column's widths: where it starts while no hand or code gave it a width, a fixed width or a share of the view past `leadingInset`, and the narrowest and widest a hand makes it.
 - `minSecondaryWidth`: `double`, by default `defaultMinSecondaryWidth`. The width the secondary column keeps however wide the primary is asked to be.
-- `resizable`: `bool`, by default `false`. Whether a divider between the columns resizes them.
+- `resizable`: `bool`, by default `true`. Whether a divider between the columns resizes them.
 - `showsSidebarButton`: `bool`, by default `true`. Whether the sidebar button shows (UIKit `displayModeButtonVisibility`).
 - `style`: `GlassSplitViewStyle?`. The view's look over the theme's (`GlassSplitViewStyle`), or null for the theme's, then the default.
 - `sidebarButtonBuilder`: `GlassSidebarButtonBuilder?`. Builds the sidebar button in place of the default one, a glass bar button with the sidebar glyph; null for the default.

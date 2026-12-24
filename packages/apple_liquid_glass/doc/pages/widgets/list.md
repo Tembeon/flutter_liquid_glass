@@ -292,7 +292,7 @@ half a second.
 - `onLongPress` runs after half a second with the finger still, and the tap then does not. A row with
   no `onPressed` beside it does not fill. For a menu, use [a context menu](#give-every-row-a-menu)
   instead.
-- `selected` keeps the fill, for the row whose content the page shows beside the list. For several rows, the
+- `isSelected` keeps the fill, for the row whose content the page shows beside the list. For several rows, the
   arrow keys and Shift, let a [selection](widgets/list-editing#select-with-a-mouse-and-keys) keep it.
 - `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
   [an alert](widgets/alert) from its `onPressed`.
@@ -711,7 +711,7 @@ Widget build(BuildContext context) => GlassListSection(
         leading: Icon(icon),
         title: Text(name),
         detail: Text(count),
-        selected: _shown == name,
+        isSelected: _shown == name,
         onPressed: () => setState(() => _shown = name),
       ),
   ],
@@ -842,7 +842,7 @@ is a sliver too, and [the editing page](widgets/list-editing) builds one.
 
 ## Accessibility
 
-- **Screen reader.** A row reads as one button with its texts. A `selected` row and one with a
+- **Screen reader.** A row reads as one button with its texts. A row that `isSelected` and one with a
   checkmark read as selected. Section headers read as headings.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
   row shows a ring inside its edges and a light fill of the tint. A list to
@@ -911,7 +911,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - `onLongPress`: `VoidCallback?`. Called when a finger holds the row for 0.5 s, as a `UILongPressGestureRecognizer` on a cell sees it.
 - `enabled`: `bool`, by default `true`. Whether the row takes presses.
 - `destructive`: `bool`, by default `false`. Whether the row does what cannot be undone, such as signing out or deleting an account: its title and symbol take `GlassListStyle.destructiveColor`, as those of a `GlassMenuItem` do (SwiftUI: a `Button` with the `.destructive` role in a `List`).
-- `selected`: `bool`, by default `false`. Whether the row is the selected one, such as the page a sidebar shows now (UIKit `isSelected` in a table that keeps its selection): it keeps its overlay fill until this turns false.
+- `isSelected`: `bool`, by default `false`. Whether the row is the selected one, such as the page a sidebar shows now (UIKit `isSelected` in a table that keeps its selection): it keeps its overlay fill until this turns false.
 - `showsSeparator`: `bool?`. Whether a separator stands below the row, or null for its section's choice (`GlassListSection.showsSeparators`); the last row of a section has none, but in a plain section without a footer.
 - `style`: `GlassListStyle?`. The look, over the section's and the theme's.
 - `statesController`: `WidgetStatesController?`. Where the row writes its states, or null for its own.
@@ -955,8 +955,8 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - `onPressed`: `VoidCallback?`. Called when the row is pressed; null, with `onLongPress` null too, makes the row inert.
 - `onLongPress`: `VoidCallback?`. Called when a finger holds the row for 0.5 s without moving more than 10 points.
 - `enabled`: `bool`, by default `true`. Whether the row and its info button take presses.
-- `selected`: `bool`, by default `false`. Whether a screen reader reads the row as selected, as a row with a checkmark is.
-- `highlighted`: `bool`, by default `false`. Whether the row stays highlighted, as UIKit draws the selected row of a table that keeps its selection (`isSelected`, a sidebar's current row): the highlight shows at once and stays, and fades out over 0.5 s when this turns false, as after a tap, or goes at once while the keyboard is in use.
+- `isSelected`: `bool`, by default `false`. Whether a screen reader reads the row as selected, as a row with a checkmark is.
+- `isHighlighted`: `bool`, by default `false`. Whether the row stays highlighted, as UIKit draws the selected row of a table that keeps its selection (`isSelected`, a sidebar's current row): the highlight shows at once and stays, and fades out over 0.5 s when this turns false, as after a tap, or goes at once while the keyboard is in use.
 - `isFocused`: `bool?`. Whether the row reads as focused ([`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused)), for a row whose keys are its list's, as those below a `GlassListSelection` are: a screen reader reads the row as this turns true. Null for the row's own focus while the keyboard is in use.
 - `infoBuilder`: `GlassListRowBuilder?`. Builds the info button's look inside its target, or null for a row without one.
 - `onInfoPressed`: `VoidCallback?`. Called when the info button is pressed (UIKit `accessoryButtonTappedForRowWith`); null leaves it inert.

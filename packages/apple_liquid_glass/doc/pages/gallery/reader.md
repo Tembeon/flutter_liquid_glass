@@ -322,7 +322,7 @@ class _ReaderPageState() extends State<ReaderPage> {
             for (final paper in Paper.values)
               GlassSegment(value: paper, label: Text(paper.title)),
           ],
-          groupValue: paper,
+          value: paper,
           onChanged: (paper) => setState(() => _paper = paper),
         ),
       ],

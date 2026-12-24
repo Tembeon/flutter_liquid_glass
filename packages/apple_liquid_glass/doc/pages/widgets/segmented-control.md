@@ -30,7 +30,7 @@ class _RangeState() extends State<Range> {
       GlassSegment(value: 'Month', label: Text('Month')),
       GlassSegment(value: 'Year', label: Text('Year')),
     ],
-    groupValue: _range,
+    value: _range,
     onChanged: (range) => setState(() => _range = range),
     semanticLabel: 'Range',
   );
@@ -40,7 +40,7 @@ class _RangeState() extends State<Range> {
 ## Use it
 
 Give `GlassSegmentedControl` one `GlassSegment` per choice, each with the value it stands for and
-the label it shows. `groupValue` is the selected value, and `onChanged` gets the new one. The values
+the label it shows. `value` is the selected value, and `onChanged` gets the new one. The values
 can be of any type; an enum reads best:
 
 ```dart
@@ -50,7 +50,7 @@ GlassSegmentedControl<Period>(
     GlassSegment(value: Period.week, label: Text('Week')),
     GlassSegment(value: Period.month, label: Text('Month')),
   ],
-  groupValue: period,
+  value: period,
   onChanged: (value) => setState(() => period = value),
 )
 ```
@@ -82,7 +82,7 @@ room.
 In a scroll view the control waits 0.15 seconds before it answers, or until the finger moves 10
 points sideways, so a scroll that starts on it selects nothing.
 
-`onChanged` runs once, at the release. A `groupValue` that your app changes moves the lens there
+`onChanged` runs once, at the release. A `value` that your app changes moves the lens there
 without lifting it, and one that arrives while a finger is on the control shows when it leaves. The
 control plays no haptic.
 
@@ -113,7 +113,7 @@ Widget _picker() => GlassSegmentedControl<Photo>(
       semanticLabel: 'Mountains',
     ),
   ],
-  groupValue: _view,
+  value: _view,
   onChanged: (view) => setState(() => _view = view),
   semanticLabel: 'Viewpoint',
   style: GlassSegmentedControl.styleFrom(
@@ -137,7 +137,7 @@ on each side. The lower control has it:
 GlassSegmentedControl<String>(
   proportionalWidth: true,
   segments: _segments,
-  groupValue: _filter,
+  value: _filter,
   onChanged: _pick,
 ),
 ```
@@ -162,7 +162,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
     for (final day in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
       GlassSegment(value: day, label: Text(day), enabled: day != 'Sun'),
   ],
-  groupValue: _day,
+  value: _day,
   onChanged: (day) => setState(() => _day = day),
   semanticLabel: 'Day of the visit',
 );
@@ -176,7 +176,7 @@ Leave `onChanged` and `onReselected` null and the whole control is disabled, at 
 
 ## Let people clear the choice
 
-With `groupValue` null, or a value no segment has, nothing is selected and no lens shows.
+With `value` null, or a value no segment has, nothing is selected and no lens shows.
 `onReselected` runs when the selected segment is picked again, which is the place to clear it:
 
 ```dart {8-9}
@@ -185,7 +185,7 @@ GlassSegmentedControl<Seat>(
     GlassSegment(value: Seat.window, label: Text('Window')),
     GlassSegment(value: Seat.aisle, label: Text('Aisle')),
   ],
-  groupValue: seat,
+  value: seat,
   onChanged: (value) => setState(() => seat = value),
   // A second tap means no preference.
   onReselected: (_) => setState(() => seat = null),
@@ -250,7 +250,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<int>(
     for (final people in const [1, 2, 4, 6])
       GlassSegment(value: people, label: Text('$people')),
   ],
-  groupValue: _people,
+  value: _people,
   onChanged: (people) => setState(() => _people = people),
   semanticLabel: 'Servings',
   style: GlassSegmentedControl.styleFrom(
@@ -286,7 +286,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
     GlassSegment(value: 'Courier', label: Text('Courier')),
     GlassSegment(value: 'Post', label: Text('Post')),
   ],
-  groupValue: _how,
+  value: _how,
   onChanged: (how) => setState(() => _how = how),
   semanticLabel: 'Delivery',
   style: const GlassSegmentedControlStyle(
@@ -344,7 +344,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
     GlassSegment(value: 'Month', label: Text('Month')),
     GlassSegment(value: 'Year', label: Text('Year')),
   ],
-  groupValue: _range,
+  value: _range,
   onChanged: (range) => setState(() => _range = range),
   semanticLabel: 'Range',
 );
@@ -359,7 +359,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
     GlassSegment(value: 'Courier', label: Text('Courier')),
     GlassSegment(value: 'Post', label: Text('Post')),
   ],
-  groupValue: _how,
+  value: _how,
   onChanged: (how) => setState(() => _how = how),
   semanticLabel: 'Delivery',
   style: const GlassSegmentedControlStyle(
@@ -382,7 +382,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
     GlassSegment(value: 'Dusk', label: Text('Dusk')),
     GlassSegment(value: 'Night', label: Text('Night')),
   ],
-  groupValue: _hour,
+  value: _hour,
   onChanged: (hour) => setState(() => _hour = hour),
   semanticLabel: 'Hour',
   style: GlassSegmentedControl.styleFrom(
@@ -557,9 +557,9 @@ A raw selector has no values, so `selectGlassSelectorItem` takes an index.
 ## Reference
 
 - `segments`: `List<GlassSegment<T>>`. The segments, in reading order.
-- `groupValue`: `T?`. The value of the selected segment, or null for none (`UISegmentedControl.noSegment`); see `RawGlassSelector.selectedIndex`.
+- `value`: `T?`. The value of the selected segment, or null for none (`UISegmentedControl.noSegment`); see `RawGlassSelector.selectedIndex`.
 - `onChanged`: `ValueChanged<T>?`. Called with the value of the segment the user selects; with `onReselected` null too, the control is disabled.
-- `onReselected`: `ValueChanged<T>?`. Called with the selected segment's value when the user selects it again: to deselect it, set `groupValue` to null.
+- `onReselected`: `ValueChanged<T>?`. Called with the selected segment's value when the user selects it again: to deselect it, set `value` to null.
 - `proportionalWidth`: `bool`, by default `false`. Whether segments are as wide as their labels rather than equal (UIKit `apportionsSegmentWidthsByContent`).
 - `style`: `GlassSegmentedControlStyle?`. The look, over the theme's and the control's defaults.
 - `statesController`: `WidgetStatesController?`. Where the control writes its states, or null for its own.

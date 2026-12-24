@@ -18,7 +18,7 @@ import ApiIndex from '~/components/ApiIndex.astro';
 ## Use it
 
 Give `GlassSegmentedControl` one `GlassSegment` per choice, each with the value it stands for and
-the label it shows. `groupValue` is the selected value, and `onChanged` gets the new one. The values
+the label it shows. `value` is the selected value, and `onChanged` gets the new one. The values
 can be of any type; an enum reads best:
 
 ```dart
@@ -28,7 +28,7 @@ GlassSegmentedControl<Period>(
     GlassSegment(value: Period.week, label: Text('Week')),
     GlassSegment(value: Period.month, label: Text('Month')),
   ],
-  groupValue: period,
+  value: period,
   onChanged: (value) => setState(() => period = value),
 )
 ```
@@ -60,7 +60,7 @@ room.
 In a scroll view the control waits 0.15 seconds before it answers, or until the finger moves 10
 points sideways, so a scroll that starts on it selects nothing.
 
-`onChanged` runs once, at the release. A `groupValue` that your app changes moves the lens there
+`onChanged` runs once, at the release. A `value` that your app changes moves the lens there
 without lifting it, and one that arrives while a finger is on the control shows when it leaves. The
 control plays no haptic.
 
@@ -113,7 +113,7 @@ Leave `onChanged` and `onReselected` null and the whole control is disabled, at 
 
 ## Let people clear the choice
 
-With `groupValue` null, or a value no segment has, nothing is selected and no lens shows.
+With `value` null, or a value no segment has, nothing is selected and no lens shows.
 `onReselected` runs when the selected segment is picked again, which is the place to clear it:
 
 ```dart {8-9}
@@ -122,7 +122,7 @@ GlassSegmentedControl<Seat>(
     GlassSegment(value: Seat.window, label: Text('Window')),
     GlassSegment(value: Seat.aisle, label: Text('Aisle')),
   ],
-  groupValue: seat,
+  value: seat,
   onChanged: (value) => setState(() => seat = value),
   // A second tap means no preference.
   onReselected: (_) => setState(() => seat = null),

@@ -26,9 +26,9 @@ import 'package:flutter/widgets.dart';
 ///
 /// While it is carried by [MotionDragOperation.move], its place stays and is
 /// empty. By [MotionDragOperation.copy] it stays where it is, and the hand has
-/// [child] built once more, in the themes of its place: like [preview], it
-/// finds no other inherited widget from below the app's overlay, and no key in
-/// it may be a [GlobalKey].
+/// [child] built once more, in the themes of its place: like
+/// [previewBuilder], it finds no other inherited widget from below the app's
+/// overlay, and no key in it may be a [GlobalKey].
 ///
 /// The keyboard picks it up with [MotionPickUpIntent], sends it from place to
 /// place with the arrows and Tab, drops it with Space or Enter and gives up
@@ -71,7 +71,7 @@ class const MotionDragSource<T extends Object>({
 
   /// Draws what the hand has instead of [child], which turns into it as it is
   /// lifted.
-  final WidgetBuilder? preview,
+  final WidgetBuilder? previewBuilder,
 
   /// The corners of [child]: a look lays a lifted thing whose corners it knows
   /// on a platter with a shadow.
@@ -149,7 +149,9 @@ class const MotionDragSource<T extends Object>({
       ..add(DiagnosticsProperty<T>('item', item))
       ..add(ObjectFlagProperty<ValueGetter<List<T>>>.has('carries', carries))
       ..add(IterableProperty<MotionDragOperation>('operations', operations))
-      ..add(ObjectFlagProperty<WidgetBuilder>.has('preview', preview))
+      ..add(
+        ObjectFlagProperty<WidgetBuilder>.has('previewBuilder', previewBuilder),
+      )
       ..add(
         DiagnosticsProperty<BorderRadiusGeometry>(
           'borderRadius',
@@ -191,8 +193,8 @@ class _MotionDragSourceState<T extends Object>()
 
   @override
   Widget? preview(BuildContext context, Object item) =>
-      item == widget.item && widget.preview != null
-      ? Builder(builder: widget.preview!)
+      item == widget.item && widget.previewBuilder != null
+      ? Builder(builder: widget.previewBuilder!)
       : null;
 
   @override
@@ -253,7 +255,8 @@ class const MotionDropTarget<T extends Object>({
   /// The place.
   final Widget child = const SizedBox.shrink(),
 
-  /// Called when something is dropped here; null for a place that only [opens].
+  /// Called when something is dropped here; null for a place that only opens
+  /// ([onSpringLoad]).
   final ValueChanged<MotionDrop<T>>? onDrop,
 
   /// Its name, such as "Done": a screen reader offers "Move to Done" on
@@ -265,9 +268,10 @@ class const MotionDropTarget<T extends Object>({
   /// It is asked as something is lifted, and again as it is dropped here.
   final bool Function(List<T> items)? accepts,
 
-  /// What a thing held over it for a moment opens, such as a folder's page or a
-  /// tab: the finger goes on carrying it there.
-  final VoidCallback? opens,
+  /// Called when a thing has been held over it for a moment, to open what it
+  /// stands for, such as a folder's page or a tab: the finger goes on carrying
+  /// it there.
+  final VoidCallback? onSpringLoad,
 
   /// Builds the place in each phase of a drag, in place of the highlight the
   /// [MotionDragScope] gives it.
@@ -300,7 +304,7 @@ class const MotionDropTarget<T extends Object>({
       ..add(
         ObjectFlagProperty<ValueChanged<MotionDrop<T>>>.has('onDrop', onDrop),
       )
-      ..add(ObjectFlagProperty<VoidCallback>.has('opens', opens))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onSpringLoad', onSpringLoad))
       ..add(
         ObjectFlagProperty<bool Function(List<T>)>.has('accepts', accepts),
       )
@@ -335,7 +339,7 @@ class _MotionDropTargetState<T extends Object>()
   bool Function(List<T> items)? get accepts => widget.accepts;
 
   @override
-  VoidCallback? get opens => widget.opens;
+  VoidCallback? get opens => widget.onSpringLoad;
 
   @override
   EdgeInsets get reach => widget.reach;
@@ -412,7 +416,7 @@ class _MotionDropTargetState<T extends Object>()
 /// MotionSpringLoading<Photo>(
 ///   child: GlassSegmentedControl(
 ///     segments: albums,
-///     groupValue: shown,
+///     value: shown,
 ///     onChanged: (album) => setState(() => shown = album),
 ///   ),
 /// )

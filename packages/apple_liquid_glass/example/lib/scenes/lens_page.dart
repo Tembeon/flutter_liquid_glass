@@ -130,7 +130,7 @@ class _LensPageState() extends State<LensPage> {
             GlassSegment(value: _Outline.capsule, label: Text('Capsule')),
             GlassSegment(value: _Outline.squircle, label: Text('Squircle')),
           ],
-          groupValue: _outline,
+          value: _outline,
           onChanged: (outline) => setState(() => _outline = outline),
         ),
         const SizedBox(height: 10),

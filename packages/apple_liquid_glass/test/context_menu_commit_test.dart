@@ -150,7 +150,7 @@ void main() {
             alignment: const Alignment(0, -0.5),
             child: GlassZoomSource(
               source: source,
-              preview: preview,
+              isPreview: preview,
               child: const SizedBox(
                 key: _held,
                 width: 120,

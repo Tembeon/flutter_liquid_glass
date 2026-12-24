@@ -259,7 +259,7 @@ class _Segments() extends _Control {
       for (var i = 0; i < count; i++)
         GlassSegment(value: i, label: Text('S$i'), enabled: i != 1),
     ],
-    groupValue: value,
+    value: value,
     statesController: states,
     focusNode: focus,
     onChanged: !enabled

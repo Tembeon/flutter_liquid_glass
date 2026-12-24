@@ -196,7 +196,7 @@ void main() {
               GlassSegment(value: 1, label: Text('B')),
               GlassSegment(value: 2, label: Text('C')),
             ],
-            groupValue: selected,
+            value: selected,
             onChanged: (value) => setState(() => selected = value),
             style: GlassSegmentedControl.styleFrom(metrics: big),
           ),
@@ -301,7 +301,7 @@ void main() {
             GlassSegment(value: 0, label: Text('A')),
             GlassSegment(value: 1, label: Text('B')),
           ],
-          groupValue: 0,
+          value: 0,
           onChanged: (_) {},
           style: GlassSegmentedControl.styleFrom(
             metrics: const GlassSegmentedControlMetrics(

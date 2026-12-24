@@ -35,7 +35,7 @@ void main() {
     await _pump(
       tester,
       GlassSegmentedControl<int>(
-        groupValue: 0,
+        value: 0,
         segments: const [
           GlassSegment(value: 0, label: Text('List')),
           GlassSegment(value: 1, label: Text('Grid')),
