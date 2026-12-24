@@ -334,10 +334,13 @@ final class InteractionSession(List<Interaction> interactions) {
     }
   }
 
+  // An interaction that lost this touch is free again: what it waits for
+  // between touches, such as a resting mouse, still comes due.
   void _end() {
     _down = null;
     _latest = null;
     _held.clear();
+    _cancelled.clear();
   }
 }
 

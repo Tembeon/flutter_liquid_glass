@@ -44,6 +44,29 @@ final class _Hears(final List<InteractionInput> heard) extends Interaction {
 }
 
 void main() {
+  test('a dwell that lost a touch to a drag still waits on the mouse that '
+      'rests there afterwards', () {
+    final dwelt = <double>[];
+    final session =
+        InteractionSession([
+            DragInteraction(),
+            DwellInteraction(duration: 0.5, onDwell: dwelt.add),
+          ])
+          ..handle(pointerDown(0, regionCenter))
+          ..handle(pointerMove(0.1, regionCenter + const Offset(20, 0)))
+          ..handle(pointerUp(0.2, regionCenter + const Offset(20, 0)))
+          ..handle(
+            const PointerHoverInput(
+              time: 1,
+              position: regionCenter,
+              inside: true,
+            ),
+          );
+    expect(session.nextDue, 1.5);
+    session.advance(1.5);
+    expect(dwelt, [1.5]);
+  });
+
   test('a mirrored touch reflects its position, box and velocity about the '
       "region's width at the down and keeps its global ones", () {
     const global = Offset(500, 300);
