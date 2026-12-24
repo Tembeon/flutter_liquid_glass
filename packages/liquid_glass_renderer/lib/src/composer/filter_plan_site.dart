@@ -303,7 +303,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         _showImage(read, copy);
       case BackdropPixels():
         _showNothing();
-        _layer.placeShaderRect();
+        _layer.placeRead();
         _backdropWork = switch (_layer.resolved) {
           final filter? => backdropFilterWork(
             _layer.clip.size * _layer.devicePixelRatio,

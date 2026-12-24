@@ -168,7 +168,46 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       );
       return _shaderFilter.of(shader, _shaderRect!);
     }
-    return _resolved!.filter;
+    final filter = _resolved!.filter;
+    if (_matrixOrigin case final origin?) {
+      return _movedFilter ??= ui.ImageFilter.compose(
+        outer: ui.ImageFilter.matrix(
+          Matrix4.translationValues(-origin.dx, -origin.dy, 0).storage,
+        ),
+        inner: ui.ImageFilter.compose(
+          outer: filter,
+          inner: ui.ImageFilter.matrix(
+            Matrix4.translationValues(origin.dx, origin.dy, 0).storage,
+          ),
+        ),
+      );
+    }
+    return filter;
+  }
+
+  // Where on the screen, in logical pixels, the engine counts the matrix of
+  // an app's image filter from, or null where it counts it from the corner of
+  // the view. On a canvas that a layer above has moved, Impeller applies a
+  // backdrop filter's matrix about where the filter's pass begins
+  // (`HasTranslation` in its canvas picks the mode); carrying the filter there
+  // and back keeps the matrix in the view's coordinates, as it is where the
+  // filter draws from a copy.
+  Offset? _matrixOrigin;
+  ui.ImageFilter? _movedFilter;
+
+  void _placeMatrix([SiteWalk? walk]) {
+    Offset? origin;
+    if (_effect is LiquidGlassImageFilterEffect && _resolved!.color == null) {
+      final toScreen = siteToScreen(this, _devicePixelRatio, walk: walk);
+      final moved = MatrixUtils.getAsTranslation(toScreen);
+      if (moved != null && moved != Offset.zero) {
+        origin = passOriginIn(this, _devicePixelRatio);
+      }
+    }
+    if (origin == _matrixOrigin) return;
+    _matrixOrigin = origin;
+    _movedFilter = null;
+    markNeedsAddToScene();
   }
 
   // What [effect] comes to at this view's pixel ratio: the filter that reads
@@ -191,6 +230,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     final frost = backdropFrostOf(_effect, devicePixelRatio: dpr);
     if (frost != null && frost == _resolved?.frost) return false;
     _resolved = resolveBackdropEffect(_effect, devicePixelRatio: dpr);
+    _movedFilter = null;
     return true;
   }
 
@@ -257,6 +297,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       markNeedsAddToScene();
     }
     _placeShaderRect(walk);
+    _placeMatrix(walk);
   }
 
   void _placeShaderRect([SiteWalk? walk]) {
@@ -562,9 +603,12 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// The pixel ratio of the view the layer was last prepared in.
   double get devicePixelRatio => _devicePixelRatio;
 
-  /// Works out [shaderRect] again where the plan may have moved the pass the
-  /// layer draws in.
-  void placeShaderRect() => _placeShaderRect();
+  /// Works out where the layer's own read of the backdrop lies again, which
+  /// the plan may have moved: [shaderRect], and where a matrix counts from.
+  void placeRead() {
+    _placeShaderRect();
+    _placeMatrix();
+  }
 
   /// The clip on the screen, in device pixels, that an app's shader over the
   /// backdrop was last given as its rect, or null for any other effect.

@@ -60,15 +60,43 @@ Matrix4 _lens(Rect box, Offset focus) =>
       ..scaleByDouble(_zoom, _zoom, 1, 1)
       ..translateByDouble(-focus.dx, -focus.dy, 0, 1);
 
-Widget _scene() => Directionality(
+/// Where a filter stands: in the view's own layer, in a layer of its own that
+/// begins at its box, and in one whose clip cuts the box at its left and top.
+enum _Under { view, boundary, clip }
+
+Widget _placed(_Under under, Rect box, Widget child) => switch (under) {
+  _Under.view => Positioned.fromRect(rect: box, child: child),
+  _Under.boundary => Positioned.fromRect(
+    rect: box,
+    child: RepaintBoundary(child: child),
+  ),
+  _Under.clip => Positioned.fromRect(
+    rect: box,
+    child: ClipRect(
+      clipper: const _Inset(),
+      child: RepaintBoundary(child: child),
+    ),
+  ),
+};
+
+class const _Inset() extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) => const Offset(4, 4) & size;
+
+  @override
+  bool shouldReclip(_Inset oldClipper) => false;
+}
+
+Widget _scene(_Under under) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     children: [
       Positioned.fill(child: CustomPaint(painter: _Coded())),
       for (final (:box, :focus) in _loupes)
-        Positioned.fromRect(
-          rect: box,
-          child: LiquidGlassBackdropFilter(
+        _placed(
+          under,
+          box,
+          LiquidGlassBackdropFilter(
             effect: LiquidGlassFilterEffect.image(
               ui.ImageFilter.matrix(_lens(box, focus).storage),
               reach: 60,
@@ -85,10 +113,17 @@ void main() {
 
   tearDown(() => debugLiquidGlassReadsCopies = false);
 
-  for (final copies in [false, true]) {
+  for (final (under, copies) in [
+    for (final under in _Under.values)
+      for (final copies in [false, true]) (under, copies),
+  ]) {
     testWidgets(
       'matrix filters in boxes off the view origin magnify in the '
-      "view's coordinates${copies ? ', drawn from an image' : ''}",
+      "view's coordinates${switch (under) {
+        _Under.view => '',
+        _Under.boundary => ', each in a layer of its own',
+        _Under.clip => ', each in a layer whose clip cuts it',
+      }}${copies ? ', drawn from an image' : ''}",
       (tester) async {
         debugLiquidGlassReadsCopies = copies;
         const dpr = 3.0;
@@ -96,7 +131,7 @@ void main() {
         binding
           ..captureWidth = (_view.width * dpr).round()
           ..captureHeight = (_view.height * dpr).round();
-        await tester.pumpWidget(_scene());
+        await tester.pumpWidget(_scene(under));
         final layers = tester.layers
             .whereType<LiquidGlassBackdropFilterLayer>()
             .toList();
