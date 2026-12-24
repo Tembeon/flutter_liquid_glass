@@ -67,7 +67,10 @@ const _windows = <String, Set<String>>{
 const _gtk = {
   'g_main_context_default',
   'g_main_context_is_owner',
+  'g_object_ref',
+  'g_object_unref',
   'g_signal_connect_data',
+  'g_signal_handlers_destroy',
   'g_dgettext',
   'g_list_free',
   '_GList',

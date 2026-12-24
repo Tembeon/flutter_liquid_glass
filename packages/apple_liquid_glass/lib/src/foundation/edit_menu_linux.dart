@@ -45,9 +45,10 @@ final class _GtkMenuSession._(
   final LinuxEditMenu _owner,
   final int _serial,
   final Pointer<GtkWidget> _menu,
+  final List<Pointer<GtkWidget>> _signalling,
   final List<SystemEditMenuItem> _items,
   final VoidCallback _onClosed,
-) implements SystemEditMenuSession {
+) implements SystemEditMenuSession, Finalizable {
   bool _done = false;
 
   static _GtkMenuSession? open(
@@ -72,6 +73,7 @@ final class _GtkMenuSession._(
       ..ref.height = 1;
     final serial = ++_serials;
     final menu = gtk_menu_new();
+    final signalling = [menu];
     for (final (i, item) in items.indexed) {
       final widget = switch (_gtkWords[item.type]) {
         final words? => gtk_menu_item_new_with_mnemonic(
@@ -87,11 +89,23 @@ final class _GtkMenuSession._(
       _connect(widget, 'activate', serial, i + 1, arena);
       gtk_menu_shell_append(menu.cast(), widget);
       gtk_widget_show(widget);
+      signalling.add(widget);
     }
     // However it goes, with its window too, which deactivates no menu.
     _connect(menu, 'unmap', serial, 0, arena);
     gtk_menu_attach_to_widget(menu.cast(), window, nullptr);
-    final session = _GtkMenuSession._(owner, serial, menu, items, onClosed);
+    final session = _GtkMenuSession._(
+      owner,
+      serial,
+      menu,
+      signalling,
+      items,
+      onClosed,
+    );
+    for (final widget in signalling) {
+      g_object_ref(widget.cast());
+      _silence.attach(session, widget.cast(), detach: session);
+    }
     _shown[serial] = session;
     gtk_menu_popup_at_rect(
       menu.cast(),
@@ -127,6 +141,13 @@ final class _GtkMenuSession._(
       NativeCallable<Void Function(Pointer<Void>, Pointer<Void>)>.listener(
         _received,
       );
+
+  // Dart ends the app when a signal calls a listener of an engine that is gone,
+  // and a menu outlives its engine in a hot restart. The engine's end
+  // disconnects the widgets of a menu still open, which are held for that.
+  static final _silence = NativeFinalizer(
+    Native.addressOf(g_signal_handlers_destroy),
+  );
 
   static void _connect(
     Pointer<GtkWidget> widget,
@@ -184,6 +205,10 @@ final class _GtkMenuSession._(
     _shown.remove(_serial);
     if (identical(_owner._shown, this)) _owner._shown = null;
     gtk_widget_destroy(_menu);
+    _silence.detach(this);
+    for (final widget in _signalling) {
+      g_object_unref(widget.cast());
+    }
   }
 
   @override
