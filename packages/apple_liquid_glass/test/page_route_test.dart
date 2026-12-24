@@ -723,6 +723,37 @@ void main() {
     semantics.dispose();
   });
 
+  for (final goes in ['the page', 'the navigator']) {
+    testWidgets('a page added under one that is still coming in may go before '
+        'that rests: $goes goes', (tester) async {
+      Widget app(List<String> names) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => GlassTestScope(
+          child: names.isEmpty
+              ? const SizedBox.expand()
+              : Navigator(
+                  onDidRemovePage: (_) {},
+                  pages: [
+                    for (final name in names)
+                      GlassPage<void>(key: ValueKey(name), child: _page(name)),
+                  ],
+                ),
+        ),
+      );
+      await tester.pumpWidget(app(['Home']));
+      await tester.pumpWidget(app(['Home', 'List', 'Item']));
+      await tester.pump(glassPumpStep);
+      await tester.pumpWidget(app(goes == 'the page' ? ['Home', 'Item'] : []));
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text('Item'),
+        goes == 'the page' ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('List', skipOffstage: false), findsNothing);
+    });
+  }
+
   testWidgets('right to left, the page slides in from the left', (
     tester,
   ) async {
