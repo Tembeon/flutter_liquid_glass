@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_card.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
+import 'package:apple_liquid_glass_example/greenhouse/pour_button.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
@@ -229,6 +230,20 @@ void main() {
       drawn(background.details.style.backgroundColor!),
       drawn(GlassColors.systemGroupedBackground),
     );
+  }, variant: _ios);
+
+  testWidgets("the watering button's drop grows with its text", (tester) async {
+    double share() {
+      final button = find.byType(PourButton);
+      Finder inside(Finder what) => find.descendant(of: button, matching: what);
+      return tester.getRect(inside(find.byType(Icon))).height /
+          tester.getRect(inside(find.text('Hold to water'))).height;
+    }
+
+    await _open(tester, const GreenhousePage());
+    final usual = share();
+    await _open(tester, const GreenhousePage(), textScale: _largest);
+    expect(share(), moreOrLessEquals(usual, epsilon: 0.1));
   }, variant: _ios);
 
   testWidgets("the care log's rows stand on a grouped background", (

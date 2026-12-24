@@ -512,7 +512,12 @@ class _GreenhousePageState() extends State<GreenhousePage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(CupertinoIcons.drop_fill, color: _white, size: 20),
+                Icon(
+                  CupertinoIcons.drop_fill,
+                  color: _white,
+                  size: 20,
+                  applyTextScaling: true,
+                ),
                 SizedBox(width: 8),
                 Text('Hold to water', maxLines: 1),
               ],
