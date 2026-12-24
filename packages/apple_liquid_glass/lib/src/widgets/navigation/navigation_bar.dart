@@ -594,7 +594,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // The toolbar's search has the bar out of the way: the row, the large
   // title and the page rise by the bar's height, the large title gone by
   // half the way and the items fading with the rise; a cancel stands the
-  // bar back at once and fades the items and the inline title in.
+  // bar back at once and fades the items and the inline title in from there.
   ValueNotifier<double>? _searching;
   ValueNotifier<double>? _pageLift;
   final _rowRise = ValueNotifier<double>(0);
@@ -691,7 +691,6 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     if (f > 0) {
       _itemsFade.snap(t, 1 - f.clamp(0.0, 1.0));
     } else if (_risen) {
-      _itemsFade.snap(t, 0);
       _itemsFade.retarget(
         t,
         1,
