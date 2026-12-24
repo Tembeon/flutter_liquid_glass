@@ -4,6 +4,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -518,6 +519,98 @@ void main() {
     expect(did, isEmpty);
     _expectRest(tester);
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('a thing goes after the last of a row of tiles, and below the '
+        'last of a column of them, ${direction.name}', (tester) async {
+      for (final wide in [true, false]) {
+        final dropped = <int>[];
+        await tester.pumpWidget(
+          _app(
+            direction: direction,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MotionDragSource<String>(item: 'thing', child: _tile('thing')),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 400),
+                  child: SizedBox(
+                    width: 700,
+                    child: MotionDragLayout<String>(
+                      items: const ['a', 'b', 'c'],
+                      itemBuilder: (context, item) => _tile(item),
+                      layoutBuilder: (context, children) => Wrap(
+                        direction: wide ? Axis.horizontal : Axis.vertical,
+                        children: children,
+                      ),
+                      onDrop: (drop) => dropped.add(drop.index),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        final last = _center(tester, 'c');
+        final next = last * 2 - _center(tester, 'b');
+        for (final (at, index) in [(next, 3), (last, 2)]) {
+          dropped.clear();
+          final from = _center(tester, 'thing');
+          final finger = await _lift(tester, 'thing');
+          // In at once, so that no gap opens on its way.
+          await finger.moveTo(from + const Offset(0, -10));
+          await finger.moveTo(at);
+          await tester.pump(_frame);
+          await finger.up();
+          expect(dropped, [index], reason: 'wide: $wide, at $at');
+          await tester.pumpAndSettle(_frame);
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'a finger feels each gap it opens in a list, and none that stays',
+    (
+      tester,
+    ) async {
+      final recorder = MotionHapticRecorder();
+      await tester.pumpWidget(
+        _app(
+          MotionHapticScope(
+            player: recorder,
+            child: CustomScrollView(
+              slivers: [
+                SliverMotionDragList<String>(
+                  items: const ['a', 'b', 'c', 'd', 'e'],
+                  itemBuilder: (context, item) => _tile(item),
+                  onDrop: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final at = _center(tester, 'a');
+      final finger = await _lift(tester, 'a');
+      recorder.played.clear();
+      for (var gap = 1; gap < 4; gap++) {
+        await finger.moveTo(at + Offset(0, 60.0 * gap));
+        await tester.pump(_frame);
+        expect(recorder.played, hasLength(gap + 1), reason: '$gap');
+        expect(recorder.played.last, MotionHaptic.selection);
+        await finger.moveTo(at + Offset(3, 60.0 * gap + 4));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(recorder.played, hasLength(1), reason: '$gap');
+        recorder.played.clear();
+      }
+      await finger.cancel();
+      await tester.pumpAndSettle(_frame);
+      _expectRest(tester);
+    },
+  );
 
   testWidgets('the gap the keys have opened stays with the row after it as the '
       'app changes the list', (tester) async {

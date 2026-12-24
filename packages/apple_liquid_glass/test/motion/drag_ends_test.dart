@@ -557,7 +557,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     late StateSetter change;
-    var name = 'Old';
+    var (target, list, grid) = ('T', 'L', 'G');
     await tester.pumpWidget(
       _app(
         StatefulBuilder(
@@ -570,7 +570,7 @@ void main() {
                   child: MotionDragSource<String>(item: 'a', child: Text('a')),
                 ),
                 MotionDropTarget<String>(
-                  label: name,
+                  label: target,
                   onDrop: (_) {},
                   child: _tile('target'),
                 ),
@@ -579,7 +579,7 @@ void main() {
                     slivers: [
                       SliverMotionDragList<String>(
                         items: const ['x'],
-                        label: '$name list',
+                        label: list,
                         itemBuilder: (context, item) => _tile(item),
                         onDrop: (_) {},
                       ),
@@ -588,7 +588,7 @@ void main() {
                 ),
                 MotionDragLayout<String>(
                   items: const ['y'],
-                  label: '$name grid',
+                  label: grid,
                   itemBuilder: (context, item) => _tile(item),
                   layoutBuilder: (context, children) =>
                       Wrap(children: children),
@@ -610,16 +610,20 @@ void main() {
               const <int>[])
         CustomSemanticsAction.getAction(id)!.label,
     };
-    Set<String> places(String name) => {
-      'Move to $name',
-      'Move to $name list',
-      'Move to $name grid',
+    Set<String> now() => {
+      for (final to in [target, list, grid]) 'Move to $to',
     };
-    expect(offered(), places('Old'));
-    change(() => name = 'New');
-    await tester.pump(_frame);
-    await tester.pump(_frame);
-    expect(offered(), places('New'));
+    expect(offered(), now());
+    for (final renames in [
+      () => target = 'T2',
+      () => list = 'L2',
+      () => grid = 'G2',
+    ]) {
+      change(renames);
+      await tester.pump(_frame);
+      await tester.pump(_frame);
+      expect(offered(), now());
+    }
     semantics.dispose();
   });
 
