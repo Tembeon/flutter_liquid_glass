@@ -220,6 +220,15 @@ final class GlassPressMotion({
     if (law.glows) _glow.flex = _spec;
   }
 
+  // The box the surface was last laid out in, once a host told it.
+  Size? _box;
+
+  void _fit(Size box) {
+    if (box == _box) return;
+    _box = box;
+    if (!isAtRest) changed();
+  }
+
   /// The scale of the fully lifted surface.
   double get liftedScale => _spec.liftScaleFor(_size);
 
@@ -391,6 +400,11 @@ extension GlassPressInternal on GlassPressMotion {
     if (law.glows && other.law.glows) _glow.fadeFrom(t, other._glow);
   }
 
+  /// The surface was laid out in [box], which its leaning body fills from now
+  /// on, as a button does whose label changes with its tap. The flex keeps the
+  /// tuning of the size the finger came down on ([GlassPressMotion.size]).
+  void fit(Size box) => _fit(box);
+
   /// What the finger asks of the channels now: its dynamic targets while the
   /// flex is active ([FlexInteraction.dynamicTargets]), rest otherwise.
   ///
@@ -453,8 +467,9 @@ extension GlassPressing on GlassPressMotion {
   /// lit by [GlassPressMotion.touchGlow].
   ///
   /// A body that fills its box ([GlassFrame.rect] null) keeps filling it
-  /// until the press leans it, and then is the press's box
-  /// ([GlassPressMotion.size]) shifted. A press at rest, and an outline body,
+  /// until the press leans it, and then is that box shifted: the one a
+  /// `GlassSurface` or a button tells the press as it is laid out, or
+  /// [GlassPressMotion.size]. A press at rest, and an outline body,
   /// draw [base] as it is. The surface's content moves with the body, as
   /// renderers draw a frame; content drawn apart from the surface, such as
   /// a bar's items over their capsule, follows the body this frame draws
@@ -467,7 +482,7 @@ extension GlassPressing on GlassPressMotion {
     return base.copyWith(
       rect: lean == Offset.zero
           ? rect
-          : (rect ?? Offset.zero & size).shift(lean),
+          : (rect ?? Offset.zero & (_box ?? size)).shift(lean),
       scaleX: base.scaleX * values.scaleX,
       scaleY: base.scaleY * values.scaleY,
       glow: touchGlow,

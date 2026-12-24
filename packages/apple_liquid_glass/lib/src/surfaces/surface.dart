@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
+    show GlassPressInternal;
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -275,7 +277,13 @@ class _GlassSurfaceState() extends State<GlassSurface> {
     if (!widget.interactive) return drawn;
     return MotionScope(
       motion: _press,
-      child: InputRegion(interactions: _follow, child: drawn),
+      child: InputRegion(
+        interactions: _follow,
+        child: MotionMeasure(
+          onSize: (_, size) => _press.fit(size),
+          child: drawn,
+        ),
+      ),
     );
   }
 

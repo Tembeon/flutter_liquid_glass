@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
+    show GlassPressInternal;
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
@@ -333,22 +335,25 @@ class _RawGlassButtonState()
         customSemanticsActions: rowActions,
       ),
       reach: glassButtonReach,
-      child: ExcludeSemantics(
-        excluding: widget.semanticLabel != null,
-        child: _described(
-          source,
-          withStates(
-            (context, states) => widget.builder(
-              context,
-              _ButtonDetails(
-                body: pressed ? _resting : _body,
-                states: states,
-                statesListenable: widgetStates,
-                role: widget.role,
-                returned: _tap.returned,
-                label: source
-                    ? GlassSourceContent(child: widget.child)
-                    : widget.child,
+      child: MotionMeasure(
+        onSize: (_, size) => _press.fit(size),
+        child: ExcludeSemantics(
+          excluding: widget.semanticLabel != null,
+          child: _described(
+            source,
+            withStates(
+              (context, states) => widget.builder(
+                context,
+                _ButtonDetails(
+                  body: pressed ? _resting : _body,
+                  states: states,
+                  statesListenable: widgetStates,
+                  role: widget.role,
+                  returned: _tap.returned,
+                  label: source
+                      ? GlassSourceContent(child: widget.child)
+                      : widget.child,
+                ),
               ),
             ),
           ),
