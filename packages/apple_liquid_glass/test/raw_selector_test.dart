@@ -266,7 +266,6 @@ void main() {
     await tester.pumpWidget(
       _app(
         RawGlassSelector(
-          layout: const SegmentedSelectorLayout(),
           itemCount: 3,
           selectedIndex: null,
           onChanged: (_) {},

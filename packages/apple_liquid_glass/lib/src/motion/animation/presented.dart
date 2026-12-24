@@ -20,8 +20,9 @@ base mixin Presented on Motion {
   /// Where the presentation stands at [now].
   ///
   /// One that turns to [PresenceStatus.leaving] by itself is dismissed, and
-  /// the content of a dismissed presentation takes no touch. A motion that a
-  /// finger should catch on its way home answers that it is up until it gets
+  /// the content of a dismissed presentation takes no touch, unless the
+  /// presentation is catchable (`Presentation.catchable`): then it is dismissed
+  /// once it is [PresenceStatus.hidden], and a finger can catch it on its way
   /// there.
   PresenceStatus get presence;
 
@@ -82,6 +83,24 @@ base mixin PredictiveBack on Presented {
 /// gesture's progress; a commit leaves from there with the gesture's
 /// velocity, a cancel returns on the open animation.
 ///
+/// A finger moves it with [hold] and lets go with [release]. With
+/// `Presentation.catchable` it can take hold of it again wherever it is:
+///
+/// ```dart
+/// late final drag = DragInteraction(
+///   axis: Axis.vertical,
+///   onStart: (drag) => motion.hold(drag.time, from = motion.progress),
+///   onUpdate: (drag) =>
+///       motion.hold(drag.time, from - drag.translation.dy / height),
+///   onEnd: (drag) => motion.release(
+///     drag.time,
+///     shown: drag.velocity.dy < 0,
+///     velocity: -drag.velocity.dy / height,
+///   ),
+///   onCancel: (t) => motion.release(t, shown: true),
+/// );
+/// ```
+///
 /// See also:
 ///
 ///  * [Presented], the contract it implements.
@@ -107,9 +126,18 @@ abstract base class PresentedProgress({
   }
 
   late final Presence _presence;
+  bool _held = false;
+
+  /// Whether a finger holds the presentation ([hold]), which is up as long as
+  /// it does.
+  bool get isHeld => _held;
+
+  @override
+  bool get holds => _held;
 
   @override
   PresenceStatus get presence => switch (_presence.status) {
+    _ when _held => PresenceStatus.opening,
     PresenceStatus.shown => PresenceStatus.of(shown: true, settled: isSettled),
     final status => status,
   };
@@ -118,15 +146,42 @@ abstract base class PresentedProgress({
   @mustCallSuper
   void open(double t) {
     advance(t);
-    _presence.open(t);
+    // A finger may pull the presentation out before it is presented.
+    if (!_held) _presence.open(t);
   }
 
   @override
   @mustCallSuper
   bool leave(double t) {
     advance(t);
+    _held = false;
     _presence.leave(t);
     return true;
+  }
+
+  /// A finger holds the presentation at [progress] from [t] on, 0 hidden to 1
+  /// shown, until [release] or [leave].
+  ///
+  /// Held before it is presented, as by the finger that pulls it out, it stays
+  /// in the finger as it opens.
+  void hold(double t, double progress) {
+    advance(t);
+    if (!_held) {
+      _held = true;
+      changed();
+    }
+    _presence.hold(t, progress);
+  }
+
+  /// The finger lets go at [t] with [velocity], the progress per second, and
+  /// the presentation goes on to [shown] or away from where it is.
+  void release(double t, {required bool shown, double velocity = 0}) {
+    advance(t);
+    if (!_held) return;
+    _held = false;
+    _presence.setVelocity(t, velocity);
+    shown ? _presence.open(t) : _presence.leave(t);
+    changed();
   }
 
   /// The progress at [now]: 0 hidden, 1 shown, past either on a bouncy

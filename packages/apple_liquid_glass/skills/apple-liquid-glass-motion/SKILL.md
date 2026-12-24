@@ -91,6 +91,9 @@ several widgets draw it.
   the one nearest `Projection.normal.landing(place, velocity)`, inside
   `withAnimation(ScrollDeceleration.normal.glide(), ...)` and not a spring.
 - An enlarged spot of a chart, a map or a photo under a finger is `GlassLoupe`.
+- An overlay of your own that a finger pulls, throws and catches again is a
+  `PresentedProgress` with `hold` and `release`, in a `Presentation` that is
+  `catchable`.
 - For Reduce Motion give the spring its calm version, `Spring(reduced: ...)`.
   The value picks it by itself.
 - Several values that belong together are one `Motion` subclass, which registers

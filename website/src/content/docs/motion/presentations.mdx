@@ -52,43 +52,6 @@ final class HintMotion({super.clock}) extends Motion with Presented {
 Return false from `Presented.leave` if nothing shows, and the presentation ends at once. It is removed when
 `presence` is `PresenceStatus.hidden`.
 
-A motion whose `presence` turns to `leaving` by itself is dismissed, and what was dismissed takes no touch. For a
-player that a finger may catch on its way home, answer that it is up until it has landed:
-
-```dart
-final class PlayerMotion({super.clock}) extends Motion with Presented {
-  late final _shown = own(Presence(openAnimation: Spring.smooth));
-  bool _dismissed = false;
-
-  @override
-  PresenceStatus get presence => switch (_shown.status) {
-    PresenceStatus.leaving when !_dismissed => PresenceStatus.opening,
-    final status => status,
-  };
-
-  @override
-  void open(double t) {
-    advance(t);
-    _dismissed = false;
-    _shown.open(t);
-  }
-
-  @override
-  bool leave(double t) {
-    advance(t);
-    _dismissed = true;
-    _shown.leave(t);
-    return true;
-  }
-
-  void grab(double t) => _shown.hold(t, _shown.progress);
-  void flyHome(double t) => _shown.leave(t);
-}
-```
-
-A finger that lets go calls `flyHome`, and one that catches it `grab`. Back and Escape call `leave`, and from there
-nothing on the player takes a touch.
-
 If all you need is one number that goes up and down, extend `PresentedProgress`. It writes the three for
 you and follows Android's back gesture:
 
@@ -99,6 +62,46 @@ final class HintMotion({super.clock}) extends PresentedProgress {
   double get rise => 40 * (1 - progress);
 }
 ```
+
+### Let a finger catch it
+
+On the way in, everything takes a touch from its first frame. On the way out it depends on who sent it:
+
+| Leaving | A touch |
+| --- | --- |
+| A sheet or a zoomed page that a finger let go of short of its dismissal, on its way back | Catches it where it is |
+| Anything dismissed: by a choice, Back, Escape, a tap outside, a drag far enough | Goes to what lies below |
+| A presentation of yours whose motion leaves by itself | Goes to what lies below, unless it is `catchable` |
+
+Alerts, menus and popovers don't move under a finger, so there is nothing to catch. A player that somebody
+throws away and wants back is another matter. Set `Presentation.catchable`, and a motion that starts to leave
+by itself keeps its presentation up until it is hidden, with its touches, its focus and its barrier.
+
+`PresentedProgress` has the two commands a finger needs. `PresentedProgress.hold` puts the progress where the
+finger is, on the way in, at rest and on the way out. `PresentedProgress.release` lets go:
+
+```dart
+late final _drag = DragInteraction(
+  axis: Axis.vertical,
+  global: true,
+  onStart: (drag) => _player.hold(drag.time, _from = _player.progress),
+  onUpdate: (drag) =>
+      _player.hold(drag.time, _from - drag.translation.dy / _travel),
+  onEnd: (drag) {
+    final speed = drag.heldStill ? 0.0 : -drag.velocity.dy / _travel;
+    _player.release(
+      drag.time,
+      shown: Projection.normal.landing(_player.progress, speed) > 0.5,
+      velocity: speed,
+    );
+  },
+  onCancel: (t) => _player.release(t, shown: true),
+);
+```
+
+The [player to pull up](/gallery/pull-up-player/) does this from its bar to the whole screen. A motion of
+your own shape, without `PresentedProgress`, only has to answer `leaving` while it leaves, and
+`opening` while a finger holds it. Back and Escape still call `leave`, and from there nothing catches it.
 
 ### Grow out of something
 

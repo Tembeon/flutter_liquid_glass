@@ -111,6 +111,11 @@ void open(double t) {}
 # lib/src/motion/animation/loop.dart
 late bool moving;
 
+# lib/src/motion/animation/presented.dart
+late PresentedProgress motion;
+var from = 1.0;
+late double height;
+
 # lib/src/motion/animation/scroll_physics.dart
 late MotionValue<double> place;
 

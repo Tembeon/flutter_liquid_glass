@@ -22,14 +22,15 @@ along. This block is for a bar that follows the finger on the way up too.
 ### One number, two hands on it
 
 Where the card stands is one progress, from the bar at 0 to the screen at 1. A spring moves it after a tap,
-and a finger holds it with `Presence.hold`. On release it keeps the finger's speed, and `Projection` says
+and a finger holds it with `PresentedProgress.hold`. On release it keeps the finger's speed, and `Projection` says
 where a throw would land, so a short flick is enough. A finger that rested before it lifted counts as no
 speed (`heldStill`):
 
 <Source path="website/demos/lib/demos/blocks/pull_up_player.dart" region="motion" title="The motion" />
 
-`presence` says `PresenceStatus.opening` while the finger is down. Otherwise a finger that drags the card
-all the way back would end the presentation under itself.
+While the finger holds the card it is up, even dragged all the way back. The presentation is `catchable`, so a
+finger can take the card again on its way home; [Let a finger catch
+it](/motion/presentations/#let-a-finger-catch-it) says what that means.
 
 ### A portal, because the finger goes on
 

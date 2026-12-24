@@ -59,7 +59,6 @@ final class PlayerMotion({
   Rect _home = Rect.zero;
   double _from = 0;
   bool _pulled = false;
-  bool _dismissed = false;
 
   /// How far the player is open, past 1 while a finger pulls it further.
   double get progress => _open.progress;
@@ -76,14 +75,8 @@ final class PlayerMotion({
       _open.status == PresenceStatus.opening ||
       _open.status == PresenceStatus.shown;
 
-  /// A motion that says it leaves is dismissed, and one that was dismissed
-  /// takes no touch. Let go of, the player says that it is up until it has
-  /// landed, so a finger can catch it on its way.
   @override
-  PresenceStatus get presence => switch (_open.status) {
-    PresenceStatus.leaving when !_dismissed => PresenceStatus.opening,
-    final status => status,
-  };
+  PresenceStatus get presence => _open.status;
 
   @override
   bool get hidesSource => !_fades;
@@ -97,14 +90,12 @@ final class PlayerMotion({
   void open(double t) {
     advance(t);
     if (_open.isHidden) _pulled = false;
-    _dismissed = false;
     _open.open(t);
   }
 
   @override
   bool leave(double t) {
     advance(t);
-    _dismissed = true;
     _open.leave(t);
     return !_open.isHidden;
   }
@@ -313,6 +304,7 @@ class _PlayerPageState() extends State<PlayerPage> {
               controller: _portal,
               presentation: Presentation<void, PlayerMotion>(
                 source: _source,
+                catchable: true,
                 motion: _make,
                 dim: (motion) => 0.3 * motion.extras * motion.opacity,
                 modal: (motion) => motion.headsOpen,

@@ -12,83 +12,58 @@ import 'package:glass_docs_demos/stage.dart';
 // #docregion motion
 /// The bar growing into the screen and back, on a spring or under a finger:
 /// at 0 the card is the bar, at 1 the whole screen.
-final class PlayerMotion() extends Motion with Presented {
+final class PlayerMotion() extends PresentedProgress {
+  this
+    : super(
+        openAnimation: const Spring(
+          bounce: 0.12,
+          reduced: Spring(duration: 0.3),
+        ),
+        leaveAnimation: const Spring(duration: 0.42),
+      );
+
   final bar = MotionSource(debugLabel: 'mini player');
   Size screen = Size.zero;
   Rect _bar = Rect.zero;
-  bool _held = false;
   double _from = 0;
 
-  late final _shown = own(
-    Presence(
-      openAnimation: const Spring(
-        bounce: 0.12,
-        reduced: Spring(duration: 0.3),
-      ),
-      leaveAnimation: const Spring(duration: 0.42),
-    ),
-  );
-
-  double get progress => _shown.progress;
   Size get barSize => _bar.size;
   Rect get card => Rect.lerp(_bar, Offset.zero & screen, progress)!;
 
-  // Keeps the clock running under a finger that rests, in a test too.
-  @override
-  bool get holds => _held;
-
-  @override
-  PresenceStatus get presence => _held ? PresenceStatus.opening : _shown.status;
-
   @override
   void open(double t) {
-    advance(t);
     _bar = bar.geometry?.rect ?? _bar;
-    if (!_held) _shown.open(t);
-  }
-
-  @override
-  bool leave(double t) {
-    advance(t);
-    _held = false;
-    _bar = bar.geometry?.rect ?? _bar;
-    if (_shown.isHidden) return false;
-    _shown.leave(t);
-    return true;
+    super.open(t);
   }
 
   /// The finger that pulls the card, on the bar and on the open player alike.
-  /// [onEnd] hears whether the player opens from where it was let go.
+  /// [onOpens] hears that the player opens from where it was let go.
   Interaction drag({
-    required void Function({required bool opens}) onEnd,
     VoidCallback? onStart,
+    VoidCallback? onOpens,
   }) => DragInteraction(
     axis: Axis.vertical,
     global: true,
     onStart: (drag) {
-      advance(drag.time);
-      _held = true;
       _bar = bar.geometry?.rect ?? _bar;
-      _shown.hold(drag.time, _from = progress);
+      hold(drag.time, _from = progress);
       onStart?.call();
     },
-    onUpdate: (drag) {
-      advance(drag.time);
-      final share = _from - drag.translation.dy / _bar.top;
-      _shown.hold(drag.time, share.clamp(0, 1));
+    onUpdate: (drag) => hold(
+      drag.time,
+      (_from - drag.translation.dy / _bar.top).clamp(0, 1),
+    ),
+    onEnd: (drag) {
+      final speed = drag.heldStill ? 0.0 : drag.velocity.dy;
+      if (_letGo(drag.time, speed)) onOpens?.call();
     },
-    onEnd: (drag) =>
-        onEnd(opens: _letGo(drag.time, drag.heldStill ? 0 : drag.velocity.dy)),
-    onCancel: (t) => onEnd(opens: _letGo(t, 0)),
+    onCancel: (t) => _letGo(t, 0),
   );
 
   bool _letGo(double t, double velocity) {
-    advance(t);
-    _held = false;
     final speed = -velocity / _bar.top;
-    _shown.setVelocity(t, speed);
     final opens = Projection.normal.landing(progress, speed) > 0.5;
-    if (opens) _shown.open(t);
+    release(t, shown: opens, velocity: speed);
     return opens;
   }
 }
@@ -108,6 +83,7 @@ class _PullUpPlayerState() extends State<PullUpPlayer> {
   late final _player = Presentation<Object?, PlayerMotion>(
     motion: (environment) => _motion..screen = environment.bounds,
     source: _motion.bar,
+    catchable: true,
     dim: (motion) => 0.3 * motion.progress.clamp(0, 1),
     builder: (context, motion) => OpenPlayer(motion),
     semanticsLabel: 'Now playing',
@@ -116,9 +92,7 @@ class _PullUpPlayerState() extends State<PullUpPlayer> {
   late final List<Interaction> _interactions = [
     _motion.drag(
       onStart: _portal.present,
-      onEnd: ({required opens}) => opens
-          ? MotionHaptic.softImpact.play(context)
-          : _portal.dismiss(DismissTrigger.interaction),
+      onOpens: () => MotionHaptic.softImpact.play(context),
     ),
     TapInteraction(onTap: (t) => _portal.present()),
   ];
@@ -238,12 +212,7 @@ class _OpenPlayerState() extends State<OpenPlayer> {
   );
 
   late final List<Interaction> _interactions = [
-    _motion.drag(
-      onEnd: ({required opens}) {
-        if (opens) return;
-        PresentationHandle.of(context).dismiss(DismissTrigger.interaction);
-      },
-    ),
+    _motion.drag(),
   ];
 
   @override

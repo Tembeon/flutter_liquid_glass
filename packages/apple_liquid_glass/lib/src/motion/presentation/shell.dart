@@ -463,6 +463,10 @@ class _PresentedContentState() extends State<PresentedContent> {
     switch (presence) {
       case PresenceStatus.shown when !session.isDismissing:
         widget.onOpen?.call();
+      // A finger may still catch it.
+      case PresenceStatus.leaving
+          when !session.isDismissing && session.presentation.catchable:
+        break;
       // A motion that leaves on its own, as a menu does once a row is
       // chosen, takes the shell with it.
       case PresenceStatus.leaving || PresenceStatus.hidden

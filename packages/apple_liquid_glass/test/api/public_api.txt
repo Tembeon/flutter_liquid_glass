@@ -8929,10 +8929,12 @@ final class Presentation<T, M extends Presented>
     FocusNode? initialFocus,
     SemanticsRole? semanticsRole,
     bool dismissesOnScroll = ...,
+    bool catchable = ...,
     bool dismissesOnOutsideTap = ...,
   })
   final String? barrierLabel
   final Widget Function(BuildContext, M) builder
+  final bool catchable
   final double Function(M)? dim
   final Color dimColor
   final DismissPolicy dismiss
@@ -9021,9 +9023,12 @@ abstract base class PresentedProgress extends Motion with Presented, PredictiveB
     double Function()? restDistance,
     MotionClock? clock,
   })
+  void hold(double t, double progress)
+  bool get isHeld
   double get opacity
   double get progress
-  overrides: backEnded, backMoved, backStarted, leave, open, presence
+  void release(double t, {required bool shown, double velocity = ...})
+  overrides: backEnded, backMoved, backStarted, holds, leave, open, presence
 base class PressInteraction extends Interaction
   PressInteraction({
     InteractionRole role = ...,

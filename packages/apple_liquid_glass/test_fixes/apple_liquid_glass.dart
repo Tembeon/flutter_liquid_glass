@@ -16,10 +16,7 @@ Widget field(Widget child) {
 Widget switchTrack(Widget knob) {
   return SizedBox.fromSize(
     size: RawGlassSwitch.size,
-    child: Padding(
-      padding: EdgeInsets.all(SwitchMotion.inset),
-      child: knob,
-    ),
+    child: Padding(padding: EdgeInsets.all(SwitchMotion.inset), child: knob),
   );
 }
 
@@ -55,7 +52,8 @@ Size sliderThumb({required bool lifted}) =>
 
 double firstTick() => SliderMotion.tickInset;
 
-double segmentWidth(double label) => label + 2 * SelectorGeometry.segmentedPadding;
+double segmentWidth(double label) =>
+    label + 2 * SelectorGeometry.segmentedPadding;
 
 EdgeInsets segmentedInsets() => EdgeInsets.all(SelectorGeometry.segmentedInset);
 
@@ -66,8 +64,10 @@ double sliderProjection() => SliderMotion.tickProjection;
 double tabBarHeight({required bool wide}) =>
     wide ? TabBarMetrics.wide.height : TabBarMetrics.compact.height;
 
-Widget themedApp(Widget app) =>
-    GlassScope(data: const GlassThemeData(fontFamily: 'Inter'), child: app);
+Widget themedApp(Widget app) => GlassScope(
+  data: const GlassThemeData(fontFamily: 'Inter'),
+  child: app,
+);
 
 GlassBarItem done(VoidCallback onDone) =>
     GlassBarProminentButton(label: const Text('Done'), onPressed: onDone);
@@ -143,8 +143,9 @@ Rect? hingeBand(BuildContext context) =>
 Widget switchThumb(GlassSwitchDetails details) =>
     GlassSwitchKnob(details: details);
 
-Size switchThumbSize({required bool lifted}) =>
-    lifted ? GlassSwitchMetrics.ios.liftedKnobSize : GlassSwitchMetrics.ios.knobSize;
+Size switchThumbSize({required bool lifted}) => lifted
+    ? GlassSwitchMetrics.ios.liftedKnobSize
+    : GlassSwitchMetrics.ios.knobSize;
 
 GlassSwitchMetrics bigSwitch() => GlassSwitchMetrics(
   trackSize: const Size(126, 56),
@@ -153,8 +154,10 @@ GlassSwitchMetrics bigSwitch() => GlassSwitchMetrics(
   liftedKnobSize: const Size(116, 76.66),
 );
 
-GlassSwitchMetrics wideThumb(GlassSwitchMetrics metrics) =>
-    metrics.copyWith(knobSize: const Size(40, 24), liftedKnobSize: const Size(60, 38));
+GlassSwitchMetrics wideThumb(GlassSwitchMetrics metrics) => metrics.copyWith(
+  knobSize: const Size(40, 24),
+  liftedKnobSize: const Size(60, 38),
+);
 
 double switchThumbAt(SwitchMotion motion) => motion.knob;
 
@@ -166,30 +169,40 @@ Object? stackHost(BuildContext context) =>
     GlassPresentationBoundary.stackHostOf(context);
 
 Widget defaultIndicator(ScrollController controller, Widget child) =>
-    GlassScrollIndicator(controller: controller, style: GlassScrollIndicatorStyle.automatic, child: child);
+    GlassScrollIndicator(
+      controller: controller,
+      style: GlassScrollIndicatorStyle.automatic,
+      child: child,
+    );
 
-GlassScrollIndicatorStyle indicatorShade(GlassScrollIndicator indicator) => indicator.style;
+GlassScrollIndicatorStyle indicatorShade(GlassScrollIndicator indicator) =>
+    indicator.style;
 
 Color indicatorColor(Brightness brightness) =>
-    ScrollIndicatorMotion.colorForStyle(GlassScrollIndicatorStyle.automatic, brightness);
+    ScrollIndicatorMotion.colorForStyle(
+      GlassScrollIndicatorStyle.automatic,
+      brightness,
+    );
 
 void resetIndicator(RenderGlassScrollIndicator render) {
-  if (render.style != GlassScrollIndicatorStyle.automatic) render.style = GlassScrollIndicatorStyle.automatic;
+  if (render.style != GlassScrollIndicatorStyle.automatic)
+    render.style = GlassScrollIndicatorStyle.automatic;
 }
 
-RenderGlassScrollIndicator indicatorRender(ScrollController controller) => RenderGlassScrollIndicator(
-  controller: controller,
-  motion: ScrollIndicatorMotion(),
-  axis: Axis.vertical,
-  insets: EdgeInsets.zero,
-  displayCorners: BorderRadius.zero,
-  style: GlassScrollIndicatorStyle.automatic,
-  brightness: Brightness.light,
-  textDirection: TextDirection.ltr,
-  luma: null,
-  flashTrigger: null,
-  following: true,
-);
+RenderGlassScrollIndicator indicatorRender(ScrollController controller) =>
+    RenderGlassScrollIndicator(
+      controller: controller,
+      motion: ScrollIndicatorMotion(),
+      axis: Axis.vertical,
+      insets: EdgeInsets.zero,
+      displayCorners: BorderRadius.zero,
+      style: GlassScrollIndicatorStyle.automatic,
+      brightness: Brightness.light,
+      textDirection: TextDirection.ltr,
+      luma: null,
+      flashTrigger: null,
+      following: true,
+    );
 
 Set<PopoverArrowDirection> popoverSides() => PopoverArrowDirection.any;
 

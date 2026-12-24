@@ -177,6 +177,20 @@ final class const Presentation<T, M extends Presented>({
   /// inside the content do not count.
   final bool dismissesOnScroll = false,
 
+  /// Whether a finger can catch the content on its way out, as it can a sheet
+  /// that somebody let go of.
+  ///
+  /// A motion that leaves by itself, after a finger let go of it, then keeps
+  /// its presentation up until it has gone: the content takes touches, and
+  /// the barrier and the focus stay. A motion held or opened again on the way
+  /// is simply shown. Once it is hidden the presentation is dismissed as by
+  /// code.
+  ///
+  /// What is dismissed, by Back, a tap outside or
+  /// [PresentationHandle.dismiss], takes no touch as it leaves, catchable or
+  /// not. On the way in the content always takes touches.
+  final bool catchable = false,
+
   /// Whether a tap outside the content dismisses the presentation while it is
   /// not modal, as a tap outside a `RawMenuAnchor`'s menu closes it; the tap
   /// still reaches what it lands on.

@@ -84,6 +84,11 @@ Windows and Linux, with fake glass on the web.
   in `motion_laws.dart`.
 - **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
   thing about a surface and keeps the rest.
+- **A presentation a finger can catch:** with `Presentation.catchable` the
+  content of one of your own takes touches on its way out too, and
+  `PresentedProgress.hold` and `release` move it under a finger.
+- A page that zooms out of its source can be dragged back before it has come to
+  rest.
 - **A loupe over a chart, a map or a photo:** `GlassLoupe` enlarges the spot a
   finger is on, wherever the page has scrolled to.
 - **A label that follows the lens:** `GlassSelectorItemDetails.lensShare` tells an
