@@ -259,6 +259,27 @@ class Card extends Object {
     expect('$out', isNot(contains('GlassListAccessory.insert(')));
   });
 
+  test("a function shows a parameter named key, a constructor not a widget's, "
+      'and neither how its body runs', () {
+    expect(command.run(['api', 'GlassTester.tapGlassBarItem']), 0);
+    expect('$out', contains('Future<void> tapGlassBarItem(LocalKey key);'));
+    out.clear();
+    expect(command.run(['api', '--short', 'GlassTester']), 0);
+    expect('$out', contains('selectGlassTab(Object tab);'));
+    expect('$out', isNot(contains('async')));
+    out.clear();
+    expect(command.run(['api', '--short', 'GlassSwitch']), 0);
+    expect('$out', isNot(contains('key')));
+  });
+
+  test('a type has what a public extension adds to it', () {
+    expect(command.run(['api', 'MotionHaptic.play']), 0);
+    expect('$out', contains('void play(BuildContext context'));
+    out.clear();
+    expect(command.run(['api', '--short', 'MotionHaptic']), 0);
+    expect('$out', contains('play(BuildContext context'));
+  });
+
   test("a name of Flutter's leads to the page that takes its place", () {
     expect(command.run(['api', 'CupertinoSwitch']), 1);
     expect('$err', contains('widgets/switch'));
