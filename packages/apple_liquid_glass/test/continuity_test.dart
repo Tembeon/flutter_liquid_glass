@@ -1,0 +1,152 @@
+// Jumps the walk of continuity_walk_test.dart found, each cut down to the
+// widget and the moment that made it, and the probe that found them.
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/continuity.dart';
+
+/// Pumps [count] frames, each read by [probe].
+Future<void> _frames(
+  WidgetTester tester,
+  ContinuityProbe probe,
+  int count,
+) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(glassPumpStep);
+    probe.sample(glassPumpStep);
+  }
+}
+
+/// A probe that has read [tester]'s view at rest.
+Future<ContinuityProbe> _atRest(WidgetTester tester) async {
+  await tester.settleMotion();
+  final probe = ContinuityProbe(tester);
+  await _frames(tester, probe, 3);
+  return probe;
+}
+
+/// A label [left] from the view's left edge at [opacity].
+Widget _label(double left, {double opacity = 1}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      Positioned(
+        left: left,
+        child: Opacity(opacity: opacity, child: const Text('label')),
+      ),
+    ],
+  ),
+);
+
+void main() {
+  group('the probe', () {
+    Future<List<Jump>> run(
+      WidgetTester tester,
+      List<Widget> frames, {
+      double driven = 0,
+    }) async {
+      final probe = ContinuityProbe(tester);
+      for (final frame in frames) {
+        await tester.pumpWidget(frame, duration: glassPumpStep);
+        probe.sample(glassPumpStep, driven: driven);
+      }
+      return probe.take();
+    }
+
+    testWidgets('names what jumps, the frame and how far', (tester) async {
+      final jumps = await run(tester, [
+        for (final left in [0.0, 2.0, 4.0, 60.0, 62.0, 64.0]) _label(left),
+      ]);
+      expect(jumps.map((jump) => (jump.frame, jump.what)), [
+        (3, 'left'),
+        (3, 'right'),
+      ]);
+      expect(jumps.first.item, startsWith('"label"'));
+      expect(jumps.first.how, startsWith('2.00 4.00 60.00 62.00'));
+    });
+
+    testWidgets('names what comes, goes or changes its opacity at once', (
+      tester,
+    ) async {
+      const gone = SizedBox();
+      final jumps = await run(tester, [
+        gone,
+        gone,
+        for (final opacity in [1.0, 1.0, 1.0, 0.4, 0.4, 0.4])
+          _label(0, opacity: opacity),
+        gone,
+        gone,
+      ]);
+      expect(jumps.map((jump) => (jump.frame, jump.what)), [
+        (2, 'appears'),
+        (5, 'opacity'),
+        (8, 'vanishes'),
+      ]);
+    });
+
+    testWidgets('leaves alone what is fast from its start to its end, fades '
+        'in and out, or goes with a finger', (tester) async {
+      expect(
+        await run(tester, [
+          for (var i = 0; i < 4; i++) _label(0),
+          for (var i = 0; i < 6; i++) _label(i * 60),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(tester, [
+          for (var i = 0; i <= 5; i++) _label(0, opacity: i / 5),
+          for (var i = 5; i >= 0; i--) _label(0, opacity: i / 5),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(
+          tester,
+          [_label(0), _label(200), _label(200), _label(200)],
+          driven: 200,
+        ),
+        isEmpty,
+      );
+    });
+
+    testWidgets('names a law of the package broken on purpose: an island '
+        'moved without the animation that slides it', (tester) async {
+      final left = ValueNotifier<double>(0);
+      addTearDown(left.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: left,
+              builder: (context, left, child) => Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: EdgeInsets.only(left: left),
+                  child: child,
+                ),
+              ),
+              child: const GlassIsland(
+                id: 'one',
+                child: SizedBox(width: 60, height: 48),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      left.value = 80;
+      await _frames(tester, probe, 40);
+      expect(probe.take(), isEmpty);
+      withoutAnimation(() => left.value = 0);
+      await _frames(tester, probe, 10);
+      final jumps = probe.take();
+      expect(jumps.map((jump) => jump.what).toSet(), {'left', 'right'});
+      expect(jumps.map((jump) => jump.frame).toSet(), {43});
+      expect(jumps.first.item, contains('GlassIsland'));
+    });
+  });
+}
