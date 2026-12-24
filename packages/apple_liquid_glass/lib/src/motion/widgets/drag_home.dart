@@ -203,10 +203,11 @@ class DragHomeState()
   }
 
   /// Where it stands, in global coordinates and in those of what lays it out;
-  /// null while it does not.
+  /// null while it does not, or where a page or a tab that shows covers it.
   (Rect, Rect?)? get place {
     final box = this.box;
     if (box == null || !box.isLaidOut || widget.collapsed != null) return null;
+    if (!isReachableAt(context)) return null;
     return (box.global, widget.laidOut?.call());
   }
 

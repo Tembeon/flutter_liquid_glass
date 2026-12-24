@@ -35,6 +35,12 @@ abstract final class DragSprings() {
   static const Spring gather = Spring(duration: 0.35, bounce: 0.1);
 }
 
+/// Whether a person can get to what is at [context]: neither a page or an alert
+/// over its own nor a tab that does not show keeps it from them.
+@internal
+bool isReachableAt(BuildContext context) =>
+    (ModalRoute.isCurrentOf(context) ?? true) && followsMotion(context);
+
 /// Who gives the things of a drag: a single draggable, or a list of them.
 @internal
 abstract interface class DragSource() {
@@ -490,6 +496,7 @@ final class DragSession._({
   /// The focus of a drag the keyboard moves.
   late final FocusNode focus = FocusNode(debugLabel: 'MotionDrag');
 
+  late final Offset _liftedAt;
   Offset _finger = Offset.zero;
   Offset _grab = Offset.zero;
   DropSite? _site;
@@ -548,6 +555,7 @@ final class DragSession._({
   void _begin(Offset? at) {
     final t = clock.now;
     final rect = lead.motion.frame.valueAt(t);
+    _liftedAt = rect.center;
     _finger = at ?? rect.center;
     _grab = rect.center - _finger;
     for (final (i, item) in carried.indexed) {
@@ -626,19 +634,27 @@ final class DragSession._({
     final t = clock.stamp(event.timeStamp);
     clock.input(t, () {
       switch (event) {
+        // The button that lifted it is up, though another is still down.
+        case PointerMoveEvent(kind: PointerDeviceKind.mouse, :final buttons)
+            when buttons & kPrimaryButton == 0:
+          _dropAt(t);
         case PointerMoveEvent():
           _speed.addPosition(t, event.position);
           _finger = event.position;
           _follows(t);
           look();
         case PointerUpEvent():
-          _velocity = _speed.heldStillAt(t) ? Offset.zero : _speed.velocity;
-          release();
+          _dropAt(t);
         case PointerCancelEvent():
           cancel();
         default:
       }
     });
+  }
+
+  void _dropAt(double t) {
+    _velocity = _speed.heldStillAt(t) ? Offset.zero : _speed.velocity;
+    release();
   }
 
   // Ahead of what has the focus: Escape ends the drag and closes no sheet
@@ -1072,7 +1088,7 @@ final class DragSession._({
   // Into a place that shows no place of its own for it. Not measured.
   (Rect, Rect?)? _endInto(CarriedItem item) {
     final bounds = _site?.bounds;
-    if (bounds == null) return null;
+    if (bounds == null || !_site!.isReachable) return null;
     final center = Offset(
       item.motion.frame
           .valueAt(clock.now)
@@ -1156,13 +1172,27 @@ final class DragSession._({
     _entry.remove();
     // After the frame: it takes the entry from the overlay.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (focused) (lead.place ?? lead.home)?.takeFocus();
+      if (focused) _focusOn();
       _entry.dispose();
       focus.dispose();
       for (final item in carried) {
         item.remains.layer = null;
       }
     });
+  }
+
+  // The focus goes with the thing, or, as that has gone into a place that keeps
+  // no room for it, to what lies nearest to where it was lifted.
+  void _focusOn() {
+    final own = lead.place ?? lead.home;
+    if (own != null && own.mounted) return own.takeFocus();
+    double away(DragHomeState home) =>
+        (home.box!.global.center - _liftedAt).distance;
+    final others = [
+      for (final home in places.homes)
+        if (home.box?.isLaidOut ?? false) home,
+    ]..sort((a, b) => away(a).compareTo(away(b)));
+    others.where((home) => home.place != null).firstOrNull?.takeFocus();
   }
 
   // --- The keyboard and a screen reader.

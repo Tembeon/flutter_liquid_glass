@@ -1,7 +1,9 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show Scene, SemanticsUpdate;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -1214,6 +1216,112 @@ void main() {
     await tester.pumpAndSettle(_frame);
     expect([_drawn(tester, 'a'), _drawn(tester, 'c')], before);
     expectRest(tester);
+  });
+
+  testWidgets('a mouse drops with the button that lifted, whatever other is '
+      'down', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const _Board({
+          'one': ['a', 'b'],
+          'two': ['c'],
+        }),
+      ),
+    );
+    final state = tester.state<_BoardState>(find.byType(_Board));
+    final mouse = await tester.createGesture(
+      pointer: 77,
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.down(tester.getCenter(find.text('a')));
+    await mouse.moveBy(const Offset(30, 0));
+    await _carry(tester, mouse, const Offset(600, 20));
+    await tester.sendEventToBinding(
+      const PointerMoveEvent(
+        pointer: 77,
+        kind: PointerDeviceKind.mouse,
+        position: Offset(600, 20),
+        buttons: kSecondaryButton,
+      ),
+    );
+    expect(_places(tester).held, isNull);
+    expect(state.columns['two'], ['a', 'c']);
+    await mouse.up();
+    await tester.pumpAndSettle(_frame);
+    expectRest(tester);
+  });
+
+  testWidgets('a thing let go over a page that covers its place fades there', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const _Board({
+          'one': ['a', 'b'],
+        }),
+      ),
+    );
+    final gesture = await _lift(tester, find.text('a'));
+    unawaited(
+      Navigator.of(tester.element(find.byType(_Board))).push(
+        PageRouteBuilder<void>(
+          transitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump(_frame);
+    await _carry(tester, gesture, const Offset(500, 500));
+    await gesture.up();
+    final motion = _places(tester).running.single.lead.motion;
+    await tester.pump(_frame);
+    expect(motion.frame.target.center.dx, moreOrLessEquals(500, epsilon: 120));
+    while (_places(tester).running.isNotEmpty) {
+      await tester.pump(_frame);
+    }
+    expect(motion.presence.value, lessThan(0.01));
+  });
+
+  testWidgets('dropped into a place that shows no row of it, the focus goes to '
+      'the row next to where it was', (tester) async {
+    var items = ['a', 'b', 'c'];
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => Column(
+            children: [
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverMotionDragList<String>(
+                      items: items,
+                      itemBuilder: (context, item) => _Card(item),
+                      onDrop: (drop) =>
+                          setState(() => items = drop.into(items)),
+                    ),
+                  ],
+                ),
+              ),
+              MotionDropTarget<String>(
+                onDrop: (drop) => setState(() => items = drop.outOf(items)),
+                child: const SizedBox(height: 50, width: 400),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    _places(tester).homes.firstWhere((home) => home.item == 'b').takeFocus();
+    await tester.pump(_frame);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump(_frame);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump(_frame);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle(_frame);
+    expect(items, ['a', 'c']);
+    final focused = FocusManager.instance.primaryFocus!.context!;
+    expect(focused.findAncestorStateOfType<DragHomeState>()?.item, 'c');
   });
 }
 

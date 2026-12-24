@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
-import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -67,8 +66,7 @@ mixin DropSiteState<T extends Object, W extends StatefulWidget> on State<W>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reachable =
-        (ModalRoute.isCurrentOf(context) ?? true) && followsMotion(context);
+    final reachable = isReachableAt(context);
     if (reachable != _reachable) {
       _reachable = reachable;
       if (_joined) this.places.changed();
