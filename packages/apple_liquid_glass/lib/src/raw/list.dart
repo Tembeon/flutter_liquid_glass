@@ -381,16 +381,40 @@ class _RawGlassListState() extends State<RawGlassList> {
   // asks.
   late final _edges = _motion.select((_) => _edgesNow);
 
-  ListRowEnds _endsOf(
-    Rect? shown, {
-    required int? position,
-    required bool last,
-    required double within,
-  }) {
-    final (:top, :bottom) = _edges.value;
-    if (_held != null || _landing != null || shown == null) {
-      return (top: position == 0 ? 0 : within, bottom: last ? 0 : within);
+  // The rows' places while a finger moves a row or it lands: they count then,
+  // and not where the rows are drawn.
+  late final _handled = _motion.select(
+    (_) => _held != null || _landing != null ? _position : null,
+  );
+
+  // One for as long as the row is there: a row built again keeps its clip.
+  final Map<Object, (double, MotionSelection<ListRowEnds>)> _ends = {};
+
+  MotionSelection<ListRowEnds> _endsNear(Object id, double within) {
+    if (_ends[id] case (final last, final ends) when last == within) {
+      return ends;
     }
+    final shown = _motion.select(
+      (motion) => motion.contains(id) ? _shownOf(id).$1 : null,
+    );
+    final ends = MotionSelection(
+      () => _endsOf(id, shown.value, within),
+      clock: _motion.clock,
+    );
+    _ends[id] = (within, ends);
+    return ends;
+  }
+
+  ListRowEnds _endsOf(Object id, Rect? shown, double within) {
+    final places = _handled.value;
+    if (places != null || shown == null) {
+      final at = (places ?? _position)[id];
+      return (
+        top: at == 0 ? 0 : within,
+        bottom: at == _placed.length - 1 ? 0 : within,
+      );
+    }
+    final (:top, :bottom) = _edges.value;
     return (
       top: (shown.top - top).clamp(0, within),
       bottom: (bottom - shown.bottom).clamp(0, within),
@@ -462,9 +486,10 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (!listEquals(shown, _placed)) {
       _placed = List.of(shown);
       _position = {for (final (i, id) in shown.indexed) id: i};
-      _built.removeWhere(
-        (id, _) => !_position.containsKey(id) && !_motion.contains(id),
-      );
+      bool gone(Object id) =>
+          !_position.containsKey(id) && !_motion.contains(id);
+      _built.removeWhere((id, _) => gone(id));
+      _ends.removeWhere((id, _) => gone(id));
     }
     final raised = _held ?? _landing;
     final levelOf = switch (widget.planner) {
@@ -518,21 +543,8 @@ MotionSelection<ListRowEnds>? listRowEndsOf(
   BuildContext context, {
   required double within,
 }) {
-  final row = _ReorderItem.maybeOf(context, .place);
-  if (row == null) return null;
-  final _ReorderItem(:state, :id, :position, :last) = row;
-  final shown = state._motion.select(
-    (motion) => motion.contains(id) ? state._shownOf(id).$1 : null,
-  );
-  return MotionSelection(
-    () => state._endsOf(
-      shown.value,
-      position: position,
-      last: last,
-      within: within,
-    ),
-    clock: state._motion.clock,
-  );
+  final row = _ReorderItem.maybeOf(context, .row);
+  return row?.state._endsNear(row.id, within);
 }
 
 // What a widget inside a row reads of it: what the row is, where it stands
