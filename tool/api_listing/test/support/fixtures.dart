@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 /// A copy of `test/fixtures` in a new temporary directory, with `sample`
-/// resolved: its package config points at the copies of `sample`, `dep` and
-/// `meta`, as `pub get` would write it.
+/// resolved: its package config points at the copies of `sample`, `dep`,
+/// `flutter` and `meta`, as `pub get` would write it.
 Directory copyFixtures() {
   final temp = Directory.systemTemp.createTempSync('api_listing_');
   final fixtures = Directory('test/fixtures');
@@ -23,6 +23,7 @@ Directory copyFixtures() {
         for (final (name, root) in [
           ('sample', '../'),
           ('dep', '../../dep/'),
+          ('flutter', '../../flutter/'),
           ('meta', '../../meta/'),
         ])
           {

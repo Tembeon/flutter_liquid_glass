@@ -26,7 +26,8 @@ void main() {
     final listing = await listApi(sample);
     expect(
       listing.names,
-      'Callback\nExtra\nGadget\nMode\nPair\nPort\nShown\nWidget\ntop\n',
+      'Callback\nExtra\nGadget\nMode\nPair\nPanel\nPaneled\nPort\nShown\n'
+      'Value\nWidget\ntop\n',
     );
   });
 
@@ -49,6 +50,15 @@ void main() {
     );
   });
 
+  test(
+    'finds the classes an app can implement without being told so',
+    () async {
+      final listing = await listApi(sample);
+      expect(listing.open, ['Extra', 'Gadget', 'Pair', 'Widget']);
+      expect(checkPublicApi(listing), contains(contains('  Gadget\n  Pair')));
+    },
+  );
+
   test('gives the same texts on every run', () async {
     final first = await listApi(sample);
     final second = await listApi(sample);
@@ -56,16 +66,20 @@ void main() {
     expect(second.names, first.names);
     expect(second.leaks, first.leaks);
     expect(second.privateParameters, first.privateParameters);
+    expect(second.open, first.open);
   });
 
   test('an allowlist fails on an added and on a fixed entry', () {
     final file = File('${temp.path}/allow.txt');
     file.writeAsStringSync('A in B\nC in D\n');
-    expect(checkAllowlist(file, ['A in B', 'C in D'], update: false), isNull);
-    final failure = checkAllowlist(file, ['A in B', 'E in F'], update: false);
+    String? check(List<String> found, {bool update = false}) =>
+        checkAllowlist(file, found, heading: 'Added:', update: update);
+    expect(check(['A in B', 'C in D']), isNull);
+    final failure = check(['A in B', 'E in F']);
+    expect(failure, startsWith('Added:\n'));
     expect(failure, contains('  E in F'));
     expect(failure, contains('  C in D'));
-    expect(checkAllowlist(file, ['E in F'], update: true), isNull);
+    expect(check(['E in F'], update: true), isNull);
     expect(file.readAsStringSync(), 'E in F\n');
   });
 

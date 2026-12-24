@@ -26,7 +26,7 @@ void main() {
       'Callback\nGadget\nMode\nShown\nWidget\ntop\n'
       '\n'
       '# package:sample/extra.dart (sample 0.0.0)\n'
-      'Extra\nMode\nPair\nPort\n'
+      'Extra\nMode\nPair\nPanel\nPaneled\nPort\nValue\n'
       '\n'
       '# package:dep/dep.dart (dep 0.0.0)\n'
       'Shown\n',

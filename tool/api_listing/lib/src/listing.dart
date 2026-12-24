@@ -16,6 +16,7 @@ final class ApiListing {
     required this.names,
     required this.leaks,
     required this.privateParameters,
+    required this.open,
   });
 
   /// The text of `test/api/public_api.txt`: one section per public library,
@@ -34,7 +35,28 @@ final class ApiListing {
   /// `_name in Declaration.member`, sorted: an app reads its name in the
   /// docs and the IDE, so it must not be private.
   final List<String> privateParameters;
+
+  /// Each public class and mixin that says nothing about what an app may do
+  /// with it, sorted: it has none of `base`, `interface`, `final` and `sealed`,
+  /// so an app can implement it, and each member added to it later breaks that
+  /// app.
+  ///
+  /// The kinds an app subclasses in Flutter itself (see [_frameworkKinds])
+  /// are left out: a widget stays as open as Flutter's own.
+  final List<String> open;
 }
+
+/// The classes of Flutter whose descendants stay plain classes: an app
+/// extends a widget, a route or a render object of a package as it extends
+/// Flutter's, without a modifier on its own class, and implements none.
+const _frameworkKinds = {
+  'Layer',
+  'RenderObject',
+  'Route',
+  'ScrollPhysics',
+  'State',
+  'Widget',
+};
 
 /// Lists the public API of the package whose root is [root].
 ///
@@ -145,11 +167,17 @@ final class _Lister {
     leaks.sort();
     final privateParameters = _privateParameters.toList();
     privateParameters.sort();
+    final open = [
+      for (final element in checks)
+        if (_isOpen(element)) element.name!,
+    ];
+    open.sort();
     return ApiListing(
       api: out.toString(),
       names: names.isEmpty ? '' : '${names.join('\n')}\n',
       leaks: leaks,
       privateParameters: privateParameters,
+      open: open,
     );
   }
 
@@ -298,6 +326,29 @@ final class _Lister {
     return named;
   }
 }
+
+/// Whether an app can implement [element] with nothing in its declaration
+/// that says so.
+bool _isOpen(Element element) => switch (element) {
+  ClassElement() =>
+    !element.isBase &&
+        !element.isInterface &&
+        !element.isFinal &&
+        !element.isSealed &&
+        !element.allSupertypes.any(_isFrameworkKind),
+  MixinElement() =>
+    !element.isBase &&
+        !element.superclassConstraints.any(
+          (type) =>
+              _isFrameworkKind(type) ||
+              type.element.allSupertypes.any(_isFrameworkKind),
+        ),
+  _ => false,
+};
+
+bool _isFrameworkKind(InterfaceType type) =>
+    _frameworkKinds.contains(type.element.name) &&
+    type.element.library.uri.toString().startsWith('package:flutter/');
 
 String _kind(Element element) => switch (element) {
   ClassElement() => 'class',
