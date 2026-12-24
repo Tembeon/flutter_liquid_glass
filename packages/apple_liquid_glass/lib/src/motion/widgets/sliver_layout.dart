@@ -21,7 +21,9 @@ import 'package:flutter/widgets.dart';
 /// changed.
 ///
 /// [ids] is the order of the whole data; [itemBuilder] builds a row by its
-/// id while it is in view. After a change the rows that moved slide from
+/// id while it is in view; a row that asks to be kept alive, as one whose
+/// text field has the focus does ([AutomaticKeepAlive]), keeps its state out
+/// of view. After a change the rows that moved slide from
 /// where they were drawn to where the list puts them, rows inserted in view
 /// enter from the planner's insert pose, and a row deleted in view stays
 /// drawn where it was, taking no room, while it leaves into the remove
@@ -246,6 +248,7 @@ class _SliverMotionListState()
                 _indexOf[entry.id],
               _ => null,
             },
+            // Each row brings its own ([_probe]).
             addAutomaticKeepAlives: false,
             addRepaintBoundaries: false,
             addSemanticIndexes: false,
@@ -265,18 +268,20 @@ class _SliverMotionListState()
     final child = ghost
         ? entry.last ?? const SizedBox.shrink()
         : entry.last = widget.itemBuilder(context, id);
-    return _SemanticIndex(
+    return AutomaticKeepAlive(
       key: ObjectKey(entry),
-      index: semanticIndex,
-      child: LayoutProbe(
-        key: entry.key,
-        create: _RenderProbe.new,
-        motion: motion,
-        entry: entry,
-        ghost: ghost,
-        hitPolicy: widget.hitPolicy,
-        semanticsPolicy: widget.semanticsPolicy,
-        child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
+      child: _SemanticIndex(
+        index: semanticIndex,
+        child: LayoutProbe(
+          key: entry.key,
+          create: _RenderProbe.new,
+          motion: motion,
+          entry: entry,
+          ghost: ghost,
+          hitPolicy: widget.hitPolicy,
+          semanticsPolicy: widget.semanticsPolicy,
+          child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
+        ),
       ),
     );
   }
@@ -284,7 +289,8 @@ class _SliverMotionListState()
   void _resolve(_RenderSliverHost host) {
     final rects = <Object, Rect>{
       for (final probe in host.probes)
-        if (!probe.ghost && probe.hasSize) probe.id: probe.layoutRect,
+        if (!probe.ghost && probe.hasSize && !(probe as _RenderProbe).keptAlive)
+          probe.id: probe.layoutRect,
     };
     final ghosts = {
       for (final probe in host.probes)
@@ -348,7 +354,6 @@ class _RenderSliverRows({required super.childManager})
 class const _SemanticIndex({
   required final int? index,
   required Widget super.child,
-  super.key,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderSemanticIndex createRenderObject(BuildContext context) =>
@@ -654,16 +659,22 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
     );
   }
 
-  int get _listIndex {
+  SliverMultiBoxAdaptorParentData? get _place {
     RenderObject? node = this;
     while (node is RenderBox) {
       if (node.parentData case final SliverMultiBoxAdaptorParentData data) {
-        return data.index ?? 0;
+        return data;
       }
       node = node.parent;
     }
-    return 0;
+    return null;
   }
+
+  int get _listIndex => _place?.index ?? 0;
+
+  /// Whether the row is out of view and only kept alive: the list lays it out
+  /// nowhere.
+  bool get keptAlive => _place?.keptAlive ?? false;
 
   /// The child's size: a ghost takes no room but keeps what it drew.
   @override
