@@ -18,6 +18,8 @@ import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart'
     show GlassTraitsInternal;
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/list.dart'
+    show ListRowEnds, listRowEndsOf;
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
@@ -512,6 +514,7 @@ Widget _card(
   required GlassListLayout layout,
   required GlassListStyle look,
   required BorderRadius radius,
+  required ValueListenable<ListRowEnds>? ends,
   required bool fills,
   required Widget child,
   bool lifted = false,
@@ -539,11 +542,35 @@ Widget _card(
   // layout changes.
   return ClipRSuperellipse(
     borderRadius: radius,
+    clipper: ends == null ? null : _CardPiece(ends),
     clipBehavior: layout == GlassListLayout.insetGrouped
         ? Clip.antiAlias
         : Clip.none,
     child: card,
   );
+}
+
+// The outline of a row's piece of a card whose rows come and go: the card's,
+// which ends where the rows are drawn to end. A last row that slides out from
+// under the one above it brings the card's corners along, and the row above
+// gives its own up by as much as shows below it.
+class _CardPiece(final ValueListenable<ListRowEnds> _ends)
+    extends CustomClipper<RSuperellipse> {
+  this : super(reclip: _ends);
+
+  @override
+  RSuperellipse getClip(Size size) {
+    final (:top, :bottom) = _ends.value;
+    const radius = _Metrics.cornerRadius;
+    return BorderRadius.vertical(
+      top: Radius.circular(radius - top),
+      bottom: Radius.circular(radius - bottom),
+    ).toRSuperellipse(Offset.zero & size);
+  }
+
+  @override
+  bool shouldReclip(_CardPiece oldClipper) =>
+      !identical(oldClipper._ends, _ends);
 }
 
 /// One section of an inset grouped list, as iOS 27 settings screens draw
@@ -1091,6 +1118,9 @@ class const _SliverRow({
         layout: layout,
         look: look,
         radius: corners,
+        ends: layout == GlassListLayout.insetGrouped
+            ? listRowEndsOf(context, within: _Metrics.cornerRadius)
+            : null,
         fills: fills,
         lifted: lift != null,
         child: _RowCorners(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
@@ -375,6 +377,73 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   void _cancel(double t) => _drop(t, moves: false);
 
+  ListRowEnds _endsOf(
+    Object id, {
+    required int? position,
+    required bool last,
+    required double within,
+  }) {
+    if (_held != null || _landing != null || !_motion.contains(id)) {
+      return (top: position == 0 ? 0 : within, bottom: last ? 0 : within);
+    }
+    final shown = _shownOf(id).$1;
+    final (:top, :bottom) = _edges;
+    return (
+      top: (shown.top - top).clamp(0, within),
+      bottom: (bottom - shown.bottom).clamp(0, within),
+    );
+  }
+
+  // Where the rows drawn begin and end, infinitely far off where the first or
+  // the last row is not among them. A row that fades or goes sideways gives
+  // its edge up as it goes, to the row that is left there.
+  ({double top, double bottom}) get _edges {
+    var (top, bottom) = (double.infinity, double.negativeInfinity);
+    final passing = <(Rect, double)>[];
+    for (final id in _motion.ids) {
+      final (rect, there) = _shownOf(id);
+      if (there < 1) {
+        passing.add((rect, there));
+        continue;
+      }
+      top = math.min(top, rect.top);
+      bottom = math.max(bottom, rect.bottom);
+    }
+    for (final (rect, there) in passing) {
+      if (top.isInfinite) (top, bottom) = (rect.top, rect.bottom);
+      top += math.min(0, rect.top - top) * there;
+      bottom += math.max(0, rect.bottom - bottom) * there;
+    }
+    final ends = _placed;
+    return (
+      top: ends.isEmpty || _motion.contains(ends.first)
+          ? top
+          : double.negativeInfinity,
+      bottom: ends.isEmpty || _motion.contains(ends.last)
+          ? bottom
+          : double.infinity,
+    );
+  }
+
+  // Where a row shows, and how much of it is there.
+  (Rect, double) _shownOf(Object id) {
+    final LayoutItem(:rect, :pose, :mask) = _motion.item(id);
+    final aside = rect.width == 0
+        ? 0.0
+        : (pose.offset.dx / rect.width + pose.offsetFraction.dx).abs();
+    return (
+      mask == null
+          ? rect
+          : Rect.fromLTRB(
+              rect.left,
+              rect.top.clamp(mask.top, mask.bottom),
+              rect.right,
+              rect.bottom.clamp(mask.top, mask.bottom),
+            ),
+      pose.opacity * (1 - aside).clamp(0, 1),
+    );
+  }
+
   void _step(Object id, int by) {
     final from = widget.ids.indexOf(id);
     final to = from + by;
@@ -425,6 +494,33 @@ class _RawGlassListState() extends State<RawGlassList> {
       },
     );
   }
+}
+
+/// How far the edges of a row are drawn from those of its list's rows, in
+/// points.
+@internal
+typedef ListRowEnds = ({double top, double bottom});
+
+/// How far the row around [context] is drawn from the first and the last edge
+/// of the list's rows as they move, for a widget inside a row of a
+/// [RawGlassList] that shapes the card they stand on: its corners belong to
+/// the edge that shows, which a new last row still slides out to. Null outside
+/// a [RawGlassList].
+///
+/// A distance of [within] or more reads as [within], so that a row further in
+/// hears nothing of a list that moves. While a finger moves a row it is the
+/// rows' places that count: the edge row 0 and all others [within].
+@internal
+MotionSelection<ListRowEnds>? listRowEndsOf(
+  BuildContext context, {
+  required double within,
+}) {
+  final row = _ReorderItem.maybeOf(context, .place);
+  if (row == null) return null;
+  final _ReorderItem(:state, :id, :position, :last) = row;
+  return state._motion.select(
+    (_) => state._endsOf(id, position: position, last: last, within: within),
+  );
 }
 
 // What a widget inside a row reads of it: what the row is, where it stands
