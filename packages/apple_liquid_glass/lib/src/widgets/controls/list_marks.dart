@@ -112,19 +112,43 @@ class _OutlineChevronPainter({
 /// those of UIKit's symbol in that configuration (a 30x render, list
 /// passport); where the strokes turn is drawn by eye.
 class _Glyph extends StatelessWidget {
-  _Glyph.checkmark(Color color, {this.size = _Metrics.checkmarkSize})
-    : painter = _Scaled(_CheckPainter(color), base: _Metrics.checkmarkSize);
+  const _Glyph.checkmark(this.color, {this.size = _Metrics.checkmarkSize})
+    : info = false;
 
-  _Glyph.info(Color color)
-    : painter = _InfoPainter(color),
+  const _Glyph.info(this.color)
+    : info = true,
       size = const Size.square(_Metrics.infoSize);
 
-  final CustomPainter painter;
+  final Color color;
+  final bool info;
   final Size size;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: size, painter: painter);
+  Widget build(BuildContext context) {
+    final color = GlassDynamicColor.resolve(this.color, context);
+    return CustomPaint(
+      size: size,
+      painter: info
+          ? _InfoPainter(color)
+          : _Scaled(_CheckPainter(color), base: _Metrics.checkmarkSize),
+    );
+  }
+}
+
+/// The icon theme of a row's leading, in [color] as it resolves here.
+class const _LeadingIcons({
+  required final double size,
+  required final Color color,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => IconTheme.merge(
+    data: IconThemeData(
+      size: size,
+      color: GlassDynamicColor.resolve(color, context),
+    ),
+    child: child,
+  );
 }
 
 class const _CheckPainter(final Color color) extends CustomPainter {

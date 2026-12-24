@@ -1,5 +1,6 @@
 import 'dart:ui' show ColorSpace;
 
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -312,6 +313,60 @@ final class GlassDynamicColor implements Color {
   String toString() =>
       'GlassDynamicColor(${_resolved ?? 'unresolved'}, '
       'light: $color, dark: $darkColor)';
+}
+
+/// Package-internal members of [GlassDynamicColor].
+@internal
+extension GlassDynamicColorInternal on GlassDynamicColor {
+  /// The tint of the place that resolves it (`GlassTheme.tintOf`), with
+  /// [alpha] in place of its own where given: only what draws it builds as the
+  /// tint dims under an alert, not what hands it on. Resolved for traits, with
+  /// no place, it is [accent].
+  static GlassDynamicColor tintOfPlace(Color accent, {double? alpha}) {
+    final known = _asDynamic(accent);
+    return _TintOfPlace(
+      color: known.color,
+      darkColor: known.darkColor,
+      highContrastColor: known.highContrastColor,
+      darkHighContrastColor: known.darkHighContrastColor,
+      elevatedColor: known.elevatedColor,
+      darkElevatedColor: known.darkElevatedColor,
+      highContrastElevatedColor: known.highContrastElevatedColor,
+      darkHighContrastElevatedColor: known.darkHighContrastElevatedColor,
+      tintAlpha: alpha,
+    );
+  }
+
+  /// Whether this is a [tintOfPlace], yet to be resolved.
+  bool get isTintOfPlace => this is _TintOfPlace;
+}
+
+final class const _TintOfPlace({
+  required super.color,
+  required super.darkColor,
+  required super.highContrastColor,
+  required super.darkHighContrastColor,
+  required super.elevatedColor,
+  required super.darkElevatedColor,
+  required super.highContrastElevatedColor,
+  required super.darkHighContrastElevatedColor,
+  required final double? tintAlpha,
+}) extends GlassDynamicColor {
+  @override
+  GlassDynamicColor resolveFrom(BuildContext context) {
+    final tint = GlassTheme.tintOf(context);
+    return GlassDynamicColor._resolvedTo(
+      this,
+      tintAlpha == null ? tint : tint.withValues(alpha: tintAlpha),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TintOfPlace && other.tintAlpha == tintAlpha && super == other;
+
+  @override
+  int get hashCode => Object.hash(tintAlpha, super.hashCode);
 }
 
 GlassDynamicColor _asDynamic(Color color) => switch (color) {

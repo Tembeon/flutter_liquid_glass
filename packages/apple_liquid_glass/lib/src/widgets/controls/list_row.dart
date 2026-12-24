@@ -515,9 +515,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               hoverColor: _hover(look, details.states, context),
               shape: const LiquidOval(),
               child: _Glyph.info(
-                StateColors(context, _enabledLook(details.states))(
-                  look.iconColor,
-                ),
+                look.iconColor!.resolve(_enabledLook(details.states))!,
               ),
             )
           : null,
@@ -610,11 +608,6 @@ class _GlassListRowState() extends State<GlassListRow> {
         widget.destructive && !states.contains(WidgetState.disabled)
         ? GlassDynamicColor.resolve(look.destructiveColor!, context)
         : null;
-    final icon = destructive ?? color(look.iconColor);
-    final markColor = StateColors(
-      context,
-      _enabledLook(states),
-    )(look.iconColor);
     final scale = GlassTextScale.of(context);
     final body = GlassTextRole.body.sizeFor(scale.scaler);
     final glyphs = _Metrics.marksAt(body);
@@ -717,11 +710,9 @@ class _GlassListRowState() extends State<GlassListRow> {
               onSize: _measureLeading,
               child: _LeadingSlot(
                 width: _Metrics.leadingWidthAt(body),
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    size: _Metrics.leadingIconSizeAt(body),
-                    color: icon,
-                  ),
+                child: _LeadingIcons(
+                  size: _Metrics.leadingIconSizeAt(body),
+                  color: destructive ?? look.iconColor!.resolve(states)!,
                   child: leading,
                 ),
               ),
@@ -771,7 +762,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 child: accessory.child!,
               ),
               _AccessoryKind.checkmark => _Glyph.checkmark(
-                markColor,
+                look.iconColor!.resolve(_enabledLook(states))!,
                 size: glyphs.checkmark,
               ),
               _AccessoryKind.detail => const SizedBox.square(
@@ -864,7 +855,8 @@ class _GlassListRowState() extends State<GlassListRow> {
           ),
       ],
     );
-    return (look.builder ?? _body)(
+    final builder = look.builder;
+    return (builder ?? _body)(
       context,
       GlassListRowBodyDetails(
         states: details.states,
@@ -872,8 +864,23 @@ class _GlassListRowState() extends State<GlassListRow> {
         highlight: details.highlight,
         highlights: highlights,
         onCard: place != null,
-        style: look,
+        style: builder == null ? look : _tinted(context, look),
         content: marked,
+      ),
+    );
+  }
+
+  // [look] with the tint of its icons as it is at [context], for a builder of
+  // the app's, which may hand the color to a widget that resolves none.
+  static GlassListStyle _tinted(BuildContext context, GlassListStyle look) {
+    final tint = GlassTheme.tintOf(context);
+    final icon = look.iconColor!;
+    return look.copyWith(
+      iconColor: WidgetStateProperty.resolveWith(
+        (states) => switch (icon.resolve(states)) {
+          final GlassDynamicColor color when color.isTintOfPlace => tint,
+          final color => color,
+        },
       ),
     );
   }
@@ -935,7 +942,10 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
       states: details.statesListenable,
       focusColor: look.focusColor,
       focusFillColor: focuses
-          ? GlassTheme.tintOf(context).withValues(alpha: _Metrics.focusFill)
+          ? GlassDynamicColorInternal.tintOfPlace(
+              GlassTheme.primaryColorOf(context) ?? GlassColors.systemBlue,
+              alpha: _Metrics.focusFill,
+            )
           : null,
       hoverColor:
           look.hoverColor ??

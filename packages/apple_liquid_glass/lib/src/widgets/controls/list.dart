@@ -8,6 +8,8 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/colors.dart'
+    show GlassDynamicColorInternal;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
@@ -1116,7 +1118,11 @@ GlassListStyle _sectionLook(
       }),
       iconColor: WidgetStateMapper<Color?>({
         WidgetState.disabled: tertiary,
-        WidgetState.any: GlassTheme.tintOf(context),
+        // Resolved where an icon is drawn, so that the tint of a window that
+        // dims builds the icons and not every row.
+        WidgetState.any: GlassDynamicColorInternal.tintOfPlace(
+          GlassTheme.primaryColorOf(context) ?? GlassColors.systemBlue,
+        ),
       }),
       destructiveColor: GlassTheme.colorsOf(context).destructive,
       disclosureColor: WidgetStatePropertyAll(tertiary),
