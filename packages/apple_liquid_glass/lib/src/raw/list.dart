@@ -659,6 +659,7 @@ class _RawGlassListState() extends State<RawGlassList> {
     tellApp(
       () => ListReorder.giveWay(() => widget.onReorderItem?.call(from, to)),
     );
+    MotionDragScope.tellMoved(context, to: to, of: widget.ids.length);
   }
 
   @override

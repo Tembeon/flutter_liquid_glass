@@ -101,42 +101,10 @@ class _DragCarrierState() extends State<DragCarrier> {
         focusNode: session.focus,
         onKeyEvent: session.key,
         skipTraversal: true,
-        child: Stack(
-          fit: StackFit.expand,
-          clipBehavior: Clip.none,
-          children: [
-            _carried(),
-            Positioned(
-              left: 0,
-              top: 0,
-              width: 1,
-              height: 1,
-              child: _Spoken(session.spoken),
-            ),
-          ],
-        ),
+        child: _carried(),
       ),
     );
   }
-}
-
-// What a screen reader is told where the system takes no announcement, as
-// Android does not: a live region it reads by itself and never goes to.
-class const _Spoken(final ValueListenable<String> text)
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: text,
-    builder: (context, text, _) => text.isEmpty
-        ? const SizedBox.shrink()
-        : Semantics(
-            container: true,
-            liveRegion: true,
-            accessibilityFocusBlockType: AccessibilityFocusBlockType.blockNode,
-            label: text,
-            child: const SizedBox.expand(),
-          ),
-  );
 }
 
 // Sends what is carried on in the resolve phase, when the places it flies to

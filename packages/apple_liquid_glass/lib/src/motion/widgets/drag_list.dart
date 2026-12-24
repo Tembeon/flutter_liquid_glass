@@ -547,14 +547,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     if (to < 0 || to >= items.length) return;
     final drop = MotionDrop<T>(items: [item], index: to);
     withSpring(DragSprings.giveWay, () => tellApp(() => onDrop?.call(drop)));
-    final told = MotionDragScope.lookOf(context).tell(
-      context,
-      .dropped,
-      operation: .move,
-      at: to + 1,
-      of: items.length,
-    );
-    if (told != null) DragSession.announce(context, told);
+    MotionDragScope.tellMoved(context, to: to, of: items.length);
   }
 
   // --- What it gives.

@@ -373,6 +373,9 @@ void main() {
       'move down actions', (tester) async {
     final semantics = tester.ensureSemantics();
     iPhoneWithoutSafeArea.apply(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(supportsAnnounce: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(const _List());
     final node = tester.getSemantics(_grip('Two'));
     final data = node.getSemanticsData();
@@ -393,6 +396,11 @@ void main() {
     );
     await tester.pumpMotionFrames(40);
     expect(tester.state<_ListState>(find.byType(_List)).moves, [(1, 2)]);
+    expect(
+      [for (final said in tester.takeAnnouncements()) said.message],
+      ['Moved, position 3 of 4'],
+      reason: 'as a row to drag says where such an action moved it',
+    );
     semantics.dispose();
   });
 

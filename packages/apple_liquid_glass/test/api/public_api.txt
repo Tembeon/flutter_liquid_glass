@@ -9006,6 +9006,11 @@ class MotionDragScope extends InheritedTheme
   static MotionDragLook of(BuildContext context)
   final bool takesFocus
   static bool takesFocusAt(BuildContext context)
+  static void tellMoved(
+    BuildContext context, {
+    required int to,
+    required int of,
+  })
   overrides: debugFillProperties, updateShouldNotify, wrap
 class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDriven extends StatelessWidget

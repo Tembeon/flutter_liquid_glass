@@ -1380,6 +1380,42 @@ void main() {
     });
   }
 
+  testWidgets('where the system takes no announcement a live region says where '
+      'an action moved the thing, and goes', (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await board(tester);
+    await tester.pump(_frame);
+    Iterable<String?> live() => find
+        .byWidgetPredicate(
+          (w) => w is Semantics && (w.properties.liveRegion ?? false),
+        )
+        .evaluate()
+        .map((e) => (e.widget as Semantics).properties.label);
+    for (final (label, told) in [
+      ('Move down', 'Moved, position 2 of 3'),
+      ('Move to Done', startsWith('Moved to Done')),
+    ]) {
+      final node = tester.getSemantics(find.text('a'));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        ),
+      );
+      await tester.pump(_frame);
+      await tester.pump(_frame);
+      expect(live(), [told]);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle(_frame);
+      expect(live(), isEmpty);
+    }
+    semantics.dispose();
+  });
+
   testWidgets('an action of a screen reader says where the thing went, and the '
       'reader goes on from there', (tester) async {
     final semantics = tester.ensureSemantics();

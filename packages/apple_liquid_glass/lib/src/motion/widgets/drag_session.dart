@@ -1,9 +1,9 @@
-import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/announce.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_carrier.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
@@ -687,8 +687,7 @@ final class DragSession._({
   bool _isSilent = false;
   String? _told;
 
-  /// What a screen reader is to say where the system takes no announcement.
-  final ValueNotifier<String> spoken = ValueNotifier('');
+  BuildContext get _context => _from.mounted ? _from : _overlay.context;
 
   /// Tells a screen reader the [news].
   void tell(MotionDragNews news) {
@@ -696,7 +695,7 @@ final class DragSession._({
       return;
     }
     if (!_overlay.mounted) return;
-    final context = _from.mounted ? _from : _overlay.context;
+    final context = _context;
     final site = news == .over || news == .dropped ? _site : null;
     final position = site?.positionOf(this);
     final text = MotionDragScope.lookOf(context).tell(
@@ -709,27 +708,7 @@ final class DragSession._({
     );
     if (text == null || text == _told) return;
     _told = text;
-    if (!announce(context, text)) spoken.value = text;
-  }
-
-  /// Has a screen reader say [text] at [context]: false where the system takes
-  /// no announcement.
-  static bool announce(BuildContext context, String text) {
-    final view = View.of(context);
-    if (!view.platformDispatcher.accessibilityFeatures.supportsAnnounce) {
-      return false;
-    }
-    final direction = context
-        .getInheritedWidgetOfExactType<Directionality>()
-        ?.textDirection;
-    unawaited(
-      SemanticsService.sendAnnouncement(
-        view,
-        text,
-        direction ?? TextDirection.ltr,
-      ),
-    );
-    return true;
+    announce(context, text, clock: clock, overlay: _overlay);
   }
 
   /// Plays [haptic] for a finger; a key and an assistive action play none.
@@ -1383,7 +1362,6 @@ final class DragSession._({
         (lead.place ?? lead.home)?.takeReader();
       }
       _entry.dispose();
-      spoken.dispose();
       focus.dispose();
       for (final item in carried) {
         item.remains.layer = null;

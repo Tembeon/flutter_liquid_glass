@@ -1,3 +1,5 @@
+import 'package:apple_liquid_glass/src/motion/widgets/announce.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -246,6 +248,32 @@ class const MotionDragScope({
   static MotionDragLook of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<MotionDragScope>()?.look ??
       const MotionDragLook();
+
+  /// Tells a screen reader that a thing of a list at [context] now stands at
+  /// the index [to] of [of], in the words of [MotionDragLook.tell]: for one
+  /// that an action of the reader moves with no drag, as that named
+  /// [MotionDragLook.moveUp] does.
+  static void tellMoved(
+    BuildContext context, {
+    required int to,
+    required int of,
+  }) {
+    if (!SemanticsBinding.instance.semanticsEnabled) return;
+    final text = lookOf(context).tell(
+      context,
+      .dropped,
+      operation: .move,
+      at: to + 1,
+      of: of,
+    );
+    if (text == null) return;
+    announce(
+      context,
+      text,
+      clock: MotionClockScope.of(context),
+      overlay: Overlay.maybeOf(context, rootOverlay: true),
+    );
+  }
 
   /// The look at [context], for something that asks it once.
   static MotionDragLook lookOf(BuildContext context) =>

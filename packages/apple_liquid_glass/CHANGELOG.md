@@ -287,8 +287,10 @@ Windows and Linux, with fake glass on the web.
   `MotionDragSource.lift` lets a control of yours do the same with the finger it
   has, and `MotionDragSource.liftOf` says how lifted the thing around it is.
   `SliverMotionDragList.rowsBuilder` puts a card of yours under the rows,
-  `MotionDragLook.tell` words what a screen reader hears of a drag, and
-  `MotionDragScope.takesFocus` leaves the keys to a list that has its own.
+  `MotionDragLook.tell` words what a screen reader hears of a drag and
+  `MotionDragScope.tellMoved` says so of a thing moved with none, as Move up and
+  Move down of a reorder grip do; `MotionDragScope.takesFocus` leaves the keys to
+  a list that has its own.
 - `GlassLocalizations` has `moveToLabel`, `copyToLabel` and what is said of a
   drag, `pickedUpLabel`, `movedToLabel`, `copiedToLabel`, `positionLabel` and
   `putBackLabel`: a class that extends
