@@ -14,6 +14,7 @@ import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 
 /// A backdrop filter of [effect] over [clip].
@@ -304,6 +305,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (_effect is! LiquidGlassShaderFilterEffect) {
       _shaderRect = null;
       _passCorner = null;
+      _pin.release();
       return;
     }
     final dpr = _devicePixelRatio;
@@ -311,6 +313,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       siteToScreen(this, dpr, walk: walk),
     ).shift(-passOriginAround(this, dpr) * dpr);
     final corner = passCornerAround(this, dpr);
+    _pin.pin(this, dpr);
     if (rect == _shaderRect && corner == _passCorner) return;
     _shaderRect = rect;
     _passCorner = corner;
@@ -320,6 +323,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   // Where the pass has to begin that the shader reads the backdrop in, if in
   // one ([passCornerAround]).
   Offset? _passCorner;
+  final _pin = PassCornerPin();
+
+  @override
+  void detach() {
+    _pin.release();
+    super.detach();
+  }
 
   @override
   void updateSubtreeNeedsAddToScene() {

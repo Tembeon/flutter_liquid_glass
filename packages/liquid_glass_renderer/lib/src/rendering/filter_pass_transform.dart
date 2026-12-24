@@ -129,11 +129,15 @@ Offset? passCornerAround(Layer layer, double devicePixelRatio) {
 /// A pixel that shows nothing. The engine leaves out a draw of no color, but
 /// not one of an image, whose pixels it does not know.
 @internal
-final ui.Picture passCornerPicture = () {
+final ui.Picture passCornerPicture = drawPassCorner(Offset.zero);
+
+/// Draws the pixel of [passCornerPicture] at [corner], in a picture of its own.
+@internal
+ui.Picture drawPassCorner(Offset corner) {
   final recorder = ui.PictureRecorder();
-  Canvas(recorder).drawImage(transparentPixel, Offset.zero, Paint());
+  Canvas(recorder).drawImage(transparentPixel, corner, Paint());
   return recorder.endRecording();
-}();
+}
 
 /// Where on the screen, in logical pixels, the pass begins that [pass] draws
 /// its children in: Impeller bounds it by the screen and the clips around it,

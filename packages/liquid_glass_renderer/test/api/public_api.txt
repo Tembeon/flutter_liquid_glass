@@ -733,7 +733,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer
   set clip(Rect value)
   LiquidGlassBackdropEffect get effect
   set effect(LiquidGlassBackdropEffect value)
-  overrides: addToScene, debugFillProperties, dispose, updateSubtreeNeedsAddToScene
+  overrides: addToScene, debugFillProperties, detach, dispose, updateSubtreeNeedsAddToScene
 final class LiquidGlassBentContent
   LiquidGlassBentContent()
   void dispose()

@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
+import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 
 /// Lets glass inside a fractional `Opacity` or `FadeTransition` read what
 /// lies under the fade.
@@ -120,7 +121,8 @@ class OpacityPassSeed {
       ..holdsClips = !_suppressed
       ..passCorner = _suppressed || _insideOpacityPass
           ? null
-          : passCornerAround(layer, devicePixelRatio);
+          : passCornerAround(layer, devicePixelRatio)
+      ..pinPass(devicePixelRatio);
   }
 
   /// Releases the retained seed layer.
@@ -166,6 +168,19 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     if (value == _passCorner) return;
     _passCorner = value;
     markNeedsAddToScene();
+  }
+
+  final _pin = PassCornerPin();
+
+  /// Has that pass begin there also where a clip inside it cuts off what this
+  /// layer draws ([PassCornerPin]).
+  void pinPass(double devicePixelRatio) =>
+      _passCorner == null ? _pin.release() : _pin.pin(this, devicePixelRatio);
+
+  @override
+  void detach() {
+    _pin.release();
+    super.detach();
   }
 
   List<HeldClip> _held = const [];

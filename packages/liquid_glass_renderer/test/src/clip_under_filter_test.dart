@@ -11,6 +11,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -136,5 +137,114 @@ void main() {
         }, skip: skipProperGlassTests);
       }
     }
+  }
+
+  // The pass began at the first thing drawn in it, as the clip cut off what the
+  // glass draws at the pass's corner to have it begin there.
+  final passes = <String, Widget Function(Widget child)>{
+    'a blur': (child) => ImageFiltered(
+      imageFilter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+      child: child,
+    ),
+    'a color filter': (child) => ColorFiltered(
+      colorFilter: const ColorFilter.mode(Color(0x40FF0000), BlendMode.srcATop),
+      child: child,
+    ),
+    'a shader mask': (child) => ShaderMask(
+      shaderCallback: const LinearGradient(
+        colors: [Color(0xFFFFFFFF), Color(0xC0FFFFFF)],
+      ).createShader,
+      child: child,
+    ),
+  };
+  for (final MapEntry(key: name, value: pass) in passes.entries) {
+    testWidgets('glass that reads its backdrop in a clip under $name shows '
+        'what it does with no clip', (tester) async {
+      debugLiquidGlassReadsCopies = false;
+      const dpr = 2.0;
+      final view = CapturingView(
+        tester,
+        physicalSize: _view * dpr,
+        devicePixelRatio: dpr,
+      );
+      Widget scene(Widget? child, {double shift = 0}) => View(
+        view: view,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              const Positioned.fill(child: CustomPaint(painter: _Rows())),
+              Positioned.fromRect(
+                rect: _glass.inflate(16).translate(shift, 0),
+                child: pass(
+                  Stack(
+                    children: [
+                      const Positioned.fill(
+                        child: CustomPaint(painter: _Rows()),
+                      ),
+                      if (child != null)
+                        Positioned.fill(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: RepaintBoundary(child: child),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      Future<Uint8List> drawn(Widget? child, {double shift = 0}) async {
+        await tester.pumpWidget(
+          scene(child, shift: shift),
+          wrapWithView: false,
+        );
+        return view.bytes(tester);
+      }
+
+      int most(Uint8List a, Uint8List b, Rect inside) {
+        var most = 0;
+        for (var y = (inside.top * dpr).ceil(); y < inside.bottom * dpr; y++) {
+          for (
+            var x = (inside.left * dpr).ceil();
+            x < inside.right * dpr;
+            x++
+          ) {
+            final at = (y * _view.width * dpr).round() * 4 + x * 4;
+            for (var i = at; i < at + 4; i++) {
+              most = max(most, (a[i] - b[i]).abs());
+            }
+          }
+        }
+        return most;
+      }
+
+      const keeps = Rect.fromLTWH(20, 25, 80, 65);
+      final glass = scenes['glass']!;
+      final clipped = ClipRect(clipper: const _Keeps(keeps), child: glass);
+      final empty = await drawn(null);
+      // The pass is painted again around glass that is not.
+      for (final shift in [0.0, 7.0, 0.0]) {
+        final whole = await drawn(glass, shift: shift);
+        final cut = await drawn(clipped, shift: shift);
+        final inside = keeps
+            .shift(_glass.topLeft.translate(shift, 0))
+            .deflate(10);
+        expect(most(whole, cut, inside), lessThanOrEqualTo(3));
+      }
+
+      // What pinned the pass goes with the glass.
+      expect(await drawn(null), empty);
+      await tester.pump();
+      expect(
+        tester.layers.whereType<PictureLayer>().where(
+          (layer) => layer.canvasBounds.size == const Size.square(1),
+        ),
+        isEmpty,
+      );
+    }, skip: skipProperGlassTests);
   }
 }
