@@ -27,7 +27,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_style.style.g.dart';
 ///  * `GlassListRow` and `GlassListSection`, which it styles.
 ///  * `GlassSliverListSection`, its lazy form.
 @immutable
-class const GlassListStyle({
+final class const GlassListStyle({
   /// The fill of a section's card;
   /// [GlassColors.secondarySystemGroupedBackground] by default, and a shade
   /// of the sidebar's tint in the tinted primary column of a `GlassSplitView`.

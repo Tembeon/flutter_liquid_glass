@@ -22,7 +22,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 ///  * [GlassBarItemStyle], the look of the toolbar's items.
 ///  * `GlassNavigationBarStyle`, the style of the navigation bar.
 @immutable
-class const GlassToolbarStyle({
+final class const GlassToolbarStyle({
   /// Whether the toolbar draws as it does in light or in dark, whatever its
   /// page does: its items and their glass, its search field and its menus
   /// (SwiftUI `toolbarColorScheme`); the page's by default.

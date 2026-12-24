@@ -94,7 +94,7 @@ void main() {
     ]);
     parseString(content: code);
     final flat = _flat(code);
-    expect(flat, contains(r'mixin _$FooStyle on GlassStyle<FooStyle>'));
+    expect(flat, contains(r'base mixin _$FooStyle on GlassStyle<FooStyle>'));
     expect(
       flat,
       contains(

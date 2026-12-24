@@ -24,7 +24,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/slider.style.g.dart';
 ///  * [GlassSlider], the slider it styles.
 ///  * [GlassSliderMetrics], its geometry.
 @immutable
-class const GlassSliderStyle({
+final class const GlassSliderStyle({
   /// The fill of the resting thumb (UIKit `thumbTintColor`); white in both
   /// appearances by default.
   ///

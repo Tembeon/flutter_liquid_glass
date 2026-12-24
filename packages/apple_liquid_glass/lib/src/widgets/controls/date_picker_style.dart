@@ -24,7 +24,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.style.g.
 ///  * [GlassDatePicker] and [GlassTimePicker], which it styles.
 ///  * `GlassCompactDatePicker`, whose labels and wheels it styles too.
 @immutable
-class const GlassDatePickerStyle({
+final class const GlassDatePickerStyle({
   /// The accent: the text of an open label, the month title's chevron,
   /// today's number and, when today is the chosen day, its disc, with the
   /// number on it in the color that reads on it

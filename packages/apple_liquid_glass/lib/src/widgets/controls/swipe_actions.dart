@@ -26,7 +26,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.style.g.dart
 ///  * [GlassSwipeActions], the row it styles.
 ///  * [GlassSwipeActionButton], the action it draws by default.
 @immutable
-class const GlassSwipeActionsStyle({
+final class const GlassSwipeActionsStyle({
   /// What a swiped row is drawn on, until it starts home: systemGray5 by
   /// default.
   final Color? swipedColor,

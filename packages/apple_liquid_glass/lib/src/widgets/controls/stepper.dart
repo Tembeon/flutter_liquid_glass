@@ -22,7 +22,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/stepper.style.g.dart';
 ///  * [GlassStepper], the stepper it styles.
 ///  * [GlassStepperMetrics], its geometry.
 @immutable
-class const GlassStepperStyle({
+final class const GlassStepperStyle({
   /// The fill of each half; by default UIStepper's.
   ///
   /// Measured on an iPhone 16 Pro (stepper passport, "Device").

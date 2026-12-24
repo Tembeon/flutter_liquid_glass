@@ -20,7 +20,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
 ///  * `GlassDatePickerStyle.wheels`, which styles the date pickers' wheels
 ///    over it.
 @immutable
-class const GlassPickerStyle({
+final class const GlassPickerStyle({
   /// The capsule behind the selected rows; quaternarySystemFill by default.
   final Color? bandColor,
 

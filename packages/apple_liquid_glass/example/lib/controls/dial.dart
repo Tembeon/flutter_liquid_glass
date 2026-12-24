@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 
 /// The look of a [GlassDial]; a null field is the theme's, then the default.
 @immutable
-class const DialStyle({
+final class const DialStyle({
   final WidgetStateProperty<Color?>? tickColor,
   final WidgetStateProperty<Color?>? activeTickColor,
   final Glass? glass,

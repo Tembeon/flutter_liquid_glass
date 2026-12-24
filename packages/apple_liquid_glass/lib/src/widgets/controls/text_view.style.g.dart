@@ -2,7 +2,7 @@
 
 part of 'text_view.dart';
 
-mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
+base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
   GlassTextViewStyle get _self => this as GlassTextViewStyle;
 
   @override

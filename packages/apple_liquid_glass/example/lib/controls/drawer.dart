@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 
 /// The look of a drawer; a null field is the theme's, then the default.
 @immutable
-class const DrawerStyle({
+final class const DrawerStyle({
   final Glass? glass,
   final LiquidShape? shape,
   final double? width,

@@ -2,7 +2,7 @@
 
 part of 'column_divider.dart';
 
-mixin _$GlassColumnDividerStyle on GlassStyle<GlassColumnDividerStyle> {
+base mixin _$GlassColumnDividerStyle on GlassStyle<GlassColumnDividerStyle> {
   GlassColumnDividerStyle get _self => this as GlassColumnDividerStyle;
 
   @override

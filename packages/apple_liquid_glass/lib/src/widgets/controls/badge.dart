@@ -16,7 +16,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/badge.style.g.dart';
 ///  * [GlassBadge], the widget it styles.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassBadgeStyle({
+final class const GlassBadgeStyle({
   /// The fill of the badge; [GlassColors.systemRed] by default.
   final Color? backgroundColor,
 

@@ -24,7 +24,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/switch.style.g.dart';
 ///  * [GlassSwitch], the switch it styles.
 ///  * [GlassSwitchMetrics], its geometry.
 @immutable
-class const GlassSwitchStyle({
+final class const GlassSwitchStyle({
   /// The fill of the resting thumb (UIKit `thumbTintColor`).
   final WidgetStateProperty<Color?>? thumbColor,
 

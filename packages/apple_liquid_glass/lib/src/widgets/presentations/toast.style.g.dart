@@ -2,7 +2,7 @@
 
 part of 'toast.dart';
 
-mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
+base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
   GlassToastStyle get _self => this as GlassToastStyle;
 
   @override

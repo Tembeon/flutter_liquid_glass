@@ -2,7 +2,7 @@
 
 part of 'date_picker_style.dart';
 
-mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
+base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   GlassDatePickerStyle get _self => this as GlassDatePickerStyle;
 
   @override

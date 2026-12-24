@@ -2,7 +2,7 @@
 
 part of 'badge.dart';
 
-mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
+base mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
   GlassBadgeStyle get _self => this as GlassBadgeStyle;
 
   @override

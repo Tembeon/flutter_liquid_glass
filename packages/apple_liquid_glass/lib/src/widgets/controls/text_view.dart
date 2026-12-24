@@ -25,7 +25,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 ///  * `GlassTextFieldStyle`, the look of a text field, with the border,
 ///    placeholder, error and fill a text view does not draw.
 @immutable
-class const GlassTextViewStyle({
+final class const GlassTextViewStyle({
   /// The text style of the text: the theme's body style, 17 points regular,
   /// in the label of [GlassTheme.colorsOf], by default.
   ///

@@ -2,7 +2,7 @@
 
 part of 'tooltip.dart';
 
-mixin _$GlassTooltipStyle on GlassStyle<GlassTooltipStyle> {
+base mixin _$GlassTooltipStyle on GlassStyle<GlassTooltipStyle> {
   GlassTooltipStyle get _self => this as GlassTooltipStyle;
 
   @override

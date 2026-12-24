@@ -34,7 +34,7 @@ const double _clearInset = 13.33;
 ///    [GlassSearchField.styleFrom], which builds one from plain values.
 ///  * [RawGlassSearchField], its core.
 @immutable
-class const GlassSearchFieldStyle({
+final class const GlassSearchFieldStyle({
   /// A tint over the field's glass, or, disabled, the plain fill that
   /// replaces it; by default no tint, and disabled 0x767680 at 6 percent in
   /// light and 12 percent in dark.

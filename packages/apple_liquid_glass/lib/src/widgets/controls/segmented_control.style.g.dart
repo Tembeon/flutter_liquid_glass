@@ -2,7 +2,7 @@
 
 part of 'segmented_control.dart';
 
-mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
+base mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
   GlassSegmentedStyle get _self => this as GlassSegmentedStyle;
 
   @override

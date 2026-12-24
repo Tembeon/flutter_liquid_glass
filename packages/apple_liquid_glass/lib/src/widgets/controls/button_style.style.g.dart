@@ -2,7 +2,7 @@
 
 part of 'button_style.dart';
 
-mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
+base mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
   GlassButtonStyle get _self => this as GlassButtonStyle;
 
   @override

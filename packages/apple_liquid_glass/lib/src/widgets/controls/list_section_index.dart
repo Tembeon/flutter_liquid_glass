@@ -22,7 +22,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_section_index.style.g
 ///  * [GlassSectionIndex], the index it styles.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassSectionIndexStyle({
+final class const GlassSectionIndexStyle({
   /// The titles' color (UIKit `sectionIndexColor`); the theme's tint by
   /// default.
   final Color? foregroundColor,

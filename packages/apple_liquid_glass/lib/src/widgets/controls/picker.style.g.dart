@@ -2,7 +2,7 @@
 
 part of 'picker.dart';
 
-mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
+base mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
   GlassPickerStyle get _self => this as GlassPickerStyle;
 
   @override

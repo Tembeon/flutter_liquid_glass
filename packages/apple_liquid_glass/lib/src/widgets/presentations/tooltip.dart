@@ -191,7 +191,7 @@ final class const GlassTooltipMetrics({
 ///  * [GlassTooltip], the tooltip it styles.
 ///  * [GlassTooltipMetrics], its geometry.
 @immutable
-class const GlassTooltipStyle({
+final class const GlassTooltipStyle({
   /// The tint of the panel's glass, or null for untinted glass, the
   /// default.
   final Color? backgroundColor,

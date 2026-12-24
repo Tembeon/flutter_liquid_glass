@@ -2,7 +2,7 @@
 
 part of 'menu_style.dart';
 
-mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
+base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   GlassMenuStyle get _self => this as GlassMenuStyle;
 
   @override

@@ -83,7 +83,7 @@ final class const GlassActivityIndicatorDetails({
 ///  * [GlassActivityIndicatorSpokes], the default look.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassActivityIndicatorStyle({
+final class const GlassActivityIndicatorStyle({
   /// The spokes' color; [GlassColors.secondaryLabel] by default.
   final Color? color,
 

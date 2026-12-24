@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 /// The look of a [GlassReactionBar]; a null field is the theme's, then the
 /// default.
 @immutable
-class const ReactionBarStyle({
+final class const ReactionBarStyle({
   final Glass? glass,
   final double? itemExtent,
   final Color? selectedColor,

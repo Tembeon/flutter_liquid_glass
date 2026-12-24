@@ -1506,7 +1506,7 @@ void main() {
 }
 
 @immutable
-class const _TagStyle({final Color? color, final double? radius})
+final class const _TagStyle({final Color? color, final double? radius})
     extends GlassStyle<_TagStyle> {
   @override
   _TagStyle merge(_TagStyle? other) => _TagStyle(

@@ -2,7 +2,7 @@
 
 part of 'alert.dart';
 
-mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
+base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   GlassAlertStyle get _self => this as GlassAlertStyle;
 
   @override

@@ -25,7 +25,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/column_divider.style.g.d
 ///
 ///  * [GlassColumnDivider], which wears it.
 @immutable
-class const GlassColumnDividerStyle({
+final class const GlassColumnDividerStyle({
   /// The color of the grabber a mouse over the divider shows, resolved for
   /// [WidgetState.hovered]; [GlassColors.tertiaryLabel] by default, and a
   /// transparent color shows none.

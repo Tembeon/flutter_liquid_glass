@@ -79,7 +79,7 @@ final class const GlassTabSidebarRowDetails({
 ///  * [GlassTabSidebar], which wears it.
 ///  * [GlassTabBarStyle], the style of the tab bar.
 @immutable
-class const GlassTabSidebarStyle({
+final class const GlassTabSidebarStyle({
   /// What the sidebar's panel is filled with: the opaque fill of a
   /// [GlassTabSidebarPanel.flush] panel, the scaffold's background by
   /// default, and a tint over a glass one, which the button's glass

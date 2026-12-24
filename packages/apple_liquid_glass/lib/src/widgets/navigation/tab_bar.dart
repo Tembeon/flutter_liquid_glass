@@ -156,7 +156,7 @@ extension GlassTabDestinationInternal on GlassTabDestination {
 ///  * [GlassTabBar], which wears it.
 ///  * `GlassTabSidebarStyle`, the style of the tab sidebar.
 @immutable
-class const GlassTabBarStyle({
+final class const GlassTabBarStyle({
   /// A tint over the bar's glass (UIKit `barTintColor`); none by default.
   final WidgetStateProperty<Color?>? backgroundColor,
 

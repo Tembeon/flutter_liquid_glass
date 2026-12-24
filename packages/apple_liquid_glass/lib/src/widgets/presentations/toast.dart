@@ -651,7 +651,7 @@ final class const GlassToastMetrics({
 ///  * [GlassToast], the toast it styles.
 ///  * [GlassToastMetrics], its geometry.
 @immutable
-class const GlassToastStyle({
+final class const GlassToastStyle({
   /// The tint of the toast's glass, or null for untinted glass, the
   /// default.
   final Color? backgroundColor,

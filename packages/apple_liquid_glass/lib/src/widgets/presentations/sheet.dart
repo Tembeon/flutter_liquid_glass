@@ -55,7 +55,7 @@ part 'package:apple_liquid_glass/src/widgets/presentations/sheet_parts.dart';
 ///  * [showGlassSheet], which wears it.
 ///  * `GlassPopoverStyle`, the style of popovers.
 @immutable
-class const GlassSheetStyle({
+final class const GlassSheetStyle({
   /// The opaque fill of a sheet that fills the screen or sits under another;
   /// [GlassColorScheme.background] of the theme, else
   /// `GlassColors.systemBackground`, at the elevated level by default: white

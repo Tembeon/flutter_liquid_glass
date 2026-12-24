@@ -2,7 +2,7 @@
 
 part of 'tab_scaffold.dart';
 
-mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
+base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
   GlassTabSidebarStyle get _self => this as GlassTabSidebarStyle;
 
   @override

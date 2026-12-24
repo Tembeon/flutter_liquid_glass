@@ -74,7 +74,7 @@ final class const GlassProgressViewDetails({
 ///  * [GlassProgressBar], the default look.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassProgressViewStyle({
+final class const GlassProgressViewStyle({
   /// The fill's color; the theme's primary color by default. Either dims
   /// with the tint, as under an alert ([GlassTintAdjustment]).
   final Color? progressColor,

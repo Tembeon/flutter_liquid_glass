@@ -112,7 +112,7 @@ enum GlassTextFieldBorderStyle({
 ///    which builds one from plain values.
 ///  * [RawGlassTextField], its core.
 @immutable
-class const GlassTextFieldStyle({
+final class const GlassTextFieldStyle({
   /// The fill of the field; by default the [borderStyle]'s: none without a
   /// border, for a line and for a bezel, [GlassColors.systemBackground] for a
   /// rounded rect (disabled, a gray of 250 in light and 5 in dark), and

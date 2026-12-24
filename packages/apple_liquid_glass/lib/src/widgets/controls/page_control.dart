@@ -32,7 +32,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/page_control.style.g.dart'
 ///  * [GlassPageControl], the control it styles.
 ///  * [RawGlassPageControl], its core.
 @immutable
-class const GlassPageControlStyle({
+final class const GlassPageControlStyle({
   /// The dots of the other pages (UIKit `pageIndicatorTintColor`).
   final WidgetStateProperty<Color?>? pageIndicatorColor,
 

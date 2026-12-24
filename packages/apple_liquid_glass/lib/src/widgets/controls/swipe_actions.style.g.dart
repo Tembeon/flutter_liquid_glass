@@ -2,7 +2,7 @@
 
 part of 'swipe_actions.dart';
 
-mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
+base mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
   GlassSwipeActionsStyle get _self => this as GlassSwipeActionsStyle;
 
   @override

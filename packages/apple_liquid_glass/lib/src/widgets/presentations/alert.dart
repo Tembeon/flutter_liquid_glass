@@ -114,7 +114,7 @@ final class const GlassAlertDetails({
 ///
 ///  * [showGlassAlert] and [showGlassActionSheet], which wear it.
 @immutable
-class const GlassAlertStyle({
+final class const GlassAlertStyle({
   /// The tint of the platter's glass, or of the popover's for an action
   /// sheet that shows as one; null for untinted glass, the default.
   ///

@@ -2,7 +2,7 @@
 
 part of 'text_field.dart';
 
-mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
+base mixin _$GlassTextFieldStyle on GlassStyle<GlassTextFieldStyle> {
   GlassTextFieldStyle get _self => this as GlassTextFieldStyle;
 
   @override

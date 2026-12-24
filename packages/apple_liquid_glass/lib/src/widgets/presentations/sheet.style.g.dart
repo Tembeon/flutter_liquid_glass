@@ -2,7 +2,7 @@
 
 part of 'sheet.dart';
 
-mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
+base mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
   GlassSheetStyle get _self => this as GlassSheetStyle;
 
   @override

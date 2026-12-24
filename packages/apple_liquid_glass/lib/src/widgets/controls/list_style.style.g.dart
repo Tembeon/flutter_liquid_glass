@@ -2,7 +2,7 @@
 
 part of 'list_style.dart';
 
-mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
+base mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
   GlassListStyle get _self => this as GlassListStyle;
 
   @override

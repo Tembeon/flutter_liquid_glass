@@ -2,7 +2,7 @@
 
 part of 'refresh_control.dart';
 
-mixin _$GlassRefreshControlStyle on GlassStyle<GlassRefreshControlStyle> {
+base mixin _$GlassRefreshControlStyle on GlassStyle<GlassRefreshControlStyle> {
   GlassRefreshControlStyle get _self => this as GlassRefreshControlStyle;
 
   @override

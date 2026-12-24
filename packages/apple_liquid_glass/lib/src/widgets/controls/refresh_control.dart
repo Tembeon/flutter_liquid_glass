@@ -20,7 +20,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/refresh_control.style.g.da
 ///  * [GlassSliverRefreshControl], the control it styles.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassRefreshControlStyle({
+final class const GlassRefreshControlStyle({
   /// The ticks' color throughout (UIKit `tintColor`); by default the
   /// label's while pulled and the secondary label's while refreshing.
   final Color? color,

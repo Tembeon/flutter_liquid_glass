@@ -2,7 +2,7 @@
 
 part of 'popover.dart';
 
-mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
+base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
   GlassPopoverStyle get _self => this as GlassPopoverStyle;
 
   @override

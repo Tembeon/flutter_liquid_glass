@@ -68,7 +68,7 @@ final class const GlassSegment<T>({
 ///  * [GlassSegmentedControl], the control it styles.
 ///  * [GlassSegmentedMetrics], its geometry.
 @immutable
-class const GlassSegmentedStyle({
+final class const GlassSegmentedStyle({
   /// The track (UIKit `backgroundColor`); [GlassColors.tertiarySystemFill]
   /// by default.
   final WidgetStateProperty<Color?>? backgroundColor,

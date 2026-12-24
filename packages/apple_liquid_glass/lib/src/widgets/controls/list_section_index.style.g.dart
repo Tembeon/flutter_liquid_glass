@@ -2,7 +2,7 @@
 
 part of 'list_section_index.dart';
 
-mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
+base mixin _$GlassSectionIndexStyle on GlassStyle<GlassSectionIndexStyle> {
   GlassSectionIndexStyle get _self => this as GlassSectionIndexStyle;
 
   @override

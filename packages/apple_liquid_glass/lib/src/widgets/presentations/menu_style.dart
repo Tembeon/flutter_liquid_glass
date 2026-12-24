@@ -29,7 +29,7 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.da
 ///  * `GlassMenuAnchor` and `GlassContextMenu`, which wear it.
 ///  * [GlassMenuMetrics], the layout of the inside of a menu.
 @immutable
-class const GlassMenuStyle({
+final class const GlassMenuStyle({
   /// The tint of the glass of a menu and its submenus, or null for untinted
   /// glass, the default.
   ///

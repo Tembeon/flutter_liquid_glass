@@ -78,7 +78,7 @@ final class const GlassToggleSidebarIntent() extends Intent {
 ///  * [GlassSplitView], which wears it.
 ///  * [GlassColumnDividerStyle], the look of its divider.
 @immutable
-class const GlassSplitViewStyle({
+final class const GlassSplitViewStyle({
   /// The background of the primary column's pages; by default a blue gray,
   /// 0xEAEFF2 in light and 0x181D20 in dark, on which a grouped list draws
   /// its cells 0xDBE0E3 and 0x272C2F.

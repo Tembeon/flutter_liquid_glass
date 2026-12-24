@@ -154,7 +154,7 @@ final class const GlassResolvedColorScheme({
 ///
 /// ```dart
 /// @immutable
-/// class TagStyle extends GlassStyle<TagStyle> {
+/// final class TagStyle extends GlassStyle<TagStyle> {
 ///   const TagStyle({this.color, this.radius});
 ///
 ///   final Color? color;
@@ -196,7 +196,7 @@ final class const GlassResolvedColorScheme({
 ///  * [GlassThemeData.styles], where a theme keeps styles.
 ///  * [GlassTheme.styleOf], which reads one and rebuilds when it changes.
 @immutable
-abstract class const GlassStyle<T extends Object>() with Diagnosticable {
+abstract base class const GlassStyle<T extends Object>() with Diagnosticable {
   /// Creates a style.
   this;
 

@@ -2,7 +2,7 @@
 
 part of 'search_field.dart';
 
-mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
+base mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
   GlassSearchFieldStyle get _self => this as GlassSearchFieldStyle;
 
   @override

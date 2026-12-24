@@ -31,7 +31,7 @@ part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart'
 ///  * [showGlassPopover], which wears it.
 ///  * [GlassSheetStyle], the style of the sheet a popover adapts to.
 @immutable
-class const GlassPopoverStyle({
+final class const GlassPopoverStyle({
   /// The default text of the content, over 17 points in label.
   ///
   /// Measured on the iOS 27.2 simulator: 17 points is iOS's body size

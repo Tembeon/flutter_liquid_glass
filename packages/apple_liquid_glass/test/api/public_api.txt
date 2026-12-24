@@ -315,7 +315,7 @@ class GlassActivityIndicatorSpokes extends LeafRenderObjectWidget
   final Color color
   final GlassActivityIndicatorDetails details
   overrides: createRenderObject, debugFillProperties, updateRenderObject
-class GlassActivityIndicatorStyle extends GlassStyle<GlassActivityIndicatorStyle>
+final class GlassActivityIndicatorStyle extends GlassStyle<GlassActivityIndicatorStyle>
   const GlassActivityIndicatorStyle({
     Color? color,
     Widget Function(BuildContext, GlassActivityIndicatorDetails)? builder,
@@ -488,7 +488,7 @@ final class GlassAlertMetrics with Diagnosticable
   final double titleGap
   final double width
   overrides: ==, debugFillProperties, hashCode
-class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
+final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   const GlassAlertStyle({
     Color? backgroundColor,
     TextStyle? titleTextStyle,
@@ -633,7 +633,7 @@ class GlassBadge extends StatelessWidget
   final GlassBadgeStyle? style
   final String? text
   overrides: build
-class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
+final class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
   const GlassBadgeStyle({
     Color? backgroundColor,
     Color? foregroundColor,
@@ -1133,7 +1133,7 @@ class GlassButtonLabel extends StatelessWidget
 enum GlassButtonRole
   normal,
   primary,
-class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
+final class GlassButtonStyle extends GlassStyle<GlassButtonStyle>
   const GlassButtonStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? foregroundColor,
@@ -1337,7 +1337,7 @@ class GlassColumnDivider extends StatefulWidget
   final String value
   static const double width
   overrides: createState
-class GlassColumnDividerStyle extends GlassStyle<GlassColumnDividerStyle>
+final class GlassColumnDividerStyle extends GlassStyle<GlassColumnDividerStyle>
   const GlassColumnDividerStyle({
     WidgetStateProperty<Color?>? grabberColor,
     Size? grabberSize,
@@ -1663,7 +1663,7 @@ final class GlassDatePickerMonthYearDetails
   final GlassDateBounds bounds
   final DateTime month
   final void Function(DateTime) onChanged
-class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
+final class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
   const GlassDatePickerStyle({
     Color? accentColor,
     Color? labelColor,
@@ -2533,7 +2533,7 @@ class GlassListSelectionController<T extends Object?> extends ValueNotifier<Set<
   void deselect(T id)
   void select(T id)
   void toggle(T id)
-class GlassListStyle extends GlassStyle<GlassListStyle>
+final class GlassListStyle extends GlassStyle<GlassListStyle>
   const GlassListStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? overlayColor,
@@ -3037,7 +3037,7 @@ final class GlassMenuSelection
   final void Function(Object?)? onChanged
   final Object? value
   overrides: ==, hashCode, toString
-class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
+final class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   const GlassMenuStyle({
     Color? backgroundColor,
     TextStyle? textStyle,
@@ -3175,7 +3175,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
-class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
+final class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
     Brightness? brightness,
     Color? backgroundColor,
@@ -3332,7 +3332,7 @@ final class GlassPageControlPose
   final double platter
   final double? progress
   overrides: ==, hashCode, toString
-class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
+final class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
   const GlassPageControlStyle({
     WidgetStateProperty<Color?>? pageIndicatorColor,
     WidgetStateProperty<Color?>? currentPageIndicatorColor,
@@ -3542,7 +3542,7 @@ final class GlassPickerCylinder
   double squeezeIn(double extent)
   double get tableHeight
   overrides: ==, hashCode, toString
-class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
+final class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   const GlassPickerStyle({
     Color? bandColor,
     TextStyle? textStyle,
@@ -3654,7 +3654,7 @@ final class GlassPopoverDetails
   final MotionSelection<double> opacity
   final PopoverShape shape
 typedef GlassPopoverGlassBuilder = Widget Function(BuildContext, GlassPopoverDetails)
-class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
+final class GlassPopoverStyle extends GlassStyle<GlassPopoverStyle>
   const GlassPopoverStyle({
     TextStyle? textStyle,
     Color? backgroundColor,
@@ -3744,7 +3744,7 @@ enum GlassProgressViewKind
   bar,
   final double height
   final double minimumFill
-class GlassProgressViewStyle extends GlassStyle<GlassProgressViewStyle>
+final class GlassProgressViewStyle extends GlassStyle<GlassProgressViewStyle>
   const GlassProgressViewStyle({
     Color? progressColor,
     Color? trackColor,
@@ -3761,7 +3761,7 @@ class GlassProgressViewStyle extends GlassStyle<GlassProgressViewStyle>
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 typedef GlassRefreshBuilder = Widget Function(BuildContext, GlassRefreshDetails)
 typedef GlassRefreshCallback = Future<void> Function()
-class GlassRefreshControlStyle extends GlassStyle<GlassRefreshControlStyle>
+final class GlassRefreshControlStyle extends GlassStyle<GlassRefreshControlStyle>
   const GlassRefreshControlStyle({Color? color, TextStyle? titleTextStyle})
   final Color? color
   GlassRefreshControlStyle copyWith({Color? color, TextStyle? titleTextStyle})
@@ -4041,7 +4041,7 @@ class GlassSearchFieldHost extends InheritedWidget
   static GlassSearchFieldHost? maybeOf(BuildContext context)
   final PointerFollower? press
   overrides: updateShouldNotify
-class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
+final class GlassSearchFieldStyle extends GlassStyle<GlassSearchFieldStyle>
   const GlassSearchFieldStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? foregroundColor,
@@ -4125,7 +4125,7 @@ final class GlassSectionIndexMetrics
   final double touchPitch
   final double width
   overrides: ==, hashCode, toString
-class GlassSectionIndexStyle extends GlassStyle<GlassSectionIndexStyle>
+final class GlassSectionIndexStyle extends GlassStyle<GlassSectionIndexStyle>
   const GlassSectionIndexStyle({
     Color? foregroundColor,
     WidgetStateProperty<Color?>? backgroundColor,
@@ -4251,7 +4251,7 @@ final class GlassSegmentedMetrics with Diagnosticable
   )
   final double padding
   overrides: ==, debugFillProperties, hashCode
-class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
+final class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   const GlassSegmentedStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
@@ -4477,7 +4477,7 @@ enum GlassSheetSizing
 final class GlassSheetStackHost implements GlassStackHost
   GlassSheetStackHost()
   overrides: dock, stack, unstack
-class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
+final class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   const GlassSheetStyle({
     Color? backgroundColor,
     Color? dragHandleColor,
@@ -4642,7 +4642,7 @@ final class GlassSliderMetrics with Diagnosticable
   final double trackHeight
   double travelIn(double width)
   overrides: ==, debugFillProperties, hashCode
-class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
+final class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
   const GlassSliderStyle({
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? activeTrackColor,
@@ -4861,7 +4861,7 @@ final class GlassSplitViewState
   final bool? showsPrimary
   Map<String, Object?> toJson()
   overrides: ==, hashCode, toString
-class GlassSplitViewStyle extends GlassStyle<GlassSplitViewStyle>
+final class GlassSplitViewStyle extends GlassStyle<GlassSplitViewStyle>
   const GlassSplitViewStyle({
     Color? primaryBackgroundColor,
     GlassBarItemStyle? sidebarButtonStyle,
@@ -5035,7 +5035,7 @@ class GlassStepperSign extends StatelessWidget
   final GlassStepperHalf half
   final Color limitColor
   overrides: build
-class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
+final class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   const GlassStepperStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? foregroundColor,
@@ -5062,7 +5062,7 @@ class GlassStepperStyle extends GlassStyle<GlassStepperStyle>
   final Color? hoverColor
   final GlassStepperMetrics? metrics
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-abstract class GlassStyle<T extends Object> with Diagnosticable
+abstract base class GlassStyle<T extends Object> with Diagnosticable
   const GlassStyle()
   static WidgetStateProperty<T?>? allOrNull<T>(T? value)
   static WidgetStateProperty<T?>? enabledOrDisabled<T>(T? enabled, T? disabled)
@@ -5257,7 +5257,7 @@ class GlassSwipeActionsController extends ChangeNotifier
   void open([GlassSwipeSide side = ...])
   GlassSwipeSide? get openSide
   overrides: dispose
-class GlassSwipeActionsStyle extends GlassStyle<GlassSwipeActionsStyle>
+final class GlassSwipeActionsStyle extends GlassStyle<GlassSwipeActionsStyle>
   const GlassSwipeActionsStyle({
     Color? swipedColor,
     Color? revealColor,
@@ -5397,7 +5397,7 @@ class GlassSwitchRow extends StatelessWidget
   final Widget title
   final bool value
   overrides: build
-class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
+final class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   const GlassSwitchStyle({
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? activeTrackColor,
@@ -5675,7 +5675,7 @@ final class GlassTabBarSearch extends GlassTabBarTrailing
   final Widget? field
   final FocusNode? focusNode
   final WidgetStatesController? statesController
-class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
+final class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   const GlassTabBarStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
@@ -5971,7 +5971,7 @@ final class GlassTabSidebarRowDetails
   final bool selected
   final ValueListenable<Set<WidgetState>> states
   final GlassTabSidebarStyle style
-class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
+final class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
   const GlassTabSidebarStyle({
     Color? backgroundColor,
     Color? separatorColor,
@@ -6183,7 +6183,7 @@ class GlassTextFieldRow extends StatelessWidget
   final bool? showsSeparator
   final GlassListStyle? style
   overrides: build
-class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
+final class GlassTextFieldStyle extends GlassStyle<GlassTextFieldStyle>
   const GlassTextFieldStyle({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? borderColor,
@@ -6377,7 +6377,7 @@ class GlassTextView extends StatefulWidget
   final GlassTextViewStyle? style
   final TextCapitalization textCapitalization
   overrides: createState
-class GlassTextViewStyle extends GlassStyle<GlassTextViewStyle>
+final class GlassTextViewStyle extends GlassStyle<GlassTextViewStyle>
   const GlassTextViewStyle({
     WidgetStateProperty<TextStyle?>? textStyle,
     WidgetStateProperty<Color?>? cursorColor,
@@ -6552,7 +6552,7 @@ final class GlassToastMetrics with Diagnosticable
   final double trailingInset
   final double verticalInset
   overrides: ==, debugFillProperties, hashCode
-class GlassToastStyle extends GlassStyle<GlassToastStyle>
+final class GlassToastStyle extends GlassStyle<GlassToastStyle>
   const GlassToastStyle({
     Color? backgroundColor,
     Color? foregroundColor,
@@ -6620,7 +6620,7 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     GlassBarMetrics? metrics,
   })
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
-class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
+final class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     Brightness? brightness,
     GlassBarItemStyle? itemStyle,
@@ -6700,7 +6700,7 @@ final class GlassTooltipMetrics with Diagnosticable
   final double radius
   final double shortcutGap
   overrides: ==, debugFillProperties, hashCode
-class GlassTooltipStyle extends GlassStyle<GlassTooltipStyle>
+final class GlassTooltipStyle extends GlassStyle<GlassTooltipStyle>
   const GlassTooltipStyle({
     Color? backgroundColor,
     TextStyle? textStyle,
