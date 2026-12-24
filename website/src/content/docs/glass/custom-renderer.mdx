@@ -145,7 +145,7 @@ new way. That makes a renderer a good theme setting for the people who use your 
 
 The controls keep their labels, actions and target sizes whatever you draw. Four things are yours:
 
-- **Focus.** Call `buildHighlights`, or draw a ring of your own from `states`.
+- **Focus.** Call `buildHighlights`, or draw a ring of your own from `statesListenable`.
 - **Contrast.** Read `GlassTraits.of` in `buildSurface` and give `highContrast` a stronger edge. Text
   colors come from the theme, so check that they read on your fill in light and in dark.
 - **Reduce Transparency.** If your bodies let the page through, make them solid while

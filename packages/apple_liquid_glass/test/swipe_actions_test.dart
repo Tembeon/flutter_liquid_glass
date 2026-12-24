@@ -213,7 +213,7 @@ void main() {
         matching: find.byType(GlassHighlightPaint),
       ),
     );
-    expect(ring.states!.value, contains(WidgetState.focused));
+    expect(ring.statesListenable!.value, contains(WidgetState.focused));
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.settleMotion();
     expect(log, [focused]);

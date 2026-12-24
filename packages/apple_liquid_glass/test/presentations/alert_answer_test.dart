@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart' show alertApp;
 
-enum _Draft { save, discard }
+enum _Draft() {
+  save,
+  discard,
+}
 
 // The type the analyzer gives an answer, which it does without a type argument
 // at the call.

@@ -424,7 +424,7 @@ class const AlbumCard(
     ],
     actionBuilder: (context, details) => Center(
       child: GlassSurface.interactive(
-        states: details.states,
+        statesListenable: details.statesListenable,
         child: SizedBox.square(
           dimension: 60,
           child: Center(child: details.action.icon),
@@ -470,12 +470,12 @@ A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 - `actions`: `List<GlassSwipeAction>`. The actions of `action`'s side, the first outermost, which a look sizes its buttons by.
 - `index`: `int`. Which of `actions` this is: 0 is the first, outermost at the row's edge.
 - `side`: `GlassSwipeSide`. The side the action stands on.
-- `states`: `ValueListenable<Set<WidgetState>>`. The action's states as they change: pressed, hovered and focused.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The action's states as they change: pressed, hovered and focused.
 - `fullSwiped`: `ValueListenable<bool>`. Whether a full swipe stretches the action past the others: the first of its side, once the swipe passes the commit and while the release performs it, as long as the row stands past the side's strip.
 - `compact`: `ValueListenable<bool>`. Whether the row is too narrow for the actions of this side at their own widths, so each stands as narrow as it goes: its least intrinsic width.
 
 Your widget fills the room of the action, and its natural width decides how wide the side opens. The
-row handles the tap, so don't put a button inside. `fullSwiped`, `compact` and `states` change without
+row handles the tap, so don't put a button inside. `fullSwiped`, `compact` and `statesListenable` change without
 a rebuild: listen to them. To keep the stock button for some actions, return a
 `GlassSwipeActionButton` with the same details.
 

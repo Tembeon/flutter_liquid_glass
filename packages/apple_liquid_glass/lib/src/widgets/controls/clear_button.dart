@@ -153,7 +153,7 @@ class _GlassClearButtonState()
   }
 
   Widget _washed(CustomPainter painter) => GlassHighlightPaint(
-    states: widgetStates,
+    statesListenable: widgetStates,
     focusColor: widget.focusColor,
     hoverColor: widget.hoverColor,
     shape: const LiquidOval(),

@@ -33,7 +33,7 @@ final class const GlassTabSidebarRowDetails({
   ///
   /// The sidebar does not build the row again as they change, so what follows
   /// them listens to them.
-  required final ValueListenable<Set<WidgetState>> states,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 
   /// How far the sidebar stands open: 0 on the rail, where the row is a
   /// circle's width, 1 from [GlassTabSidebar.minWidth] up, and between
@@ -215,7 +215,7 @@ extension on GlassTabSidebarStyle {
 /// [GlassTabSidebarRowDetails.openWidth], the pill becomes a circle around
 /// the glyph, and the badge moves onto the circle's rim, up and toward the
 /// end, a [GlassBadge] there a dot that leaves the glyph clear. It draws the
-/// press, hover and focus ring of [GlassTabSidebarRowDetails.states].
+/// press, hover and focus ring of [GlassTabSidebarRowDetails.statesListenable].
 /// Accessibility reads the row from the sidebar, so the row excludes what
 /// it draws from semantics.
 ///
@@ -323,7 +323,7 @@ class const GlassTabSidebarRow({
       child: SizedBox(
         height: height,
         child: GlassHighlightPaint(
-          states: details.states,
+          statesListenable: details.statesListenable,
           pressColor: look.overlayColor?.resolve({
             ...states,
             WidgetState.pressed,

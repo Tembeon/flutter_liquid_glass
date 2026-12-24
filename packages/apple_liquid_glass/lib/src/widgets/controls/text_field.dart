@@ -885,7 +885,7 @@ class const _TextFieldLook({
       ),
     );
     final ringed = GlassHighlightPaint(
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       focusColor: style.focusColor,
       hoverColor: style.hoverColor ?? const Color(0x00000000),
       shape: LiquidRoundedRectangle(radius: border.cornerRadius),

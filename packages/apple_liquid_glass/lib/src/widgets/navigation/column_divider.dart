@@ -232,7 +232,7 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
       ),
       child: Center(
         child: GlassHighlightPaint(
-          states: _states,
+          statesListenable: _states,
           hoverColor:
               look.grabberColor!.resolve(const {WidgetState.hovered}) ??
               const Color(0x00000000),

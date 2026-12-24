@@ -288,7 +288,7 @@ class _BarState() extends State<_Bar> {
                   Positioned.fromRect(
                     rect: _rect(i),
                     child: GlassHighlightPaint(
-                      states: _zones.states(i),
+                      statesListenable: _zones.states(i),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,

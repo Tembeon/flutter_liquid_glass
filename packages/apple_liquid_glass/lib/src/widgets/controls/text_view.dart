@@ -195,7 +195,7 @@ class _GlassTextViewState() extends State<GlassTextView> {
       contextMenuBuilder: (context, state) =>
           GlassEditMenu.editableText(editableTextState: state),
       builder: (context, details) => GlassHighlightPaint(
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         hoverColor: const Color(0x00000000),
         shape: const LiquidRoundedRectangle(radius: 0),
         child: _indicated(context, details, look, scroll),

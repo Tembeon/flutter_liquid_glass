@@ -349,7 +349,7 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
       _highlights.add(
         GlassHighlight(
           look: _highlightLook,
-          states: _zones.states(_highlights.length),
+          statesListenable: _zones.states(_highlights.length),
           clock: _clock,
         ),
       );

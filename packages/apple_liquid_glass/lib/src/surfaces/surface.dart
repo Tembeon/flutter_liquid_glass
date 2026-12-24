@@ -73,7 +73,7 @@ class GlassSurface extends StatefulWidget {
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),
-    this.states,
+    this.statesListenable,
     this.focusColor,
     this.hoverColor,
     super.key,
@@ -103,7 +103,7 @@ class GlassSurface extends StatefulWidget {
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),
-    this.states,
+    this.statesListenable,
     this.focusColor,
     this.hoverColor,
     super.key,
@@ -128,7 +128,7 @@ class GlassSurface extends StatefulWidget {
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),
-    this.states,
+    this.statesListenable,
     this.focusColor,
     this.hoverColor,
     this.lensContent,
@@ -149,7 +149,7 @@ class GlassSurface extends StatefulWidget {
     super.key,
   }) : _shape = null,
        lens = const GlassLens.selection(),
-       states = null,
+       statesListenable = null,
        focusColor = null,
        hoverColor = null,
        lensContent = null,
@@ -202,7 +202,7 @@ class GlassSurface extends StatefulWidget {
   /// hover response over the body. Pass the controller a control's
   /// `InputRegion` writes, which reports focus only while the keyboard
   /// focus should show and hover only from a mouse.
-  final ValueListenable<Set<WidgetState>>? states;
+  final ValueListenable<Set<WidgetState>>? statesListenable;
 
   /// The color of the focus ring, or null for the renderer's; a
   /// transparent one draws none.
@@ -287,7 +287,7 @@ class _GlassSurfaceState() extends State<GlassSurface> {
         lens: widget.lens,
         glass: _resolved(context),
         frame: frame,
-        states: widget.states,
+        statesListenable: widget.statesListenable,
         focusColor: GlassDynamicColor.maybeResolve(widget.focusColor, context),
         hoverColor: GlassDynamicColor.maybeResolve(widget.hoverColor, context),
         lensContent: widget.lensContent,

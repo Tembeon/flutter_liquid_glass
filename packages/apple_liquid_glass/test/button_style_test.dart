@@ -377,7 +377,7 @@ void main() {
       );
       expect(surface().focusColor, isNull);
       expect(surface().hoverColor, isNull);
-      expect(surface().states, isNotNull);
+      expect(surface().statesListenable, isNotNull);
       await tester.pumpWidget(
         _app(
           GlassButton(onPressed: () {}, child: const Text('Go')),

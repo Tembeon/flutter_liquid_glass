@@ -78,7 +78,7 @@ class _RenderBarItems(
     if (identical(value, _zones)) return;
     _zones = value;
     for (final MapEntry(key: id, value: highlight) in _shown.entries) {
-      highlight.states = value.states(id);
+      highlight.statesListenable = value.states(id);
     }
   }
 
@@ -108,7 +108,7 @@ class _RenderBarItems(
     if (_shown[id] case final highlight?) return highlight;
     final highlight = GlassHighlight(
       look: _look,
-      states: _zones.states(id),
+      statesListenable: _zones.states(id),
       clock: bar.motion.clock,
     );
     _shown[id] = highlight;

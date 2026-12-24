@@ -677,7 +677,7 @@ final List<Entry> registry = [
       enabled: enabled,
       rowBuilder: (context, details) =>
           ValueListenableBuilder<Set<WidgetState>>(
-            valueListenable: details.states,
+            valueListenable: details.statesListenable,
             builder: (context, states, child) {
               if (details.index == 1) probe.states = states;
               return child!;

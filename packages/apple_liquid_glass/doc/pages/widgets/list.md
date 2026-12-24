@@ -659,7 +659,7 @@ Widget build(BuildContext context) => GlassListSection(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: GlassHighlightPaint(
-              states: details.statesListenable,
+              statesListenable: details.statesListenable,
               pressed: details.highlight,
               pressColor: const Color(0x555B4BD6),
               shape: const LiquidRoundedSuperellipse(radius: 20),

@@ -497,7 +497,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 (outline ? _Metrics.outlineSize : _Metrics.infoSize) / 2,
       infoBuilder: turn != null
           ? (context, details) => GlassHighlightPaint(
-              states: details.statesListenable,
+              statesListenable: details.statesListenable,
               focusColor: look.focusColor,
               hoverColor: _hover(look, details.states, context),
               shape: const LiquidOval(),
@@ -510,7 +510,7 @@ class _GlassListRowState() extends State<GlassListRow> {
             )
           : button != null
           ? (context, details) => GlassHighlightPaint(
-              states: details.statesListenable,
+              statesListenable: details.statesListenable,
               focusColor: look.focusColor,
               hoverColor: _hover(look, details.states, context),
               shape: const LiquidOval(),
@@ -942,7 +942,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
     final corners = _RowCorners.of(context);
     final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       focusColor: look.focusColor,
       focusFillColor: focuses
           ? GlassDynamicColorInternal.tintOfPlace(

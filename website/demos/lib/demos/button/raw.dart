@@ -20,7 +20,7 @@ class _RecordButtonState() extends State<RecordButton> {
     semanticLabel: _recording ? 'Stop recording' : 'Record',
     builder: (context, details) => GlassSurface.live(
       frame: details.body,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       glass: const Glass.clear(),
       child: SizedBox.square(
         dimension: 76,

@@ -53,7 +53,7 @@ class _TunerState() extends State<Tuner> {
         maxHeight: 72,
         child: GlassSurface(
           glass: const Glass.clear(),
-          states: details.statesListenable,
+          statesListenable: details.statesListenable,
           child: const SizedBox.expand(),
         ),
       ),

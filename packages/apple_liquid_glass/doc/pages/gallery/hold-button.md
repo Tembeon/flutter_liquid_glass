@@ -130,7 +130,7 @@ class _HoldButtonState() extends State<HoldButton> {
       semanticLabel: widget.semanticLabel,
       builder: (context, details) => GlassSurface.live(
         frame: details.body,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         child: CustomPaint(
           foregroundPainter: _RingPainter(_ring, widget.color),
           child: Center(

@@ -843,7 +843,7 @@ void main() {
     );
     Set<WidgetState> shown() => tester
         .widget<GlassHighlightPaint>(find.byType(GlassHighlightPaint))
-        .states!
+        .statesListenable!
         .value;
     final center = tester.getCenter(find.byKey(_held));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -941,12 +941,18 @@ void main() {
           )
           .last,
     );
-    expect(anchor.states!.value, isNot(contains(WidgetState.focused)));
+    expect(
+      anchor.statesListenable!.value,
+      isNot(contains(WidgetState.focused)),
+    );
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: tester.getCenter(find.text('Row')));
     await tester.pump();
-    expect(anchor.states!.value, isNot(contains(WidgetState.hovered)));
+    expect(
+      anchor.statesListenable!.value,
+      isNot(contains(WidgetState.hovered)),
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(FocusManager.instance.primaryFocus, same(first));

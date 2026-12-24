@@ -87,7 +87,7 @@ class const DayButton({
     builder: (context, details) => GlassIsland.live(
       id: label,
       frame: details.body,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       child: details.label,
     ),
     child: SizedBox.square(

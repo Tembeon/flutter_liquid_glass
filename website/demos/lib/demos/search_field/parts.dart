@@ -21,7 +21,7 @@ class const RouteSearch({super.key}) extends StatelessWidget {
     );
     return GlassSurface.live(
       frame: details.frame,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       glass: const Glass.clear(),
       child: ListenableBuilder(
         listenable: details.controller,

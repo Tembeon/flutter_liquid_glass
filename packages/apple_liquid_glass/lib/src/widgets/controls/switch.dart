@@ -401,7 +401,7 @@ class _GlassSwitchTrackState() extends State<GlassSwitchTrack> {
   @override
   Widget build(BuildContext context) => GlassSurface.live(
     role: GlassRole.track,
-    states: widget.details.statesListenable,
+    statesListenable: widget.details.statesListenable,
     focusColor: widget.focusColor,
     hoverColor: widget.hoverColor,
     frame: _frame,

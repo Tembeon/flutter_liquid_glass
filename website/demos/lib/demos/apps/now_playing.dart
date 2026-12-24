@@ -148,7 +148,7 @@ class _MiniPlayerState() extends State<MiniPlayer> {
           semanticLabel: 'Now playing',
           builder: (context, details) => GlassSurface.live(
             frame: details.body,
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             glass: Glass.regular(
               tint: widget.player.track.tint.withValues(alpha: 0.3),
             ),

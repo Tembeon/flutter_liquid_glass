@@ -628,7 +628,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
       return GlassSurface.live(
         frame: details.frame,
         glass: glass,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         focusColor: GlassHighlightsInternal.noRing,
         hoverColor: look.hoverColor,
         child: content,
@@ -643,7 +643,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
         GlassSurface.live(
           frame: details.frame,
           glass: glass,
-          states: details.statesListenable,
+          statesListenable: details.statesListenable,
           focusColor: GlassHighlightsInternal.noRing,
           hoverColor: look.hoverColor,
           child: const SizedBox.expand(),

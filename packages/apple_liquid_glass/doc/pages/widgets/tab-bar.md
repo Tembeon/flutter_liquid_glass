@@ -528,7 +528,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
               builder: (context, details) => GlassIsland.live(
                 id: 'send',
                 frame: details.body,
-                states: details.statesListenable,
+                statesListenable: details.statesListenable,
                 child: details.label,
               ),
               child: const SizedBox.square(

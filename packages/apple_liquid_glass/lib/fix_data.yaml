@@ -2422,3 +2422,193 @@ transforms:
           uris: ['widgets.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'GlassAlertCancel'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'live'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'interactive'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'live'
+      inClass: 'GlassIsland'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassIsland'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSurfaceDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassSurfaceDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassSurfaceDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassHighlight'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassHighlight'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      setter: 'states'
+      inClass: 'GlassHighlight'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassHighlightPaint'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassHighlightPaint'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSwipeActionDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassSwipeActionDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'

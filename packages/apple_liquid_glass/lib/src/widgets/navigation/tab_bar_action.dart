@@ -289,7 +289,7 @@ class const _ActionCircle({
       builder: (context, details) => GlassIsland.live(
         id: _BarIsland.circle,
         frame: details.body,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         child: details.label,
       ),
       child: Builder(
@@ -339,7 +339,7 @@ class const _ProminentCircle({
             id: _BarIsland.circle,
             role: GlassRole.bar,
             frame: details.body,
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             child: details.label,
           ),
           child: Builder(

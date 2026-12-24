@@ -377,7 +377,7 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 - `index`: `int?`. The tab's position in `GlassTabSidebar.destinations`, or null on the action's row.
 - `selected`: `bool`. Whether the row's tab is the selected one.
 - `quietSelection`: `bool`. Whether the selection is quiet (`GlassTabSidebar.quietSelection`).
-- `states`: `ValueListenable<Set<WidgetState>>`. The row's states as they change: pressed, hovered, focused, disabled.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states as they change: pressed, hovered, focused, disabled.
 - `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minimumWidth` up, and between them while a fold springs the sidebar's width.
 - `openWidth`: `double`. The row's width at the narrowest sidebar with titles: content laid out at it and clipped by the row folds into the rail without reflowing, as the default row's title does.
 - `style`: `GlassTabSidebarStyle`. The sidebar's style, its own over the theme's and the defaults, which a `GlassTabSidebarRow` draws the row in.

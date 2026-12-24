@@ -26,7 +26,7 @@ Widget _scene(WidgetStatesController states, {required bool grouped}) {
     height: 44,
     child: GlassSurface.live(
       frame: MotionSelection(() => const GlassFrame()),
-      states: i == 0 ? states : null,
+      statesListenable: i == 0 ? states : null,
       child: const Center(child: Text('Go')),
     ),
   );

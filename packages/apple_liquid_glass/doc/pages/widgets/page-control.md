@@ -326,7 +326,7 @@ Widget build(BuildContext context) => GlassPageControl(
   style: GlassPageControlStyle(
     builder: (context, details) => GlassSurface(
       glass: const Glass.clear(),
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       child: GlassPageControlIndicators(
         details: details,
         pageIndicatorColor: const Color(0x73FFFFFF),

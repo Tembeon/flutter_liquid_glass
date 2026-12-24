@@ -544,7 +544,7 @@ Widget build(BuildContext context) => GlassButton(
     controlSize: GlassControlSize.large,
     builder: (context, details) => GlassSurface.live(
       frame: details.body,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       child: CustomPaint(
         painter: _Water(_level),
         child: GlassButtonLabel(
@@ -571,7 +571,7 @@ Widget build(BuildContext context) => RawGlassButton(
   semanticLabel: _recording ? 'Stop recording' : 'Record',
   builder: (context, details) => GlassSurface.live(
     frame: details.body,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     glass: const Glass.clear(),
     child: SizedBox.square(
       dimension: 76,

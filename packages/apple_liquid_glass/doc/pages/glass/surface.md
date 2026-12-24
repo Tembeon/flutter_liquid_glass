@@ -267,7 +267,7 @@ Stack(
 
 ## Accessibility
 
-- **Focus and hover.** Give `states` the control's states. A surface in `WidgetState.focused` draws a
+- **Focus and hover.** Give `statesListenable` the control's states. A surface in `WidgetState.focused` draws a
   ring outside its edge in `focusColor` while the keyboard is in use, and one in `WidgetState.hovered`
   brightens by `hoverColor`. A transparent color turns either off.
 - **Reduce Motion.** An interactive surface glows and holds still.
@@ -283,7 +283,7 @@ Stack(
 - `role`: `GlassRole`, by default `GlassRole.control`. The glass family of the surface.
 - `glass`: `Glass`, by default `const Glass.regular()`. The glass it is made of.
 - `lens`: `GlassLens`, by default `const GlassLens.selection()`. What a `GlassRole.lens` body asks of its glass; other roles ignore it.
-- `states`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither the keyboard focus nor the pointer over it.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither the keyboard focus nor the pointer over it.
 - `focusColor`: `Color?`. The color of the focus ring, or null for the renderer's; a transparent one draws none.
 - `hoverColor`: `Color?`. The color the hover response adds to the body, or null for the renderer's; a transparent one shows none.
 

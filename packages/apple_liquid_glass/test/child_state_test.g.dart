@@ -594,52 +594,52 @@ final Map<String, Map<String, _Change>> _written = {
   },
   'GlassHighlightPaint, child': {
     'focusColor': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       focusColor: on ? heldColor : null,
       child: _child,
     ),
     'hoverColor': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       hoverColor: on ? heldColor : null,
       child: _child,
     ),
     'tint': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       tint: on ? heldColor : null,
       child: _child,
     ),
     'shape': ({required on}) => on
         ? GlassHighlightPaint(
-            states: heldStates,
+            statesListenable: heldStates,
             shape: const LiquidOval(),
             child: _child,
           )
         : GlassHighlightPaint(
-            states: heldStates,
+            statesListenable: heldStates,
             child: _child,
           ),
     'inside': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       inside: on,
       child: _child,
     ),
     'wash': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       wash: on,
       child: _child,
     ),
     'pressColor': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       pressColor: on ? heldColor : null,
       child: _child,
     ),
     'pressed': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       pressed: on ? heldHalf : null,
       child: _child,
     ),
     'focusFillColor': ({required on}) => GlassHighlightPaint(
-      states: heldStates,
+      statesListenable: heldStates,
       focusFillColor: on ? heldColor : null,
       child: _child,
     ),
@@ -680,11 +680,11 @@ final Map<String, Map<String, _Change>> _written = {
               child: _child,
             ),
           ),
-    'states': ({required on}) => GlassContainer(
+    'statesListenable': ({required on}) => GlassContainer(
       child: GlassIsland.live(
         frame: MotionSelection(() => const GlassFrame()),
         child: _child,
-        states: on ? heldStates : null,
+        statesListenable: on ? heldStates : null,
       ),
     ),
     'carriesChild': ({required on}) => GlassContainer(
@@ -3314,9 +3314,9 @@ final Map<String, Map<String, _Change>> _written = {
         : GlassSurface.interactive(
             child: _child,
           ),
-    'states': ({required on}) => GlassSurface.interactive(
+    'statesListenable': ({required on}) => GlassSurface.interactive(
       child: _child,
-      states: on ? heldStates : null,
+      statesListenable: on ? heldStates : null,
     ),
     'focusColor': ({required on}) => GlassSurface.interactive(
       child: _child,
@@ -3353,10 +3353,10 @@ final Map<String, Map<String, _Change>> _written = {
             frame: MotionSelection(() => const GlassFrame()),
             child: _child,
           ),
-    'states': ({required on}) => GlassSurface.live(
+    'statesListenable': ({required on}) => GlassSurface.live(
       frame: MotionSelection(() => const GlassFrame()),
       child: _child,
-      states: on ? heldStates : null,
+      statesListenable: on ? heldStates : null,
     ),
     'focusColor': ({required on}) => GlassSurface.live(
       frame: MotionSelection(() => const GlassFrame()),
@@ -3407,9 +3407,9 @@ final Map<String, Map<String, _Change>> _written = {
         : GlassSurface(
             child: _child,
           ),
-    'states': ({required on}) => GlassSurface(
+    'statesListenable': ({required on}) => GlassSurface(
       child: _child,
-      states: on ? heldStates : null,
+      statesListenable: on ? heldStates : null,
     ),
     'focusColor': ({required on}) => GlassSurface(
       child: _child,

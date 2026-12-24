@@ -146,7 +146,7 @@ class _PageControlPageState() extends State<PageControlPage> {
         GlassPageControlStyle(
           builder: (context, details) => GlassSurface(
             glass: const Glass.clear(),
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             child: _parts(platter: _clear)(context, details),
           ),
         ),

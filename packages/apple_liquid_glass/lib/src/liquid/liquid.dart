@@ -99,8 +99,9 @@ Widget carryTraitsToLiquidGlass(
 ///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed
-/// body's wash at half strength over it ([GlassSurfaceDetails.states]),
-/// both plain painting over the glass that costs it no pass.
+/// body's wash at half strength over it
+/// ([GlassSurfaceDetails.statesListenable]), both plain painting over the glass
+/// that costs it no pass.
 ///
 /// Until full glass has loaded, and where it does not, the layers draw fake
 /// glass, as [FakeGlassRenderer] does.

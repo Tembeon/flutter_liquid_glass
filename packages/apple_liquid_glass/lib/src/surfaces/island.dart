@@ -4143,9 +4143,9 @@ class const GlassIsland._({
   /// What the body is, as `GlassSurface.role` has it.
   final GlassRole role = GlassRole.control,
 
-  /// The states the body of a control shows, as `GlassSurface.states` has
-  /// them, or null for none.
-  final ValueListenable<Set<WidgetState>>? states,
+  /// The states the body of a control shows, as
+  /// `GlassSurface.statesListenable` has them, or null for none.
+  final ValueListenable<Set<WidgetState>>? statesListenable,
 
   /// Whether the glass carries [child] as it moves, as a button's label
   /// rides its glass, kept at the center of it.
@@ -4197,7 +4197,7 @@ class const GlassIsland._({
   ///   builder: (context, details) => GlassIsland.live(
   ///     id: #compose,
   ///     frame: details.body,
-  ///     states: details.statesListenable,
+  ///     statesListenable: details.statesListenable,
   ///     child: details.label,
   ///   ),
   ///   child: const Icon(CupertinoIcons.square_pencil),
@@ -4210,7 +4210,7 @@ class const GlassIsland._({
     MotionNamespace? namespace,
     GlassRole role = GlassRole.control,
     Glass glass = const Glass.regular(),
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     bool carriesChild = true,
     GlassIslandTransition transition = GlassIslandTransition.matched,
     Key? key,
@@ -4221,7 +4221,7 @@ class const GlassIsland._({
          namespace: namespace,
          role: role,
          glass: glass,
-         states: states,
+         statesListenable: statesListenable,
          carriesChild: carriesChild,
          transition: transition,
          key: key,
@@ -4887,7 +4887,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     frame: _drawn,
     role: widget.role,
     glass: widget.glass,
-    states: widget.states,
+    statesListenable: widget.statesListenable,
     child: child,
   );
 

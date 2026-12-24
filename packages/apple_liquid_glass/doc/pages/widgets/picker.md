@@ -364,7 +364,7 @@ Widget build(BuildContext context) => SizedBox(
       maxHeight: 72,
       child: GlassSurface(
         glass: const Glass.clear(),
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         child: const SizedBox.expand(),
       ),
     ),
@@ -420,7 +420,7 @@ RawGlassWheel(
   focused. The raw wheel draws no focus ring, so show the focus here.
 
 The dial's lens is wider and taller than the row, which an `OverflowBox` allows, and
-`GlassSurface.states` hands it the wheel's states.
+`GlassSurface.statesListenable` hands it the wheel's states.
 
 ## Accessibility
 

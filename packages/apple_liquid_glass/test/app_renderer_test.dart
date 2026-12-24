@@ -107,7 +107,7 @@ void main() {
       glass: const Glass.regular(),
       frame: frame,
       lens: const GlassLens.sliderThumb(),
-      states: states,
+      statesListenable: states,
       focusColor: const Color(0xFF010203),
       hoverColor: const Color(0xFF040506),
       lensContent: content,
@@ -119,7 +119,7 @@ void main() {
     expect(clear.role, GlassRole.lens);
     expect(clear.frame, details.frame);
     expect(clear.lens, const GlassLens.sliderThumb());
-    expect(clear.states, same(states));
+    expect(clear.statesListenable, same(states));
     expect(clear.focusColor, const Color(0xFF010203));
     expect(clear.hoverColor, const Color(0xFF040506));
     expect(clear.lensContent, same(content));

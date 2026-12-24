@@ -101,7 +101,7 @@ class const GlassTabSidebar({
   /// within its insets, a circle's width on the rail. The sidebar makes it
   /// one button: a tap or the keys select its tab, and accessibility reads
   /// it as the tab. The builder draws the selection, the press, hover and
-  /// focus of [GlassTabSidebarRowDetails.states], and the fold of
+  /// focus of [GlassTabSidebarRowDetails.statesListenable], and the fold of
   /// [GlassTabSidebarRowDetails.open]; what it draws is read too unless it
   /// is excluded from semantics, as [GlassTabSidebarRow] excludes the title
   /// the tab is read by. A control of this package inside a row takes its
@@ -380,7 +380,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
           index: index,
           selected: index == widget.selectedIndex,
           quietSelection: widget.quietSelection,
-          states: _zones.states(index),
+          statesListenable: _zones.states(index),
           open: open,
           openWidth: openWidth,
           style: look,
@@ -427,7 +427,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                   index: null,
                   selected: false,
                   quietSelection: widget.quietSelection,
-                  states: actionStates!,
+                  statesListenable: actionStates!,
                   open: open,
                   openWidth: openWidth,
                   style: look,

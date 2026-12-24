@@ -393,7 +393,7 @@ GlassSliderStyle(
           role: GlassRole.lens,
           lens: const GlassLens.sliderThumb(),
           glass: const Glass.regular(tint: Color(0xFFFFF4E0)),
-          states: details.statesListenable,
+          statesListenable: details.statesListenable,
           child: const SizedBox.expand(),
         ),
       ),

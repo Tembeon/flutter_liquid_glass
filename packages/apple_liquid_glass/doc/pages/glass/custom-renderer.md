@@ -112,7 +112,7 @@ that draws the body with the child over it:
 - `frame`: `ValueListenable<GlassFrame>`. Its frames; a renderer follows them below build rather than rebuilding per frame.
 - `child`: `Widget`. The content drawn over the body, clipped to it.
 - `lens`: `GlassLens`. What a `GlassRole.lens` body asks of its glass; other roles ignore it.
-- `states`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither focus nor hover; a renderer follows them below build.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither focus nor hover; a renderer follows them below build.
 - `focusColor`: `Color?`. The color of the focus ring, resolved, or null for the renderer's: the package's derive it from the glass's tint, as Cupertino does.
 - `hoverColor`: `Color?`. The color the hover response adds to the body, resolved, or null for the renderer's.
 - `lensContent`: `ValueNotifier<GlassLensContent?>?`. Where a renderer that draws a `GlassRole.lens` body writes how its lens shows the content the control draws over it, or null when the control draws none.
@@ -300,7 +300,7 @@ new way. That makes a renderer a good theme setting for the people who use your 
 
 The controls keep their labels, actions and target sizes whatever you draw. Four things are yours:
 
-- **Focus.** Call `buildHighlights`, or draw a ring of your own from `states`.
+- **Focus.** Call `buildHighlights`, or draw a ring of your own from `statesListenable`.
 - **Contrast.** Read `GlassTraits.of` in `buildSurface` and give `highContrast` a stronger edge. Text
   colors come from the theme, so check that they read on your fill in light and in dark.
 - **Reduce Transparency.** If your bodies let the page through, make them solid while

@@ -329,7 +329,7 @@ RawGlassButton(
   builder: (context, details) => GlassIsland.live(
     id: 'compose',
     frame: details.body,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     child: details.label,
   ),
   child: const Icon(CupertinoIcons.square_pencil),

@@ -383,7 +383,7 @@ class const _DialFace({
       child: GlassSurface.live(
         frame: details.frame,
         glass: look.glass!,
-        states: details.states,
+        statesListenable: details.states,
         child: RepaintBoundary(
           child: CustomPaint(
             painter: _Ticks(details.position, details.detents, off, on),

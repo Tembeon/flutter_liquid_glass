@@ -243,7 +243,7 @@ class _PourButtonState() extends State<PourButton> {
     semanticLabel: widget.semanticLabel,
     builder: (context, details) => GlassSurface.live(
       frame: details.body,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       glass: Glass.regular(tint: widget.color),
       child: SizedBox(
         height: 56,

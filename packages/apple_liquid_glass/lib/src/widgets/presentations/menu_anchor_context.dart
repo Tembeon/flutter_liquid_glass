@@ -649,7 +649,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                 transform: _growthTransform(),
               ),
               child: GlassHighlightPaint(
-                states: _shownStates,
+                statesListenable: _shownStates,
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
                 child: RowActions(

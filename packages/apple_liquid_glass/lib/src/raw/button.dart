@@ -131,7 +131,7 @@ extension GlassButtonDetailsInternal on GlassButtonDetails {
 ///   onPressed: save,
 ///   builder: (context, details) => GlassSurface.live(
 ///     frame: details.body,
-///     states: details.statesListenable,
+///     statesListenable: details.statesListenable,
 ///     glass: const Glass.regular(tint: brand),
 ///     child: Padding(
 ///       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

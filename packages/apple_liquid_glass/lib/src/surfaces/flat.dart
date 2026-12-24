@@ -43,7 +43,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed
-/// body's wash at half strength over it ([GlassSurfaceDetails.states]).
+/// body's wash at half strength over it
+/// ([GlassSurfaceDetails.statesListenable]).
 ///
 /// It is the renderer of glass with no `GlassRendererScope` above, and it
 /// draws without liquid glass: no shader, no backdrop read.

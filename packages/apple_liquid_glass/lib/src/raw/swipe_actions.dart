@@ -124,7 +124,7 @@ final class const GlassSwipeActionDetails({
   ///
   /// A look hands it to what draws the focus ring and the hover response, which
   /// follow it without a rebuild.
-  required final ValueListenable<Set<WidgetState>> states,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 
   /// Whether a full swipe stretches the action past the others: the first of
   /// its side, once the swipe passes the commit and while the release performs
@@ -991,7 +991,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           actions: leading ? _leading : _trailing,
           index: i,
           side: leading ? GlassSwipeSide.leading : GlassSwipeSide.trailing,
-          states: _zones.states((index: i, leading: leading)),
+          statesListenable: _zones.states((index: i, leading: leading)),
           fullSwiped: i == 0 ? _fullSwiped[leading ? 1 : 0] : _unstretched,
           compact: leading ? _compact.leading : _compact.trailing,
         ),

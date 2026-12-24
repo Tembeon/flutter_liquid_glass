@@ -21,7 +21,7 @@ class _VolumeState() extends State<Volume> {
     onChanged: (volume) => setState(() => _volume = volume),
     metrics: GlassStepperMetrics.ios.copyWith(size: const Size(168, 52)),
     builder: (context, details) => GlassSurface(
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       child: AnimatedSlide(
         duration: const Duration(milliseconds: 150),
         offset: switch (details.pressed) {

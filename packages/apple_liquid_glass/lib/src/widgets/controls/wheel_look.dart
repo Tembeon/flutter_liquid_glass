@@ -30,7 +30,7 @@ Widget glassPickerHighlight(
 }) => GlassHighlightPaint(
   focusColor: highlights.focusColor,
   hoverColor: highlights.hoverColor,
-  states: states,
+  statesListenable: states,
   shape: shape,
   inside: true,
   wash: true,

@@ -321,7 +321,7 @@ void main() {
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: rect(2).center);
     await tester.pump();
-    expect(seen[2]!.states.value, contains(WidgetState.hovered));
+    expect(seen[2]!.statesListenable.value, contains(WidgetState.hovered));
     semantics.dispose();
 
     await _pump(

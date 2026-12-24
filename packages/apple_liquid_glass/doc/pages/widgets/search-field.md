@@ -328,7 +328,7 @@ static Widget _lens(BuildContext context, GlassSearchFieldDetails details) {
   );
   return GlassSurface.live(
     frame: details.frame,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     glass: const Glass.clear(),
     child: ListenableBuilder(
       listenable: details.controller,

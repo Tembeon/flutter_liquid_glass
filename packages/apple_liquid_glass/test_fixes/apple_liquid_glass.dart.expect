@@ -196,3 +196,25 @@ RenderGlassScrollIndicator indicatorRender(ScrollController controller) => Rende
 Set<GlassPopoverArrowDirection> popoverSides() => GlassPopoverArrowDirection.any;
 
 GlassMenuMetrics menuMetrics() => GlassMenuMetrics.standard;
+
+Widget surface(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
+    GlassSurface.live(frame: frame, statesListenable: states, child: const SizedBox());
+
+Object? surfaceStates(GlassSurface surface) => surface.statesListenable;
+
+Widget island(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
+    GlassIsland.live(id: 1, frame: frame, statesListenable: states, child: const SizedBox());
+
+Widget highlighted(WidgetStatesController states) =>
+    GlassHighlightPaint(statesListenable: states, child: const SizedBox());
+
+void follow(GlassHighlight highlight, WidgetStatesController states) {
+  if (highlight.statesListenable == null) highlight.statesListenable = states;
+}
+
+GlassSurfaceDetails unfocused(GlassSurfaceDetails details) =>
+    details.copyWith(statesListenable: ValueNotifier(const {}));
+
+Object swipeStates(GlassSwipeActionDetails details) => details.statesListenable;
+
+Object rowStates(GlassTabSidebarRowDetails details) => details.statesListenable;

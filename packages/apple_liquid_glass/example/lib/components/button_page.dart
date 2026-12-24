@@ -145,7 +145,7 @@ class _ButtonPageState() extends State<ButtonPage> {
       part: _Part.body,
       child: GlassSurface.live(
         frame: details.body,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         glass: glass,
         child: XrayPart(
           part: _Part.label,

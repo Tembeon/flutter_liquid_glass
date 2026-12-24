@@ -464,7 +464,7 @@ class const GlassSwipeActionButton({
       child: ColoredBox(
         color: fill,
         child: GlassHighlightPaint(
-          states: details.states,
+          statesListenable: details.statesListenable,
           focusColor: look.focusColor,
           hoverColor: look.hoverColor,
           shape: LiquidRoundedRectangle(radius: radius.topLeft.x),

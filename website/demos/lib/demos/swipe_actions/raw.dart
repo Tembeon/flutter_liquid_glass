@@ -42,7 +42,7 @@ class const AlbumCard(
     ],
     actionBuilder: (context, details) => Center(
       child: GlassSurface.interactive(
-        states: details.states,
+        statesListenable: details.statesListenable,
         child: SizedBox.square(
           dimension: 60,
           child: Center(child: details.action.icon),

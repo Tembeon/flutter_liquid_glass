@@ -285,7 +285,7 @@ GoldenCell _sidebarGoldenCell(
     final library = rows.singleWhere((row) => row.index == 1);
     expect(library.selected, isFalse);
     expect(
-      library.states.value,
+      library.statesListenable.value,
       side.pressed ? contains(WidgetState.pressed) : isEmpty,
     );
     expect(

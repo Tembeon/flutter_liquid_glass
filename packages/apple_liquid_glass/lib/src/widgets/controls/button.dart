@@ -765,7 +765,7 @@ class GlassButton extends StatelessWidget {
     return GlassSurface.live(
       frame: details.body,
       glass: _clear ? Glass.clear(tint: tint) : Glass.regular(tint: tint),
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,
       child: _label(context, look, states, details.label),
@@ -793,7 +793,7 @@ class GlassButton extends StatelessWidget {
     final label = _label(context, look, states, details.label, dim: dim);
     final colors = StateColors(context, states);
     return GlassHighlightPaint(
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       shape: look.shape ?? LiquidShape.capsule,
       focusColor: look.focusColor,
       hoverColor: hover ?? _transparent,

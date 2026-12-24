@@ -304,7 +304,7 @@ class const _DayCell({
     fill: fill,
     highlight: GlassHighlight(
       look: highlights,
-      states: states,
+      statesListenable: states,
       clock: MotionClockScope.of(context),
     ),
   )..following = followsMotion(context);
@@ -320,7 +320,7 @@ class const _DayCell({
       renderObject.fill = fill;
       renderObject.markNeedsPaint();
     }
-    renderObject.highlight.states = states;
+    renderObject.highlight.statesListenable = states;
     renderObject.highlight.look = highlights;
     renderObject.following = followsMotion(context);
   }

@@ -30,7 +30,7 @@ class const _SearchCircle({
         id: _BarIsland.circle,
         role: GlassRole.bar,
         frame: details.body,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         child: details.label,
       ),
       child: CustomMultiChildLayout(
