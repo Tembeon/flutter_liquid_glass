@@ -42,42 +42,52 @@ Matrix4 filterPassTransform(
 ///
 /// NEAR: the final shader maps its fragments flat, so glass seen in
 /// perspective is drawn as the flat glass that lies nearest to its four
-/// corners: in its place and as large, with sides that stay parallel.
+/// corners: in its place and as large, with sides that stay parallel. With a
+/// corner behind the eye, which is seen nowhere, it is the flat glass that
+/// lies along it in its middle.
 @internal
 Matrix4? layerSeenAt(Matrix4 toScreen, Rect? bounds) {
   final at = toScreen.storage;
+  double depthOf(Offset point) => at[3] * point.dx + at[7] * point.dy + at[15];
   final perspective = at[3] != 0 || at[7] != 0;
-  if (perspective && bounds != null && !bounds.isEmpty) {
-    final corners = [
-      bounds.topLeft,
-      bounds.topRight,
-      bounds.bottomLeft,
-      bounds.bottomRight,
-    ];
-    // A corner behind the eye is seen nowhere.
-    if (corners.every((c) => at[3] * c.dx + at[7] * c.dy + at[15] > 0)) {
-      final [topLeft, topRight, bottomLeft, bottomRight] = [
-        for (final corner in corners)
-          MatrixUtils.transformPoint(toScreen, corner),
-      ];
-      final x =
-          (topRight + bottomRight - topLeft - bottomLeft) / (2 * bounds.width);
-      final y =
-          (bottomLeft + bottomRight - topLeft - topRight) / (2 * bounds.height);
-      final center = (topLeft + topRight + bottomLeft + bottomRight) / 4;
-      final origin = center - x * bounds.center.dx - y * bounds.center.dy;
-      return Matrix4.tryInvert(
-        Matrix4.identity()
-          ..setEntry(0, 0, x.dx)
-          ..setEntry(1, 0, x.dy)
-          ..setEntry(0, 1, y.dx)
-          ..setEntry(1, 1, y.dy)
-          ..setEntry(0, 3, origin.dx)
-          ..setEntry(1, 3, origin.dy),
-      );
-    }
+  if (!perspective ||
+      bounds == null ||
+      bounds.isEmpty ||
+      depthOf(bounds.center) <= 0) {
+    return invertPlane(toScreen);
   }
-  return invertPlane(toScreen);
+  Offset seen(Offset point) => MatrixUtils.transformPoint(toScreen, point);
+
+  final Rect(:center, :topLeft, :topRight, :bottomLeft, :bottomRight) = bounds;
+  final Offset x;
+  final Offset y;
+  final Offset middle;
+  if ([topLeft, topRight, bottomLeft, bottomRight].every(
+    (corner) => depthOf(corner) > 0,
+  )) {
+    final left = seen(topLeft) + seen(bottomLeft);
+    final right = seen(topRight) + seen(bottomRight);
+    final top = seen(topLeft) + seen(topRight);
+    final bottom = seen(bottomLeft) + seen(bottomRight);
+    x = (right - left) / (2 * bounds.width);
+    y = (bottom - top) / (2 * bounds.height);
+    middle = (left + right) / 4;
+  } else {
+    middle = seen(center);
+    final depth = depthOf(center);
+    x = (Offset(at[0], at[1]) - middle * at[3]) / depth;
+    y = (Offset(at[4], at[5]) - middle * at[7]) / depth;
+  }
+  final origin = middle - x * center.dx - y * center.dy;
+  return Matrix4.tryInvert(
+    Matrix4.identity()
+      ..setEntry(0, 0, x.dx)
+      ..setEntry(1, 0, x.dy)
+      ..setEntry(0, 1, y.dx)
+      ..setEntry(1, 1, y.dy)
+      ..setEntry(0, 3, origin.dx)
+      ..setEntry(1, 3, origin.dy),
+  );
 }
 
 /// Where on the screen, in logical pixels, the pass begins that a backdrop

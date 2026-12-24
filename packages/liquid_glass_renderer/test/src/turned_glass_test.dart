@@ -10,29 +10,30 @@ import 'shared.dart';
 const _box = Rect.fromLTWH(60, 50, 160, 90);
 const _page = Color(0xFF808890);
 
-Widget _scene(Matrix4 turn, {required bool glass}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: Stack(
-    children: [
-      const Positioned.fill(child: ColoredBox(color: _page)),
-      if (glass)
-        Positioned.fromRect(
-          rect: _box,
-          child: Transform(
-            alignment: Alignment.center,
-            transform: turn,
-            child: const RawGlassLayer(
-              settings: GlassOptics.ios27Regular(),
-              child: RawGlass(
-                shape: LiquidRoundedSuperellipse(radius: 24),
-                child: SizedBox.expand(),
+Widget _scene(Matrix4 turn, {required bool glass, Rect box = _box}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: _page)),
+          if (glass)
+            Positioned.fromRect(
+              rect: box,
+              child: Transform(
+                alignment: Alignment.center,
+                transform: turn,
+                child: const RawGlassLayer(
+                  settings: GlassOptics.ios27Regular(),
+                  child: RawGlass(
+                    shape: LiquidRoundedSuperellipse(radius: 24),
+                    child: SizedBox.expand(),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-    ],
-  ),
-);
+        ],
+      ),
+    );
 
 void main() {
   // Glass turned out of the screen's plane was mapped by an inverse that took
@@ -81,4 +82,42 @@ void main() {
       expect(drawn.bottom, closeTo(box.bottom, 2.0 + slant));
     }, skip: skipProperGlassTests);
   }
+
+  // A bar as wide as an iPad's window on a page that flips: its near end lies
+  // behind the eye, where the four corners say nothing of where it is seen,
+  // and the glass drew nowhere.
+  testWidgets('glass with an end behind the eye shows around its middle', (
+    tester,
+  ) async {
+    const bar = Rect.fromLTWH(-298, 60, 1194, 80);
+    final center = bar.center;
+    useView(tester, const Size(600, 200));
+    for (final angle in [1.1, -1.1]) {
+      final turn = Matrix4.identity()
+        ..setEntry(3, 2, 0.002)
+        ..rotateY(angle);
+      final page = await pumpViewImage(
+        tester,
+        _scene(turn, box: bar, glass: false),
+      );
+      final image = await pumpViewImage(
+        tester,
+        _scene(turn, box: bar, glass: true),
+      );
+      for (final x in [-60, 0, 60]) {
+        final (px, py) = (center.dx.round() + x, center.dy.round());
+        expect(
+          (image.rgbaAt(px, py).g - page.rgbaAt(px, py).g).abs(),
+          greaterThan(8),
+          reason: 'turned by $angle, $x beside the middle',
+        );
+        // Above the bar nothing is drawn: it is no taller there.
+        expect(
+          (image.rgbaAt(px, 10).g - page.rgbaAt(px, 10).g).abs(),
+          lessThan(8),
+          reason: 'turned by $angle, over the bar $x beside the middle',
+        );
+      }
+    }
+  }, skip: skipProperGlassTests);
 }
