@@ -134,10 +134,6 @@ const double _cardShadowOpacity = 0.04;
 const double _cardShadowRadius = 12;
 const double _cardShadowOffset = -3;
 
-BorderRadius _cardRadius(BuildContext context) =>
-    MediaQuery.maybeDisplayCornerRadiiOf(context) ??
-    const BorderRadius.all(Radius.circular(SheetMotion.fallbackDisplayRadius));
-
 /// The interactive pop: a touch on the page that moves along it toward
 /// the trailing side drags the page, and its release pops or returns the
 /// page as UIKit predicts. A touch on the leading edge begins after

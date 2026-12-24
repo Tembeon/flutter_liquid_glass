@@ -63,7 +63,7 @@ class _ZoomState() extends State<_Zoom> {
   }
 
   void _resize() {
-    motion.displayRadius = _cardRadius(context).topLeft.x;
+    motion.displayRadius = displayCornersOf(context).topLeft.x;
     motion.resize(motion.clock.now, MediaQuery.sizeOf(context));
   }
 

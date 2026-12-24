@@ -14,7 +14,7 @@ class const _Card({
   _RenderCard createRenderObject(BuildContext context) => _RenderCard(
     presence: presence,
     fade: fade,
-    radius: _cardRadius(context),
+    radius: displayCornersOf(context),
     pixels: GlassTraits.of(context).viewPixelRatio,
     rtl: context.isRightToLeft,
     top: top,
@@ -24,7 +24,7 @@ class const _Card({
   void updateRenderObject(BuildContext context, _RenderCard renderObject) {
     renderObject.presence = presence;
     renderObject.fade = fade;
-    renderObject.radius = _cardRadius(context);
+    renderObject.radius = displayCornersOf(context);
     renderObject.pixels = GlassTraits.of(context).viewPixelRatio;
     renderObject.rtl = context.isRightToLeft;
     renderObject.following = followsMotion(context);
@@ -309,7 +309,7 @@ class const _Covered({
   @override
   _RenderCovered createRenderObject(BuildContext context) => _RenderCovered(
     cover: cover,
-    radius: _cardRadius(context),
+    radius: displayCornersOf(context),
     pixels: GlassTraits.of(context).viewPixelRatio,
     rtl: context.isRightToLeft,
   )..following = followsMotion(context);
@@ -317,7 +317,7 @@ class const _Covered({
   @override
   void updateRenderObject(BuildContext context, _RenderCovered renderObject) {
     renderObject.cover = cover;
-    renderObject.radius = _cardRadius(context);
+    renderObject.radius = displayCornersOf(context);
     renderObject.pixels = GlassTraits.of(context).viewPixelRatio;
     renderObject.rtl = context.isRightToLeft;
     renderObject.following = followsMotion(context);

@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.d
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -206,7 +207,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     if (!_followedBySameBars(chrome, _chrome)) _release();
     _chrome = chrome;
     _scrolled();
-    if (TickerMode.valuesOf(context).enabled) _claim();
+    if (followsMotion(context)) _claim();
   }
 
   @override
@@ -604,11 +605,7 @@ final class const _IndicatorBehavior(
         top: math.max(0, padding.top - collapse),
         bottom: padding.bottom,
       ),
-      displayCorners:
-          MediaQuery.maybeDisplayCornerRadiiOf(context) ??
-          const BorderRadius.all(
-            Radius.circular(SheetMotion.fallbackDisplayRadius),
-          ),
+      displayCorners: displayCornersOf(context),
       flashTrigger: flashTrigger,
       child: _IndicatorShown(child: child),
     );
