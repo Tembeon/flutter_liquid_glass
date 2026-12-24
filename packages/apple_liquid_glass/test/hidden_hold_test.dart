@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -274,6 +275,52 @@ void main() {
       expect(told, isNotEmpty);
     });
   }
+
+  testWidgets(
+    "a drag of the app's own that its page hides may rebuild the app",
+    (
+      tester,
+    ) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      final told = <String>[];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (context, enabled, child) =>
+                  TickerMode(enabled: enabled, child: child!),
+              child: Center(
+                child: InputRegion(
+                  interactions: [
+                    DragInteraction(
+                      onStart: (_) => setState(() => told.add('start')),
+                      onEnd: (_) => setState(() => told.add('end')),
+                      onCancel: (_) => setState(() => told.add('cancel')),
+                    ),
+                  ],
+                  child: const SizedBox.square(dimension: 60),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(TickerMode).last),
+      );
+      await finger.moveBy(const Offset(30, 0));
+      await tester.pump();
+      shown.value = false;
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull);
+      expect(told, ['start', 'cancel']);
+      await finger.up();
+      await tester.pumpMotionFrames(2);
+      expect(told, ['start', 'cancel']);
+    },
+  );
 
   testWidgets('a stepper held while the tab changes, and one held while a page '
       'covers it, stop at the step they made', (tester) async {

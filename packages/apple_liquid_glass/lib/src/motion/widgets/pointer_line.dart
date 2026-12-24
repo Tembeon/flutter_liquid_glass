@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 // Where a touch began, which decides how its later events reach the line.
@@ -231,10 +232,22 @@ abstract class PointerLine<P extends InputTarget>() {
   }
 
   // A tab left or a page covered under the finger takes its touches along, as
-  // UIKit cancels the touches of a view that leaves its window: nothing repeats,
-  // opens or is picked where no one sees it.
+  // UIKit cancels the touches of a view that leaves its window: nothing
+  // repeats, opens or is picked where no one sees it.
   void _shownChanged() {
     if (_shown!.value.enabled || !touched) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      // After the frame: the mode goes off as its widget builds, where an app
+      // that hears of the cancel may not rebuild.
+      scheduler.addPostFrameCallback((_) => _endHidden());
+    } else {
+      _endHidden();
+    }
+  }
+
+  void _endHidden() {
+    if (_shown?.value.enabled ?? true) return;
     final targets = <InputTarget>{};
     for (final touch in _touches.values.toList()) {
       // A finger between two parts has none to end, and comes onto no more.
