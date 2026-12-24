@@ -27,3 +27,12 @@ class BubblePainter extends CustomPainter {
   @override
   bool shouldRepaint(BubblePainter oldDelegate) => path != oldDelegate.path;
 }
+
+FocusNode noteFocus = throw UnimplementedError();
+
+class People extends StatelessWidget {
+  const People({super.key});
+
+  @override
+  Widget build(BuildContext context) => child;
+}

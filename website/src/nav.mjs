@@ -98,7 +98,7 @@ export const topics = [
         title: 'Text',
         pages: [
           { slug: 'widgets/text-field', title: 'Text field', api: ['apple:widgets/controls/text_field.dart', 'apple:raw/text_field.dart'] },
-          { slug: 'widgets/text-view', title: 'Text view', api: ['apple:widgets/controls/text_view.dart'] },
+          { slug: 'widgets/text-view', title: 'Text view', api: ['apple:widgets/controls/text_view.dart', 'apple:raw/text_place.dart'] },
           { slug: 'widgets/search-field', title: 'Search field', api: ['apple:widgets/controls/search_field.dart', 'apple:widgets/controls/search_glyphs.dart', 'apple:raw/search_field.dart', 'apple:raw/search_controller.dart'] },
           { slug: 'widgets/edit-menu', title: 'Edit menu and loupe', api: ['apple:widgets/presentations/edit_menu.dart', 'apple:widgets/controls/text_loupe.dart', 'apple:raw/text_loupe.dart'] },
         ],
@@ -313,6 +313,7 @@ export const topics = [
           { slug: 'gallery/assistant', title: 'Assistant' },
           { slug: 'gallery/scrub-chart', title: 'A chart to slide over' },
           { slug: 'gallery/slide-to-pay', title: 'Slide to pay' },
+          { slug: 'gallery/note-editor', title: 'Note editor' },
           { slug: 'gallery/token-field', title: 'Token field' },
           { slug: 'gallery/color-picker', title: 'Color picker' },
           { slug: 'gallery/command-palette', title: 'Command palette' },

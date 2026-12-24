@@ -168,9 +168,9 @@ scroll. With `canOverlapAnchor` it keeps its size and slides over the anchor.
 
 ## Point at something else
 
-The other two anchors are for what has no context of its own: `GlassAnchor.rect` takes a rectangle of
-the window, such as a word in a text, and `GlassAnchor.source` a `MotionSource` that some other widget
-holds. `GlassAnchor.context` also takes a `rect` inside the widget, for one bar of a chart.
+The other anchors are for what has no context of its own: `GlassAnchor.rect` takes a rectangle of
+the window, `GlassAnchor.source` a `MotionSource` that some other widget holds, and `GlassAnchor.text` a
+range of a text field, or its caret. `GlassAnchor.context` also takes a `rect` inside the widget, for one bar of a chart.
 
 ```dart
 GlassAnchor.rect(wordOnPage)
@@ -208,6 +208,39 @@ void _showDistance(BuildContext pin) => showGlassPopover<void>(
 `isDismissible: false` keeps a modal popover up against a tap beside it, Escape and a scroll.
 Android's back and your code still close it. `onDismissAttempt` runs for a tap beside it that was refused,
 and when a `PopScope` in the content refuses to let it go.
+
+## Let people type on
+
+Names after an at sign and commands after a slash show while somebody types. Such a popover points at the
+text, holds no page and leaves the focus where it is:
+
+```dart
+PresentationRoute<void> showNames(BuildContext context, TextRange mention) {
+  final names = glassPopoverRoute<void>(
+    context: context,
+    anchor: GlassAnchor.text(noteFocus, range: mention),
+    adaptation: GlassPopoverAdaptation.none,
+    modal: false,
+    takesFocus: false,
+    isDismissible: false,
+    builder: (context) => const People(),
+  );
+  showPresentation(context, names).ignore();
+  return names;
+}
+```
+
+- `GlassAnchor.text` takes the focus node you gave the field. With the `range` of the word that opened it
+  the popover stands still while the word grows; without one it follows the caret.
+- `takesFocus: false` keeps the keyboard up and the keys in the text, Escape too. A tap in the popover leaves
+  the text its focus.
+- `isDismissible: false` keeps it up when the page scrolls to the caret. You close it when the word ends or no
+  name fits: `names.dismiss(DismissTrigger.programmatic)`.
+- Between the word and the keyboard there is little room: let the content scroll.
+- The arrow keys and Return belong to the text as well. Take them in a `Focus` around the field while the popover
+  shows, as the [note editor](gallery/note-editor) does.
+
+`showPresentation` and `DismissTrigger` come from `package:apple_liquid_glass/motion.dart`.
 
 ## Make it yours
 
@@ -396,6 +429,7 @@ sheet the way a tap beside it does.
 - `style`: `GlassPopoverStyle?`
 - `semanticLabel`: `String?`
 - `modal`: `bool`, by default `true`
+- `takesFocus`: `bool`, by default `true`
 - `isDismissible`: `bool`, by default `true`
 - `onDismissAttempt`: `VoidCallback?`
 - `onDismissed`: `VoidCallback?`
@@ -405,7 +439,7 @@ sheet the way a tap beside it does.
 `glassPopoverRoute` gives the same popover as a route. A route a system restore builds again has no
 button to point at yet, so give it a `GlassAnchor.rect` from its arguments.
 
-- GlassAnchor: Where an anchored presentation, such as a popover, points: a widget, a rect on the screen, or a source a control shows.
+- GlassAnchor: Where an anchored presentation, such as a popover, points: a widget, a rect on the screen, a source a control shows, or the text of a field.
 - GlassPopoverAdaptation: How a popover adapts where its presenter's window is compact, per axis.
 - GlassPopoverAdaptsTo: What a popover presents as where its presenter's window is compact.
 - GlassPopoverArrowDirection: The edge of a popover that points at its source.

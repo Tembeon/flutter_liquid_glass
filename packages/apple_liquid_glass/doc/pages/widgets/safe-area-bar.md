@@ -1,6 +1,6 @@
 ---
 title: Bars of your own
-words: bottomNavigationBar, persistentFooterButtons, chat input, message composer, keyboard toolbar, filter bar
+words: bottomNavigationBar, persistentFooterButtons, chat input, message composer, keyboard toolbar, filter bar, inputView, emoji panel
 names: GlassKeyboardBar, GlassSafeAreaBar
 ---
 
@@ -212,12 +212,78 @@ The content needs nothing for this. While the keyboard is up its bottom padding 
 the bar, and it sees no keyboard inset of its own, so nothing in it moves away twice. For a chat, give
 the list `reverse: true`: the last message then stays above the bar as it rises.
 
+## Put a panel in the keyboard's place
+
+An editor shows its text styles where the keyboard was, and a chat its stickers. Give the bar a `panel`, and
+null for the keyboard:
+
+*Recording: A name is typed after an at sign and picked from a glass bubble under it. A tap on the styles button lowers the keyboard, and a panel with four styles stands in its place under the bar, which stays still. A tap on Heading makes the line larger, and the keyboard comes back over the panel.*
+
+```dart
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  navigationBar: const GlassNavigationBar(title: Text('Studio')),
+  resizeToAvoidBottomInset: false,
+  child: GlassKeyboardBar(
+    panel: _styling ? _Styles(note) : null,
+    onPanelDismissed: () => setState(() => _styling = false),
+    bar: _FormatBar(
+      undo: _undo,
+      styling: _styling,
+      onStyles: () => setState(() => _styling = !_styling),
+      onMention: () => note.replace(
+        TextRange.collapsed(note.selection.extentOffset),
+        '@',
+      ),
+      onDone: () {
+        focus.unfocus();
+        setState(() => _styling = false);
+      },
+    ),
+    child: ListView(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: _key,
+            child: GlassTextField(
+              controller: note,
+              focusNode: focus,
+              undoController: _undo,
+              maxLines: null,
+              semanticLabel: 'Note',
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+```
+
+The bar stays where it is both ways. The panel is as tall as the keyboard last was, and the keyboard uncovers it
+as it leaves and covers it as it comes back. The text keeps its focus, its caret and what a keyboard still
+composes in it, so a button of the panel formats the selection.
+
+- Call `setState` and pass null in `onPanelDismissed`. The bar calls it when a tap in the text brings the keyboard
+  back, and for Android's Back.
+- With no text focused, the panel comes up and goes down on the keyboard's spring, and no keyboard is asked for.
+- `panelHeight` gives it a height of its own. The bar then moves by the difference.
+- The panel draws its own background, and its `MediaQuery` has the bottom safe area in its padding: a `ListView`
+  in it ends above the home indicator.
+- With a hardware keyboard no other one comes back. The panel then goes after half a second.
+
+A click on the bar or the panel leaves the text its focus on a desktop too.
+
 ## Which one to use
 
 | You want | Use |
 | --- | --- |
 | A row under the title, above the toolbar or over the tabs | `GlassSafeAreaBar` |
 | A field or a formatting row that follows the keyboard | `GlassKeyboardBar` |
+| Styles or stickers where the keyboard was | `GlassKeyboardBar.panel` |
 | To replace the navigation bar or toolbar altogether | [`GlassScaffoldBar`](widgets/scroll-edge#tell-a-page-about-a-bar-of-your-own) |
 | A line of text under the title | `GlassNavigationBar.subtitle` |
 
@@ -255,6 +321,9 @@ testWidgets('the composer rides on the keyboard', (tester) async {
 - `bar`: `Widget`. The bar.
 - `child`: `Widget`. The content, usually a scroll view.
 - `gap`: `double`, by default `8`. The space between the keyboard and the bar; 8 points by default.
+- `panel`: `Widget?`. What stands in the keyboard's place, from the bar to the bottom of the box; null for the keyboard.
+- `panelHeight`: `double?`. How tall `panel` is; by default as tall as the keyboard last was in a window of this size, so the bar stays where it stands.
+- `onPanelDismissed`: `VoidCallback?`. Called when something else takes the place of `panel`: the keyboard, as a tap in the text brings it back, or Android's Back. Pass a null `panel` then.
 
 - GlassKeyboardBar: A bar of the app's own that rides on the software keyboard at the bottom of its content, such as a message composer or a toolbar of its own: the content keeps clear of the bar and of the keyboard under it.
 - GlassSafeAreaBar: A bar of the app's own at the top or bottom edge of a page's content, under the navigation bar or above the toolbar: the content keeps clear of it and the scroll edge effect lies under it, as under the page's own bars.

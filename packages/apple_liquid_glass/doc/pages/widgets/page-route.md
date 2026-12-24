@@ -538,7 +538,7 @@ in place. `context.push` slides a new one over it.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a gesture would start to shrink a zoomed page (`GlassPageRoute.zoomDismissShouldBegin`).
 - `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page (`GlassPageRoute.zoomDimmingColor`).
 - `style`: `GlassPageStyle?`. How the page comes and goes (`GlassPageRoute.style`).
-- `requestFocus`: `bool?`. Whether the page takes the focus when it is pushed ([`GlassPageRoute.requestFocus`](https://api.flutter.dev/flutter/widgets/Route/requestFocus.html)).
+- `requestFocus`: `bool?`. Whether the page takes the focus when it is pushed (`GlassPageRoute.requestFocus`).
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. What Tab does at the page's edges (`GlassPageRoute.traversalEdgeBehavior`).
 - `directionalTraversalEdgeBehavior`: `TraversalEdgeBehavior?`. What the arrow keys do at the page's edges ([`GlassPageRoute.directionalTraversalEdgeBehavior`](https://api.flutter.dev/flutter/widgets/ModalRoute/directionalTraversalEdgeBehavior.html)).
 - `name`: `String?`. The name of the route (e.g., "/settings").

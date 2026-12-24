@@ -175,6 +175,7 @@ The source starts it: `MotionSource.pullOpen` runs your push and gives you the m
 - `barrierLabel`: `String?`. What screen readers call the barrier behind the content while the presentation is modal and an outside tap may dismiss it, such as "Dismiss menu"; the barrier then offers that dismissal and comes after the content in the reading order.
 - `focusNode`: `FocusNode?`. The presentation's own node, which has the focus when nothing inside it does, so Escape reaches the presentation.
 - `initialFocus`: `FocusNode?`. The node that takes the focus when the presentation opens, keyboard or not, such as the field of a sheet that asks for a name.
+- `takesFocus`: `bool`, by default `true`. Whether the focus moves into the content as the presentation opens.
 - `semanticsRole`: `SemanticsRole?`. What the content is to assistive technology: `SemanticsRole.dialog`, `SemanticsRole.alertDialog` or `SemanticsRole.menu` (whose children then must be menu items), set on the content's root; none when null.
 - `dismissesOnScroll`: `bool`, by default `false`. Whether the presentation goes, as a menu of `RawMenuAnchor` does, when the nearest scrollable around where it was shown from starts to scroll: around a portal's anchor, or around the context a route was shown from with `showPresentation` (a route pushed otherwise has none).
 - `catchable`: `bool`, by default `false`. Whether a finger can catch the content on its way out, as it can a sheet that somebody let go of.

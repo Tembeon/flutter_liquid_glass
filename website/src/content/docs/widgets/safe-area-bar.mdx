@@ -96,12 +96,38 @@ The content needs nothing for this. While the keyboard is up its bottom padding 
 the bar, and it sees no keyboard inset of its own, so nothing in it moves away twice. For a chat, give
 the list `reverse: true`: the last message then stays above the bar as it rises.
 
+## Put a panel in the keyboard's place
+
+An editor shows its text styles where the keyboard was, and a chat its stickers. Give the bar a `panel`, and
+null for the keyboard:
+
+<Demo
+  id="safe_area_bar/note"
+  region="look"
+  alt="A name is typed after an at sign and picked from a glass bubble under it. A tap on the styles button lowers the keyboard, and a panel with four styles stands in its place under the bar, which stays still. A tap on Heading makes the line larger, and the keyboard comes back over the panel."
+/>
+
+The bar stays where it is both ways. The panel is as tall as the keyboard last was, and the keyboard uncovers it
+as it leaves and covers it as it comes back. The text keeps its focus, its caret and what a keyboard still
+composes in it, so a button of the panel formats the selection.
+
+- Call `setState` and pass null in `onPanelDismissed`. The bar calls it when a tap in the text brings the keyboard
+  back, and for Android's Back.
+- With no text focused, the panel comes up and goes down on the keyboard's spring, and no keyboard is asked for.
+- `panelHeight` gives it a height of its own. The bar then moves by the difference.
+- The panel draws its own background, and its `MediaQuery` has the bottom safe area in its padding: a `ListView`
+  in it ends above the home indicator.
+- With a hardware keyboard no other one comes back. The panel then goes after half a second.
+
+A click on the bar or the panel leaves the text its focus on a desktop too.
+
 ## Which one to use
 
 | You want | Use |
 | --- | --- |
 | A row under the title, above the toolbar or over the tabs | `GlassSafeAreaBar` |
 | A field or a formatting row that follows the keyboard | `GlassKeyboardBar` |
+| Styles or stickers where the keyboard was | `GlassKeyboardBar.panel` |
 | To replace the navigation bar or toolbar altogether | [`GlassScaffoldBar`](/widgets/scroll-edge/#tell-a-page-about-a-bar-of-your-own) |
 | A line of text under the title | `GlassNavigationBar.subtitle` |
 

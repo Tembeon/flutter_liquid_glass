@@ -1,6 +1,6 @@
 ---
 title: Text view
-names: GlassTextView, GlassTextViewStyle
+names: GlassTextView, GlassTextViewStyle, revealGlassText
 ---
 
 # Text view
@@ -151,6 +151,38 @@ For a border, a label, an error under the text or a place in a `Form`, let a
 [text field](widgets/text-field) fill a box instead: `expands: true` with `maxLines: null` scrolls
 the same way, without the indicator. Unlike the text view, it fails to lay out where nothing limits
 its height.
+
+## Write an editor
+
+What a note, a mail or a code field needs beyond typing is Flutter's own, and the view takes all of it:
+
+- **Bold, headings, lists.** Extend `TextEditingController` and return your spans from `buildTextSpan`. Draw the
+  range in `value.composing` underlined while `withComposing` is true, or somebody who writes Japanese doesn't see
+  what the keyboard still converts.
+- **Undo and redo.** Give the view an `UndoHistoryController`. It is a `ValueListenable` of `canUndo` and `canRedo`
+  for two buttons, and its `undo` and `redo` do what the keys do. Typing within half a second is one step. On iOS
+  the system's undo gestures, such as a three-finger swipe, reach it too.
+- **Find.** Color the matches in `buildTextSpan` and call `notifyListeners` when the current one changes. Then bring
+  it into view:
+
+```dart
+void step(TextRange match) => revealGlassText(noteFocus, match);
+```
+
+`revealGlassText` takes the focus node of the field, which needs no focus for it, so it can stay in the search
+field. It scrolls the text, and the page the text is in, until the range stands clear of the bars. What is in view
+already stays.
+
+- **Styles and commands.** A [keyboard bar](widgets/safe-area-bar#put-a-panel-in-the-keyboards-place) holds the
+  buttons, with a panel in the keyboard's place, and a
+  [popover](widgets/popover#let-people-type-on) under the caret completes names.
+
+A text that shares its page with pictures and checklists is a [text field](widgets/text-field) with
+`maxLines: null` in the page's list: the large title folds over it, and the caret keeps clear of the bars as you type.
+Past some thousand characters let a text view fill the page instead. For the Apple Pencil, Flutter tells iOS where
+every character in the field's box stands, after each key: for a field as tall as its text that is all of it, for a
+view the part that shows.
+The [note editor](gallery/note-editor) puts these together.
 
 ## Change its edit menu
 
@@ -307,3 +339,4 @@ testWidgets('a note is kept', (tester) async {
 
 - GlassTextView: An iOS text view: text of any length that fills its box with no border and scrolls within it, its scroll indicator showing while it scrolls.
 - GlassTextViewStyle: The look of a `GlassTextView`, like Flutter's `ButtonStyle`.
+- revealGlassText: Scrolls `range` of a text field into view, clear of the bars and the keyboard: the match a search steps to, or the word a mistake is in.
