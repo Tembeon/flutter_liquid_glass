@@ -373,7 +373,11 @@ class const GlassSwipeActionButton({
             inset:
                 _stretchedIconInset -
                 (GlassSwipeActions._iconWidth - iconSize) / 2,
-            label: glyph(GlassSwipeActions._iconWidth, iconSize),
+            // A row shorter than the text size makes it holds a smaller icon.
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: glyph(GlassSwipeActions._iconWidth, iconSize),
+            ),
           );
     return _ActionLayout(
       kind: kind,

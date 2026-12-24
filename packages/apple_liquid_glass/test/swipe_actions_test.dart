@@ -9,6 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/list_host.dart';
+import 'support/painted_fills.dart';
+
 Widget _app(
   List<String> log, {
   Map<ShortcutActivator, Intent>? shortcuts,
@@ -1099,5 +1102,58 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getTopLeft(find.text('Message')).dx, home);
     expect(controller.openSide, isNull);
+  });
+
+  testWidgets("an icon keeps inside its button in a row shorter than the text "
+      'size makes it', (tester) async {
+    const red = Color(0xFFFF0000);
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    for (final height in [30.0, 40.0, 53.0, 100.0]) {
+      await tester.pumpWidget(
+        listHost(
+          textScaler: const TextScaler.linear(3.1),
+          Align(
+            alignment: Alignment.topCenter,
+            child: GlassSwipeActions(
+              controller: controller,
+              trailing: [
+                GlassSwipeAction(
+                  title: 'Delete',
+                  showsTitle: false,
+                  icon: const Icon(IconData(0x41)),
+                  backgroundColor: red,
+                  onPressed: () {},
+                ),
+              ],
+              child: SizedBox(height: height, width: 402),
+            ),
+          ),
+        ),
+      );
+      controller.open();
+      await tester.settleMotion();
+      final button = paintedFills(
+        tester.renderObject(find.byType(GlassSwipeActions)),
+        red,
+      ).single.whole;
+      final glyph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(Icon),
+          matching: find.byType(RichText),
+        ),
+      );
+      final icon = MatrixUtils.transformRect(
+        glyph.getTransformTo(null),
+        Offset.zero & Size.square(glyph.text.style!.fontSize!),
+      );
+      expect(
+        icon.height,
+        moreOrLessEquals(math.min(36, button.height)),
+        reason: 'in a row $height tall',
+      );
+      expect(icon.center.dy, moreOrLessEquals(button.center.dy));
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }
