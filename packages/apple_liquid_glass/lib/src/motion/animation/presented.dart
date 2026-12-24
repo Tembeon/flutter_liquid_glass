@@ -18,6 +18,11 @@ import 'package:flutter/foundation.dart';
 ///  * `Presentation`, which holds the motion.
 base mixin Presented on Motion {
   /// Where the presentation stands at [now].
+  ///
+  /// One that turns to [PresenceStatus.leaving] by itself is dismissed, and
+  /// the content of a dismissed presentation takes no touch. A motion that a
+  /// finger should catch on its way home answers that it is up until it gets
+  /// there.
   PresenceStatus get presence;
 
   /// Opens the presentation at [t].
