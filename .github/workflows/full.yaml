@@ -112,7 +112,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.nightly == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Every package on one runner, whose numbers the badges and the report
+    # join: 45 to 81 minutes with two thirds of the tests there are now.
+    timeout-minutes: 150
     permissions:
       pull-requests: write
       contents: write
