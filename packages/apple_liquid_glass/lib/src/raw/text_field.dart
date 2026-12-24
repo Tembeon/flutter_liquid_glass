@@ -502,7 +502,11 @@ class _RawGlassTextFieldState()
   String? get restorationId => widget.restorationId;
 
   final _regionFocus = FocusNode(skipTraversal: true);
-  late final List<Interaction> _interactions = [caretPress, insetTap];
+  late final List<Interaction> _interactions = [
+    caretPress,
+    fingers,
+    insetTap,
+  ];
 
   @override
   VoidCallback? get onTap => widget.onTap;

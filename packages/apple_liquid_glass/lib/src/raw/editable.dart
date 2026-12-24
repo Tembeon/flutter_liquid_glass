@@ -120,6 +120,13 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   @protected
   late final Interaction caretPress = _CaretPress(this);
 
+  /// Knows the fingers on the field, of which the text's gestures follow one:
+  /// an interaction of the field's input region that takes nothing.
+  @protected
+  late final Interaction fingers = _fingers;
+  final _fingers = _Fingers();
+  final _gesturesKey = GlobalKey();
+
   bool _onText(Offset global) {
     final box = _editableKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return false;
@@ -666,6 +673,12 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
           ? TextMagnifierConfiguration.disabled
           : _loupeMagnifier,
     );
+    // The gestures under a finger go on where the caret press comes or goes.
+    final gestures = _gestures.buildGestureDetector(
+      key: _gesturesKey,
+      behavior: HitTestBehavior.translucent,
+      child: text,
+    );
     return MotionScope(
       key: _text,
       motion: _loupe,
@@ -683,12 +696,11 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
               ? focusNode.requestFocus
               : null,
           onDidLoseAccessibilityFocus: followsReader ? focusNode.unfocus : null,
-          child: editable
-              ? _gestures.buildGestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  child: text,
-                )
-              : IgnorePointer(child: ExcludeFocus(child: text)),
+          child: !editable
+              ? IgnorePointer(child: ExcludeFocus(child: text))
+              : _pressesCaret
+              ? gestures
+              : _OneFinger(_fingers, child: gestures),
         ),
       ),
     );
@@ -711,9 +723,16 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   @override
   void onUserTap() => _owner.onTap?.call();
 
+  // The field may take the focus from another finger while this one is down,
+  // so where it landed is told whether or not the text selects yet.
   @override
   void onTapDown(TapDragDownDetails details) {
     _owner._mouseDown = details.kind == PointerDeviceKind.mouse;
+    if (!delegate.selectionEnabled) {
+      renderEditable.handleTapDown(
+        TapDownDetails(globalPosition: details.globalPosition),
+      );
+    }
     super.onTapDown(details);
   }
 
@@ -801,6 +820,42 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
     }
     super.onSingleLongTapStart(details);
   }
+}
+
+/// Knows the pointers that are down on a field; it takes none of them.
+final class _Fingers() extends Interaction {
+  this : super(role: InteractionRole.observer);
+
+  final _down = <int>{};
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput():
+        _down.add(input.pointer);
+      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
+        _down.remove(pointer);
+      default:
+    }
+    return InteractionUpdate.none;
+  }
+}
+
+/// Keeps a second finger from the text's gestures in [child], which follow one.
+///
+/// Flutter's long press tracks the second too: once the platform cancels the
+/// first one it goes on counting for it, and asserts that it has no button.
+class const _OneFinger(final _Fingers fingers, {required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderOneFinger(fingers);
+}
+
+final class _RenderOneFinger(final _Fingers _fingers) extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      _fingers._down.isEmpty && super.hitTest(result, position: position);
 }
 
 /// A tap on the field around its text, which the text's gestures do not

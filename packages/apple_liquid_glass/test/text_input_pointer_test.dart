@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -49,6 +51,67 @@ Offset _inset(WidgetTester tester) =>
 
 void main() {
   for (final MapEntry(key: name, value: field) in _fields.entries) {
+    testWidgets(
+      'whatever two fingers do on a $name, nothing throws and a tap then '
+      'places the caret in it',
+      (tester) async {
+        for (var seed = 0; seed < 120; seed++) {
+          final random = Random(seed);
+          final input = _Input();
+          await tester.pumpWidget(_app(field(input)));
+          final box = tester.getRect(find.byType(EditableText)).inflate(12);
+          Offset at() =>
+              box.topLeft +
+              Offset(
+                random.nextDouble() * box.width,
+                random.nextDouble() * box.height,
+              );
+          final fingers = <TestGesture>[];
+          final log = <String>[];
+          for (var step = 0; step < 16; step++) {
+            final finger = fingers.isEmpty
+                ? null
+                : fingers[random.nextInt(fingers.length)];
+            switch (random.nextInt(6)) {
+              case 0 || 1 when fingers.length < 2:
+                fingers.add(await tester.startGesture(at()));
+                log.add('down');
+              case 2 when finger != null:
+                fingers.remove(finger);
+                final cancels = random.nextInt(4) == 0;
+                await (cancels ? finger.cancel() : finger.up());
+                log.add(cancels ? 'cancel' : 'up');
+              case 3 when finger != null:
+                await finger.moveBy(
+                  Offset(
+                    random.nextDouble() * 60 - 30,
+                    random.nextDouble() * 20 - 10,
+                  ),
+                );
+                log.add('move');
+              default:
+                final wait = random.nextBool() ? 16 : 600;
+                await tester.pump(Duration(milliseconds: wait));
+                log.add('$wait ms');
+            }
+            expect(tester.takeException(), isNull, reason: 'seed $seed: $log');
+          }
+          for (final finger in fingers) {
+            await finger.up();
+          }
+          await tester.pump(const Duration(seconds: 1));
+          expect(tester.takeException(), isNull, reason: 'seed $seed: $log');
+          await tester.tapAt(tester.getCenter(find.byType(EditableText)));
+          await tester.pump(const Duration(seconds: 1));
+          expect(input.focus.hasFocus, isTrue, reason: 'seed $seed: $log');
+          expect(input.controller.selection.isValid, isTrue);
+          await tester.pumpWidget(const SizedBox());
+          input.dispose();
+        }
+      },
+      variant: TargetPlatformVariant.mobile(),
+    );
+
     testWidgets(
       'a click on the inset of a focused $name or on its clear button leaves '
       'it focused, and one elsewhere does not',
