@@ -417,6 +417,13 @@ final Map<String, Map<String, _Change>> _changes = {
             child: _child,
           ),
   },
+  'GlassLoupe': {
+    'open': ({required on}) => GlassLoupe(
+      at: const AlwaysStoppedAnimation(Offset(20, 10)),
+      open: AlwaysStoppedAnimation(on ? 1 : 0),
+      child: _child,
+    ),
+  },
   'MotionSize': {
     'clip': ({required on}) => MotionSize(
       clipBehavior: on ? Clip.none : Clip.hardEdge,
