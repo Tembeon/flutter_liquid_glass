@@ -152,4 +152,22 @@ void main() {
     expect(motion.refreshing, isFalse);
     expect(motion.rotation, 0);
   });
+
+  test('a refresh that starts again right after a reset never turns its '
+      'ticks back', () {
+    for (var gap = 0.01; gap < 0.13; gap += 0.01) {
+      final motion = RefreshMotion(clock: ManualMotionClock())
+        ..trigger(0)
+        ..advance(0.3)
+        ..end(0.3)
+        ..reset()
+        ..trigger(0.3 + gap);
+      var before = 0.0;
+      for (var t = 0.3 + gap; t < 2; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.rotation, greaterThanOrEqualTo(before), reason: '$gap');
+        before = motion.rotation;
+      }
+    }
+  });
 }

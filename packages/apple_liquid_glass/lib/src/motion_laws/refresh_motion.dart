@@ -123,6 +123,7 @@ final class RefreshMotion({super.clock}) extends Motion {
   /// hides the control, as UIKit's do.
   void end(double t, {bool held = false}) {
     if (!_refreshing || held) return;
+    advance(t);
     final from = _spin.turns;
     _spin.stop();
     _ended = true;
@@ -189,8 +190,10 @@ final class _SpinLoop() extends MotionLoop with StepsApart {
   @override
   bool step(double t) {
     if (!_spinning) return false;
+    // A spin that begins while the last one's loop still runs also hears of
+    // that one's frames, which come before it.
     final steps = MotionLoop.wholeFrames(t - _start, frameRate);
-    turns = steps / RefreshMotion.steps;
+    turns = math.max(0, steps) / RefreshMotion.steps;
     return true;
   }
 }
