@@ -365,12 +365,14 @@ void main() {
         ),
       ),
     );
-    await tester.pumpWidget(timer(10));
-    clock.advanceTo(5);
+    // Long enough that the wall clock's time until the first build, which
+    // counts too, moves the fill by nothing on a busy host.
+    await tester.pumpWidget(timer(1000));
+    clock.advanceTo(500);
     await tester.pump();
     expect(_bar, fill());
     expect(width, moreOrLessEquals(150, epsilon: 1));
-    await tester.pumpWidget(timer(20));
+    await tester.pumpWidget(timer(2000));
     expect(_bar, fill());
     expect(width, moreOrLessEquals(75, epsilon: 1));
   });
