@@ -717,8 +717,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     );
   }
 
-  // The title's line, which a subtitle or a menu wraps another way.
+  // The title's lines, which a subtitle or a menu wraps another way.
   final _titleLine = GlobalKey();
+  final _subtitleLine = GlobalKey();
 
   Widget _titleBlock(
     Widget title,
@@ -813,6 +814,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           _Metrics.subtitle.copyWith(
             color: GlassTheme.colorsOf(context).secondaryLabel,
           ),
+          key: _subtitleLine,
         ),
       ],
     );

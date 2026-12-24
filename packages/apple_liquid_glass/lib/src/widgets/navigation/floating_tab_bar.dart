@@ -128,6 +128,8 @@ class const GlassFloatingTabBar._({
 }
 
 class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
+  // The bar, which a search in it lays over the page another way.
+  final _bar = GlobalKey();
   late final _hiding = GlassTabBarHiding(
     clock: MotionClockScope.of(context),
     floats: true,
@@ -163,6 +165,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
     );
     final sides = BarRoom.sidesOf(context, inset: metrics.sideInset);
     Widget hiding(Widget bar) => MotionTransition(
+      key: _bar,
       opacity: _hiding.turns.opacity,
       child: MotionVisibility(
         visible: _takesTouches,

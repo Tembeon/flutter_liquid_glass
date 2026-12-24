@@ -226,6 +226,8 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _scroll = ScrollController();
   final _order = OrderedTraversalPolicy();
   final _layouts = ValueNotifier<int>(0);
+  // What stands on the panel, whatever the panel is.
+  final _content = GlobalKey();
   late final _frames = Listenable.merge([_scroll, _layouts]);
   final _host = GlobalKey(debugLabel: 'sidebar rows');
   final _rows = <int, GlobalKey>{};
@@ -316,6 +318,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   Widget build(BuildContext context) {
     final look = _sidebarLook(context, widget.style);
     final rows = LayoutBuilder(
+      key: _content,
       builder: (context, constraints) => _build(context, constraints, look),
     );
     final panel = widget.panel;

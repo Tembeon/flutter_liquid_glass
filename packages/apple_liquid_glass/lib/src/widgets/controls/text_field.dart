@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_form.dart';
@@ -883,51 +884,56 @@ class const _TextFieldLook({
     final label = labelText;
     final error = errorText;
     final note = error ?? helperText;
-    if (label == null && note == null) return ringed;
     final secondary = GlassTheme.colorsOf(context).secondaryLabel;
-    return Column(
-      mainAxisSize: expands ? MainAxisSize.max : MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (label != null)
-          Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: border.textInset,
-              end: border.textInset,
-              bottom: GlassTextField._errorGap,
-            ),
-            child: ExcludeSemantics(
-              child: GlassDefaultTextStyle(
-                role: GlassTextRole.body,
-                child: Text(label, style: TextStyle(color: secondary)),
-              ),
-            ),
-          ),
-        if (expands) Expanded(child: ringed) else ringed,
-        if (note != null)
-          Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: border.textInset,
-              end: border.textInset,
-              top: GlassTextField._errorGap,
-            ),
-            child: GlassDefaultTextStyle(
-              role: GlassTextRole.footnote,
-              child: Text(
-                note,
-                style: TextStyle(
-                  color: error == null
-                      ? secondary
-                      : GlassDynamicColor.resolve(
-                          style.errorColor ??
-                              GlassTheme.colorsOf(context).destructive,
-                          context,
+    // The label and the note come and go around the field.
+    return KeptChild(
+      around: (field) => label == null && note == null
+          ? field
+          : Column(
+              mainAxisSize: expands ? MainAxisSize.max : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (label != null)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: border.textInset,
+                      end: border.textInset,
+                      bottom: GlassTextField._errorGap,
+                    ),
+                    child: ExcludeSemantics(
+                      child: GlassDefaultTextStyle(
+                        role: GlassTextRole.body,
+                        child: Text(label, style: TextStyle(color: secondary)),
+                      ),
+                    ),
+                  ),
+                if (expands) Expanded(child: field) else field,
+                if (note != null)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: border.textInset,
+                      end: border.textInset,
+                      top: GlassTextField._errorGap,
+                    ),
+                    child: GlassDefaultTextStyle(
+                      role: GlassTextRole.footnote,
+                      child: Text(
+                        note,
+                        style: TextStyle(
+                          color: error == null
+                              ? secondary
+                              : GlassDynamicColor.resolve(
+                                  style.errorColor ??
+                                      GlassTheme.colorsOf(context).destructive,
+                                  context,
+                                ),
                         ),
-                ),
-              ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ),
-      ],
+      child: ringed,
     );
   }
 
@@ -944,21 +950,24 @@ class const _TextFieldLook({
       GlassClearButtonMode.unlessEditing => !focused,
       GlassClearButtonMode.always => true,
     };
-    if (!shows || clear == null) return row(null);
     final controller = details.controller;
-    final button = Padding(
-      padding: const EdgeInsetsDirectional.only(
-        end: GlassTextField._clearButtonInset,
-      ),
-      child: GlassClearButton.textField(
-        onPressed: clear,
-        focusColor: style.focusColor,
-        hoverColor: style.hoverColor,
-        fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),
-      ),
-    );
+    final button = !shows || clear == null
+        ? null
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(
+              end: GlassTextField._clearButtonInset,
+            ),
+            child: GlassClearButton.textField(
+              onPressed: clear,
+              focusColor: style.focusColor,
+              hoverColor: style.hoverColor,
+              fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),
+            ),
+          );
+    // The same widgets with a clear button and without: only one that may
+    // show follows the text.
     return ListenableBuilder(
-      listenable: controller,
+      listenable: button == null ? _still : controller,
       builder: (context, _) => row(controller.text.isEmpty ? null : button),
     );
   }
@@ -986,3 +995,6 @@ class _Lines({required final Color outer, final Color? inner})
 }
 
 const _textRole = GlassTextRole.body;
+
+// Never notifies.
+final Listenable _still = Listenable.merge(const []);

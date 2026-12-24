@@ -636,8 +636,10 @@ class _GlassAlertState()
       GlassTextRole role,
       TextStyle own,
       TextStyle? look,
-      Widget child,
-    ) => GlassDefaultTextStyle(
+      Widget child, {
+      Key? key,
+    }) => GlassDefaultTextStyle(
+      key: key,
       role: role,
       style: own.merge(look),
       maxTextScale: _AlertLook.maxTextScale,
@@ -668,6 +670,7 @@ class _GlassAlertState()
               : TextStyle(height: GlassTextRole.body.height, color: label),
           _look.messageTextStyle,
           message,
+          key: const ValueKey('message'),
         ),
     ];
     final headerBottom = both
@@ -735,10 +738,8 @@ class _GlassAlertState()
     );
   }
 
-  Widget _faded(Widget child) => switch (widget.opacity) {
-    final opacity? => MotionTransition(opacity: opacity, child: child),
-    null => child,
-  };
+  Widget _faded(Widget child) =>
+      MotionTransition(opacity: widget.opacity, child: child);
 
   Widget _measured(double width, Widget content) {
     final scrolled = Stack(

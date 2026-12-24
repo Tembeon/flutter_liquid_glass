@@ -4,11 +4,15 @@ import 'dart:io';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/api_listing.dart';
+import 'support/child_state_cases.dart';
 import 'support/windows.dart';
+
+part 'child_state_test.g.dart';
 
 /// What an app gives a widget, whose State is to live through every change of
 /// what lies around it: its text, its scroll offset, its focus and its open
@@ -526,32 +530,142 @@ final Map<String, _Change> _parts = {
 /// The widgets whose child stands in the same widgets whatever else they are
 /// given, and why, or which hold no State of the app's.
 const Map<String, String> _steady = {
-  'GlassButtonFill': "a part of a button's look, built around its label",
-  'GlassButtonLabel': "a part of a button's look, built around its label",
-  'GlassDefaultTextStyle': 'always one text style around the child',
-  'GlassFloatingTabBar': 'the child lies beside the bar',
-  'GlassKeyboardBar': 'the child lies beside the bar',
-  'GlassKeyboardInsets': 'always one media query around the child',
-  'GlassListBackground': 'always one fill under the child',
   'GlassPlatformScope': 'one scope for the life of the app',
-  'GlassPresentationBoundary': 'its level is one for its life',
   'GlassSafeAreaBar': 'the child lies beside the bar',
-  'GlassSectionIndex': 'the child lies beside the index',
   'GlassSource': 'a part of a control, built around its label',
   'GlassSourceContent': 'a part of a control, built around its label',
+  'GlassContainer.slot': 'only the package makes one',
   'GlassStepperPlatter': "a part of a stepper's look",
   'GlassTintDimming': 'always one scope around the child',
   'GlassToastAction': 'a label',
-  'GlassToaster': 'the child lies beside the toasts',
   'LiquidLensContent': 'the child alone',
-  'RawGlassButton': 'its builder places the child',
   'RawGlassListRow': 'its builder makes the content',
   'RawGlassPopover': 'shown once',
-  'RawGlassReorderHandle': 'a grip',
-  'RawGlassSectionIndex': 'the child lies beside the index',
-  'RawGlassSwipeActions': 'held as GlassSwipeActions, which builds it',
   'SwipeGroup': 'always one scope around the child',
   'VisibleTickerMode': 'always one ticker mode around the child',
+};
+
+// What the written cases ([ChildStateCases]) give the widgets beside the
+// child.
+const heldOther = Text('Other');
+const heldColor = _red;
+const heldItem = GlassBarItem(icon: Text('Item'), onPressed: _nothing);
+const heldItems = <GlassBarEntry>[heldItem];
+const heldEntries = <GlassMenuEntry>[..._menu];
+const heldActions = [GlassSwipeAction(title: 'Delete', onPressed: _nothing)];
+const heldEdges = GlassScrollEdgeEffects(top: GlassScrollEdgeEffect.hidden);
+const heldAction = GlassTabBarAction(
+  icon: Text('+'),
+  semanticLabel: 'Add',
+  onPressed: _nothing,
+);
+const heldDestinations = [
+  GlassTabDestination(icon: Text('A'), label: Text('Tab A')),
+  GlassTabDestination(icon: Text('B'), label: Text('Tab B')),
+];
+final heldTabList = [
+  for (final name in ['A', 'B'])
+    GlassTab(
+      id: name,
+      icon: Text(name),
+      label: Text('Tab $name'),
+      builder: (_) => heldOther,
+    ),
+];
+final heldHalf = _half;
+final heldScroll = ScrollController();
+final heldPages = PageController();
+final heldFocus = FocusNode();
+final heldText = TextEditingController();
+final heldUndo = UndoHistoryController();
+final heldSearch = GlassSearchController();
+final heldMenu = GlassMenuController();
+final heldSwipe = GlassSwipeActionsController();
+final heldContainer = GlassContainerController();
+final heldIsland = GlassIslandController();
+final heldTabs = GlassTabController();
+final heldSplit = GlassSplitViewController();
+final heldRefresh = GlassRefreshController();
+final heldSelection = GlassListSelectionController<Object>();
+final heldNamespace = MotionNamespace();
+final heldSource = MotionSource();
+final heldFrame = _frame;
+final heldStates = WidgetStatesController();
+final heldOffset = ValueNotifier(const Offset(2, 0));
+final heldFlag = ValueNotifier(false);
+final heldPose = ValueNotifier(MotionPose.identity);
+final heldControls = EmptyTextSelectionControls();
+
+/// The parameters of public widgets whose change gives another child, or
+/// shows none, and why: a widget alone where that is so of all of them.
+const Map<String, String> _another = {
+  'GlassAlert.form': 'one for the life of an alert',
+  'GlassContainer.slot': 'only the package makes one',
+  'GlassContextMenu.previewBuilder': 'shown while the menu is open',
+  'GlassListRow.child': 'it stands in place of the titles',
+  'GlassListRow.detail, title': 'a row has a title or a child',
+  'GlassListRow.leading, title': 'a row has a title or a child',
+  'GlassListRow.subtitle, title': 'a row has a title or a child',
+  'GlassListSection.header, layout': 'a header that pins is another sliver',
+  'GlassListSection.ids': 'they make a list of rows that move, told by them',
+  'GlassMenuAnchor.child, sourceLook': 'given with sourceOf',
+  'GlassMenuAnchor.sourceLook, *': 'drawn while the menu opens',
+  'GlassNavigationBar.largeSubtitle, largeTitle': 'it stands under one',
+  'GlassNavigationBar.largeTitle, title': 'it stands in for a title too',
+  'GlassNavigationBar.largeTitleInBar': 'it stands in place of the title',
+  'GlassNavigationBar.titleItem': 'it stands in place of the title',
+  'GlassScope.keyboardReader': 'one for the life of the scope',
+  'GlassSectionIndexTarget': 'always one sliver around the sliver',
+  'GlassSliverListSection.header, layout':
+      'a header that pins is another sliver',
+  'GlassSliverListSection.ids':
+      'they make a list of rows that move, told by them',
+  'GlassSliverRefreshControl.onRefresh': 'given where no controller is',
+  'GlassSplitView.onDidRemoveSecondaryPage': 'given with secondaryPages',
+  'GlassSplitView.secondaryPages': 'they stand in place of the secondary',
+  'GlassSplitView.topColumnWhenCollapsed': 'it says which column shows',
+  'GlassStepperPlatter': "a part of a stepper's look",
+  'GlassTabScaffold.searchBuilder': 'shown while the search is open',
+  'GlassTabScaffold.sidebarFooter': 'held as the footer of GlassTabSidebar',
+  'GlassTabScaffold.sidebarHeader': 'held as the header of GlassTabSidebar',
+  'GlassTabScaffold.sidebarTopBackground':
+      'held as the topBackground of GlassTabSidebar',
+  'GlassTextField.expands': 'given with no line counts',
+  'GlassTooltip.shortcut': 'shown while the tooltip is',
+  'GlassWheelFrame': "a part of a wheel's look",
+  'LiquidLensContent': 'the child alone',
+  'MotionLayout.motion': 'one for the life of the layout',
+  'MotionLayout.planner': 'plans moves, builds nothing',
+  'RawGlassPopover': 'shown once',
+  'RawGlassSheet': 'shown once; sheet_place_walk_test changes where it stands',
+  'ScrollEdgeBand': "a part of a renderer's edge",
+  'ScrollEdgeMasked': "a part of a renderer's edge",
+};
+
+const Map<String, String> _hosts = {
+  'GlassIsland': r'GlassContainer(child: $)',
+  'GlassNavigationBar':
+      r'GlassPageScaffold(navigationBar: $, child: heldOther)',
+  'GlassSliverListSection': r'CustomScrollView(slivers: [$])',
+  'GlassSliverRefreshControl': r'CustomScrollView(slivers: [$])',
+};
+
+const Map<String, String> _given = {
+  'GlassFloatingTabBar.tabBar!':
+      'const GlassTabBar(destinations: '
+      'heldDestinations, selectedIndex: 0, onDestinationSelected: null)',
+  'GlassListRow.title!': 'heldOther',
+  'GlassListSection.ids!': "const ['a']",
+  'GlassMenuAnchor.child!': 'heldOther',
+  'GlassNavigationBar.largeTitle!': 'heldOther',
+  'GlassNavigationBar.title!': 'heldOther',
+  'GlassPageScaffold.navigationBar':
+      'const GlassNavigationBar(title: heldOther)',
+  'GlassPageScaffold.toolbar': 'const GlassToolbar(items: heldItems)',
+  'GlassSlider.min': '-1',
+  'GlassSliverListSection.ids!': "const ['a']",
+  'GlassSliverRefreshControl.onRefresh!': '() async {}',
+  'RawGlassSwipeActions.actionBuilder!': '(_, _) => heldOther',
 };
 
 Widget _app(GlobalKey<NavigatorState> navigator, Widget child) => WidgetsApp(
@@ -623,6 +737,81 @@ void main() {
     });
   }
 
+  final written = ChildStateCases(
+    readApiListing(File('test/api/public_api.txt').readAsStringSync()),
+  );
+  final text = written.write(not: _another, hosts: _hosts, given: _given);
+
+  test('the written cases are those of the API listing', () {
+    expect(
+      written.missing.toSet(),
+      isEmpty,
+      reason:
+          'a value for each in ChildStateCases.values or _given, or why '
+          'not in _another',
+    );
+    final file = File('test/child_state_test.g.dart');
+    if (Platform.environment['UPDATE_CHILD_STATE'] == '1') {
+      file.writeAsStringSync(text);
+      Process.runSync('dart', ['format', file.path]);
+      return;
+    }
+    String bare(String text) => text.replaceAll(RegExp(r'[\s,]'), '');
+    expect(
+      bare(file.readAsStringSync()),
+      bare(text),
+      reason:
+          'the public API changed: UPDATE_CHILD_STATE=1 flutter test '
+          'test/child_state_test.dart',
+    );
+  });
+
+  for (final MapEntry(key: name, value: changes) in _written.entries) {
+    testWidgets('$name: kept as any other parameter is set and unset', (
+      tester,
+    ) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final child = find.byType(_Child, skipOffstage: false);
+      final lost = <String>[];
+      for (final MapEntry(key: parameter, value: change) in changes.entries) {
+        final on = ValueNotifier(false);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _app(
+            GlobalKey(),
+            ValueListenableBuilder(
+              valueListenable: on,
+              builder: (context, on, _) => change(on: on),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        if (tester.takeException() case final error?) {
+          lost.add('$parameter: ${'$error'.split('\n').first}');
+          continue;
+        }
+        if (child.evaluate().length != 1) {
+          lost.add('$parameter: ${child.evaluate().length} children');
+          continue;
+        }
+        final state = tester.state(child);
+        for (final value in [true, false]) {
+          on.value = value;
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          if (tester.takeException() case final error?) {
+            lost.add('$parameter: ${'$error'.split('\n').first}');
+          }
+          if (!state.mounted || child.evaluate().length != 1) {
+            lost.add('$parameter: lost as it is ${value ? 'set' : 'unset'}');
+            break;
+          }
+        }
+      }
+      expect(lost, isEmpty);
+    });
+  }
+
   test('every public widget with a child is held here, or says why its child '
       'stays', () {
     final holds = {
@@ -644,6 +833,7 @@ void main() {
     final told = {
       for (final MapEntry(:key, :value) in _changes.entries)
         if (value.isNotEmpty) key,
+      for (final name in _written.keys) name.split(RegExp('[.,]')).first,
       ..._steady.keys,
     };
     expect(holds.difference(told), isEmpty);

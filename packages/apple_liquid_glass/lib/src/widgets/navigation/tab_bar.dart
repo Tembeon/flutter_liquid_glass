@@ -633,8 +633,13 @@ class const GlassTabBar({
 
   // The bar's build under its root, whose [selector] key moves the selector,
   // with its lens, focus and motion, between the hosts a change of the bar's
-  // accessory, minimize behavior or trailing picks.
-  Widget _build(BuildContext context, GlobalKey selector) {
+  // accessory, minimize behavior or trailing picks; [accessoryKey] moves the
+  // accessory's content likewise.
+  Widget _build(
+    BuildContext context,
+    GlobalKey selector,
+    GlobalKey accessoryKey,
+  ) {
     final metrics = metricsOf(context, style: style);
     final look = GlassTheme.resolveStyle(
       context,
@@ -729,7 +734,10 @@ class const GlassTabBar({
             ),
           },
         );
-    final accessory = bottomAccessory;
+    final accessory = switch (bottomAccessory) {
+      final child? => KeyedSubtree(key: accessoryKey, child: child),
+      null => null,
+    };
     final search = switch (trailing) {
       final GlassTabBarSearch search => search,
       _ => null,
@@ -844,7 +852,9 @@ class const _TabBarRoot({required final GlassTabBar bar})
 
 class _TabBarRootState() extends State<_TabBarRoot> {
   final _selector = GlobalKey(debugLabel: 'GlassTabBar selector');
+  final _accessory = GlobalKey(debugLabel: 'GlassTabBar accessory');
 
   @override
-  Widget build(BuildContext context) => widget.bar._build(context, _selector);
+  Widget build(BuildContext context) =>
+      widget.bar._build(context, _selector, _accessory);
 }
