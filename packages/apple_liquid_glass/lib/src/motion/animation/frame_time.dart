@@ -14,7 +14,9 @@ import 'package:meta/meta.dart';
 /// stopwatch the test fakes too counts a doze and a sleep: a finger that
 /// moves a value by hand, which lets the clock sleep between two frames,
 /// keeps its speed. The first frame after a change made between two frames
-/// still starts where the change was made.
+/// still starts where the change was made, as a ticker's does; after an input
+/// it counts from the input, as a device's does and a gesture's timer in a
+/// test: a finger that rests for a pump of 600 ms has held for 600 ms.
 ///
 /// Input events are stamped at their own time stamp, moved onto the frame
 /// clock by the pointer clock offset: UIKit's measured delays count from
@@ -81,6 +83,8 @@ final class FrameTime({
   // heard an input, and the time the test let pass since.
   double _heldTime = 0;
   Stopwatch? _heldWatch;
+  // Whether that was an input, from which the next frame counts.
+  bool _heard = false;
   bool _asleep = false;
   // The latest frame before the clock fell asleep: what is read or changed
   // later in that frame takes its time.
@@ -115,6 +119,13 @@ final class FrameTime({
       if (_stampsAgree && lag > 0 && lag < 1) {
         final woken = _wakeTime + lag / _dilation();
         if (_base + seconds < woken) _base = woken - seconds;
+      }
+    }
+    if (_heard) {
+      _heard = false;
+      if (!_stampsAgree) {
+        final passed = _passed;
+        if (_base + seconds < passed) _base = passed - seconds;
       }
     }
     if (_dozeStamp case final dozed?) {
@@ -173,9 +184,10 @@ final class FrameTime({
     return t > _time ? t : _time;
   }
 
-  void _hold(double t) {
+  void _hold(double t, {bool input = false}) {
     _heldTime = t;
     _heldWatch = _stopwatch()?..start();
+    _heard = input && _heldWatch != null;
   }
 
   bool _standsIn(Duration? frameStamp) =>
@@ -188,7 +200,8 @@ final class FrameTime({
     _asleep = false;
     if (_standsIn(frameStamp)) return;
     _time = _base = _passed;
-    _hold(_time);
+    // What an input wakes, it wakes at its own time.
+    _hold(_time, input: _heard && _time == _heldTime);
   }
 
   double _tell(double t) {
@@ -213,7 +226,7 @@ final class FrameTime({
       final tick = _tickStamp;
       if (!_stampsAgree || tick == null) {
         final t = read();
-        _hold(t);
+        _hold(t, input: true);
         return t;
       }
       final since = (_occurred(timeStamp, now) - tick).inMicroseconds / 1e6;
@@ -233,7 +246,9 @@ final class FrameTime({
       if (t > _time) _time = t;
       if (passed > _time) _time = passed;
     }
-    if (_heldWatch != null || !_trusts(timeStamp, now)) _hold(_time);
+    if (_heldWatch != null || !_trusts(timeStamp, now)) {
+      _hold(_time, input: true);
+    }
     _wakeTime = _time;
     return _time;
   }

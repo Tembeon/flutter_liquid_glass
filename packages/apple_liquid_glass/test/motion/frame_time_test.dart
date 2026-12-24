@@ -139,6 +139,52 @@ void main() {
     expect(frames.read(), closeTo(slept + 3 + frame / 1e6, 1e-4));
   });
 
+  for (final slept in [true, false]) {
+    test(
+      'under a fake frame clock the frame after an input counts from the '
+      'input ${slept ? 'that woke the clock' : 'before the first frame'}',
+      () {
+        final engine = _Engine();
+        final frames = engine.frames();
+        if (slept) {
+          for (var i = 0; i < 3; i++) {
+            final stamp = _us(i * frame);
+            frames.advance(stamp, stamp);
+            engine.now = stamp + const Duration(seconds: 10);
+          }
+          frames.sleep();
+        } else {
+          engine.now = const Duration(seconds: 10);
+        }
+        engine.tested = const Duration(seconds: 3);
+        final landed = frames.stamp(Duration.zero);
+        expect(landed, closeTo(slept ? 3 + 2 * frame / 1e6 : 0, 1e-4));
+        frames.wake();
+        engine.tested += const Duration(milliseconds: 600);
+        const stamp = Duration(seconds: 4);
+        frames.advance(stamp, stamp);
+        expect(frames.time, closeTo(landed + 0.6, 1e-3));
+        // Later frames count from that one.
+        engine.tested += _us(frame);
+        frames.advance(stamp + _us(frame), stamp + _us(frame));
+        expect(frames.time, closeTo(landed + 0.6 + frame / 1e6, 1e-3));
+
+        // A change made after a rest starts in its first frame, whatever was
+        // heard before the rest.
+        frames
+          ..stamp(Duration.zero)
+          ..sleep();
+        engine.tested += const Duration(seconds: 1);
+        final changed = frames.read();
+        frames.wake();
+        engine.tested += const Duration(milliseconds: 100);
+        const later = Duration(seconds: 6);
+        frames.advance(later, later);
+        expect(frames.time, closeTo(changed, 1e-3));
+      },
+    );
+  }
+
   test('a clock that slept in a frame wakes later in it at the time of the '
       'frame', () {
     final engine = _Engine();

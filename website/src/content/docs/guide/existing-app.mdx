@@ -285,28 +285,11 @@ and the keyboard of the screen it shows on, under a `GlassScope` of its own.
 
 ## Bring your tests along
 
-`pumpAndSettle`, `tap` and `enterText` drive glass pages as they drive old ones. What an old test may
+`pumpAndSettle`, `tap`, `longPress` and `enterText` drive glass pages as they drive old ones. What an old test may
 stumble over:
 
 - **`main` waits now.** A test that calls your `main` has to `await` it, since `runApp` comes after
   `precacheGlass`. Pumping the app's widget is simpler.
-- **`longPress` arrives as a tap.** It draws no frame between the finger's landing and its hold, and the
-  motion clock counts from a frame. Give it one:
-
-  ```dart title="test/home_test.dart" {7}
-  import 'package:flutter/widgets.dart';
-  import 'package:flutter_test/flutter_test.dart';
-
-  Future<void> hold(WidgetTester tester, Finder finder) async {
-    final finger = await tester.startGesture(tester.getCenter(finder));
-    // The frame the hold is counted from.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    await finger.up();
-    await tester.pumpAndSettle();
-  }
-  ```
-
 - **`pageBack`** looks for the buttons of Material and Cupertino. Tap `find.backButton()`, which finds
   those and the one of a glass page.
 - **`find.byTooltip`** finds no bar item. `find.glassBarItem('Search')` of
