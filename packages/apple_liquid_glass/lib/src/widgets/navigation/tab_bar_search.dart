@@ -416,7 +416,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                                       glyph: glyph,
                                       field: switch (widget.search.field) {
                                         final GlassSearchField field => field,
-                                        _ => const GlassSearchField(),
+                                        _ => null,
                                       },
                                       rtl: rtl,
                                       onTap: widget.search.controller.openView,

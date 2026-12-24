@@ -316,7 +316,7 @@ class const GlassSearchField({
 
   @override
   Widget build(BuildContext context) {
-    final look = lookAt(context);
+    final look = GlassSearchFieldInternal.lookOf(context, style);
     return RawGlassSearchField(
       controller: controller,
       focusNode: focusNode,
@@ -383,9 +383,12 @@ class const GlassSearchField({
 /// What a tab bar's search tab draws of the field its circle turns into.
 @internal
 extension GlassSearchFieldInternal on GlassSearchField {
-  /// The field's look at [context]: its style over the theme's and the
-  /// defaults.
-  GlassSearchFieldStyle lookAt(BuildContext context) => GlassTheme.resolveStyle(
+  /// The look at [context] of a field of [style]: that over the theme's and
+  /// the defaults.
+  static GlassSearchFieldStyle lookOf(
+    BuildContext context,
+    GlassSearchFieldStyle? style,
+  ) => GlassTheme.resolveStyle(
     context,
     style,
     GlassSearchField._defaults(context),

@@ -8,8 +8,10 @@ class const _SearchCircle({
   required final ValueListenable<double> q,
   required final ValueListenable<double> placeholder,
   required final Color glyph,
-  // The field the circle turns into.
-  required final GlassSearchField field,
+  // The field the circle turns into, or null for a plain one. A tab bar without
+  // a search compiles this too: a field made here would put the text input in
+  // every app with a tab bar.
+  required final GlassSearchField? field,
   required final bool rtl,
   required final VoidCallback onTap,
   required final WidgetStatesController? statesController,
@@ -49,7 +51,10 @@ class const _SearchCircle({
                   alignment: AlignmentDirectional.centerStart,
                   child: Builder(
                     builder: (context) => SearchPlaceholder(
-                      look: field.lookAt(context),
+                      look: GlassSearchFieldInternal.lookOf(
+                        context,
+                        field?.style,
+                      ),
                       states: const {},
                       scale: GlassTextScale.of(
                         context,
@@ -57,7 +62,7 @@ class const _SearchCircle({
                         max: _restingTextScale.max,
                         role: GlassTextRole.body,
                       ).inRow,
-                      text: field.placeholder,
+                      text: field?.placeholder,
                     ),
                   ),
                 ),
