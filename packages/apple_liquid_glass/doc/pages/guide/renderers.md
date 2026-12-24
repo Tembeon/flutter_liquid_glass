@@ -96,9 +96,9 @@ Future<void> main() async {
 }
 ```
 
-With `warmUp: true`, in a `GlassApp` too, it also draws each shader once off the screen, which moves the first frame's
+With `warmUp: true` it also draws each shader once off the screen, which moves the first frame's
 pipeline work ahead of it. The system keeps those pipelines on disk, so that helps the first launch
-after an install and costs a little on every one. It is off by default. A failure is reported
+after an install and costs a little on every one. It is off by default, and a `GlassApp` needs the call in `main` for it. A failure is reported
 through `FlutterError`, and the app draws fake glass.
 
 ### What this device can do

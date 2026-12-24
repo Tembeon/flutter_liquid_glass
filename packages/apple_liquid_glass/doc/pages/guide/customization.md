@@ -1,5 +1,6 @@
 ---
 title: Four levels of customization
+words: styleFrom
 ---
 
 # Four levels of customization
@@ -182,7 +183,7 @@ theme, then from iOS, so a style says only what differs.
 Most colors are a `WidgetStateProperty`, as in Flutter's `ButtonStyle`, because they can differ
 while the component is pressed, selected or disabled. Where a component has a `styleFrom`, it takes
 plain values and wraps them. One with a `disabledForegroundColor`, as a button's, leaves the disabled
-state alone until you give it. Any other counts in every state, so
+state alone until you give it. The others don't tell it apart:
 `GlassSegmentedControl.styleFrom(foregroundColor: brand)` also colors a disabled segment, which iOS
 draws gray. Name the states to keep the gray. Null leaves a state to the theme and iOS:
 

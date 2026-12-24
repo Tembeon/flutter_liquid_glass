@@ -121,22 +121,20 @@ class _ReaderPageState() extends State<ReaderPage> {
           child: GlassSafeAreaBar(
             edge: AxisDirection.down,
             bar: Center(heightFactor: 1, child: _glass(paper)),
-            child: GlassContentScroll(
-              child: CustomScrollView(
-                controller: _scroll,
-                slivers: [
-                  const SliverToBoxAdapter(child: _Cover()),
-                  SliverSafeArea(
-                    top: false,
-                    sliver: SliverList.list(
-                      children: [
-                        for (final sentences in chapter)
-                          _paragraph(sentences, paper),
-                      ],
-                    ),
+            child: CustomScrollView(
+              controller: _scroll,
+              slivers: [
+                const SliverToBoxAdapter(child: _Cover()),
+                SliverSafeArea(
+                  top: false,
+                  sliver: SliverList.list(
+                    children: [
+                      for (final sentences in chapter)
+                        _paragraph(sentences, paper),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

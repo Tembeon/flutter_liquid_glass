@@ -486,7 +486,7 @@ in place. `context.push` slides a new one over it.
 
 ## In a tab, or over the tabs
 
-Each tab of a `GlassTabScaffold` can hold a navigator of its own. `Navigator.of` finds the one
+Each tab of a `GlassTabScaffold` has a navigator of its own. `Navigator.of` finds the one
 around `context`, so a push from a page in a tab slides in above that tab's page and leaves the tab
 bar. To cover the tab bar as well, push on the root:
 
@@ -536,7 +536,7 @@ a share of the way, for a test of what shows halfway.
 ## Reference
 
 - `builder`: `WidgetBuilder`. Builds the page.
-- `title`: `String?`. The page's name: what screen readers announce as it opens, and what the back button of a page above shows when this page's navigation bar has no text title (Flutter: `CupertinoPageRoute.title`).
+- `title`: `String?`. The page's name: what screen readers announce as it opens, and what they read for the back button of a page above when this page's navigation bar has no text title (Flutter: `CupertinoPageRoute.title`).
 - `source`: `MotionSource?`. The source the page zooms out of and back into, shown by a `GlassZoomSource`, or a `GlassBarButton.zoomSource`, or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a finger's drag or a pinch would start to shrink a zoomed page; false keeps the page where it is, as UIKit's `ZoomOptions.interactiveDismissShouldBegin` does.
 - `zoomDimmingColor`: `Color?`. The dim over the page underneath a zoomed page at full strength, as UIKit's `ZoomOptions.dimmingColor`; null for the theme's `GlassColorScheme.dimming`, else black at 15 percent.

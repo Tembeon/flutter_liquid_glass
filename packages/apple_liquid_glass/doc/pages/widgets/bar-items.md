@@ -1,5 +1,6 @@
 ---
 title: Bar items
+words: actions, overflow menu
 names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer
 ---
 

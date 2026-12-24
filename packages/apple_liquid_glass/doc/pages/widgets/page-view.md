@@ -1,6 +1,6 @@
 ---
 title: Page view
-words: carousel, onboarding, TabBarView
+words: PageView, carousel, onboarding, TabBarView
 names: GlassPageIndexDisplay, GlassPageScrollPhysics, GlassPageView
 ---
 

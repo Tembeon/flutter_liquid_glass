@@ -177,8 +177,8 @@ GlassNavigationBar(
 
 The automatic button is a chevron, and a screen reader hears the title of the page below: its bar's
 title if that is a plain `Text`, or the `title` of its route. Pass `previousPageTitle` to name it
-yourself and show the words beside the chevron, up to 250 points of them. `backButtonDisplayMode`
-changes both:
+yourself and show the words beside the chevron; a title wider than 250 points leaves the chevron alone.
+`backButtonDisplayMode` changes both:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
 - `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron
@@ -617,7 +617,7 @@ golden of two bars in between.
 - `trailing`: `List<GlassBarEntry>`, by default `const []`. The capsules at the trailing edge (UIKit `rightBarButtonItems`).
 - `automaticallyImplyLeading`: `bool`, by default `true`. Whether the page gets a back button when `leading` is empty and a glass page lies below (UIKit `hidesBackButton` false).
 - `leadingSupplementsBackButton`: `bool`, by default `false`. Whether `leading` stands after the back button, in capsules of its own, rather than in its place (UIKit `leftItemsSupplementBackButton`, false by default).
-- `previousPageTitle`: `String?`. The back button's name for the page below, shown beside its chevron in the `GlassBackButtonDisplayMode.title` mode; without it the chevron shows alone and assistive technology reads the page below's title.
+- `previousPageTitle`: `String?`. The back button's name for the page below, shown beside its chevron in the `GlassBackButtonDisplayMode.title` mode, where it is at most 250 points wide; without it the chevron shows alone and assistive technology reads the page below's title.
 - `backButtonDisplayMode`: `GlassBackButtonDisplayMode`, by default `GlassBackButtonDisplayMode.title`. How the back button names the page below.
 - `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or null for none.
 - `style`: `GlassNavigationBarStyle?`. The look, over the theme's.

@@ -1,6 +1,6 @@
 ---
 title: Pull to refresh
-words: RefreshIndicator, CupertinoSliverRefreshControl
+words: pull down, RefreshIndicator, CupertinoSliverRefreshControl
 names: GlassRefreshBuilder, GlassRefreshCallback, GlassRefreshControlStyle, GlassRefreshController, GlassRefreshDetails, GlassRefreshSpin, GlassSliverRefreshControl, RawGlassSliverRefreshControl
 ---
 

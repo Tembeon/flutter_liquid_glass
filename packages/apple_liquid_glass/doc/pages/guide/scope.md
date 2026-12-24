@@ -1,5 +1,6 @@
 ---
 title: GlassApp and GlassScope
+words: root widget, widget preview
 names: GlassApp, GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope, GlassScope
 ---
 

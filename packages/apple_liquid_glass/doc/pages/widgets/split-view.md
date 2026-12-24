@@ -235,7 +235,7 @@ Widget build(BuildContext context) => const GlassSplitView(
 );
 ```
 
-- The sidebar stops at its `minimum`. Pull 50 points further and it folds away. Come back in the same
+- The sidebar stops at its `min`. Pull 50 points further and it folds away. Come back in the same
   drag and it returns at the width it had. Without a sidebar button it stops at the minimum and
   never folds.
 - A double tap on the line returns the sidebar to its preferred width.
@@ -244,7 +244,7 @@ Widget build(BuildContext context) => const GlassSplitView(
 `primaryWidth` is a `GlassWidthRange`: where the sidebar starts and how far a hand takes it.
 `GlassWidthRange.fraction` starts it at a share of the view, such as half, and `preferredIn` is the
 width that comes to. `minSecondaryWidth` is what the content keeps beside it: the sidebar stops
-there even short of its `maximum`.
+there even short of its `max`.
 
 The slide of the sidebar, its fold and the divider are this package's own; iOS was not measured for
 them.

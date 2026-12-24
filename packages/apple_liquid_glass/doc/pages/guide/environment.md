@@ -104,12 +104,10 @@ the two, and read the room below the scaffold, because the page's own `context` 
 nothing of the bars:
 
 ```dart
-GlassContentScroll(
-  child: Builder(
-    builder: (context) => ListView(
-      padding: MediaQuery.paddingOf(context).add(const EdgeInsets.all(16)),
-      children: const [Text('Fern'), Text('Cactus')],
-    ),
+Builder(
+  builder: (context) => ListView(
+    padding: MediaQuery.paddingOf(context).add(const EdgeInsets.all(16)),
+    children: const [Text('Fern'), Text('Cactus')],
   ),
 )
 ```

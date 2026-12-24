@@ -1,5 +1,6 @@
 ---
 title: Working with AI agents
+words: claude, codex, cursor, llms.txt, mcp
 ---
 
 # Working with AI agents

@@ -1,6 +1,6 @@
 ---
 title: Localization
-words: translation, language, rtl, right to left, arabic, hebrew, intl
+words: translation, language, rtl, right to left, arabic, hebrew, intl, l10n, i18n, first day of week
 names: DefaultGlassLocalizations, GlassLocalizations
 ---
 

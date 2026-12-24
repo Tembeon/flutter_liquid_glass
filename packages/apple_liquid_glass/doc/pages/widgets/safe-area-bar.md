@@ -1,5 +1,6 @@
 ---
 title: Bars of your own
+words: bottomNavigationBar, persistentFooterButtons, chat input, message composer, keyboard toolbar, filter bar
 names: GlassKeyboardBar, GlassSafeAreaBar
 ---
 
@@ -51,13 +52,11 @@ class _TripsPageState() extends State<TripsPage> {
           onChanged: (name) => setState(() => _shown = name),
         ),
       ),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            for (final (photo, place, dates) in _trips[_shown]!)
-              TripCard(photo: photo, place: place, dates: dates),
-          ],
-        ),
+      child: ListView(
+        children: [
+          for (final (photo, place, dates) in _trips[_shown]!)
+            TripCard(photo: photo, place: place, dates: dates),
+        ],
       ),
     ),
   );
@@ -108,8 +107,7 @@ class const TripCard({
 - `edge` is `AxisDirection.up` for a bar under the navigation bar, `AxisDirection.down` for one above
   the toolbar, the tab bar or the home indicator.
 - `bar` is any widget. It gets the full width of the content and is as tall as it lays out.
-- `child` is the content, a `GlassContentScroll` around your list. It draws the edge effect and tells
-  the page how far you scrolled: a bare list only keeps clear of the bar.
+- `child` is the content, usually a list.
 
 Leave the bar without a background. The [scroll edge effect](widgets/scroll-edge) lies under it and
 keeps it readable: under a navigation bar the hard film grows down to your bar's far edge, and
@@ -150,13 +148,11 @@ child: GlassSafeAreaBar(
   child: GlassSafeAreaBar(
     edge: AxisDirection.down,
     bar: const _Delivery('Tomorrow, 9 to 11'),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final (name, price) in _basket)
-            GlassListRow(title: Text(name), detail: Text(price)),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final (name, price) in _basket)
+          GlassListRow(title: Text(name), detail: Text(price)),
+      ],
     ),
   ),
 ),

@@ -1,5 +1,6 @@
 ---
 title: Arrangements and panes
+words: TwoPane, inspector, side by side
 names: GlassArrangement, GlassPane
 ---
 
