@@ -177,6 +177,73 @@ void main() {
     );
   });
 
+  testWidgets('a finger held on the indicator beside the caret scrubs the '
+      'text and leaves the caret alone', (tester) async {
+    final notes = TextEditingController(
+      text: [for (var i = 0; i < 60; i++) 'Line $i'].join('\n'),
+    );
+    addTearDown(notes.dispose);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTextView(
+          controller: notes,
+          focusNode: focus,
+          textAlign: TextAlign.end,
+        ),
+      ),
+    );
+    focus.requestFocus();
+    notes.selection = const TextSelection.collapsed(offset: 6);
+    await tester.pumpAndSettle();
+    final text = tester.state<EditableTextState>(find.byType(EditableText));
+    final scroll = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(GlassTextView),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    final box = tester.renderObject<RenderGlassScrollIndicator>(_indicator);
+    Offset thumb() => box.localToGlobal(box.thumb!.center) - const Offset(5, 0);
+
+    // The scroll shows the indicator, and the caret then stands beside it.
+    await tester.drag(find.byType(GlassTextView), const Offset(0, -40));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(box.motion.opacity, 1);
+    final render = text.renderEditable;
+    notes.selection = render.getPositionForPoint(thumb()).asCaret;
+    await tester.pump();
+    final caret = render.getLocalRectForCaret(notes.selection.extent);
+    expect(
+      (render.localToGlobal(caret.center) - thumb()).distance,
+      lessThan(40),
+    );
+    final before = scroll.pixels;
+    final finger = await tester.startGesture(thumb());
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(render.floatingCursorOn, isFalse);
+    await tester.pump(const Duration(milliseconds: 80));
+    await finger.moveBy(const Offset(0, 20));
+    await tester.pump();
+    expect(render.floatingCursorOn, isFalse);
+    expect(scroll.pixels, greaterThan(before + 100));
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    // With the indicator gone the same press takes the caret.
+    await tester.pump(const Duration(seconds: 2));
+    notes.selection = render.getPositionForPoint(thumb()).asCaret;
+    await tester.pump();
+    final press = await tester.startGesture(thumb());
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(render.floatingCursorOn, isTrue);
+    await press.up();
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets(
     'a text view draws its own indicator alone, on a desktop and in a '
     'content scroll too',
@@ -532,4 +599,8 @@ void main() {
     expect(text.cursorWidth, 8);
     expect(text.cursorRadius, Radius.zero);
   });
+}
+
+extension on TextPosition {
+  TextSelection get asCaret => TextSelection.fromPosition(this);
 }

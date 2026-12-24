@@ -1273,8 +1273,9 @@ final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
 ///
 /// Its delay is chosen at touch-down: [nearDelay] on a focused field for a
 /// finger within [near] of the caret's center that is not the second tap of
-/// a double tap, [delay] otherwise. A finger that travels more than 8 points
-/// first fails it, and so does a release. Recognized, it holds the touch:
+/// a double tap, [delay] otherwise, or while a gesture around the field may
+/// still take the finger, as the hold that grabs a scroll indicator beside the
+/// caret does. A finger that travels more than 8 points first fails it, and so does a release. Recognized, it holds the touch:
 /// within [near] of the caret's rect on a focused field it grabs the caret,
 /// which keeps the finger's offset from then on, so a still press by the
 /// caret, a slow tap among them, leaves it where it was; farther, the caret
@@ -1420,6 +1421,11 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
     }
     // A field that turned read-only under the finger has no caret to press.
     if (!_owner._pressesCaret) return _fail();
+    if (!_long && down.waitsForGestureAround) {
+      _long = true;
+      _due = down.contactTime + delay;
+      return InteractionUpdate.none;
+    }
     _due = null;
     _recognized = true;
     _owner._pressBegan(down.globalPosition, long: _long);

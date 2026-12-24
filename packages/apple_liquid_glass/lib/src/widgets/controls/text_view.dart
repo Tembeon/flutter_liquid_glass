@@ -524,59 +524,66 @@ class _GlassTextViewState() extends State<GlassTextView> {
       _defaults(context),
     );
     final scroll = _scroll;
-    return RawGlassTextField(
-      controller: widget.controller,
-      focusNode: widget.focusNode,
-      onChanged: widget.onChanged,
-      onEditingComplete: widget.onEditingComplete,
-      onSubmitted: widget.onSubmitted,
-      onTap: widget.onTap,
-      onTapOutside: widget.onTapOutside,
-      maxLength: widget.maxLength,
-      textAlign: widget.textAlign,
-      inputFormatters: widget.inputFormatters,
-      keyboardType: widget.keyboardType,
-      textInputAction: widget.textInputAction,
-      keyboardAppearance: widget.keyboardAppearance,
-      autofillHints: widget.autofillHints,
-      smartDashesType: widget.smartDashesType,
-      smartQuotesType: widget.smartQuotesType,
-      selectionControls: widget.selectionControls,
-      cursorWidth: widget.cursorWidth,
-      cursorRadius: widget.cursorRadius,
-      mouseCursor: widget.mouseCursor,
-      spellCheckConfiguration: widget.spellCheckConfiguration,
-      undoController: widget.undoController,
-      scrollPhysics: widget.scrollPhysics,
-      textCapitalization: widget.textCapitalization,
-      autocorrect: widget.autocorrect,
-      enableSuggestions: widget.enableSuggestions,
-      enabled: widget.enabled,
-      readOnly: widget.readOnly,
-      autofocus: widget.autofocus,
-      semanticLabel: widget.semanticLabel,
-      semanticHint: widget.placeholder,
-      restorationId: widget.restorationId,
-      statesController: widget.statesController,
-      maxLines: null,
-      expands: true,
-      scrollController: scroll,
-      contextMenuBuilder: widget.contextMenuBuilder,
-      builder: (context, details) => GlassHighlightPaint(
-        statesListenable: details.statesListenable,
-        focusColor: look.focusColor,
-        hoverColor: const Color(0x00000000),
-        shape: const LiquidRoundedRectangle(radius: 0),
-        child: _indicated(context, details, look, scroll),
-      ),
+    // Around the field, whose press of the caret waits for the hold that grabs
+    // the indicator.
+    return GlassScrollIndicator(
+      controller: scroll,
+      child: _field(look, scroll),
     );
   }
 
-  Widget _indicated(
+  Widget _field(GlassTextViewStyle look, ScrollController scroll) =>
+      RawGlassTextField(
+        controller: widget.controller,
+        focusNode: widget.focusNode,
+        onChanged: widget.onChanged,
+        onEditingComplete: widget.onEditingComplete,
+        onSubmitted: widget.onSubmitted,
+        onTap: widget.onTap,
+        onTapOutside: widget.onTapOutside,
+        maxLength: widget.maxLength,
+        textAlign: widget.textAlign,
+        inputFormatters: widget.inputFormatters,
+        keyboardType: widget.keyboardType,
+        textInputAction: widget.textInputAction,
+        keyboardAppearance: widget.keyboardAppearance,
+        autofillHints: widget.autofillHints,
+        smartDashesType: widget.smartDashesType,
+        smartQuotesType: widget.smartQuotesType,
+        selectionControls: widget.selectionControls,
+        cursorWidth: widget.cursorWidth,
+        cursorRadius: widget.cursorRadius,
+        mouseCursor: widget.mouseCursor,
+        spellCheckConfiguration: widget.spellCheckConfiguration,
+        undoController: widget.undoController,
+        scrollPhysics: widget.scrollPhysics,
+        textCapitalization: widget.textCapitalization,
+        autocorrect: widget.autocorrect,
+        enableSuggestions: widget.enableSuggestions,
+        enabled: widget.enabled,
+        readOnly: widget.readOnly,
+        autofocus: widget.autofocus,
+        semanticLabel: widget.semanticLabel,
+        semanticHint: widget.placeholder,
+        restorationId: widget.restorationId,
+        statesController: widget.statesController,
+        maxLines: null,
+        expands: true,
+        scrollController: scroll,
+        contextMenuBuilder: widget.contextMenuBuilder,
+        builder: (context, details) => GlassHighlightPaint(
+          statesListenable: details.statesListenable,
+          focusColor: look.focusColor,
+          hoverColor: const Color(0x00000000),
+          shape: const LiquidRoundedRectangle(radius: 0),
+          child: _text(context, details, look),
+        ),
+      );
+
+  Widget _text(
     BuildContext context,
     GlassTextFieldDetails details,
     GlassTextViewStyle look,
-    ScrollController scroll,
   ) {
     final states = details.states;
     final scale = GlassTextScale.of(context, role: _textRole);
@@ -588,41 +595,38 @@ class _GlassTextViewState() extends State<GlassTextView> {
       ),
     );
     final placeholder = widget.placeholder;
-    return GlassScrollIndicator(
-      controller: scroll,
-      child: Padding(
-        padding: look.padding!,
-        child: ScrollConfiguration(
-          behavior: _Unindicated(ScrollConfiguration.of(context)),
-          // The same stack with a placeholder and without, so the text keeps
-          // its state; the size the text takes by itself.
-          child: Stack(
-            fit: StackFit.passthrough,
-            children: [
-              if (placeholder != null)
-                Positioned.fill(
-                  child: TextPlaceholder(
-                    controller: details.controller,
-                    text: placeholder,
-                    style: text.copyWith(
-                      color: resolve(
-                        look.placeholderColor,
-                        TextPlaceholder.color,
-                      ),
+    return Padding(
+      padding: look.padding!,
+      child: ScrollConfiguration(
+        behavior: _Unindicated(ScrollConfiguration.of(context)),
+        // The same stack with a placeholder and without, so the text keeps
+        // its state; the size the text takes by itself.
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            if (placeholder != null)
+              Positioned.fill(
+                child: TextPlaceholder(
+                  controller: details.controller,
+                  text: placeholder,
+                  style: text.copyWith(
+                    color: resolve(
+                      look.placeholderColor,
+                      TextPlaceholder.color,
                     ),
-                    scale: scale,
-                    textAlign: details.textAlign,
-                    maxLines: null,
                   ),
+                  scale: scale,
+                  textAlign: details.textAlign,
+                  maxLines: null,
                 ),
-              details.text(
-                style: text,
-                cursorColor: resolve(look.cursorColor),
-                scale: scale,
-                loupeBuilder: GlassTextLoupe.builder,
               ),
-            ],
-          ),
+            details.text(
+              style: text,
+              cursorColor: resolve(look.cursorColor),
+              scale: scale,
+              loupeBuilder: GlassTextLoupe.builder,
+            ),
+          ],
         ),
       ),
     );

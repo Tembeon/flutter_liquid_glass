@@ -354,19 +354,31 @@ final class _Grab(
   bool accepts(PointerDownInput down) =>
       super.accepts(down) && _grabbable(down.position);
 
+  // From the touch on the indicator until the hold grabs it or fails.
+  bool _undecided = false;
+
+  @override
+  bool get goesBeforeDrags => _undecided;
+
   @override
   InteractionUpdate handle(InteractionInput input) {
-    if (input is PointerDownInput && !accepts(input)) {
-      return InteractionUpdate.none;
+    if (input is PointerDownInput) {
+      if (!accepts(input)) return InteractionUpdate.none;
+      _undecided = true;
     }
-    return _hold.handle(input);
+    return _decided(_hold.handle(input));
   }
 
   @override
   double? get nextDue => _hold.nextDue;
 
   @override
-  InteractionUpdate advance(double time) => _hold.advance(time);
+  InteractionUpdate advance(double time) => _decided(_hold.advance(time));
+
+  InteractionUpdate _decided(InteractionUpdate update) {
+    if (update.claims || update.fails) _undecided = false;
+    return update;
+  }
 }
 
 class const _IndicatorBox({
