@@ -8814,6 +8814,7 @@ base class MotionDragLook
     BorderRadius borderRadius,
     Widget child,
   )
+  overrides: toString
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragScope extends InheritedTheme
   const MotionDragScope({

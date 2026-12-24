@@ -204,6 +204,9 @@ final _drawNothing = {
     'GlassTintAdjustment',
     'GlassTraitsOverride',
     'GlassZoomSource',
+    'MotionDragLayout',
+    'MotionDragSource',
+    'MotionDropTarget',
     'MotionHapticScope',
     'MotionIdle',
     'MotionLayout',
@@ -215,6 +218,7 @@ final _drawNothing = {
     'MotionTraitsOverride',
     'MotionTransition',
     'MotionValueBuilder',
+    'SliverMotionDragList',
     'VisibleTickerMode',
   ])
     name: 'draws nothing of its own',

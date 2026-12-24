@@ -170,6 +170,9 @@ base class const MotionDragLook() {
 
   /// The action that moves a thing one place towards the end of its list.
   String moveDown(BuildContext context) => 'Move down';
+
+  @override
+  String toString() => '${objectRuntimeType(this, 'MotionDragLook')}()';
 }
 
 /// Gives the drags below it a [look].
