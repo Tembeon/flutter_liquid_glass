@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
@@ -391,7 +390,7 @@ class const _FullScreenPage({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final page = GlassOwnBars(child: Builder(builder: builder));
+    final page = Builder(builder: builder);
     return filled
         ? GlassGround(
             color: GlassTheme.colorsOf(context).background,

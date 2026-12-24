@@ -8,6 +8,8 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show ofSamePresentation;
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
@@ -382,7 +384,7 @@ final class GlassPageBarLink._(
   /// whose bars come to be its own ([GlassOwnBars]). A route of the app's own
   /// in a navigator inside a glass page is no part of that page: it has none.
   static GlassPageBarLink? maybeOf(BuildContext context) {
-    final link = context.dependOnInheritedWidgetOfExactType<_LinkScope>()?.link;
+    final link = ofSamePresentation<_LinkScope>(context)?.link;
     final navigator = link?.route?.navigator;
     return navigator == null || identical(Navigator.maybeOf(context), navigator)
         ? link

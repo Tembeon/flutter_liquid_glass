@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show isOfSamePresentation;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -30,12 +32,24 @@ class const GlassBarInset({
 
   /// The covered parts of the left and right sides around [context], 0 for
   /// none.
+  ///
+  /// What covers the container a presentation was shown in covers the
+  /// presentation only where its own safe area says so.
   static BarSides of(BuildContext context) {
     final inset = context.dependOnInheritedWidgetOfExactType<GlassBarInset>();
     if (inset == null) return (left: 0, right: 0);
-    return context.isRightToLeft
+    final (:left, :right) = context.isRightToLeft
         ? (left: inset.trailing, right: inset.leading)
         : (left: inset.leading, right: inset.trailing);
+    if (left == 0 && right == 0 ||
+        isOfSamePresentation<GlassBarInset>(context)) {
+      return (left: left, right: right);
+    }
+    final safe = MediaQuery.paddingOf(context);
+    return (
+      left: math.min(left, safe.left),
+      right: math.min(right, safe.right),
+    );
   }
 
   @override

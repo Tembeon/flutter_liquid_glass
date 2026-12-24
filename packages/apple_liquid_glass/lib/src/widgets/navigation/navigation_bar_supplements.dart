@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show ofSamePresentation;
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -41,7 +41,7 @@ class const GlassBarSupplement({
 
   /// The supplement around [context], or null for none.
   static GlassBarSupplement? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassBarSupplement>();
+      ofSamePresentation<GlassBarSupplement>(context);
 
   @override
   bool updateShouldNotify(GlassBarSupplement oldWidget) =>
@@ -109,7 +109,7 @@ class const GlassBarPlace({
 
   /// The place around [context].
   static GlassBarPlace? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassBarPlace>();
+      ofSamePresentation<GlassBarPlace>(context);
 
   /// [bar] stands here; whether it is the one that leads.
   bool leads(Object bar) => row.stands(bar, at) || alone;
@@ -139,40 +139,10 @@ class const GlassSearchSupplement({
   this;
 
   /// The field around [context], or null for none.
-  static Widget? fieldOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<GlassSearchSupplement>()
-      ?.field;
+  static Widget? fieldOf(BuildContext context) =>
+      ofSamePresentation<GlassSearchSupplement>(context)?.field;
 
   @override
   bool updateShouldNotify(GlassSearchSupplement oldWidget) =>
       field != oldWidget.field;
-}
-
-/// Starts the bars of a presentation's content afresh where it is built under
-/// the container it was shown in, as on a navigator inside a split view's
-/// column: they take no item and no search field of the container's
-/// ([GlassBarSupplement], [GlassSearchSupplement]), and of a sidebar over
-/// the container ([GlassBarInset]) only what the presentation's own safe
-/// area keeps.
-@internal
-class const GlassPresentedBars({required final Widget child, super.key})
-    extends StatelessWidget {
-  /// Starts the bars of [child] afresh.
-  this;
-
-  @override
-  Widget build(BuildContext context) {
-    final inset = GlassBarInset.of(context);
-    final safe = MediaQuery.paddingOf(context);
-    final left = math.min(inset.left, safe.left);
-    final right = math.min(inset.right, safe.right);
-    final rtl = context.isRightToLeft;
-    return GlassBarInset(
-      leading: rtl ? right : left,
-      trailing: rtl ? left : right,
-      child: GlassBarSupplement(
-        child: GlassSearchSupplement(field: null, child: child),
-      ),
-    );
-  }
 }

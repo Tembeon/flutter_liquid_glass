@@ -12,9 +12,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
@@ -767,15 +765,13 @@ class const _SheetAssembly({
 class _SheetAssemblyState() extends State<_SheetAssembly> {
   // The app's content, one widget for the sheet's life: a new wrapper
   // around it leaves the app's builder alone.
-  late final Widget _app = GlassOwnBars(
-    child: switch ((
-      Builder(builder: widget.spec.builder),
-      widget.spec.source,
-    )) {
-      (final app, final source?) => _part(MatchedZoomPart.page, source, app),
-      (final app, null) => app,
-    },
-  );
+  late final Widget _app = switch ((
+    Builder(builder: widget.spec.builder),
+    widget.spec.source,
+  )) {
+    (final app, final source?) => _part(MatchedZoomPart.page, source, app),
+    (final app, null) => app,
+  };
 
   // The core runs a builder again when it is a new function, so each is
   // made again only when what it draws with changes: the look, by value.
@@ -881,11 +877,9 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         occlusions: const [],
         child: GlassMaterialScope(
           glass: glassSheetGlassOf(context),
-          child: GlassPresentedBars(
-            child: GlassLookText(
-              style: textStyle,
-              child: GlassPageBackground(color: pageColor, child: _app),
-            ),
+          child: GlassLookText(
+            style: textStyle,
+            child: GlassPageBackground(color: pageColor, child: _app),
           ),
         ),
       ),
