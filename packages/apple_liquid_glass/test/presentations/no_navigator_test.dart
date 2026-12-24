@@ -25,8 +25,8 @@ void main() {
           (error) => error.toString(),
           'message',
           allOf(
-            startsWith('A presentation found no Navigator above its context.'),
-            contains('navigatorKey.currentContext'),
+            startsWith('showGlassSheet found no Navigator.'),
+            contains('navigatorKey'),
           ),
         ),
       ),
