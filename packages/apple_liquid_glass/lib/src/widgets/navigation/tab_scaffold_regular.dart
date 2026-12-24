@@ -52,6 +52,10 @@ abstract final class _Regular() {
   static const double accessoryInset = 20;
   static const double accessoryPadding = 20;
 
+  // What an accessory that fills its room leaves at each side: not measured,
+  // as far as it stands above the bottom.
+  static const double accessoryMargin = accessoryInset;
+
   static const TextStyle selectedRow = TextStyle(fontWeight: FontWeight.w500);
 }
 
@@ -630,8 +634,13 @@ class _RegularChromeState() extends State<_RegularChrome> {
                 height: _Regular.accessoryHeight,
                 child: CustomSingleChildLayout(
                   delegate: _InsetShift(_accessoryShift, settled: 0, rtl: rtl),
-                  child: Center(
-                    child: _read(4, _RegularAccessory(child: accessory)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _Regular.accessoryMargin,
+                    ),
+                    child: Center(
+                      child: _read(4, _RegularAccessory(child: accessory)),
+                    ),
                   ),
                 ),
               ),

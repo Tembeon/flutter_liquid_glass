@@ -898,6 +898,26 @@ void main() {
     expect(_padding['One']!.bottom, 84);
   });
 
+  testWidgets('an accessory that fills its room stands 20 from the sidebar '
+      'and the window', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro11Landscape,
+      accessory: const Row(children: [Expanded(child: Text('Now'))]),
+    );
+    final accessory = tester.getRect(
+      find.ancestor(
+        of: find.text('Now'),
+        matching: _private('_RegularAccessory'),
+      ),
+    );
+    expect(accessory.left, 280 + 20);
+    expect(accessory.right, 1210 - 20);
+  });
+
   testWidgets('a sidebar over the content leaves the accessory undimmed, in '
       'the middle of what the sidebar leaves of the content', (tester) async {
     final controller = GlassTabController();
