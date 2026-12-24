@@ -15,7 +15,7 @@ class const _SheetBox({
 class _RenderSheetBox(
   // The view's own notifier, which lives as long as the view.
   final ValueListenable<_Frame> _frame,
-) extends RenderProxyBox {
+) extends RenderProxyBox with RenderMotionFollowMixin {
   double _laidOut = -1;
   Matrix4? _placed;
   final _transform = LayerHandle<TransformLayer>();
@@ -30,10 +30,11 @@ class _RenderSheetBox(
       markNeedsPaint();
     }
     // Where a screen reader finds the sheet follows [applyPaintTransform],
-    // which a move by paint alone leaves stale before Flutter 3.50.
+    // which a move by paint alone leaves stale before Flutter 3.50: once the
+    // sheet stands, on its way under a finger or on a spring.
     if (frame.transform != _placed) {
       _placed = frame.transform;
-      markNeedsSemanticsUpdate();
+      markNeedsSemanticsAtRest();
     }
   }
 

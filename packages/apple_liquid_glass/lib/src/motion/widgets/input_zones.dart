@@ -9,12 +9,14 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_zone.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -552,6 +554,14 @@ class const InputZones<T extends Object>({
   /// Whether the semantics of [child] are dropped, leaving the zones'.
   final bool excludeChildSemantics = true,
 
+  /// When accessibility reads the zones on the move: where they are drawn in
+  /// every frame, as a bar's buttons that change sides, or once they rest, as
+  /// the rows of a menu that opens or scrolls.
+  ///
+  /// A zone that comes or goes is told of at once either way.
+  final MotionSemanticsPolicy semanticsPolicy =
+      MotionSemanticsPolicy.everyFrame,
+
   /// What hears the touches on the host as a whole, in the host's
   /// coordinates; when two recognize on one input, the first wins. A
   /// rebuilt list takes over as `InputRegion.interactions` says.
@@ -657,6 +667,13 @@ class const InputZones<T extends Object>({
         ),
       )
       ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          semanticsPolicy,
+          defaultValue: MotionSemanticsPolicy.everyFrame,
+        ),
+      )
+      ..add(
         IterableProperty<Interaction>(
           'interactions',
           interactions,
@@ -754,6 +771,9 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks;
     var resized = laying;
+    final everyFrame =
+        widget.semanticsPolicy == MotionSemanticsPolicy.everyFrame;
+    var changed = everyFrame;
     for (final zone in _zones.values) {
       zone._syncNode();
       final anchor = zone._anchor;
@@ -762,11 +782,27 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
       // An absent zone is out of the semantics tree; the host's update
       // drops a zone that leaves, and one that appears is described anew.
       final live = zone.live;
-      if (live || zone._described) anchor.markNeedsSemanticsUpdate();
+      if (live != zone._described || everyFrame && live) {
+        changed = true;
+        anchor.markNeedsSemanticsUpdate();
+      }
       zone._described = live;
     }
-    _box?.markNeedsSemanticsUpdate();
+    if (changed) _box?.markNeedsSemanticsUpdate();
+    if (_box case final box? when !everyFrame) {
+      markSemanticsAtRest(box, _markMoved);
+    }
     if (resized) _scheduleResize();
+  }
+
+  // The zones rest where a move by paint alone took them.
+  void _markMoved() {
+    for (final zone in _zones.values) {
+      if (zone._described && (zone._anchor?.attached ?? false)) {
+        zone._anchor?.markNeedsSemanticsUpdate();
+      }
+    }
+    _box?.markNeedsSemanticsUpdate();
   }
 
   // A pointer event asks for the frames many times over (its hit test, the

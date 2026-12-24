@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -8,7 +9,7 @@ import 'package:flutter/rendering.dart';
 /// read by a screen reader only while the body shows, and found by a screen
 /// reader where the frame draws it.
 @internal
-mixin RenderGlassBodyContent on RenderProxyBox {
+mixin RenderGlassBodyContent on RenderProxyBox, RenderMotionFollowMixin {
   /// The frame the body is drawn by now.
   GlassFrame get bodyFrame;
 
@@ -20,9 +21,10 @@ mixin RenderGlassBodyContent on RenderProxyBox {
   Size? _readSize;
   Matrix4? _readMoved;
 
-  /// Tells a screen reader of a frame that shows, hides or moves the
-  /// content. Where it finds the content follows [applyPaintTransform],
-  /// which a move by paint alone leaves stale before Flutter 3.50.
+  /// Tells a screen reader of a frame that shows or hides the content, and of
+  /// one that moves it once it rests. Where it finds the content follows
+  /// [applyPaintTransform], which a move by paint alone leaves stale before
+  /// Flutter 3.50.
   ///
   /// A frame may change while another object lays out, where this box's
   /// size cannot be read, so the move is measured at the size the screen
@@ -33,14 +35,14 @@ mixin RenderGlassBodyContent on RenderProxyBox {
     final size = _readSize;
     if (read == null || size == null) return;
     final frame = bodyFrame;
-    if (frame.opacity > 0 == read &&
-        MatrixUtils.matrixEquals(
-          GlassBody.of(frame, size).childToBox,
-          _readMoved,
-        )) {
-      return;
+    if (frame.opacity > 0 != read) {
+      markNeedsSemanticsUpdate();
+    } else if (!MatrixUtils.matrixEquals(
+      GlassBody.of(frame, size).childToBox,
+      _readMoved,
+    )) {
+      markNeedsSemanticsAtRest();
     }
-    markNeedsSemanticsUpdate();
   }
 
   @override

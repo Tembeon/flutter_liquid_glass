@@ -513,10 +513,10 @@ class _RenderPopover({
     _onlyMoves = false;
   }
 
-  // The content's semantics take the popover's scale.
+  // The content's semantics take the popover's scale once it rests.
   void _scaled() {
     markNeedsPaint();
-    markNeedsSemanticsUpdate();
+    markNeedsSemanticsAtRest();
   }
 
   // Every frame of the motion repaints the popover alone.

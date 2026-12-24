@@ -74,6 +74,7 @@ class _RenderZones<T extends Object>(
 
   @override
   void detach() {
+    releaseSemanticsAtRest(this);
     super.detach();
     state.controller._place();
   }

@@ -140,6 +140,46 @@ void runAfterLayout(PipelineOwner view, VoidCallback action) {
   _ResolveOwner.of(view)._afterLayout.add(action);
 }
 
+/// Has [mark] tell the semantics where [box] is once it rests, after a move by
+/// paint alone: at the end of the first frame of its view that did not move it
+/// again, or after which none is asked for, and at least every
+/// [semanticsHeldFor] of a move that goes on.
+///
+/// A screen reader's focus does not chase what moves, and a frame that marks
+/// one node has Flutter gather and send the semantics around it. This asks for
+/// no frame of its own, and does nothing where nothing reads the view.
+///
+/// [box] calls [releaseSemanticsAtRest] as it detaches.
+@internal
+void markSemanticsAtRest(RenderObject box, VoidCallback mark) {
+  final view = box.owner;
+  if (view?.semanticsOwner == null) return;
+  _ResolveOwner.of(view!)._hold(box, mark);
+}
+
+/// Lets go of a move of [box] the semantics have not heard of
+/// ([markSemanticsAtRest]): one that comes back is read anew. Call it in
+/// `detach`, before `super.detach`.
+@internal
+void releaseSemanticsAtRest(RenderObject box) {
+  final owner = switch (box.owner) {
+    final view? => _ResolveOwner._owners[view],
+    null => null,
+  };
+  if (owner?._held.remove(box) != null && owner!._idle) owner._leave();
+}
+
+/// The longest a move by paint alone goes on, in seconds, before the semantics
+/// hear where it is ([markSemanticsAtRest]).
+@internal
+const double semanticsHeldFor = 0.5;
+
+// A move by paint alone the semantics have not heard of.
+final class _HeldMove(final VoidCallback mark, final double since) {
+  // Whether it went on since the view last painted.
+  bool goesOn = true;
+}
+
 /// How many rounds a frame's resolve phase runs before what is still
 /// scheduled waits for the next frame: layouts that keep scheduling each
 /// other's resolve finish there.
@@ -191,12 +231,45 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     if (owner._idle) owner._leave();
   }
 
-  bool get _idle => _hosts.isEmpty && _afterLayout.isEmpty;
+  bool get _idle => _hosts.isEmpty && _afterLayout.isEmpty && _held.isEmpty;
+
+  final Map<RenderObject, _HeldMove> _held = {};
+
+  void _hold(RenderObject box, VoidCallback mark) {
+    (_held[box] ??= _HeldMove(mark, _frameTime)).goesOn = true;
+  }
+
+  // The engine's stamp of the frame, in seconds.
+  static double get _frameTime =>
+      SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds /
+      1e6;
+
+  // Once the view painted and before its semantics are gathered, marks what
+  // rests.
+  @override
+  void flushPaint() {
+    super.flushPaint();
+    if (_held.isEmpty) return;
+    final now = _frameTime;
+    final more = SchedulerBinding.instance.hasScheduledFrame;
+    _held.removeWhere((box, move) {
+      if (more &&
+          move.goesOn &&
+          box.attached &&
+          now - move.since < semanticsHeldFor) {
+        move.goesOn = false;
+        return false;
+      }
+      if (box.attached) move.mark();
+      return true;
+    });
+    if (_idle) _leave(flushing: true);
+  }
 
   // Goes from the view with its last host. A host may be the last to go in a
   // layout of the resolve phase.
-  void _leave() {
-    if (_resolving) {
+  void _leave({bool flushing = false}) {
+    if (_resolving || flushing) {
       // After the frame: none leaves the view's children while Flutter flushes
       // them one by one.
       SchedulerBinding.instance.addPostFrameCallback((_) {

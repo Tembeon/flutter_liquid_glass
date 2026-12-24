@@ -325,6 +325,51 @@ final class GlassFrames extends PipelineOwner {
     frames._dropIfEmpty();
   }
 
+  /// Marks the semantics of [box], whose child a frame moved by paint alone,
+  /// once it rests: at the end of the first frame of its view that did not
+  /// move it again, or after which none is asked for, and at least every
+  /// [semanticsHeldFor] of a move that goes on.
+  ///
+  /// A screen reader's focus does not chase what moves, and a frame that
+  /// marks one node has Flutter gather and send the semantics around it. This
+  /// asks for no frame of its own.
+  static void markSemanticsAtRest(RenderObject box) {
+    final owner = box.owner;
+    if (owner?.semanticsOwner == null) return;
+    final frames = _of(owner!);
+    if (frames == null) return box.markNeedsSemanticsUpdate();
+    final since = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    final held = frames._unread[box];
+    frames._unread[box] = (since: held?.since ?? since, goesOn: true);
+  }
+
+  /// The longest a move by paint alone goes on before the semantics hear
+  /// where it is ([markSemanticsAtRest]).
+  static const semanticsHeldFor = Duration(milliseconds: 500);
+
+  // The moves the semantics have not heard of, and whether each went on since
+  // the view last painted.
+  final Map<RenderObject, ({Duration since, bool goesOn})> _unread = {};
+
+  void _readRested() {
+    if (_unread.isEmpty) return;
+    final scheduler = SchedulerBinding.instance;
+    final now = scheduler.currentSystemFrameTimeStamp;
+    final more = scheduler.hasScheduledFrame;
+    _unread
+      ..removeWhere((box, move) {
+        if (more &&
+            move.goesOn &&
+            box.attached &&
+            now - move.since < semanticsHeldFor) {
+          return false;
+        }
+        if (box.attached) box.markNeedsSemanticsUpdate();
+        return true;
+      })
+      ..updateAll((_, move) => (since: move.since, goesOn: false));
+  }
+
   // Whether the view's layout of this frame is over and its paint is not: a
   // layout in between runs while Flutter flushes the view's children.
   bool _laidOut = false;
@@ -338,6 +383,9 @@ final class GlassFrames extends PipelineOwner {
         if (_parent != null) _dropIfEmpty();
       });
       return;
+    }
+    for (final box in _unread.keys) {
+      if (box.attached) box.markNeedsSemanticsUpdate();
     }
     _parent?.dropChild(this);
     dispose();
@@ -486,6 +534,7 @@ final class GlassFrames extends PipelineOwner {
   void flushPaint() {
     super.flushPaint();
     _laidOut = false;
+    _readRested();
     census.frames++;
     census.tracked += _tracked.length;
     if (_root() case final root?) {

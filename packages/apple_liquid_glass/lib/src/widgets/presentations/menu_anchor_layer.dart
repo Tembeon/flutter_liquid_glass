@@ -377,6 +377,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       onReveal: _keys.reveal,
       onType: _keys.typeSelect,
       excludeChildSemantics: false,
+      semanticsPolicy: MotionSemanticsPolicy.atRest,
       interactions: [_follow, _offRows, _offClick, _hoverInput],
       child: Stack(
         fit: StackFit.expand,
