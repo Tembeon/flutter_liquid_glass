@@ -71,7 +71,7 @@ final class GlassComposer implements GlassPlanner {
     final basis = PlanBasis(
       screen: form.screen,
       devicePixelRatio: dpr,
-      policy: inImage && !debugPlansImagesAsFrames ? _imagePolicy : glassPolicy,
+      policy: inImage && !plansImagesAsFrames ? _imagePolicy : glassPolicy,
       copies: readsCopies,
       inImage: inImage,
       explain: listening || debugOnPlan != null,

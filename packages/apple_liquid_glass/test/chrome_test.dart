@@ -233,7 +233,7 @@ void main() {
   testWidgets('an edge effect on its way out finishes its fade when the '
       'content comes to rest and its view grows', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    final foot = ValueNotifier(200.0);
+    final foot = ValueNotifier<double>(200);
     addTearDown(foot.dispose);
     await tester.pumpWidget(
       _app(

@@ -102,8 +102,13 @@ final class GlassPlanning {
 /// frame does, from the copies in it, and says nothing of glass that reads its
 /// own backdrop there: for a test that looks at a frame through `toImage`. Any
 /// other image draws such glass elsewhere.
-@internal
+@visibleForTesting
 bool debugPlansImagesAsFrames = false;
+
+/// Whether an image of the whole view draws glass as the frame does
+/// ([debugPlansImagesAsFrames]): never in a release build.
+@internal
+bool get plansImagesAsFrames => !kReleaseMode && debugPlansImagesAsFrames;
 
 /// The glass of one view, seen once a frame between paint and compositing.
 ///
@@ -649,7 +654,7 @@ final class GlassFrames extends PipelineOwner {
 
   static bool _debugWarnImage() {
     if (_debugWarnedImage ||
-        debugPlansImagesAsFrames ||
+        plansImagesAsFrames ||
         FullGlass.state.value is! FullGlassReady) {
       return true;
     }
