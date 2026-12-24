@@ -129,13 +129,18 @@ abstract class OpenNode extends FormNode {
         break;
       }
     }
+    // A clip painted again at the rect it had keeps that instance of it, and
+    // hands its context another: what Flutter always pushes in its parent's
+    // context is told by the value. A leader taken for a context of its own
+    // lay off its place by its own offset, and glass over it did not show it
+    // (repainted_clip_test).
     final above = outside.canvas;
     final inPlace = own != null && above != null
-        ? identical(own, above)
+        ? identical(own, above) || paintsInPlace && own == above
         : paintsInPlace;
     final step = moves;
     if (inPlace && step != null) {
-      return world.placeCanvas(above ?? own, outside.canvasShift - step);
+      return world.placeCanvas(own ?? above, outside.canvasShift - step);
     }
     return world.placeCanvas(own ?? ownCanvas, freshShift(outside));
   }
