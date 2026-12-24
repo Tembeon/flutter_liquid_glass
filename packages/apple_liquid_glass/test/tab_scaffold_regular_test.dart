@@ -433,6 +433,37 @@ void main() {
     expect(_sidebar, findsOneWidget);
   });
 
+  testWidgets('a sidebar on its way out takes no tap and is not read', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
+    controller.sidebarShown = true;
+    await tester.settleMotion();
+    final row = find.descendant(
+      of: find.byType(GlassTabSidebar),
+      matching: find.text('Two'),
+    );
+    final at = tester.getCenter(row);
+    expect(find.semantics.byLabel('Two'), findsOne);
+    controller.sidebarShown = false;
+    await tester.pumpMotionFrames(2);
+    expect(row, findsOneWidget);
+    expect(find.semantics.byLabel('Two'), findsNothing);
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(controller.selectedTab, isNot('two'));
+    expect(find.text('Two page'), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets("the band above the sidebar's rows takes every hit its "
       'button leaves, and the app fills it, as a bar does', (tester) async {
     final controller = GlassTabController();
