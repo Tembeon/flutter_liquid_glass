@@ -555,6 +555,19 @@ class _RenderOverlayBox({
     );
   }
 
+  // [platter], or the size it is drawn smaller at between the margins of a
+  // screen, or a hinge's part of it, narrower than it, as a phone's of 320
+  // points: the pickers fit the place they are given.
+  Size _fitted(Size platter, EdgeInsets padding) {
+    final room =
+        size.width -
+        padding.horizontal -
+        2 * GlassEnvironment.phoneLayoutMargin(size.width);
+    return room >= platter.width
+        ? platter
+        : platter * (math.max(0, room) / platter.width);
+  }
+
   DatePickerPlacement _place(Size platter, Rect label, EdgeInsets padding) =>
       placeDatePicker(
         size: platter,
@@ -572,16 +585,23 @@ class _RenderOverlayBox({
     // finds the labels and lays the overlay out again in the same frame.
     final label = _located;
     final from = _sourceLocated;
-    final fromSize = _sourceSize;
     final padding = _insets;
+    final platterSize = _fitted(_platterSize, padding);
+    final fromSize = switch (_sourceSize) {
+      final size? => _fitted(size, padding),
+      null => null,
+    };
     final target = _target = label == null
         ? null
-        : _place(_platterSize, label, padding);
+        : _place(platterSize, label, padding);
     _from = from == null || fromSize == null
         ? null
         : _place(fromSize, from, padding);
-    _content.layout(const BoxConstraints(), parentUsesSize: true);
-    _leaving?.layout(const BoxConstraints(), parentUsesSize: true);
+    _content.layout(BoxConstraints.tight(platterSize), parentUsesSize: true);
+    _leaving?.layout(
+      BoxConstraints.loose(fromSize ?? platterSize),
+      parentUsesSize: true,
+    );
     _glass.layout(BoxConstraints.tight(target?.rect.size ?? Size.zero));
     scheduleResolve();
   }

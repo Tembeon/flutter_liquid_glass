@@ -76,4 +76,26 @@ void main() {
       expect(box.height, lessThan(size.height));
     });
   }
+
+  testWidgets('the calendar a compact picker opens fits the narrowest window', (
+    tester,
+  ) async {
+    const GlassTestWindow('320 x 568', size: Size(320, 568)).apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassCompactDatePicker(value: _day, onChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.tapAt(tester.getCenter(find.byType(GlassCompactDatePicker)));
+    await tester.settleMotion();
+    final calendar = tester.getRect(find.byType(GlassDatePicker));
+    expect(calendar.left, greaterThanOrEqualTo(16));
+    expect(calendar.right, lessThanOrEqualTo(320 - 16));
+    // The last day of a week is there to tap.
+    await tester.tapAt(tester.getCenter(find.text('19')));
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+  });
 }
