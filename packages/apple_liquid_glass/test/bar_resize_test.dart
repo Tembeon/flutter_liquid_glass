@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'presentations/support.dart' show backGesture;
 
 GlassBarItem _item(String name) => GlassBarItem(
   label: Text(name),
@@ -230,6 +233,58 @@ void main() {
       }
       await finger?.up();
       await tester.settleMotion();
+    }
+  });
+
+  // The bar of the page on its way back holds islands that have left and are
+  // still built: the containers of the tests assert that they are recorded
+  // where the window moves them.
+  testWidgets('a page let go of twice keeps its bar in a window that changes', (
+    tester,
+  ) async {
+    for (final frames in [2, 14, 40]) {
+      GlassTestWindows.iPadWindowSmallest.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      Widget page(String name) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text(name),
+          trailing: [_item('More $name')],
+        ),
+        child: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          navigatorKey: navigator,
+          home: GlassTabScaffold(
+            tabs: [
+              for (final name in ['One', 'Other'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text('Tab $name'),
+                  builder: (_) => page(name),
+                ),
+            ],
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page('Two')),
+        ),
+      );
+      await tester.pumpMotionFrames(2);
+      navigator.currentState!.pop();
+      await tester.pumpMotionFrames(frames);
+      await backGesture(tester, 'startBackGesture', progress: 0.3);
+      await tester.pumpMotionFrames(frames);
+      GlassTestWindows.iPadFull.apply(tester);
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull, reason: '$frames frames');
+      await backGesture(tester, 'cancelBackGesture');
+      await tester.settleMotion();
+      expect(find.text('More One').hitTestable(), findsOneWidget);
     }
   });
 }

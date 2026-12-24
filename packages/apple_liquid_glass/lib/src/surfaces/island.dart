@@ -1850,7 +1850,8 @@ class _GlassContainerState()
     )) {
       return true;
     }
-    if (_islands.isEmpty) return false;
+    // One that has left and is still built comes back from where it is.
+    if (_islands.isEmpty && _liveLeaving.isEmpty) return false;
     final stood = _frame.host;
     return stood == null ||
         !host.hasSize ||
