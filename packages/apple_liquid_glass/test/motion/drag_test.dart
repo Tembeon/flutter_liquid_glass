@@ -1522,6 +1522,127 @@ void main() {
     semantics.dispose();
   });
 
+  group('a list that its key moves in the tree', () {
+    // Where the second list is: beside the first, further down, or in another
+    // view.
+    late String at;
+    late bool takes;
+    late StateSetter change;
+    late List<String> one;
+    late List<String> two;
+    late _OtherView other;
+    final key = GlobalKey();
+
+    Future<TestGesture> holdOver(WidgetTester tester) async {
+      other = _OtherView(tester.view);
+      addTearDown(other.dispose);
+      (at, takes, one, two) = ('beside', true, ['a', 'b'], ['x', 'y']);
+      Widget list(List<String> items, ValueChanged<MotionDrop<String>> onDrop) {
+        return CustomScrollView(
+          slivers: [
+            SliverMotionDragList<String>(
+              items: items,
+              itemBuilder: (context, item) => _Card(item, key: ValueKey(item)),
+              onDrop: onDrop,
+            ),
+          ],
+        );
+      }
+
+      await tester.pumpWidget(
+        wrapWithView: false,
+        StatefulBuilder(
+          builder: (context, setState) {
+            change = setState;
+            final second = KeyedSubtree(
+              key: key,
+              child: list(
+                two,
+                (drop) => setState(() {
+                  at = 'down';
+                  if (!takes) return;
+                  (one, two) = (drop.outOf(one), drop.into(two));
+                }),
+              ),
+            );
+            return ViewCollection(
+              views: [
+                View(
+                  view: tester.view,
+                  child: _app(
+                    Row(
+                      children: [
+                        Expanded(child: list(one, (_) {})),
+                        Expanded(
+                          child: switch (at) {
+                            'beside' => second,
+                            'down' => Padding(
+                              padding: const EdgeInsets.only(top: 300),
+                              child: second,
+                            ),
+                            _ => const SizedBox(),
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                View(
+                  view: other,
+                  child: _app(at == 'away' ? second : const SizedBox()),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+      final gesture = await _lift(tester, find.text('a'));
+      await _carry(tester, gesture, const Offset(600, 60));
+      await tester.pump(const Duration(seconds: 1));
+      expect(_drawn(tester, 'y').top - _drawn(tester, 'x').top, 120);
+      return gesture;
+    }
+
+    for (final to in ['down', 'away']) {
+      testWidgets('from under the finger closes up, $to', (tester) async {
+        final gesture = await holdOver(tester);
+        change(() => at = to);
+        await tester.pumpAndSettle(_frame);
+        expect(_drawn(tester, 'y').top - _drawn(tester, 'x').top, 60);
+        await gesture.up();
+        await tester.pumpAndSettle(_frame);
+        expect(one, ['a', 'b']);
+        expect(find.text('a'), findsOneWidget);
+        expectRest(tester);
+      });
+    }
+
+    testWidgets('in the frame of the drop has what it takes land in it', (
+      tester,
+    ) async {
+      final gesture = await holdOver(tester);
+      await gesture.up();
+      await tester.pump(_frame);
+      await tester.pump(_frame);
+      expect(_places(tester).landing.single.lead.way, CarriedWay.place);
+      await tester.pumpAndSettle(_frame);
+      expect(two, ['x', 'a', 'y']);
+      expect(_drawn(tester, 'a').top - _drawn(tester, 'x').top, 60);
+      expectRest(tester);
+    });
+
+    testWidgets('in the frame of the drop closes up behind what it does not '
+        'take', (tester) async {
+      final gesture = await holdOver(tester);
+      takes = false;
+      await gesture.up();
+      await tester.pumpAndSettle(_frame);
+      expect(find.text('a'), findsOneWidget);
+      expect(_drawn(tester, 'y').top - _drawn(tester, 'x').top, 60);
+      expectRest(tester);
+    });
+  });
+
   testWidgets('a thousand selected of a long list build no row but those in '
       'view, in the hand and as they land', (tester) async {
     final all = [for (var i = 0; i < 3000; i++) 'row $i'];

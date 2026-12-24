@@ -237,7 +237,7 @@ final class DragPlaces._(final FlutterView view) {
     if (held case final held? when held.answeredBy(site)) {
       _afterFrame(() {
         if (sites.contains(site) && identical(held, this.held)) {
-          site.phase = .offered;
+          if (site.phase == .idle) site.phase = .offered;
           held.look();
         }
       });
@@ -1165,19 +1165,32 @@ final class DragSession._({
     cancel();
   }
 
-  /// [site] left the tree.
+  /// [site] left the tree, for good or until its key brings it back in the same
+  /// frame, which [_dropGone] finds.
   void siteGone(DropSite site) {
-    if (identical(site, _around)) _around = null;
     if (identical(site, _opener)) _stopWaiting();
-    if (!identical(site, _site)) return;
-    if (isHeld) {
-      _site = null;
+    if (identical(site, _site) || identical(site, _around)) {
+      // After the frame: another place is under the finger then.
       DragPlaces._afterFrame(look);
-      return;
     }
-    _site = null;
-    for (final item in carried) {
-      if (item.way == .place || item.way == .into) item.way = .gone;
+  }
+
+  // Lets go of the places that this frame left without their place in the
+  // view's tree.
+  void _dropGone() {
+    for (final site in {?_site, ?_around}) {
+      if (places.sites.contains(site)) continue;
+      if (identical(site, _around)) _around = null;
+      if (identical(site, _site)) {
+        _site = null;
+        for (final item in carried) {
+          if (item.way == .place || item.way == .into) item.way = .gone;
+        }
+      }
+      // After the frame: one that went to another view closes its gap there.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (site.mounted) site.leave(this);
+      });
     }
   }
 
@@ -1185,6 +1198,7 @@ final class DragSession._({
   ///
   /// The carrier calls it in the resolve phase of every frame.
   void resolve() {
+    _dropGone();
     final t = clock.now;
     if (isHeld) {
       if (pointer == null) return _hoverByKeys(t);

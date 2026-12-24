@@ -73,7 +73,11 @@ mixin DropSiteState<T extends Object, W extends StatefulWidget> on State<W>
     }
     final places = DragPlaces.of(View.of(context));
     if (_joined && identical(places, this.places)) return;
-    if (_joined) this.places.remove(this);
+    if (_joined) {
+      this.places.remove(this);
+      // The drag that offered it runs in the view it left.
+      _phase = .idle;
+    }
     _joined = true;
     this.places = places..add(this);
   }
