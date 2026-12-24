@@ -295,15 +295,22 @@ sealed class CopyPlace {
     final content = -(hair * (1 << layout.halvings) + bias);
     return (
       start: origin.translate(bias + hair, bias + hair),
-      sizes: [
-        for (var i = 1; i <= layout.halvings; i++)
-          switch (replayed.pixelsOn(share >> i)) {
-            (final width, final height) => Size(width * pixel, height * pixel),
-          },
-      ],
+      sizes: [for (final size in halvedThrough.skip(1)) size * pixel],
       content: Offset(content, content),
     );
   }
+
+  /// The pixels the copy fills in each target it is halved through, in the
+  /// target's own: at its own pixels first, and last at those it is drawn at.
+  List<Size> get halvedThrough => [
+    for (var i = 0; i <= layout.halvings; i++)
+      switch (replayed.pixelsOn(share >> i)) {
+        (final width, final height) => Size(
+          width.toDouble(),
+          height.toDouble(),
+        ),
+      },
+  ];
 
   // How far past its pixel a halved layer starts, in the target's pixels:
   // more than 32-bit floats lose on a screen's coordinates, and so little

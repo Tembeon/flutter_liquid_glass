@@ -87,11 +87,15 @@ final class ReplayedCopy {
   }) {
     final halvings = place.layout.halvings;
     if (!kReleaseMode) {
-      for (var i = 1; i <= halvings; i++) {
+      final targets = place.halvedThrough;
+      for (final size in targets.take(halvings)) {
         GlassWork.addPass(
           LiquidGlassPassKind.halving,
-          passOver(place.replayed.size / (1 << i).toDouble()),
+          passOver(size, reads: 1),
         );
+      }
+      if (halvings > 0) {
+        GlassWork.addPass(LiquidGlassPassKind.copy, contentOver(targets.last));
       }
     }
     final halved = halvings > 0 ? place.halvedAt(origin, bias: bias) : null;
@@ -364,6 +368,11 @@ final class _Tile {
   late final ui.ImageFilter? blur = blurInPlace(place);
 }
 
+/// What a scene drawn into an image is built with: a test's records what the
+/// image is drawn from, which the frame's own scene does not tell.
+@visibleForTesting
+ui.SceneBuilder Function() debugNewImageScene = ui.SceneBuilder.new;
+
 // Every image drawn on its own costs the raster thread a render pass, a
 // texture and a command buffer, and the GPU driver a submission.
 final class _ImageCopies {
@@ -480,7 +489,7 @@ final class _ImageCopies {
 
   void _draw(List<_Tile> tiles, int width, int height) {
     if (!kReleaseMode) GlassWork.images++;
-    final b = ui.SceneBuilder();
+    final b = debugNewImageScene();
     void add(_Tile tile, Rect within, {bool biased = false}) {
       b.pushClipRect(within, clipBehavior: Clip.hardEdge);
       tile.copy._replay(
@@ -519,6 +528,7 @@ final class _ImageCopies {
             blur: blur,
             frost: filter,
             copySize: size,
+            content: tile.layout.halvings > 0 ? null : size,
             draw: () {
               b.pushClipRect(Offset.zero & size, clipBehavior: Clip.hardEdge);
               tile.copy._replay(

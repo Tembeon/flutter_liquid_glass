@@ -467,8 +467,12 @@ final class CornerRead extends PlacedCopy {
     }
     PinnedLayers.push(builder, filter, device.topLeft, place.layerSize);
     if (!kReleaseMode) {
-      GlassWork.addPass(LiquidGlassPassKind.glass, passOver(place.layerSize));
+      GlassWork.addPass(
+        LiquidGlassPassKind.glass,
+        passOver(place.layerSize / place.targetShare.toDouble()),
+      );
     }
+    final held = inPlace == null ? device.rect : device.topLeft & copySize;
     drawThroughCopyPasses(
       builder,
       origin: device.topLeft,
@@ -477,12 +481,9 @@ final class CornerRead extends PlacedCopy {
       blur: _blurInPlace,
       frost: inPlace,
       copySize: copySize,
-      draw: () => _copy.addTo(
-        builder,
-        place,
-        inPlace == null ? device.rect : device.topLeft & copySize,
-        retained,
-      ),
+      targetShare: place.targetShare,
+      content: place.layout.halvings > 0 ? null : place.copyIn(held).size,
+      draw: () => _copy.addTo(builder, place, held, retained),
     );
     PinnedLayers.pop(builder);
     if (clip != null) builder.pop();
@@ -535,7 +536,11 @@ final class CornerRead extends PlacedCopy {
       if (!kReleaseMode) {
         GlassWork.addPass(
           LiquidGlassPassKind.halving,
-          passOver(place.device.size / (1 << i).toDouble()),
+          passOver(
+            place.layerSize /
+                (place.targetShare << (place.layerHalvings - i + 1)).toDouble(),
+            reads: 1,
+          ),
         );
       }
     }
@@ -590,6 +595,10 @@ final halvingFilter = ui.ImageFilter.matrix(
 /// [origin]: under its [levels], held to [levelSize], then Impeller's [blur]
 /// where the copy has no room for levels, then its in-place [frost], each
 /// held to [copySize].
+///
+/// The sizes count the screen's pixels, of which one of the target holds
+/// [targetShare] along each side. [draw] draws over [content] of them, or
+/// counts what it draws itself where that is null.
 @internal
 void drawThroughCopyPasses(
   ui.SceneBuilder builder, {
@@ -599,22 +608,28 @@ void drawThroughCopyPasses(
   required ui.ImageFilter? blur,
   required CopyFrost? frost,
   required Size copySize,
+  required Size? content,
   required VoidCallback draw,
+  int targetShare = 1,
 }) {
   if (!kReleaseMode) {
+    final share = targetShare.toDouble();
+    final copy = copySize / share;
     if (levels != null) {
-      GlassWork.addPass(LiquidGlassPassKind.levels, levels.workOver(levelSize));
+      GlassWork.addPass(
+        LiquidGlassPassKind.levels,
+        levels.workOver(levelSize / share),
+      );
     }
     if (blur != null) {
-      GlassWork.addPass(LiquidGlassPassKind.blur, impellerBlurOver(copySize));
+      GlassWork.addPass(LiquidGlassPassKind.blur, impellerBlurOver(copy));
     }
     if (frost != null) {
-      GlassWork.addPass(LiquidGlassPassKind.frost, frost.workOver(copySize));
+      GlassWork.addPass(LiquidGlassPassKind.frost, frost.workOver(copy));
     }
-    GlassWork.addPass(
-      LiquidGlassPassKind.copy,
-      LiquidGlassPassWork(pixels: passOver(copySize).pixels),
-    );
+    if (content != null) {
+      GlassWork.addPass(LiquidGlassPassKind.copy, contentOver(content / share));
+    }
   }
   levels?.push(builder, origin, levelSize);
   if (blur != null) PinnedLayers.push(builder, blur, origin, copySize);

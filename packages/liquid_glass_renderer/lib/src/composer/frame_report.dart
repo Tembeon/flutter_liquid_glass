@@ -58,7 +58,9 @@ final class LiquidGlassReadReport {
   /// What it holds of what lies under the glass, in logical pixels.
   final Rect footprint;
 
-  /// The passes of the frame it takes, each an offscreen target.
+  /// The passes of the frame it takes, each an offscreen target. A read of
+  /// the backdrop counts one, the pass of the screen it starts again:
+  /// Impeller's blur of what it reads is in [LiquidGlassFrameReport.work].
   final int passes;
 
   /// Whether what it holds differs from the last frame.
@@ -125,7 +127,8 @@ final class LiquidGlassFrameReport {
   /// The passes a frame may issue before reads move to images.
   final int passBudget;
 
-  /// The passes the frame takes, each an offscreen target.
+  /// The passes the frame takes, each an offscreen target: those of its
+  /// [reads] ([LiquidGlassReadReport.passes]), and what [passBudget] holds.
   final int passes;
 
   /// Time spent comparing the layer tree with the last frame's.
