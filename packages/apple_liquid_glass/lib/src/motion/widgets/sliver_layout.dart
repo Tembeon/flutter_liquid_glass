@@ -150,6 +150,15 @@ class const SliverMotionList({
   }
 }
 
+/// What a row is made from besides its item.
+typedef _RowMade = ({
+  Widget child,
+  int? index,
+  bool ghost,
+  MotionHitPolicy hit,
+  MotionSemanticsPolicy semantics,
+});
+
 class _SliverMotionListState()
     extends State<SliverMotionList>
     with LayoutMotionOwner<SliverMotionList> {
@@ -274,7 +283,15 @@ class _SliverMotionListState()
     final child = ghost
         ? entry.last ?? const SizedBox.shrink()
         : entry.last = widget.itemBuilder(context, id);
-    return AutomaticKeepAlive(
+    final made = (
+      child: child,
+      index: semanticIndex,
+      ghost: ghost,
+      hit: widget.hitPolicy,
+      semantics: widget.semanticsPolicy,
+    );
+    if (_made[entry] case (final last, final row) when last == made) return row;
+    final row = AutomaticKeepAlive(
       key: ObjectKey(entry),
       child: _SemanticIndex(
         index: semanticIndex,
@@ -290,7 +307,13 @@ class _SliverMotionListState()
         ),
       ),
     );
+    _made[entry] = (made, row);
+    return row;
   }
+
+  // Each item's row as it was last made, and from what: one made from the same
+  // builds nothing again.
+  final Expando<(_RowMade, Widget)> _made = Expando();
 
   void _resolve(_RenderSliverHost host) {
     final rects = <Object, Rect>{
@@ -365,8 +388,8 @@ class _SliverRowsElement(_SliverRows super.widget)
 
 class _RenderSliverRows({required super.childManager})
     extends RenderSliverList {
-  /// How far past the view they are laid out in the rows show: the
-  /// list is drawn longer than its rows ([_RenderSliverHost]).
+  /// How far on past the view the rows were laid out for the scroll stands,
+  /// while the list is drawn longer than its rows ([_RenderSliverHost]).
   double ahead = 0;
 
   @override
@@ -388,7 +411,7 @@ class _RenderSliverRows({required super.childManager})
     final view = constraints.remainingPaintExtent;
     if (at < view && at + paintExtentOf(row) > 0) return true;
     final probe = (row as _RenderSemanticIndex).child;
-    if (probe is! _RenderProbe || !probe.moving) return false;
+    if (probe is! _RenderProbe || !probe.moving && !probe.ghost) return false;
     final way = probe.way;
     if (way == null) return false;
     final scrolled = constraints.scrollOffset;
@@ -576,7 +599,9 @@ class _RenderSliverHost(
     }
     _layOutRows(lag);
     laid = child!.geometry!;
-    geometry = lag == 0 ? laid : _lagging(laid, math.max(0, _length + lag));
+    geometry = lag == 0 || laid.scrollOffsetCorrection != null
+        ? laid
+        : _lagging(math.max(0, _length + lag));
     scheduleResolve();
   }
 
@@ -633,7 +658,7 @@ class _RenderSliverHost(
     (child! as _RenderSliverRows).ahead = -by;
   }
 
-  SliverGeometry _lagging(SliverGeometry laid, double length) {
+  SliverGeometry _lagging(double length) {
     final shown = calculatePaintOffset(constraints, from: 0, to: length);
     return SliverGeometry(
       scrollExtent: length,
