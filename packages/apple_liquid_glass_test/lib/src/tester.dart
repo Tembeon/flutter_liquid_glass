@@ -333,17 +333,7 @@ extension GlassTester on WidgetTester {
   Future<void> openGlassContextMenu(Finder target) async {
     final semantics = ensureSemantics();
     try {
-      // The menu takes a touch anywhere on it, also where its child is empty.
-      final menu = find.ancestor(
-        of: target,
-        matching: find.byType(GlassContextMenu),
-      );
-      final gesture = await startGesture(
-        _reached(
-          menu.evaluate().isEmpty ? target : menu.first,
-          getCenter(target),
-        ),
-      );
+      final gesture = await startGesture(_reached(target));
       final entries = find.semantics.byPredicate(isGlassMenuItem);
       var held = Duration.zero;
       while (entries.evaluate().isEmpty) {
@@ -1767,16 +1757,29 @@ extension on WidgetTester {
 
   // [at], or the middle of what [finder] finds, once a finger there touches
   // it: it fails where the touch would land on something else, as one on a
-  // row scrolled away or a control under a sheet does.
+  // row scrolled away or a control under a sheet does. A widget that takes no
+  // touch itself, such as the bare child of a context menu, is touched where
+  // what lies around it is the first to hear the finger.
   Offset _reached(Finder finder, [Offset? at]) {
     final point = at ?? getCenter(finder);
     final box = renderObject(finder);
-    for (final entry in hitTestOnBinding(point).path) {
-      if (entry.target case final RenderObject target) {
-        for (RenderObject? up = target; up != null; up = up.parent) {
-          if (identical(up, box)) return point;
-        }
+    bool lies(RenderObject inner, {required RenderObject within}) {
+      for (RenderObject? up = inner; up != null; up = up.parent) {
+        if (identical(up, within)) return true;
       }
+      return false;
+    }
+
+    final hit = [
+      for (final entry in hitTestOnBinding(point).path)
+        if (entry.target case final RenderObject target) target,
+    ];
+    if (hit.any((target) => lies(target, within: box))) return point;
+    if (hit.firstOrNull case final first?
+        when first is! RenderView &&
+            lies(box, within: first) &&
+            !_isCutOff(box, point)) {
+      return point;
     }
     final window = Offset.zero & view.physicalSize / view.devicePixelRatio;
     final where = window.contains(point)
@@ -1788,6 +1791,19 @@ extension on WidgetTester {
       'A finger does not reach ${element(finder).widget.toStringShort()} at '
       '$point, $where',
     );
+  }
+
+  // Whether a clip above [box], such as a scroll view's, hides [point] of it.
+  bool _isCutOff(RenderObject box, Offset point) {
+    for (var child = box; child.parent != null; child = child.parent!) {
+      final parent = child.parent;
+      if (parent is! RenderBox) continue;
+      final clip = parent.describeApproximatePaintClip(child);
+      if (clip != null && !clip.contains(parent.globalToLocal(point))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // An app's localizations stand below its root: its navigator reads them.

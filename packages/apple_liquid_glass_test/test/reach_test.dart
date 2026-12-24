@@ -117,6 +117,41 @@ void main() {
     });
   }
 
+  testWidgets('a child that takes no touch itself is touched through the '
+      'region around it, but not where a scroll view cuts it off', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const held = Key('held');
+    Widget page({required double above}) => GlassTestApp(
+      home: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          height: 300,
+          child: ListView(
+            children: [
+              SizedBox(height: above),
+              GlassContextMenu(
+                menuChildren: _rows(2, (_) {}),
+                child: const SizedBox(key: held, height: 80),
+              ),
+              const SizedBox(height: 600),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page(above: 0));
+    await tester.openGlassContextMenu(find.byKey(held));
+    expect(find.semantics.glassMenuItem('Row 0'), findsOne);
+    await tester.dismissGlassPresentation();
+    await tester.pumpWidget(page(above: 210));
+    await expectLater(
+      tester.openGlassContextMenu(find.byKey(held)),
+      throwsGlassFailure('A finger does not reach'),
+    );
+  });
+
   testWidgets('an action on a finder of no control or of several says so', (
     tester,
   ) async {
