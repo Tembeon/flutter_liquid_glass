@@ -40,6 +40,7 @@ const _beyondFlutter = [
   'package:jni_flutter/',
 ];
 
+/// The motion libraries apps import.
 const _motion = {
   'motion/animation',
   'motion/input',
@@ -70,6 +71,11 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
+/// Below them all is `motion/app_calls`, the one door to an app's callbacks
+/// (`tellApp`), which every library that calls one goes through: it has no
+/// library file, as what an app builds its own controls on (the interactions,
+/// `ControlledValue`, a presentation) goes through it already.
+///
 /// `docs` is the commands `dart run apple_liquid_glass:docs` and `:doctor`, no
 /// part of an app: it imports no library here and none imports it.
 ///
@@ -79,15 +85,22 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 final _rules = LayerRules(
   package: 'apple_liquid_glass',
   libraries: const {
+    'motion/app_calls': {},
     'motion/animation': {},
-    'motion/input': {'motion/animation'},
-    'motion/widgets': {'motion/animation', 'motion/input'},
+    'motion/input': {'motion/app_calls', 'motion/animation'},
+    'motion/widgets': {'motion/app_calls', 'motion/animation', 'motion/input'},
     'motion/presentation': {
+      'motion/app_calls',
       'motion/animation',
       'motion/input',
       'motion/widgets',
     },
-    'foundation': {'motion/animation', 'motion/input', 'motion/widgets'},
+    'foundation': {
+      'motion/app_calls',
+      'motion/animation',
+      'motion/input',
+      'motion/widgets',
+    },
     'motion_laws': {'foundation', 'motion/animation', 'motion/input'},
     'surfaces': {
       'foundation',
@@ -106,11 +119,19 @@ final _rules = LayerRules(
     'raw': {
       'foundation',
       'motion_laws',
+      'motion/app_calls',
       'motion/animation',
       'motion/input',
       'motion/widgets',
     },
-    'widgets': {'foundation', 'motion_laws', 'surfaces', 'raw', ..._motion},
+    'widgets': {
+      'foundation',
+      'motion_laws',
+      'surfaces',
+      'raw',
+      'motion/app_calls',
+      ..._motion,
+    },
     'app': {'foundation', 'surfaces', 'liquid', 'widgets'},
     'docs': {},
   },
@@ -125,7 +146,7 @@ final _rules = LayerRules(
   },
   otherUmbrellas: const {'motion': _motion},
   unchecked: const {'motion/testing'},
-  sourceOnly: const {'docs'},
+  sourceOnly: const {'docs', 'motion/app_calls'},
   sourceSharedWithin: const {'motion'},
   otherLibrariesThroughSource: true,
   closedNamespaces: const {'motion'},
@@ -140,6 +161,13 @@ final _rules = LayerRules(
   },
   forbidden: const {
     everyLibrary: [_material, _cupertino],
+    'motion/app_calls': [
+      _widgets,
+      _rendering,
+      _services,
+      _gestures,
+      ..._beyondFlutter,
+    ],
     'motion/animation': [
       _widgets,
       _rendering,
