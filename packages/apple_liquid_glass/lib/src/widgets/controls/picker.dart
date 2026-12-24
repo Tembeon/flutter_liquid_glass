@@ -219,9 +219,6 @@ class const GlassPicker({
   /// Creates a picker of [columns].
   this;
 
-  /// The picker's height.
-  static const double _height = 216;
-
   /// The width of a picker nothing bounds.
   static const double defaultWidth = 320;
 
@@ -264,7 +261,7 @@ class const GlassPicker({
     final scale = GlassTextScale.fixed(context).inRow;
     final text = scale.resolve(look.textStyle!);
     final highlights = look.highlightsAt(context);
-    final cylinder = GlassPickerCylinder.of(_height);
+    final cylinder = GlassPickerCylinder.of(WheelLook.height);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.hasBoundedWidth
@@ -289,7 +286,7 @@ class const GlassPicker({
               );
         return SizedBox(
           width: width,
-          height: _height,
+          height: WheelLook.height,
           child: GlassWheelFrame(
             bandColor: look.bandColor!,
             bandHeight: cylinder.row + 2,

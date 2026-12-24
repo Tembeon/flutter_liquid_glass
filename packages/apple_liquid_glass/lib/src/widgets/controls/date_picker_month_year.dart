@@ -76,7 +76,7 @@ class const GlassMonthYearPicker({
   this;
 
   /// The size of the wheels.
-  static const Size _size = Size(288, 216);
+  static const Size _size = Size(288, WheelLook.height);
 
   @override
   Widget build(BuildContext context) {

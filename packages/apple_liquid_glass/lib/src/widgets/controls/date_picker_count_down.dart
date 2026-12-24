@@ -78,7 +78,7 @@ class const GlassCountDownPicker({
       );
 
   /// The size of the wheels.
-  static const Size _size = Size(320, 216);
+  static const Size _size = Size(320, WheelLook.height);
 
   /// The duration the wheels show for [value]: floored to [minuteInterval],
   /// at least one interval and at most 23 hours and the last multiple of

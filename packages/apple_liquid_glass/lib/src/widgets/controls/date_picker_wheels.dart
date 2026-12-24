@@ -304,7 +304,6 @@ abstract final class _WheelMetrics() {
 /// middle, the month names left-aligned at 54 points from the platter's leading
 /// edge in the band (57.95 outside it), the years centered 230 points in.
 abstract final class _MonthYearMetrics() {
-  static const double height = 216;
   static const double band = 34;
 
   /// The center of the month wheel's box, from the wheels' leading edge:
@@ -335,7 +334,7 @@ abstract final class _MonthYearMetrics() {
   /// and 87.2 points from the middle (the device's 31.3, 58.3, 77.6 and
   /// 87.1); the rows fade as any 216 point picker's.
   static const geometry = _WheelGeometry(
-    cylinder: GlassPickerCylinder(height: height, row: 32),
+    cylinder: GlassPickerCylinder(height: WheelLook.height, row: 32),
     fade: pickerWheelFade,
   );
 }

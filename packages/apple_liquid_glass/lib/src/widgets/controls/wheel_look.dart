@@ -9,6 +9,9 @@ import 'package:flutter/widgets.dart';
 /// Measured (picker passport, "Wheel geometry").
 @internal
 abstract final class WheelLook() {
+  /// The height of a picker, whatever it picks.
+  static const double height = 216;
+
   /// The size of a row's title.
   static const double titleSize = 21;
 
