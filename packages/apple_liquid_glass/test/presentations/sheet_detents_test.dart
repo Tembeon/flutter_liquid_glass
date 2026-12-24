@@ -98,6 +98,39 @@ void main() {
     expect(picked, isEmpty);
   });
 
+  testWidgets('a sheet over another that leaves its largest detent or goes '
+      'back to it closes the band above it and opens it again', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    late BuildContext lower;
+    await _present(
+      tester,
+      detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+      initialDetent: GlassSheetDetent.large,
+      controller: controller,
+      builder: (context) {
+        lower = context;
+        return sheetContent(context);
+      },
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: lower,
+        builder: (_) => const SizedBox.expand(key: Key('upper')),
+      ),
+    );
+    await tester.settleMotion();
+    double top() => tester.getRect(find.byKey(const Key('upper'))).top;
+    expect(top(), moreOrLessEquals(72, epsilon: 0.5));
+    controller.animateTo(GlassSheetDetent.medium);
+    await tester.settleMotion();
+    expect(top(), moreOrLessEquals(62, epsilon: 0.5));
+    controller.animateTo(GlassSheetDetent.large);
+    await tester.settleMotion();
+    expect(top(), moreOrLessEquals(72, epsilon: 0.5));
+  });
+
   testWidgets('setDetents to fewer detents tells a screen reader the detent '
       'the sheet moves to', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

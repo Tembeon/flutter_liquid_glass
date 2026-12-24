@@ -95,6 +95,15 @@ class _SheetViewState()
   // whatever a later build gives.
   late final GlassSheetController? _controller = _spec.controller;
   late final GlassStackHost? _stackedOn = _spec.stackedOn;
+  // Whether the sheet below is docked, which leaves a band of it showing
+  // above this one: heard as it changes. A host of the app's own is read as
+  // the sheet's place is.
+  late final MotionSelection<bool>? _belowDocked = switch (_stackedOn) {
+    GlassSheetStackHost(:final _sheet?) => _sheet.widget.sheet.motion.select(
+      (m) => m.dock >= 1,
+    ),
+    _ => null,
+  };
   late final GlassSheetStackHost? _stackHost = _spec.stackHost;
   final _frame = ValueNotifier(
     _Frame(
@@ -324,6 +333,7 @@ class _SheetViewState()
     _stack.addListener(_publish);
     _stackHost?._sheet = this;
     _stackedOn?.stack(_presence);
+    _belowDocked?.addListener(_restand);
   }
 
   @override
@@ -372,11 +382,16 @@ class _SheetViewState()
       identical(oldWidget.sheet.motion, widget.sheet.motion),
       'a sheet keeps its law',
     );
+    _restand();
+  }
+
+  void _restand() {
     if (_stand()) _publish();
   }
 
   @override
   void dispose() {
+    _belowDocked?.removeListener(_restand);
     _stackedOn?.unstack(_presence);
     _stack
       ..removeListener(_publish)
