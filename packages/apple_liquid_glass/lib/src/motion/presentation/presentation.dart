@@ -64,7 +64,7 @@ final class const PresentationEnvironment({
 ///
 /// ```dart
 /// final alert = Presentation<bool, AlertMotion>(
-///   motion: (environment) => AlertMotion(),
+///   motion: (environment) => AlertMotion(clock: environment.clock),
 ///   builder: (context, motion) => AlertCard(motion: motion),
 ///   dismiss: DismissPolicy.allButOutside,
 ///   dim: (motion) => 0.2 * motion.dimming,

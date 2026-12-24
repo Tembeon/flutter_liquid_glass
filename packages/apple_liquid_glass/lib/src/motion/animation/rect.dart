@@ -270,7 +270,7 @@ final class MotionRect(
   }
 
   /// Gives the rect [velocity] at [t], keeping where it is and where it
-  /// heads. A curve started after it starts from rest speed.
+  /// heads. A curve started after it adds to the course that speed gives.
   void setVelocity(double t, RectVelocity velocity) {
     _center.setVelocity(t, velocity.center);
     _width.setVelocity(t, velocity.size.width);
