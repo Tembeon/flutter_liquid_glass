@@ -192,11 +192,7 @@ void main() {
       expect(find.semantics.byLabel('A count 0'), findsOne);
       expect(
         globalRect(tester, tester.getSemantics(page)),
-        rectMoreOrLessEquals(
-          tester.getRect(
-            find.ancestor(of: page, matching: find.byType(GlassPageScaffold)),
-          ),
-        ),
+        rectMoreOrLessEquals(tester.getRect(page)),
       );
     });
   }
