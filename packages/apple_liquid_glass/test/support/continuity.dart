@@ -93,8 +93,7 @@ class ContinuityProbe(final WidgetTester tester) {
       if (was == null) {
         // The first frame of a fade is no longer than those after it.
         final next = item.next;
-        if (item.shows &&
-            !item.scrolledIn &&
+        if (item.cutIn(frame.items, (item) => item.was) &&
             (next == null ||
                 item.weight > (next.weight - item.weight).abs() * _faster)) {
           jump(item, 'appears', 'at ${item.look}');
@@ -142,8 +141,7 @@ class ContinuityProbe(final WidgetTester tester) {
     for (final item in last.items) {
       final before = item.was;
       if (item.next == null &&
-          item.shows &&
-          !item.scrolledIn &&
+          item.cutIn(last.items, (item) => item.next) &&
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster)) {
         jump(item, 'vanishes', 'at ${item.look}');
@@ -210,6 +208,56 @@ class _Frame(
       ],
       8,
     );
+    // One body parts into several beside each other, or several into one.
+    for (final (wholes, parts) in [
+      (last.items.where((item) => item.next == null), items),
+      (items.where((item) => item.was == null), last.items),
+    ]) {
+      for (final whole in wholes) {
+        final into = [
+          for (final part in parts)
+            if ((identical(parts, items) ? part.was : part.next) == null &&
+                part.kind == whole.kind &&
+                part.text == whole.text &&
+                (part.alpha - whole.alpha).abs() < 0.05 &&
+                whole.bounds.inflate(4).expandToInclude(part.bounds) ==
+                    whole.bounds.inflate(4))
+              part,
+        ];
+        if (into.length < 2) continue;
+        final all = into
+            .map((part) => part.bounds)
+            .reduce((all, part) => all.expandToInclude(part));
+        final area = into.fold<double>(
+          0,
+          (sum, part) => sum + part.bounds.width * part.bounds.height,
+        );
+        if ((all.width - whole.bounds.width).abs() > 8 ||
+            (all.height - whole.bounds.height).abs() > 8 ||
+            area < 0.9 * whole.bounds.width * whole.bounds.height) {
+          continue;
+        }
+        whole.handed = true;
+        for (final part in into) {
+          part.handed = true;
+        }
+      }
+    }
+    // Content that leaves goes on as an image of itself, and comes back so.
+    for (final (images, content) in [
+      (items, last.items),
+      (last.items, items),
+    ]) {
+      for (final image in images) {
+        if (image.kind != 'image') continue;
+        for (final item in content) {
+          if (image.bounds.inflate(8).contains(item.bounds.center) &&
+              (image.alpha - item.alpha).abs() < 0.2) {
+            item.handed = image.handed = true;
+          }
+        }
+      }
+    }
     // A text the same words of which stand elsewhere has jumped there.
     for (final item in items) {
       if (item.was != null || item.text == null || !item.shows) continue;
@@ -267,6 +315,9 @@ class _Item({
   _Item? next;
   bool covered = false;
 
+  /// Whether others of another make take over from it, or it from them.
+  bool handed = false;
+
   void follow(_Item old) {
     was = old;
     old.next = this;
@@ -292,9 +343,32 @@ class _Item({
 
   bool get shows => weight > 0.2;
 
-  // What a scroll brings in or takes out is first or last drawn at the edge
-  // of its scroll view.
-  bool get scrolledIn => scrolls > 0;
+  /// Whether something came to it or left it at once: not the edge of a
+  /// scroll view, others that draw it in its place, one that draws the same
+  /// there beside it, or a cover that takes most of it.
+  bool cutIn(List<_Item> frame, _Item? Function(_Item) linked) =>
+      shows &&
+      scrolls == 0 &&
+      !handed &&
+      !frame.any(
+        (other) =>
+            !identical(other, this) &&
+            (other.solid && other.order > order
+                ? _part(other.shown) > 0.6
+                : linked(other) != null &&
+                      other.shows &&
+                      other.text == text &&
+                      other.kind == kind &&
+                      other.apart(this) < 8),
+      );
+
+  double _part(Rect cover) {
+    final both = cover.intersect(shown);
+    if (both.isEmpty) return 0;
+    return both.width * both.height / (shown.width * shown.height);
+  }
+
+  late final int order;
 
   double apart(_Item other) =>
       (bounds.left - other.bounds.left).abs() +
@@ -360,7 +434,7 @@ class _Draws(final Size window) extends ClipContext implements PaintingContext {
   List<_Item> close() {
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {
-      final over = _items[i];
+      final over = _items[i]..order = i;
       if (!over.solid || over.shown.isEmpty) continue;
       for (var j = 0; j < i; j++) {
         final under = _items[j];

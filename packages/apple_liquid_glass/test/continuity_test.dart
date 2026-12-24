@@ -225,4 +225,56 @@ void main() {
       expect(probe.take(), isEmpty);
     }
   });
+
+  testWidgets('a union of islands that stood goes on from the glass of its '
+      'first or of the union they were in, and one that is no more parts '
+      'between them', (tester) async {
+    final unions = ValueNotifier<List<String?>>([null, null, null, null]);
+    addTearDown(unions.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 12,
+            child: ValueListenableBuilder(
+              valueListenable: unions,
+              builder: (context, unions, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (i, union) in unions.indexed)
+                    Padding(
+                      key: ValueKey(i),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: GlassIsland(
+                        id: i,
+                        union: union,
+                        child: const SizedBox(width: 60, height: 48),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final next in [
+      ['one', 'one', 'one', null],
+      // Two of the three go on as a union of their own.
+      ['one', 'two', 'two', null],
+      // The whole union goes on under another name.
+      ['one', 'three', 'three', 'three'],
+      // In the middle of the way.
+      ['four', 'four', 'four', 'four'],
+      [null, null, null, null],
+      // A union joins one that stays.
+      ['one', 'one', 'two', 'two'],
+      ['one', 'one', 'one', 'one'],
+    ]) {
+      unions.value = next;
+      await _frames(tester, probe, next.last == 'three' ? 6 : 60);
+      expect(probe.take(), isEmpty, reason: '$next');
+    }
+  });
 }

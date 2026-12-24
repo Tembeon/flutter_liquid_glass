@@ -2385,6 +2385,22 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     changed();
   }
 
+  /// Comes fully in at [t] from the presence and at the speed [momentum] has,
+  /// on [animation] after [delay] seconds, as glass the body goes on from
+  /// ([goOnFrom]) was still on its way in or out.
+  void comeInFrom(
+    double t,
+    GlassIslandMomentum momentum, {
+    required MotionAnimation animation,
+    double delay = 0,
+  }) => _presence
+    ..setPresentation(
+      t,
+      momentum.presence,
+      velocity: momentum.presenceVelocity,
+    )
+    ..animate(t, 1, animation: animation, delay: delay);
+
   /// Turns the outline and the tint of [glass], which the body goes on from
   /// ([goOnFrom]), into [shape] at [size], where the body comes to rest, and
   /// [tint], on [animation] from [t], [delay] seconds later.
