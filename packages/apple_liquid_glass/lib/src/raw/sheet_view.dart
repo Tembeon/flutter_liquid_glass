@@ -457,6 +457,8 @@ class _SheetViewState()
   }) {
     assert(detents.isNotEmpty, 'a sheet rests at a detent');
     if (_dismissing) return;
+    // The law tells of its detents by their index in those it has now.
+    _deliver();
     final current = _wanted ?? detent;
     var keep = detents.indexOf(current);
     if (keep < 0 && selected != null) keep = detents.indexOf(selected);

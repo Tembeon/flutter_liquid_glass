@@ -98,6 +98,28 @@ void main() {
     expect(picked, isEmpty);
   });
 
+  testWidgets('setDetents twice in one frame ends at the second ones', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await _present(
+      tester,
+      detents: const [GlassSheetDetent.medium],
+      controller: controller,
+    );
+    controller
+      ..setDetents(const [
+        GlassSheetDetent.height(200),
+        GlassSheetDetent.fraction(0.7),
+      ])
+      ..setDetents(const [GlassSheetDetent.large]);
+    await tester.settleMotion();
+    expect(controller.detent, GlassSheetDetent.large);
+    expect(sheetRect(tester).top, moreOrLessEquals(62, epsilon: 0.5));
+  });
+
   testWidgets('a sheet over another that leaves its largest detent or goes '
       'back to it closes the band above it and opens it again', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
