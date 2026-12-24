@@ -167,10 +167,18 @@ float sdfEllipse(vec2 p, vec2 r) {
     vec2 focal = vec2(r.x * r.x - r.y * r.y, r.y * r.y - r.x * r.x) / r;
     vec2 t = vec2(0.70710678);
     for (int i = 0; i < 4; i++) {
+        // A flat oval's center of curvature lies far off, 120000 px from one
+        // of 1200 x 6, where 32 bits are worth a hundredth of a pixel. So the
+        // step back from p to that circle is worked out by itself, as the
+        // difference of two squares, and not as that of two long lengths.
         vec2 center = focal * t * t * t;
+        vec2 edge = r * t;
         vec2 toPoint = p - center;
-        float reach = length(r * t - center) / max(length(toPoint), 1e-6);
-        t = clamp((center + toPoint * reach) / r, 0.0, 1.0);
+        vec2 toEdge = edge - center;
+        float far = max(length(toPoint), 1e-6);
+        float past = dot(p - edge, toPoint + toEdge) /
+            (far * (far + length(toEdge)));
+        t = clamp((p - toPoint * past) / r, 0.0, 1.0);
         t /= max(length(t), 1e-6);
     }
     float distance = length(p - r * t);
