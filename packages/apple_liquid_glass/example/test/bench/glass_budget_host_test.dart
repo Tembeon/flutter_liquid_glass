@@ -8,6 +8,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
@@ -79,26 +80,38 @@ Future<String> _measure(
 }
 
 void main() {
-  final lines = <String>[];
+  final file = File(_budgets);
+  final reviewed = file.readAsStringSync();
+  final measured = List<String?>.filled(_scenes.length, null);
 
-  for (final (tab, scroll, iPad) in _scenes) {
-    testWidgets('budget of $tab at $scroll${iPad ? ' on an iPad' : ''}', (
-      tester,
-    ) async {
-      lines.add(await _measure(tester, tab, scroll, iPad: iPad));
+  // Before the first scene, which would else be measured on fake glass for as
+  // long as the glass takes to load.
+  setUpAll(precacheGlass);
+
+  tearDownAll(() {
+    if (_update) file.writeAsStringSync('${measured.nonNulls.join('\n')}\n');
+  });
+
+  test('a line is reviewed for each screen', () {
+    expect(reviewed.trimRight().split('\n'), hasLength(_scenes.length));
+  }, skip: _update);
+
+  for (final (index, (tab, scroll, iPad)) in _scenes.indexed) {
+    testWidgets('$tab at $scroll${iPad ? ' on an iPad' : ''} takes what was '
+        'reviewed', (tester) async {
+      final line = measured[index] = await _measure(
+        tester,
+        tab,
+        scroll,
+        iPad: iPad,
+      );
       await tester.pumpWidget(const SizedBox());
       for (var i = 0; i < 5; i++) {
         await tester.pump(_frame);
       }
       // Test fonts are wider than any real one and overflow a row.
       tester.takeException();
+      if (!_update) expect(line, reviewed.split('\n')[index]);
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
-
-  test('the screens take what was reviewed', () {
-    final file = File(_budgets);
-    final measured = '${lines.join('\n')}\n';
-    if (_update) file.writeAsStringSync(measured);
-    expect(measured, file.readAsStringSync());
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }
