@@ -1221,6 +1221,24 @@ void main() {
       expect(chosen, ['Three']);
     });
 
+    testWidgets('take a tap where a jump of the scroll has brought them', (
+      tester,
+    ) async {
+      final chosen = await open(tester);
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+      scroll.position.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      // A second jump, whose hit areas the first one's frame has settled.
+      scroll.position.jumpTo(scroll.position.maxScrollExtent - 60);
+      await tester.pump();
+      final card = tester.getRect(find.byType(GlassAlert));
+      final two = tester.getRect(find.text('Two'));
+      expect(two.bottom, lessThan(card.bottom));
+      await tester.tapAt(two.center);
+      await tester.settleMotion();
+      expect(chosen, ['Two']);
+    });
+
     testWidgets('are read as hidden, and a screen reader that comes to one '
         'scrolls to it', (tester) async {
       final semantics = tester.ensureSemantics();
