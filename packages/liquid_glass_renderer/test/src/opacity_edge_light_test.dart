@@ -47,6 +47,8 @@ void main() {
   // that light once left the shader as more color than coverage: an opacity
   // halved it before the page cut it to white, and the edge of glass over a
   // copy came out up to 11 levels brighter here than half way to the glass.
+  // Whole glass has the light cut too: those pixels lie nearer to the same
+  // glass drawn at eight times the pixels and averaged than they did.
   for (final copies in [true, false]) {
     testWidgets('glass under half an opacity lies half way between the page '
         'and the glass, its edge too (copies=$copies)', (tester) async {
