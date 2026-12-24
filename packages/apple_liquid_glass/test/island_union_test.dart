@@ -973,4 +973,44 @@ void main() {
     expect(_unions(tester).single.tint, _red);
     expect(_unionSurface(tester).glass.isClear, isTrue);
   });
+
+  testWidgets('a container may move in the frame after its last union was cut '
+      'out of it', (tester) async {
+    final container = GlobalKey();
+    final controller = GlassContainerController();
+    Widget app({required bool shown, required bool moved}) {
+      final bar = GlassContainer(
+        key: container,
+        controller: controller,
+        spacing: 12,
+        child: Center(
+          child: shown
+              ? const GlassIsland(
+                  union: 'bar',
+                  child: SizedBox(width: _item, height: _height),
+                )
+              : null,
+        ),
+      );
+      return scenarioApp(
+        moved ? Padding(padding: EdgeInsets.zero, child: bar) : bar,
+      );
+    }
+
+    await tester.pumpWidget(app(shown: true, moved: false));
+    await tester.settleMotion();
+    controller.cut();
+    await tester.pumpWidget(app(shown: false, moved: false));
+    await tester.pumpWidget(app(shown: false, moved: true));
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(
+      [
+        for (final body
+            in tester.probeGlassContainer(find.byKey(container)).unions)
+          if (body.isShown) body.rect,
+      ],
+      isEmpty,
+    );
+  });
 }
