@@ -1049,16 +1049,17 @@ class _SliverMotionDragListState<T extends Object>()
   late final _parted = MotionSignal<bool>(false, clock: _motion.clock);
   bool _isParted = false;
 
+  late final _settled = _motion.select((m) => m.isSettled);
   late final MotionFollow _rest = MotionFollow.widget(following: true)
-    ..hear([(_motion.select((m) => m.isSettled), _rests)]);
+    ..hear([(_settled, _rests)]);
 
   // The way in of the row that fades in last.
   ValueListenable<double>? _awaited;
 
   void _await(ValueListenable<double>? shown) {
     if (identical(shown, _awaited)) return;
-    _awaited?.removeListener(_rests);
-    _awaited = shown?..addListener(_rests);
+    _awaited = shown;
+    _rest.hear([(_settled, _rests), if (shown != null) (shown, _rests)]);
   }
 
   void _part({required bool isParted}) {
@@ -1092,7 +1093,6 @@ class _SliverMotionDragListState<T extends Object>()
 
   @override
   void dispose() {
-    _await(null);
     if (_parted.value) _rest.detach();
     super.dispose();
   }
