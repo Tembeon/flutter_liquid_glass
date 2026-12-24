@@ -115,8 +115,8 @@ void main() {
     }
   }
 
-  testWidgets("a tab bar's search that opens and closes under a page clears its "
-      'text there, and keeps that of a search opened again', (
+  testWidgets("a tab bar's search that opens and closes under a page clears "
+      'its text there, and keeps that of a search opened again', (
     tester,
   ) async {
     // A container out of sight resolves nothing: a search that opens there lays

@@ -884,7 +884,7 @@ void main() {
       ]) {
         row.value = next;
         await _frames(tester, probe, 90);
-        expect(probe.take(), isEmpty, reason: '$next');
+        expect(probe.takeJumps(), isEmpty, reason: '$next');
       }
     },
   );
@@ -990,7 +990,7 @@ void main() {
         ]) {
           withGlassContainerAnimation(() => ids.value = next);
           await _frames(tester, probe, frames);
-          expect(probe.take(), isEmpty, reason: '$next');
+          expect(probe.takeJumps(), isEmpty, reason: '$next');
         }
       },
     );
@@ -1386,7 +1386,6 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(
         home: GlassArrangement(
-          layout: const GlassArrangementLayout.split(),
           primary: page('Mailboxes'),
           secondary: page('Inbox'),
         ),
