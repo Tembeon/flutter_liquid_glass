@@ -46,6 +46,32 @@ final List<_Control> _controls = [
     ),
     act: (tester) => tester.enterGlassText(find.byType(GlassTextField), 'a'),
   ),
+  (
+    name: 'selectGlassSegment',
+    build: (heard) => GlassSegmentedControl<int>(
+      groupValue: 0,
+      segments: const [
+        GlassSegment(value: 0, label: Text('List')),
+        GlassSegment(value: 1, label: Text('Grid')),
+      ],
+      onChanged: heard == null ? null : (_) => heard(),
+    ),
+    act: (tester) => tester.selectGlassSegment(
+      find.byType(GlassSegmentedControl<int>),
+      1,
+    ),
+  ),
+  (
+    name: 'selectGlassDate',
+    build: (heard) => GlassDatePicker(
+      value: DateTime(2026, 10, 14),
+      onChanged: heard == null ? null : (_) => heard(),
+    ),
+    act: (tester) => tester.selectGlassDate(
+      find.byType(GlassDatePicker),
+      DateTime(2026, 10, 6),
+    ),
+  ),
 ];
 
 Widget _page(List<Widget> children) => GlassTestApp(
@@ -107,11 +133,13 @@ void main() {
         expect(heard, 0);
       });
 
-      testWidgets('touches a disabled control, which does nothing', (
-        tester,
-      ) async {
+      testWidgets('fails on a disabled control, naming it', (tester) async {
         await tester.pumpWidget(_page([build(null)]));
-        await act(tester);
+        final control = '${build(null).runtimeType}';
+        await expectLater(
+          act(tester),
+          throwsGlassFailure('$control is disabled: '),
+        );
         expect(tester.takeException(), isNull);
       });
     });
@@ -177,6 +205,273 @@ void main() {
         'An action takes one widget in a GlassSwipeActions, and the finder '
         'finds none',
       ),
+    );
+  });
+
+  testWidgets('a finger that misses says what takes its touch', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Widget control() =>
+        GlassSwitch(key: const Key('wifi'), value: false, onChanged: (_) {});
+    Future<String?> failure() => _failureOf(
+      () => tester.toggleGlassSwitch(find.byType(GlassSwitch)),
+    );
+    const missed = "A finger does not reach GlassSwitch-[<'wifi'>] at ";
+
+    await tester.pumpWidget(
+      _page([
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            control(),
+            const Positioned.fill(
+              child: ColoredBox(key: Key('veil'), color: Color(0x10000000)),
+            ),
+          ],
+        ),
+      ]),
+    );
+    expect(
+      await failure(),
+      allOf(
+        startsWith(missed),
+        contains("takes the touch there: ColoredBox-[<'veil'>]"),
+      ),
+    );
+
+    await tester.pumpWidget(_page([IgnorePointer(child: control())]));
+    expect(
+      await failure(),
+      allOf(startsWith(missed), contains('the IgnorePointer around it')),
+    );
+
+    await tester.pumpWidget(
+      _page([
+        SizedBox(
+          height: 100,
+          child: SingleChildScrollView(
+            child: Column(children: [const SizedBox(height: 120), control()]),
+          ),
+        ),
+      ]),
+    );
+    expect(
+      await failure(),
+      allOf(
+        startsWith(missed),
+        contains('scrolled out of the SingleChildScrollView'),
+      ),
+    );
+
+    await tester.pumpWidget(_page([control()]));
+    unawaited(
+      showGlassSheet<void>(
+        context: tester.element(find.byType(ListView)),
+        builder: (context) => const Text('Networks'),
+      ),
+    );
+    await tester.settleMotion();
+    expect(
+      await failure(),
+      allOf(
+        startsWith(missed),
+        contains('alert over it that shows "Networks" takes the touch'),
+      ),
+    );
+  });
+
+  testWidgets('an action on a control the list has not built says to scroll '
+      'to it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _page([
+        const SizedBox(height: 3000),
+        GlassSwitch(value: false, onChanged: (_) {}),
+      ]),
+    );
+    expect(
+      await _failureOf(
+        () => tester.toggleGlassSwitch(find.byType(GlassSwitch)),
+      ),
+      allOf(
+        startsWith('An action takes one widget that is or holds a '),
+        contains('the finder finds none'),
+        contains('scrollGlassContent'),
+      ),
+    );
+  });
+
+  testWidgets('a switch and a stepper are touched inside what the finder '
+      'finds, which holds one', (tester) async {
+    final heard = <Object>[];
+    await tester.pumpWidget(
+      _page([
+        GlassListRow(
+          key: const Key('wifi'),
+          title: const Text('Wi-Fi'),
+          onPressed: () => heard.add('row'),
+          accessories: [
+            GlassListAccessory.custom(
+              GlassSwitch(value: false, onChanged: heard.add),
+            ),
+          ],
+        ),
+        GlassListRow(
+          key: const Key('copies'),
+          title: const Text('Copies'),
+          onPressed: () => heard.add('row'),
+          accessories: [
+            GlassListAccessory.custom(
+              GlassStepper(value: 1, onChanged: heard.add),
+            ),
+          ],
+        ),
+      ]),
+    );
+    await tester.toggleGlassSwitch(find.byKey(const Key('wifi')));
+    await tester.stepGlassStepper(find.byKey(const Key('copies')));
+    expect(heard, [true, 2.0]);
+    await expectLater(
+      tester.toggleGlassSwitch(find.text('Copies')),
+      throwsGlassFailure('An action takes one widget that is or holds'),
+    );
+    await expectLater(
+      tester.stepGlassStepper(find.text('Wi-Fi')),
+      throwsGlassFailure('An action takes one widget that is or holds'),
+    );
+    expect(heard, [true, 2.0]);
+  });
+
+  testWidgets('a part of a control that takes no touch fails by its name', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page([
+        GlassSegmentedControl<String>(
+          groupValue: 'day',
+          segments: const [
+            GlassSegment(value: 'day', label: Text('Day')),
+            GlassSegment(value: 'year', label: Text('Year'), enabled: false),
+          ],
+          onChanged: (_) {},
+        ),
+        GlassStepper(value: 3, max: 3, onChanged: (_) {}),
+        GlassSlider(value: 0, onChanged: (_) {}),
+        const GlassTextField(readOnly: true),
+        SizedBox(
+          width: 330,
+          child: GlassDatePicker(
+            value: DateTime(2026, 10, 14),
+            maximumDate: DateTime(2026, 10, 20),
+            onChanged: (_) {},
+          ),
+        ),
+      ]),
+    );
+    final calendar = find.byType(GlassDatePicker);
+    for (final (act, failure) in <(Future<void> Function(), String)>[
+      (
+        () => tester.selectGlassSegment(
+          find.byType(GlassSegmentedControl<String>),
+          'year',
+        ),
+        'The segment of year of GlassSegmentedControl<String> is disabled',
+      ),
+      (
+        () => tester.stepGlassStepper(find.byType(GlassStepper)),
+        'GlassStepper is disabled: a step up from 3.0 passes its max, 3.0',
+      ),
+      (
+        () => tester.setGlassSlider(find.byType(GlassSlider), 7),
+        'GlassSlider has no value 7.0: it runs from 0.0 to 1.0',
+      ),
+      (
+        () => tester.enterGlassText(find.byType(GlassTextField), 'a'),
+        'The keyboard does not type into GlassTextField',
+      ),
+      (
+        () => tester.selectGlassDate(calendar, DateTime(2026, 10, 25)),
+        'The day 25, Sunday, October 25, 2026 of GlassDatePicker is disabled',
+      ),
+      (
+        () => tester.selectGlassDate(calendar, DateTime(2026, 12, 3)),
+        'selectGlassDate found no way to 2026-12-03',
+      ),
+    ]) {
+      expect(await _failureOf(act), startsWith(failure));
+    }
+  });
+
+  testWidgets('a disabled entry of a menu, action of an alert and item of a '
+      'bar fail by their names, and an entry that is not there lists those '
+      'that are', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(
+            title: Text('Notes'),
+            trailing: [
+              GlassBarButton(key: ValueKey('add'), label: Text('Add')),
+            ],
+          ),
+          child: Center(
+            child: GlassMenuAnchor(
+              menuChildren: [
+                GlassMenuItem(title: 'Copy', onPressed: () {}),
+                GlassMenuItem(title: 'Paste', enabled: false, onPressed: () {}),
+              ],
+              builder: (context, menu, _) =>
+                  GlassButton(onPressed: menu.open, child: const Text('Edit')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final edit = find.text('Edit');
+    expect(
+      await _failureOf(() => tester.tapGlassBarItem(const ValueKey('add'))),
+      startsWith("The bar item [<'add'>] is disabled"),
+    );
+    expect(
+      await _failureOf(() => tester.pickGlassMenuItem(edit, 'Paste')),
+      startsWith('The menu entry Paste is disabled'),
+    );
+    await tester.dismissGlassPresentation();
+    expect(
+      await _failureOf(() => tester.pickGlassMenuItem(edit, 'Cut')),
+      'The menu shows no entry Cut among Copy, Paste.',
+    );
+    await tester.dismissGlassPresentation();
+    expect(
+      await _failureOf(() => tester.holdAndSlideGlassMenu(edit, 'Paste')),
+      startsWith('The menu entry Paste is disabled'),
+    );
+    await tester.settleMotion();
+    await tester.dismissGlassPresentation();
+    unawaited(
+      showGlassAlert(
+        context: tester.element(edit),
+        title: const Text('Sign in'),
+        actions: const [
+          GlassAlertAction(enabled: false, child: Text('OK')),
+          GlassAlertAction.cancel(child: Text('Cancel')),
+        ],
+      ),
+    );
+    await tester.settleMotion();
+    expect(
+      await _failureOf(() => tester.pickGlassAlertAction('OK')),
+      startsWith('The action OK is disabled'),
+    );
+    expect(
+      await _failureOf(() => tester.pickGlassAlertAction('Delete')),
+      allOf(startsWith('No alert or action sheet shows'), contains('Cancel')),
+    );
+    expect(
+      await _failureOf(() => tester.tapGlassBarItem(const ValueKey('add'))),
+      isNotNull,
+      reason: 'the alert lies over the bar',
     );
   });
 
