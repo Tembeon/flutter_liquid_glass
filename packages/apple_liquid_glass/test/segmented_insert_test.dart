@@ -330,4 +330,58 @@ void main() {
       closeTo(_laidOutCenter(tester, b) - left.dx, 0.5),
     );
   });
+
+  for (final (:removed, :left) in const [
+    (removed: 'x', left: ['a', 'b', 'c']),
+    (removed: 'a', left: ['b', 'c', 'x']),
+  ]) {
+    testWidgets("the '$removed' item goes away as it was where what its look "
+        'reads changes on the way', (tester) async {
+      final scale = ValueNotifier<double>(1);
+      addTearDown(scale.dispose);
+      var shown = const ['a', 'b', 'c', 'x'];
+      late StateSetter set;
+      await tester.pumpWidget(
+        _app(
+          ValueListenableBuilder(
+            valueListenable: scale,
+            builder: (context, scale, child) => MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                set = setState;
+                final items = shown;
+                return RawGlassSelector(
+                  itemCount: items.length,
+                  itemKeys: [for (final item in items) ValueKey(item)],
+                  selectedIndex: 1,
+                  onChanged: (_) {},
+                  itemBuilder: (context, item) => Text(
+                    items[item.index],
+                    textScaler: MediaQuery.textScalerOf(context),
+                  ),
+                  builder: (context, details) => details.items(),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      withSpring(_spring, () => set(() => shown = left));
+      await tester.pump(glassPumpStep);
+      scale.value = 1.5;
+      await tester.pump(glassPumpStep);
+      expect(
+        find.descendant(
+          of: _item(ValueKey(removed)),
+          matching: find.text(removed),
+        ),
+        findsOneWidget,
+      );
+      await tester.settleMotion();
+      expect(find.text(removed), findsNothing);
+    });
+  }
 }
