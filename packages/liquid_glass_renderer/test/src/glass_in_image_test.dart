@@ -86,24 +86,29 @@ void main() {
   }
 
   for (final (screenRatio, ratio) in [(3.0, 1.0), (1.0, 3.0), (2.0, 3.0)]) {
-    testWidgets('an image at $ratio of part of a screen at $screenRatio holds '
-        'its glass where it lies', (tester) async {
-      final right = await imageOf(
-        tester,
-        place: Offset.zero,
-        screenRatio: ratio,
-        ratio: ratio,
-      );
-      for (final place in const [Offset.zero, Offset(60, 40)]) {
-        final image = await imageOf(
+    testWidgets(
+      'an image at $ratio of part of a screen at $screenRatio holds '
+      'its glass where it lies',
+      (tester) async {
+        final right = await imageOf(
           tester,
-          place: place,
-          screenRatio: screenRatio,
+          place: Offset.zero,
+          screenRatio: ratio,
           ratio: ratio,
         );
-        expect(farApart(image, right), lessThan(0.002), reason: '$place');
-      }
-    }, skip: skipProperGlassTests);
+        for (final place in const [Offset.zero, Offset(60, 40)]) {
+          final image = await imageOf(
+            tester,
+            place: place,
+            screenRatio: screenRatio,
+            ratio: ratio,
+          );
+          expect(farApart(image, right), lessThan(0.002), reason: '$place');
+        }
+      },
+      skip: skipProperGlassTests,
+      tags: 'composer',
+    );
   }
 
   testWidgets('an image of glass that reads its own backdrop says once that '
