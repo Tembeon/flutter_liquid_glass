@@ -1369,6 +1369,8 @@ final class GlassBarHost {
               identical(p.icon, q.icon) &&
               identical(p.label, q.label) &&
               p.semanticLabel == q.semanticLabel &&
+              p.tooltip == q.tooltip &&
+              p.shortcut?.label == q.shortcut?.label &&
               identical(p.menuChildren, q.menuChildren) &&
               (p.menuChildren == null || identical(p.onPressed, q.onPressed)) &&
               (p.onPressed == null) == (q.onPressed == null) &&

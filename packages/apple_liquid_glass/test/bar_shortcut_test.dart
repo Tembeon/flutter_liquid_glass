@@ -104,6 +104,31 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a new tooltip shows in the bar that stands', (tester) async {
+    Widget page(String tooltip) => GlassTestApp(
+      home: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Mail'),
+          trailing: [
+            GlassBarItem(
+              icon: const SizedBox.square(dimension: 20),
+              tooltip: tooltip,
+              onPressed: () {},
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(page('Flag'));
+    await tester.settleMotion();
+    await tester.pumpWidget(page('Unflag'));
+    await tester.settleMotion();
+    expect(find.bySemanticsLabel('Unflag'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('a button in the overflow menu keeps its keys', (tester) async {
     tester.view
       ..physicalSize = const Size(150, 600)
