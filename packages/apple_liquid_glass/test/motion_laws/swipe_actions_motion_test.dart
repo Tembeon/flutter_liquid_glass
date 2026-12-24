@@ -34,6 +34,24 @@ void main() {
     }
   });
 
+  test('a row that comes back into its list as it leaves closes under the '
+      'button it stretched, with a full swipe or without', () {
+    for (final fullSwipe in [true, false]) {
+      final motion = SwipeActionsMotion(clock: ManualMotionClock(frameRate: 60))
+        ..trailingCount = 2
+        ..trailingFullSwipe = fullSwipe
+        ..layOut(0, width: 370, trailing: const [80, 80], leading: const [])
+        ..open(0)
+        ..advance(2)
+        ..leave(2)
+        ..advance(2.2);
+      final stretched = motion.strip.buttons.first.width;
+      expect(stretched, greaterThan(150));
+      motion.moveTo(2.2, 0);
+      expect(motion.strip.buttons.first.width, closeTo(stretched, 1));
+    }
+  });
+
   test('a full swipe commits where UIKit sets it: a destructive first '
       'action short of the row by its insets and 64, 29 leading; another '
       'at 0.525 of the row, at least 20 past its open strip', () {

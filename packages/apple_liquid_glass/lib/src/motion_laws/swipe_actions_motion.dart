@@ -302,6 +302,8 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   double _step = 0;
   bool _committed = false;
   bool _performing = false;
+  // Whether the row left its list; one that comes back closes under the button
+  // it stretched.
   bool _leaves = false;
   bool _held = false;
 
@@ -410,6 +412,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     _step = 0;
     _committed = false;
     _performing = false;
+    _leaves = false;
     _hold(t);
   }
 
@@ -619,6 +622,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// control's tap does.
   void open(double t, {GlassSwipeSide side = GlassSwipeSide.trailing}) {
     advance(t);
+    _leaves = false;
     _show(t, side);
     final strip = stripWidth(side: side);
     moveTo(t, side == GlassSwipeSide.leading ? strip : -strip);
@@ -660,7 +664,6 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     advance(t);
     _letGo(t);
     _performing = false;
-    _leaves = false;
     if (velocity != 0) offset.setVelocity(t, velocity);
     offset.retarget(t, value, spring: _spring, delay: delay);
     if (value == 0) {
