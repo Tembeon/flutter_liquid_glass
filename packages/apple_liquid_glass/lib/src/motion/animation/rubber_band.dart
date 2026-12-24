@@ -76,7 +76,8 @@ final class const RubberBand(
   /// finger's speed times this:
   ///
   /// ```dart
-  /// value.setVelocity(t, input.velocity.dx * band.slopeAt(grab + finger));
+  /// final band = RubberBand(0, travel, dimension: 12);
+  /// knob.setVelocity(t, velocity * band.slopeAt(grab + finger));
   /// ```
   double slopeAt(double raw) {
     final over = math.max(min - raw, raw - max);

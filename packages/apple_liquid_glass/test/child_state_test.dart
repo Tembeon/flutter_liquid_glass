@@ -356,6 +356,58 @@ final Map<String, Map<String, _Change>> _changes = {
   'MotionHapticScope': {
     'enabled': ({required on}) => MotionHapticScope(enabled: on, child: _child),
   },
+  'MotionIdle': {
+    'moving': ({required on}) => MotionIdle(
+      keyframes: MotionKeyframes(
+        duration: on ? 1 : 0.5,
+        autoreverses: true,
+        stops: const [
+          KeyframeStop(0, MotionPose.identity),
+          KeyframeStop(1, MotionPose(opacity: 0.4)),
+        ],
+      ),
+      active: on,
+      child: _child,
+    ),
+  },
+  'MotionPosed': {
+    'pose': ({required on}) => MotionPosed(
+      pose: on ? const MotionPose(rotation: 1) : MotionPose.identity,
+      from: on ? const MotionPose(opacity: 0) : null,
+      hitPolicy: on ? MotionHitPolicy.model : MotionHitPolicy.drawn,
+      child: _child,
+    ),
+  },
+  'MotionReaction': {
+    'trigger': ({required on}) => MotionReaction(
+      trigger: on,
+      effect: const WiggleSymbolEffect(),
+      child: _child,
+    ),
+    'keyframes in place of an effect': ({required on}) => on
+        ? const MotionReaction(
+            trigger: 0,
+            effect: BounceSymbolEffect(),
+            child: _child,
+          )
+        : const MotionReaction.keyframes(
+            trigger: 0,
+            keyframes: MotionKeyframes(
+              duration: 1,
+              stops: [
+                KeyframeStop(0, MotionPose.identity),
+                KeyframeStop(1, MotionPose.identity),
+              ],
+            ),
+            child: _child,
+          ),
+  },
+  'MotionSize': {
+    'clip': ({required on}) => MotionSize(
+      clipBehavior: on ? Clip.none : Clip.hardEdge,
+      child: _child,
+    ),
+  },
   'MotionTraitsOverride': {
     'reduce motion': ({required on}) =>
         MotionTraitsOverride(reduceMotion: on ? true : null, child: _child),
@@ -365,6 +417,14 @@ final Map<String, Map<String, _Change>> _changes = {
       opacity: on ? _half : null,
       scale: on ? _half : null,
       blur: on ? _half : null,
+      child: _child,
+    ),
+  },
+  'MotionValueBuilder': {
+    'value': ({required on}) => MotionValueBuilder<double>(
+      value: on ? 1 : 0,
+      builder: (context, value, child) =>
+          Opacity(opacity: value.value.clamp(0, 1), child: child),
       child: _child,
     ),
   },
