@@ -874,53 +874,76 @@ class const GlassListSection({
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties
-      ..add(IterableProperty<Object>('ids', ids, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<GlassListRowAnimation>(
-          'rowAnimation',
-          rowAnimation,
-          defaultValue: GlassListRowAnimation.automatic,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<int? Function(Object id)>.has(
-          'outlineLevelOf',
-          outlineLevelOf,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
-          'onReorderItem',
-          onReorderItem,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<GlassListDrag<Object>>(
-          'drag',
-          drag,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<bool>(
-          'showsSeparators',
-          showsSeparators,
-          defaultValue: true,
-        ),
-      )
-      ..add(
-        EnumProperty<GlassListLayout>(
-          'layout',
-          layout,
-          defaultValue: GlassListLayout.insetGrouped,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
-      );
+    _describeSection(
+      properties,
+      ids: ids,
+      rowAnimation: rowAnimation,
+      outlineLevelOf: outlineLevelOf,
+      onReorderItem: onReorderItem,
+      drag: drag,
+      showsSeparators: showsSeparators,
+      layout: layout,
+      style: style,
+    );
   }
 }
+
+// What both kinds of sections tell the inspector.
+void _describeSection(
+  DiagnosticPropertiesBuilder properties, {
+  required List<Object>? ids,
+  required GlassListRowAnimation rowAnimation,
+  required int? Function(Object id)? outlineLevelOf,
+  required void Function(int fromIndex, int toIndex)? onReorderItem,
+  required GlassListDrag<Object>? drag,
+  required bool showsSeparators,
+  required GlassListLayout layout,
+  required GlassListStyle? style,
+}) => properties
+  ..add(IterableProperty<Object>('ids', ids, defaultValue: null))
+  ..add(
+    DiagnosticsProperty<GlassListRowAnimation>(
+      'rowAnimation',
+      rowAnimation,
+      defaultValue: GlassListRowAnimation.automatic,
+    ),
+  )
+  ..add(
+    ObjectFlagProperty<int? Function(Object id)>.has(
+      'outlineLevelOf',
+      outlineLevelOf,
+    ),
+  )
+  ..add(
+    ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
+      'onReorderItem',
+      onReorderItem,
+    ),
+  )
+  ..add(
+    DiagnosticsProperty<GlassListDrag<Object>>(
+      'drag',
+      drag,
+      defaultValue: null,
+    ),
+  )
+  ..add(
+    DiagnosticsProperty<bool>(
+      'showsSeparators',
+      showsSeparators,
+      defaultValue: true,
+    ),
+  )
+  ..add(
+    EnumProperty<GlassListLayout>(
+      'layout',
+      layout,
+      defaultValue: GlassListLayout.insetGrouped,
+    ),
+  )
+  ..add(
+    DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+  );
 
 bool _endSeparator(GlassListLayout layout, Widget? footer) =>
     layout == GlassListLayout.plain && footer == null;
@@ -1086,51 +1109,18 @@ class const GlassSliverListSection({
           itemBuilder,
         ),
       )
-      ..add(IntProperty('itemCount', itemCount))
-      ..add(IterableProperty<Object>('ids', ids, defaultValue: null))
-      ..add(
-        DiagnosticsProperty<GlassListRowAnimation>(
-          'rowAnimation',
-          rowAnimation,
-          defaultValue: GlassListRowAnimation.automatic,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<int? Function(Object id)>.has(
-          'outlineLevelOf',
-          outlineLevelOf,
-        ),
-      )
-      ..add(
-        ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
-          'onReorderItem',
-          onReorderItem,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<GlassListDrag<Object>>(
-          'drag',
-          drag,
-          defaultValue: null,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<bool>(
-          'showsSeparators',
-          showsSeparators,
-          defaultValue: true,
-        ),
-      )
-      ..add(
-        EnumProperty<GlassListLayout>(
-          'layout',
-          layout,
-          defaultValue: GlassListLayout.insetGrouped,
-        ),
-      )
-      ..add(
-        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
-      );
+      ..add(IntProperty('itemCount', itemCount));
+    _describeSection(
+      properties,
+      ids: ids,
+      rowAnimation: rowAnimation,
+      outlineLevelOf: outlineLevelOf,
+      onReorderItem: onReorderItem,
+      drag: drag,
+      showsSeparators: showsSeparators,
+      layout: layout,
+      style: style,
+    );
   }
 }
 
