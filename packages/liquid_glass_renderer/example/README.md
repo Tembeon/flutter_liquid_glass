@@ -35,10 +35,10 @@ past its top drags it closed. The sheet controls:
   light, dark, clear and tinted glass blending in one layer, and
   `LiquidGlassLoupe`s magnifying the backdrop.
 - **Material**: the Regular, Clear and Loupe presets in light or
-  dark. The Liquid Glass slider sets
-  `LiquidGlassSettings.sliderPosition`, which the preset's frost and haze
-  follow. The loupe ignores it, as on iOS.
-- **FakeGlass** instead of the full renderer, plus **Refraction** and
+  dark. The Liquid Glass slider sets the `sliderPosition` of the stage's
+  `LiquidGlassTheme`, which the preset's blur and wash follow. The loupe
+  ignores it, as on iOS.
+- **FakeGlass** (`LiquidGlassFallback.always`) instead of full glass, plus **Refraction** and
   **Lighting** controls. **Copy as Dart** puts the current
   `LiquidGlassSettings` on the clipboard.
 
