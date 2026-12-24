@@ -1486,6 +1486,54 @@ void main() {
     }
   });
 
+  testWidgets('an island that comes back as another widget while the image of '
+      'its content still leaves goes on from there, and shows once', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const one = {'a': 'one', 'b': 'one', 'c': 'one'};
+    const none = <String, String>{};
+    // Whether the unions it left and came back to stand, and whether it had
+    // just split off its union as it left.
+    for (final (name, before, left, back) in [
+      ('in its union', one, one, one),
+      ('out of its union', one, none, none),
+      ('split off, back in a union', one, none, one),
+    ]) {
+      final row = GlobalKey<_LettersState>();
+      await tester.pumpWidget(
+        GlassTestApp(home: _Letters('abc', slides: false, key: row)),
+      );
+      row.currentState!.show('abc', unions: before);
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      if (left != before) {
+        row.currentState!.show('abc', unions: left);
+        await probe.pump(4);
+      }
+      row.currentState!.show('bc', unions: left);
+      await probe.pump(6);
+      row.currentState!.show('abc', unions: back);
+      for (var i = 0; i < 60; i++) {
+        await probe.pump(1);
+        expect(
+          probe.drawn.where(
+            (draw) =>
+                draw.startsWith('image (_RenderMemberLeaves') &&
+                !draw.contains('opacity 0.0'),
+          ),
+          isEmpty,
+          reason: '$name, frame $i',
+        );
+      }
+      if (back == one && left == one) {
+        expect(probe.takeJumps(), isEmpty, reason: name);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   // A centred row of islands closes up as one leaves it, so its box moves by
   // half the island's place in one frame.
   for (final (:name, :first, :last, :back) in [

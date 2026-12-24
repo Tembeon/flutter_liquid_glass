@@ -2766,12 +2766,18 @@ class _GlassContainerState()
       delay: change.wait,
     );
     final materializes = plan is GlassIslandMaterializes;
-    if (!materializes && plan is! GlassIslandMatches) return;
+    if (!materializes && plan is! GlassIslandMatches) {
+      members.keys.forEach(_takeContentBack);
+      return;
+    }
     final comes = materializes && origin != null
         ? origin.center - bounds.center
         : Offset.zero;
     final hold = plan is GlassIslandMatches ? plan.delay : 0.0;
     for (final MapEntry(key: member, value: rest) in members.entries) {
+      if (_goesOnFromLeave(member, rest, animation.center, change.wait)) {
+        continue;
+      }
       member._motion
         ..size = rest.size
         ..showContent(
@@ -3112,7 +3118,11 @@ class _GlassContainerState()
       ),
       _ => (null, 0.0, false),
     };
-    if (from == null) return;
+    if (from == null) {
+      _takeContentBack(island);
+      return;
+    }
+    if (_goesOnFromLeave(island, rest, animation.center, change.wait)) return;
     final back = _frame.contentsBack.remove(island._identity);
     island._motion
       ..size = rest.size
@@ -3125,6 +3135,38 @@ class _GlassContainerState()
         delay: back == null ? change.wait + hold : 0,
         start: back,
       );
+  }
+
+  // The image of the content that still leaves as [island], which came back:
+  // the island draws that content itself from now on.
+  (Rect, GlassFrame, RectVelocity)? _takeContentBack(_GlassIslandState island) {
+    final now = _clock.now;
+    final over = _leavingOver.takeBack(island._identity, now);
+    return _leavingMembers.takeBack(island._identity, now) ?? over;
+  }
+
+  // Whether the content of [island], which came back into a union and rests at
+  // [rest], goes on from where an image of it still leaves.
+  bool _goesOnFromLeave(
+    _GlassIslandState island,
+    Rect rest,
+    MotionAnimation animation,
+    double delay,
+  ) {
+    final taken = _takeContentBack(island);
+    if (taken == null) return false;
+    final (box, drawn, velocity) = taken;
+    island._motion
+      ..size = rest.size
+      ..carryContent(
+        _clock.now,
+        drawn.copyWith(rect: drawn.rect!.shift(box.topLeft - rest.topLeft)),
+        carried: velocity,
+        stands: false,
+        animation: animation,
+        delay: delay,
+      );
+    return true;
   }
 
   // Each member of [slot] draws its content lifted with the union's body by
@@ -4121,6 +4163,7 @@ class _GlassContainerState()
       to: inBox,
       drawn: frame,
       of: departure.island?._motion,
+      id: departure.identity,
       carried: carried,
       animation: animation,
       fades: fades,
@@ -5281,6 +5324,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     // materialize does not turn back, its body dropped as this one starts
     // over (islands passport, interruption).
     final back = container._turnBack(_identity);
+    container._takeContentBack(this);
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
         return null;

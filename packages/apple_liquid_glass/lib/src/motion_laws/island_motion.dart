@@ -2232,7 +2232,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
   /// once it has gone, for its host to let it go.
   this;
 
-  final _leaves = <(T, Rect, GlassMemberContentMotion)>[];
+  final _leaves = <(T, Rect, GlassMemberContentMotion, Object?)>[];
 
   /// Whether any content still leaves.
   bool get isActive => _leaves.isNotEmpty;
@@ -2242,8 +2242,8 @@ final class GlassMemberLeavesMotion<T extends Object>({
   void carry(Offset offset) {
     if (_leaves.isEmpty) return;
     for (var i = 0; i < _leaves.length; i++) {
-      final (content, box, motion) = _leaves[i];
-      _leaves[i] = (content, box.shift(offset), motion);
+      final (content, box, motion, id) = _leaves[i];
+      _leaves[i] = (content, box.shift(offset), motion, id);
     }
     changed();
   }
@@ -2251,7 +2251,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
   /// Each content leaving now, the box it was laid out in, and how it draws
   /// in that box.
   List<(T, Rect, GlassFrame)> get drawn => [
-    for (final (content, box, motion) in _leaves)
+    for (final (content, box, motion, _) in _leaves)
       (
         content,
         box,
@@ -2274,6 +2274,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
     required MotionAnimation animation,
     GlassFrame? drawn,
     GlassIslandMotion? of,
+    Object? id,
     RectVelocity carried = RectVelocity.zero,
     bool fades = true,
     double blur = 0,
@@ -2292,13 +2293,34 @@ final class GlassMemberLeavesMotion<T extends Object>({
       blur: blur,
       delay: delay,
     );
-    _leaves.add((content, box, motion));
+    _leaves.add((content, box, motion, id));
     changed();
+  }
+
+  /// Lets the contents that left as [id] go, and gives how the last of them is
+  /// drawn at [t] in the box it was laid out in, and how fast it moves, for the
+  /// island that draws it from now on; null where none leaves.
+  (Rect, GlassFrame, RectVelocity)? takeBack(Object id, double t) {
+    (Rect, GlassFrame, RectVelocity)? taken;
+    for (final leave in [..._leaves]) {
+      final (content, box, motion, of) = leave;
+      if (of != id) continue;
+      taken = (
+        box,
+        motion.frameIn(Offset.zero & box.size, shape: LiquidShape.capsule),
+        motion._speedAt(t).$1,
+      );
+      _leaves.remove(leave);
+      disown(motion);
+      onGone(content);
+    }
+    if (taken != null) changed();
+    return taken;
   }
 
   /// Lets every content go at once.
   void clear() {
-    for (final (content, _, motion) in _leaves) {
+    for (final (content, _, motion, _) in _leaves) {
       disown(motion);
       onGone(content);
     }
