@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart'
+    show RenderGlassScrollIndicator;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';

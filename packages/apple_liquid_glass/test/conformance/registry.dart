@@ -1744,9 +1744,6 @@ const Map<String, String> nonInteractive = {
       "screen readers do not reach, as UIKit's indicator; "
       'scroll_indicator_test holds its grab and scroll_indicator_motion_test '
       'its geometry',
-  'RenderGlassScrollIndicator':
-      'render object backing GlassScrollIndicator; '
-      'not a standalone interactive control',
   'GlassActivityIndicatorSpokes':
       "a part of an activity indicator's look, drawn from its details; it"
       " "

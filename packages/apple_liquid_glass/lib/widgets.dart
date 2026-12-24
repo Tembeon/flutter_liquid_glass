@@ -157,10 +157,7 @@ export 'src/widgets/controls/scroll_indicator.dart'
     show
         GlassScrollIndicator,
         GlassScrollIndicatorShade,
-        GlassScrollIndicatorStyle,
-        RenderGlassScrollIndicator,
-        RenderMotionFollowMixin,
-        ScrollIndicatorMotion;
+        GlassScrollIndicatorStyle;
 export 'src/widgets/controls/search_field.dart'
     show GlassSearchField, GlassSearchFieldDetails, GlassSearchFieldStyle;
 export 'src/widgets/controls/search_glyphs.dart'

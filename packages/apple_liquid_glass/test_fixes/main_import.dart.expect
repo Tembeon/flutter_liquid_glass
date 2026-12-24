@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/liquid.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
@@ -25,6 +26,9 @@ double labelTop(LiquidShape shape, Size size) =>
 
 // motion.dart: a mixin class.
 abstract base class Finger extends PointerFollower {}
+
+// motion_laws.dart: a law.
+bool shows(ScrollIndicatorMotion indicator) => indicator.opacity > 0;
 
 // What the main import still brings.
 Widget button() => GlassButton(onPressed: () {}, child: const Text('Ok'));

@@ -11,9 +11,6 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassScrollIndicatorShade;
-export 'package:apple_liquid_glass/motion/widgets.dart'
-    show RenderMotionFollowMixin;
-export 'package:apple_liquid_glass/motion_laws.dart' show ScrollIndicatorMotion;
 
 part 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.style.g.dart';
 

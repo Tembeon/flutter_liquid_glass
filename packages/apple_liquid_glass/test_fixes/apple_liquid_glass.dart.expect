@@ -170,23 +170,6 @@ Object? stackHost(BuildContext context) =>
 Color indicatorColor(Brightness brightness) =>
     ScrollIndicatorMotion.colorForShade(GlassScrollIndicatorShade.automatic, brightness);
 
-void resetIndicator(RenderGlassScrollIndicator render) {
-  if (render.shade != GlassScrollIndicatorShade.automatic) render.shade = GlassScrollIndicatorShade.automatic;
-}
-
-RenderGlassScrollIndicator indicatorRender(ScrollController controller) => RenderGlassScrollIndicator(
-  controller: controller,
-  motion: ScrollIndicatorMotion(),
-  axis: Axis.vertical,
-  insets: EdgeInsets.zero,
-  displayCorners: BorderRadius.zero,
-  shade: GlassScrollIndicatorShade.automatic,
-  brightness: Brightness.light,
-  textDirection: TextDirection.ltr,
-  luma: null,
-  flashTrigger: null,
-);
-
 Set<GlassPopoverArrowDirection> popoverSides() => GlassPopoverArrowDirection.any;
 
 GlassMenuMetrics menuMetrics() => GlassMenuMetrics.ios;

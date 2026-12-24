@@ -35,6 +35,9 @@ Windows and Linux, with fake glass on the web.
   and their builders' types (`raw.dart`), what a renderer of your own takes
   (`surfaces.dart`, `liquid.dart`) and the values under a body of glass and the
   keyboard (`foundation.dart`). `dart fix` adds the import a name moved to.
+- The render object of a `GlassScrollIndicator` is the package's own, as every
+  other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
+  `motion_laws.dart`: `dart fix` adds the import.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffController` hands the finger back.

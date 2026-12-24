@@ -22,5 +22,8 @@ double labelTop(LiquidShape shape, Size size) =>
 // motion.dart: a mixin class.
 abstract base class Finger extends PointerFollower {}
 
+// motion_laws.dart: a law.
+bool shows(ScrollIndicatorMotion indicator) => indicator.opacity > 0;
+
 // What the main import still brings.
 Widget button() => GlassButton(onPressed: () {}, child: const Text('Ok'));

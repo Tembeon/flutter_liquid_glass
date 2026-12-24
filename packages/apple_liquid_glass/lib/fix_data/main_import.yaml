@@ -1433,3 +1433,25 @@ transforms:
         newElement:
           uris: ['foundation.dart']
           variable: 'glassTargetReach'
+
+  - title: "Import 'motion.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      mixin: 'RenderMotionFollowMixin'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motion.dart']
+          mixin: 'RenderMotionFollowMixin'
+
+  - title: "Import 'motion_laws.dart'"
+    date: 2026-12-24
+    element:
+      uris: ['apple_liquid_glass.dart']
+      class: 'ScrollIndicatorMotion'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motion_laws.dart']
+          class: 'ScrollIndicatorMotion'

@@ -7422,104 +7422,11 @@ base class RawGlassSheetDragHandleDetails
   final GlassSheetDetent detent
   final List<GlassSheetDetent> detents
   final bool shown
-class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowMixin
-  RenderGlassScrollIndicator({
-    required ScrollController controller,
-    required ScrollIndicatorMotion motion,
-    required Axis axis,
-    required EdgeInsets insets,
-    required BorderRadius displayCorners,
-    required GlassScrollIndicatorShade shade,
-    required Brightness brightness,
-    required TextDirection textDirection,
-    required ValueListenable<double>? luma,
-    required ValueListenable<Object?>? flashTrigger,
-  })
-  Axis get axis
-  set axis(Axis value)
-  Brightness get brightness
-  set brightness(Brightness value)
-  Color? get color
-  ScrollController get controller
-  set controller(ScrollController value)
-  BorderRadius get displayCorners
-  set displayCorners(BorderRadius value)
-  ValueListenable<Object?>? get flashTrigger
-  set flashTrigger(ValueListenable<Object?>? value)
-  bool grabbableAt(Offset point)
-  EdgeInsets get insets
-  set insets(EdgeInsets value)
-  ValueListenable<double>? get luma
-  set luma(ValueListenable<double>? value)
-  ScrollIndicatorMotion get motion
-  set motion(ScrollIndicatorMotion value)
-  ScrollPosition? get position
-  double get scrubRatio
-  GlassScrollIndicatorShade get shade
-  set shade(GlassScrollIndicatorShade value)
-  TextDirection get textDirection
-  set textDirection(TextDirection value)
-  double get thickness
-  Rect? get thumb
-  overrides: attach, paint
-mixin RenderMotionFollowMixin on RenderObject
-  bool get following
-  set following(bool value)
-  @protected final MotionFollow motionFollow
-  overrides: attach, detach
 final class RotateSymbolEffect extends SymbolEffect
   const RotateSymbolEffect({bool clockwise = ...})
   final bool clockwise
   static const Curve turn
   overrides: ==, cycleDuration, hashCode, toString
-final class ScrollIndicatorMotion extends Motion
-  ScrollIndicatorMotion({MotionClock? clock})
-  static Color colorForShade(
-    GlassScrollIndicatorShade shade,
-    Brightness brightness,
-  )
-  double get cornerRadius
-  static const double crossStop
-  static const double expandedThickness
-  double get expansion
-  static const double fadeDuration
-  void flash(double t)
-  static const double flashHold
-  static const double grabDelay
-  bool grabbableAt(double t)
-  void hide(double t, {bool animated = ...})
-  static const double hitHorizontalOutset
-  static const double hitVerticalOutset
-  bool get isExpanded
-  static Color lumaColor(double luma)
-  static const double margin
-  static const double minLength
-  static const double minOverscrollLength
-  double get opacity
-  static const double restingThickness
-  static double scrubRatio({
-    required Size box,
-    required Axis axis,
-    required double range,
-    EdgeInsets insets = ...,
-    BorderRadius corners = ...,
-    TextDirection textDirection = ...,
-  })
-  void setExpanded(double t, {required bool expanded, bool animated = ...})
-  void show(double t, {bool animated = ...})
-  double get thickness
-  static Rect? thumbRect({
-    required Size box,
-    required Axis axis,
-    required double offset,
-    required double range,
-    required double thickness,
-    EdgeInsets insets = ...,
-    BorderRadius corners = ...,
-    bool reversed = ...,
-    TextDirection textDirection = ...,
-    bool crossShown = ...,
-  })
 sealed class SheetStance
   factory SheetStance.of({
     required Size window,
@@ -9830,7 +9737,11 @@ abstract interface class RenderListenable implements Listenable
 extension RenderListening on Listenable
   void addRenderListener(void Function() listener)
   void removeRenderListener(void Function() listener)
-mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin RenderMotionFollowMixin on RenderObject
+  bool get following
+  set following(bool value)
+  @protected final MotionFollow motionFollow
+  overrides: attach, detach
 class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class RubberBand
   const RubberBand(
@@ -10407,7 +10318,7 @@ class RectAnimation (see package:apple_liquid_glass/motion.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/motion.dart)
 mixin RenderLastPresented (see package:apple_liquid_glass/motion.dart)
-mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
 class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ScopeCommands (see package:apple_liquid_glass/motion.dart)
@@ -11739,7 +11650,54 @@ final class ScrollAway
     double? position,
   })
   void scrollToTop()
-class ScrollIndicatorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+final class ScrollIndicatorMotion extends Motion
+  ScrollIndicatorMotion({MotionClock? clock})
+  static Color colorForShade(
+    GlassScrollIndicatorShade shade,
+    Brightness brightness,
+  )
+  double get cornerRadius
+  static const double crossStop
+  static const double expandedThickness
+  double get expansion
+  static const double fadeDuration
+  void flash(double t)
+  static const double flashHold
+  static const double grabDelay
+  bool grabbableAt(double t)
+  void hide(double t, {bool animated = ...})
+  static const double hitHorizontalOutset
+  static const double hitVerticalOutset
+  bool get isExpanded
+  static Color lumaColor(double luma)
+  static const double margin
+  static const double minLength
+  static const double minOverscrollLength
+  double get opacity
+  static const double restingThickness
+  static double scrubRatio({
+    required Size box,
+    required Axis axis,
+    required double range,
+    EdgeInsets insets = ...,
+    BorderRadius corners = ...,
+    TextDirection textDirection = ...,
+  })
+  void setExpanded(double t, {required bool expanded, bool animated = ...})
+  void show(double t, {bool animated = ...})
+  double get thickness
+  static Rect? thumbRect({
+    required Size box,
+    required Axis axis,
+    required double offset,
+    required double range,
+    required double thickness,
+    EdgeInsets insets = ...,
+    BorderRadius corners = ...,
+    bool reversed = ...,
+    TextDirection textDirection = ...,
+    bool crossShown = ...,
+  })
 final class SearchMotion extends Motion
   SearchMotion({MotionClock? clock})
   static const double appearScale
@@ -13697,7 +13655,7 @@ class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/motion.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
-mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
+mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
 class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   RenderScrollEdge({
     required GlassScrollEdgeDetails details,
@@ -14100,9 +14058,6 @@ class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetDragHandleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class RenderGlassScrollIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)
-mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ScrollIndicatorMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
