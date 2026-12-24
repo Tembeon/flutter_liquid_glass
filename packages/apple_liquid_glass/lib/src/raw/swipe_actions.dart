@@ -316,9 +316,8 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// Fidelity. Measured: the 25 point start, the release rule and the full
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
 /// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
-/// (swipe actions passport, "Geometry" and "Look"). NEAR: a drag of a trackpad
-/// does not swipe the row, where UIKit's does; how UIKit fits actions wider
-/// than the row is not measured.
+/// (swipe actions passport, "Geometry" and "Look"). NEAR: how UIKit fits
+/// actions wider than the row is not measured.
 ///
 /// See also:
 ///
