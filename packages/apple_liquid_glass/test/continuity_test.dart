@@ -165,6 +165,56 @@ void main() {
     });
   }
 
+  for (var seed = 0; seed < 8; seed++) {
+    testWidgets('islands that come, go and change their unions jump nowhere, '
+        'though the row they stand in recenters: walk $seed', (tester) async {
+      final random = math.Random(seed);
+      final row = ValueNotifier<Map<int, String?>>({
+        for (var id = 0; id < 4; id++) id: null,
+      });
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 12,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (context, row, _) => Flex(
+                  direction: seed.isEven ? Axis.horizontal : Axis.vertical,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final MapEntry(key: id, value: union) in row.entries)
+                      Padding(
+                        key: ValueKey(id),
+                        padding: const EdgeInsets.all(5),
+                        child: GlassIsland(
+                          id: id,
+                          union: union,
+                          child: const SizedBox(width: 60, height: 48),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (var step = 0; step < 12; step++) {
+        final from = row.value;
+        row.value = {
+          for (var id = 0; id < 4; id++)
+            if (random.nextInt(5) != 0)
+              id: const [null, 'a', 'b', 'a'][random.nextInt(4)],
+        };
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty, reason: '$from to ${row.value}');
+      }
+    });
+  }
+
   testWidgets('an open popover takes the new size of its content on a spring, '
       'its content with it, also on its way to another', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
