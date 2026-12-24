@@ -7,6 +7,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -722,6 +724,37 @@ Widget _app(GlobalKey<NavigatorState> navigator, Widget child) => WidgetsApp(
   home: Center(child: child),
 );
 
+// What the app under [view] shows and says.
+Future<({String semantics, Uint8List pixels})> _look(
+  WidgetTester tester,
+  GlobalKey view,
+) async {
+  final said = StringBuffer();
+  void say(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    said.writeln(
+      '${node.rect} ${data.label} ${data.value} ${data.tooltip} '
+      '${data.flagsCollection.toStrings()} ${data.actions}',
+    );
+    node.visitChildren((child) {
+      say(child);
+      return true;
+    });
+  }
+
+  say(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  final box = view.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final pixels = await tester.runAsync(() async {
+    final image = await box.toImage();
+    final data = await image.toByteData();
+    image.dispose();
+    return data!.buffer.asUint8List();
+  });
+  return (semantics: '$said', pixels: pixels!);
+}
+
 void main() {
   final changes = {
     for (final MapEntry(key: widget, value: each) in _changes.entries)
@@ -851,6 +884,53 @@ void main() {
         }
       }
       expect(lost, isEmpty);
+    });
+  }
+
+  for (final MapEntry(key: name, value: changes) in _written.entries) {
+    testWidgets('$name: a parameter set and unset leaves nothing behind', (
+      tester,
+    ) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final semantics = tester.ensureSemantics();
+      final view = GlobalKey();
+      final behind = <String>[];
+      for (final MapEntry(key: parameter, value: change) in changes.entries) {
+        // The focus it took stays.
+        if (parameter == 'autofocus') continue;
+        final app = GlobalKey<NavigatorState>();
+        final on = ValueNotifier(false);
+        final page = RepaintBoundary(
+          key: view,
+          child: _app(
+            app,
+            ValueListenableBuilder(
+              valueListenable: on,
+              builder: (context, on, _) => change(on: on),
+            ),
+          ),
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(page);
+        await tester.pump(const Duration(seconds: 2));
+        final before = await _look(tester, view);
+        on.value = true;
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        on.value = false;
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        tester.takeException();
+        final after = await _look(tester, view);
+        if (after.semantics != before.semantics) {
+          behind.add('$parameter: other semantics');
+        }
+        if (!listEquals(after.pixels, before.pixels)) {
+          behind.add('$parameter: other pixels');
+        }
+      }
+      expect(behind, isEmpty);
+      semantics.dispose();
     });
   }
 
