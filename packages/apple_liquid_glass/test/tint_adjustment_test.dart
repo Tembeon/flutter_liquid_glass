@@ -219,7 +219,17 @@ void main() {
     final grey = GlassTintAdjustment.dim(_blue.withValues(alpha: 0.5));
     expect(grey.a, moreOrLessEquals(0.4));
     expect([grey.r, grey.g], everyElement(moreOrLessEquals(grey.b)));
-    expect(grey.r, moreOrLessEquals(0.53, epsilon: 0.01));
+    // Measured, as systemRed's is.
+    expect(grey.r, moreOrLessEquals(0.5242, epsilon: 0.0002));
+    expect(
+      GlassTintAdjustment.dim(const Color(0xFFFF383C)).r,
+      moreOrLessEquals(0.5406, epsilon: 0.0002),
+    );
+    expect(
+      GlassTintAdjustment.dim(const Color(0xFFFFFFFF)).r,
+      moreOrLessEquals(1, epsilon: 1e-4),
+    );
+    expect(GlassTintAdjustment.dim(const Color(0xFF000000)).r, 0);
   });
 
   testWidgets("colorsOf gives the scheme's colors over the native ones, "
