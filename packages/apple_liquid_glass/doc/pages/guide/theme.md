@@ -289,6 +289,17 @@ const plain = GlassThemeData(primaryColor: GlassColors.systemBlue);
 const warm = GlassThemeData(primaryColor: GlassColors.systemOrange);
 ```
 
+`themeSpring` is `Spring.smooth` unless you say another. An app that turns its look slowly, by the hour of the day or
+with the page it shows, gives the spring a duration:
+
+```dart
+GlassApp(
+  theme: evening ? dusk : noon,
+  themeSpring: const Spring(duration: 3),
+  home: const HomePage(),
+)
+```
+
 A widget rebuilds only while something it reads is moving, so a new accent doesn't rebuild the text.
 Under Reduce Motion the new theme is there in the next frame.
 
@@ -314,6 +325,10 @@ GlassScope(
   child: app,
 )
 ```
+
+The change between the two is no move: every dynamic color takes its other value in the next frame, whatever
+`themeSpring` says. A look that should drift from day into night does so in one brightness, by the colors of its
+themes.
 
 A single part takes a `GlassTraitsOverride`. A bar over a photo has a `brightness` of its own in its
 style. See [Colors](guide/colors) for the values and [Traits](guide/traits) for the rest of what

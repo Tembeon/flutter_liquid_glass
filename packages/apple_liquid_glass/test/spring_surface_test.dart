@@ -36,6 +36,9 @@ const _allowed = {
   // The app's own choice of spring for its theme change.
   'GlassScope.GlassScope',
   'GlassScope.themeSpring',
+  'GlassApp.GlassApp',
+  'GlassApp.GlassApp.router',
+  'GlassApp.themeSpring',
   // The spring of the app's own `withSpring` around a change of the items,
   // which the selector reads as its layout spring and hands on.
   'LensMotion.reslot',

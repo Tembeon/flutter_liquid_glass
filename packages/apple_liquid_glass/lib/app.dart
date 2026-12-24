@@ -12,4 +12,5 @@ export 'src/app/app.dart'
         GlassBarColumnBehavior,
         GlassRenderer,
         GlassThemeData,
-        GlassTraitsOverrideData;
+        GlassTraitsOverrideData,
+        Spring;

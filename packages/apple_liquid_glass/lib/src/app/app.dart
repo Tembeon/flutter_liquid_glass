@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassBarColumnBehavior, GlassThemeData, GlassTraitsOverrideData;
+export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 export 'package:apple_liquid_glass/surfaces.dart' show GlassRenderer;
 
 /// An app of glass pages: a [WidgetsApp] with a [GlassScope] and a
@@ -57,9 +58,9 @@ export 'package:apple_liquid_glass/surfaces.dart' show GlassRenderer;
 /// In `flutter test` it waits for nothing.
 ///
 /// The parameters it shares with [WidgetsApp] are passed on. [theme],
-/// [traits], [renderer] and [barColumnBehavior] are the scope's, and can change
-/// while the app runs: [traits] with a brightness make the app light or dark
-/// whatever the system says.
+/// [themeSpring], [traits], [renderer] and [barColumnBehavior] are the scope's,
+/// and can change while the app runs: [traits] with a brightness make the app
+/// light or dark whatever the system says.
 ///
 /// An app that stays a `MaterialApp` or a `CupertinoApp` puts a [GlassScope]
 /// in its `builder` instead. In a widget test of one page, `GlassTestApp` of
@@ -75,6 +76,7 @@ class GlassApp extends StatefulWidget {
   const GlassApp({
     this.home,
     this.theme = const GlassThemeData(),
+    this.themeSpring = Spring.smooth,
     this.traits = const GlassTraitsOverrideData(),
     this.renderer = const AdaptiveGlassRenderer(),
     this.barColumnBehavior,
@@ -123,6 +125,7 @@ class GlassApp extends StatefulWidget {
     this.routeInformationProvider,
     this.backButtonDispatcher,
     this.theme = const GlassThemeData(),
+    this.themeSpring = Spring.smooth,
     this.traits = const GlassTraitsOverrideData(),
     this.renderer = const AdaptiveGlassRenderer(),
     this.barColumnBehavior,
@@ -164,6 +167,10 @@ class GlassApp extends StatefulWidget {
 
   /// The accent, the text and the look of the widgets ([GlassScope.theme]).
   final GlassThemeData theme;
+
+  /// The spring everything moves on when [theme] changes
+  /// ([GlassScope.themeSpring]).
+  final Spring themeSpring;
 
   /// The system's settings the app overrides, such as a dark appearance
   /// ([GlassScope.traits]).
@@ -288,6 +295,13 @@ class GlassApp extends StatefulWidget {
           'theme',
           theme,
           defaultValue: const GlassThemeData(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Spring>(
+          'themeSpring',
+          themeSpring,
+          defaultValue: Spring.smooth,
         ),
       )
       ..add(
@@ -506,6 +520,7 @@ class _GlassAppState() extends State<GlassApp> {
     final page = navigator ?? const SizedBox.shrink();
     final scoped = GlassScope(
       theme: widget.theme,
+      themeSpring: widget.themeSpring,
       traits: widget.traits,
       renderer: widget.renderer,
       barColumnBehavior: widget.barColumnBehavior,

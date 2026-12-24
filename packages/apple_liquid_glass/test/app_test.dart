@@ -206,6 +206,42 @@ void main() {
     });
   }
 
+  for (final routed in [false, true]) {
+    testWidgets('a new theme moves in on the spring it is given, '
+        '${routed ? 'with' : 'without'} a router', (tester) async {
+      late double red;
+      final page = Builder(
+        builder: (context) {
+          red = GlassTheme.tintOf(context).r;
+          return const SizedBox();
+        },
+      );
+      final config = RouterConfig(routerDelegate: _Pages(page));
+      addTearDown((config.routerDelegate as _Pages).dispose);
+      Widget app(Color accent) => routed
+          ? GlassApp.router(
+              renderer: const FlatGlassRenderer(),
+              theme: GlassThemeData(primaryColor: accent),
+              themeSpring: const Spring(duration: 3),
+              routerConfig: config,
+            )
+          : GlassApp(
+              renderer: const FlatGlassRenderer(),
+              theme: GlassThemeData(primaryColor: accent),
+              themeSpring: const Spring(duration: 3),
+              home: page,
+            );
+      await tester.pumpWidget(app(const Color(0xFF000000)));
+      await tester.pump();
+      await tester.pumpWidget(app(const Color(0xFFFF0000)));
+      await tester.pump(const Duration(milliseconds: 700));
+      // Spring.smooth would be there within a hundredth.
+      expect(red, inExclusiveRange(0.2, 0.7));
+      await tester.settleMotion();
+      expect(red, 1);
+    });
+  }
+
   testWidgets("a router's config gives its pages", (tester) async {
     final pages = _Pages();
     addTearDown(pages.dispose);
@@ -309,7 +345,7 @@ final class const _Bounces() extends ScrollBehavior {
       const BouncingScrollPhysics();
 }
 
-class _Pages()
+class _Pages([final Widget page = const Text('Beds')])
     extends RouterDelegate<Object>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<Object> {
   @override
@@ -318,7 +354,7 @@ class _Pages()
   @override
   Widget build(BuildContext context) => Navigator(
     key: navigatorKey,
-    pages: const [GlassPage<void>(child: Text('Beds'))],
+    pages: [GlassPage<void>(child: page)],
     onDidRemovePage: (_) {},
   );
 

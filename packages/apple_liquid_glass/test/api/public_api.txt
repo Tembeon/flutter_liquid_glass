@@ -3,6 +3,7 @@ class GlassApp extends StatefulWidget
   const GlassApp({
     Widget? home,
     GlassThemeData theme = ...,
+    Spring themeSpring = ...,
     GlassTraitsOverrideData traits = ...,
     GlassRenderer renderer = ...,
     GlassBarColumnBehavior? barColumnBehavior,
@@ -39,6 +40,7 @@ class GlassApp extends StatefulWidget
     RouteInformationProvider? routeInformationProvider,
     BackButtonDispatcher? backButtonDispatcher,
     GlassThemeData theme = ...,
+    Spring themeSpring = ...,
     GlassTraitsOverrideData traits = ...,
     GlassRenderer renderer = ...,
     GlassBarColumnBehavior? barColumnBehavior,
@@ -93,6 +95,7 @@ class GlassApp extends StatefulWidget
   final bool showSemanticsDebugger
   final Iterable<Locale> supportedLocales
   final GlassThemeData theme
+  final Spring themeSpring
   final String? title
   final GlassTraitsOverrideData traits
   overrides: createState, debugFillProperties
@@ -200,6 +203,58 @@ final class GlassTraitsOverrideData with Diagnosticable
   final bool? reduceTransparency
   final bool? showBorders
   overrides: ==, debugFillProperties, hashCode
+final class Spring extends MotionAnimation
+  const Spring.mass({
+    required double stiffness,
+    required double damping,
+    double mass = ...,
+    Spring? tracking,
+    double impulse = ...,
+    Spring? reduced,
+  })
+  const Spring({
+    double duration = ...,
+    double bounce = ...,
+    Spring? tracking,
+    double impulse = ...,
+    Spring? reduced,
+  })
+  const Spring.response(
+    double response, {
+    double dampingRatio = ...,
+    Spring? tracking,
+    double impulse = ...,
+    Spring? reduced,
+  })
+  factory Spring.settling({
+    required double duration,
+    required double dampingRatio,
+    Spring? tracking,
+    double impulse = ...,
+    Spring? reduced,
+  })
+  double get bounce
+  static const Spring bouncy
+  Spring copyWith({Spring? tracking, double? impulse, Spring? reduced})
+  double get damping
+  double get dampingRatio
+  SpringDescription get description
+  double get duration
+  static const Spring immediate
+  final double impulse
+  static const Spring interactive
+  static const Spring keyboard
+  static Spring? lerp(Spring? a, Spring? b, double t)
+  double get mass
+  double get omega
+  double get response
+  double get settlingDuration
+  static const Spring smooth
+  static const Spring snappy
+  double get stiffness
+  final Spring? tracking
+  Spring get trackingSpring
+  overrides: ==, hashCode, isImmediate, reduced, resolve, toString
 
 # package:apple_liquid_glass/apple_liquid_glass.dart
 final class AdaptiveGlassRenderer extends GlassRenderer
@@ -7507,58 +7562,7 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
   final Widget Function(BuildContext, T)? previewBuilder
   final Widget Function(BuildContext, MotionDragRows)? rowsBuilder
   overrides: createState, debugFillProperties
-final class Spring extends MotionAnimation
-  const Spring.mass({
-    required double stiffness,
-    required double damping,
-    double mass = ...,
-    Spring? tracking,
-    double impulse = ...,
-    Spring? reduced,
-  })
-  const Spring({
-    double duration = ...,
-    double bounce = ...,
-    Spring? tracking,
-    double impulse = ...,
-    Spring? reduced,
-  })
-  const Spring.response(
-    double response, {
-    double dampingRatio = ...,
-    Spring? tracking,
-    double impulse = ...,
-    Spring? reduced,
-  })
-  factory Spring.settling({
-    required double duration,
-    required double dampingRatio,
-    Spring? tracking,
-    double impulse = ...,
-    Spring? reduced,
-  })
-  double get bounce
-  static const Spring bouncy
-  Spring copyWith({Spring? tracking, double? impulse, Spring? reduced})
-  double get damping
-  double get dampingRatio
-  SpringDescription get description
-  double get duration
-  static const Spring immediate
-  final double impulse
-  static const Spring interactive
-  static const Spring keyboard
-  static Spring? lerp(Spring? a, Spring? b, double t)
-  double get mass
-  double get omega
-  double get response
-  double get settlingDuration
-  static const Spring smooth
-  static const Spring snappy
-  double get stiffness
-  final Spring? tracking
-  Spring get trackingSpring
-  overrides: ==, hashCode, isImmediate, reduced, resolve, toString
+class Spring (see package:apple_liquid_glass/app.dart)
 sealed class SymbolEffect
   const SymbolEffect()
   abstract double get cycleDuration
@@ -8115,7 +8119,7 @@ class LiquidLensContent extends StatefulWidget
   final Widget child
   final GlassSurfaceDetails details
   overrides: createState
-class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Spring (see package:apple_liquid_glass/app.dart)
 function precacheGlass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassAvailableSupport
@@ -9970,7 +9974,7 @@ extension SourceGeometryTransform on SourceGeometry
   SourceGeometry transformed(Matrix4 transform)
 base mixin Sourced on Motion
   abstract void sourceMoved(double t, SourceGeometry? geometry)
-class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Spring (see package:apple_liquid_glass/app.dart)
 class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum SymbolEffectDirection
   up,
@@ -10178,7 +10182,7 @@ class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class ScrollToTopCurve (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 mixin Sourced (see package:apple_liquid_glass/motion.dart)
-class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Spring (see package:apple_liquid_glass/app.dart)
 class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum SymbolEffectDirection (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
@@ -12219,7 +12223,7 @@ final class SplitViewMotion extends Motion
   double get reveal
   double get share
   void show(double t, {required bool shown})
-class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Spring (see package:apple_liquid_glass/app.dart)
 final class StackedSearchMotion extends Motion
   StackedSearchMotion({
     required MotionValue<double> barFade,
@@ -13584,7 +13588,7 @@ class SegmentedSelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 class SelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 class SheetMotion (see package:apple_liquid_glass/motion_laws.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Spring (see package:apple_liquid_glass/app.dart)
 class SwipeGroup extends StatefulWidget
   const SwipeGroup({required Widget child, Key? key})
   final Widget child
@@ -14161,7 +14165,7 @@ class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetDragHandleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Spring (see package:apple_liquid_glass/app.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)

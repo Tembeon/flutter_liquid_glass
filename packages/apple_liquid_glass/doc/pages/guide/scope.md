@@ -32,7 +32,8 @@ building its scope with other values.
 
 ## Put it above the navigator
 
-A `GlassApp` has a scope and hands it its own `theme`, `traits`, `renderer` and `barColumnBehavior`:
+A `GlassApp` has a scope and hands it its own `theme`, `themeSpring`, `traits`, `renderer` and
+`barColumnBehavior`:
 
 ```dart
 void main() => runApp(
@@ -247,6 +248,7 @@ abstract final class SavePreviews {
 
 - `home`: `Widget?`. The first page, or null for an app that starts from `routes`, `onGenerateRoute` or `builder`.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The accent, the text and the look of the widgets (`GlassScope.theme`).
+- `themeSpring`: `Spring`, by default `Spring.smooth`. The spring everything moves on when `theme` changes (`GlassScope.themeSpring`).
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The system's settings the app overrides, such as a dark appearance (`GlassScope.traits`).
 - `renderer`: `GlassRenderer`, by default `const AdaptiveGlassRenderer()`. Who draws the glass (`GlassScope.renderer`).
 - `barColumnBehavior`: `GlassBarColumnBehavior?`. Whether an iPhone Duo shows its side column (`GlassScope.barColumnBehavior`).
