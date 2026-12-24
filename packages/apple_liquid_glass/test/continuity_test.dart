@@ -1014,6 +1014,47 @@ void main() {
     }
   });
 
+  for (final (reduced, frames) in const [(false, 6), (true, 6), (true, 18)]) {
+    testWidgets('the page below stays on its way as another page comes over it '
+        '$frames frames into a pop${reduced ? ', cross-fading' : ''}', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            child: child!,
+          ),
+          home: const GlassPageScaffold(child: Center(child: Text('below'))),
+        ),
+      );
+      Future<void> push() => navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(child: SizedBox.expand()),
+        ),
+      );
+      unawaited(push());
+      final probe = await _atRest(tester);
+      double left() {
+        final box = tester.renderObject<RenderBox>(find.text('below'));
+        return box.localToGlobal(Offset.zero).dx;
+      }
+
+      navigator.currentState!.pop();
+      await _frames(tester, probe, frames);
+      final stood = left();
+      unawaited(push());
+      await _frames(tester, probe, 1);
+      // 44 points further, before: back in place in one frame.
+      expect((left() - stood).abs(), lessThan(12));
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets("a bar's title over a subtitle that is cut goes to its new "
       'middle as the buttons take the room', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

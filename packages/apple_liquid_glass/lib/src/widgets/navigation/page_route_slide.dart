@@ -121,7 +121,7 @@ class _SlideState() extends State<_Slide> with _MovesInSight<_Slide> {
         fade: route._fade,
         top: true,
         child: _Covered(
-          cover: route._cover,
+          covers: route._covers,
           child: SlotPage(child: widget.child),
         ),
       ),

@@ -221,9 +221,10 @@ class GlassPageRoute<T>({
   // The motion time of the call that presented the page.
   double _presented = 0;
 
-  // The page above this one, whose progress moves and dims this one, or
-  // makes it recede when the page above zooms.
-  final _cover = ValueNotifier<GlassPageRoute<Object?>?>(null);
+  // The page above this one, last, whose progress moves and dims this one, or
+  // makes it recede when the page above zooms; before it those that were above
+  // it and are still on their way out, which hold it where it is meanwhile.
+  final _covers = ValueNotifier<List<GlassPageRoute<Object?>>>(const []);
   GlassPageRoute<Object?>? _below;
 
   // Null until the navigator installs the route: one that it adds below a
@@ -284,7 +285,11 @@ class GlassPageRoute<T>({
     _uncover();
     if (previousRoute is GlassPageRoute) {
       _below = previousRoute;
-      previousRoute._cover.value = this;
+      previousRoute._covers.value = [
+        for (final cover in previousRoute._covers.value)
+          if (!cover._motion.isShown) cover,
+        this,
+      ];
     }
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {
@@ -346,8 +351,11 @@ class GlassPageRoute<T>({
 
   void _uncover() {
     final below = _below;
-    if (below != null && identical(below._cover.value, this)) {
-      below._cover.value = null;
+    if (below != null && below._covers.value.contains(this)) {
+      below._covers.value = [
+        for (final cover in below._covers.value)
+          if (!identical(cover, this)) cover,
+      ];
     }
     _below = null;
   }
@@ -362,14 +370,14 @@ class GlassPageRoute<T>({
   @override
   void dispose() {
     _uncover();
-    if (_cover.value case final above? when identical(above._below, this)) {
-      above._below = null;
+    for (final above in _covers.value) {
+      if (identical(above._below, this)) above._below = null;
     }
     if (_link case final bar?) {
       bar.host.detach(bar);
       _motion.onDeferredLeave = null;
     }
-    _cover.dispose();
+    _covers.dispose();
     super.dispose();
   }
 

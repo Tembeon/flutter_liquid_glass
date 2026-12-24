@@ -82,7 +82,10 @@ class _RenderCard({
     _moved();
   }
 
+  Iterable<Listenable> get _others => const [];
+
   void _hear() => motionFollow.hear([
+    for (final other in _others) (other, _moved),
     if (_presence case final presence?) (presence, _moved),
     if (_fade case final fade?) (fade, _moved),
     if (_recede case final recede?) (recede, _moved),
@@ -93,11 +96,16 @@ class _RenderCard({
   // the page above goes and takes the shift with it.
   void _moved() {
     markNeedsPaint();
-    final p = _presence?.value;
+    final p = _progress;
     if (p == null || p == 0 || p == 1) markNeedsSemanticsUpdate();
   }
 
-  bool get _fading => _fade?.value != null;
+  // What the card draws of [presence], [fade] and [recede] now.
+  double? get _progress => _presence?.value;
+  PageFadeOpacity? get _faded => _fade?.value;
+  double get _receding => _recede?.value ?? 0;
+
+  bool get _fading => _faded != null;
 
   BorderRadius get radius => _radius;
   set radius(BorderRadius value) {
@@ -145,7 +153,7 @@ class _RenderCard({
   // On the device's pixels, where a page draws as it does at rest and its
   // glass moves along with it.
   double get _shift {
-    final p = _presence?.value;
+    final p = _progress;
     if (p == null) return 0;
     final width = _laidOut.width;
     final aside = width - (_underneathKeeps * width).round();
@@ -160,7 +168,7 @@ class _RenderCard({
   // The page's scale under a zooming page: it recedes about its center by
   // [_recedeInset] of its width, to [_recedeFloor] at most.
   double get _scale {
-    final r = _recede?.value ?? 0;
+    final r = _receding;
     if (r <= 0) return 1;
     final width = _laidOut.width;
     final full = width <= 0
@@ -205,7 +213,7 @@ class _RenderCard({
   @override
   void paint(PaintingContext context, Offset offset) {
     final child = this.child;
-    final p = _presence?.value;
+    final p = _progress;
     if (child == null) return;
     if (_scale != 1) {
       _clip.layer = null;
@@ -228,7 +236,7 @@ class _RenderCard({
       super.paint(context, offset);
       return;
     }
-    if (_fade?.value case final fade?) {
+    if (_faded case final fade?) {
       _clip.layer = null;
       _offset.layer = null;
       final shown = top ? fade.page : fade.below;
@@ -303,12 +311,12 @@ class _RenderCard({
 /// and dimmed with that page's progress, or as it is while none is: the
 /// page keeps its place in the tree as pages above it come and go.
 class const _Covered({
-  required final ValueListenable<GlassPageRoute<Object?>?> cover,
+  required final ValueListenable<List<GlassPageRoute<Object?>>> covers,
   super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderCovered createRenderObject(BuildContext context) => _RenderCovered(
-    cover: cover,
+    covers: covers,
     radius: displayCornersOf(context),
     pixels: GlassTraits.of(context).viewPixelRatio,
     rtl: context.isRightToLeft,
@@ -316,7 +324,7 @@ class const _Covered({
 
   @override
   void updateRenderObject(BuildContext context, _RenderCovered renderObject) {
-    renderObject.cover = cover;
+    renderObject.covers = covers;
     renderObject.radius = displayCornersOf(context);
     renderObject.pixels = GlassTraits.of(context).viewPixelRatio;
     renderObject.rtl = context.isRightToLeft;
@@ -334,7 +342,7 @@ const double _recedeInset = 104 / 3;
 const double _recedeFloor = 0.8;
 
 class _RenderCovered({
-  required var ValueListenable<GlassPageRoute<Object?>?> _cover,
+  required var ValueListenable<List<GlassPageRoute<Object?>>> _covers,
   required super.radius,
   required super.pixels,
   required super.rtl,
@@ -346,34 +354,92 @@ class _RenderCovered({
         top: false,
       );
 
-  ValueListenable<GlassPageRoute<Object?>?> get cover => _cover;
-  set cover(ValueListenable<GlassPageRoute<Object?>?> value) {
-    if (identical(value, _cover)) return;
-    if (attached) _cover.removeListener(_covered);
-    _cover = value;
-    if (attached) _cover.addListener(_covered);
+  ValueListenable<List<GlassPageRoute<Object?>>> get covers => _covers;
+  set covers(ValueListenable<List<GlassPageRoute<Object?>>> value) {
+    if (identical(value, _covers)) return;
+    if (attached) _covers.removeListener(_covered);
+    _covers = value;
+    if (attached) _covers.addListener(_covered);
     _covered();
   }
 
+  // The pages still on their way out that change this one as its cover does.
+  List<GlassPageRoute<Object?>> _leaving = const [];
+
   // A zooming page above makes this one recede instead of moving it.
   void _covered() {
-    final cover = _cover.value;
+    final covers = _covers.value;
+    final cover = covers.lastOrNull;
     final zooms = cover?._zooms ?? false;
+    _leaving = [
+      for (final page in covers)
+        if (!identical(page, cover) && page._zooms == zooms) page,
+    ];
     presence = zooms ? null : cover?._progress;
     fade = zooms ? null : cover?._fade;
     recede = zooms ? cover?._recede : null;
+    _hear();
   }
+
+  @override
+  Iterable<Listenable> get _others => [
+    for (final page in _leaving) ...[
+      if (page._zooms) page._recede else ...[page._progress, page._fade],
+    ],
+  ];
+
+  // How far the page is away under all of them: what each leaves of its way
+  // back is a share of what the others do.
+  double _under(double top, double Function(GlassPageRoute<Object?> page) of) =>
+      _leaving.isEmpty
+      ? top
+      : 1 -
+            _leaving.fold<double>(
+              1 - top,
+              (kept, page) => kept * (1 - of(page).clamp(0.0, 1.0)),
+            );
+
+  @override
+  double? get _progress => switch (super._progress) {
+    null => null,
+    final p => _under(
+      p,
+      (page) => page._fade.value == null ? page._progress.value : 0,
+    ),
+  };
+
+  // Before the first frame of its push a page neither slides nor fades: one
+  // still on its way out fades this one alone.
+  @override
+  PageFadeOpacity? get _faded {
+    final fade = super._faded;
+    if (fade == null && !_leaving.any((page) => page._fade.value != null)) {
+      return null;
+    }
+    return PageFadeOpacity(
+      page: fade?.page ?? 1,
+      below:
+          1 -
+          _under(
+            1 - (fade?.below ?? 1),
+            (page) => 1 - (page._fade.value?.below ?? 1),
+          ),
+    );
+  }
+
+  @override
+  double get _receding => _under(super._receding, (page) => page._recede.value);
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _cover.addListener(_covered);
+    _covers.addListener(_covered);
     _covered();
   }
 
   @override
   void detach() {
-    _cover.removeListener(_covered);
+    _covers.removeListener(_covered);
     super.detach();
   }
 }
