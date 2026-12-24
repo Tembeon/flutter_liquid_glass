@@ -70,12 +70,18 @@ reader finds the items as actions of the message, without a long press.
   grown in, so it does so once.
 </Aside>
 
+<Aside type="caution" title="Tell the list where its rows went">
+  A new message moves every other one along by a place. Without `findChildIndexCallback` a lazy list
+  finds another key at each place and builds all rows in view anew: their state is gone, and every
+  reaction pops in again.
+</Aside>
+
 ## Take it further
 
 - Swipe to reply: put a `GlassSwipeActions` around the whole row, so its button comes in at the edge of
   the screen.
-- Show that someone is typing: three dots in a bubble, moved by a `KeyframeValue` whose `repeatCount`
-  is `double.infinity`.
+- Show that someone is typing: three dots in a bubble, each in a
+  [`MotionIdle`](/motion/transitions/#keep-something-moving) that sets out a little after the one before.
 - Open a photo from its bubble with a `GlassZoomSource`, as in [Now playing](/gallery/now-playing/).
 
 The widgets of this page: [context menu](/widgets/context-menu/), [menu](/widgets/menu/),

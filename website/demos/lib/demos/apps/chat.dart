@@ -105,6 +105,8 @@ class _ChatPageState() extends State<ChatPage> {
                 context,
               ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
               itemCount: _messages.length,
+              findChildIndexCallback: (key) =>
+                  _messages.indexOf((key as ObjectKey).value! as Message),
               itemBuilder: (context, index) => Bubble(
                 _messages[index],
                 key: ObjectKey(_messages[index]),
