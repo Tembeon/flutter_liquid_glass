@@ -14,8 +14,7 @@ enum _SheetPull() {
 /// A form sheet's card does not follow a finger, through its content
 /// either: the content scrolls and bounces as in any page, and content too
 /// short to scroll leaves a swipe to the card, which it may dismiss.
-final class _SheetHandoff(final _SheetViewState sheet)
-    implements ScrollHandoff {
+final class _SheetHandoff(final _SheetViewState sheet) extends ScrollHandoff {
   @override
   bool get takesShortContent => sheet._stance is! FormSheetStance;
 

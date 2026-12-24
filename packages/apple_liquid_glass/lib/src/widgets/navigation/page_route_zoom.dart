@@ -742,7 +742,7 @@ final class _ZoomFinger() extends Interaction {
 /// gives the zoom's swipe a tracked scroll view's drag when it cannot
 /// scroll toward its top; a drag that began anywhere else stays the scroll
 /// view's to its end.
-final class _ZoomHandoff(final _ZoomState _zoom) implements ScrollHandoff {
+final class _ZoomHandoff(final _ZoomState _zoom) extends ScrollHandoff {
   bool holds = false;
 
   @override
@@ -793,10 +793,6 @@ final class _ZoomHandoff(final _ZoomState _zoom) implements ScrollHandoff {
       _zoom._cancelled(finger.time);
     }
   }
-
-  // A finger that lifted before the scroll view went has let the page go.
-  @override
-  void cancel() => release(0);
 }
 
 // The zoom's dimming and the container's shadow (navigation passport).

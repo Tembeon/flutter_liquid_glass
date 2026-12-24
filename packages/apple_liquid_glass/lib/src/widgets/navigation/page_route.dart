@@ -11,7 +11,6 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show ZoomGlass;
-import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';

@@ -1,0 +1,207 @@
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _frame = Duration(milliseconds: 16);
+
+/// What a pull told its drag: `start`, `by` a translation, `end` at a
+/// velocity.
+typedef _Told = List<(String, Offset)>;
+
+DragInteraction _drag(_Told told, {bool hearsCancel = false}) =>
+    DragInteraction(
+      onStart: (drag) => told.add(('start', drag.translation)),
+      onUpdate: (drag) => told.add(('by', drag.translation)),
+      onEnd: (drag) => told.add(('end', drag.velocity)),
+      onCancel: hearsCancel ? (_) => told.add(('cancel', Offset.zero)) : null,
+    );
+
+/// A list of 40 rows of 50 points in a window of 600, whose drags go to a
+/// drag that writes them down.
+Future<ScrollHandoffController> _list(
+  WidgetTester tester,
+  _Told told, {
+  bool Function()? isAway,
+  bool reverse = false,
+  Axis axis = Axis.vertical,
+  TextDirection direction = TextDirection.ltr,
+  int rows = 40,
+  bool hearsCancel = false,
+}) async {
+  final scroll = ScrollHandoffController.drag(
+    _drag(told, hearsCancel: hearsCancel),
+    isAway: isAway,
+  );
+  addTearDown(scroll.dispose);
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: direction,
+      child: ListView.builder(
+        controller: scroll,
+        reverse: reverse,
+        scrollDirection: axis,
+        physics: const ClampingScrollPhysics(),
+        itemExtent: 50,
+        itemCount: rows,
+        itemBuilder: (context, i) => const SizedBox.expand(),
+      ),
+    ),
+  );
+  return scroll;
+}
+
+/// Moves a finger by each of [steps], a frame each.
+Future<TestGesture> _move(
+  WidgetTester tester,
+  List<Offset> steps, {
+  TestGesture? finger,
+}) async {
+  var at = Duration.zero;
+  final moving = finger ?? await tester.startGesture(const Offset(400, 300));
+  for (final step in steps) {
+    await moving.moveBy(step, timeStamp: at += _frame);
+    await tester.pump(_frame);
+  }
+  return moving;
+}
+
+void main() {
+  testWidgets('a pull past the start of the content moves the drag, and the '
+      'content scrolls once the finger is back where the pull began', (
+    tester,
+  ) async {
+    final told = <(String, Offset)>[];
+    final scroll = await _list(tester, told);
+    final finger = await _move(tester, const [
+      Offset(0, 20),
+      Offset(0, 30),
+      Offset(0, 10),
+      Offset(0, -15),
+    ]);
+    expect(told, [
+      ('start', Offset.zero),
+      ('by', const Offset(0, 20)),
+      ('by', const Offset(0, 50)),
+      ('by', const Offset(0, 60)),
+      ('by', const Offset(0, 45)),
+    ]);
+    expect(scroll.offset, 0);
+
+    await _move(tester, const [Offset(0, -60)], finger: finger);
+    expect(told.skip(5), [('by', Offset.zero), ('end', Offset.zero)]);
+    expect(scroll.offset, 60);
+    await finger.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(told.where((it) => it.$1 == 'end'), hasLength(1));
+  });
+
+  testWidgets('a drag inside the content scrolls it, and pulls once the '
+      'content is at its start', (tester) async {
+    final told = <(String, Offset)>[];
+    final scroll = await _list(tester, told);
+    scroll.jumpTo(50);
+    await tester.pump();
+    final finger = await _move(tester, const [
+      Offset(0, 20),
+      Offset(0, 30),
+    ]);
+    expect(told, isEmpty);
+    expect(scroll.offset, 0);
+    await _move(tester, const [Offset(0, 25)], finger: finger);
+    expect(told.last, ('by', const Offset(0, 25)));
+    await finger.up();
+    await tester.pump();
+    expect(told.last.$1, 'end');
+  });
+
+  testWidgets('a container away from its place takes the drag wherever the '
+      'content stands, until it is home', (tester) async {
+    final told = <(String, Offset)>[];
+    var away = true;
+    final scroll = await _list(tester, told, isAway: () => away);
+    scroll.jumpTo(300);
+    await tester.pump();
+    final finger = await _move(tester, const [
+      Offset(0, -20),
+      Offset(0, -30),
+    ]);
+    expect(told.last, ('by', const Offset(0, -50)));
+    expect(scroll.offset, 300);
+    away = false;
+    await _move(tester, const [Offset(0, -10)], finger: finger);
+    expect(told.last, ('end', Offset.zero));
+    expect(scroll.offset, 310);
+    await finger.up();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets("a release has the finger's own velocity along every axis", (
+    tester,
+  ) async {
+    for (final (axis, reverse, direction, way) in const [
+      (Axis.vertical, false, TextDirection.ltr, Offset(0, 1)),
+      (Axis.vertical, true, TextDirection.ltr, Offset(0, -1)),
+      (Axis.horizontal, false, TextDirection.ltr, Offset(1, 0)),
+      (Axis.horizontal, false, TextDirection.rtl, Offset(-1, 0)),
+    ]) {
+      final told = <(String, Offset)>[];
+      await tester.pumpWidget(const SizedBox());
+      await _list(
+        tester,
+        told,
+        axis: axis,
+        reverse: reverse,
+        direction: direction,
+      );
+      final finger = await _move(tester, [
+        for (var i = 0; i < 8; i++) way * 16,
+      ]);
+      await finger.up(timeStamp: _frame * 9);
+      final (what, velocity) = told.last;
+      expect(what, 'end');
+      final speed = velocity.dx * way.dx + velocity.dy * way.dy;
+      expect(speed, greaterThan(300), reason: '$axis $direction');
+      expect(told[told.length - 2].$2, way * (16 * 8));
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
+
+  testWidgets('content that fits hands its drags on too', (tester) async {
+    final told = <(String, Offset)>[];
+    await _list(tester, told, rows: 2);
+    final finger = await _move(tester, const [Offset(0, 20), Offset(0, 30)]);
+    expect(told.last, ('by', const Offset(0, 50)));
+    await finger.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(told.where((it) => it.$1 == 'end'), hasLength(1));
+  });
+
+  testWidgets('a list the app scrolls or takes away under the finger cancels '
+      'the pull, or ends it at no speed for a drag that hears no cancel', (
+    tester,
+  ) async {
+    for (final hearsCancel in [true, false]) {
+      for (final goes in [true, false]) {
+        final told = <(String, Offset)>[];
+        await tester.pumpWidget(const SizedBox());
+        final scroll = await _list(tester, told, hearsCancel: hearsCancel);
+        final finger = await _move(tester, const [
+          Offset(0, 20),
+          Offset(0, 30),
+        ]);
+        expect(told.last, ('by', const Offset(0, 50)));
+        if (goes) {
+          await tester.pumpWidget(const SizedBox());
+        } else {
+          scroll.jumpTo(100);
+        }
+        await tester.pump();
+        expect(told.last, (hearsCancel ? 'cancel' : 'end', Offset.zero));
+        final ended = told.length;
+        await finger.up();
+        await tester.pump(const Duration(seconds: 1));
+        expect(told, hasLength(ended));
+      }
+    }
+  });
+}

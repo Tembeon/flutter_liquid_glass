@@ -118,10 +118,8 @@ late double t;
 late double travel;
 late double grab;
 late double finger;
+late double velocity;
 late MotionValue<double> knob;
-late MotionValue<double> value;
-late PointerUpInput input;
-late RubberBand band;
 
 # lib/src/motion/animation/simulation.dart
 class GlideSimulation extends Simulation {
@@ -218,6 +216,20 @@ late Widget card;
 # lib/src/motion/widgets/reaction.dart
 late int wrongAttempts;
 late Widget passwordField;
+
+# lib/src/motion/widgets/scroll_handoff.dart
+class Header extends _AppPage {
+  const Header();
+}
+
+late CardMotion card;
+late List<Widget> rows;
+
+abstract class CardMotion {
+  void grab(double t);
+  void pull(double t, double by);
+  void release(double t, double velocity);
+}
 
 # lib/src/motion/widgets/scroll_posed.dart
 late List<Widget> cards;

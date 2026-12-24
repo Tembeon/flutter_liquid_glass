@@ -8101,7 +8101,7 @@ class RawGlassWheel extends StatefulWidget
   overrides: createState, debugFillProperties
 mixin RawTooltipClaim<T extends StatefulWidget> on State<T>
   String? get tooltip
-  overrides: didChangeDependencies, dispose
+  overrides: deactivate, didChangeDependencies
 final class RawTooltipScope extends InheritedWidget
   const RawTooltipScope({
     required String message,
@@ -10275,6 +10275,26 @@ final class ScrollDeceleration
   static const double stopSpeed
   static double zoomDuration(double fromScale, double toScale)
   overrides: ==, hashCode, toString
+abstract base class ScrollHandoff
+  ScrollHandoff()
+  void cancel()
+  abstract bool dragBy(double delta)
+  abstract bool keeps(double delta)
+  abstract void release(double velocity)
+  abstract bool takes(
+    ScrollPosition position,
+    double delta, {
+    required bool begins,
+  })
+  abstract bool get takesShortContent
+class ScrollHandoffController extends ScrollController
+  factory ScrollHandoffController.drag(
+    DragInteraction drag, {
+    bool Function()? isAway,
+  })
+  ScrollHandoffController(ScrollHandoff handoff)
+  final ScrollHandoff handoff
+  overrides: createScrollPosition, dispose
 final class ScrollStep
   const ScrollStep({
     required double offset,
@@ -10341,6 +10361,7 @@ final class SourceGeometry
   final RectVelocity velocity
   overrides: ==, hashCode, toString
 extension SourceGeometryTransform on SourceGeometry
+  SourceGeometry? inPlaneOf(RenderBox box)
   SourceGeometry transformed(Matrix4 transform)
 base mixin Sourced on Motion
   abstract void sourceMoved(double t, SourceGeometry? geometry)
@@ -10690,6 +10711,7 @@ class ContextMenuIntent (see package:apple_liquid_glass/motion.dart)
 mixin ControlStates (see package:apple_liquid_glass/motion.dart)
 mixin ControlledValue (see package:apple_liquid_glass/motion.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
+class DragInteraction (see package:apple_liquid_glass/motion.dart)
 class FlutterHapticPlayer (see package:apple_liquid_glass/motion.dart)
 class FrameCadenceScope (see package:apple_liquid_glass/motion.dart)
 class InheritedThemeChain (see package:apple_liquid_glass/motion.dart)
@@ -10776,6 +10798,8 @@ mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass
 class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ScopeCommands (see package:apple_liquid_glass/motion.dart)
+class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
+class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
 class SliverMotionList (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/motion.dart)
@@ -11205,6 +11229,7 @@ final class GlassIslandMotion extends Motion
     GlassContainerVariant variant = ...,
     double delay = ...,
   })
+  void resized(double t, {required Size from, required Size to})
   LiquidShape get shape
   set shape(LiquidShape value)
   void showContent(
@@ -12261,8 +12286,10 @@ final class SliderMotion extends Motion
   })
   double get currentTrackHeight
   static const double drift
-  double enabledMax
-  double enabledMin
+  double get enabledMax
+  set enabledMax(double value)
+  double get enabledMin
+  set enabledMin(double value)
   double get fillEnd
   static const double fillRamp
   bool hitsThumb(double x)
