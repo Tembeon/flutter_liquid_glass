@@ -241,6 +241,29 @@ void main() {
     expect(sheet.changes, isEmpty);
   });
 
+  testWidgets(
+    'a predictive back cancelled as a page comes over the sheet ends, '
+    'and frames with it',
+    (tester) async {
+      final (:navigator, opener: _, changes: _) = await open(tester);
+      await tester.settleMotion();
+      await backGesture(tester, 'startBackGesture');
+      await backGesture(tester, 'updateBackGestureProgress', progress: 0.5);
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => const Text('over')),
+        ),
+      );
+      // The page covers the sheet before it is back at its detent.
+      for (var i = 0; i < 72; i++) {
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      await backGesture(tester, 'cancelBackGesture');
+      await tester.settleMotion();
+      expect(navigator.currentState!.userGestureInProgress, isFalse);
+    },
+  );
+
   testWidgets('a cancelled predictive back puts it back at its detent', (
     tester,
   ) async {

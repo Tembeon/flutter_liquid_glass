@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
+    show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
@@ -352,10 +354,14 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     }
   }
 
-  // What is below stays shown until the presentation is back at rest.
+  // What is below stays shown until the presentation is back at rest, or until
+  // a page that covers it holds its motion still.
   void _awaitReturn(Presented motion, double t) {
     final restAt = motion.restTime();
-    if (!isActive || isDismissing || (restAt != null && restAt <= t)) {
+    if (!isActive ||
+        isDismissing ||
+        motion.muted ||
+        (restAt != null && restAt <= t)) {
       endInteraction();
       return;
     }
