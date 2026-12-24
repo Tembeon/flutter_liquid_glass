@@ -1018,6 +1018,9 @@ final List<_Subject<_Style>> _subjects = [
           context: context,
           style: style,
           anchor: const GlassAnchor.rect(Rect.fromLTWH(181, 60, 40, 40)),
+          // Open, it keeps the side a margin sent it to, so it may stand on
+          // one alone.
+          permittedArrowDirections: const {GlassPopoverArrowDirection.up},
           builder: (_) => const SizedBox(
             width: 1000,
             height: 200,
