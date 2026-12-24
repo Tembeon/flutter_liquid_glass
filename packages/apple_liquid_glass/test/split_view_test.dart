@@ -1902,6 +1902,51 @@ void main() {
     expect(_column(tester, 'Primary').width, 300);
     await drag.up();
   });
+
+  testWidgets('a split view pushed as a page has its back button in the bar '
+      'that leads, beside its columns and in their stack', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    final navigator = GlobalKey<NavigatorState>();
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    GlassPageScaffold page(String title) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(title)),
+      child: const SizedBox.expand(),
+    );
+    await tester.pumpWidget(
+      GlassApp(navigatorKey: navigator, home: page('Home')),
+    );
+    double backAt() => tester.getCenter(find.backButton().hitTestable()).dx;
+    navigator.currentState!.push<void>(
+      GlassPageRoute(
+        builder: (_) => GlassSplitView(
+          controller: controller,
+          primary: page('Boxes'),
+          secondary: page('Inbox'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(backAt(), lessThan(70));
+    // Without the primary column the secondary's bar leads.
+    controller.hide(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    expect(backAt(), lessThan(140));
+    tester.view.physicalSize = const Size(402, 820);
+    await tester.pump(glassPumpStep);
+    expect(backAt(), lessThan(70));
+    await tester.settleMotion();
+    // Back from the secondary column to the primary, then off the view.
+    await tester.tap(find.backButton().hitTestable());
+    await tester.settleMotion();
+    expect(find.byType(GlassSplitView), findsOneWidget);
+    await tester.tap(find.backButton().hitTestable());
+    await tester.settleMotion();
+    expect(navigator.currentState!.canPop(), isFalse);
+    expect(find.byType(GlassSplitView), findsNothing);
+  });
 }
 
 class const _Counter({super.key}) extends StatefulWidget {

@@ -1368,7 +1368,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final strings = GlassLocalizations.of(context);
     final direction = Directionality.of(context);
     final media = MediaQuery.of(context);
-    final back = GlassBarSupplement.maybeOf(context)?.back;
+    final around = GlassBarSupplement.maybeOf(context);
+    // The columns have bars of their own, which know nothing of the page
+    // under the view's.
+    ModalRoute.canPopOf(context);
+    final page = GlassPageBarLink.maybeOf(context);
+    final pops = page != null && page.hasPageBelow;
+    final back = pops ? page.goBack : around?.back;
     final look = GlassTheme.resolveStyle(
       context,
       widget.style,
@@ -1405,9 +1411,15 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final inset = _inset(width);
           final rest = width - inset;
           if (_modeIn(environment, rest) == GlassSplitViewMode.stacked) {
-            final stack = pages == null
-                ? _collapsedStack(strings)
-                : _wrapPages(outer, _pagedStack(pages), beside: false);
+            final stack = GlassBarSupplement(
+              leading: pops ? null : around?.leading,
+              trailing: pops ? null : around?.trailing,
+              beforeBack: around?.beforeBack,
+              back: back,
+              child: pages == null
+                  ? _collapsedStack(strings)
+                  : _wrapPages(outer, _pagedStack(pages), beside: false),
+            );
             return InputCommands(
               shortcuts: shortcuts,
               child: inset > 0
