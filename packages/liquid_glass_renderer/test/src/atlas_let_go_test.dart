@@ -153,6 +153,81 @@ void main() {
   }
 
   for (final copies in [false, true]) {
+    for (final (name, hide) in <(String, Widget Function(Widget, bool))>[
+      (
+        'an opacity of 0',
+        (child, hidden) => Opacity(opacity: hidden ? 0 : 1, child: child),
+      ),
+      (
+        'a fade on its layer at 0',
+        (child, hidden) => FadeTransition(
+          opacity: AlwaysStoppedAnimation(hidden ? 0 : 1),
+          child: child,
+        ),
+      ),
+      (
+        'an Offstage',
+        (child, hidden) => Offstage(offstage: hidden, child: child),
+      ),
+      (
+        'nothing that paints it',
+        (child, hidden) => Visibility.maintain(visible: !hidden, child: child),
+      ),
+    ]) {
+      for (final MapEntry(key: what, value: child) in {
+        'a body': _pair(40),
+        'two glasses': Positioned.fill(
+          child: Stack(children: [_glass(40), _glass(110)]),
+        ),
+      }.entries) {
+        testWidgets(
+          '$what that comes in the frame $name leaves it out holds no atlas, '
+          'and shows once it is in: copies=$copies',
+          tags: 'composer',
+          (tester) async {
+            debugLiquidGlassReadsCopies = copies;
+            binding.captureView(
+              tester,
+              const Size(320, 420) * 3,
+              devicePixelRatio: 3,
+            );
+            // The boundary paints what comes into it before what hides it
+            // paints without it.
+            Widget page({required bool hidden, bool holds = true}) => _page([
+              Positioned.fill(
+                child: hide(
+                  RepaintBoundary(
+                    child: Stack(
+                      children: [
+                        const ColoredBox(color: Color(0xFF204060)),
+                        if (holds) child,
+                      ],
+                    ),
+                  ),
+                  hidden,
+                ),
+              ),
+            ]);
+            await tester.pumpWidget(page(hidden: false));
+            final shown = await binding.nextFramePixels(tester);
+            await tester.pumpWidget(const SizedBox());
+
+            await tester.pumpWidget(page(hidden: false, holds: false));
+            await tester.pumpWidget(page(hidden: true));
+            expect(_atlases, 0, reason: 'in the first frame');
+            await tester.pump();
+            expect(_atlases, 0, reason: 'in the next');
+            await tester.pumpWidget(page(hidden: false));
+            final after = await binding.nextFramePixels(tester);
+            expect(largestDifference(shown.bytes, after.bytes), lessThan(2));
+          },
+          skip: !ui.ImageFilter.isShaderFilterSupported,
+        );
+      }
+    }
+  }
+
+  for (final copies in [false, true]) {
     testWidgets(
       'glass back in a scene that is as it was holds its atlas, which glass '
       'that comes later does not draw over: copies=$copies',

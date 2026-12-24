@@ -37,7 +37,8 @@ mixin TransformTrackingRenderObjectMixin on RenderProxyBox {
   /// What the view's planner hangs on this object to draw it from copies.
   PlannerAttachment? attachment;
 
-  // Whether its layer was in the view's scene in the last frame.
+  // Whether its layer was in the view's scene in the last frame, or painted
+  // into it in this one: what holds it may paint after it and leave it out.
   bool _inScene = false;
 
   /// Notes, once a frame is planned, whether the frame's scene holds this
@@ -100,6 +101,7 @@ mixin TransformTrackingRenderObjectMixin on RenderProxyBox {
   }
 
   void _paintTracked(PaintingContext context, ui.Offset offset) {
+    _inScene = true;
     GlassFrames.trackedPainted(owner!);
     final tracking = (layer ??= TransformTrackingLayer())
       .._tracked = this
