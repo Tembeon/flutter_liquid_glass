@@ -16,6 +16,8 @@
 5:app-call-past-the-door  lib/src/widgets/presentations/date_picker_overlay.dart  2
 5:app-call-past-the-door  lib/src/widgets/presentations/full_screen.dart          2
 5:app-call-past-the-door  lib/src/widgets/presentations/menu_anchor_inputs.dart   4
+5:app-call-past-the-door  lib/src/widgets/navigation/chrome_content_scroll.dart   1
+5:app-call-past-the-door  lib/src/widgets/presentations/alert_view.dart           1
 5:empty-style-defaults    lib/src/widgets/controls/page_control.dart              1
 5:empty-style-defaults    lib/src/widgets/controls/stepper.dart                   1
 5:empty-style-defaults    lib/src/widgets/presentations/popover.dart              1

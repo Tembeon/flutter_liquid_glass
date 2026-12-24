@@ -801,12 +801,16 @@ const _pastTheDoor = {
       "a loupe's stand-in tells the text input that shows it",
   'lib/src/widgets/controls/date_picker_wheels.dart':
       "the wheels' group tells its picker, which asks the app",
+  'lib/src/widgets/navigation/chrome_content_scroll.dart':
+      'a scroll view that leaves tells the page whose bars follow it',
   'lib/src/widgets/navigation/column_divider.dart':
       "a drag's start and moves, in the callbacks of a DragInteraction",
   'lib/src/widgets/navigation/search_host.dart':
       'the keyboard reader tells the search that holds it, in its build',
   'lib/src/widgets/navigation/tab_scaffold_regular.dart':
       'the side bar tells the scaffold, which writes its controller',
+  'lib/src/widgets/presentations/alert_view.dart':
+      'the view tells its alert the action chosen, which tells the app',
   'lib/src/widgets/presentations/date_picker_overlay.dart':
       'the overlay tells the compact picker, which tells the app',
   'lib/src/widgets/presentations/full_screen.dart':
