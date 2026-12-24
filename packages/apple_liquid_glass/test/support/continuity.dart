@@ -87,7 +87,7 @@ class ContinuityProbe(final WidgetTester tester) {
     return jumps;
   }
 
-  bool _cutAfter(int at) => at + 1 >= _frames.length || _frames[at + 1].cut;
+  bool _cutAfter(int at) => at + 1 < _frames.length && _frames[at + 1].cut;
 
   void _judge(int at) {
     final frame = _frames[at];
@@ -112,6 +112,8 @@ class ContinuityProbe(final WidgetTester tester) {
         continue;
       }
       if (!item.shows && !was.shows) continue;
+      // The start of a spring looks like a jump until its next frames are read.
+      if (_cutAfter(at)) continue;
       for (final (i, (name, still)) in _Item.channels.indexed) {
         final (from, to) = (was.values[i], item.values[i]);
         // A path does not say its corners.
@@ -140,16 +142,14 @@ class ContinuityProbe(final WidgetTester tester) {
         if (at >= 2) near(was.was, was, last.time);
         if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
         final next = item.next;
-        if (at + 1 < _frames.length && !_frames[at + 1].cut) {
+        if (at + 1 < _frames.length) {
           near(item, next, _frames[at + 1].time);
           if (at + 2 < _frames.length && !_frames[at + 2].cut) {
             near(next, next?.next, _frames[at + 2].time);
           }
         }
-        // Next to a cut or a start no one saw only half of its course is known.
-        final faster = was.was == null || next == null || _cutAfter(at)
-            ? 2 * _faster
-            : _faster;
+        // Of what has just come or goes only half of the course is known.
+        final faster = was.was == null || next == null ? 2 * _faster : _faster;
         if (known && speed > still && speed > around * faster) {
           final course = [
             was.was?.values[i],

@@ -1377,4 +1377,47 @@ void main() {
       }
     },
   );
+
+  testWidgets('a fitted sheet goes to the height its content takes with the '
+      'content at its top, or follows one that animates it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final content = ValueNotifier((height: 180.0, animates: false));
+    addTearDown(content.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: navigator.currentContext!,
+        detents: const [GlassSheetDetent.fitted],
+        builder: (_) => ValueListenableBuilder(
+          valueListenable: content,
+          builder: (context, content, _) => AnimatedContainer(
+            duration: content.animates
+                ? const Duration(milliseconds: 300)
+                : Duration.zero,
+            height: content.height,
+            child: Stack(
+              children: [
+                const Align(alignment: Alignment.topCenter, child: Text('top')),
+                if (content.animates) const Center(child: Text('middle')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final animates in [false, true]) {
+      content.value = (height: content.value.height, animates: animates);
+      await _frames(tester, probe, 10);
+      probe.take();
+      for (final height in [320.0, 180.0]) {
+        content.value = (height: height, animates: animates);
+        await _frames(tester, probe, 60);
+        expect(probe.take(), isEmpty, reason: '$height, animated: $animates');
+      }
+    }
+  });
 }
