@@ -149,8 +149,8 @@ So the renderer cuts the area into tiles of 16 x 16 pixels and decides for each 
 <Tiles />
 
 A small table says where each tile of the glass lives in the texture, the atlas. The shader looks its tile
-up, then reads the texel. A sheet of 402 x 812 points on an iPhone 16 Pro has 2.9 million pixels. By the
-renderer's own count, its tiles take about 95 thousand texels, 3 % of that.
+up, then reads the texel. A sheet of 402 x 812 points on an iPhone 16 Pro has 2.9 million pixels. With
+corners of 38 points, the renderer packs its tiles into a texture of 92 thousand texels, 3 % of that.
 
 Two details make this work in practice:
 

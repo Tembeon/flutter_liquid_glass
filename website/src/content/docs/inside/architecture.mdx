@@ -75,6 +75,7 @@ that its row of a table names, and a test reads every import and compares.
   <div class="pkg">
     <p>apple_liquid_glass</p>
     <div class="rows">
+      <Lib pkg="a" name="app">GlassApp, the widget at the root of an app</Lib>
       <Lib pkg="a" name="widgets">Controls, bars, lists, text, pages and presentations, as iOS draws them</Lib>
       <div class="row">
         <Lib pkg="a" name="raw">What each control does under a finger, with a builder for its look</Lib>
@@ -144,7 +145,7 @@ without breaking the app.
 | Kind | Declared as | What you do with it |
 | --- | --- | --- |
 | Values, styles, metrics, the details a builder gets | `final` | Create and read them |
-| Controllers | `base` | Extend one to keep more in it. A mock that implements one does not compile: make the real one, which needs no widget |
+| Controllers of widgets | `base` | Extend one to keep more in it. A mock that implements one does not compile: make the real one, which needs no widget |
 | Renderers, transitions, planners, interactions, `GlassLocalizations`, a style of your own | `abstract base` | Extend them. A member a release adds comes with a default. Your class is `final` or `base` too, as the analyzer says |
 | Bars, haptic players and other single jobs | `abstract interface` | Implement them. They stay as they are: a new ability is a second interface |
 | Menu entries, bar items | `sealed` | Pass them. In a `switch` of your own name the kinds you need and let `_` take the rest: a release can add a kind, as it can to an enum |
@@ -178,10 +179,10 @@ look is another value, with nothing to change below it.
 
 ## What the tests hold
 
-`test/layer_rules_test.dart` in each package checks these, in every run of the package's tests:
+`test/layer_rules_test.dart` in these two packages checks these, in every run of a package's tests:
 
 1. Every folder of `lib/src/` is one library, opened by one file of `lib/`, which exports from its own
-   folder. `plan` and `ios27` are listed as the two without a file. No file lies beside the folders.
+   folder. The few without a file, such as `plan` and `ios27`, are listed. No file lies beside the folders.
 2. A library imports the ones its row names. The table has no cycle, so neither have the imports.
 3. The glass libraries reach the motion libraries through their public files, never by their sources.
 4. A package depends on the packages its list names. Material and Cupertino are on no list.
