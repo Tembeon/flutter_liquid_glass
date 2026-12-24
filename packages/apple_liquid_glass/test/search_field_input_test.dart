@@ -170,4 +170,38 @@ void main() {
     },
     variant: const TargetPlatformVariant({.macOS, .android}),
   );
+
+  testWidgets('a drag with Shift down goes on where something else gives the '
+      'field the focus in the middle of it, and selects nothing', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'liquid glass');
+    addTearDown(controller.dispose);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      _app(GlassSearchField(controller: controller, focusNode: focus)),
+    );
+    Future<void> drag(TestGesture finger) async {
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pump(glassPumpStep);
+      }
+    }
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    final finger = await tester.startGesture(
+      tester.getTopLeft(find.byType(EditableText)) + const Offset(20, 8),
+    );
+    await drag(finger);
+    focus.requestFocus();
+    await tester.pump();
+    await drag(finger);
+    expect(tester.takeException(), isNull);
+    expect(controller.selection.isCollapsed, isTrue);
+    await finger.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.settleMotion();
+    expect(focus.hasFocus, isTrue);
+  }, variant: TargetPlatformVariant.all());
 }

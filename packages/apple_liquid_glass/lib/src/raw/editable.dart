@@ -1078,6 +1078,23 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
     }
   }
 
+  // Whether the text selected as the drag over it began. A search field without
+  // the focus does not, and where something else gives it the focus under the
+  // finger Flutter's drag goes on from a selection it never read, which it
+  // asks for with Shift down: that drag selects nothing to its end.
+  bool _dragSelects = false;
+
+  @override
+  void onDragSelectionStart(TapDragStartDetails details) {
+    _dragSelects = delegate.selectionEnabled;
+    super.onDragSelectionStart(details);
+  }
+
+  @override
+  void onDragSelectionUpdate(TapDragUpdateDetails details) {
+    if (_dragSelects) super.onDragSelectionUpdate(details);
+  }
+
   // Where the field's caret press takes the text's long press, the text
   // hears no long press of Flutter's.
   @override
