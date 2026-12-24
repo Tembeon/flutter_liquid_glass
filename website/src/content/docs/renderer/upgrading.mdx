@@ -107,7 +107,7 @@ final upgraded = LiquidGlassTheme.merge(
 | Before | After |
 | --- | --- |
 | `LiquidGlassSettings(...)` | `LiquidGlassSettings.custom(colorModel: ...)`. `refractionHeight`, `refractionAmount` and `refractionFitsShape` keep their names |
-| `frost:` | `blur:` of custom glass. The iOS 27 kinds blur by themselves and take no number |
+| `frost:`, `ios27RegularFrost()`, `ios27ClearFrost()` | `blur:` of custom glass. The iOS 27 kinds blur by themselves and take no number |
 | `backdropShrink:`, `dispersion:` | `LiquidGlassLens(shrink: ..., dispersion: ...)` in `lens:` |
 | `highlight:` | `glintStrength:` of `LiquidGlassColorModel.direct` |
 | `contourStrength:`, `contourDirectionality:`, `bevelShadowStrength:` | the same names on `LiquidGlassColorModel.direct` |
@@ -126,6 +126,7 @@ Shapes that wore different color models go on layers of their own.
 | `LiquidGlassLayer(fake: true)`, `FakeGlass(...)` | a `LiquidGlassTheme.merge` with `LiquidGlassFallback.always` above the layer |
 | `LiquidGlass.withOwnLayer(settings: s, ...)` | `LiquidGlassLayer(settings: s, child: LiquidGlass(...))` |
 | `LiquidGlass.auto(...)` | `LiquidGlass(...)` under a layer. `LiquidGlassLayer.maybeSettingsOf` is null where there is none |
+| `LiquidGlassBlendGroup.maxShapesPerLayer` | gone. [A group takes any number of shapes](/renderer/blending/#the-limit-of-16) |
 | `LiquidGlassLayer.existsIn(context)` | `LiquidGlassLayer.maybeSettingsOf(context) != null` |
 | `LiquidGlassCapture(...)` | its child. Glass over glass works without it |
 | `GlassGlow(...)`, `LiquidStretch(...)` | gone, the renderer animates nothing. Drive [live glass](/renderer/live/) yourself, or take the controls of `apple_liquid_glass` |

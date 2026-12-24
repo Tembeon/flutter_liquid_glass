@@ -49,12 +49,12 @@ shapes lay out as they always do.
   shape={{ shape: 'superellipse', topRadius: 38, bottomRadius: 54, width: 300, height: 200 }}
   height={320}
   alt="A panel of regular glass over flowers with sliders for the radius of its top and bottom corners and for its height"
-  caption="38 above and 54 below are the corners of a floating iOS sheet on an iPhone 16 Pro. A radius past half the shorter side draws as half of it."
+  caption="38 above and 54 below are the corners of a floating iOS sheet on an iPhone 16 Pro. Radii too large for the box are scaled down until they fit."
 />
 
 A shape is also an `OutlinedBorder`. Use the same one in a `ShapeDecoration` or a `ClipPath` with a
 `ShapeBorderClipper` and it matches the glass. The glass ignores its `side`. Two shapes of one kind
-lerp into each other. Start such an animation from half the shorter side of the box and not from
+lerp into each other, and a path shape into any. Start such an animation from half the shorter side of the box and not from
 `capsule`: its radius is 10000, so it would stay a capsule until the last few frames.
 
 To compute the distances of an outline yourself, see

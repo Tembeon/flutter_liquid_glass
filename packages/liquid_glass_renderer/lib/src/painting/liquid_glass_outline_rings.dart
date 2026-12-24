@@ -7,9 +7,9 @@ import 'dart:ui';
 /// or bends what lies near the outline on rings at fixed depths: twelve
 /// columns to a corner and one every 8 logical pixels of a straight edge.
 ///
-/// `LiquidGlassBentContent` bends its picture on them where its shader has
-/// not loaded, and a widget library shades the rim of a lens on them with no
-/// blur and no layer.
+/// `LiquidGlassBentContent` bends its picture on them where it parts no
+/// colors, and a widget library shades the rim of a lens on them with no blur
+/// and no layer.
 ///
 /// A mesh is walked ring by ring: [moveTo] a depth, then read [x] and [y] of
 /// each column. A lens that grows makes its mesh anew each frame, so the
