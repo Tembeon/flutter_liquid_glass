@@ -39,6 +39,12 @@ final class LayoutMotion({
   final Map<Object, _Slot> _slots = {};
   bool _laidOut = false;
 
+  // How far from the end of the layout its end is drawn, as the center of a
+  // rect that moves as the items' do, and whether it waits for the next
+  // [layout] to say how it goes there.
+  MotionRect? _end;
+  bool _endHeld = false;
+
   @override
   String toString() => '${describeIdentity(this)}(planner: $planner)';
 
@@ -296,9 +302,14 @@ final class LayoutMotion({
         shown: slot.frame.valueAt(t),
       );
     }
-    if (!changed) return null;
+    if (!changed) {
+      _endTo(t, animation: moving, delay: delay);
+      return null;
+    }
     final change = LayoutChange(time: t, entries: entries, animation: moving);
     final plans = planner.plan(change);
+    LayoutPlan? endPlan;
+    var end = double.negativeInfinity;
     for (final MapEntry(key: id, value: entry) in entries.entries) {
       final scrolledIn =
           arrived != null && entry is LayoutEntering && !arrived.contains(id);
@@ -306,8 +317,52 @@ final class LayoutMotion({
           ? const LayoutPlan()
           : plans[id] ?? LayoutPlan(animation: moving);
       _place(id, entry, plan, t, jumps: jumps, carry: carry, wait: delay);
+      if (plan.animation == null) continue;
+      final to = switch (entry) {
+        LayoutStaying(:final to) || LayoutEntering(:final to) => to.bottomRight,
+        LayoutLeaving() => null,
+      };
+      // The end goes with the last item that is there, or with those that
+      // leave where none is.
+      final at = to == null ? double.negativeInfinity : to.dx + to.dy;
+      if (endPlan != null && at < end) continue;
+      endPlan = plan;
+      end = at;
     }
+    _endTo(
+      t,
+      animation: endPlan?.animation ?? moving,
+      rectAnimation: endPlan?.rectAnimation,
+      delay: delay + (endPlan?.delay ?? 0),
+    );
     return change;
+  }
+
+  void _holdEnd(double t, Offset by) {
+    advance(t);
+    (_end ??= own(MotionRect(Rect.zero))).shift(Rect.zero, Rect.zero.shift(by));
+    _endHeld = true;
+  }
+
+  void _endTo(
+    double t, {
+    required MotionAnimation? animation,
+    required double delay,
+    RectAnimation? rectAnimation,
+  }) {
+    final end = _end;
+    if (end == null || !_endHeld) return;
+    _endHeld = false;
+    if (animation == null) {
+      end.snap(t, Rect.zero);
+      return;
+    }
+    end.retarget(
+      t,
+      Rect.zero,
+      animation: rectAnimation ?? RectAnimation.all(animation),
+      delay: delay,
+    );
   }
 
   bool _jumps(MotionAnimation? animation) =>
@@ -464,6 +519,18 @@ extension LayoutMotionHosting on LayoutMotion {
     return slot != null &&
         LayoutMotion._keepsLeaving(slot, _movingOn(animation));
   }
+
+  /// Whether a layout given [animation] moves what it changes.
+  bool moves(MotionAnimation? animation) => _movingOn(animation) != null;
+
+  /// How far from where layout puts it the end of the items is drawn: what a
+  /// host whose length follows its items adds to it.
+  Offset get endLag => _end?.valueAt(now).center ?? Offset.zero;
+
+  /// The end of the items stands [by] further from where it was drawn at
+  /// [t], where it stays until the next [LayoutMotion.layout] sends it after
+  /// the last of them.
+  void holdEnd(double t, Offset by) => _holdEnd(t, by);
 
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.

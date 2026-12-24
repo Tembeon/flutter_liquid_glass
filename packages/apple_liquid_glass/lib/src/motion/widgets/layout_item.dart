@@ -253,6 +253,9 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
     host.markProbesChanged();
   }
 
+  /// Whether a change laid out in this frame moves.
+  bool get moves => motion.moves(_animation);
+
   /// Follows a change of the given motion from [previous].
   void motionUpdated(LayoutMotion? previous) {
     final kept = _kept;

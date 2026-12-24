@@ -1,5 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/src/motion/animation/layout.dart';
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
+    show MotionSelect;
+import 'package:apple_liquid_glass/src/motion/animation/selection.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
@@ -21,7 +27,9 @@ import 'package:flutter/widgets.dart';
 /// drawn where it was, taking no room, while it leaves into the remove
 /// pose; its element and state live until it has gone. Rows that scroll
 /// into view are placed without motion, and changes out of view move
-/// nothing. The frame's transaction decides as in `MotionLayout`.
+/// nothing. The list's length follows its last row, so the slivers after it
+/// slide along and a scroll view at its end scrolls back as rows leave, both
+/// without a jump. The frame's transaction decides as in `MotionLayout`.
 ///
 /// Rects are in the list's scroll offsets, so a scroll during a change moves
 /// the rows together and neither starts nor bends a motion. Rows are drawn
@@ -153,6 +161,9 @@ class _SliverMotionListState()
   final Map<Object, int> _indexOf = {};
   Set<Object> _arrived = const {};
 
+  // How far from where the list ends its end is drawn.
+  late MotionSelection<Offset> _endLag = motion.select((m) => m.endLag);
+
   @override
   LayoutMotion? get givenMotion => widget.motion;
 
@@ -166,6 +177,9 @@ class _SliverMotionListState()
   void didUpdateWidget(SliverMotionList oldWidget) {
     super.didUpdateWidget(oldWidget);
     motionUpdated(oldWidget.motion);
+    if (!identical(oldWidget.motion, widget.motion)) {
+      _endLag = motion.select((m) => m.endLag);
+    }
   }
 
   void _sort(List<Object> ids) {
@@ -219,6 +233,7 @@ class _SliverMotionListState()
       motion: motion,
       child: _SliverHost(
         state: this,
+        endLag: _endLag,
         raised: widget.raised,
         lowered: widget.lowered,
         sliver: SliverList(
@@ -326,6 +341,7 @@ class _RenderSemanticIndex(var int? _index) extends RenderProxyBox {
 
 class const _SliverHost({
   required final _SliverMotionListState state,
+  required final MotionSelection<Offset> endLag,
   required final Object? raised,
   required final Set<Object> lowered,
   required Widget sliver,
@@ -334,7 +350,8 @@ class const _SliverHost({
 
   @override
   _RenderSliverHost createRenderObject(BuildContext context) =>
-      _RenderSliverHost(state, raised, lowered);
+      _RenderSliverHost(state, endLag, raised, lowered)
+        ..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -343,6 +360,8 @@ class const _SliverHost({
   ) {
     renderObject
       ..state = state
+      ..endLag = endLag
+      ..following = followsMotion(context)
       ..raised = raised
       ..lowered = lowered;
   }
@@ -350,9 +369,25 @@ class const _SliverHost({
 
 class _RenderSliverHost(
   var _SliverMotionListState state,
+  var MotionSelection<Offset> _endLag,
   var Object? _raised,
   var Set<Object> _lowered,
-) extends RenderProxySliver with MotionResolveHost, LayoutProbeHost {
+) extends RenderProxySliver
+    with MotionResolveHost, LayoutProbeHost, RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  MotionSelection<Offset> get endLag => _endLag;
+  set endLag(MotionSelection<Offset> value) {
+    if (identical(value, _endLag)) return;
+    _endLag = value;
+    _hear();
+    markNeedsLayout();
+  }
+
+  void _hear() => motionFollow.hear([(_endLag, markNeedsLayout)]);
+
   Object? get raised => _raised;
   set raised(Object? value) {
     if (value == _raised) return;
@@ -368,11 +403,11 @@ class _RenderSliverHost(
   }
 
   // A row painted again after the list moves its layer above the rows
-  // painted before: every row but the lowered ones goes again, in order,
-  // when some are lowered, and the raised one goes last.
+  // painted before: every row but the lowered and the leaving ones goes
+  // again, in order, when some are lowered, and the raised one goes last.
   @override
   void paint(PaintingContext context, Offset offset) {
-    super.paint(context, offset);
+    context.paintChild(child!, offset + _rows.paintOffset);
     final raised = _raised;
     final lowered = _lowered;
     if (raised == null && lowered.isEmpty) return;
@@ -386,6 +421,7 @@ class _RenderSliverHost(
       final shown = [
         for (final probe in probes)
           if (probe is _RenderProbe &&
+              !probe.ghost &&
               !lowered.contains(probe.id) &&
               probe.id != raised)
             probe,
@@ -409,9 +445,116 @@ class _RenderSliverHost(
               constraints.axisDirection == AxisDirection.right),
       'SliverMotionList grows down or right only.',
     );
-    super.performLayout();
+    var lag = _lag;
+    _layOutRows(lag);
+    var laid = child!.geometry!;
+    if (laid.scrollOffsetCorrection != null) {
+      geometry = laid;
+      return;
+    }
+    final (length, ended, ids) = (_length, _ended, _ids);
+    _length = laid.scrollExtent;
+    _ids = state._ids;
+    _ended = _reachesEnd;
+    // The estimated length of a list whose end is out of sight changes as the
+    // list scrolls, which is no change of its rows.
+    if (length != _length &&
+        ids != null &&
+        (ended && _ended || (ended || _ended) && !identical(ids, _ids)) &&
+        state.moves) {
+      final seen =
+          constraints.scrollOffset +
+          constraints.cacheOrigin +
+          constraints.remainingCacheExtent;
+      final by = (ended ? length : math.min(length, seen)) - _length;
+      state.motion.holdEnd(
+        state.motion.clock.now,
+        _vertical ? Offset(0, by) : Offset(by, 0),
+      );
+      lag = _lag;
+    }
+    _layOutRows(lag);
+    laid = child!.geometry!;
+    geometry = lag == 0 ? laid : _lagging(laid, math.max(0, _length + lag));
     scheduleResolve();
   }
+
+  // The list's length, whether its last row told it, and its rows, as they were
+  // last laid out.
+  double _length = 0;
+  bool _ended = false;
+  List<Object>? _ids;
+
+  bool get _vertical => constraints.axis == Axis.vertical;
+
+  double get _lag =>
+      _vertical ? state.motion.endLag.dy : state.motion.endLag.dx;
+
+  SliverPhysicalParentData get _rows =>
+      child!.parentData! as SliverPhysicalParentData;
+
+  bool get _reachesEnd {
+    final last = (child! as RenderSliverMultiBoxAdaptor).lastChild;
+    if (last == null) return true;
+    final at = (last.parentData! as SliverMultiBoxAdaptorParentData).index!;
+    return at == state._order.length - 1;
+  }
+
+  // Lays the rows out where they show. While the list is drawn longer than its
+  // rows, a scroll at its end stands past where they end: they are laid out as
+  // if it had come back already, and drawn where the scroll is.
+  void _layOutRows(double lag) {
+    final scroll = constraints.scrollOffset;
+    final to = lag <= 0
+        ? scroll
+        : math.min(
+            scroll,
+            math.max<double>(
+              0,
+              math.max(
+                _length - constraints.remainingPaintExtent,
+                scroll - lag,
+              ),
+            ),
+          );
+    child!.layout(
+      to == scroll
+          ? constraints
+          : constraints.copyWith(
+              scrollOffset: to,
+              cacheOrigin: math.max(constraints.cacheOrigin, -to),
+            ),
+      parentUsesSize: true,
+    );
+    final by = to - scroll;
+    _rows.paintOffset = _vertical ? Offset(0, by) : Offset(by, 0);
+  }
+
+  SliverGeometry _lagging(SliverGeometry laid, double length) {
+    final shown = calculatePaintOffset(constraints, from: 0, to: length);
+    return SliverGeometry(
+      scrollExtent: length,
+      paintExtent: shown,
+      maxPaintExtent: length,
+      cacheExtent: calculateCacheOffset(constraints, from: 0, to: length),
+      hasVisualOverflow: true,
+    );
+  }
+
+  @override
+  double childMainAxisPosition(RenderSliver child) =>
+      _vertical ? _rows.paintOffset.dy : _rows.paintOffset.dx;
+
+  @override
+  bool hitTestChildren(
+    SliverHitTestResult result, {
+    required double mainAxisPosition,
+    required double crossAxisPosition,
+  }) => super.hitTestChildren(
+    result,
+    mainAxisPosition: mainAxisPosition - childMainAxisPosition(child!),
+    crossAxisPosition: crossAxisPosition,
+  );
 
   @override
   void resolve() => state._resolve(this);

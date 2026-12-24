@@ -330,4 +330,169 @@ void main() {
       containsAll(['leaving: b', 'raised: a', 'lowered: c']),
     );
   });
+
+  for (final physics in const <ScrollPhysics>[
+    ClampingScrollPhysics(),
+    BouncingScrollPhysics(),
+  ]) {
+    for (final (where, change) in <(String, List<int> Function(List<int>))>[
+      ('the last row leaves', (ids) => [...ids]..removeLast()),
+      ('a row near the end leaves', (ids) => [...ids]..remove(27)),
+      ('a row far above leaves', (ids) => [...ids]..remove(3)),
+      (
+        'two rows leave apart',
+        (ids) => [...ids]..removeWhere({2, 28}.contains),
+      ),
+      ('rows arrive at the end', (ids) => [...ids, 40, 41]),
+    ]) {
+      testWidgets('at its end a list scrolls no faster than its rows move as '
+          '$where, ${physics.runtimeType}', (tester) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final host = GlobalKey<_EndedState>();
+        await tester.pumpWidget(
+          _Ended(key: host, controller: scroll, physics: physics),
+        );
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pump();
+        final length = scroll.position.maxScrollExtent;
+        final list = host.currentState!;
+        final before = list.ids;
+
+        withSpring(_spring, () => list.change(change(before)));
+        final gone = 20.0 * (before.length - list.ids.length);
+        // What each row and the footer moves in a frame, its place in the
+        // first frame against the one it had.
+        Map<Object, double> tops() => {
+          for (final id in [...before, 'footer'])
+            if (find.byKey(ValueKey(id)).evaluate().isNotEmpty)
+              id: tester.getTopLeft(find.byKey(ValueKey(id))).dy,
+        };
+        var last = tops();
+        // The spring's own greatest speed: the way over e and the frame.
+        final most = 40 * _spring.omega / 2.7 * frame.inMicroseconds / 1e6;
+        for (var i = 0; i < 80; i++) {
+          await tester.pump(frame);
+          final now = tops();
+          for (final MapEntry(:key, :value) in now.entries) {
+            if (last[key] case final was?) {
+              expect(
+                (value - was).abs(),
+                lessThanOrEqualTo(i == 0 ? 0.01 : most + 0.5),
+                reason: '$key in frame $i',
+              );
+            }
+          }
+          last = now;
+        }
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(
+          scroll.position.maxScrollExtent,
+          moreOrLessEquals(length - gone, epsilon: 0.01),
+        );
+        if (gone > 0) {
+          expect(scroll.offset, scroll.position.maxScrollExtent);
+        }
+      });
+    }
+  }
+
+  testWidgets('what follows a list keeps to its last row as rows come and go', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 4,
+      ),
+    );
+    final list = host.currentState!;
+    double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+    for (final ids in [
+      [0, 1, 3],
+      [0, 7, 1, 3],
+      [3],
+      [3, 4, 5],
+    ]) {
+      withSpring(_spring, () => list.change(ids));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(frame);
+        // The row 3 is there throughout, last until rows arrive after it.
+        if (ids.last == 3) expect(top('footer'), closeTo(top(3) + 20, 0.01));
+      }
+    }
+    await untilRest(tester);
+    expect(top('footer'), 60);
+  });
+
+  testWidgets('a list whose rows change without an animation has its new '
+      'length at once', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+      ),
+    );
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+    final length = scroll.position.maxScrollExtent;
+    host.currentState!.change([for (var i = 0; i < 28; i++) i]);
+    await tester.pump();
+    expect(scroll.position.maxScrollExtent, length - 40);
+    expect(scroll.offset, length - 40);
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+}
+
+/// A list of rows 20 tall in a view 100 tall, with a footer after it.
+class const _Ended({
+  required final ScrollController controller,
+  required final ScrollPhysics physics,
+  final int count = 30,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<_Ended> createState() => _EndedState();
+}
+
+class _EndedState() extends State<_Ended> {
+  late List<int> ids = [for (var i = 0; i < widget.count; i++) i];
+
+  void change(List<int> next) => setState(() => ids = next);
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 100,
+        height: 100,
+        child: CustomScrollView(
+          controller: widget.controller,
+          physics: widget.physics,
+          slivers: [
+            SliverMotionList(
+              ids: ids,
+              itemBuilder: (context, id) =>
+                  SizedBox.square(key: ValueKey(id), dimension: 20),
+            ),
+            const SliverToBoxAdapter(
+              child: SizedBox(key: ValueKey<Object>('footer'), height: 10),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
