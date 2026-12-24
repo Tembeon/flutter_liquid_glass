@@ -13,7 +13,17 @@ class const _SheetPage({super.key}) extends Page<void> {
   );
 }
 
-/// A navigator over the pages [names] lists, 'sheet' a sheet, as a router
+/// A page of an app's own transition, as a Material page is.
+class const _PlainPage({super.key}) extends Page<void> {
+  @override
+  Route<void> createRoute(BuildContext context) => PageRouteBuilder(
+    settings: this,
+    pageBuilder: (context, _, _) => const Center(child: Text('Plain')),
+  );
+}
+
+/// A navigator over the pages [names] lists, 'sheet' a sheet and
+/// 'plain' a page of another library, as a router
 /// keeps one over its matches.
 class const _Pages(final ValueNotifier<List<String>> names)
     extends StatelessWidget {
@@ -30,6 +40,8 @@ class const _Pages(final ValueNotifier<List<String>> names)
               for (final name in value)
                 if (name.startsWith('sheet'))
                   _SheetPage(key: ValueKey(name))
+                else if (name == 'plain')
+                  const _PlainPage(key: ValueKey('plain'))
                 else
                   GlassPage<void>(
                     key: ValueKey(name),
@@ -215,5 +227,17 @@ void main() {
     await tester.settleMotion();
     _navigator(tester).pop();
     await _expectWalksBack(tester, names);
+  });
+
+  testWidgets('two glass pages popped in one frame off a page of another '
+      'library go, and the next ones have their bar', (tester) async {
+    final names = await pump(tester, ['plain', 'A', 'B']);
+    _navigator(tester).popUntil((route) => route.isFirst);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Plain').hitTestable(), findsOneWidget);
+    names.value = ['plain', 'D', 'E'];
+    await tester.settleMotion();
+    expect(find.backButton(), findsOneWidget);
   });
 }
