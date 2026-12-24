@@ -183,7 +183,8 @@ class _DrawerState() extends State<_Drawer> {
         widget.motion.grab(drag.time);
       },
       onUpdate: (drag) => widget.motion.pull(drag.time, -drag.translation.dx),
-      onEnd: (drag) => _finish(drag.time, -drag.velocity.dx),
+      onEnd: (drag) =>
+          _finish(drag.time, drag.heldStill ? 0 : -drag.velocity.dx),
       onCancel: (t) => _finish(t, 0),
     ),
   ];
