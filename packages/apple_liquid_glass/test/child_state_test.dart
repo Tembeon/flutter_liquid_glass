@@ -1020,7 +1020,7 @@ void main() {
 const _unlikeNew = {
   '*.autofocus': "a field's first focus, as Flutter's",
   '*.focusNode': "the app's node keeps what the last widget set on it",
-  'GlassButton by hand.loading': 'its spinner turns on its own',
+  '*.loading': 'its spinner turns on its own',
   'parts.GlassPageView, a page after':
       "Flutter's PageView says it scrolls once its second page has gone too",
   // Known, and of the semantics alone. A title with a node of its own keeps the
