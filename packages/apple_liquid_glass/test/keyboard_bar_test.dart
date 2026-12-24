@@ -205,7 +205,12 @@ void main() {
     expect(content.padding.bottom, 208 + 50);
 
     reader.move([
-      const GlassKeyboardReading(height: 90, velocity: -3000, moving: true),
+      const GlassKeyboardReading(
+        height: 90,
+        velocity: -2500,
+        period: Duration(milliseconds: 20),
+        moving: true,
+      ),
       const GlassKeyboardReading(height: 0),
     ], keyboard: GlassKeyboard.hidden);
     await tester.pump();

@@ -67,8 +67,10 @@ Windows and Linux, with fake glass on the web.
 - A `RawGlassWheel` ends at its last row unless `looping` says otherwise, as a
   `GlassPickerColumn` does: pass `looping: true` to a wheel that went round
   without saying so. Its `count` is `itemCount`, which `dart fix` renames.
-- `GlassPageControlTimer.duration` and `GlassMenuMotionStyle.holdDelay` are a
-  `Duration`, not a number of seconds.
+- A time on a `Glass…` name is a `Duration`, not a number of seconds:
+  `GlassPageControlTimer.duration`, `GlassMenuMotionStyle.holdDelay`,
+  `GlassListRowAnimation.stagger` and `GlassKeyboardReading.period`. On a motion
+  and in the motion laws it stays seconds.
 - `GlassPopoverStyle.margin`, `GlassTooltipMetrics.padding` and
   `GlassTabSidebarStyle.padding` are an `EdgeInsetsGeometry`, and the
   `borderRadius` of `GlassZoomSource`, `Matched`, `MotionSourceBox` and

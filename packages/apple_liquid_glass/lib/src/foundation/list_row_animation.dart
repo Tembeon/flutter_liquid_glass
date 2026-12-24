@@ -23,7 +23,7 @@ final class GlassListRowAnimation {
     : insert = MotionPose.identity,
       remove = null,
       animation = null,
-      stagger = 0,
+      stagger = Duration.zero,
       appears = false;
 
   /// Rows come in from the pose [insert] and leave into [remove], or into
@@ -35,7 +35,7 @@ final class GlassListRowAnimation {
   ///   ids: [for (final trip in trips) trip.id],
   ///   rowAnimation: const GlassListRowAnimation.pose(
   ///     insert: MotionPose(offsetFraction: Offset(0.4, 0), opacity: 0),
-  ///     stagger: 0.04,
+  ///     stagger: Duration(milliseconds: 40),
   ///     appears: true,
   ///   ),
   ///   children: [for (final trip in trips) TripRow(trip)],
@@ -49,10 +49,9 @@ final class GlassListRowAnimation {
     required this.insert,
     this.remove,
     this.animation,
-    this.stagger = 0,
+    this.stagger = Duration.zero,
     this.appears = false,
-  }) : _kind = ListRowAnimationKind.pose,
-       assert(stagger >= 0, 'a stagger is a time and cannot be negative');
+  }) : _kind = ListRowAnimationKind.pose;
 
   /// [bottom] for a deleted row and [top] for an inserted one, as UIKit's
   /// `.automatic`.
@@ -101,9 +100,9 @@ final class GlassListRowAnimation {
   /// does not take: outside of one it jumps.
   final MotionAnimation? animation;
 
-  /// The seconds between two rows that come in at once; many of them share 0.6
-  /// seconds.
-  final double stagger;
+  /// The time between two rows that come in at once; many of them share 600
+  /// milliseconds.
+  final Duration stagger;
 
   /// Whether the rows the list starts with come in too, and those that come
   /// into an empty one, without a `withSpring` around the change.

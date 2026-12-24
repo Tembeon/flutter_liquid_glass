@@ -88,6 +88,16 @@ without breaking the app.
 [draw something of your own in its row](widgets/menu#make-it-yours). `GlassSheet`, `GlassSheetCapsule` and
 `PresentationHandle` are interfaces you read and never implement: they grow as what they stand for does.
 
+## How a time is written
+
+On a `Glass…` name a time is a `Duration`, as in the rest of a Flutter app: a tooltip's
+`waitDuration`, the `stagger` of a list's rows. On a motion it is a number of seconds, and so it is in the
+measured laws: `Spring(duration: 0.5)`, a `delay`, the `t` each motion is stepped to. A law adds, scales and
+divides its times, and a spring settles between two microseconds. What the motion libraries hand to Flutter
+or take from it, such as `ScrollToTopCurve.duration` for a scroll controller, keeps Flutter's type.
+
+`test/public_api_times_test.dart` reads the public API and fails for a time of the wrong kind.
+
 ## Why the order is this one
 
 **One library draws liquid glass.** In `apple_liquid_glass` that is `liquid`. Everything else asks a

@@ -295,7 +295,9 @@ final class _UIKitKeyboardReader._()
     return GlassKeyboardReading(
       height: frame.height,
       velocity: frame.velocity,
-      period: frame.period,
+      period: Duration(
+        microseconds: (frame.period * Duration.microsecondsPerSecond).round(),
+      ),
       moving: frame.moving != 0,
       interactive: frame.interactive != 0,
     );

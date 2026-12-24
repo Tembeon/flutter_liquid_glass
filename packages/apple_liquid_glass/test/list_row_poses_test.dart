@@ -143,7 +143,7 @@ void main() {
         'the animation has them appear', (tester) async {
       const animation = GlassListRowAnimation.pose(
         insert: MotionPose(offset: Offset(200, 0)),
-        stagger: 0.1,
+        stagger: Duration(milliseconds: 100),
         appears: true,
       );
       final names = ['a', 'b', 'c'];

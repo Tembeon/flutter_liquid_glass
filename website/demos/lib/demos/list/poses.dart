@@ -32,7 +32,7 @@ class _DeparturesPageState() extends State<DeparturesPage> {
     rowAnimation: const GlassListRowAnimation.pose(
       insert: MotionPose(offsetFraction: Offset(0.5, 0), opacity: 0),
       remove: MotionPose(offsetFraction: Offset(-0.2, 0), opacity: 0),
-      stagger: 0.07,
+      stagger: Duration(milliseconds: 70),
       appears: true,
     ),
     children: [

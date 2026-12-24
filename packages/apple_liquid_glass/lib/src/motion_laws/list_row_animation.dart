@@ -102,7 +102,9 @@ final class const ListRowPlanner({
       LayoutPlanner.flip(
         insert: rowAnimation.insert,
         remove: rowAnimation.remove ?? rowAnimation.insert,
-        stagger: rowAnimation.stagger,
+        stagger:
+            rowAnimation.stagger.inMicroseconds /
+            Duration.microsecondsPerSecond,
       ).plan(
         LayoutChange(
           time: change.time,
