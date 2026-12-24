@@ -452,15 +452,55 @@ void main() {
     expect(paintIndex(tester, 'x'), greaterThan(paintIndex(tester, 'a')));
   });
 
-  testWidgets('a deleted last row, with no row below to cover it, fades', (
-    tester,
-  ) async {
+  testWidgets('a deleted last row slides up under the row above it with the '
+      'end of the list, as opaque as it was', (tester) async {
     await tester.pumpWidget(const _Notes(notes: ['a', 'b', 'c']));
     final list = tester.state<_NotesState>(find.byType(_Notes));
+    final height = tester.getSize(find.byKey(const ValueKey('c'))).height;
+    double top(String note) => tester.getTopLeft(find.byKey(ValueKey(note))).dy;
+    final from = top('c');
     withSpring(_spring, () => list.change(['a', 'b']));
     await tester.pumpMotionFrames(4);
-    expect(alphaOf(tester, 'c'), lessThan(255));
-    await tester.settleMotion();
+    expect(alphaOf(tester, 'c'), anyOf(isNull, 255));
+    expect(top('c'), inExclusiveRange(from - height, from));
+    expect(paintIndex(tester, 'c'), lessThan(paintIndex(tester, 'b')));
+    var last = top('c');
+    for (var i = 0; i < 60 && find.text('c').evaluate().isNotEmpty; i++) {
+      last = top('c');
+      await tester.pump(glassPumpStep);
+    }
+    expect(last, moreOrLessEquals(from - height, epsilon: 0.5));
     expect(find.text('c'), findsNothing);
   });
+
+  for (final (deleted, left) in const [
+    ('the last two', ['a', 'b']),
+    ('the last and one above', ['b', 'c']),
+    ('all but the last', ['d']),
+    ('all but the first', ['a']),
+  ]) {
+    testWidgets('rows deleted at once, $deleted, never show past the end of '
+        'the list', (tester) async {
+      const notes = ['a', 'b', 'c', 'd'];
+      await tester.pumpWidget(const _Notes(notes: notes));
+      final list = tester.state<_NotesState>(find.byType(_Notes));
+      final height = tester.getSize(find.byKey(const ValueKey('a'))).height;
+      final start = tester.getTopLeft(find.byKey(const ValueKey('a'))).dy;
+      withSpring(_spring, () => list.change(left));
+      var end = double.infinity;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(glassPumpStep);
+        final shown = [
+          for (final note in notes)
+            if (find.byKey(ValueKey(note)).evaluate().isNotEmpty)
+              tester.getRect(find.byKey(ValueKey(note))).bottom,
+        ];
+        if (shown.isEmpty) break;
+        final bottom = shown.reduce(math.max);
+        expect(bottom, lessThanOrEqualTo(end + 0.01));
+        end = bottom;
+      }
+      expect(end, moreOrLessEquals(start + left.length * height, epsilon: 0.5));
+    });
+  }
 }

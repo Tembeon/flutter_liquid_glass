@@ -13,6 +13,9 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// whatever spring the change came with, and a row that leaves or arrives wears
 /// [rowAnimation]'s pose.
 ///
+/// A deleted row stays while the rows below slide over it; one with none below
+/// it slides up with the end of the list, under the rows above.
+///
 /// A change outside a transaction jumps, as a `reloadData` does.
 ///
 /// With [levelOf] and the [GlassListRowAnimation.automatic] animation, rows
@@ -64,17 +67,7 @@ final class const ListRowPlanner({
         : outline.isEmpty
         ? ListRowPlannerInternal.tableSpring
         : ListRowPlannerInternal.listSpring;
-    final remaining = [
-      for (final entry in change.entries.values)
-        switch (entry) {
-          LayoutStaying(:final to) || LayoutEntering(:final to) => to,
-          LayoutLeaving() => null,
-        },
-    ].nonNulls;
-    // A row that stays only because the rows below cover it fades where
-    // none is below it.
-    bool covered(Rect from) =>
-        remaining.any((to) => to.bottom > from.bottom + 0.5);
+    final under = _underTheLast(change);
     return {
       for (final MapEntry(:key, :value) in change.entries.entries)
         key:
@@ -85,7 +78,7 @@ final class const ListRowPlanner({
               LayoutLeaving(:final from) => _leave(
                 from,
                 spring,
-                covered: covered(from),
+                under: under,
               ),
             },
     };
@@ -176,6 +169,30 @@ final class const ListRowPlanner({
   static Rect _region(List<(Object, Rect)> run) =>
       run.map((row) => row.$2).reduce((a, b) => a.expandToInclude(b));
 
+  // Where the rows that leave the end of the list go, which no row below comes
+  // to cover: up with the end of the list, under the rows that stay, or to the
+  // start of the list where none does. Null for a list that keeps its end.
+  static _UnderTheLast? _underTheLast(LayoutChange change) {
+    Rect? staying;
+    Rect? leaving;
+    for (final entry in change.entries.values) {
+      switch (entry) {
+        case LayoutStaying(:final to) || LayoutEntering(:final to):
+          staying = staying?.expandToInclude(to) ?? to;
+        case LayoutLeaving(:final from):
+          leaving = leaving?.expandToInclude(from) ?? from;
+      }
+    }
+    if (leaving == null) return null;
+    final end = staying?.bottom ?? leaving.top;
+    if (end >= leaving.bottom - 0.5) return null;
+    return (
+      end: end,
+      by: end - leaving.bottom,
+      shown: staying?.expandToInclude(leaving) ?? leaving,
+    );
+  }
+
   LayoutPlan _enter(Rect to, Spring? spring) {
     final up = to.translate(0, -to.height);
     return switch (rowAnimation) {
@@ -209,7 +226,7 @@ final class const ListRowPlanner({
   LayoutPlan _leave(
     Rect from,
     Spring? spring, {
-    required bool covered,
+    required _UnderTheLast? under,
   }) => switch (rowAnimation) {
     GlassListRowAnimation.none => const LayoutPlan(),
     GlassListRowAnimation.fade => LayoutPlan(animation: spring, absent: _fade),
@@ -222,11 +239,15 @@ final class const ListRowPlanner({
       animation: spring,
       destination: from.translate(0, -from.height),
     ),
+    GlassListRowAnimation.bottom || GlassListRowAnimation.automatic
+        when under != null && from.bottom > under.end + 0.5 =>
+      LayoutPlan(
+        animation: spring,
+        destination: from.translate(0, under.by),
+        mask: under.shown,
+      ),
     GlassListRowAnimation.bottom ||
-    GlassListRowAnimation.automatic => LayoutPlan(
-      animation: spring,
-      absent: covered ? MotionPose.identity : _fade,
-    ),
+    GlassListRowAnimation.automatic => LayoutPlan(animation: spring),
     GlassListRowAnimation.middle => LayoutPlan(
       animation: spring,
       destination: from.translate(0, -from.height / 2),
@@ -247,6 +268,10 @@ final class const ListRowPlanner({
   String toString() =>
       'ListRowPlanner($rowAnimation${levelOf == null ? '' : ', has levelOf'})';
 }
+
+/// The end of a list that rows leave: where it stands without them, how far
+/// that is, and where its rows show on the way.
+typedef _UnderTheLast = ({double end, double by, Rect shown});
 
 /// Package-internal members of [ListRowPlanner].
 @internal

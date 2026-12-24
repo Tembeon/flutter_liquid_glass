@@ -25,9 +25,9 @@ enum GlassListRowAnimation() {
   /// it; an inserted one slides down from one row up.
   top,
 
-  /// A deleted row stays and the rows below slide up over it, or fades
-  /// where no row is below it, as the last; an inserted one slides up from
-  /// one row down.
+  /// A deleted row stays and the rows below slide up over it, or slides up
+  /// under the row above where none is below it, as the last; an inserted one
+  /// slides up from one row down.
   bottom,
 
   /// The row moves half a row up and fades, or comes from half a row up

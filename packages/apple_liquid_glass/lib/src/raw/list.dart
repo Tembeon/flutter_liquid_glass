@@ -136,9 +136,10 @@ class _RawGlassListState() extends State<RawGlassList> {
     (m) => m.isSettled,
   );
 
-  // Rows that arrived in the change that runs: drawn below the others, so
-  // a row coming down from one row up slides out from under its neighbour.
-  Set<Object> _arriving = const {};
+  // Rows that arrived in the change that runs, and those that left with the
+  // end of the list: drawn below the others, so a row coming down from one row
+  // up slides out from under its neighbour, and the last one goes back there.
+  Set<Object> _under = const {};
 
   Object? _held;
   Object? _landing;
@@ -184,13 +185,13 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (_listening) return;
     _listening = true;
     _landed.addListener(_endLanding);
-    _settled.addListener(_endArriving);
+    _settled.addListener(_endUnder);
   }
 
-  void _endArriving() {
+  void _endUnder() {
     if (!_motion.isSettled || !mounted) return;
-    if (_arriving.isEmpty) return;
-    setState(() => _arriving = const {});
+    if (_under.isEmpty) return;
+    setState(() => _under = const {});
   }
 
   @override
@@ -200,14 +201,18 @@ class _RawGlassListState() extends State<RawGlassList> {
     final same = listEquals(oldWidget.ids, widget.ids);
     if (!same) {
       final before = oldWidget.ids.toSet();
-      final arrived = [
+      final now = widget.ids.toSet();
+      final under = [
         for (final id in widget.ids)
           if (!before.contains(id)) id,
+        if (!now.contains(oldWidget.ids.lastOrNull))
+          for (final id in oldWidget.ids)
+            if (!now.contains(id)) id,
       ];
-      if (arrived.isNotEmpty) {
-        _arriving = {..._arriving, ...arrived};
+      if (under.isNotEmpty) {
+        _under = {..._under, ...under};
         // A change that jumped settles in the frame it is laid out in.
-        _motion.clock.schedulePublish(_endArriving);
+        _motion.clock.schedulePublish(_endUnder);
       }
     }
     _motion.planner = widget.planner;
@@ -220,7 +225,7 @@ class _RawGlassListState() extends State<RawGlassList> {
   void dispose() {
     _stopScrolling();
     _landed.removeListener(_endLanding);
-    _settled.removeListener(_endArriving);
+    _settled.removeListener(_endUnder);
     super.dispose();
   }
 
@@ -389,7 +394,7 @@ class _RawGlassListState() extends State<RawGlassList> {
       ids: shown,
       motion: _motion,
       raised: raised,
-      lowered: _arriving,
+      lowered: _under,
       itemBuilder: (context, id) {
         final last = _rows[id];
         final row = _ReorderItem(
