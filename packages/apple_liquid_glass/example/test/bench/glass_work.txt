@@ -15,7 +15,7 @@ music_scroll              frames 301  passes  7  copy 140k  levels 450k/1079k  g
 liquid_drift              frames  30  passes  0  glass 2130k  finished 199k/199k
 liquid_drag               frames 277  passes  0  copy 26k  levels 4k/6k  glass 2254k  finished 192k/192k
 motion_still              no glass
-motion_scroll             frames 301  passes  7  copy 391k  levels 576k/1625k  halving 1k  glass 895k  finished 136k/136k
+motion_scroll             frames 301  passes  7  copy 186k  levels 531k/1449k  halving 1k  glass 645k  finished 100k/100k
 island_capsule_rest       frames  30  passes  3  copy 67k  levels 172k/276k  glass 268k
 island_capsule_flight     frames 116  passes  3  copy 109k  levels 275k/430k  glass 435k
 sheet_float_drag          frames 172  passes  1  copy 1444k  levels 296k/1147k  glass 2961k  finished 172k/172k
