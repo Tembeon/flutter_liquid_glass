@@ -1876,6 +1876,61 @@ void main() {
     }
   });
 
+  testWidgets('the content of an island that leaves the union it has just '
+      'joined goes on from where it is drawn', (tester) async {
+    final row = ValueNotifier((ids: const ['c', 'd'], united: false));
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: row,
+              builder: (_, row, _) => MotionLayout(
+                layoutBuilder: (_, children) =>
+                    Row(mainAxisSize: MainAxisSize.min, children: children),
+                children: [
+                  for (final id in row.ids)
+                    Padding(
+                      key: ValueKey(id),
+                      padding: const EdgeInsets.all(4),
+                      child: GlassIsland(
+                        id: id,
+                        union: row.united ? 'one' : null,
+                        child: SizedBox(
+                          width: 60,
+                          height: 48,
+                          child: Center(child: Text(id)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final frames in [3, 9]) {
+      withGlassContainerAnimation(
+        () => row.value = (ids: const ['a', 'c', 'd'], united: true),
+      );
+      await _frames(tester, probe, frames);
+      withGlassContainerAnimation(
+        () => row.value = (ids: const ['a', 'c'], united: true),
+      );
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty, reason: 'after $frames frames');
+      withGlassContainerAnimation(
+        () => row.value = (ids: const ['c', 'd'], united: false),
+      );
+      await _frames(tester, probe, 90);
+      probe.takeJumps();
+    }
+  });
+
   for (final (left, back) in [
     (false, false),
     (false, true),
