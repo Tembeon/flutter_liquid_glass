@@ -222,6 +222,11 @@ class _Frame(
       if (had == null) continue;
       if (had.length == made.length) {
         for (var i = 0; i < made.length; i++) {
+          // Other words are no motion of the ones that stood there.
+          if (made[i].text != had[i].text) {
+            made[i].reworded = had[i].reworded = true;
+            continue;
+          }
           // Another object may go on from where this one was: a body of glass
           // that leaves in a slot of its own as one comes in its place.
           if (made[i].apart(had[i]) < 8 || !_takenOver(had[i], made[i])) {
@@ -362,6 +367,9 @@ class _Item({
   _Item? next;
   bool covered = false;
 
+  /// Whether what draws it draws other words in the frame beside.
+  bool reworded = false;
+
   /// Whether others of another make take over from it, or it from them.
   bool handed = false;
 
@@ -402,6 +410,7 @@ class _Item({
       shows &&
       scrolls == 0 &&
       !handed &&
+      !reworded &&
       !other.any((cover) => cover.solid && _part(cover.shown) > 0.6) &&
       // Glass that comes out of glass, or goes into it, is one body with it.
       !(kind == 'fill' &&

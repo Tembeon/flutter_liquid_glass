@@ -119,6 +119,9 @@ bool meantToJump(Jump jump, {required bool reduced, required bool pops}) {
       // or expands, as UIKit's does under Prefer Cross-Fade Transitions"
       // (`TabBarMinimizeMotion.crossFades`).
       reduced && of('_Accessory') ||
+      // A menu's glass hands one body to another as it opens and closes
+      // (`MenuMotion`), which the `menu` tests hold to what was measured.
+      of('MenuLiveGlass') ||
       // "How a badge appears, changes and leaves is not reproduced"
       // (`GlassBadge`).
       item.startsWith('"3"') ||
@@ -464,7 +467,7 @@ final List<Scene> continuityScenes = [
     {
       'open': (s) => s.menu.open(),
       'close': (s) => s.menu.close(),
-      'entries': (s) => s.turn('entries'),
+      '!entries': (s) => s.turn('entries'),
       '!label': (s) => s.turn('label'),
       'anchor moves': (s) => s.turn('moved'),
       'toggle': (s) => s.menu.isOpen ? s.menu.close() : s.menu.open(),

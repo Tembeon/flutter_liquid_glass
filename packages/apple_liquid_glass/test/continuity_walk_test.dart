@@ -31,6 +31,7 @@ const _out = String.fromEnvironment('CONTINUITY_OUT');
 const _walked = {
   'tabs': [6],
   'bars': [9],
+  'a menu': [3, 8],
   'a sheet': [13],
   'a popover': [0],
   'a zoom from a row': [7],
@@ -148,6 +149,8 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       case '100 ms':
         await frame(const Duration(milliseconds: 100));
       case 'muted':
+        // A menu over what the app stills is gone at once.
+        cut = true;
         stage.change(() => stage.muted = true);
         await frames(1 + random.nextInt(6));
         // What was muted shows as it was left for up to two frames, then where
@@ -158,7 +161,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           await frame();
         }
       case 'window':
-        cut = true;
+        // What is placed over the window, as glass by its box and a menu by
+        // its rows, follows in the frame after the one that lays it out.
+        uncut = probe.frame + 3;
         switch (random.nextInt(3)) {
           case 0:
             size = size.flipped;
@@ -266,9 +271,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
 
 void main() {
   for (final scene in continuityScenes) {
-    // A menu's rows and glass follow laws of their own that hand one body to
-    // another: `menu` tests hold those, and the walk goes there when asked.
-    if (_only.isEmpty ? scene.name == 'a menu' : scene.name != _only) continue;
+    if (_only.isNotEmpty && scene.name != _only) continue;
     for (final seed
         in _seeds > 0
             ? [for (var i = 0; i < _seeds; i++) _from + i]
