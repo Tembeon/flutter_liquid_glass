@@ -973,6 +973,47 @@ void main() {
     }
   });
 
+  testWidgets("a bar's glass goes on as another button joins the bar while its "
+      'search closes', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final joined = ValueNotifier(false);
+    addTearDown(joined.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: joined,
+          builder: (context, joined, _) => GlassPageScaffold(
+            toolbar: GlassToolbar(
+              items: [
+                GlassBarItem(label: const Text('A'), onPressed: () {}),
+                if (joined)
+                  GlassBarItem(label: const Text('New'), onPressed: () {}),
+                const GlassBarSpacer(),
+                GlassBarSearchItem(controller: search),
+                GlassBarItem(label: const Text('C'), onPressed: () {}),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester);
+    for (final frames in [1, 3, 5]) {
+      joined.value = false;
+      search.openView();
+      await tester.settleMotion();
+      search.closeView();
+      await _frames(tester, probe, frames);
+      probe.takeJumps();
+      joined.value = true;
+      await _frames(tester, probe, 40);
+      expect(probe.takeJumps(), isEmpty, reason: 'after $frames frames');
+    }
+  });
+
   testWidgets("a bar's title over a subtitle that is cut goes to its new "
       'middle as the buttons take the room', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

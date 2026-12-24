@@ -793,8 +793,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     pendingRooms = rooms;
     _worn = look;
     if (wider != 0) _go(_Widened(wider));
-    final pending = List.of(changes);
-    changes.clear();
+    final pending = _pending();
     final slide = _navigation ? host._slideRule : null;
     if (slide != null || _slid) {
       // A sliding bar stands on the layout of the page that has one, and
@@ -819,6 +818,27 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (_navigation && host._swiped != null) host._drift();
     _raised();
     publish();
+  }
+
+  // The waiting changes, one for a page that several animate to: they head to
+  // one layout, so the second would find nothing left to move and cut the
+  // glass the first moves. The search's turn is the one that says where the
+  // items come from.
+  List<_Change> _pending() {
+    final pending = <_Change>[];
+    for (final change in changes) {
+      final last = pending.lastOrNull;
+      if (last == null ||
+          last.spec == null ||
+          change.spec == null ||
+          !identical(last.page, change.page)) {
+        pending.add(change);
+      } else if (change.searchTurn && !last.searchTurn && !last.fromEmpty) {
+        pending.last = change;
+      }
+    }
+    changes.clear();
+    return pending;
   }
 
   // Takes the bar's items and the glass under them on [step] together: the
