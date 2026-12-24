@@ -112,8 +112,8 @@ final class InteractionSession(List<Interaction> interactions) {
   final List<Interaction> _accepting = [];
   final Set<Interaction> _failed = {};
   final Set<Interaction> _cancelled = {};
-  // Those that have heard the lift of [_down], while the others are told.
-  final Set<Interaction> _lifted = {};
+  // Those that have heard the end of [_down], while the others are told.
+  final Set<Interaction> _ended = {};
   double _time = 0;
   final Map<Interaction, double> _held = {};
   PointerDownInput? _down;
@@ -307,6 +307,19 @@ final class InteractionSession(List<Interaction> interactions) {
     return output;
   }
 
+  // One that recognizes at the end takes nothing from those that heard it.
+  SessionOutput _tellEnd(SessionOutput before, TouchInput input) {
+    var output = before;
+    for (final interaction in _accepting) {
+      if (_held.containsKey(interaction) || _cancelled.contains(interaction)) {
+        continue;
+      }
+      _ended.add(interaction);
+      output = _apply(output, interaction, _hear(interaction, input));
+    }
+    return output;
+  }
+
   SessionOutput _apply(
     SessionOutput output,
     Interaction interaction,
@@ -374,7 +387,7 @@ final class InteractionSession(List<Interaction> interactions) {
     final pointer = _down?.pointer;
     for (final other in _accepting) {
       if (identical(other, winner) ||
-          _lifted.contains(other) ||
+          _ended.contains(other) ||
           !_cancelled.add(other)) {
         continue;
       }
@@ -440,7 +453,7 @@ final class InteractionSession(List<Interaction> interactions) {
     _down = null;
     _latest = null;
     _held.clear();
-    _lifted.clear();
+    _ended.clear();
     if (_others.isEmpty) _cancelled.clear();
   }
 }
@@ -595,11 +608,7 @@ extension InteractionSessionInternal on InteractionSession {
             _hear(interaction, down.continued(time: input.time)),
           );
         }
-        for (final interaction in _accepting) {
-          if (_cancelled.contains(interaction)) continue;
-          _lifted.add(interaction);
-          output = _apply(output, interaction, _hear(interaction, input));
-        }
+        output = _tellEnd(output, input);
         _end();
         return output;
       case PointerAcceptedInput():
@@ -610,7 +619,7 @@ extension InteractionSessionInternal on InteractionSession {
         if (down == null || down.pointer != input.pointer) {
           return SessionOutput.none;
         }
-        final output = _deliver(SessionOutput.none, input);
+        final output = _tellEnd(SessionOutput.none, input);
         _end();
         return output;
       default:

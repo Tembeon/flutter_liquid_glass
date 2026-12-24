@@ -520,6 +520,30 @@ void main() {
       expect(log.skip(3), ['a up 1', 'b up 1', 'c cancel 1']);
     });
 
+    test('beside one that recognizes as the finger is taken away', () {
+      InteractionSession([
+          _Decides(log, 'a'),
+          _Decides(log, 'b', on: 2),
+          _Decides(log, 'c'),
+        ])
+        ..handle(
+          const PointerDownInput(
+            time: 0,
+            pointer: 1,
+            position: Offset(100, 100),
+            regionSize: _size,
+          ),
+        )
+        ..handle(
+          const PointerCancelInput(
+            time: 0.1,
+            pointer: 1,
+            reason: PointerCancelReason.platform,
+          ),
+        );
+      expect(log.skip(3), ['a cancel 1', 'b cancel 1', 'c cancel 1']);
+    });
+
     test(
       'as a quick tap in a scroll view brings the landing with the lift',
       () {
