@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glass_docs_demos/demos/apps/chat.dart';
@@ -51,5 +52,35 @@ void main() {
     await tester.settleMotion();
     expect(scroll.offset, 0);
     expect(find.text('On our way').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a held message lifts with its reaction on top', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(const GlassTestApp(home: ChatPage()));
+    await tester.settleMotion();
+    final message = find.widgetWithText(
+      Bubble,
+      'How long is the walk from the hut?',
+    );
+    final reaction = find.byIcon(CupertinoIcons.hand_thumbsup_fill);
+    expect(reaction, findsOneWidget);
+
+    await tester.openGlassContextMenu(
+      find.descendant(of: message, matching: find.byType(GlassContextMenu)),
+    );
+    // On the lifted picture of the message, and beside it the menu's Like.
+    final text = find.text('How long is the walk from the hut?');
+    double grown(Finder part) =>
+        (tester.getBottomRight(part.last).dx -
+            tester.getTopLeft(part.last).dx) /
+        tester.getSize(part.last).width;
+    expect(grown(text), greaterThan(1.05));
+    expect(
+      [
+        for (final icon in reaction.evaluate())
+          grown(find.byElementPredicate((element) => element == icon)),
+      ],
+      contains(closeTo(grown(text), 0.01)),
+    );
   });
 }

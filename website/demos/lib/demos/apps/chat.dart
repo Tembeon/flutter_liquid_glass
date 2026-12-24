@@ -169,45 +169,45 @@ class const Bubble(
     alignment: message.mine ? Alignment.centerRight : Alignment.centerLeft,
     child: Padding(
       padding: EdgeInsets.only(top: message.reaction == null ? 7 : 20),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          GlassContextMenu(
-            semanticLabel: 'Message',
-            menuChildren: [
-              GlassMenuSection(
-                elementSize: GlassMenuElementSize.small,
-                children: [
-                  for (final (name, icon, color) in _reactions)
-                    GlassMenuItem(
-                      title: name,
-                      icon: Icon(icon),
-                      iconColor: color,
-                      onPressed: () => onReact(message, (icon, color)),
-                    ),
-                ],
-              ),
-              GlassMenuItem(
-                title: 'Reply',
-                icon: const Icon(CupertinoIcons.arrowshape_turn_up_left),
-                onPressed: () {},
-              ),
-              GlassMenuItem(
-                title: 'Copy',
-                icon: const Icon(CupertinoIcons.doc_on_doc),
-                onPressed: () {},
-              ),
+      child: GlassContextMenu(
+        semanticLabel: 'Message',
+        menuChildren: [
+          GlassMenuSection(
+            elementSize: GlassMenuElementSize.small,
+            children: [
+              for (final (name, icon, color) in _reactions)
+                GlassMenuItem(
+                  title: name,
+                  icon: Icon(icon),
+                  iconColor: color,
+                  onPressed: () => onReact(message, (icon, color)),
+                ),
             ],
-            child: _body(context),
           ),
-          if (message.reaction case (final icon, final color)?)
-            Positioned(
-              top: -15,
-              right: message.mine ? null : -13,
-              left: message.mine ? -13 : null,
-              child: _Reaction(icon, color, key: ValueKey(icon)),
-            ),
+          GlassMenuItem(
+            title: 'Reply',
+            icon: const Icon(CupertinoIcons.arrowshape_turn_up_left),
+            onPressed: () {},
+          ),
+          GlassMenuItem(
+            title: 'Copy',
+            icon: const Icon(CupertinoIcons.doc_on_doc),
+            onPressed: () {},
+          ),
         ],
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _body(context),
+            if (message.reaction case (final icon, final color)?)
+              Positioned(
+                top: -15,
+                right: message.mine ? null : -13,
+                left: message.mine ? -13 : null,
+                child: _Reaction(icon, color, key: ValueKey(icon)),
+              ),
+          ],
+        ),
       ),
     ),
   );
