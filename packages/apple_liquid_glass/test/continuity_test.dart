@@ -1449,6 +1449,78 @@ void main() {
     }
   });
 
+  for (final bars in [true, false]) {
+    testWidgets(
+      'over a page that is not a glass page, ${bars ? 'over one '
+                'with bars' : 'the first of its navigator'}, the bars of a page '
+      'come and go as they do over one without bars',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        Widget page(String name, {required bool barred}) => GlassPageScaffold(
+          navigationBar: barred
+              ? GlassNavigationBar(
+                  title: Text(name),
+                  trailing: [
+                    GlassBarItem(
+                      key: const ValueKey('Edit'),
+                      label: const Text('Edit'),
+                      onPressed: () {},
+                    ),
+                  ],
+                )
+              : null,
+          toolbar: barred
+              ? GlassToolbar(
+                  items: [
+                    GlassBarItem(
+                      key: const ValueKey('Reply'),
+                      label: const Text('Reply'),
+                      onPressed: () {},
+                    ),
+                  ],
+                )
+              : null,
+          child: Center(child: Text('body of $name')),
+        );
+        await tester.pumpWidget(
+          GlassTestApp(
+            navigatorKey: navigator,
+            home: page('Home', barred: bars),
+          ),
+        );
+        unawaited(
+          navigator.currentState!.push(
+            PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => const ColoredBox(
+                color: Color(0xFFDDEEFF),
+                child: Center(child: Text('plain')),
+              ),
+            ),
+          ),
+        );
+        final probe = await _atRest(tester);
+        unawaited(
+          navigator.currentState!.push(
+            GlassPageRoute<void>(builder: (_) => page('Letter', barred: true)),
+          ),
+        );
+        await _frames(tester, probe, 3);
+        // The navigation bar rides with its page, and the toolbar comes in place.
+        final body = tester.getCenter(find.text('body of Letter')).dx;
+        expect(
+          tester.getTopRight(find.text('Edit').last).dx - body,
+          greaterThan(100),
+        );
+        await _frames(tester, probe, 60);
+        navigator.currentState!.pop();
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
+
   for (final direction in TextDirection.values) {
     testWidgets("a bar's title cut to its room, and whole again, goes from the "
         '${direction.name} side its words start at', (tester) async {

@@ -634,8 +634,8 @@ final class GlassBarHost {
   /// leading side.
   ///
   /// While the topmost page moves over a page that differs from it in
-  /// having a navigation bar, or leaves it, the bar of the one that has a
-  /// bar rides with it, a width aside where the other has come all the way
+  /// having a navigation bar, as one that is not a glass page does, or leaves
+  /// it, the bar of the one that has a bar rides with it, a width aside where the other has come all the way
   /// in, as iOS slides the bar a page hides.
   ValueListenable<double> get slide => _slide;
   final _slide = ValueNotifier<double>(0);
@@ -655,18 +655,19 @@ final class GlassBarHost {
   // The page whose navigation bar shows and how far aside, while the bar
   // slides; null while it does not. A page on its way out uncovers the page
   // the bars went to, which is not the one it lies on where the pages between
-  // them leave with it.
+  // them leave with it. A page that is not a glass page has no bar here.
   ({GlassPageBarLink shows, double shift})? get _slideRule {
     final top = _painter.value;
-    if (top == null || top._below == null || !top._slides) return null;
+    if (top == null || !top._slides) return null;
     final stands = identical(top, _shown);
     final below = stands ? top._below : _shown;
-    if (below == null) return null;
+    final overForeign = below == null && top._previous != null;
+    if (below == null && !overForeign) return null;
     final bare = top._declaration == null;
-    if (bare == (below._declaration == null)) return null;
+    if (bare == (below?._declaration == null)) return null;
     final p = top._presence?.value ?? 1;
     if (p >= 1 && stands) return null;
-    return bare ? (shows: below, shift: -p) : (shows: top, shift: 1 - p);
+    return bare ? (shows: below!, shift: -p) : (shows: top, shift: 1 - p);
   }
 
   void _slid() {
@@ -934,6 +935,11 @@ final class GlassBarHost {
     required bool covered,
   }) {
     final uncovered = link._coveredByForeign && !covered;
+    if (link._coveredByForeign != covered && identical(link, _shown)) {
+      for (final bar in _bars.values) {
+        bar._rebuildIslands();
+      }
+    }
     link
       .._next = next
       .._coveredByForeign = covered;

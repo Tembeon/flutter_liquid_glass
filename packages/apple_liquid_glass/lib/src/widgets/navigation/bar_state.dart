@@ -295,20 +295,28 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final held = _heldItemsNow();
     if (setEquals(held, _heldItems)) return;
     _heldItems = held;
-    islands.leavesAtOnce = {
-      for (final capsule in islandLayout)
-        if (capsule.items.any((item) => held.contains(item.id)))
-          for (final item in capsule.items)
-            islandIdentityOf(capsule, item.id).$1,
-    };
+    _leaveAtOnce();
     if (items != null) publish();
     _islandsCut();
     rebuild();
   }
 
+  // The glass a presentation draws leaves at once, and with it that of [gone].
+  void _leaveAtOnce({List<GlassBarCapsuleLayout> gone = const []}) {
+    islands.leavesAtOnce = {
+      for (final capsule in islandLayout)
+        if (capsule.items.any((item) => _heldItems.contains(item.id)))
+          for (final item in capsule.items)
+            islandIdentityOf(capsule, item.id).$1,
+      for (final capsule in gone)
+        for (final item in capsule.items) _ownIdentityOf(capsule, item.id),
+    };
+  }
+
   // The key of [item] where it stands alone in its capsule of the islands'
   // layout: its island takes the key's identity in the host's namespace.
   LocalKey? _loneKeyOf(Object item) {
+    if (host._shown?._coveredByForeign ?? false) return null;
     final key = _explicitKeyOf(item);
     if (key == null) return null;
     return _placeOf(item)?.items.length == 1 ? key : null;
@@ -327,15 +335,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// a keyed item alone in its capsule takes its key's in the host's
   /// namespace, so glass of a page under the same id flies into it and out
   /// of it; any other takes one of the bar's own, new with each
-  /// [epochOf], in its container's.
+  /// [epochOf], in its container's, as does every item under a page that is
+  /// not a glass page: the page that comes over that takes the keys.
   (Object, MotionNamespace?) islandIdentityOf(
     GlassBarCapsuleLayout capsule,
     Object item,
   ) => switch (_loneKeyOf(item)) {
     final ValueKey<Object?> key => (key.value ?? key, host.namespace),
     final key? => (key, host.namespace),
-    null => ((epochOf(item), capsule.segment, item), null),
+    null => (_ownIdentityOf(capsule, item), null),
   };
+
+  Object _ownIdentityOf(GlassBarCapsuleLayout capsule, Object item) =>
+      (epochOf(item), capsule.segment, item);
 
   /// Whether [item]'s identity draws elsewhere: glass of a page holds the
   /// key of an item alone in its capsule, whose island draws none, and its
@@ -1039,8 +1051,20 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       transition: change.spec,
       from: from,
     );
-    final spec = fromEmpty ? null : change.spec;
+    final spec = change.spec;
+    if (fromEmpty && spec != null) {
+      // What the bar shows comes in anew: the glass of a page that one which
+      // is not a glass page covers stood under that.
+      _leaveAtOnce(gone: before);
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _leaveAtOnce(),
+        debugLabel: 'GlassBar.uncovered',
+      );
+      islandsEpoch++;
+      _standingEpochs = const {};
+    }
     final moves =
+        fromEmpty ||
         !mapEquals(islandSlices, slicesBefore) ||
         !listEquals(
           [for (final capsule in layout) capsule.id],
@@ -1057,7 +1081,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _standingEpochs = before;
     }
     final was = {for (final capsule in before) capsule.id};
-    final survives = slicesBefore.keys.any(islandSlices.containsKey);
+    final survives =
+        !fromEmpty && slicesBefore.keys.any(islandSlices.containsKey);
     // A capsule that comes in comes from its place in [from], as its items
     // do ([BarItemMotion.setLayout]).
     final row = Offset(0, rowTop);
