@@ -66,8 +66,11 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
 
   /// Runs [callback] immediately when safe, or as the frame ends if Flutter is
   /// currently building, laying out, or painting; ignored once unmounted.
+  ///
+  /// What it tells the app is heard in its place, before what the control told
+  /// after it, as the end of a change after its last value.
   @protected
-  void runOutsideBuild(VoidCallback callback) => tellApp(() {
+  void runOutsideBuild(VoidCallback callback) => tellAppThrough(() {
     if (!mounted) return;
     assert(() {
       DebugRebuilds.told(this);

@@ -52,7 +52,9 @@ void tellAppThrough(VoidCallback step) {
     _inStep = outer;
   }
 
-  _treeIsBusy ? _wait(take) : _tellAfterWaiting(take);
+  if (_treeIsBusy) return _wait(take);
+  // A step of a step is in that one's place too.
+  _inStep ? take() : _tellAfterWaiting(take);
 }
 
 bool _inStep = false;

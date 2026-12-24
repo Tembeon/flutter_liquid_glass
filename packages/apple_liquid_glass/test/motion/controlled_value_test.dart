@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,8 +47,42 @@ class _ControlState() extends State<_Control> with ControlledValue<_Control> {
       Text('$shown', textDirection: TextDirection.ltr);
 }
 
+/// A control whose last value and whose end both come as it builds, as those of
+/// a glide do that a build cuts short.
+class const _Ending(final ValueChanged<String> onHeard) extends StatefulWidget {
+  @override
+  State<_Ending> createState() => _EndingState();
+}
+
+class _EndingState() extends State<_Ending> with ControlledValue<_Ending> {
+  @override
+  MotionClock get valueClock => MotionClock.instance;
+
+  @override
+  void syncFromWidget() {}
+
+  @override
+  void initState() {
+    super.initState();
+    runOutsideBuild(() => tellApp(() => widget.onHeard('last value')));
+    notifyChanged(() => tellApp(() => widget.onHeard('end')));
+    tellApp(() => widget.onHeard('gone'));
+  }
+
+  @override
+  Widget buildControl(BuildContext context) => const SizedBox();
+}
+
 void main() {
   final key = GlobalKey<_ControlState>();
+
+  testWidgets('what a control tells as it builds is heard in its order', (
+    tester,
+  ) async {
+    final heard = <String>[];
+    await tester.pumpWidget(_Ending(heard.add));
+    expect(heard, ['last value', 'end', 'gone']);
+  });
 
   testWidgets('keeps the value an app follows', (tester) async {
     var value = 1;
