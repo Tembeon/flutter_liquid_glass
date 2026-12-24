@@ -92,10 +92,13 @@ Windows and Linux, with fake glass on the web.
 - What a law's step answers, `SheetEvent`, `SliderEvent`, `SwitchEvent`,
   `MenuEvent`, `LensEvent` and `PageControlEvent`, is no longer sealed: a
   `switch` over one needs a default.
-
 - `ScopeCommands` answer over a focused text field too, with the keys the field
   has no use for, such as Command-K. Give them `answersInText: false` to leave
-  it every key.
+  it every key. Of several in one page the nearest to the focus answers, not the
+  one laid last.
+- The children of a `GlassArrangement` that stand beside each other or stacked
+  have bars of their own, each over its child, in place of the one bar of the
+  page. A `Navigator` you put around a child for that alone can go.
 
 ### New
 
@@ -132,7 +135,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassMenuItem.shortcut` shows its keys in the row on a desktop, and the menu
   answers them.
 - A `GlassBarItem` takes a `tooltip` and a `shortcut`: a resting mouse shows both
-  under the button, and the keys press it.
+  under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
+  does so for a region of a tooltip of yours.
+- `KeyboardUse.togglesSelection` and `KeyboardUse.extendsSelection` say what a
+  click means with the keys held now, for a grid to select in of your own, and
+  `RawGlassListRow.isFocused` shows the ring on a row whose keys are its list's.
 - On macOS, Windows and Linux a submenu opens under a mouse that stays on its
   row.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
@@ -241,7 +248,10 @@ Windows and Linux, with fake glass on the web.
   a row open under a thing that rests on it, and `GlassTabDestination.drop` takes
   what is dropped on a tab.
   `MotionDragSource.lift` lets a control of yours do the same with the finger it
-  has.
+  has, and `MotionDragSource.liftOf` says how lifted the thing around it is.
+  `SliverMotionDragList.rowsBuilder` puts a card of yours under the rows,
+  `MotionDragLook.tell` words what a screen reader hears of a drag, and
+  `MotionDragScope.takesFocus` leaves the keys to a list that has its own.
 - `GlassLocalizations` has `moveToLabel`, `copyToLabel` and what is said of a
   drag, `pickedUpLabel`, `movedToLabel`, `copiedToLabel`, `positionLabel` and
   `putBackLabel`: a class that extends
