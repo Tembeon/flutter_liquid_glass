@@ -785,8 +785,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         anchorPoint: overlayBox.localToGlobal(source.shape.center),
       );
 
+  /// The finger the menu follows is at [global] at time [t]; true where it
+  /// took what the menu holds away with it, and is the menu's no more.
+  bool _takesHeld(int pointer, double t, Offset global) => false;
+
+  /// Whether it took it, from then to the next touch.
+  bool get _draggedAway => false;
+
   void _pointerMove(int pointer, double t, Offset global) {
-    if (pointer != _pointer) return;
+    if (pointer != _pointer || _takesHeld(pointer, t, global)) return;
     _finger = global;
     _followSource();
     final local = _local(global);

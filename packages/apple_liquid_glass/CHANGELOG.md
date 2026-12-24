@@ -194,6 +194,10 @@ Windows and Linux, with fake glass on the web.
   finger's speed. Keys carry it too, and a screen reader is offered "Move to
   Done" from the name of each place. `GlassDragLook` is how it looks under a
   `GlassScope`. `MotionEdgeScroll` scrolls a view for a drag of your own.
+  A thing with a `GlassContextMenu` is lifted by the hold that opens its menu, as
+  on iOS: the finger goes on, and takes it out of the preview.
+  `MotionDragSource.lift` lets a control of yours do the same with the finger it
+  has.
 - `GlassLocalizations` has `moveToLabel` and `copyToLabel`: a class that extends
   it itself, and not `DefaultGlassLocalizations`, writes the two.
 - **A list that arrives at the bottom:** `SliverMotionList` works in a reversed

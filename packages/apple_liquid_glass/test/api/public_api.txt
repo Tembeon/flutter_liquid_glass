@@ -6824,6 +6824,13 @@ class MotionDragSource<T extends Object> extends StatefulWidget
   final Widget child
   final bool enabled
   final T item
+  static bool lift(
+    BuildContext context, {
+    required int pointer,
+    required Offset at,
+    Rect? drawn,
+  })
+  static bool lifts(BuildContext context, {required Offset at})
   final Set<MotionDragOperation> operations
   final Widget Function(BuildContext)? preview
   overrides: createState, debugFillProperties

@@ -83,6 +83,53 @@ class const MotionDragSource<T extends Object>({
   /// Lets [child] be picked up as [item].
   this;
 
+  /// Whether [lift] would pick something up for a finger at [at].
+  static bool lifts(BuildContext context, {required Offset at}) =>
+      DragHomeState.around(context, at)?.canPickUp ?? false;
+
+  /// Picks up the thing [context] is in, or else the one inside of it at [at],
+  /// for the finger [pointer] that is there: for a control that has the finger
+  /// already, such as a handle that lifts at once or a menu its hold has
+  /// opened.
+  ///
+  /// An item of a `SliverMotionDragList` or a `MotionDragLayout` is such a
+  /// thing too. It sets out from where it lies, or, where the control shows
+  /// itself elsewhere, from there: [drawn] is where the box of [context] is
+  /// seen, in global coordinates. Returns whether the finger has it.
+  static bool lift(
+    BuildContext context, {
+    required int pointer,
+    required Offset at,
+    Rect? drawn,
+  }) {
+    final home = DragHomeState.around(context, at);
+    if (home == null) return false;
+    return home.pickUp(pointer, at, drawn: _drawnWith(context, home, drawn));
+  }
+
+  // Where [home] would be seen if it moved with the box of [context], which
+  // shows at [drawn].
+  static Rect? _drawnWith(
+    BuildContext context,
+    DragHomeState home,
+    Rect? drawn,
+  ) {
+    final box = context.findRenderObject();
+    if (drawn == null || box is! RenderBox || !box.hasSize) return null;
+    final own = home.box!.global;
+    final here = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    if (here.width == 0) return null;
+    final by = drawn.width / here.width;
+    return Rect.fromCenter(
+      center: drawn.center + (own.center - here.center) * by,
+      width: own.width * by,
+      height: own.height * by,
+    );
+  }
+
   @override
   State<MotionDragSource<T>> createState() => _MotionDragSourceState<T>();
 

@@ -420,7 +420,12 @@ final class MenuMotion._({
   /// as iOS 27.2 does, and one at a point holds nothing.
   @override
   bool get hidesSource =>
-      !(_reduced && _attachment != null) && !_source.shape.isEmpty;
+      !(_reduced && _attachment != null) &&
+      !_source.shape.isEmpty &&
+      !_sourceTaken;
+
+  // Until the next open.
+  bool _sourceTaken = false;
 
   /// The content of the root list, in the order it shows.
   MenuLayout get layout => _root;
@@ -1430,6 +1435,7 @@ final class MenuMotion._({
     _openPending = false;
     _returned = false;
     if (_phase == _Phase.opening) return;
+    _sourceTaken = false;
     final fresh = _phase == _Phase.idle;
     final opacity = fresh ? 0.0 : _contentOpacityAt(t);
     if (fresh) {
@@ -1688,6 +1694,10 @@ extension MenuMotionInternal on MenuMotion {
   /// The preview of an open context menu was laid out at [size] at time [t]:
   /// it and the menu stand by that size at once.
   void previewLaidOut(double t, Size size) => _previewLaidOut(t, size);
+
+  /// The held view was taken out of the menu, as by a drag: it shows by itself
+  /// again from the close that follows on.
+  void takeSource() => _sourceTaken = true;
 
   /// The index in [cards] of the card that takes the highlight and the
   /// choice: the newest one that is not on its way back.

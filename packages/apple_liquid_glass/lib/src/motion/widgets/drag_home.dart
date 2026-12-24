@@ -263,13 +263,36 @@ class DragHomeState()
 
   bool get _lifts => widget.enabled && mounted && (_lifted?.done ?? true);
 
-  void _pickUp(int pointer, Offset at, {Offset? to}) {
-    // One that flies can be caught, where its place is.
-    if (!widget.enabled || !mounted || places.held != null) return;
+  /// Whether a finger can pick it up now.
+  // One that flies can be caught, where its place is.
+  bool get canPickUp => widget.enabled && mounted && places.held == null;
+
+  /// Has the finger [pointer] at [at] pick it up, from where it is [drawn]
+  /// now: false where it can't.
+  bool pickUp(int pointer, Offset at, {Offset? to, Rect? drawn}) {
+    if (!canPickUp) return false;
     keepTouch(context, pointer);
-    final session = DragSession.lift(this, pointer: pointer, at: at);
+    final session = DragSession.lift(
+      this,
+      pointer: pointer,
+      at: at,
+      drawn: drawn,
+    );
     if (to != null) session?.moveTo(to);
+    return session != null;
   }
+
+  /// The thing [context] is in, or one inside of it that lies at [at].
+  static DragHomeState? around(BuildContext context, Offset at) =>
+      context.findAncestorStateOfType<DragHomeState>() ??
+      DragPlaces.of(View.of(context)).homes
+          .where(
+            (home) =>
+                (home.box?.isLaidOut ?? false) &&
+                home.box!.global.contains(at) &&
+                DragSession.isUnder(home.context, context),
+          )
+          .firstOrNull;
 
   // Whether a touch that lands at [at] is that of a control in the thing which
   // a drag moves, such as a slider.
@@ -399,7 +422,7 @@ final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
 
   @override
   void Function(double t)? get onStart =>
-      (_) => home._pickUp(_pointer, _at);
+      (_) => home.pickUp(_pointer, _at);
 }
 
 // A mouse lifts as soon as it drags.
@@ -431,7 +454,7 @@ final class _MouseLift(final DragHomeState home) extends DragInteraction {
 
   @override
   ValueChanged<DragInteractionDetails>? get onStart =>
-      (details) => home._pickUp(
+      (details) => home.pickUp(
         _pointer,
         details.startPosition,
         to: details.position,

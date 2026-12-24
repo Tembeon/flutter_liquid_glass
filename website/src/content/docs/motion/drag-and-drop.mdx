@@ -3,7 +3,6 @@ title: Drag and drop
 description: Carry things from one place into another - cards between columns, mail into a folder, a photo onto a tab - with gaps that open under the finger.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '~/components/Demo.astro';
 import Params from '~/components/Params.astro';
 import Fields from '~/components/Fields.astro';
@@ -132,6 +131,13 @@ A row that opens and a card with a button lift as well: a tap still presses them
 drags takes the touch. A control that follows a drag itself, such as a slider or a switch, keeps it, so a finger on
 the slider of a card moves the slider. The [swipe actions](/widgets/swipe-actions/) of a row go to a quick finger and
 the lift to a still one.
+
+A thing can have a [context menu](/widgets/context-menu/) as well. Its hold opens the menu, and a finger that
+goes on from there takes the thing out of the preview while the menu closes. Because of that such a finger can't slide
+onto a command; it lifts and taps one. A mouse drags with its button and opens the menu with the other one.
+
+A control of your own that has the finger already hands it over with `MotionDragSource.lift`: a grip that lifts at
+the touch, say.
 
 ## What the hand holds
 
@@ -264,12 +270,6 @@ looks at what shows on the way.
 
 Flutter hands an app no drags from other apps and takes none to them without a plugin. A file from another app
 arrives through one of those, and its drop can change the same list that `onDrop` does.
-
-<Aside type="caution" title="With a context menu">
-A [context menu](/widgets/context-menu/) opens by the same hold and takes it: on a touch screen, a thing in a
-`GlassContextMenu` can't be lifted, though a mouse still drags it. Put the commands of a draggable thing into a
-button's menu.
-</Aside>
 
 ## Reference
 

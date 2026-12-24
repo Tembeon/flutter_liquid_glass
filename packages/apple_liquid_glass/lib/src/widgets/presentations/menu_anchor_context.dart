@@ -23,6 +23,12 @@ part of 'menu_anchor.dart';
 /// [previewBuilder] draws the open preview in place of a copy of [child], at
 /// a size of its own, fading in as it lifts.
 ///
+/// Around or inside a thing that can be picked up (`MotionDragSource`, an item
+/// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
+/// too: from 0.42 s on, a finger that goes 10 points on takes the thing along,
+/// out of the preview where the menu is open, which closes. It then chooses no
+/// row by sliding there; a tap does.
+///
 /// An open menu closes when the window's size or safe area changes, its
 /// preview landing on [child] where it stands then, and lays itself out again
 /// when the text size or Bold Text changes, or closes where that changes its
@@ -271,6 +277,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     duration: ContextHoldMotion.openAfter,
     allowableMovement: TravelLimit.touchSlop,
     armAfter: ContextHoldMotion.commitAfter,
+    onArmed: _armed,
     onStart: (t) => _openUnder(t, _holdGrowth.release(t)),
     onCommit: _lifted,
     onFail: _drop,
@@ -296,6 +303,19 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // gone, so a page committed out of the preview zooms back into it.
   final _previewSource = MotionSource(debugLabel: 'GlassContextMenu.preview');
   final _idleSource = MotionSource();
+
+  // Where the finger lay as the hold armed or the menu opened under it, for a
+  // held view that a finger which goes on from there drags away; null for any
+  // other touch.
+  Offset? _liftsFrom;
+
+  // Whether a finger has dragged the held view away, whose touch the hold keeps
+  // from a scroll view to its end.
+  @override
+  bool _draggedAway = false;
+
+  // Whether the preview shows: one a finger dragged away is in its hand.
+  final _previewStays = ValueNotifier<bool>(true);
 
   // Whether the menu's layer shows: a committed preview takes it off.
   final _layerVisible = ValueNotifier<bool>(true);
@@ -342,12 +362,13 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     _ownFocus?.dispose();
     _ownStates?.dispose();
     _layerVisible.dispose();
+    _previewStays.dispose();
     super.dispose();
   }
 
   @override
   void _reportShowing(bool showing) {
-    if (showing) _layerVisible.value = true;
+    if (showing) _layerVisible.value = _previewStays.value = true;
     tellApp(() => (showing ? widget.onOpen : widget.onClose)?.call());
   }
 
@@ -536,6 +557,52 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     if (_motion?.isClosing ?? false) _homeGrowth = 1;
   }
 
+  void _armed(double t) {
+    if (MotionDragSource.lifts(context, at: _finger)) _liftsFrom = _finger;
+  }
+
+  // As on iOS the hold lifts what can be dragged, whether its menu shows by
+  // then or not, and a finger that goes on takes it along.
+  @override
+  bool _takesHeld(int pointer, double t, Offset global) {
+    final from = _liftsFrom;
+    if (from == null ||
+        (global - from).distance < MenuMotionInternal.previewPullSlop) {
+      return false;
+    }
+    _liftsFrom = null;
+    final motion = _motion;
+    final opened = motion != null && motion.isOpen;
+    final box = (opened ? _overlayBox : context.findRenderObject())!;
+    final size = (context.findRenderObject()! as RenderBox).size;
+    final drawn = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      opened
+          ? _previewNow()
+          : Rect.fromCenter(
+              center: size.center(Offset.zero),
+              width: size.width * _growthOf(size),
+              height: size.height * _growthOf(size),
+            ),
+    );
+    if (!MotionDragSource.lift(
+      context,
+      pointer: pointer,
+      at: global,
+      drawn: drawn,
+    )) {
+      return false;
+    }
+    _drop(t);
+    _draggedAway = true;
+    if (!opened) return true;
+    _pointerCancel(pointer, t);
+    _previewStays.value = false;
+    motion.takeSource();
+    _close();
+    return true;
+  }
+
   void _openUnder(double t, double growth) {
     final pointer = _held;
     if (pointer == null || !mounted || !_enabled || _isOpen) return;
@@ -566,20 +633,28 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     }
     _held = pointer;
     _finger = global;
+    _liftsFrom = null;
+    _draggedAway = false;
     _holdGrowth.down(t);
   }
 
   void _move(int pointer, double t, Offset global) {
-    if (pointer == _held) _finger = global;
+    if (pointer != _held || _takesHeld(pointer, t, global)) return;
+    _finger = global;
   }
 
   Matrix4 _growthTransform() {
     final size = _heldRect.isEmpty
         ? (context.findRenderObject() as RenderBox?)?.size ?? Size.zero
         : _heldRect.size;
-    final longest = size.longestSide;
-    final s = longest <= 0 ? 1.0 : 1 + _holdGrowth.growth / longest;
+    final s = _growthOf(size);
     return Matrix4.diagonal3Values(s, s, 1);
+  }
+
+  // How much larger than its [size] the hold shows the view now.
+  double _growthOf(Size size) {
+    final longest = size.longestSide;
+    return longest <= 0 ? 1.0 : 1 + _holdGrowth.growth / longest;
   }
 
   Rect _previewNow() {
@@ -610,10 +685,13 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     // in its place.
     return [
       IgnorePointer(
-        child: ExcludeSemantics(
-          child: builder == null
-              ? _liftedChild(layer.frames)
-              : _builtPreview(layer.frames, builder),
+        child: MotionVisibility(
+          visible: _previewStays,
+          child: ExcludeSemantics(
+            child: builder == null
+                ? _liftedChild(layer.frames)
+                : _builtPreview(layer.frames, builder),
+          ),
         ),
       ),
     ];

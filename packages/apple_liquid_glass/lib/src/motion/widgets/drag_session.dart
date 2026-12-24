@@ -414,7 +414,15 @@ final class DragSession._({
   /// Lifts [home]'s thing, and what its source carries with it, for the finger
   /// [pointer] at [at] or for the keyboard; null where nothing can be lifted
   /// now.
-  static DragSession? lift(DragHomeState home, {int? pointer, Offset? at}) {
+  ///
+  /// It sets out from where it is drawn: [drawn], for a thing a copy of which
+  /// is shown elsewhere, such as a menu's preview.
+  static DragSession? lift(
+    DragHomeState home, {
+    int? pointer,
+    Offset? at,
+    Rect? drawn,
+  }) {
     final places = home.places;
     if (places.held != null) return null;
     final source = home.source;
@@ -442,7 +450,10 @@ final class DragSession._({
           .expand((session) => session.carried)
           .where((c) => identical(c.place ?? c.home, from) && !c.done)
           .firstOrNull;
-      final rect = flying?.motion.frame.valueAt(clock.now) ?? box.global;
+      final rect =
+          (identical(from, home) ? drawn : null) ??
+          flying?.motion.frame.valueAt(clock.now) ??
+          box.global;
       final motion = CarriedMotion(rect, clock: clock)..traits = home.traits;
       if (flying != null) {
         motion.lift.snap(clock.now, flying.motion.lift.value);
@@ -557,17 +568,18 @@ final class DragSession._({
     final rect = lead.motion.frame.valueAt(t);
     _liftedAt = rect.center;
     _finger = at ?? rect.center;
-    _grab = rect.center - _finger;
+    // Drawn at another size it takes its own in the hand, about the finger.
+    final held = rect.width == 0 ? 1.0 : lead.size.width / rect.width;
+    _grab = (rect.center - _finger) * held;
+    final to = (_finger + _grab - lead.size.center(Offset.zero)) & lead.size;
     for (final (i, item) in carried.indexed) {
       item.under = i < pile ? _showing * i.toDouble() : _showing * (pile - 1.0);
       item.motion.lift.animate(t, 1, animation: DragSprings.lift);
-      if (i > 0) {
-        item.motion.frame.retarget(
-          t,
-          _piled(item, rect),
-          animation: const RectAnimation.all(DragSprings.gather),
-        );
-      }
+      item.motion.frame.retarget(
+        t,
+        _piled(item, to),
+        animation: const RectAnimation.all(DragSprings.gather),
+      );
       if (i >= pile) {
         item.motion.presence.animate(t, 0, animation: DragSprings.gather);
       }
@@ -668,21 +680,14 @@ final class DragSession._({
     return KeyEventResult.handled;
   }
 
-  // The things go with the finger, those under the top one still gathering.
+  // The things go with the finger, those that gather still gathering.
   void _follows(double t) {
-    final motion = lead.motion;
-    motion.advance(t);
-    final before = motion.frame.target;
-    final now = Rect.fromCenter(
-      center: _finger + _grab,
-      width: before.width,
-      height: before.height,
-    );
-    motion.frame.snap(t, now);
-    for (final item in carried.skip(1)) {
+    final before = lead.motion.frame.target;
+    final now = before.shift(_finger + _grab - before.center);
+    for (final item in carried) {
       item.motion
         ..advance(t)
-        ..frame.shift(before, before.shift(now.center - before.center));
+        ..frame.shift(before, now);
     }
   }
 

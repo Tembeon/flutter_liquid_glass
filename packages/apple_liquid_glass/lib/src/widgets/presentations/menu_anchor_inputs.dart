@@ -210,11 +210,17 @@ final class _SourceHold(
   super.duration,
   super.allowableMovement,
   super.armAfter,
+  super.onArmed,
   super.onStart,
   super.onCommit,
   super.onFail,
 }) extends LongPressInteraction {
   this : super(contendsWithControls: true);
+
+  @override
+  TravelLimit get allowableMovement => _host._draggedAway
+      ? const TravelLimit.distance(double.infinity)
+      : super.allowableMovement;
 
   @override
   Set<InputKind> get takes =>
