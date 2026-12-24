@@ -6,11 +6,11 @@ import 'package:flutter/animation.dart';
 ///
 /// A touch on a segment that is not selected dims its label to [dimmedOpacity]
 /// in light, [darkDimmedOpacity] in dark, over [dimDuration]. While the finger
-/// slides, the dimming follows the segment under it: that one dims and the
-/// one it left returns, both over [dimDuration] from where they are; a finger
-/// that leaves the control's reach returns the label the same way, and one
-/// that comes back dims it again ([move]). The release or a cancel returns
-/// it over [restoreDuration]. All on [curve]. Times are seconds.
+/// slides, the dimming follows the segment under it: that one dims and the one
+/// it left returns, both over [dimDuration] from where they are; a finger that
+/// leaves the control's reach returns the label the same way, and one that
+/// comes back dims it again ([move]). The release or a cancel returns it over
+/// 0.2 seconds. All on [curve]. Times are seconds.
 ///
 /// Fidelity: a value from another source says so on itself. The selected
 /// segment and a finger sliding to another segment are not measured.
@@ -40,7 +40,7 @@ final class SegmentHighlightMotion() extends Motion {
   /// The duration of the return to full opacity on release.
   ///
   /// Measured on the iOS 27 simulator (segmented-control passport, "Spec").
-  static const double restoreDuration = 0.2;
+  static const double _restoreDuration = 0.2;
 
   /// The curve of both: Core Animation's default timing function.
   static const Curve curve = Curves.ease;
@@ -108,7 +108,7 @@ final class SegmentHighlightMotion() extends Motion {
     _restore.animate(
       t,
       1,
-      animation: const TimingCurve(duration: restoreDuration, curve: curve),
+      animation: const TimingCurve(duration: _restoreDuration, curve: curve),
     );
   }
 

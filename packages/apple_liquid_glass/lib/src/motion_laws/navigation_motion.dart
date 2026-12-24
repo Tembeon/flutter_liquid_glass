@@ -53,12 +53,12 @@ abstract final class NavigationTuning() {
 
 /// Predicts whether an interactive back swipe completes.
 ///
-/// The last three pan speeds ([PanVelocityTracker]), in page widths, and
-/// their accelerations predict progress after 0.35 s. The page pops past the
-/// smaller of 187.5 points and half its width. Holding a finger keeps its
-/// last pan speed; a lift updates the statistics without adding a stationary
-/// move. An uninterrupted fast flick also boosts the spring's starting speed
-/// by [flickBoost] until its mean speed falls below [flickThreshold].
+/// The last three pan speeds ([PanVelocityTracker]), in page widths, and their
+/// accelerations predict progress after 0.35 s. The page pops past the smaller
+/// of 187.5 points and half its width. Holding a finger keeps its last pan
+/// speed; a lift updates the statistics without adding a stationary move. An
+/// uninterrupted fast flick also boosts the spring's starting speed by 4.25
+/// until its mean speed falls below 1.5 widths a second.
 ///
 /// Supply positions before recognition with [addPosition], call [begin]
 /// when the drag wins, then [update] after each page movement and at lift.
@@ -82,36 +82,36 @@ final class NavigationPopMotion(
   static const double predictionTime = 0.35;
 
   /// The maximum projected distance needed to pop, in points.
-  static const double predictionDistance = 187.5;
+  static const double _predictionDistance = 187.5;
 
   /// The projected fraction needed on narrower pages.
-  static const double predictionFraction = 0.5;
+  static const double _predictionFraction = 0.5;
 
   /// The mean speed below which the initial flick phase ends, in widths/s.
-  static const double flickThreshold = 1.5;
+  static const double _flickThreshold = 1.5;
 
   /// The settle-speed boost while the initial flick phase persists.
-  static const double flickBoost = 4.25;
+  static const double _flickBoost = 4.25;
 
   /// The share of a phone's portrait width at the page's leading edge an
   /// interactive pop starts from: 10 percent, 9 on phones of the 16e and SE
   /// class, 390 points wide or less; fixed, whatever the page's width.
   ///
   /// Measured (navigation-pages passport, "Spec - push/pop and edge swipe").
-  static double edgeShareFor(double portraitWidth) =>
+  static double _edgeShareFor(double portraitWidth) =>
       portraitWidth <= 390 ? 0.09 : 0.10;
 
   /// The width of the leading edge an interactive pop starts from off a phone,
   /// in points.
   ///
   /// Measured (navigation-pages passport, "Spec - push/pop and edge swipe").
-  static const double edgeDefault = 13;
+  static const double _edgeDefault = 13;
 
-  /// The width of the leading edge an interactive pop starts from on a
-  /// phone [portraitWidth] wide in portrait: [edgeShareFor] of it on a
-  /// [phone], [edgeDefault] elsewhere.
+  /// The width of the leading edge an interactive pop starts from on a phone
+  /// [portraitWidth] wide in portrait: a share of it on a [phone], 13 points
+  /// elsewhere.
   static double edgeWidth(double portraitWidth, {required bool phone}) =>
-      phone ? portraitWidth * edgeShareFor(portraitWidth) : edgeDefault;
+      phone ? portraitWidth * _edgeShareFor(portraitWidth) : _edgeDefault;
 
   /// How far a finger on the edge moves before the pop begins, in points:
   /// UIKit's edge hysteresis.
@@ -127,26 +127,26 @@ final class NavigationPopMotion(
   ///
   /// Measured (navigation-pages passport, "Edge swipe recognition: the angle
   /// window and its decay").
-  static const double edgeAngleWindow = 2.705260340591211;
+  static const double _edgeAngleWindow = 2.705260340591211;
 
   /// The seconds over which [edgeDrift] narrows.
   ///
   /// Measured (navigation-pages passport, "Edge swipe recognition: the angle
   /// window and its decay").
-  static const double edgeAngleDecay = 0.5;
+  static const double _edgeAngleDecay = 0.5;
 
   /// How far a finger on the edge may drift along it, [elapsed] seconds after
   /// it touched, before it has moved [edgeHysteresis] inward: as far as a swipe
-  /// on the side of [edgeAngleWindow] drifts while it moves 10 points inward
-  /// (45.2 points), narrowing over [edgeAngleDecay] to 20 points; a finger that
-  /// drifts farther first gives the pop up.
+  /// on the side of 155 degrees drifts while it moves 10 points inward (45.2
+  /// points), narrowing over half a second to 20 points; a finger that drifts
+  /// farther first gives the pop up.
   ///
   /// Measured (navigation-pages passport, "Edge swipe recognition: the angle
   /// window and its decay").
   static double edgeDrift(double elapsed) => math.max(
     10 /
-        math.tan(math.pi / 2 - edgeAngleWindow / 2) *
-        (1 - elapsed / edgeAngleDecay),
+        math.tan(math.pi / 2 - _edgeAngleWindow / 2) *
+        (1 - elapsed / _edgeAngleDecay),
     20,
   );
 
@@ -193,7 +193,7 @@ final class NavigationPopMotion(
   double get velocity => _previousVelocity;
 
   /// The initial settle speed, including an uninterrupted fast flick.
-  double get settleVelocity => velocity * (_flick ? flickBoost : 1);
+  double get settleVelocity => velocity * (_flick ? _flickBoost : 1);
 
   /// The mean of the last three accepted speeds, in widths per second.
   double get averageVelocity => _averageVelocity;
@@ -256,7 +256,7 @@ final class NavigationPopMotion(
             _averageAcceleration * count -
             (_sampleCount >= 3 ? _accelerations[slot] : 0)) /
         divisor;
-    if (_averageVelocity.abs() < flickThreshold) _flick = false;
+    if (_averageVelocity.abs() < _flickThreshold) _flick = false;
     _velocities[slot] = v;
     _accelerations[slot] = limited;
     _previousVelocity = v;
@@ -274,7 +274,8 @@ final class NavigationPopMotion(
         progress +
         predictionTime * _averageVelocity +
         0.5 * predictionTime * predictionTime * _averageAcceleration;
-    return projected > math.min(predictionDistance / width, predictionFraction);
+    return projected >
+        math.min(_predictionDistance / width, _predictionFraction);
   }
 }
 

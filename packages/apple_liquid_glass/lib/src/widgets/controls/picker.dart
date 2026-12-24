@@ -307,7 +307,7 @@ class const GlassPicker({
   this;
 
   /// The width of a picker nothing bounds.
-  static const double defaultWidth = 320;
+  static const double _defaultWidth = 320;
 
   static const double _inset = 9;
   static const double _gap = 5;
@@ -353,7 +353,7 @@ class const GlassPicker({
       builder: (context, constraints) {
         final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
-            : defaultWidth;
+            : _defaultWidth;
         final inner = math.max<double>(0, width - 2 * _inset);
         var given = 0.0;
         var shared = 0;

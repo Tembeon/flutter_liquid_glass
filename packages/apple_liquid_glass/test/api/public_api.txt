@@ -1940,7 +1940,6 @@ final class GlassEnvironment
   })
   factory GlassEnvironment.of(BuildContext context)
   final GlassBarColumn barColumn
-  static const double compactPhoneMargin
   final GlassFormFactor formFactor
   final GlassSizeClass horizontalSizeClass
   bool get isRegularHeight
@@ -1951,8 +1950,6 @@ final class GlassEnvironment
   static const double phoneRegularWidthFrom
   static const double regularWidthFrom
   final GlassSizeClass verticalSizeClass
-  static const double widePhoneMargin
-  static const double widePhoneWidth
   final GlassWindowControls windowControls
   final double? windowCornerRadius
   overrides: ==, hashCode, toString
@@ -3289,9 +3286,6 @@ class GlassPageControl extends StatelessWidget
   final bool autofocus
   final GlassPageControlBackground backgroundStyle
   final int count
-  static const GlassDynamicColor defaultPageIndicatorColor
-  static const GlassDynamicColor defaultPlatterColor
-  static const GlassDynamicColor defaultPlatterIndicatorColor
   final AxisDirection? direction
   final FocusNode? focusNode
   final bool hidesForSinglePage
@@ -3506,7 +3500,6 @@ class GlassPicker extends StatelessWidget
     Key? key,
   })
   final List<GlassPickerColumn> columns
-  static const double defaultWidth
   final GlassPickerStyle? style
   overrides: build, debugFillProperties
 typedef GlassPickerBandBuilder = Widget Function(BuildContext, GlassPickerBandDetails)
@@ -4216,9 +4209,6 @@ class GlassSegmentedControl<T> extends StatelessWidget
     Key? key,
   })
   final bool autofocus
-  static const GlassDynamicColor defaultDisabledForegroundColor
-  static const TextStyle defaultSelectedTextStyle
-  static const TextStyle defaultTextStyle
   static const GlassDynamicColor defaultThumbColor
   final FocusNode? focusNode
   final void Function(T)? onChanged
@@ -7633,7 +7623,6 @@ final class TimingCurve extends MotionAnimation
   final double duration
   double progressAt(double elapsed)
   double progressVelocityAt(double elapsed)
-  static const Curve uikitSharpEaseInOut
   static const Curve uikitSineInOut
   overrides: ==, hashCode, isImmediate, reduced, toString
 enum ValueCommand
@@ -8076,20 +8065,12 @@ abstract final class GlassLensContentLaw
     required bool small,
     double lift = ...,
   })
-  static const double contentBendAmount
-  static const double contentBendDepth
-  static const double liftBend
-  static const double liftBendDepth
 enum GlassLensKind (see package:apple_liquid_glass/foundation.dart)
 abstract final class GlassLensShadowLaw
   GlassLensShadowLaw()
   static const double inner
   static double innerAt(double depth, {double sigma = ...})
-  static const double innerDrop
   static const double largeRing
-  static const double loupeInner
-  static const double loupeInnerDrop
-  static const double loupeSigma
   static double ringAt(double depth)
   static const double ringDrop
   static double ringOpacity({
@@ -8098,8 +8079,6 @@ abstract final class GlassLensShadowLaw
   })
   static const double ringWidth
   static const double sigma
-  static const double smallRingDark
-  static const double smallRingLight
 class GlassLensShadows extends LeafRenderObjectWidget
   const GlassLensShadows({required GlassSurfaceDetails details, Key? key})
   final GlassSurfaceDetails details
@@ -9361,7 +9340,6 @@ abstract base class NumericTextTransition
 final class PagingPhysics
   const PagingPhysics({double velocityThreshold = ..., Spring spring = ...})
   static const Spring defaultSpring
-  static const double defaultVelocityThreshold
   final Spring spring
   double targetOffset({
     required double offset,
@@ -9404,7 +9382,6 @@ base class PinchInteraction extends Interaction
   final void Function(PinchInteractionDetails)? onUpdate
   final double slop
   final bool trackpadPinches
-  static const double wheelRest
   final bool wheelZooms
   overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
@@ -10594,12 +10571,11 @@ final class DatePickerLabelMotion extends Motion
   void release(double t)
 final class DatePickerMotion extends Motion with Presented
   DatePickerMotion({bool reopening = ..., MotionClock? clock})
-  void close(double t, {double? delay})
+  void close(double t)
   double height(double full)
   bool get isClosed
   bool get isOpen
   double get opacity
-  static const double overlayRest
   double get progress
   final bool reopening
   double get scale
@@ -11252,7 +11228,6 @@ final class MenuAttachment
   final double gap
   final Rect held
   final double margin
-  static const double measuredGap
   static const double originScale
   static Size originSize(Size held, Size menu)
   final Rect preview
@@ -11596,17 +11571,9 @@ final class NavigationPopMotion
   void begin(double t, {double progress = ...})
   static double contentFunnel(double along)
   static const double contentHysteresis
-  static const double edgeAngleDecay
-  static const double edgeAngleWindow
-  static const double edgeDefault
   static double edgeDrift(double elapsed)
   static const double edgeHysteresis
-  static double edgeShareFor(double portraitWidth)
   static double edgeWidth(double portraitWidth, {required bool phone})
-  static const double flickBoost
-  static const double flickThreshold
-  static const double predictionDistance
-  static const double predictionFraction
   static const double predictionTime
   int get sampleCount
   double get settleVelocity
@@ -11714,8 +11681,6 @@ abstract final class PartPresence
   PartPresence()
   static Presence hover({MotionClock? clock})
   static Presence inlineTitle({required bool shown, MotionClock? clock})
-  static const double inlineTitleBlur
-  static const double inlineTitleDrop
   static MotionPose inlineTitlePose(double progress, MotionTraits traits)
   static Presence scrollEdge({MotionClock? clock})
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
@@ -11779,7 +11744,6 @@ class RectVelocity (see package:apple_liquid_glass/motion.dart)
 final class RefreshMotion extends Motion
   RefreshMotion({MotionClock? clock})
   void end(double t, {bool held = ...})
-  static const double endDuration
   static double fullPullFor(double height, {double title = ...})
   double get opacity
   void pull(double pull, {required double full})
@@ -11789,7 +11753,6 @@ final class RefreshMotion extends Motion
   static double revealOf(double pull, {required double full})
   double get rotation
   static const int steps
-  static const double tailStep
   double tickOpacity(int i)
   void trigger(double t)
   static double triggerPullFor(double height, {double title = ...})
@@ -11835,8 +11798,6 @@ final class ScrollIndicatorMotion extends Motion
   bool get isExpanded
   static Color lumaColor(double luma)
   static const double margin
-  static const double minLength
-  static const double minOverscrollLength
   double get opacity
   static const double restingThickness
   static double scrubRatio({
@@ -11867,7 +11828,7 @@ final class SearchMotion extends Motion
   static const double appearScale
   static double appearScaleFor(double presence)
   void focus(double t, {double delay = ...})
-  void focusAfterKeyboard(double t, {double limit = ...})
+  void focusAfterKeyboard(double t)
   bool get isFocused
   bool get isTurnedToFocus
   static const double keyboardLag
@@ -11930,7 +11891,6 @@ final class SegmentHighlightMotion extends Motion
   double opacity(int index)
   void press(double t, int index, {double dimmed = ...})
   void release(double t)
-  static const double restoreDuration
   overrides: didAdvance
 final class SegmentedSelectorLayout extends SelectorLayout
   const SegmentedSelectorLayout({
@@ -12003,17 +11963,13 @@ final class SheetLayout
   static const double capsuleHeight
   SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected})
   static const double deepStackCover
-  static const double detachedContentWidth
   static Rect? detachedFrame(Size size, EdgeInsets padding)
-  static const double detachedLandscapeDrop
   static const double detachedRadius
   static const double detachedWindowMargin
   final List<GlassSheetDetent> detents
   bool get edgeAttached
   final double? fittedHeight
   bool get form
-  static const double formDismissTravel
-  static const double formDismissVelocity
   static bool formReleaseDismisses({
     required double travel,
     required double velocity,
@@ -12038,7 +11994,6 @@ final class SheetLayout
     bool banded = ...,
     bool insetBothSides = ...,
   })
-  static double recedeMargin(double width, {bool insetBothSides = ...})
   SheetDetentHeights resolve()
   final GlassSheetDetent selected
   final Size size
@@ -12063,7 +12018,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     int? undimmedIndex,
     bool dismissible = ...,
     bool scalesOnTouch = ...,
-    double inset = ...,
     double? displayRadius,
     Spring? spring,
     Spring? flingSpring,
@@ -12075,7 +12029,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   SheetMotion.presented({
     bool dismissible = ...,
     bool scalesOnTouch = ...,
-    double inset = ...,
     double? displayRadius,
     Spring? spring,
     Spring? flingSpring,
@@ -12115,7 +12068,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   double get hiddenOffset
   int get index
   int indexOfDetent(int detent)
-  final double inset
   bool get isDismissed
   bool get isDismissing
   bool get isDragging
@@ -12129,7 +12081,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     bool resolve = ...,
     bool keyboardSprings = ...,
   })
-  static const double minimumBottomRadius
   double get offset
   final void Function(SheetEvent)? onEvent
   Offset origin
@@ -12208,7 +12159,6 @@ final class SliderMotion extends Motion
   double get enabledMin
   set enabledMin(double value)
   double get fillEnd
-  static const double fillRamp
   bool hitsThumb(double x)
   bool get isAnimatingValueChange
   bool get isDragging
@@ -12216,7 +12166,6 @@ final class SliderMotion extends Motion
   late final SmallLensMotion lens
   GlassSliderMetrics get metrics
   set metrics(GlassSliderMetrics value)
-  static const double minSquish
   static const double minThumbHitSize
   final void Function(SliderEvent)? onEvent
   static const double panSlop
@@ -12232,13 +12181,11 @@ final class SliderMotion extends Motion
   set showsThumb(bool value)
   bool get snapsToTicks
   set snapsToTicks(bool value)
-  static const double squish
   double get stretch
   static const double stretchAmount
   double get thumbCenter
   List<double> get tickCenters
   static const double tickExponent
-  static const double tickProjectionThreshold
   static const double tickZone
   int get ticks
   set ticks(int value)
@@ -12305,11 +12252,8 @@ final class SwipeActionsMotion extends Motion
     required double pull,
   })
   double commitDistance({required GlassSwipeSide side})
-  static const double commitPastStrip
   static const double commitShare
   static const double commitStep
-  static const double destructiveLeadingReserve
-  static const double destructiveTrailingReserve
   void drag(
     double t,
     double translation, {
@@ -12336,7 +12280,6 @@ final class SwipeActionsMotion extends Motion
     double velocity, {
     required bool canPerform,
   })
-  static const double releaseSpeed
   double rowWidth
   static const double slop
   Spring? spring
@@ -12372,17 +12315,11 @@ final class SwitchMotion extends Motion
     MotionClock? clock,
   })
   double get color
-  static const double colorDelay
-  static const double deadZone
-  static const double deadZoneWindow
-  static const double flipDistance
   bool get isTouched
   late final SmallLensMotion lens
   GlassSwitchMetrics get metrics
   set metrics(GlassSwitchMetrics value)
   final void Function(SwitchEvent)? onEvent
-  static const double overdragCoefficient
-  static const double overdragDimension
   void pointerCancel(double t)
   void pointerDown(double t, double x)
   void pointerMove(double t, double x)
@@ -12518,7 +12455,6 @@ final class TabSidebarMotion extends Motion
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
   Rect bodyAt(double t)
-  static const double caretReach
   void close(double t)
   bool get isOpen
   bool isShownAt(double t)
@@ -12545,8 +12481,6 @@ final class TextLoupeMotion extends Motion
   static const double zoomOut
 abstract final class ToastMotion
   ToastMotion()
-  static const double dismissTravel
-  static const double dismissVelocity
   static bool dismisses(double travel, double velocity)
   static const RubberBand drag
   static const LayoutPlanner planner
@@ -12555,9 +12489,6 @@ final class TouchGlowMotion extends Motion
   factory TouchGlowMotion.tabBar()
   static const double buttonDiameter
   final double diameter
-  static const double dragDistance
-  static const double dragGrowth
-  static const double dragStrength
   GlassTouchGlow? get glow
   static const double hideBelow
   bool get isDown
@@ -12569,7 +12500,6 @@ final class TouchGlowMotion extends Motion
   static const double releaseGrowth
   static const double releaseLag
   final double riseLag
-  static const double spotCore
   double spotOpacity(double t)
   double get spotPeak
   double spotScale(double t)

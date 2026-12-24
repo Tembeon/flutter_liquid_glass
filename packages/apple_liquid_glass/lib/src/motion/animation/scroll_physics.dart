@@ -409,7 +409,7 @@ final class _GlideSimulation._({
 final class const PagingPhysics({
   /// Minimum release velocity (logical pixels per second) that flips one page
   /// in the direction of motion regardless of distance.
-  final double velocityThreshold = defaultVelocityThreshold,
+  final double velocityThreshold = _defaultVelocityThreshold,
 
   /// The spring settling the scroll offset onto the chosen page.
   final Spring spring = defaultSpring,
@@ -422,7 +422,7 @@ final class const PagingPhysics({
   /// second (`0.3 pt/ms`).
   ///
   /// Measured (scroll API passport, "Paging").
-  static const double defaultVelocityThreshold = 300;
+  static const double _defaultVelocityThreshold = 300;
 
   /// UIKit's paging settle spring, from its natural frequency in radians a
   /// second.

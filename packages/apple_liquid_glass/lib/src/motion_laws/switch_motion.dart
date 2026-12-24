@@ -26,17 +26,16 @@ abstract final class SwitchTuning() {
 
 /// The motion of an iOS 27 switch: thumb, track color and thumb lens.
 ///
-/// A touch lifts the thumb lens. A tap toggles on release: the thumb
-/// travels on a critically damped spring while the lens may still be
-/// lifted, and the track color fades on its own spring, slower toward on
-/// than toward off. A drag moves the thumb with the finger, with a rubber
-/// band past each end; a drag that starts moving within [deadZoneWindow]
-/// of the touch first crosses a [deadZone]. The drag flips the state the
-/// switch shows each time the finger has travelled more than
-/// [flipDistance] toward the other state since the touch or the last
-/// flip; the track color follows each flip after [colorDelay]. The
-/// release keeps the shown state if the drag ever flipped it and toggles
-/// like a tap otherwise.
+/// A touch lifts the thumb lens. A tap toggles on release: the thumb travels on
+/// a critically damped spring while the lens may still be lifted, and the track
+/// color fades on its own spring, slower toward on than toward off. A drag
+/// moves the thumb with the finger, with a rubber band past each end; a drag
+/// that starts moving within 0.1 seconds of the touch first crosses a dead zone
+/// of 5 points. The drag flips the state the switch shows each time the finger
+/// has travelled more than 25 points toward the other state since the touch or
+/// the last flip; the track color follows each flip after 0.09 seconds. The
+/// release keeps the shown state if the drag ever flipped it and toggles like a
+/// tap otherwise.
 ///
 /// Under Reduce Motion (the motion's [Motion.traits]) the thumb never lifts or
 /// grows and a drag holds it between the ends without the rubber band; its
@@ -112,22 +111,21 @@ final class SwitchMotion({
   double get travel => metrics.travel;
 
   /// The drag distance before the thumb starts to follow, for a drag that
-  /// starts moving within [deadZoneWindow] of the touch.
+  /// starts moving within 0.1 seconds of the touch.
   ///
   /// Fitted to device drags (switch passport, "Spec").
-  static const double deadZone = 5;
+  static const double _deadZone = 5;
 
-  /// Seconds after the touch within which a starting drag crosses
-  /// [deadZone] first; a finger held still that long drags the thumb
-  /// directly.
+  /// Seconds after the touch within which a starting drag crosses the dead zone
+  /// first; a finger held still that long drags the thumb directly.
   ///
   /// Fitted to device drags (switch passport, "Spec").
-  static const double deadZoneWindow = 0.1;
+  static const double _deadZoneWindow = 0.1;
 
   /// Seconds between a drag's flip and the start of the track color's change.
   ///
   /// Measured on a device (switch passport, "Spec").
-  static const double colorDelay = 0.09;
+  static const double _colorDelay = 0.09;
 
   /// How far, in pixels, a dragging finger travels toward the other state
   /// since the touch or the last flip before the shown state flips: UISwitch
@@ -135,18 +133,18 @@ final class SwitchMotion({
   /// state not shown and measures again from there.
   ///
   /// Measured in device drags (switch passport, "Spec").
-  static const double flipDistance = 25;
+  static const double _flipDistance = 25;
 
   /// How far past each end the thumb can ever show, in points at a scale
   /// of 1 ([RubberBand.dimension]).
   ///
   /// Fitted to device drags (switch passport, "Spec").
-  static const double overdragDimension = 12;
+  static const double _overdragDimension = 12;
 
   /// The slope of the rubber band at each end ([RubberBand.coefficient]).
   ///
   /// Fitted to device drags (switch passport, "Spec").
-  static const double overdragCoefficient = 0.54;
+  static const double _overdragCoefficient = 0.54;
 
   late final MotionValue<double> _thumb;
   late final MotionValue<double> _color;
@@ -195,15 +193,15 @@ final class SwitchMotion({
     final downX = _downX;
     if (downX == null) return;
     final shown = _committed != _value;
-    if ((shown ? _anchor - x : x - _anchor) > flipDistance * metrics.scale) {
+    if ((shown ? _anchor - x : x - _anchor) > _flipDistance * metrics.scale) {
       _anchor = x;
       _committed = !_committed;
       _everCommitted = true;
       _colorLater(t, on: !shown);
       _emit(SwitchShown(on: !shown));
     }
-    final slop = _slop ??= t - _downT < deadZoneWindow
-        ? deadZone * metrics.scale
+    final slop = _slop ??= t - _downT < _deadZoneWindow
+        ? _deadZone * metrics.scale
         : 0;
     final dx = x - downX;
     if (dx.abs() <= slop) return;
@@ -267,7 +265,7 @@ final class SwitchMotion({
   void _emit(SwitchEvent event) => onEvent?.call(event);
 
   void _colorLater(double t, {required bool on}) {
-    at(t + colorDelay, (s) => _colorTo(s, on: on), slot: _colorSlot);
+    at(t + _colorDelay, (s) => _colorTo(s, on: on), slot: _colorSlot);
   }
 
   void _colorTo(double t, {required bool on}) {
@@ -284,8 +282,8 @@ final class SwitchMotion({
     return RubberBand(
       0,
       travel,
-      dimension: overdragDimension * metrics.scale,
-      coefficient: overdragCoefficient,
+      dimension: _overdragDimension * metrics.scale,
+      coefficient: _overdragCoefficient,
     ).apply(position);
   }
 }

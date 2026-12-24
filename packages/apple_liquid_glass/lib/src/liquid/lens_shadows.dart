@@ -18,27 +18,26 @@ export 'package:apple_liquid_glass/surfaces.dart'
 /// As on the lifted lenses of iOS 27.2 (tab bar, segmented control, switch,
 /// slider); the lengths are the same on all four.
 ///
-/// The ring shadow is black over the lens's glass and around it. It is a
-/// band [ringWidth] wide just inside the lens's outline moved [ringDrop]
-/// down, with a Gaussian edge of [sigma]: 2 pt inside the moved outline it
-/// reaches 0.495 of its opacity. So it darkens the lens 10 pt under its top
-/// and the page 6 pt under its bottom. Its opacity is [largeRing] on a
-/// selection, and on a switch's or slider's thumb [smallRingDark] in dark
-/// mode and [smallRingLight] in light mode. On the iPhone 16 Pro references
-/// a slider's thumb over black shows 20 of 255 under the ring and 25 beside
-/// it, and this law gives 20.4.
+/// The ring shadow is black over the lens's glass and around it. It is a band
+/// [ringWidth] wide just inside the lens's outline moved [ringDrop] down, with
+/// a Gaussian edge of [sigma]: 2 pt inside the moved outline it reaches 0.495
+/// of its opacity. So it darkens the lens 10 pt under its top and the page 6 pt
+/// under its bottom. Its opacity is [largeRing] on a selection, and on a
+/// switch's or slider's thumb 0.4 in dark mode and 0.15 in light mode. On the
+/// iPhone 16 Pro references a slider's thumb over black shows 20 of 255 under
+/// the ring and 25 beside it, and this law gives 20.4.
 ///
 /// The inner shadow is black at [inner] inside the lens: the shadow the lens's
-/// surroundings cast onto it from [innerDrop] above, with a Gaussian edge of
+/// surroundings cast onto it from 7 points above, with a Gaussian edge of
 /// [sigma]. A selection bends it at the rim with what it selects
 /// ([GlassLensContentLaw.contentBend]), which leaves a crescent under the top
-/// that peaks 4 pt deep at 0.028. Its opacity, blur and offset are iOS
-/// 27's; the shape it is cast from is our own.
+/// that peaks 4 pt deep at 0.028. Its opacity, blur and offset are iOS 27's;
+/// the shape it is cast from is our own.
 ///
 /// A text field's loupe ([GlassLensKind.loupe]) has no ring here, since its
-/// glass draws one of its own, and an inner shadow of [loupeInner] cast from
-/// [loupeInnerDrop] above with a Gaussian edge of [loupeSigma], over its
-/// glass and unbent, as on the iOS 27.2 simulator.
+/// glass draws one of its own, and an inner shadow of 0.065 cast from 11/3
+/// points above with a Gaussian edge of 20/3 points, over its glass and unbent,
+/// as on the iOS 27.2 simulator.
 ///
 /// Both follow the lens's glass as it appears.
 ///
@@ -68,25 +67,25 @@ abstract final class GlassLensShadowLaw() {
   static const double largeRing = 0.1;
 
   /// The ring shadow's opacity on a small lens in dark mode.
-  static const double smallRingDark = 0.4;
+  static const double _smallRingDark = 0.4;
 
   /// The ring shadow's opacity on a small lens in light mode.
-  static const double smallRingLight = 0.15;
+  static const double _smallRingLight = 0.15;
 
   /// The inner shadow's opacity.
   static const double inner = 0.06;
 
   /// How far down the inner shadow is cast.
-  static const double innerDrop = 7;
+  static const double _innerDrop = 7;
 
   /// The opacity of a loupe's inner shadow.
-  static const double loupeInner = 0.065;
+  static const double _loupeInner = 0.065;
 
   /// How far down a loupe's inner shadow is cast.
-  static const double loupeInnerDrop = 11 / 3;
+  static const double _loupeInnerDrop = 11 / 3;
 
   /// The Gaussian sigma of a loupe's inner shadow's edge.
-  static const double loupeSigma = 20 / 3;
+  static const double _loupeSigma = 20 / 3;
 
   /// The ring shadow's opacity on a lens of [kind] in [brightness]: none on
   /// a loupe.
@@ -96,7 +95,7 @@ abstract final class GlassLensShadowLaw() {
   }) => switch (kind) {
     GlassLensKind.selection => largeRing,
     GlassLensKind.switchThumb || GlassLensKind.sliderThumb =>
-      brightness == Brightness.dark ? smallRingDark : smallRingLight,
+      brightness == Brightness.dark ? _smallRingDark : _smallRingLight,
     GlassLensKind.loupe => 0,
   };
 
@@ -106,8 +105,8 @@ abstract final class GlassLensShadowLaw() {
       _phi(depth / sigma) - _phi((depth - ringWidth) / sigma);
 
   /// How much of the inner shadow's opacity shows where the lens's outline
-  /// moved down by [innerDrop] is [depth] inside (negative outside), with an
-  /// edge of [sigma].
+  /// moved down by 7 points is [depth] inside (negative outside), with an edge
+  /// of [sigma].
   @pragma('vm:prefer-inline')
   static double innerAt(double depth, {double sigma = sigma}) =>
       _phi(-depth / sigma);
@@ -304,17 +303,17 @@ class RenderGlassLensShadows({
 
     final loupe = _kind == GlassLensKind.loupe;
     final innerOpacity =
-        (loupe ? GlassLensShadowLaw.loupeInner : GlassLensShadowLaw.inner) *
+        (loupe ? GlassLensShadowLaw._loupeInner : GlassLensShadowLaw.inner) *
         shown;
     var inner = _inner;
     if (inner == null || !inner.fits(box, radius, innerOpacity)) {
       inner?.dispose();
       final sigma = loupe
-          ? GlassLensShadowLaw.loupeSigma
+          ? GlassLensShadowLaw._loupeSigma
           : GlassLensShadowLaw.sigma;
       final drop = loupe
-          ? GlassLensShadowLaw.loupeInnerDrop
-          : GlassLensShadowLaw.innerDrop;
+          ? GlassLensShadowLaw._loupeInnerDrop
+          : GlassLensShadowLaw._innerDrop;
       final bend = loupe
           ? null
           : GlassLensContentLaw.contentBend(

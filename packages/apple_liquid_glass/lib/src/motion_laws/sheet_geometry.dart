@@ -3,7 +3,7 @@ part of 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 /// What a sheet draws at a time: its dock, capsule, corner radii, scale,
 /// shift, stretch and insets, and the rests they settle within.
 extension _SheetGeometry on SheetMotion {
-  double get _inset => _attached ? inset : 0;
+  double get _inset => _attached ? SheetMotion.floatingInset : 0;
 
   double get _floatingBelowDocked {
     final docked = dockedIndex;

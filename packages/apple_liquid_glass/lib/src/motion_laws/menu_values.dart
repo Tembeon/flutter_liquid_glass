@@ -164,7 +164,7 @@ final class const MenuAttachment({
   final double accessory = 0,
 
   /// The space between the preview and the menu.
-  final double gap = measuredGap,
+  final double gap = _measuredGap,
 
   /// The distance the preview and the menu keep from the safe area's edges.
   final double margin = MenuTuning.contextMargin,
@@ -202,7 +202,7 @@ final class const MenuAttachment({
   /// The space UIKit leaves between an open preview and its menu, in points.
   ///
   /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
-  static const double measuredGap = 16;
+  static const double _measuredGap = 16;
 
   /// The scale a context menu's shape grows from, on top of turning from the
   /// held view's size ([originSize]) into its own.

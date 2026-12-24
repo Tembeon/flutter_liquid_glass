@@ -114,7 +114,16 @@ Windows and Linux, with fake glass on the web.
 - What no app could need is gone from the motion laws:
   `PageControlMotion.isTiming`, `ActivityMotion.isTurning`,
   `ListRowHighlightMotion.fadeCurve`, the `hiddenScale` a `PopoverMotion`
-  took and `StackedSearchMotion.barFade`, the value your code gave it.
+  took and `StackedSearchMotion.barFade`, the value your code gave it. So are
+  the numbers inside a law that only the law reads, such as
+  `SwitchMotion.flipDistance`, which its dartdoc says, `SheetMotion.inset`, the
+  `delay` of `DatePickerMotion.close` and the `limit` of
+  `SearchMotion.focusAfterKeyboard`.
+- The default colors and text styles of a page control and a segmented control,
+  such as `GlassPageControl.defaultPlatterColor`, the margins
+  `GlassEnvironment.phoneLayoutMargin` answers with, `GlassPicker.defaultWidth`
+  and `TimingCurve.uikitSharpEaseInOut` are gone. A look that keeps a part of iOS's
+  leaves its value null, and the curve is `Cubic(0.66, 0, 0.33, 1)`.
 - `PresentationHandle.endInteraction`, and a presentation route's, says that the
   finger let go: what is below shows on until the content is back at rest, so
   call it last as the finger lifts, no longer as the way back ends. A route that

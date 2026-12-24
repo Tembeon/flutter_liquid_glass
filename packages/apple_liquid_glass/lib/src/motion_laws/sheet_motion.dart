@@ -138,7 +138,6 @@ final class SheetMotion extends Motion
     this._undimmedIndex,
     this.dismissible = true,
     this.scalesOnTouch = true,
-    this.inset = SheetMotion.floatingInset,
     this._displayRadius,
     Spring? spring,
     Spring? flingSpring,
@@ -167,7 +166,6 @@ final class SheetMotion extends Motion
   SheetMotion.presented({
     this.dismissible = true,
     this.scalesOnTouch = true,
-    this.inset = SheetMotion.floatingInset,
     this._displayRadius,
     Spring? spring,
     Spring? flingSpring,
@@ -218,9 +216,9 @@ final class SheetMotion extends Motion
   /// The width of the container in pixels.
   double width;
 
-  /// The corner radius of the display, or null where the platform reports none:
-  /// the radius the bottom corners turn to as the sheet docks, less [inset]
-  /// while it floats.
+  /// The corner radius of the display, or null where the platform reports
+  /// none: the radius the bottom corners turn to as the sheet docks, less
+  /// [floatingInset] while it floats.
   ///
   /// The host updates it with every layout.
   double? get displayRadius => _displayRadius;
@@ -255,9 +253,6 @@ final class SheetMotion extends Motion
   ///
   /// Under Reduce Motion it does neither, as UIKit's flex holds still.
   bool scalesOnTouch;
-
-  /// The gap around the floating sheet in pixels.
-  final double inset;
 
   // The spring it presents, dismisses and moves between detents on, the one
   // a fast release settles on, how far a release carries it and the speed
@@ -607,12 +602,11 @@ final class SheetMotion extends Motion
   /// Measured (sheets passport, "Spec - corners").
   static const double fallbackDisplayRadius = SheetTuning.fallbackDisplayRadius;
 
-  /// The radius of the bottom corners of a floating sheet, in unscaled
-  /// pixels: the display's less [inset] (62 - 8 = 54 on an iPhone 16 Pro),
-  /// [fallbackDisplayRadius] less it where the platform reports none, and
-  /// never under [minimumBottomRadius]; [SheetLayout.detachedRadius] for a
-  /// sheet clear of the window's edges; [preferredRadius] instead, where
-  /// the app gives one.
+  /// The radius of the bottom corners of a floating sheet, in unscaled pixels:
+  /// the display's less [floatingInset] (62 - 8 = 54 on an iPhone 16 Pro),
+  /// [fallbackDisplayRadius] less it where the platform reports none, and never
+  /// under 20 points; [SheetLayout.detachedRadius] for a sheet clear of the
+  /// window's edges; [preferredRadius] instead, where the app gives one.
   ///
   /// Measured (sheets passport, "Corner radii: which corners the minimums apply
   /// to").
@@ -620,8 +614,8 @@ final class SheetMotion extends Motion
       preferredRadius ??
       (_attached
           ? math.max(
-              minimumBottomRadius,
-              (displayRadius ?? fallbackDisplayRadius) - inset,
+              _minimumBottomRadius,
+              (displayRadius ?? fallbackDisplayRadius) - floatingInset,
             )
           : SheetLayout.detachedRadius);
 
@@ -645,7 +639,7 @@ final class SheetMotion extends Motion
   ///
   /// Measured (sheets passport, "Corner radii: which corners the minimums apply
   /// to").
-  static const double minimumBottomRadius = 20;
+  static const double _minimumBottomRadius = 20;
 
   /// The radius the bottom corners turn to as the sheet docks: the
   /// display's, 0 where the platform reports none.

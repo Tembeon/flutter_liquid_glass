@@ -491,17 +491,14 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
       _turnTo(t, focused: false, delay: delay);
 
   /// Focuses the field at time [t] while the keyboard is still to rise:
-  /// the transition waits for [keyboardRose], and starts anyway [limit]
-  /// seconds later.
-  void focusAfterKeyboard(
-    double t, {
-    double limit = SearchTuning.keyboardWaitLimit,
-  }) {
+  /// the transition waits for [keyboardRose], and starts anyway 0.3 seconds
+  /// later.
+  void focusAfterKeyboard(double t) {
     advance(t);
     if (_focused) return;
     _focused = true;
     _waiting = true;
-    at(t + limit, _arrive, slot: _turn);
+    at(t + SearchTuning.keyboardWaitLimit, _arrive, slot: _turn);
   }
 
   /// The keyboard started rising at time [t]: a waiting focus starts its

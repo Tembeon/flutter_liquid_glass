@@ -264,12 +264,11 @@ final class DatePickerLabelMotion({super.clock}) extends Motion {
 /// and closing back, and a switch between the date and the time picker.
 ///
 /// One progress drives the overlay: it scales about its anchor from a fifth of
-/// its size, fades in, and grows its box from 50 points to its own height, on
-/// a spring of response 0.32 s and damping 0.8; closing reverses it on one of
-/// 0.348 s and 0.86, velocity included. The progress and a switch
-/// rest within [overlayRest]. Under Reduce Motion (the motion's
-/// [Motion.traits]) the overlay fades in and out at its full size over 0.3 s
-/// instead.
+/// its size, fades in, and grows its box from 50 points to its own height, on a
+/// spring of response 0.32 s and damping 0.8; closing reverses it on one of
+/// 0.348 s and 0.86, velocity included. The progress and a switch rest within
+/// 0.001. Under Reduce Motion (the motion's [Motion.traits]) the overlay fades
+/// in and out at its full size over 0.3 s instead.
 ///
 /// Times are seconds on the motion's timeline.
 ///
@@ -298,14 +297,14 @@ final class DatePickerMotion({
   ///
   /// NEAR: the calendar's edge lands by up to 0.27 pt, looser than
   /// [MotionRest.length]; resting at 0.1 pt costs about 20 more frames.
-  static const double overlayRest = 1e-3;
+  static const double _overlayRest = 1e-3;
 
   /// The swing at which a closing overlay counts as gone, and an opening
   /// one as open enough that a close waits the full delay. NEAR: 0.53 pt
   /// on the calendar's edge, behind an overlay that has faded out.
   static const double _closedRest = 2e-3;
 
-  static double _rest() => overlayRest;
+  static double _rest() => _overlayRest;
 
   late final _progress = own(
     MotionValue<double>(
@@ -384,10 +383,9 @@ final class DatePickerMotion({
     return true;
   }
 
-  /// Closes the overlay at time [t], the spring starting [delay] seconds
-  /// later: by default 0.055 from rest and 0.037 while the overlay still
-  /// opens.
-  void close(double t, {double? delay}) {
+  /// Closes the overlay at time [t], the spring starting 0.055 seconds later
+  /// from rest and 0.037 while the overlay still opens.
+  void close(double t) {
     advance(t);
     final opening =
         _pendingAt != null ||
@@ -395,10 +393,9 @@ final class DatePickerMotion({
     _open = false;
     _schedule(
       t +
-          (delay ??
-              (opening
-                  ? DatePickerTuning.closeDelayWhileOpening
-                  : DatePickerTuning.closeDelay)),
+          (opening
+              ? DatePickerTuning.closeDelayWhileOpening
+              : DatePickerTuning.closeDelay),
       0,
       DatePickerTuning.closeSpring,
     );

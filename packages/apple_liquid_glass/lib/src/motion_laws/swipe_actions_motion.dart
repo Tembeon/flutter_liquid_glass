@@ -81,14 +81,13 @@ final class const SwipeReleaseResult({
 ///   it as past any commit.
 /// - The commit is decided as the finger moves, never at the release.
 /// - A release past the commit performs the first action; a row it sends home
-///   waits about two frames before it slides. Otherwise a
-///   finger faster than [releaseSpeed] at the release (the pan's velocity,
-///   which keeps the speed of its last moves while the finger holds still)
-///   opens the row when it moves the row open and closes it when it moves
-///   it back; a slower one opens it when it stands more than half its strip
-///   open, its stretch past the strip left out, and closes it short of
-///   that. A full swipe brought back under its commit goes by the same
-///   rule.
+///   waits about two frames before it slides. Otherwise a finger faster than 50
+///   points a second at the release (the pan's velocity, which keeps the speed
+///   of its last moves while the finger holds still) opens the row when it
+///   moves the row open and closes it when it moves it back; a slower one opens
+///   it when it stands more than half its strip open, its stretch past the
+///   strip left out, and closes it short of that. A full swipe brought back
+///   under its commit goes by the same rule.
 /// - The row settles on a critically damped spring of response 0.49,
 ///   carrying the release's velocity.
 /// - The buttons ([buttonWidth]): while a finger pulls, a button stays 0
@@ -153,11 +152,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// How far short of the row's width a destructive first trailing action
   /// commits, past the row's insets ([commitDistance]).
-  static const double destructiveTrailingReserve = 64;
+  static const double _destructiveTrailingReserve = 64;
 
   /// How far short of the row's width a destructive first leading action
   /// commits, past the row's insets ([commitDistance]).
-  static const double destructiveLeadingReserve = 29;
+  static const double _destructiveLeadingReserve = 29;
 
   /// The row's insets a destructive commit also keeps clear of.
   ///
@@ -171,7 +170,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   static const double commitShare = 0.525;
 
   /// How far past the open strip an action commits at the least.
-  static const double commitPastStrip = 20;
+  static const double _commitPastStrip = 20;
 
   /// The power the row resists by past the strip of a side without a full
   /// swipe, and past the commit of one with it.
@@ -193,7 +192,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// The speed, in points a second, above which a release goes by its
   /// direction rather than by how far the row is open.
-  static const double releaseSpeed = 50;
+  static const double _releaseSpeed = 50;
 
   /// How long a row that an action sends home stands, on its own ground
   /// already, before it slides.
@@ -328,22 +327,24 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   Spring get _appearing =>
       traits.reduceMotion ? _appearSpring : actionSpring ?? _appearSpring;
 
-  /// How far the row moves toward the edge of [side], for a full swipe of
-  /// its first action to commit, as UIKit's
-  /// swipe handler sets it: a destructive action short of the row's width
-  /// by its insets and [destructiveTrailingReserve] or
-  /// [destructiveLeadingReserve]; another at [commitShare] of the row. Either
-  /// at least [commitPastStrip] past the open strip, at most the row.
+  /// How far the row moves toward the edge of [side], for a full swipe of its
+  /// first action to commit, as UIKit's swipe handler sets it: a destructive
+  /// action short of the row's width by its insets and 64 points or 29 points;
+  /// another at [commitShare] of the row. Either at least 20 points past the
+  /// open strip, at most the row.
   ///
   /// NEAR: UIKit is known to keep an action that does not destroy that far past
   /// the strip; one that destroys keeps it here too, so that a narrow row does
   /// not delete where it opens.
   double commitDistance({required GlassSwipeSide side}) {
     final (destructive, reserve) = switch (side) {
-      GlassSwipeSide.leading => (leadingDestructive, destructiveLeadingReserve),
+      GlassSwipeSide.leading => (
+        leadingDestructive,
+        _destructiveLeadingReserve,
+      ),
       GlassSwipeSide.trailing => (
         trailingDestructive,
-        destructiveTrailingReserve,
+        _destructiveTrailingReserve,
       ),
     };
     return math.min(
@@ -352,7 +353,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         destructive
             ? rowWidth - _commitInsets - reserve
             : commitShare * rowWidth,
-        stripWidth(side: side) + commitPastStrip,
+        stripWidth(side: side) + _commitPastStrip,
       ),
     );
   }
@@ -638,8 +639,8 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// The finger lets go at time [t] with [velocity], and the row goes where the
   /// swipe left it: past a commit it performs when [canPerform]; otherwise
-  /// faster than [releaseSpeed] it follows the direction of [velocity], slower
-  /// it opens past half its strip.
+  /// faster than 50 points a second it follows the direction of [velocity],
+  /// slower it opens past half its strip.
   ///
   /// The answer says which side the row stood on.
   SwipeReleaseResult release(
@@ -653,7 +654,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     final position = _offset.target;
     final leading = position > 0;
     final strip = stripWidth(side: _sideAt(position));
-    final opens = velocity.abs() > releaseSpeed
+    final opens = velocity.abs() > _releaseSpeed
         ? (leading ? velocity > 0 : velocity < 0)
         : position.abs() > strip / 2;
     final release = isCommitted

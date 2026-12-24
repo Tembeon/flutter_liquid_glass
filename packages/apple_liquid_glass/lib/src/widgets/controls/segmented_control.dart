@@ -292,7 +292,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (segmented-control passport,
   /// "Spec").
-  static const defaultDisabledForegroundColor =
+  static const _defaultDisabledForegroundColor =
       GlassDynamicColor.withBrightnessAndContrast(
         color: Color(0x73868686),
         darkColor: Color(0x598C8C8C),
@@ -304,7 +304,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (segmented-control passport,
   /// "Spec").
-  static const defaultTextStyle = TextStyle(
+  static const _defaultTextStyle = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w400,
   );
@@ -314,7 +314,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (segmented-control passport,
   /// "Spec").
-  static const defaultSelectedTextStyle = TextStyle(
+  static const _defaultSelectedTextStyle = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w500,
   );
@@ -354,12 +354,12 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         ),
         thumbColor: const WidgetStatePropertyAll(defaultThumbColor),
         foregroundColor: WidgetStateMapper<Color?>({
-          WidgetState.disabled: defaultDisabledForegroundColor,
+          WidgetState.disabled: _defaultDisabledForegroundColor,
           WidgetState.any: GlassTheme.colorsOf(context).label,
         }),
         textStyle: const WidgetStateMapper<TextStyle?>({
-          WidgetState.selected: defaultSelectedTextStyle,
-          WidgetState.any: defaultTextStyle,
+          WidgetState.selected: _defaultSelectedTextStyle,
+          WidgetState.any: _defaultTextStyle,
         }),
         metrics: GlassSegmentedControlMetrics.ios,
       );

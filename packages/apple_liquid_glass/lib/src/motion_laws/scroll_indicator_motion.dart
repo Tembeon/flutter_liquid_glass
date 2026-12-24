@@ -31,10 +31,10 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   static const double expandedThickness = 8;
 
   /// Minimum resting thumb length along the scroll axis, in points.
-  static const double minLength = 36;
+  static const double _minLength = 36;
 
   /// Minimum compressed thumb length during overscroll rubber-banding.
-  static const double minOverscrollLength = 7;
+  static const double _minOverscrollLength = 7;
 
   /// How far the indicator runs from its edge of the scroll view, and how far
   /// its track starts past the larger of the adjusted inset and the display's
@@ -164,18 +164,17 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// the track has no room.
   ///
   /// [offset] is the scroll offset past the start of the scroll range and
-  /// [range] the range's length, so the content with its insets is [range]
-  /// plus the box's extent long (UIKit's `offset + a` and `C + a + b - H`).
-  /// The track runs from the larger of the adjusted inset and the display's
-  /// corner radius at each end, [margin] in from it: the scroll view's
-  /// [insets] and the [corners] at the indicator's edge, the trailing one for
-  /// a vertical indicator, by [textDirection], and the bottom for a horizontal
-  /// one. On it the thumb is `L = T * H / (C + a + b)` long, no shorter than
-  /// [minLength], and lies `(T - L) * offset / range` along it, from its far
-  /// end when [reversed]; past either end it shrinks by the overscroll,
-  /// pinned to that end, down to [minOverscrollLength]. With [crossShown], the
-  /// other indicator showing too, it stops [crossStop] before the corner they
-  /// share.
+  /// [range] the range's length, so the content with its insets is [range] plus
+  /// the box's extent long (UIKit's `offset + a` and `C + a + b - H`). The
+  /// track runs from the larger of the adjusted inset and the display's corner
+  /// radius at each end, [margin] in from it: the scroll view's [insets] and
+  /// the [corners] at the indicator's edge, the trailing one for a vertical
+  /// indicator, by [textDirection], and the bottom for a horizontal one. On it
+  /// the thumb is `L = T * H / (C + a + b)` long, no shorter than 36 points,
+  /// and lies `(T - L) * offset / range` along it, from its far end when
+  /// [reversed]; past either end it shrinks by the overscroll, pinned to that
+  /// end, down to 7 points. With [crossShown], the other indicator showing too,
+  /// it stops [crossStop] before the corner they share.
   ///
   /// The vertical indicator lies [margin] from its edge and widens inward;
   /// the horizontal one [margin] above the bottom, which no inset lifts.
@@ -202,7 +201,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
     final resting = _lengthOf(room, box, axis, range);
     final over = offset < 0 ? -offset : math.max<double>(0, offset - range);
     final length = over > 0
-        ? math.max(minOverscrollLength, resting - over)
+        ? math.max(_minOverscrollLength, resting - over)
         : resting;
     final lead = (room - length) * (offset / range).clamp(0.0, 1.0);
     var from = reversed ? end - lead - length : start + lead;
@@ -284,7 +283,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   static double _lengthOf(double room, Size box, Axis axis, double range) {
     final extent = axis == Axis.vertical ? box.height : box.width;
     return (room * extent / (range + extent)).clamp(
-      math.min(minLength, room),
+      math.min(_minLength, room),
       room,
     );
   }

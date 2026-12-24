@@ -107,10 +107,10 @@ final class const PinchInteractionDetails({
 /// drag over without a break. Around it a scroll view keeps one finger, and
 /// two that pinch are the pinch's.
 ///
-/// A pinch or a turn on a trackpad and a wheel with Control held, or Command
-/// on Apple platforms, pinch too, unless [trackpadPinches] is false, and a
-/// wheel with no key where [wheelZooms]. The wheel's steps are one gesture
-/// until it rests for [wheelRest].
+/// A pinch or a turn on a trackpad and a wheel with Control held, or Command on
+/// Apple platforms, pinch too, unless [trackpadPinches] is false, and a wheel
+/// with no key where [wheelZooms]. The wheel's steps are one gesture until it
+/// rests for 0.2 seconds.
 ///
 /// Two fingers are more than some people have to give, so offer the same
 /// another way: a `CommandInteraction` beside it whose `onAdjust` zooms
@@ -188,7 +188,7 @@ base class PinchInteraction({
   /// ends.
   ///
   /// NEAR, ours: not measured.
-  static const double wheelRest = 0.2;
+  static const double _wheelRest = 0.2;
 
   // How far a trackpad's fingers turn before the turn starts a pinch, in
   // radians.
@@ -397,7 +397,7 @@ base class PinchInteraction({
       _focal = focal;
       _start(time);
     }
-    _wheelDue = time + wheelRest;
+    _wheelDue = time + _wheelRest;
     _scale *= scale;
     // The pointer moved with nothing held: the content did not go along.
     _focal = focal;

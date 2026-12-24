@@ -51,7 +51,7 @@ final class RefreshMotion({super.clock}) extends Motion {
       (title + 100) * 1.125 * math.max(height, 372) / 568;
 
   /// How much each tick behind the head adds to the tail.
-  static const double tailStep = 0.08;
+  static const double _tailStep = 0.08;
 
   /// The steps of a turn.
   static const int steps = 8;
@@ -63,7 +63,7 @@ final class RefreshMotion({super.clock}) extends Motion {
   static const double windUpTurns = 179.43 / 360;
 
   /// The smooth turn at the end, in seconds.
-  static const double endDuration = 0.3;
+  static const double _endDuration = 0.3;
 
   /// The opacity of the control at a [pull] in points, whole at the [full]
   /// pull: an ease in and out over the pull past [revealFrom].
@@ -113,7 +113,7 @@ final class RefreshMotion({super.clock}) extends Motion {
     _opacity.snap(t, 1);
     const spring = RefreshMotionInternal.tailSpring;
     _color.retarget(t, 0, spring: spring);
-    _offset.retarget(t, tailStep, spring: spring);
+    _offset.retarget(t, _tailStep, spring: spring);
     _windUp.retarget(t, windUpTurns, spring: spring);
     _spin.begin(t);
   }
@@ -132,7 +132,7 @@ final class RefreshMotion({super.clock}) extends Motion {
     _ending.animate(
       t,
       to,
-      animation: const TimingCurve.easeInOut(duration: endDuration),
+      animation: const TimingCurve.easeInOut(duration: _endDuration),
     );
   }
 

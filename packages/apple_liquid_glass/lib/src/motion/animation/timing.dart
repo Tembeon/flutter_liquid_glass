@@ -123,11 +123,6 @@ final class const TimingCurve({
   /// "SwiftUI `Animation` through `UIView.animate`").
   static const double defaultDuration = 0.35;
 
-  /// UIKit animation curve 4 (`(0.66, 0) -> (0.33, 1)`).
-  ///
-  /// Measured on the iOS 27.2 simulator (animation API passport, "Curves").
-  static const Curve uikitSharpEaseInOut = Cubic(0.66, 0, 0.33, 1);
-
   /// Half-cosine ease-in-out: `(1 - cos(pi * t)) / 2`.
   ///
   /// Fitted to the iOS 27.2 simulator's frames (scroll API passport,

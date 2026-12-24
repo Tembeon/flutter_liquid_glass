@@ -42,46 +42,43 @@ abstract final class SliderTuning() {
 
 /// The motion of an iOS 27 slider: value, thumb lens and track stretch.
 ///
-/// Only the thumb is a handle: a press on it lifts the thumb lens, a tap
-/// or a drag that starts on the track does nothing, except on a slider
-/// without [showsThumb], whose whole track is the handle. A drag begins once
-/// the finger has moved [panSlop] pixels and maps its travel beyond that
-/// distance onto the value by the full track width, as UIKit's pan
-/// removes its hysteresis from the translation (a drag whose start had to
-/// wait counts from where it begins, see [pointerMove]). So the thumb
-/// trails the finger and never catches up with it: when the value reaches
-/// an end, the finger leads the thumb by the slop plus the thumb width
-/// times the travel left, and only past that point does the track
-/// stretch. The thumb follows the value directly. On release the value
-/// springs ([SliderTuning.releaseSpring], from the release speed) onto where
-/// the release speed projects it ([Projection.fast], when that is at least
-/// [tickProjectionThreshold]), held between the ends, as UIKit's slider
-/// does: at its pan's speed ([PanVelocityTracker]), so a finger that stopped
-/// before it lifted releases at the speed of its last moves however long ago
-/// they were. Past either end the whole track stretches toward the finger on
-/// a rubber band and gets thinner ([stretch]); on release, after
-/// [releaseHold], the finger's travel past the end springs back onto it on
-/// [SliderTuning.releaseSpring] from the release speed, and the stretch
-/// follows it through the band.
+/// Only the thumb is a handle: a press on it lifts the thumb lens, a tap or a
+/// drag that starts on the track does nothing, except on a slider without
+/// [showsThumb], whose whole track is the handle. A drag begins once the finger
+/// has moved [panSlop] pixels and maps its travel beyond that distance onto the
+/// value by the full track width, as UIKit's pan removes its hysteresis from
+/// the translation (a drag whose start had to wait counts from where it begins,
+/// see [pointerMove]). So the thumb trails the finger and never catches up with
+/// it: when the value reaches an end, the finger leads the thumb by the slop
+/// plus the thumb width times the travel left, and only past that point does
+/// the track stretch. The thumb follows the value directly. On release the
+/// value springs ([SliderTuning.releaseSpring], from the release speed) onto
+/// where the release speed projects it ([Projection.fast], when that is at
+/// least 10 points), held between the ends, as UIKit's slider does: at its
+/// pan's speed ([PanVelocityTracker]), so a finger that stopped before it
+/// lifted releases at the speed of its last moves however long ago they were.
+/// Past either end the whole track stretches toward the finger on a rubber band
+/// and gets thinner ([stretch]); on release, after [releaseHold], the finger's
+/// travel past the end springs back onto it on [SliderTuning.releaseSpring]
+/// from the release speed, and the stretch follows it through the band.
 ///
-/// The fill ends under the thumb center, except within [fillRamp] of
-/// either end, where it runs linearly to the track end, so a full slider
-/// is filled to its end and an empty one shows no fill. A slider without a
-/// thumb ([showsThumb]) fills the value's share of the whole track.
+/// The fill ends under the thumb center, except within a fiftieth of either
+/// end, where it runs linearly to the track end, so a full slider is filled to
+/// its end and an empty one shows no fill. A slider without a thumb
+/// ([showsThumb]) fills the value's share of the whole track.
 ///
 /// With [ticks] (two or more) the value snaps to evenly spaced stops: the
-/// reported value is the stop nearest to where the finger maps, and the
-/// thumb and fill show that place through a detent curve: at a fraction u
-/// of the way from the stop to the midpoint between two stops they have
-/// left the stop by u to the power [tickExponent] of that way, so the
-/// thumb sits near a stop and moves over to the next one only close to the
-/// midpoint, with no smoothing and no dependence on the finger's speed. A
-/// fast finger crosses that band within a frame or two and the thumb seems
-/// to jump stop to stop; a slow one shows it between. After a release the
-/// place springs ([SliderTuning.releaseSpring], from the release
-/// speed) onto the stop nearest to where the release speed projects it
-/// ([Projection.fast], when that is at least [tickProjectionThreshold]),
-/// seen through the same curve, without a glide.
+/// reported value is the stop nearest to where the finger maps, and the thumb
+/// and fill show that place through a detent curve: at a fraction u of the way
+/// from the stop to the midpoint between two stops they have left the stop by u
+/// to the power [tickExponent] of that way, so the thumb sits near a stop and
+/// moves over to the next one only close to the midpoint, with no smoothing and
+/// no dependence on the finger's speed. A fast finger crosses that band within
+/// a frame or two and the thumb seems to jump stop to stop; a slow one shows it
+/// between. After a release the place springs ([SliderTuning.releaseSpring],
+/// from the release speed) onto the stop nearest to where the release speed
+/// projects it ([Projection.fast], when that is at least 10 points), seen
+/// through the same curve, without a glide.
 ///
 /// Without [snapsToTicks] (UIKit's `allowsTickValuesOnly = false`) the ticks
 /// only catch: the value tracks the finger freely and takes a stop only within
@@ -193,17 +190,17 @@ final class SliderMotion({
   /// Measured (slider passport, "Spec").
   static const double drift = 0.27;
 
-  /// The share of its thickness a fully stretched track keeps, unless
-  /// [minSquish] takes more.
+  /// The share of its thickness a fully stretched track keeps, unless 4 points
+  /// takes more.
   ///
   /// Measured (slider passport, "Spec").
-  static const double squish = 0.92;
+  static const double _squish = 0.92;
 
   /// The least a fully stretched track loses of its thickness, scaled by
   /// [GlassSliderMetrics.scale].
   ///
   /// Measured (slider passport, "Spec").
-  static const double minSquish = 4;
+  static const double _minSquish = 4;
 
   /// Seconds the stretched track holds still after a release before its
   /// return starts.
@@ -218,7 +215,7 @@ final class SliderMotion({
   /// thumb center to the track end.
   ///
   /// Fitted to film (slider passport, "Spec").
-  static const double fillRamp = 0.0198;
+  static const double _fillRamp = 0.0198;
 
   /// The exponent of the stepped slider's detent curve: at a fraction u of the
   /// way from a stop to the midpoint between two stops, the thumb has left the
@@ -231,7 +228,7 @@ final class SliderMotion({
   /// the finger left the thumb at.
   ///
   /// Measured on a device (slider passport, "Spec").
-  static const double tickProjectionThreshold = 10;
+  static const double _tickProjectionThreshold = 10;
 
   /// The number of tick marks the value snaps to; below two the slider is
   /// continuous.
@@ -435,8 +432,8 @@ final class SliderMotion({
   double get position => _positionAt(now);
 
   /// The right end of the fill, stretch included: under the thumb center,
-  /// running out to the track end within [fillRamp] of either end; the
-  /// value's share of the track without a thumb.
+  /// running out to the track end within a fiftieth of either end; the value's
+  /// share of the track without a thumb.
   ///
   /// Measured without a thumb on the iOS 27.2 simulator (slider passport,
   /// "Recheck").
@@ -446,7 +443,7 @@ final class SliderMotion({
     if (width <= 0) return ends.left;
     if (!showsThumb) return ends.left + u * (ends.right - ends.left);
     final half = metrics.thumbSize.width / 2;
-    final slope = half / fillRamp + travel;
+    final slope = half / _fillRamp + travel;
     final center = metrics.thumbCenterAt(width, u);
     final end = u < 0.5
         ? math.min(center, slope * u)
@@ -499,8 +496,8 @@ final class SliderMotion({
     final amount = stretchAmount * metrics.scale;
     final f = amount < 1 ? 0.0 : stretch.abs() / amount;
     final squished = math.min(
-      squish * rest,
-      rest - minSquish * metrics.scale,
+      _squish * rest,
+      rest - _minSquish * metrics.scale,
     );
     return rest * (1 - f) + squished * f;
   }
@@ -630,7 +627,7 @@ final class SliderMotion({
   }
 
   Projection get _projection => Projection.fast.copyWith(
-    minDistance: width > 0 ? tickProjectionThreshold / width : 0,
+    minDistance: width > 0 ? _tickProjectionThreshold / width : 0,
   );
 
   /// The touch was cancelled; the value stays where it is, or, with

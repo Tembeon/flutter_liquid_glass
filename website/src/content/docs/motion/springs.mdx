@@ -133,8 +133,7 @@ withAnimation(
 
 It takes any Flutter `Curve` through `curve`, and has names for the common ones: `easeInOut`, which
 is the default, `easeIn`, `easeOut`, `ease`, `linear` and `sineInOut`. The last is the curve of an
-animated scroll in UIKit and takes 0.3 seconds. Two curves of UIKit are constants to pass as `curve`:
-`TimingCurve.uikitSharpEaseInOut` and `TimingCurve.uikitSineInOut`.
+animated scroll in UIKit and takes 0.3 seconds: `TimingCurve.uikitSineInOut`, to pass as a `curve` elsewhere.
 
 A curve that takes over a moving value starts from where the value is and drops its speed.
 

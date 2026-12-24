@@ -183,7 +183,7 @@ class const GlassPageControl({
 
   /// The dots but the current one by default; a raw page control's look
   /// that keeps the stock indicators takes it.
-  static const defaultPageIndicatorColor =
+  static const _defaultPageIndicatorColor =
       GlassDynamicColor.withBrightnessAndContrast(
         color: Color(0x73FFFFFF),
         darkColor: Color(0x73FFFFFF),
@@ -193,14 +193,14 @@ class const GlassPageControl({
 
   /// The platter by default; a raw page control's look that keeps the stock
   /// indicators takes it.
-  static const defaultPlatterColor = GlassDynamicColor.withBrightness(
+  static const _defaultPlatterColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFF5F6F5),
     darkColor: Color(0xFF1F201F),
   );
 
   /// The dots on the platter by default; a raw page control's look that
   /// keeps the stock indicators takes it.
-  static const defaultPlatterIndicatorColor =
+  static const _defaultPlatterIndicatorColor =
       GlassDynamicColor.withBrightnessAndContrast(
         color: Color(0x40000000),
         darkColor: Color(0x40FFFFFF),
@@ -273,12 +273,12 @@ class const GlassPageControl({
     GlassPageControlStyle look,
   ) {
     final color = StateColors(context, details.states);
-    final platter = color(look.platterColor, defaultPlatterColor);
+    final platter = color(look.platterColor, _defaultPlatterColor);
     final painted = GlassPageControlIndicators(
       details: details,
       pageIndicatorColor: color(
         look.pageIndicatorColor,
-        defaultPageIndicatorColor,
+        _defaultPageIndicatorColor,
       ),
       currentPageIndicatorColor: color(
         look.currentPageIndicatorColor,
@@ -287,7 +287,7 @@ class const GlassPageControl({
       platterColor: platter,
       platterIndicatorColor: color(
         look.platterIndicatorColor,
-        defaultPlatterIndicatorColor,
+        _defaultPlatterIndicatorColor,
       ),
     );
     final states = details.statesListenable;

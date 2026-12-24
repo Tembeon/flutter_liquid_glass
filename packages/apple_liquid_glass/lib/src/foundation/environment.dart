@@ -291,19 +291,9 @@ final class const GlassEnvironment({
   /// passport, "Thresholds by window width").
   static const double regularWidthFrom = 668;
 
-  /// The phone width from which UIKit's system layout margins grow from
-  /// [compactPhoneMargin] (16) to [widePhoneMargin] (20).
-  static const double widePhoneWidth = 414;
-
-  /// System horizontal layout margin on a compact phone (< [widePhoneWidth]).
-  static const double compactPhoneMargin = 16;
-
-  /// System horizontal layout margin on a wide phone (>= [widePhoneWidth]).
-  static const double widePhoneMargin = 20;
-
-  /// System horizontal layout margin for a phone of [width] points.
-  static double phoneLayoutMargin(double width) =>
-      width >= widePhoneWidth ? widePhoneMargin : compactPhoneMargin;
+  /// System horizontal layout margin for a phone [width] points wide: 16
+  /// points, and 20 from 414 wide.
+  static double phoneLayoutMargin(double width) => width >= 414 ? 20 : 16;
 
   /// The width from which a phone is regular across: the Plus and Pro Max
   /// in landscape and the Duo's inner display in landscape are; the Duo's

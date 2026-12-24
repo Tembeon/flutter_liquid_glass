@@ -15,14 +15,14 @@ export 'package:liquid_glass_renderer/painting.dart'
 /// As on the lifted tab bar and segmented control lenses of iOS 27.2: iOS draws
 /// the selected look of the items over the lens's glass and moves it away from
 /// the rim twice, each time along a quarter circle that is strongest at the
-/// rim: first by the bend the lens gives its content, [contentBendAmount] of
-/// its short side over [contentBendDepth] of it ([contentBend]), then by the
-/// bend the lift adds, [liftBend] over [liftBendDepth] on every lens. So the
-/// rim of a tab bar's lens shows what lies 14 points inside it, 4.2 points
-/// deep shows what lies 8.4 points deep, the nearest to the rim that ever
-/// shows, and from 11.2 points deep everything shows in place. Both bends grow
-/// with the lift. Under Reduce Transparency UIKit takes the lift's bend away
-/// and keeps the content's own (iOS 27.2 simulator).
+/// rim: first by the bend the lens gives its content, a fifth of its short side
+/// over 0.16 of it ([contentBend]), then by the bend the lift adds, 17.5 points
+/// over 11.2 points on every lens. So the rim of a tab bar's lens shows what
+/// lies 14 points inside it, 4.2 points deep shows what lies 8.4 points deep,
+/// the nearest to the rim that ever shows, and from 11.2 points deep everything
+/// shows in place. Both bends grow with the lift. Under Reduce Transparency
+/// UIKit takes the lift's bend away and keeps the content's own (iOS 27.2
+/// simulator).
 ///
 /// What the bends show is parted with the glass under it: the lens parts
 /// the colors of everything inside its rim by the renderer's one law for
@@ -44,17 +44,17 @@ abstract final class GlassLensContentLaw() {
   /// How far a lens moves what it selects away from the rim, at the rim, as
   /// a share of its short side: 14 points on a tab bar's lens 70 points
   /// high.
-  static const double contentBendAmount = 0.2;
+  static const double _contentBendAmount = 0.2;
 
-  /// How deep from the rim [contentBendAmount] reaches, as a share of the
-  /// lens's short side: 11.2 points on a tab bar's lens.
-  static const double contentBendDepth = 0.16;
+  /// How deep from the rim the bend reaches, as a share of the lens's short
+  /// side: 11.2 points on a tab bar's lens.
+  static const double _contentBendDepth = 0.16;
 
   /// How far the lift moves the content away from the rim, at the rim.
-  static const double liftBend = 17.5;
+  static const double _liftBend = 17.5;
 
-  /// How deep from the rim [liftBend] reaches.
-  static const double liftBendDepth = 11.2;
+  /// How deep from the rim that bend reaches.
+  static const double _liftBendDepth = 11.2;
 
   /// How a lens of short side [shortSide], lifted by [lift], bends
   /// what it selects. A small lens bends none.
@@ -65,8 +65,8 @@ abstract final class GlassLensContentLaw() {
   }) => small
       ? const LiquidGlassContentBend(amount: 0, depth: 0)
       : LiquidGlassContentBend(
-          amount: contentBendAmount * shortSide * lift,
-          depth: contentBendDepth * shortSide,
+          amount: _contentBendAmount * shortSide * lift,
+          depth: _contentBendDepth * shortSide,
         );
 
   /// The bends of a lens of short side [shortSide] lifted by
@@ -80,7 +80,7 @@ abstract final class GlassLensContentLaw() {
     return [
       contentBend(shortSide, small: false, lift: lift),
       if (!reduceTransparency)
-        LiquidGlassContentBend(amount: liftBend * lift, depth: liftBendDepth),
+        LiquidGlassContentBend(amount: _liftBend * lift, depth: _liftBendDepth),
     ];
   }
 }

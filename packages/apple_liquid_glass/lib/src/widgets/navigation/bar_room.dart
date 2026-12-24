@@ -261,7 +261,7 @@ abstract final class BarRoom() {
         GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
     return phone && (padding.left <= 0 || padding.right <= 0)
         ? GlassEnvironment.phoneLayoutMargin(MediaQuery.sizeOf(context).width)
-        : GlassEnvironment.compactPhoneMargin;
+        : 16;
   }
 
   /// The top of the navigation row in the box of [context]: below the top
