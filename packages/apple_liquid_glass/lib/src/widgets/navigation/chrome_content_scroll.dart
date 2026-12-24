@@ -786,7 +786,8 @@ class _FollowableState() extends State<_Followable> {
     final returns = shown && !_shown;
     _shown = shown;
     if (!returns) return;
-    // Its place in the page is that of the frame that shows it.
+    // After the frame: the metrics of a scroll view, as Flutter reports them of
+    // one it has just laid out.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final ScrollableState(:position, :notificationContext) =

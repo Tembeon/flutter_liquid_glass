@@ -1045,6 +1045,10 @@ final List<_Subject<_Style>> _subjects = [
           'textStyle': (c, n) =>
               GlassPopoverStyle(textStyle: _text(n).copyWith(color: c)),
           'backgroundColor': (c, n) => GlassPopoverStyle(backgroundColor: c),
+          // A narrow window shows a sheet, which has its own background.
+          if (window != null)
+            'backgroundBuilder': (c, n) =>
+                GlassPopoverStyle(backgroundBuilder: (_, _) => _box(c)),
           // Too narrow to turn the popover: one that stands on another side
           // stays there, by the law of a popover that is up.
           if (window != null)

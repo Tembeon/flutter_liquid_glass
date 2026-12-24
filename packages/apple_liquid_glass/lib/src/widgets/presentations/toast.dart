@@ -701,9 +701,9 @@ final class const GlassToastStyle({
 ///
 /// The body is a capsule while the toast holds one line and rounds its
 /// corners by its metrics' radius ([GlassToastMetrics.cornerRadius]) as its
-/// text wraps. An action that would leave the text less than half the room stands
-/// under it. The title is subheadline semibold and the subtitle footnote in
-/// the secondary label; the icon takes the label color, and an icon of its
+/// text wraps. An action that would leave the text less than half the room
+/// stands under it. The title is subheadline semibold and the subtitle footnote
+/// in the secondary label; the icon takes the label color, and an icon of its
 /// own color, such as a red mark for a failure, keeps it. Give [action] a
 /// [GlassToastAction], or a `GlassButton.plain` of its own look: a glass
 /// button on glass reads as a second toast.
