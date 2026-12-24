@@ -502,7 +502,13 @@ final class PageSlideMotion({
       _shown && !_held && (_let || presence == PresenceStatus.shown);
 
   @override
-  bool get holds => _held || (_shown && !_started) || _leavesAfterPush;
+  bool get holds => _held || _waits;
+
+  // A frame to come starts it, or lets it go.
+  bool get _waits => (_shown && !_started) || _leavesAfterPush;
+
+  @override
+  bool get restsHeld => _held && !_waits;
 
   @override
   bool get awaitsStart => !_started && (_shown || _leavesAfterPush);

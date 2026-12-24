@@ -8825,6 +8825,7 @@ abstract base class Motion extends MotionPart
   @protected bool get needsFullFrameRate
   double get now
   @protected P own<P extends MotionPart>(P part)
+  @protected bool get restsHeld
   void settle()
   MotionTraits get traits
   set traits(MotionTraits traits)
@@ -9713,7 +9714,7 @@ abstract base class PresentedProgress extends Motion with Presented, PredictiveB
   double get opacity
   double get progress
   void release(double t, {required bool shown, double velocity = ...})
-  overrides: backEnded, backMoved, backStarted, holds, leave, open, presence
+  overrides: backEnded, backMoved, backStarted, holds, leave, open, presence, restsHeld
 base class PressInteraction extends Interaction
   PressInteraction({
     InteractionRole role = ...,
@@ -11668,7 +11669,7 @@ final class PageSlideMotion extends PageMotion with PredictiveBack
   void stay(double t)
   bool get takesSwipe
   double width
-  overrides: awaitsStart, backEnded, backMoved, backStarted, crossFade, didAdvance, holds, isShown, leave, open, presence, progress, showInPlace, start
+  overrides: awaitsStart, backEnded, backMoved, backStarted, crossFade, didAdvance, holds, isShown, leave, open, presence, progress, restsHeld, showInPlace, start
 abstract final class PartPresence
   PartPresence()
   static Presence hover({MotionClock? clock})
@@ -12117,7 +12118,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   Rect visibleRect(double containerHeight)
   double width
   SheetZoom? get zoom
-  overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, isPulled, leave, needsFullFrameRate, open, presence, pullEnded, pullMoved, pullOpens, pullStarted, sourceMoved
+  overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, isPulled, leave, needsFullFrameRate, open, presence, pullEnded, pullMoved, pullOpens, pullStarted, restsHeld, sourceMoved
 final class SheetRecede
   const SheetRecede({required double scale, required Offset shift})
   final double scale
@@ -12574,7 +12575,7 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   Rect get source
   void stay(double t)
   bool get takesDrag
-  overrides: awaitsStart, didAdvance, hidesSource, holds, isPulled, isShown, leave, open, presence, progress, pullEnded, pullMoved, pullOpens, pullStarted, recede, showInPlace, sourceMoved, start
+  overrides: awaitsStart, didAdvance, hidesSource, holds, isPulled, isShown, leave, open, presence, progress, pullEnded, pullMoved, pullOpens, pullStarted, recede, restsHeld, showInPlace, sourceMoved, start
 final class ZoomPlacement
   const ZoomPlacement({required double scale, required Offset shift})
   final double scale

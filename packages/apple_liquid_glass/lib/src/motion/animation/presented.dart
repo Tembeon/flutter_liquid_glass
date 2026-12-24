@@ -184,6 +184,9 @@ abstract base class PresentedProgress({
   bool get holds => _held;
 
   @override
+  bool get restsHeld => _held;
+
+  @override
   PresenceStatus get presence => switch (_presence.status) {
     _ when _held => PresenceStatus.opening,
     PresenceStatus.shown => PresenceStatus.of(shown: true, settled: isSettled),

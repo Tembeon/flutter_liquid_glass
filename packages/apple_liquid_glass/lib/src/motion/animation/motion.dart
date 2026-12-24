@@ -322,6 +322,21 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   @protected
   bool get holds => false;
 
+  /// Whether all that [holds] the motion now is a finger that moves it by
+  /// commands: once the parts rest under it, nothing changes until the next
+  /// one, and the motion asks for no frame until then, though it is not
+  /// settled.
+  ///
+  /// False for what goes on by itself, such as a hold that comes due.
+  @protected
+  bool get restsHeld => false;
+
+  // Nothing moves and nothing waits, but for the finger that holds it.
+  bool get _restsInHand =>
+      restsHeld &&
+      _root._reactions.isEmpty &&
+      _parts.every((part) => part.restsAt(now));
+
   /// Whether nothing moves from [now] on: no reaction waits, nothing
   /// [holds] and every part rests at [now].
   bool get isSettled => _root._reactions.isEmpty && settledAt(now);
@@ -560,7 +575,7 @@ final class _RootStepper(final Motion motion)
   @override
   bool stepTo(double time) {
     motion.advance(time);
-    if (!motion.isSettled) {
+    if (!motion.isSettled && !motion._restsInHand) {
       if (motion.fullFrameRate) FrameCadence.instance.hold();
       return true;
     }

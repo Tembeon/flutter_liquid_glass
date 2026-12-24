@@ -36,6 +36,23 @@ final class _Pair() extends Motion {
   }
 }
 
+final class _InHand({super.clock}) extends Motion {
+  late final place = own(MotionValue<double>(0, spring: _glow));
+  late final at0 = select((m) => m.place.value);
+  bool waits = false;
+
+  @override
+  bool get holds => true;
+
+  @override
+  bool get restsHeld => !waits;
+
+  void move(double t, double to) {
+    advance(t);
+    place.retarget(t, to);
+  }
+}
+
 final class _Outer() extends Motion {
   late final inner = own(_Pair());
 
@@ -226,6 +243,26 @@ void main() {
       m.schedule(6, 'later');
       expect(m.isSettled, isFalse);
       expect(m.wakeTime, 6);
+    });
+
+    test('held by a finger at rest it is not settled and asks for no step '
+        'until the finger moves it', () {
+      final clock = ManualMotionClock();
+      final m = _InHand(clock: clock);
+      m.at0.addListener(() {});
+      m.move(0, 10);
+      clock.advanceTo(0.1);
+      expect(clock.isIdle, isFalse);
+      clock.advanceTo(5);
+      expect(m.isSettled, isFalse);
+      expect(clock.isIdle, isTrue);
+      m.move(5, 20);
+      expect(clock.isIdle, isFalse);
+      clock.advanceTo(6);
+      m.waits = true;
+      m.move(6, 30);
+      clock.advanceTo(12);
+      expect(clock.isIdle, isFalse, reason: 'something comes due by itself');
     });
 
     test('settle declares only the parts that rest; the others keep their '

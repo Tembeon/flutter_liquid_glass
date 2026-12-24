@@ -356,11 +356,15 @@ final class ZoomPageMotion({
   bool get takesDrag => _shown && _started;
 
   @override
-  bool get holds =>
-      _dragFrom != null ||
-      _pull != null ||
-      (_shown && !_started) ||
-      _leavesAfterPush;
+  bool get holds => _inHand || _waits;
+
+  bool get _inHand => _dragFrom != null || _pull != null;
+
+  // A frame to come starts it, or lets it go.
+  bool get _waits => (_shown && !_started) || _leavesAfterPush;
+
+  @override
+  bool get restsHeld => _inHand && !_waits;
 
   @override
   bool get awaitsStart => !_started && (_shown || _leavesAfterPush);

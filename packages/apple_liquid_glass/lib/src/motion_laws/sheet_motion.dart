@@ -526,6 +526,9 @@ final class SheetMotion extends Motion
   @override
   bool get holds => _hold != null || _zoom.holds;
 
+  @override
+  bool get restsHeld => _hold != null && !_zoom.holds;
+
   /// The unscaled height.
   double get height => _height.valueAt(now);
 
