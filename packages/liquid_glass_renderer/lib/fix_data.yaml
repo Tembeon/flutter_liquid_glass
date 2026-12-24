@@ -1,8 +1,7 @@
 # Format: https://github.com/flutter/flutter/blob/master/docs/contributing/Data-driven-Fixes.md
 # Checked against test_fixes/: run `melos run fix-data` after changing it.
 #
-# What dart fix cannot express is listed under "Upgrading from 1.0.0-dev.2 or
-# dev.3" in README.md.
+# What dart fix cannot express is listed on the site's page renderer/upgrading.
 version: 1
 transforms:
   - title: 'Import debugPaintLiquidGlassGeometry from rendering.dart'

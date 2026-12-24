@@ -15,8 +15,9 @@ Windows and Linux, with fake glass on the web.
   the renderer's widgets, depend on `liquid_glass_renderer` and import
   `package:liquid_glass_renderer/liquid_glass_renderer.dart`, or build glass
   with `GlassSurface`, which follows the app's renderer.
-- The renderer has breaking changes of its own. Its changelog has them, and the
-  section "Upgrading from 1.0.0-dev.2 or dev.3" of its README what to do.
+- The renderer has breaking changes of its own:
+  [Upgrading](https://tembeon.github.io/flutter_liquid_glass/renderer/upgrading/)
+  says what to do about each.
 - Built on the `liquid_glass_renderer` beta; requires Flutter 3.47 and
   Dart 3.13.
 

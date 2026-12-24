@@ -3,8 +3,9 @@
 > Note: This release has breaking changes.
 
 The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
-`dart fix --apply` makes the renames; the README's "Upgrading from
-1.0.0-dev.2 or dev.3" lists the changes that need a hand.
+`dart fix --apply` makes the renames;
+[Upgrading](https://tembeon.github.io/flutter_liquid_glass/renderer/upgrading/)
+lists the changes that need a hand.
 
 ### Breaking changes
 
