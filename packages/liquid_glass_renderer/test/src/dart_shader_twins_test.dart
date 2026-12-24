@@ -263,8 +263,8 @@ vec3 banded() {
               (k, Offset(between(0, copy.width), between(0, copy.height))),
         ];
         final shader = await probeShader(
-          'vec3(levelUV(arg(0).xy / uSize, arg(0).z) * uSize, '
-          'levelVariance(arg(0).z))',
+          'vec3(levelUV(arg(0).xy / uSize, arg(0).z, levelStride(arg(0).z)) '
+          '* uSize, levelVariance(arg(0).z, levelStride(arg(0).z)))',
           source: _copy,
           inputs: [
             for (final (k, point) in points)
@@ -312,12 +312,13 @@ vec3 banded() {
 uniform highp vec2 uSize;
 #include "copy_lanes.glsl"
 #include "shader_constants.glsl"
-${levels.replaceFirst(mix, 'return vec4(below, k + 1.0, toHigh, 1.0);')}
+${levels.replaceFirst(mix, 'return vec4(below, below + 1.0, toHigh, 1.0);')}
 ''';
       for (final share in [1, 2]) {
         final sigmas = [for (var i = 0; i < 4000; i++) between(0, 60)];
         final shader = await probeShader(
-          'levelBlur(uProbeInputs, vec4(0.0), vec2(0.0), arg(0).x).rgb',
+          'levelBlur(uProbeInputs, vec4(0.0), vec2(0.0), arg(0).x, '
+          'levelBelow(arg(0).x)).rgb',
           source: source,
           inputs: [
             for (final sigma in sigmas) [sigma, 0, 0],
