@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
@@ -674,15 +675,17 @@ PresentationRoute<T> _sheetRoute<T>(
       },
       // The band first, so what the route reads around the sheet is read in
       // the part of the window the sheet stands in.
-      builder: (context, motion) => GlassSheetBand(
-        child: GlassPresentationBoundary(
-          level: GlassInterfaceLevel.elevated,
-          stackHost: stack,
-          child: _SheetAssembly(
-            motion: motion,
-            spec: spec,
-            stack: stack,
-            stackedOn: host,
+      builder: (context, motion) => UnseenInsets(
+        child: GlassSheetBand(
+          child: GlassPresentationBoundary(
+            level: GlassInterfaceLevel.elevated,
+            stackHost: stack,
+            child: _SheetAssembly(
+              motion: motion,
+              spec: spec,
+              stack: stack,
+              stackedOn: host,
+            ),
           ),
         ),
       ),

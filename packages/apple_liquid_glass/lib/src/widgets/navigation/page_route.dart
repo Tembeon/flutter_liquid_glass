@@ -355,8 +355,10 @@ class GlassPageRoute<T>({
   }
 
   @override
-  Widget buildContent(BuildContext context) =>
-      GlassBarSlot(link: _bar, child: super.buildContent(context));
+  Widget buildContent(BuildContext context) => GlassBarSlot(
+    link: _bar,
+    child: UnseenInsets(child: super.buildContent(context)),
+  );
 
   // Whether the page cross-fades instead of sliding: under Prefer
   // Cross-Fade Transitions, unless an edge swipe slides it.

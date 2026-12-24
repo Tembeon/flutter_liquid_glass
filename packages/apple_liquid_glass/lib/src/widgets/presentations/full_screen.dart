@@ -298,20 +298,22 @@ class _FullScreenRoute<T>({
             openAnimation: transition.animation,
             clock: environment.clock,
           ),
-    builder: (context, motion) => GlassPresentationBoundary(
-      level: GlassInterfaceLevel.base,
-      child: switch (motion) {
-        final ZoomPageMotion zoom => glassZoomedPage(
-          host: _zoomHost,
-          motion: zoom,
-          child: _FullScreenPage(builder: builder, filled: opaque),
-        ),
-        _ => _FullScreenTransition(
-          motion: motion as FullScreenMotion,
-          transition: transition,
-          child: _FullScreenPage(builder: builder, filled: opaque),
-        ),
-      },
+    builder: (context, motion) => UnseenInsets(
+      child: GlassPresentationBoundary(
+        level: GlassInterfaceLevel.base,
+        child: switch (motion) {
+          final ZoomPageMotion zoom => glassZoomedPage(
+            host: _zoomHost,
+            motion: zoom,
+            child: _FullScreenPage(builder: builder, filled: opaque),
+          ),
+          _ => _FullScreenTransition(
+            motion: motion as FullScreenMotion,
+            transition: transition,
+            child: _FullScreenPage(builder: builder, filled: opaque),
+          ),
+        },
+      ),
     ),
     source: _zooms ? source : null,
     dismiss: switch ((isDismissible, _zooms)) {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
+import 'package:apple_liquid_glass/motion/widgets.dart' show followsMotion;
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
@@ -164,6 +165,45 @@ extension GlassMediaQueryDataInternal on MediaQueryData {
       math.max(insets.top, part.top),
       math.max(insets.right, whole.right - part.right),
       math.max(insets.bottom, whole.bottom - part.bottom),
+    );
+  }
+}
+
+/// Gives [child] the `MediaQuery` around it, and holds the insets in it while
+/// nothing shows the child, on a page another covers or in a tab not shown.
+///
+/// The keyboard's slide moves the insets, and the padding with them, in every
+/// frame, and all that reads them builds in each. An unseen child has them as
+/// they were when it was last seen, and as they are in the frame that shows it
+/// again. Any other change of the window reaches it at once, the insets with
+/// it.
+///
+/// Whether the child is seen is what its `TickerMode` says.
+@internal
+class const UnseenInsets({required final Widget child, super.key})
+    extends StatefulWidget {
+  /// Holds the insets of [child] while it is unseen.
+  this;
+
+  @override
+  State<UnseenInsets> createState() => _UnseenInsetsState();
+}
+
+class _UnseenInsetsState() extends State<UnseenInsets> {
+  MediaQueryData? _given;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = MediaQuery.of(context);
+    final given = _given;
+    final holds =
+        given != null &&
+        !followsMotion(context) &&
+        now.copyWith(viewInsets: given.viewInsets, padding: given.padding) ==
+            given;
+    return MediaQuery(
+      data: holds ? given : _given = now,
+      child: widget.child,
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
@@ -924,11 +925,13 @@ class _GlassTabScaffoldState()
                           hidden: searching || i != selected,
                           child: FocusScope(
                             node: _focusOf(_ids[i]),
-                            child: _tab(
-                              i,
-                              layout: layout,
-                              inset: inset,
-                              live: !searching && i == selected,
+                            child: UnseenInsets(
+                              child: _tab(
+                                i,
+                                layout: layout,
+                                inset: inset,
+                                live: !searching && i == selected,
+                              ),
                             ),
                           ),
                         ),
@@ -947,27 +950,29 @@ class _GlassTabScaffoldState()
                         hidden: !searching,
                         child: FocusScope(
                           node: _searchFocus,
-                          child: _TabInset(
-                            settled: inset,
-                            live: searching,
-                            child: _Beside(
-                              inset: inset,
-                              child: GlassSearchSupplement(
-                                field: switch (widget.search) {
-                                  final search? when pageSearch =>
-                                    search.field ??
-                                        GlassSearchField(
-                                          controller: search.controller,
-                                        ),
-                                  _ => null,
-                                },
-                                // What Tab from the field reaches in results
-                                // that take no focus, as a tab's page does.
-                                child: Focus(
-                                  debugLabel: 'GlassTabScaffold search page',
-                                  includeSemantics: false,
-                                  child: _searchPage ??= Builder(
-                                    builder: searchBuilder,
+                          child: UnseenInsets(
+                            child: _TabInset(
+                              settled: inset,
+                              live: searching,
+                              child: _Beside(
+                                inset: inset,
+                                child: GlassSearchSupplement(
+                                  field: switch (widget.search) {
+                                    final search? when pageSearch =>
+                                      search.field ??
+                                          GlassSearchField(
+                                            controller: search.controller,
+                                          ),
+                                    _ => null,
+                                  },
+                                  // What Tab from the field reaches in results
+                                  // that take no focus, as a tab's page does.
+                                  child: Focus(
+                                    debugLabel: 'GlassTabScaffold search page',
+                                    includeSemantics: false,
+                                    child: _searchPage ??= Builder(
+                                      builder: searchBuilder,
+                                    ),
                                   ),
                                 ),
                               ),
