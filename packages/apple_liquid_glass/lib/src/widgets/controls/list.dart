@@ -648,7 +648,9 @@ class const GlassListSection({
   this
     : assert(
         ids == null || ids.length == children.length,
-        'One id per row.',
+        'A GlassListSection takes one id for each of its children, and got '
+        '${ids.length} ids for ${children.length}. A row that is always there, '
+        'such as one that says the list is empty, needs an id too.',
       ),
       assert(
         onReorderItem == null || ids != null,
@@ -863,7 +865,11 @@ class const GlassSliverListSection({
 }) extends StatelessWidget {
   /// Creates a section of [itemCount] rows built by [itemBuilder].
   this
-    : assert(ids == null || ids.length == itemCount, 'One id per row.'),
+    : assert(
+        ids == null || ids.length == itemCount,
+        'A GlassSliverListSection takes one id for each of its rows, and got '
+        '${ids.length} ids for an itemCount of $itemCount.',
+      ),
       assert(
         onReorderItem == null || ids != null,
         'Rows reorder by their ids.',

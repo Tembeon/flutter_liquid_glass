@@ -54,6 +54,21 @@ void main() {
     return found;
   }
 
+  test('a section with an id short says how many it has and got', () {
+    expect(
+      () => GlassListSection(ids: const [], children: const [SizedBox()]),
+      throwsA(asserts('got 0 ids for 1')),
+    );
+    expect(
+      () => GlassSliverListSection(
+        ids: const [1],
+        itemCount: 2,
+        itemBuilder: (context, i) => const SizedBox(),
+      ),
+      throwsA(asserts('got 1 ids for an itemCount of 2')),
+    );
+  });
+
   group('showing', () {
     final shows = <String, void Function(BuildContext context)>{
       'showGlassSheet': (context) =>
