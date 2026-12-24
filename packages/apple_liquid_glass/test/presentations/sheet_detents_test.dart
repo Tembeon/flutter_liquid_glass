@@ -120,6 +120,52 @@ void main() {
     expect(sheetRect(tester).top, moreOrLessEquals(62, epsilon: 0.5));
   });
 
+  testWidgets('setDetents under a finger that holds the sheet: it is let go at '
+      'the detent it stands at, and says so where that is another', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    final picked = <GlassSheetDetent>[];
+    const both = [GlassSheetDetent.medium, GlassSheetDetent.large];
+    await _present(
+      tester,
+      detents: const [GlassSheetDetent.large],
+      controller: controller,
+      onDetentChanged: picked.add,
+    );
+    final full = sheetRect(tester).top;
+    for (final (by, at) in const [
+      (30.0, GlassSheetDetent.large),
+      (420.0, GlassSheetDetent.medium),
+    ]) {
+      controller.setDetents(const [GlassSheetDetent.large]);
+      await tester.settleMotion();
+      picked.clear();
+      final finger = await tester.startGesture(Offset(200, full + 12));
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump(glassPumpStep);
+      controller.setDetents(both);
+      for (var gone = 20.0; gone < by; gone += 10) {
+        await finger.moveBy(const Offset(0, 10));
+        await tester.pump(glassPumpStep);
+      }
+      // Still, so that nothing throws it further.
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.settleMotion();
+      expect(controller.detent, at);
+      expect(
+        sheetRect(tester).top,
+        at == GlassSheetDetent.large
+            ? moreOrLessEquals(full, epsilon: 0.01)
+            : greaterThan(full + 300),
+      );
+      expect(picked, [if (at != GlassSheetDetent.large) at]);
+    }
+  });
+
   testWidgets('a sheet over another that leaves its largest detent or goes '
       'back to it closes the band above it and opens it again', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
