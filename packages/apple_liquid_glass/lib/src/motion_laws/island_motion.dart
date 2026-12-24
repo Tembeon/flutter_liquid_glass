@@ -1608,8 +1608,9 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   bool _faded = false;
   // The size the body rested at as it turned to leave.
   Size _resting = Size.zero;
-  // Where the body was as it turned to leave.
+  // Where the body was as it turned to leave, and how present.
   Rect _from = Rect.zero;
+  double _full = 1;
 
   /// Whether a leaving body draws now.
   bool get isActive => _active;
@@ -1630,6 +1631,8 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     final rect = _rect.valueAt(t);
     final p = _presence.valueAt(t);
     final appearance = _materializing;
+    // How much of what there was of it is left.
+    final left = p / _full;
     return GlassFrame(
       shape: _shape,
       rect: rect,
@@ -1637,15 +1640,16 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
       opacity: _faded ? 0 : p,
       tint: p >= 1
           ? null
-          : GlassIslandMotion.appearingTint(
-              _tint,
-              p,
-              materializing: appearance != null,
+          : _tint?.withValues(
+              alpha:
+                  _tint!.a *
+                  p.clamp(0.0, 1.0) *
+                  (appearance == null ? 1 : left.clamp(0.0, 1.0)),
             ),
-      scaleX: appearance?.materializeScale(rect.width, p) ?? 1,
-      scaleY: appearance?.materializeScale(rect.height, p) ?? 1,
+      scaleX: appearance?.materializeScale(rect.width, left) ?? 1,
+      scaleY: appearance?.materializeScale(rect.height, left) ?? 1,
       apart: appearance != null,
-      blur: appearance?.materializeBlur(p) ?? 0,
+      blur: appearance?.materializeBlur(left) ?? 0,
     );
   }
 
@@ -1653,14 +1657,15 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// the body's size: as the content of an island coming in grows
   /// ([GlassIslandMotion.bodyContent]), backwards, while it shrinks into a
   /// neighbour (islands passport: removal reverses into the survivor), and
-  /// in place otherwise.
+  /// in place otherwise, or as far as it had come on a body that was still
+  /// growing out of a neighbour.
   GlassFrame contentIn(Size box) {
-    final appearance = _matching;
+    final appearance = _matching ?? _materializing;
     if (!_active || appearance == null) return GlassFrame(shape: _shape);
     return GlassIslandAppearance._matchedContent(
       appearance,
       box,
-      _presence.valueAt(now),
+      _matching == null ? _full : _presence.valueAt(now),
       shape: _shape,
     );
   }
@@ -1688,11 +1693,11 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   Rect stoodAt(double t, Rect stood) =>
       stood.shift(_from.topLeft - _rect.valueAt(t).topLeft);
 
-  /// Starts a body of [shape] and [tint], resolved, leaving at [t] from
-  /// [from] as [plan] says, on [animation], looking as [appearance] has it,
-  /// standing at [from] for [delay] seconds first. A body that shrinks into
-  /// a neighbour picks up the [momentum] of the island that turned to leave,
-  /// if any. The body rests at [resting], the size of [from] when null.
+  /// Starts a body of [shape] and [tint], resolved, leaving at [t] from [from]
+  /// as [plan] says, on [animation], looking as [appearance] has it, standing
+  /// at [from] for [delay] seconds first. The body picks up the [momentum] of
+  /// the island that turned to leave, if any. The body rests at [resting], the
+  /// size of [from] when null.
   void leave(
     double t, {
     required Rect from,
@@ -1710,6 +1715,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     _faded = false;
     _resting = resting ?? from.size;
     _from = from;
+    _full = 1;
     _rect.snap(t, from);
     _presence.snap(t, 1);
     switch (plan) {
@@ -1720,6 +1726,10 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
       case GlassIslandMaterializes():
         _materializing = appearance;
         _matching = null;
+        if (momentum != null && momentum.presence < 1) {
+          _full = math.max(momentum.presence, MotionRest.opacity);
+          _pickUp(t, momentum);
+        }
         _presence.animate(t, 0, animation: animation.center, delay: delay);
       case GlassIslandMatches(:final partnerEnd):
         _materializing = null;
@@ -1727,11 +1737,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
         _rect.retarget(t, partnerEnd, animation: animation, delay: delay);
         if (momentum != null) {
           _rect.setVelocity(t, momentum.velocity);
-          _presence.setPresentation(
-            t,
-            momentum.presence,
-            velocity: momentum.presenceVelocity,
-          );
+          _pickUp(t, momentum);
         }
         if (appearance.fadesMatches) {
           _presence.animate(t, 0, animation: animation.center, delay: delay);
@@ -1740,6 +1746,13 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     _active = true;
     changed();
   }
+
+  void _pickUp(double t, GlassIslandMomentum momentum) =>
+      _presence.setPresentation(
+        t,
+        momentum.presence,
+        velocity: momentum.presenceVelocity,
+      );
 
   /// How the body shrinks into a neighbour at [t], as its island coming
   /// back picks it up, or null where it materializes out or draws nothing:
