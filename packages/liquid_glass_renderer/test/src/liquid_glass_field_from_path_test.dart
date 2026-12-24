@@ -176,6 +176,23 @@ void main() {
     expect(_node(field, const Offset(40, 4)).$4, 1);
   });
 
+  test('a wall thinner than a step is as thick wherever the grid meets it', () {
+    // Nodes 2 apart from the corner on: on both edges of the wall, but for the
+    // rounding, just inside one, or in neither.
+    for (final at in [0.0, 0.1, 0.5, 1.0]) {
+      for (final wall in [0.5, 1.0, 2.0]) {
+        final outer = Rect.fromLTWH(at, at, 100, 100);
+        final field = LiquidGlassField.fromPath(
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(outer)
+            ..addRect(outer.deflate(wall)),
+        );
+        expect(field.samples[3], 1, reason: 'a wall of $wall at $at');
+      }
+    }
+  });
+
   test('a thickness given is the thickness everywhere', () {
     final field = LiquidGlassField.fromPath(
       Path()..addRect(const Rect.fromLTWH(0, 0, 80, 40)),

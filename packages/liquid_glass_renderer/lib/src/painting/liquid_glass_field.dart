@@ -382,8 +382,9 @@ LiquidGlassField? measuredField(
       }
     }
   }
-  // A body thinner than a step may hold no node.
-  if (deepest <= 0) deepest = math.min(step, bounds.shortestSide) / 2;
+  // A body thinner than a step may hold no node, or some that lie on its edge
+  // but for the rounding, or anywhere between: it is as thick as the grid tells.
+  deepest = math.max(deepest, math.min(step, bounds.shortestSide) / 2);
   final half = (thickness ?? deepest * 2) / 2;
   final samples = Float32List(cols * rows * 4);
   for (var j = 0; j < rows; j++) {
