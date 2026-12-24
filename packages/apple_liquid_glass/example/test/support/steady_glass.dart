@@ -32,6 +32,9 @@ class SceneCaptureBinding() extends AutomatedTestWidgetsFlutterBinding {
   ]) async {
     await super.pump(duration, newPhase);
     await runAsync(_tasksRun);
+    // What loaded meanwhile goes on in the test's own zone, which flutter_test
+    // expects empty after a pump.
+    await delayed(Duration.zero);
   }
 }
 

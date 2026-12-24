@@ -18,6 +18,10 @@ class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
   ]) async {
     await super.pump(duration, newPhase);
     await runAsync(() => afterTasks(() {}));
+    // What loaded in that real time, as the first test of a process still
+    // does, goes on in the test's own zone, which flutter_test expects empty
+    // after a pump.
+    await delayed(Duration.zero);
   }
 }
 
