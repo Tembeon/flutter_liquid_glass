@@ -421,9 +421,10 @@ void main() {
       addTearDown(search.dispose);
       GlassBarItem icon(String name) => GlassBarItem(
         key: ValueKey(name),
-        icon: const SizedBox.square(
+        icon: SizedBox.square(
+          key: ValueKey('$name icon'),
           dimension: 20,
-          child: ColoredBox(color: Color(0xFF204060)),
+          child: const ColoredBox(color: Color(0xFF204060)),
         ),
         semanticLabel: name,
         onPressed: () {},
@@ -447,6 +448,16 @@ void main() {
         ),
       );
       await tester.settleMotion();
+      Rect bar() => tester.getRect(find.byKey(const ValueKey('Add icon')));
+      double shown() => tester
+          .widgetList<MotionTransition>(
+            find.ancestor(
+              of: find.byKey(const ValueKey('Add icon')),
+              matching: find.byType(MotionTransition),
+            ),
+          )
+          .fold(1, (shown, part) => shown * (part.opacity?.value ?? 1));
+      final inPlace = bar();
       search.openView();
       final probe = await _atRest(tester)
         // A toolbar a pop brings back stands at once, as on iOS
@@ -468,9 +479,14 @@ void main() {
           ),
         );
         await _frames(tester, probe, frames);
+        if (frames == 60) {
+          expect(bar(), rectMoreOrLessEquals(inPlace, epsilon: 0.1));
+          expect(shown(), 1);
+        }
         navigator.currentState!.pop();
         await _frames(tester, probe, 60);
         expect(probe.takeJumps(), isEmpty, reason: '$frames');
+        expect(shown(), 0);
       }
     });
   }

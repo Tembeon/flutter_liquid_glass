@@ -839,9 +839,43 @@ void main() {
         ),
       );
       await tester.tapAt(_drawnRow(tester, -1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_controller(tester).offset, looping ? lessThan(0) : 0);
       await tester.pumpAndSettle();
       expect(reports, looping ? [9] : isEmpty);
       expect(rows, looping ? [(9, -1)] : isEmpty);
+    }
+  });
+
+  testWidgets('a wheel given other rows, or none to turn to, under the finger '
+      "stands on its app's value and reports nothing more", (tester) async {
+    for (final (count, enabled) in [(8, true), (10, false)]) {
+      final reports = <int>[];
+      Widget wheel({required int count, required bool enabled}) => _app(
+        RawGlassWheel(
+          count: count,
+          value: 5,
+          cylinder: const GlassPickerCylinder(height: 200, row: _row),
+          onChanged: enabled ? reports.add : null,
+          rowBuilder: (context, row) => Text('$row'),
+        ),
+      );
+      await tester.pumpWidget(wheel(count: 10, enabled: true));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassWheel)),
+      );
+      for (var i = 0; i < 8; i++) {
+        await finger.moveBy(const Offset(0, -12));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(_shownRow(tester), greaterThan(5));
+      await tester.pumpWidget(wheel(count: count, enabled: enabled));
+      await tester.pump(const Duration(seconds: 1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(_shownRow(tester), 5, reason: '$count, $enabled');
+      expect(reports, isEmpty, reason: '$count, $enabled');
     }
   });
 
