@@ -104,6 +104,12 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _restructure();
   }
 
+  static const _choosing = <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+  };
+
   @override
   void dispose() {
     frames.removeListener(_tick);
@@ -437,7 +443,12 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       child: TypeSelectFocus(
         focusNode: _host._menuFocus,
         onType: (character, time) => _keys.typeSelect(-1, character, time),
-        child: _RoomWatcher(host: _host, child: layer),
+        // A row that has the focus is chosen, though the keys that do it are
+        // those of another item, or of the page.
+        child: InputCommands(
+          shortcuts: _choosing,
+          child: _RoomWatcher(host: _host, child: layer),
+        ),
       ),
     );
   }
