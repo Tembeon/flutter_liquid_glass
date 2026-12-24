@@ -224,7 +224,8 @@ List<Finding> _sourceFindings(Directory app) {
         'No precacheGlass() in lib/: the first glass is fake for a frame or '
         'two.',
         todo:
-            'In main, before runApp:\n'
+            'A GlassApp does it by itself. Another app does it in main, before '
+            'runApp:\n'
             'WidgetsFlutterBinding.ensureInitialized();\n'
             'await precacheGlass();',
       ),
