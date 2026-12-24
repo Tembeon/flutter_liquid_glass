@@ -103,7 +103,8 @@ class const GlassPageScaffold({
   final PreferredSizeWidget? toolbar,
 
   /// The page's background; by default the one the page's container gives,
-  /// such as the tinted sidebar of a `GlassSplitView`'s primary column, and
+  /// such as the tinted sidebar of a `GlassSplitView`'s primary column or a
+  /// sheet's own `GlassSheetStyle.backgroundColor`, and
   /// [GlassColorScheme.background] of the theme elsewhere, systemBackground
   /// where the app sets none.
   ///

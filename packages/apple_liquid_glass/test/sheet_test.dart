@@ -1605,6 +1605,82 @@ void main() {
     }
   });
 
+  testWidgets("a page with no color of its own keeps the sheet's under it as "
+      'it docks', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const fill = Color(0xFF123456);
+    for (final (sheet, page, shown) in [
+      (null, null, const Color(0xFFFFFFFF)),
+      (fill, null, fill),
+      (fill, const Color(0xFF654321), const Color(0xFF654321)),
+    ]) {
+      await _present(
+        tester,
+        style: GlassSheetStyle(backgroundColor: sheet),
+        (context) => GlassPageScaffold(
+          key: sheetContentKey,
+          backgroundColor: page,
+          child: const SizedBox.expand(),
+        ),
+      );
+      sheetOf(tester).animateTo(GlassSheetDetent.large);
+      await tester.settleMotion();
+      final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+      final at = tester.getCenter(find.byKey(sheetContentKey)) * 3;
+      late final ByteData pixel;
+      await tester.runAsync(() async {
+        final image = await layer.toImage(at & const Size(1, 1));
+        pixel = (await image.toByteData())!;
+        image.dispose();
+      });
+      expect(
+        Color.fromARGB(
+          pixel.getUint8(3),
+          pixel.getUint8(0),
+          pixel.getUint8(1),
+          pixel.getUint8(2),
+        ),
+        shown,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets("a sheet whose color is the appearance's own keeps its page "
+      'as the appearance changes', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final built = <State>{};
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) => Center(
+            child: GlassButton(
+              onPressed: () => showGlassSheet<void>(
+                context: context,
+                style: const GlassSheetStyle(
+                  backgroundColor: Color(0xFFFFFFFF),
+                ),
+                builder: (context) => StatefulBuilder(
+                  builder: (context, _) => const Text('page'),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.settleMotion();
+    for (final brightness in Brightness.values.reversed) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      await tester.settleMotion();
+      built.add(tester.state(find.byType(StatefulBuilder).last));
+    }
+    expect(built, hasLength(1));
+  });
+
   testWidgets('a page in a sheet lets the glass show while the sheet floats '
       'and fills as it docks, and its bar keeps the hard edge effect', (
     tester,

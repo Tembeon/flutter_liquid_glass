@@ -3,11 +3,11 @@ import 'package:flutter/widgets.dart';
 
 /// The background a `GlassPageScaffold` without a background color of its
 /// own takes, given by the container it stands in, such as the tinted
-/// sidebar of a split view's primary column.
+/// sidebar of a split view's primary column or a sheet of a color of its own.
 @internal
 class const GlassPageBackground({
-  /// The pages' background.
-  required final Color color,
+  /// The pages' background, or null for none but their own.
+  required final Color? color,
   required super.child,
 
   /// The cells of the grouped lists on it, or null for the lists' own.

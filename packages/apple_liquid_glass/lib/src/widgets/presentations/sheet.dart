@@ -15,6 +15,7 @@ import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
@@ -60,7 +61,8 @@ part 'package:apple_liquid_glass/src/widgets/presentations/sheet_parts.dart';
 ///  * `GlassPopoverStyle`, the style of popovers.
 @immutable
 final class const GlassSheetStyle({
-  /// The opaque fill of a sheet that fills the screen or sits under another;
+  /// The opaque fill of a sheet that fills the screen or sits under another,
+  /// and of a `GlassPageScaffold` in it that sets no color of its own;
   /// [GlassColorScheme.background] of the theme, else
   /// `GlassColors.systemBackground`, at the elevated level by default: white
   /// in light and 0x1C1C1E in dark.
@@ -782,6 +784,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   late RawGlassSheetDragHandleBuilder _dragHandle;
   NavigationBarSize? _bars;
   TextStyle? _textStyle;
+  Color? _pageColor;
   WidgetBuilder? _content;
   // The parts the content shares with the look of its source.
   late final _shared = MatchedZoom(
@@ -853,14 +856,21 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
 
   // A sheet is no part of the window's first row or of the Duo's column:
   // its bars lie flat, as UIKit's do, in the bar size of the place it
-  // stands in.
-  WidgetBuilder _contentOf(NavigationBarSize bars, TextStyle? textStyle) {
+  // stands in. Its pages fill with [pageColor], or with their own.
+  WidgetBuilder _contentOf(
+    NavigationBarSize bars,
+    TextStyle? textStyle,
+    Color? pageColor,
+  ) {
     if (_content case final content?
-        when bars == _bars && textStyle == _textStyle) {
+        when bars == _bars &&
+            textStyle == _textStyle &&
+            pageColor == _pageColor) {
       return content;
     }
     _bars = bars;
     _textStyle = textStyle;
+    _pageColor = pageColor;
     return _content = (context) => NavigationBarWindow(
       size: bars,
       rowTop: NavigationBarWindow.sheetRowTop,
@@ -872,7 +882,10 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         child: GlassMaterialScope(
           glass: glassSheetGlassOf(context),
           child: GlassPresentedBars(
-            child: GlassLookText(style: textStyle, child: _app),
+            child: GlassLookText(
+              style: textStyle,
+              child: GlassPageBackground(color: pageColor, child: _app),
+            ),
           ),
         ),
       ),
@@ -894,9 +907,17 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         ? _readSourceGlass
         : null;
     final handle = PresentationHandle.of(context);
+    final background = GlassDynamicColor.resolve(
+      GlassTheme.colorsOf(context).background,
+      context,
+    );
     return RawGlassSheet(
       motion: widget.motion,
-      builder: _contentOf(BarRoom.presentedSizeOf(context), look.textStyle),
+      builder: _contentOf(
+        BarRoom.presentedSizeOf(context),
+        look.textStyle,
+        look.backgroundColor == background ? null : look.backgroundColor,
+      ),
       canDismiss: () => handle.canDismiss(DismissTrigger.interaction),
       onDismiss: () => handle.dismiss(DismissTrigger.interaction),
       dismissing: _Dismissing(handle),
