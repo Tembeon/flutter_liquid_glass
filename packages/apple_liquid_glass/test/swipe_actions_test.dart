@@ -430,19 +430,21 @@ void main() {
       );
       Rect title() => tester.getRect(find.text('Delete'));
       final finger = await tester.startGesture(const Offset(595, 26));
-      await finger.moveBy(const Offset(-125, 0));
-      await tester.pump(glassPumpStep);
-      await finger.moveBy(const Offset(-180, 0));
-      await tester.pump(glassPumpStep);
+      Future<void> pull(double dx) async {
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(Offset(dx / 10, 0));
+          await tester.pump(glassPumpStep);
+        }
+      }
+
+      await pull(-125);
+      await pull(-180);
       expect(title().center.dx, moreOrLessEquals(button().center.dx));
-      await finger.moveBy(const Offset(-40, 0));
-      await tester.pump(glassPumpStep);
+      await pull(-40);
       expect(title().left, moreOrLessEquals(button().left + 16));
-      await finger.moveBy(const Offset(200, 0));
-      await tester.pump(glassPumpStep);
+      await pull(200);
       expect(title().center.dx, moreOrLessEquals(button().center.dx));
-      await finger.moveBy(const Offset(-200, 0));
-      await tester.pump(glassPumpStep);
+      await pull(-200);
       expect(title().left, moreOrLessEquals(button().left + 16));
       await finger.up();
       await tester.pump(glassPumpStep);

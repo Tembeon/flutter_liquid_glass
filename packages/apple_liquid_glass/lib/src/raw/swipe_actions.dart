@@ -730,10 +730,11 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _goHome();
   }
 
-  void _goHome() {
+  void _goHome([void Function(double t)? move]) {
     _early?.clear();
     _place = _Place.home;
-    _motion.moveTo(_motion.clock.now, 0);
+    final now = _motion.clock.now;
+    move == null ? _motion.moveTo(now, 0) : move(now);
     _closed();
   }
 
@@ -920,7 +921,11 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   // A row its full swipe swept off stays there for the app to remove; any
   // other closes.
   void _perform(GlassSwipeAction action) {
-    _place == _Place.swept && !_bare ? _closed() : _close();
+    if (_place == _Place.swept && !_bare) {
+      _closed();
+    } else if (_place != _Place.home && _place != _Place.gone) {
+      _goHome(_motion.performed);
+    }
     _acted = true;
     // After the frame: a row that left in it left as this action's answer, a
     // flag reset.

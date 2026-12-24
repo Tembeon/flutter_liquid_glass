@@ -1770,9 +1770,11 @@ void main() {
     );
     final rest = sheetRect(tester).top;
     final first = await tester.startGesture(Offset(200, rest - 60));
-    await first.moveBy(const Offset(0, 80));
-    await tester.pump(glassPumpStep);
-    await first.moveBy(const Offset(0, 40));
+    // Slow at its end, for a release that brings the sheet back.
+    for (final dy in [40.0, 30.0, 20.0, 10.0, 8.0, 6.0, 4.0, 2.0]) {
+      await first.moveBy(Offset(0, dy));
+      await tester.pump(glassPumpStep);
+    }
     for (var i = 0; i < 20; i++) {
       await tester.pump(glassPumpStep);
     }

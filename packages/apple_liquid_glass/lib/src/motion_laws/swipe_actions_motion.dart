@@ -191,10 +191,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// direction rather than by how far the row is open.
   static const double releaseSpeed = 50;
 
-  /// How long a row that a full swipe sends home stands, on its own ground
+  /// How long a row that an action sends home stands, on its own ground
   /// already, before it slides.
   ///
-  /// Measured: 0.030 to 0.035 s.
+  /// Measured for a full swipe: 0.030 to 0.035 s. NEAR: a pressed action
+  /// waits the same.
   static const double _performWait = 0.033;
 
   /// How much further than its commit distance a destructive commit takes the
@@ -590,7 +591,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         if (!leading && trailingDestructive) {
           moveTo(t, -rowWidth, velocity: velocity);
         } else {
-          _moveTo(t, 0, delay: _performWait);
+          performed(t);
         }
         _performing = true;
       case SwipeRelease.opens:
@@ -656,6 +657,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// the buttons scale out.
   void moveTo(double t, double value, {double velocity = 0}) =>
       _moveTo(t, value, velocity: velocity);
+
+  /// An action of the row ran at time [t]: the row closes, but stands a moment
+  /// first, so that one its app takes out of its list in answer [leave]s from
+  /// where it stood.
+  void performed(double t) => _moveTo(t, 0, delay: _performWait);
 
   void _moveTo(
     double t,
