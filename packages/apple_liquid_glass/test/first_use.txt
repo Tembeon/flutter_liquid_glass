@@ -3,10 +3,10 @@
 # paints layers atlases filters pictures (atlases: glass outlines drawn;
 # filters, pictures: what the reads of glass made).
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
-GlassContextMenu again 184 94 133 148 0 0 0
-GlassContextMenu first 184 94 133 148 0 0 0
-GlassMenuAnchor again 229 90 169 152 1 1 2
-GlassMenuAnchor first 229 90 169 152 1 1 2
+GlassContextMenu again 190 94 133 148 0 0 0
+GlassContextMenu first 190 94 133 148 0 0 0
+GlassMenuAnchor again 235 90 169 152 1 1 2
+GlassMenuAnchor first 235 90 169 152 1 1 2
 GlassPageRoute again 1059 502 476 214 0 0 1
 GlassPageRoute first 1059 502 476 214 0 0 1
 GlassTabScaffold search again 696 149 469 109 0 1 1
@@ -19,5 +19,5 @@ showGlassAlert again 249 90 161 163 1 1 1
 showGlassAlert first 249 90 161 163 1 3 1
 showGlassPopover again 223 56 115 157 1 1 1
 showGlassPopover first 223 56 115 157 1 3 1
-showGlassSheet again 354 192 191 182 0 0 1
-showGlassSheet first 354 192 191 182 0 0 1
+showGlassSheet again 355 192 191 182 0 0 1
+showGlassSheet first 355 192 191 182 0 0 1

@@ -28,11 +28,11 @@ showGlassSheet drag rest 0 0 0 59 0 1
 showGlassSheet drag settle 7 66 71 77 0 34
 showGlassSheet liquid close 92 20 104 67 1 47
 showGlassSheet liquid close docked 92 20 89 90 1 50
-showGlassSheet liquid open 397 255 153 67 1 44
+showGlassSheet liquid open 398 255 153 67 1 44
 showGlassSheet pull dragging 0 0 12 33 0 15
 showGlassSheet pull rest 0 0 0 33 0 1
 showGlassSheet pull settle 0 0 12 33 0 41
 showGlassSheet zoom close 92 6 84 61 0 30
-showGlassSheet zoom open 330 199 158 61 0 38
+showGlassSheet zoom open 331 199 158 61 0 38
 showGlassSheet zoom scrub 0 2 32 59 0 12
 showGlassSheet zoom scrub return 0 2 32 59 0 32
