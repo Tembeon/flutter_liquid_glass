@@ -197,6 +197,9 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   // The scroll view whose place in the page [_passesUnderBars] looked up last.
   BuildContext? _lookedUp;
   bool _passes = false;
+  // The outermost vertical scroll views of a page's own, the latest last.
+  final _scrollViews = <_FollowableState>[];
+  bool _shown = true;
 
   late final MotionClock _clock;
   // One scroll for the state's life: an inline predicate rebuilt in a glide
@@ -233,10 +236,27 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final chrome = GlassChrome.maybeOf(context);
-    if (!_followedBySameBars(chrome, _chrome)) _release();
+    final sameBars = _followedBySameBars(chrome, _chrome);
+    if (!sameBars) _release();
     _chrome = chrome;
     _scrolled();
-    if (_follows && followsMotion(context)) _claim();
+    final wasShown = _shown;
+    _shown = _isShownAt(context);
+    if (!_follows) return;
+    if (_shown) {
+      _claim();
+    } else if (wasShown) {
+      for (var scope = _chrome; scope != null; scope = scope.outer) {
+        scope.active.hide(_scroll);
+      }
+    }
+  }
+
+  // Whether what is built at [context] shows: a page under another and a tab
+  // out of sight are muted, a child of an [IndexedStack] is only not visible.
+  static bool _isShownAt(BuildContext context) {
+    final visible = Visibility.of(context);
+    return followsMotion(context) && visible;
   }
 
   @override
@@ -497,10 +517,15 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     return found;
   }
 
-  // The followed scroll view has left the tree: its bars go back to how they
+  // A scroll view of the page has left the tree. Where the bars followed it,
+  // they go on to the latest one that shows under them, or back to how they
   // stand without one.
-  void _left(ScrollPosition position) {
-    if (!_follows || !identical(position, _scroll.position)) return;
+  void _left(_FollowableState scrollView) {
+    _scrollViews.remove(scrollView);
+    if (!_follows || !identical(scrollView.position, _scroll.position)) return;
+    for (final other in _scrollViews.reversed) {
+      if (other.isShown && _leads(other)) return;
+    }
     _follows = _laidOut = false;
     _lookedUp = null;
     _release();
@@ -508,15 +533,59 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _bottom.turn(_clock.now, shown: false, animated: false);
   }
 
+  // Follows [scrollView] if it is laid out under the bars.
+  bool _leads(_FollowableState scrollView) {
+    final ScrollableState(:position, :notificationContext) =
+        scrollView.widget.scrollable;
+    if (notificationContext == null || !position.haveDimensions) return false;
+    // Its metrics, as Flutter reports them of one it has just laid out.
+    final metrics = ScrollMetricsNotification(
+      metrics: position.copyWith(),
+      context: notificationContext,
+    );
+    if (!_passesUnderBars(metrics)) return false;
+    scrollView.heard = true;
+    _follow(metrics);
+    return true;
+  }
+
+  // Whether the bars leave the scroll view of [notification] for the one they
+  // follow: it is out of sight, or beside that one and only laid out again.
+  bool _standsBack(Notification notification) {
+    final context = _lookedUp;
+    _FollowableState? from;
+    _FollowableState? leader;
+    for (final scrollView in _scrollViews) {
+      final ScrollableState(:position, :notificationContext) =
+          scrollView.widget.scrollable;
+      if (identical(notificationContext, context)) from = scrollView;
+      if (_follows && identical(position, _scroll.position)) {
+        leader = scrollView;
+      }
+    }
+    if (from == null || identical(from, leader)) return false;
+    // In a page out of sight nothing shows: there the first one stands in.
+    if (!from.isShown) return _shown || leader != null;
+    final again = from.heard;
+    from.heard = true;
+    return again &&
+        leader != null &&
+        leader.isShown &&
+        notification is ScrollMetricsNotification;
+  }
+
+  void _follow(Notification notification) {
+    _scroll.handle(notification);
+    if (_follows) return;
+    if (_shown) _claim();
+    setState(() => _follows = true);
+  }
+
   bool _heard(Notification notification) {
     if (_ofPage) {
       if (_taken[notification] ?? !_passesUnderBars(notification)) return false;
       _taken[notification] = true;
-      _scroll.handle(notification);
-      if (!_follows) {
-        _claim();
-        setState(() => _follows = true);
-      }
+      if (!_standsBack(notification)) _follow(notification);
       return false;
     }
     if (notification is ScrollNotification ||
@@ -556,7 +625,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   // What a page's own put around this one, which takes its place, left out.
   static ScrollBehavior _withoutPages(ScrollBehavior behavior) =>
       switch (behavior) {
-        _IndicatorBehavior(onLeft: _?, :final parent) => _withoutPages(parent),
+        _IndicatorBehavior(page: _?, :final parent) => _withoutPages(parent),
         _ => behavior,
       };
 
@@ -601,7 +670,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         shows: widget.showsIndicators,
         collapse: after,
         flashTrigger: _flashes,
-        onLeft: _ofPage ? _left : null,
+        page: _ofPage ? this : null,
         keyboardDismissBehavior: _dismissesOnDrag
             ? ScrollViewKeyboardDismissBehavior.onDrag
             : null,
@@ -696,9 +765,8 @@ final class const _IndicatorBehavior(
   required final ValueListenable<Object?> flashTrigger,
   final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
 
-  /// Told the position of an outermost scroll view that leaves the tree; null
-  /// but for a page's own.
-  final ValueChanged<ScrollPosition>? onLeft,
+  /// What follows the outermost scroll views; null but for a page's own.
+  final _GlassContentScrollState? page,
 }) extends ParentScrollBehavior {
   this;
 
@@ -723,17 +791,7 @@ final class const _IndicatorBehavior(
         child: inner,
       );
     }
-    final outer = _InVerticalScroll(
-      child: switch ((onLeft, context)) {
-        (
-          final onLeft?,
-          StatefulElement(state: final ScrollableState scrollable),
-        ) =>
-          _Followable(scrollable: scrollable, onLeft: onLeft, child: child),
-        _ => child,
-      },
-    );
-    if (!shows) return outer;
+    if (!shows) return child;
     final padding = MediaQuery.paddingOf(context);
     return GlassScrollIndicator(
       controller: controller,
@@ -743,7 +801,32 @@ final class const _IndicatorBehavior(
       ),
       displayCorners: displayCornersOf(context),
       flashTrigger: flashTrigger,
-      child: outer,
+      child: child,
+    );
+  }
+
+  // Here and not around the scrollbar: a behavior of an app's over this one
+  // that shows no scrollbars still builds this.
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    final built = super.buildOverscrollIndicator(context, child, details);
+    if (axisDirectionToAxis(details.direction) != Axis.vertical ||
+        context.getInheritedWidgetOfExactType<_InVerticalScroll>() != null) {
+      return built;
+    }
+    return _InVerticalScroll(
+      child: switch ((page, context)) {
+        (
+          final page?,
+          StatefulElement(state: final ScrollableState scrollable),
+        ) =>
+          _Followable(scrollable: scrollable, page: page, child: built),
+        _ => built,
+      },
     );
   }
 
@@ -768,12 +851,12 @@ final class const _IndicatorBehavior(
   };
 }
 
-/// Tells the page around it that its scroll view leaves the tree, and speaks up
-/// for it when it shows again among others that stay in the tree, as the tabs
-/// of an [IndexedStack] do.
+/// Tells the page around it of an outermost scroll view: whether it shows, that
+/// it shows again among others that stay in the tree, as the tabs of an
+/// [IndexedStack] do, and that it leaves the tree.
 class const _Followable({
   required final ScrollableState scrollable,
-  required final ValueChanged<ScrollPosition> onLeft,
+  required final _GlassContentScrollState page,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -781,32 +864,60 @@ class const _Followable({
 }
 
 class _FollowableState() extends State<_Followable> {
-  bool _shown = true;
+  /// Whether the scroll view shows, as far as the widgets around it say, and
+  /// is not leaving the tree with others.
+  bool get isShown => _isShown && !_isLeaving;
+  bool _isShown = true;
+  bool _isLeaving = false;
+
+  /// Whether the page heard of the scroll view since it last came to show.
+  bool heard = false;
+
+  ScrollPosition get position => widget.scrollable.position;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.page._scrollViews.add(this);
+  }
+
+  @override
+  void didUpdateWidget(_Followable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.page, widget.page)) return;
+    oldWidget.page._left(this);
+    widget.page._scrollViews.add(this);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final shown = followsMotion(context);
-    final returns = shown && !_shown;
-    _shown = shown;
+    final shown = _GlassContentScrollState._isShownAt(context);
+    final returns = shown && !_isShown;
+    _isShown = shown;
+    if (!shown) heard = false;
     if (!returns) return;
-    // After the frame: the metrics of a scroll view, as Flutter reports them of
-    // one it has just laid out.
+    // After the frame: the scroll view is laid out where it shows.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final ScrollableState(:position, :notificationContext) =
-          widget.scrollable;
-      if (notificationContext == null || !position.haveDimensions) return;
-      ScrollMetricsNotification(
-        metrics: position.copyWith(),
-        context: notificationContext,
-      ).dispatch(notificationContext);
+      if (mounted && _isShown && widget.page.mounted) widget.page._leads(this);
     }, debugLabel: 'GlassPageScaffold.scrollViewShown');
   }
 
   @override
+  void deactivate() {
+    _isLeaving = true;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isLeaving = false;
+  }
+
+  @override
   void dispose() {
-    widget.onLeft(widget.scrollable.position);
+    widget.page._left(this);
     super.dispose();
   }
 

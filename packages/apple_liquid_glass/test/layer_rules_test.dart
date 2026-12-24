@@ -801,8 +801,6 @@ const _pastTheDoor = {
       "a loupe's stand-in tells the text input that shows it",
   'lib/src/widgets/controls/date_picker_wheels.dart':
       "the wheels' group tells its picker, which asks the app",
-  'lib/src/widgets/navigation/chrome_content_scroll.dart':
-      'a scroll view that leaves tells the page whose bars follow it',
   'lib/src/widgets/navigation/column_divider.dart':
       "a drag's start and moves, in the callbacks of a DragInteraction",
   'lib/src/widgets/navigation/search_host.dart':
