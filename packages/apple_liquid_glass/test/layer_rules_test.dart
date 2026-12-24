@@ -771,6 +771,20 @@ const _glassBans = [
     },
   ),
   Ban(
+    'an offset from the start',
+    r'\b(?:pixels\s*[-<>]=?\s*[\w.]*minScrollExtent|extentBefore|extentAfter)\b',
+    reason:
+        'What stands over a scroll view answers to how far its content has '
+        'gone from its top (ScrollFromTop.fromTop): a list that grows from the '
+        'bottom counts its offset the other way.',
+    bannedIn: {'lib/src/widgets/navigation/'},
+    // The pages of a pager lie along the reading direction.
+    allowedIn: {
+      'lib/src/widgets/navigation/page_scroll_physics.dart',
+      'lib/src/widgets/navigation/page_view.dart',
+    },
+  ),
+  Ban(
     'a hand-written follow',
     r'\.add(?:Render)?Listener\(markNeeds(?:Paint|Layout)\)',
     reason:

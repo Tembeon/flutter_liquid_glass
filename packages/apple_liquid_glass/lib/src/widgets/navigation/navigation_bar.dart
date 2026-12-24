@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.d
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_search.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
@@ -630,7 +631,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   static double _offsetIn(ScrollMetrics? metrics) {
     if (metrics == null || !metrics.hasContentDimensions) return 0;
-    return metrics.pixels - metrics.minScrollExtent;
+    return metrics.fromTop;
   }
 
   // The scroll view the bar follows changes during a build, so the bar
@@ -670,7 +671,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final shown =
         widget.largeTitle == null ||
         (laidOut &&
-            metrics.pixels - metrics.minScrollExtent >=
+            metrics.fromTop >=
                 widget._scrolledUnderAfter(_largeHeight, _field) - 0.5);
     final appears = !_laidOut;
     _laidOut = laidOut;

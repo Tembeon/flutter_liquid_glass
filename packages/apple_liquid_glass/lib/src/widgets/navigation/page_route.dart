@@ -23,6 +23,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/scroll_from_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart'
     show GlassHighlightPaint, GlassSurface;
 import 'package:flutter/foundation.dart';

@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/scroll_from_top.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -116,7 +117,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
       _scrolledBy = next?.select((scroll) {
         final metrics = scroll.metrics;
         if (metrics == null || !metrics.hasContentDimensions) return 0.0;
-        return metrics.pixels - metrics.minScrollExtent;
+        return metrics.fromTop;
       })?..addRenderListener(_moved);
     }
     _moved();

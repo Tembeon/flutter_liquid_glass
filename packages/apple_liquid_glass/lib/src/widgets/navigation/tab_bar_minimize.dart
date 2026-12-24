@@ -185,7 +185,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     }
     final metrics = next?.metrics;
     away.last = metrics != null && metrics.hasContentDimensions
-        ? metrics.pixels
+        ? metrics.downward(metrics.pixels)
         : null;
     _scroll = next;
     _phase = MotionScrollPhase.idle;
@@ -203,9 +203,9 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     final phase = scroll.phase;
     final previous = _phase;
     _phase = phase;
-    final offset = metrics.pixels;
-    final min = metrics.minScrollExtent;
-    final max = metrics.maxScrollExtent;
+    final offset = metrics.downward(metrics.pixels);
+    final min = metrics.topEnd;
+    final max = metrics.bottomEnd;
     if (!_body.motion.behavior.minimizes || _searching) {
       away.last = offset;
       return;
@@ -230,7 +230,10 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
         away.scroll(offset, min: min, max: max, tracking: true);
       case MotionScrollPhase.decelerating:
         away.scroll(
-          scroll.glideTarget ?? offset,
+          switch (scroll.glideTarget) {
+            final target? => metrics.downward(target),
+            null => offset,
+          },
           min: min,
           max: max,
           tracking: false,

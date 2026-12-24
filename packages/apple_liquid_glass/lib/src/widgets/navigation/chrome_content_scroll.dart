@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/scroll_from_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart'
@@ -335,9 +336,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     if (position == null || !position.hasPixels) return;
     position
         .animateTo(
-          position.axisDirection == AxisDirection.up
-              ? position.maxScrollExtent
-              : position.minScrollExtent,
+          position.downward(position.topEnd),
           duration: ScrollToTopCurve.duration,
           curve: const ScrollToTopCurve(),
         )
@@ -404,12 +403,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final appears = laidOut && !_laidOut;
     if (kDebugMode && appears) _debugCheckPadding();
     _laidOut = laidOut;
-    final (above, below) = laidOut
-        ? switch (metrics.axisDirection) {
-            AxisDirection.down => (metrics.extentBefore, metrics.extentAfter),
-            AxisDirection.up => (metrics.extentAfter, metrics.extentBefore),
-            AxisDirection.left || AxisDirection.right => (0.0, 0.0),
-          }
+    final (above, below) = laidOut && metrics.axis == Axis.vertical
+        ? (metrics.fromTop, metrics.toBottom)
         : (0.0, 0.0);
     _show(_top, above > after + 0.5, appears);
     _show(_bottom, below > 0.5, appears);
@@ -980,12 +975,17 @@ class const LargeTitleScrollPhysics({
   ) {
     final base = super.createBallisticSimulation(position, velocity);
     if (position.outOfRange || !released()) return base;
-    final start = position.minScrollExtent;
+    final top = position.topEnd;
     final rest =
-        (base == null ? position.pixels : LargeTitleSnap.restOf(base)) - start;
+        position.downward(
+          base == null ? position.pixels : LargeTitleSnap.restOf(base),
+        ) -
+        top;
     final snap = LargeTitleSnap.target(rest, collapseExtent);
     if (snap == null) return base;
-    final target = math.min(start + snap, position.maxScrollExtent);
+    final target = position.downward(
+      math.min(top + snap, position.bottomEnd),
+    );
     final tolerance = toleranceFor(position);
     // A page that scrolls by less than the title collapses ends short of the
     // snap. Where it stands there a spring would end as it starts, and the

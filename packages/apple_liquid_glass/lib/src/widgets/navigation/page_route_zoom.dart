@@ -803,13 +803,9 @@ final class _ZoomHandoff(final _ZoomState _zoom) extends ScrollHandoff {
         !_zoom.host.dismissShouldBegin()) {
       return false;
     }
-    return switch (position.axisDirection) {
-      AxisDirection.down =>
-        delta > 0 && position.pixels <= position.minScrollExtent,
-      AxisDirection.up =>
-        delta < 0 && position.pixels >= position.maxScrollExtent,
-      _ => false,
-    };
+    return position.axis == Axis.vertical &&
+        position.downward(delta) > 0 &&
+        position.fromTop <= 0;
   }
 
   @override
