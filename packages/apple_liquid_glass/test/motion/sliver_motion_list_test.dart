@@ -653,6 +653,254 @@ void main() {
     });
   }
 
+  group('once the start of a list has scrolled out of view, what shows stays '
+      'as', () {
+    for (final (what, change) in <(String, List<int> Function(List<int>))>[
+      ('a row arrives first', (ids) => [100, ...ids]),
+      ('a row arrives before the view', (ids) => [...ids]..insert(3, 100)),
+      (
+        'more rows arrive than the list keeps ready',
+        (ids) => [for (var i = 100; i < 160; i++) i, ...ids],
+      ),
+      ('the first row leaves', (ids) => [...ids]..removeAt(0)),
+      ('rows before the view leave', (ids) => [...ids]..removeRange(1, 5)),
+      (
+        'rows arrive, leave and change places before the view',
+        (ids) => [100, 4, 101, 0, ...ids.skip(5)],
+      ),
+      (
+        'rows before the view go after it',
+        (ids) => [
+          ...ids.take(3),
+          ...ids.skip(8).take(20),
+          ...ids.skip(3).take(5),
+          ...ids.skip(28),
+        ],
+      ),
+    ]) {
+      for (final animated in [true, false]) {
+        testWidgets('$what${animated ? ', animated' : ''}', (tester) async {
+          final scroll = ScrollController();
+          addTearDown(scroll.dispose);
+          final host = GlobalKey<_EndedState>();
+          await tester.pumpWidget(
+            _Ended(
+              key: host,
+              controller: scroll,
+              physics: const ClampingScrollPhysics(),
+              count: 60,
+            ),
+          );
+          scroll.jumpTo(205);
+          await tester.pump();
+          final list = host.currentState!;
+          double top(int id) =>
+              tester.getTopLeft(find.byKey(ValueKey<Object>(id))).dy;
+          expect(top(11), 15);
+          final next = change(list.ids);
+          animated
+              ? withSpring(_spring, () => list.change(next))
+              : list.change(next);
+          for (var i = 0; i < 60; i++) {
+            await tester.pump(frame);
+            for (var id = 10; id < 16; id++) {
+              expect(
+                top(id),
+                moreOrLessEquals(20.0 * id - 205, epsilon: 0.01),
+                reason: 'row $id, frame $i',
+              );
+            }
+          }
+          expect(tester.binding.hasScheduledFrame, isFalse);
+          // The way back leads to the first row, with nothing between.
+          for (var i = 0; i < 400 && scroll.offset > 0; i++) {
+            scroll.jumpTo(math.max(0, scroll.offset - 13));
+            await tester.pump(frame);
+          }
+          await tester.pump(frame);
+          expect(scroll.offset, 0);
+          for (var i = 0; i < 5; i++) {
+            expect(top(next[i]), moreOrLessEquals(20.0 * i, epsilon: 0.01));
+          }
+        });
+      }
+    }
+
+    // The scroll stands at 205: the row 10 shows its lower part.
+    for (final (what, change, rows, offset)
+        in <(String, List<int> Function(List<int>), Map<int, double>, double)>[
+          (
+            'the first of it leaves',
+            (ids) => [...ids]..remove(10),
+            {9: -25, 11: -5, 12: 15},
+            205,
+          ),
+          (
+            'the first of it leaves with rows before it',
+            (ids) => [...ids]..removeRange(8, 11),
+            {7: -25, 11: -5, 12: 15},
+            165,
+          ),
+          (
+            'another takes the place of the first of it',
+            (ids) => [
+              for (final id in ids) id == 10 ? 100 : id,
+            ],
+            {9: -25, 100: -5, 11: 15},
+            205,
+          ),
+          (
+            'others take the places of a run that starts before it',
+            (ids) => [
+              for (final id in ids) id >= 6 && id < 13 ? 100 + id : id,
+            ],
+            {110: -5, 112: 35, 13: 55},
+            205,
+          ),
+          (
+            'the first of it goes down',
+            (ids) => [...ids]
+              ..remove(10)
+              ..insert(13, 10),
+            {9: -25, 11: -5, 13: 35, 10: 55, 14: 75},
+            205,
+          ),
+          (
+            'one of it goes to the start of the list',
+            (ids) => [12, ...ids.where((id) => id != 12)],
+            {10: -5, 11: 15, 13: 35},
+            225,
+          ),
+          (
+            'a row before it comes into it',
+            (ids) => [...ids]
+              ..remove(4)
+              ..insert(11, 4),
+            {10: -5, 11: 15, 4: 35, 12: 55},
+            185,
+          ),
+          (
+            'all of it leaves',
+            (ids) => [...ids]..removeRange(10, 16),
+            {9: -20, 16: 0, 17: 20},
+            200,
+          ),
+          (
+            'it is put into another order',
+            (ids) => ids.reversed.toList(),
+            {49: -5, 48: 15},
+            205,
+          ),
+        ]) {
+      testWidgets('the rest of it, as $what', (tester) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final host = GlobalKey<_EndedState>();
+        await tester.pumpWidget(
+          _Ended(
+            key: host,
+            controller: scroll,
+            physics: const ClampingScrollPhysics(),
+            count: 60,
+          ),
+        );
+        scroll.jumpTo(205);
+        await tester.pump();
+        final list = host.currentState!;
+        withSpring(_spring, () => list.change(change(list.ids)));
+        await untilRest(tester);
+        expect(scroll.offset, offset);
+        expect({
+          for (final id in rows.keys)
+            id: tester
+                .getTopLeft(
+                  find.byKey(ValueKey<Object>(id), skipOffstage: false),
+                )
+                .dy,
+        }, rows);
+      });
+    }
+
+    testWidgets('rows leave and grow in a list that has gone by whole', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      var first = [for (var i = 0; i < 12; i++) i];
+      var tall = 20.0;
+      late StateSetter set;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox.square(
+              dimension: 100,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  set = setState;
+                  return CustomScrollView(
+                    controller: scroll,
+                    slivers: [
+                      SliverMotionList(
+                        ids: first,
+                        itemBuilder: (context, id) =>
+                            SizedBox(height: id == 11 ? tall : 20),
+                      ),
+                      SliverMotionList(
+                        ids: [for (var i = 100; i < 140; i++) i],
+                        itemBuilder: (context, id) =>
+                            SizedBox(key: ValueKey(id), height: 20),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final from in [250.0, 600.0]) {
+        first = [for (var i = 0; i < 12; i++) i];
+        tall = 20;
+        set(() {});
+        await untilRest(tester);
+        scroll.jumpTo(from);
+        await tester.pump();
+        final shown = ValueKey<Object>(from == 250 ? 102 : 119);
+        final top = tester.getTopLeft(find.byKey(shown)).dy;
+        var length = 240.0;
+        for (final (ids, last) in [
+          ([0, 1, 5, 6, 7, 8, 9, 10, 11], 20.0),
+          ([0, 1, 5, 6, 7, 8], 20.0),
+          ([20, 21, 0, 1, 5, 6, 7, 8, 11], 20.0),
+          ([20, 21, 0, 1, 5, 6, 7, 8, 11], 70.0),
+          (<int>[], 70.0),
+        ]) {
+          withSpring(
+            _spring,
+            () => set(() {
+              first = ids;
+              tall = last;
+            }),
+          );
+          for (var i = 0; i < 30; i++) {
+            await tester.pump(frame);
+            expect(
+              tester.getTopLeft(find.byKey(shown)).dy,
+              top,
+              reason: '$from, $ids, frame $i',
+            );
+          }
+          length = 20.0 * ids.length + (ids.contains(11) ? last - 20 : 0);
+          expect(scroll.offset, from - 240 + length, reason: '$from, $ids');
+        }
+        scroll.jumpTo(0);
+        await untilRest(tester);
+      }
+    });
+  });
+
   testWidgets('a row that finishes leaving after the list has scrolled away '
       'from it moves no row in view', (tester) async {
     final scroll = ScrollController();

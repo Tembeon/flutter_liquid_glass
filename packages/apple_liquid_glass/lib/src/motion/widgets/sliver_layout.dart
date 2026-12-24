@@ -35,6 +35,11 @@ import 'package:flutter/widgets.dart';
 /// slide along and a scroll view at its end scrolls back as rows leave, both
 /// without a jump. The frame's transaction decides as in `MotionLayout`.
 ///
+/// Once the start of the list has scrolled out of view, what the reader sees
+/// stays where it is, whatever arrives, leaves or grows before it, in this
+/// list or in one that has scrolled away whole: the scroll offset takes the
+/// change instead. Rows in view that are put into another order hold nothing.
+///
 /// Rects are in the list's scroll offsets, so a scroll during a change moves
 /// the rows together and neither starts nor bends a motion. Rows are drawn
 /// where they slide, hit where [hitPolicy] says (by default where the list
@@ -49,9 +54,7 @@ import 'package:flutter/widgets.dart';
 /// the list grows up (or to the left) from its first id, so [ids] holds the
 /// newest first, and its rects run from zero into the negative. A row that
 /// arrives there while the view stands at the list's start enters and moves
-/// the others up; while the reader has scrolled away from it, the rows in
-/// view stay where they are, whatever arrives, leaves or grows before them:
-/// the scroll offset takes the change instead.
+/// the others up.
 ///
 /// ```dart
 /// CustomScrollView(
@@ -229,6 +232,7 @@ class _SliverMotionListState()
 
   void _sort(List<Object> ids) {
     _keeps = listEquals(ids, _ids);
+    if (!_keeps) _changed = true;
     final present = ids.toSet();
     updateGhosts(_ids, present);
     _arrived = present.difference(_ids.toSet());
@@ -348,8 +352,19 @@ class _SliverMotionListState()
   // builds nothing again.
   final Expando<(_RowMade, Widget)> _made = Expando();
 
+  // How many rows are before [probe], those that leave aside.
+  int _rankOf(_RenderProbe probe) => _semantics[probe._listIndex] ?? 0;
+
   // How wide the list was as its rows were last placed.
   double? _across;
+
+  // Where the list last put its rows, and how far its coordinates have moved
+  // since then.
+  Map<Object, Rect> _laid = const {};
+  double _laidMoved = 0;
+
+  // Whether the build has other rows than those of [_laid], or another order.
+  bool _changed = false;
 
   void _resolve(_RenderSliverHost host) {
     final rects = <Object, Rect>{};
@@ -357,7 +372,7 @@ class _SliverMotionListState()
       if (probe.ghost || !probe.hasSize) continue;
       if ((probe as _RenderProbe).keptAlive) continue;
       rects[probe.id] = probe.layoutRect;
-      probe.laidOutIndex = probe._listIndex;
+      probe.laidOutRank = _rankOf(probe);
     }
     final motion = this.motion;
     final leaving = <Object>{};
@@ -381,6 +396,9 @@ class _SliverMotionListState()
     }
     place(host, rects, arrived: _arrived, still: widget.still);
     _arrived = const {};
+    _laid = rects;
+    _laidMoved = 0;
+    _changed = false;
   }
 }
 
@@ -504,9 +522,9 @@ class _RenderSliverRows({required super.childManager})
     return false;
   }
 
-  /// The row in view that the next layout keeps where it is, whatever happens
-  /// to the rows before it, and where it was laid out; null to keep none.
-  ({_RenderProbe row, double offset, int index})? held;
+  /// The row the next layout keeps in its place, whatever happens to the rows
+  /// before it; null to keep none.
+  _Held? held;
 
   /// How much further along the last layout found [held] than it was: the
   /// correction it asked the scroll view for.
@@ -561,32 +579,37 @@ class _RenderSliverRows({required super.childManager})
     final from = constraints.scrollOffset + constraints.cacheOrigin;
     var length = 0.0;
     var rows = 0;
-    for (var at = childBefore(row); at != null; at = childBefore(at)) {
-      length += paintExtentOf(at);
+    // Where the held row belongs: after the rows that took the place it keeps.
+    var to = held.to;
+    void count(RenderBox before) {
+      final extent = paintExtentOf(before);
+      length += extent;
       rows++;
+      if (indexOf(before) >= held.first) to += extent;
     }
-    while (length < held.offset - from && indexOf(firstChild!) > 0) {
+
+    for (var at = childBefore(row); at != null; at = childBefore(at)) {
+      count(at);
+    }
+    while (indexOf(firstChild!) > 0 &&
+        (length < to - from || indexOf(firstChild!) > held.first)) {
       insertAndLayoutLeadingChild(box, parentUsesSize: true);
-      length += paintExtentOf(firstChild!);
-      rows++;
+      count(firstChild!);
     }
     final start = indexOf(firstChild!);
     var offset = start == 0 ? length : math.max(length, held.offset);
-    if (start > 0 && indexOf(row) != held.index) {
+    if (start > 0 && held.came != 0) {
       // What came or went before the rows laid out is as tall as they are.
       final each = rows == 0 ? paintExtentOf(row) : length / rows;
       offset = math.max(
         length,
-        held.offset + (indexOf(row) - held.index) * each,
+        held.offset + held.came * each,
       );
     }
     // As far back as the scroll stands, which is further on than the rows are
     // laid out for while the end of the list is on its way.
-    final moved = math.max(
-      offset - held.offset,
-      -constraints.scrollOffset - ahead,
-    );
-    if (moved.abs() < precisionErrorTolerance) offset = held.offset;
+    final moved = math.max(offset - to, -constraints.scrollOffset - ahead);
+    if (moved.abs() < precisionErrorTolerance) offset = to;
     _placeOf(row).layoutOffset = offset;
     for (var at = childBefore(row); at != null; at = childBefore(at)) {
       _placeOf(at).layoutOffset = offset -= paintExtentOf(at);
@@ -594,6 +617,19 @@ class _RenderSliverRows({required super.childManager})
     return moved.abs() < precisionErrorTolerance ? 0 : moved;
   }
 }
+
+/// A row that keeps its place through a layout.
+///
+/// It was laid out at `offset`, and `came` more rows are before it since then.
+/// The rows from the index `first` to it are to start at `to`: its own index
+/// and its own offset, unless rows in view before it left or changed places.
+typedef _Held = ({
+  _RenderProbe row,
+  double offset,
+  int came,
+  int first,
+  double to,
+});
 
 extension on SliverConstraints {
   /// The direction the rows of a list follow each other in.
@@ -762,6 +798,11 @@ class _RenderSliverHost(
   @override
   void performLayout() {
     var lag = _lag;
+    // The list lies before the view, all of it.
+    final isPast =
+        _ended &&
+        _length > 0 &&
+        constraints.scrollOffset >= _length + math.max(0, lag);
     _layOutRows(lag);
     var laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) {
@@ -774,12 +815,23 @@ class _RenderSliverHost(
         );
         _length += moved;
         _seen += moved;
+        state._laidMoved += moved;
         for (final probe in probes) {
-          (probe as _RenderProbe).laidOutIndex = probe._listIndex;
+          (probe as _RenderProbe).laidOutRank = state._rankOf(probe);
         }
       }
       geometry = laid;
       return;
+    }
+    if (isPast && _reachesEnd) {
+      // What follows the list stays where it is.
+      final moved = laid.scrollExtent - _length;
+      if (moved.abs() > precisionErrorTolerance) {
+        _length = laid.scrollExtent;
+        _ids = state._ids;
+        geometry = SliverGeometry(scrollOffsetCorrection: moved);
+        return;
+      }
     }
     final (length, ended, ids, seen) = (_length, _ended, _ids, _seen);
     _length = laid.scrollExtent;
@@ -816,23 +868,128 @@ class _RenderSliverHost(
     scheduleResolve();
   }
 
-  // The row the reader sees nearest to the list's start, once the start has
-  // scrolled out of view: in a list that grows up from its newest row, what
-  // comes and goes there leaves the reader alone.
-  ({_RenderProbe row, double offset, int index})? get _held {
+  // What keeps its place once the start of the list has scrolled out of view:
+  // what comes and goes before the view leaves the reader alone.
+  _Held? get _held {
     final scroll = constraints.scrollOffset;
-    if (!constraints.reversed || scroll <= 0) return null;
-    ({_RenderProbe row, double offset, int index})? held;
+    if (scroll <= 0 || state._laid.isEmpty) return null;
+    // The layout before this one, in the same frame, has put it in its place.
+    if (_settled case final row? when row.attached && !row.keptAlive) {
+      final at = row._place?.layoutOffset;
+      return at == null ? null : _heldAt(row, at);
+    }
+    final end = scroll + constraints.remainingPaintExtent + _ahead.abs();
+    final shown = <(_RenderProbe, double)>[];
+    (_RenderProbe, double)? before;
+    (_RenderProbe, double)? after;
     for (final probe in probes) {
       if (probe is! _RenderProbe || probe.ghost || probe.keptAlive) continue;
-      final was = state.motion.hostLaidOut(probe.id);
+      final was = _wasAt(probe.id);
       if (was == null) continue;
-      final (start, end) = constraints.along(was);
-      if (end <= scroll || held != null && start >= held.offset) continue;
-      held = (row: probe, offset: start, index: probe.laidOutIndex);
+      if (was.$2 <= scroll) {
+        if (before == null || was.$1 > before.$2) before = (probe, was.$1);
+      } else if (was.$1 >= end) {
+        if (after == null || was.$1 < after.$2) after = (probe, was.$1);
+      } else {
+        shown.add((probe, was.$1));
+      }
     }
-    return held;
+    if (!state._changed) {
+      if (shown.isEmpty) return null;
+      final (row, start) = shown.reduce((a, b) => b.$2 < a.$2 ? b : a);
+      return _heldAt(row, start);
+    }
+    final isBare = shown.isEmpty;
+    if (isBare && after == null) {
+      // The view has not come here just now, far past the rows laid out.
+      final wasHere =
+          _ended || state._laid.keys.any((id) => _wasAt(id)!.$2 > scroll);
+      return before == null || !wasHere ? null : _heldAt(before.$1, before.$2);
+    }
+    if (isBare) shown.add(after!);
+    shown.sort((a, b) => a.$2.compareTo(b.$2));
+    final still = state.widget.still;
+    final loose = [
+      for (final row in shown)
+        if (!still.contains(row.$1.id)) row,
+    ];
+    final kept = _firstInOrder(loose.isEmpty ? shown : loose);
+    if (kept == null) return null;
+    final (row, start) = kept;
+    // The place of the first row in view, which may be another that left or
+    // went elsewhere: the rows that are there in its stead take it.
+    var to = start;
+    var left = 0;
+    for (final id in state._laid.keys) {
+      final (from, until) = _wasAt(id)!;
+      if (until <= scroll || from >= start) continue;
+      to = math.min(to, from);
+      final at = state._indexOf[id];
+      if (at == null || state.ghosts.contains(id)) left++;
+    }
+    // Where all that was in view has left, what follows starts at its edge.
+    if (isBare) to = math.max(to, scroll);
+    var first = row._listIndex;
+    for (var i = first - 1; i >= 0; i--) {
+      final id = state._order[i];
+      if (state.ghosts.contains(id)) continue;
+      if (_wasAt(id) case (_, final until)) {
+        if (until <= scroll) break;
+      } else if (!state._arrived.contains(id) || left-- <= 0) {
+        break;
+      }
+      first = i;
+    }
+    return (
+      row: row,
+      offset: start,
+      came: _cameBefore(row),
+      first: first,
+      to: to,
+    );
   }
+
+  _Held _heldAt(_RenderProbe row, double at) => (
+    row: row,
+    offset: at,
+    came: _cameBefore(row),
+    first: row._listIndex,
+    to: at,
+  );
+
+  // How many more rows are before [row] than as it was last laid out.
+  int _cameBefore(_RenderProbe row) => state._rankOf(row) - row.laidOutRank;
+
+  // Where the row [id] started and ended as it was last placed, in the scroll
+  // offsets of now.
+  (double, double)? _wasAt(Object id) {
+    final was = state._laid[id];
+    if (was == null) return null;
+    final (start, end) = constraints.along(was);
+    return (start + state._laidMoved, end + state._laidMoved);
+  }
+
+  // The first of the most of [rows], given in their old order, that still
+  // follow each other, or null where fewer than half do: put into another
+  // order, they show nothing the reader could stay with.
+  static (_RenderProbe, double)? _firstInOrder(
+    List<(_RenderProbe, double)> rows,
+  ) {
+    final runs = List.filled(rows.length, 1);
+    var best = rows.length - 1;
+    for (var i = rows.length - 1; i >= 0; i--) {
+      final at = rows[i].$1._listIndex;
+      for (var j = i + 1; j < rows.length; j++) {
+        if (rows[j].$1._listIndex < at) continue;
+        runs[i] = math.max(runs[i], runs[j] + 1);
+      }
+      if (runs[i] >= runs[best]) best = i;
+    }
+    return rows.length > 1 && runs[best] * 2 <= rows.length ? null : rows[best];
+  }
+
+  // The row this frame's last layout held.
+  _RenderProbe? _settled;
 
   // The list's length, whether its last row told it, its rows, and how far down
   // they were laid out, as they last were.
@@ -878,9 +1035,11 @@ class _RenderSliverHost(
               ),
             ),
           );
+    final held = _held;
+    _settled = held?.row;
     _ahead = to - scroll;
     (child! as _RenderSliverRows)
-      ..held = _held
+      ..held = held
       ..ahead = -_ahead;
     child!.layout(
       to == scroll
@@ -928,7 +1087,10 @@ class _RenderSliverHost(
   );
 
   @override
-  void resolve() => state._resolve(this);
+  void resolve() {
+    _settled = null;
+    state._resolve(this);
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -1013,8 +1175,9 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
   /// nowhere.
   bool get keptAlive => _place?.keptAlive ?? false;
 
-  /// The row's index in the list where the motion has it laid out.
-  int laidOutIndex = 0;
+  /// How many rows, those that leave aside, were before this one where the
+  /// motion has it laid out.
+  int laidOutRank = 0;
 
   /// The child's size: a ghost takes no room but keeps what it drew.
   @override
