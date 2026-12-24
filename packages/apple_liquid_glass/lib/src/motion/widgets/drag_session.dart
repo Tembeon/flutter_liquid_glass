@@ -553,7 +553,7 @@ final class DragSession._({
     _overlay.insert(_entry);
     if (pointer case final pointer?) {
       GestureBinding.instance.pointerRouter.addRoute(pointer, _event);
-      HardwareKeyboard.instance.addHandler(_escape);
+      FocusManager.instance.addEarlyKeyEventHandler(_escape);
       _speed.addPosition(t, _finger);
     }
     for (final site in places.sites) {
@@ -612,13 +612,15 @@ final class DragSession._({
     });
   }
 
-  bool _escape(KeyEvent event) {
+  // Ahead of what has the focus: Escape ends the drag and closes no sheet
+  // around it.
+  KeyEventResult _escape(KeyEvent event) {
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape) {
-      return false;
+      return KeyEventResult.ignored;
     }
     cancel();
-    return true;
+    return KeyEventResult.handled;
   }
 
   // The things go with the finger, those under the top one still gathering.
@@ -876,7 +878,7 @@ final class DragSession._({
   void _stopHearing() {
     if (pointer case final pointer?) {
       GestureBinding.instance.pointerRouter.removeRoute(pointer, _event);
-      HardwareKeyboard.instance.removeHandler(_escape);
+      FocusManager.instance.removeEarlyKeyEventHandler(_escape);
     }
     if (_around case final around? when around.mounted) around.leave(this);
     _around = null;
@@ -1172,7 +1174,21 @@ final class DragSession._({
       _enter(site);
       site.hover(this, lead.motion.frame.valueAt(clock.now).center);
     }
-    focus.requestFocus();
+    focus
+      ..addListener(_focusMoved)
+      ..requestFocus();
+  }
+
+  bool _hadFocus = false;
+
+  // The keys go elsewhere, as with a page or an alert that opens: nothing is
+  // left to drop it by.
+  void _focusMoved() {
+    if (focus.hasFocus) {
+      _hadFocus = true;
+    } else if (_hadFocus) {
+      cancel();
+    }
   }
 
   /// Answers a key while the keyboard carries.

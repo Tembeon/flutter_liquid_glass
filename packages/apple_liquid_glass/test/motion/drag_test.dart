@@ -1030,6 +1030,67 @@ void main() {
     expect(heard, ['one took one']);
     expectRest(tester);
   });
+
+  testWidgets('a drag of the keyboard ends as the focus goes elsewhere', (
+    tester,
+  ) async {
+    final other = FocusNode();
+    addTearDown(other.dispose);
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            const Expanded(
+              child: _Board({
+                'one': ['a', 'b'],
+                'two': ['c'],
+              }),
+            ),
+            Focus(focusNode: other, child: const SizedBox(height: 20)),
+          ],
+        ),
+      ),
+    );
+    _places(tester).homes.first.takeFocus();
+    await tester.pump(_frame);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump(_frame);
+    expect(_places(tester).held, isNotNull);
+    other.requestFocus();
+    await tester.pumpAndSettle();
+    expect(_places(tester).running, isEmpty);
+    expect(other.hasFocus, isTrue);
+  });
+
+  testWidgets('the Escape that ends a drag closes nothing around it', (
+    tester,
+  ) async {
+    var closed = 0;
+    await tester.pumpWidget(
+      _app(
+        CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () => closed++,
+          },
+          child: const Focus(
+            autofocus: true,
+            child: _Board({
+              'one': ['a', 'b'],
+            }),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(_frame);
+    final gesture = await _lift(tester, find.text('a'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(_places(tester).held, isNull);
+    expect(closed, 0);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(closed, 1);
+  });
 }
 
 /// A second view beside the tester's.
