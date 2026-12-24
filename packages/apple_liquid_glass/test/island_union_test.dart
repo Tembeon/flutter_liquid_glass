@@ -1104,6 +1104,32 @@ void main() {
     expect(_unionSurface(tester).glass.isClear, isTrue);
   });
 
+  testWidgets("islands freed of a tinted union turn from the union's tint into "
+      'their own', (tester) async {
+    await tester.pumpWidget(
+      const _Bar(
+        capsules: [
+          ('one', ['a', 'b', 'c']),
+        ],
+        tints: {'a': _blue},
+      ),
+    );
+    await tester.settleMotion();
+    withGlassContainerAnimation(
+      () => _bar(tester).showUnions(const {'a': null, 'b': null, 'c': null}),
+    );
+    await tester.pump(glassPumpStep);
+    var alpha = _own(tester, 'b')!.tint?.a ?? 0;
+    expect(alpha, moreOrLessEquals(_blue.a, epsilon: 0.02));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      final next = _own(tester, 'b')!.tint?.a ?? 0;
+      expect(next, moreOrLessEquals(alpha, epsilon: 0.15), reason: 'frame $i');
+      alpha = next;
+    }
+    expect(alpha, moreOrLessEquals(0, epsilon: 0.01));
+  });
+
   testWidgets('a container may move in the frame after its last union was cut '
       'out of it', (tester) async {
     final container = GlobalKey();

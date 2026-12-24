@@ -1392,8 +1392,9 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
 
   /// Grows the body into its box as [growFrom] does, as the glass of a union
   /// left to its islands: as present as [glass] is, and on its way there as it
-  /// was. One island [alone] takes it whole, with its speed, its swell and its
-  /// press; several have it in parts.
+  /// was, its outline and its tint turning into the island's own. One island
+  /// [alone] takes it whole, with its speed, its swell and its press; several
+  /// have it in parts.
   void growOn(
     double t,
     Rect from,
@@ -1406,11 +1407,42 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     _matching = null;
     _materializing = glass.materializes;
     _apart = glass.materializes != null;
+    if (glass.shape != _shape) {
+      _turnShape(t, glass, animation.center, delay: delay);
+    }
+    _turnTint(t, glass, animation.center, delay: delay);
     growFrom(t, from, animation, delay: delay);
     if (!alone) return;
     _grown.setVelocity(t, glass.momentum.velocity);
     _partner.takeOver(glass.partner, box: size);
     press.takeOver(t, glass.press);
+  }
+
+  // The outline and the tint of [glass], which the body goes on from, turn into
+  // its own.
+  void _turnShape(
+    double t,
+    GlassHandOver glass,
+    MotionAnimation animation, {
+    required double delay,
+  }) => _outline.turn(
+    t,
+    from: (glass.shape, glass.size),
+    to: (_shape, size),
+    animation: animation,
+    delay: delay,
+  );
+
+  void _turnTint(
+    double t,
+    GlassHandOver glass,
+    MotionAnimation animation, {
+    required double delay,
+  }) {
+    final own = _tint.current;
+    _tint
+      ..to(t, glass.tint)
+      ..to(t, own, animation: animation, delay: delay);
   }
 
   /// How fast the body carries what it draws as it grows or slides in its box.
@@ -1560,17 +1592,8 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     _presence.animate(t, 1, animation: animation, delay: delay);
     _partner.takeOver(glass.partner, box: size, body: part);
     press.takeOver(t, glass.press);
-    _outline.turn(
-      t,
-      from: (glass.shape, glass.size),
-      to: (_shape, size),
-      animation: animation,
-      delay: delay,
-    );
-    final own = _tint.current;
-    _tint
-      ..to(t, glass.tint)
-      ..to(t, own, animation: animation, delay: delay);
+    _turnShape(t, glass, animation, delay: delay);
+    _turnTint(t, glass, animation, delay: delay);
     if (content != null && content.presence >= 1) return;
     final box = Offset.zero & size;
     _content.show(

@@ -3204,14 +3204,14 @@ class _GlassContainerState()
   }) {
     final now = _clock.now;
     final Rect was;
-    final GlassIslandMomentum? momentum;
+    final GlassHandOver? glass;
     if (from case (final union, final stood)?) {
       final bounds = union.motion.boundsAt(now) ?? stood;
       was = GlassBody.of(
         union.motion.frameAt(now, union.shape),
         stood.size,
       ).drawnRect.shift(stood.center - bounds.center);
-      momentum = union.motion.handOverAt(now, union.shape).momentum;
+      glass = union.motion.handOverAt(now, union.shape);
     } else {
       final host = _host;
       final box = host == null ? null : _glassBoxOf(island, host);
@@ -3221,7 +3221,7 @@ class _GlassContainerState()
         island._motion.frame,
         box.size,
       ).drawnRect.shift(box.topLeft);
-      momentum = island._motion.handOverAt(now)?.momentum;
+      glass = island._motion.handOverAt(now);
     }
     _slotOf(island)
       ..begin(now, into: island)
@@ -3229,11 +3229,11 @@ class _GlassContainerState()
         now,
         from: was,
         plan: GlassIslandMatches(appearance.grownFrom(was, union)),
-        shape: island.widget.shape,
+        shape: glass?.shape ?? island.widget.shape,
         animation: animation,
         appearance: appearance,
-        tint: island._tint,
-        momentum: momentum,
+        tint: glass?.tint,
+        momentum: glass?.momentum,
         delay: change.wait,
       );
   }
