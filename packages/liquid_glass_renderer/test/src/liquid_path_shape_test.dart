@@ -168,6 +168,31 @@ void main() {
       );
     });
 
+    test('stopped in every frame holds no more than its last stops', () {
+      // As under a finger that has a card take another shape as it moves, in
+      // a box that changes too: each frame then asked all those before it.
+      var from = 0;
+      Path begins(Size size) {
+        from++;
+        return bubblePath(size);
+      }
+
+      LiquidShape at = LiquidPathShape(begins);
+      for (var frame = 0; frame < 60; frame++) {
+        final box = Rect.fromLTWH(0, 0, 120 + frame / 8, 90);
+        final before = at.getOuterPath(box);
+        final to = frame.isEven ? star : const LiquidOval();
+        at = ShapeBorder.lerp(at, to, 0.05)! as LiquidShape;
+        final path = at.getOuterPath(box);
+        expect(
+          _apart(before, path, box.size),
+          lessThan(0.05),
+          reason: 'frame $frame',
+        );
+      }
+      expect(from, lessThan(6));
+    });
+
     test('is equal to one at the same place', () {
       expect(
         ShapeBorder.lerp(bubble, star, 0.5),

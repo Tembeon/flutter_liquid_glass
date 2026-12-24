@@ -155,8 +155,14 @@ final class LiquidPathShape extends LiquidShape {
 
   static LiquidShape _between(LiquidShape a, LiquidShape b, double t) {
     if (t == 0 || a == b) return a;
-    return t == 1 ? b : LiquidPathShape._morphed(a, b, t);
+    return t == 1 ? b : LiquidPathShape._morphed(_stopped(a), _stopped(b), t);
   }
+
+  static LiquidShape _stopped(LiquidShape shape) => switch (shape) {
+    LiquidPathShape(_morph: _Morph(:final stopped?), :final side) =>
+      LiquidPathShape(stopped, side: side),
+    _ => shape,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -241,11 +247,38 @@ extension MeasuredPathShape on LiquidPathShape {
 // An outline part of the way from one shape's to another's.
 @immutable
 final class _Morph {
-  const _Morph(this.from, this.to, this.t);
+  _Morph(this.from, this.to, this.t);
 
   final LiquidShape from;
   final LiquidShape to;
   final double t;
+
+  /// The outline as it was last drawn, for another morph to go on from where
+  /// this one itself began in one that was stopped; null for one that did not,
+  /// or was never drawn.
+  ///
+  /// Held whole, a morph turned to another shape in every frame, as under a
+  /// finger, would hold and work out all those before it.
+  late final Path Function(Size size)? stopped = _stoppedOutline();
+
+  Path Function(Size size)? _stoppedOutline() {
+    final began = switch (from) {
+      LiquidPathShape(:final _morph) => _morph != null,
+      _ => false,
+    };
+    final body = MeasuredPathShape._bodies[this]?.lastOrNull;
+    if (!began || body == null || body.size.isEmpty) return null;
+    final PathShapeBody(size: drawn, :path) = body;
+    return (size) => size == drawn
+        ? path
+        : path.transform(
+            Float64List(16)
+              ..[0] = size.width / drawn.width
+              ..[5] = size.height / drawn.height
+              ..[10] = 1
+              ..[15] = 1,
+          );
+  }
 
   Path pathOf(Size size) => _MatchedOutlines.of(from, to, size).at(t);
 
