@@ -562,10 +562,17 @@ class _CardPiece(final ValueListenable<ListRowEnds> _ends)
   RSuperellipse getClip(Size size) {
     final (:top, :bottom) = _ends.value;
     const radius = _Metrics.cornerRadius;
-    return BorderRadius.vertical(
-      top: Radius.circular(radius - top),
-      bottom: Radius.circular(radius - bottom),
-    ).toRSuperellipse(Offset.zero & size);
+    final (first, last) = (
+      Radius.circular(radius - top),
+      Radius.circular(radius - bottom),
+    );
+    return RSuperellipse.fromRectAndCorners(
+      Offset.zero & size,
+      topLeft: first,
+      topRight: first,
+      bottomLeft: last,
+      bottomRight: last,
+    );
   }
 
   @override
