@@ -813,8 +813,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     pending.forEach(_go);
     final layout = host._shown?._layouts[kind] ?? const [];
     final moved = stood != null && !listEquals(stood, layout);
-    if (resized && !sized && !moved && !motion.isSettled) {
-      // Another look that moves nothing leaves a change under way alone.
+    if (pending.isEmpty && resized && !motion.isSettled && _headsTo(layout)) {
+      // Another look, or a width that moves nothing but with the bar's end,
+      // as a split view's column has in every frame of its way, leaves a
+      // change under way alone.
       _rebuildIslands();
     } else if (pending.isEmpty && (resized || moved)) {
       // An item that changes its width during a change heads to its new place
@@ -826,6 +828,30 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _raised();
     stand?.laidOut();
     publish();
+  }
+
+  // Whether the bar stands in [layout], or is on its way there.
+  bool _headsTo(List<GlassBarCapsuleLayout> layout) {
+    bool there(Rect a, Rect b) =>
+        (a.topLeft - b.topLeft).distance +
+            (a.bottomRight - b.bottomRight).distance <
+        0.01;
+    if (layout.length != islandLayout.length) return false;
+    for (final (i, capsule) in layout.indexed) {
+      final stands = islandLayout[i];
+      if (capsule.id != stands.id ||
+          capsule.items.length != stands.items.length ||
+          !there(capsule.rect, stands.rect)) {
+        return false;
+      }
+      for (final (k, item) in capsule.items.indexed) {
+        if (item.id != stands.items[k].id ||
+            !there(item.rect, stands.items[k].rect)) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   // The waiting changes, one for a page that several animate to: they head to

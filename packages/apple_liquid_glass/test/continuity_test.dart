@@ -1647,6 +1647,40 @@ void main() {
     },
   );
 
+  testWidgets('the sidebar button comes in with its glass as the primary '
+      'column hides', (tester) async {
+    GlassTestWindows.iPadPro11.apply(tester);
+    final split = GlassSplitViewController();
+    addTearDown(split.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassSplitView(
+          controller: split,
+          primary: const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Mail')),
+            child: SizedBox.expand(),
+          ),
+          secondary: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Inbox'),
+              trailing: [
+                GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    split.hide(GlassSplitViewColumn.primary);
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+    split.show(GlassSplitViewColumn.primary);
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the rows under an open submenu fade as the menu closes', (
     tester,
   ) async {
