@@ -421,7 +421,9 @@ final class CornerRead extends PlacedCopy {
   /// keeps in [retained] what holds between scenes ([ReplayedCopy.addTo]).
   /// Returns the outermost engine layer. Where the layer is finer than the
   /// copy holding it, it is drawn at its own pixels and halved into that
-  /// copy's ([CornerPlace.layerHalvings]).
+  /// copy's ([CornerPlace.layerHalvings]), in layers pinned to its size: one
+  /// sized by what it holds ends at the screen, and cut the levels' rows off
+  /// that hang past it (glass_under_coarse_frost_test).
   ///
   /// The filter is cut to [clip], in the screen's device pixels, a hair
   /// above and left of where it lies with the read's layers
@@ -443,15 +445,22 @@ final class CornerRead extends PlacedCopy {
     ui.EngineLayer? outer;
     var toLocal = deviceToLocal;
     if (halvings > 0) {
-      final corner = MatrixUtils.transformPoint(deviceToLocal, device.topLeft);
-      outer = builder.pushOffset(corner.dx, corner.dy);
-      for (var i = 0; i < halvings; i++) {
-        builder.pushImageFilter(halvingFilter);
+      final corner = place.halvedCorner;
+      outer = builder.pushTransform(
+        (deviceToLocal.clone()..translateByDouble(corner.dx, corner.dy, 0, 1))
+            .storage,
+      );
+      for (var i = 1; i <= halvings; i++) {
+        PinnedLayers.push(
+          builder,
+          halvingFilter,
+          Offset.zero,
+          place.layerSize * (1 << i).toDouble(),
+        );
       }
       final scale = (1 << halvings).toDouble();
       toLocal = Matrix4.diagonal3Values(scale, scale, 1)
-        ..translateByDouble(-corner.dx, -corner.dy, 0, 1)
-        ..multiply(deviceToLocal);
+        ..translateByDouble(-corner.dx, -corner.dy, 0, 1);
     }
     final engine = builder.pushTransform(
       (toLocal.clone()..translateByDouble(
@@ -499,10 +508,12 @@ final class CornerRead extends PlacedCopy {
     if (clip != null) builder.pop();
     if (screenClip != null) builder.pop();
     builder.pop();
-    for (var i = 0; i < halvings; i++) {
+    if (halvings > 0) {
+      for (var i = 0; i < halvings; i++) {
+        PinnedLayers.pop(builder);
+      }
       builder.pop();
     }
-    if (halvings > 0) builder.pop();
     return outer ?? engine;
   }
 }

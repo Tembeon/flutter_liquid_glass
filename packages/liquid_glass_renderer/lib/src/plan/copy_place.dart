@@ -513,6 +513,16 @@ final class CornerPlace extends CopyPlace {
   /// coarser than the layer's own pixels: a pass each.
   final int layerHalvings;
 
+  /// Where the layers that halve this one ([layerHalvings]) start, in the
+  /// screen's device pixels: a hair past the layer's corner, as those that
+  /// halve the copy it holds do ([halvedAt]).
+  Offset get halvedCorner {
+    final hair =
+        (targetShare << layerHalvings) *
+        (ImpellerLayers.nestedOriginBias + CopyPlace._halvedPast);
+    return device.topLeft.translate(hair, hair);
+  }
+
   /// The pixels of the layer, from its top left, the copy leaves empty
   /// before it starts: what they hold of the screen lies outside the layer.
   final Offset inset;
