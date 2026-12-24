@@ -11,7 +11,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
@@ -28,11 +27,13 @@ import 'package:flutter/widgets.dart';
 /// `NavigationStack`. Flutter: `CupertinoPageScaffold`.
 ///
 /// Pass the content as [child], a [GlassNavigationBar] as
-/// [navigationBar] and a [GlassToolbar] as [toolbar], both optional. Wrap
-/// the content's scroll view in a [GlassContentScroll]: the bars follow
-/// that scroll view, and it draws the scroll edge effects under them. Push
-/// the page as a `GlassPageRoute` so neighbouring pages share their bars,
-/// or give one to each tab of a `GlassTabScaffold`.
+/// [navigationBar] and a [GlassToolbar] as [toolbar], both optional. The bars
+/// follow the content's scroll view, the outermost vertical one that passes
+/// under them, and the scroll edge effects are drawn over it. Wrap it in a
+/// [GlassContentScroll] to choose the effects, how a drag lets the keyboard go
+/// or which of several nested scroll views the bars follow. Push the page as a
+/// `GlassPageRoute` so neighbouring pages share their bars, or give one to each
+/// tab of a `GlassTabScaffold`.
 ///
 /// ```dart
 /// GlassPageScaffold(
@@ -45,9 +46,7 @@ import 'package:flutter/widgets.dart';
 ///       ),
 ///     ],
 ///   ),
-///   child: GlassContentScroll(
-///     child: ListView(children: const [Text('Album')]),
-///   ),
+///   child: ListView(children: const [Text('Album')]),
 /// )
 /// ```
 ///
@@ -86,7 +85,8 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * [GlassNavigationBar] and [GlassToolbar], its bars.
 ///  * [GlassScaffoldBar], what it asks of a bar of its own.
-///  * [GlassContentScroll], which marks the page's scroll view.
+///  * [GlassContentScroll], which sets how the page's scroll view scrolls under
+///    the bars.
 ///  * `GlassTabScaffold`, which holds a page in each tab.
 class const GlassPageScaffold({
   /// The page's content.
@@ -377,17 +377,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     // The key keeps the content's state as a toolbar comes or goes.
     final content = KeyedSubtree(
       key: _content,
-      child: kDebugMode
-          ? NotificationListener<ScrollUpdateNotification>(
-              onNotification: (notification) {
-                if (widget.navigationBar != null) {
-                  debugTellUnfollowed(context, notification, top);
-                }
-                return false;
-              },
-              child: widget.child,
-            )
-          : widget.child,
+      child: PageContentScroll(child: widget.child),
     );
     final edges = ChromeEdges(
       top: _edge(navigationBar),

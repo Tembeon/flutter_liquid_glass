@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -54,40 +53,6 @@ void debugTellPaddedUnderBar(ScrollPosition position, double barEnd) {
         'the one that keeps it clear of the bars and the keyboard. Add '
         "MediaQuery.paddingOf(context) to it, with the context of a Builder "
         'right around the scroll view.',
-  );
-}
-
-/// Prints, once for a page, that the scroll view of [notification] scrolls
-/// under the bar of [scaffold], which ends at [barEnd] down the page, and that
-/// the bar does not follow it.
-@internal
-void debugTellUnfollowed(
-  BuildContext scaffold,
-  ScrollNotification notification,
-  double barEnd,
-) {
-  final context = notification.context;
-  if (notification.depth != 0 ||
-      notification.metrics.axis != Axis.vertical ||
-      context == null ||
-      !context.mounted ||
-      context.findAncestorWidgetOfExactType<GlassContentScroll>() != null) {
-    return;
-  }
-  final page = scaffold.findRenderObject();
-  final viewport = _viewportIn(context.findRenderObject());
-  if (page is! RenderBox ||
-      viewport == null ||
-      _topIn(page, viewport) >= barEnd - 0.5) {
-    return;
-  }
-  _tell(
-    scaffold,
-    'unfollowed',
-    'a scroll view moves under the navigation bar of a GlassPageScaffold, and '
-        'the bar does not follow it: a large title stays large, and nothing '
-        'keeps the bar readable. Put the scroll view in a '
-        'GlassContentScroll.',
   );
 }
 

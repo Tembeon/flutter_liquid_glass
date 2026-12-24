@@ -527,40 +527,6 @@ void main() {
         isEmpty,
       );
     });
-
-    testWidgets('a list the bar does not follow is named once it scrolls', (
-      tester,
-    ) async {
-      expect(await openPage(tester, list()), isEmpty);
-      await tester.pumpWidget(const SizedBox());
-      expect(await openPage(tester, list(), scrolls: true), [
-        stringContainsInOrder(['does not follow', 'GlassContentScroll']),
-      ]);
-      await tester.pumpWidget(const SizedBox());
-      debugForgetBarMistakes();
-      expect(
-        await openPage(
-          tester,
-          GlassContentScroll(child: list()),
-          scrolls: true,
-        ),
-        isEmpty,
-      );
-      await tester.pumpWidget(const SizedBox());
-      expect(
-        await openPage(
-          tester,
-          Column(
-            children: [
-              const SizedBox(height: 300),
-              Expanded(child: list()),
-            ],
-          ),
-          scrolls: true,
-        ),
-        isEmpty,
-      );
-    });
   });
 
   testWidgets('a refresh control in a list that cannot be pulled is named', (

@@ -15,8 +15,7 @@ import 'package:flutter/widgets.dart';
 /// and inset into the safe area. SwiftUI: `safeAreaBar(edge:content:)`.
 /// Flutter: an `AppBar.bottom`, outside the bar.
 ///
-/// Wrap the page's [GlassContentScroll] in it, inside a
-/// `GlassPageScaffold`:
+/// Wrap the page's scroll view in it, inside a `GlassPageScaffold`:
 ///
 /// ```dart
 /// GlassPageScaffold(
@@ -24,9 +23,7 @@ import 'package:flutter/widgets.dart';
 ///   child: GlassSafeAreaBar(
 ///     edge: AxisDirection.up,
 ///     bar: const MailboxFilters(),
-///     child: GlassContentScroll(
-///       child: ListView(children: const [Text('Inbox')]),
-///     ),
+///     child: ListView(children: const [Text('Inbox')]),
 ///   ),
 /// )
 /// ```
@@ -50,7 +47,7 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassPageScaffold`, the page it stands in.
 ///  * `GlassKeyboardBar`, a bar that rides on the keyboard.
-///  * [GlassContentScroll], the content under it.
+///  * [GlassContentScroll], which sets how the content scrolls under it.
 class const GlassSafeAreaBar({
   /// The edge: [AxisDirection.up] under the navigation bar,
   /// [AxisDirection.down] above the toolbar or tab bar.
@@ -60,7 +57,7 @@ class const GlassSafeAreaBar({
   /// under a sidebar or a notch, which a [SafeArea] in it keeps clear of.
   required final Widget bar,
 
-  /// The content, usually a [GlassContentScroll].
+  /// The content, usually a scroll view.
   required final Widget child,
   super.key,
 }) extends StatefulWidget {
@@ -153,7 +150,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
                 height:
                     (constraints as BarRoomConstraints).room -
                     (top ? padding.top : padding.bottom),
-                child: widget.child,
+                child: PageContentScroll(child: widget.child),
               ),
             ),
           ),

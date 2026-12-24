@@ -61,7 +61,7 @@ class const GlassKeyboardBar({
   /// The bar.
   required final Widget bar,
 
-  /// The content, usually a [GlassContentScroll].
+  /// The content, usually a scroll view.
   required final Widget child,
 
   /// The space between the keyboard and the bar; 8 points by default.
@@ -105,7 +105,7 @@ class const GlassKeyboardBar({
             container: true,
             explicitChildNodes: true,
             sortKey: const OrdinalSortKey(1),
-            child: child,
+            child: PageContentScroll(child: child),
           ),
         ),
       ),

@@ -38,10 +38,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// Pass a [title] or a [largeTitle], and bar items such as `GlassBarButton`
 /// in [leading] and [trailing]; icons side by side share a capsule. A page
 /// pushed as a `GlassPageRoute` gets a back button by itself. Put the bar
-/// in a [GlassPageScaffold] as its `navigationBar`, and wrap the page's
-/// scroll view in a [GlassContentScroll] so the large title and the scroll
-/// edge effect follow it. [searchField] stacks a [GlassSearchField] under
-/// the titles.
+/// in a [GlassPageScaffold] as its `navigationBar`: the large title and the
+/// scroll edge effect follow the page's scroll view. [searchField] stacks a
+/// [GlassSearchField] under the titles.
 ///
 /// ```dart
 /// GlassPageScaffold(
@@ -54,9 +53,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 ///       ),
 ///     ],
 ///   ),
-///   child: GlassContentScroll(
-///     child: ListView(children: const [Text('No mail')]),
-///   ),
+///   child: ListView(children: const [Text('No mail')]),
 /// )
 /// ```
 ///
@@ -79,8 +76,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// sheets and split columns included. With a
 /// [largeTitle] the bar is 52 points taller, and 65.67 where the text size
 /// setting makes the title 52 points instead of 34: the large title sits
-/// under the row and scrolls away with the content of the page's
-/// [GlassContentScroll], after which the inline title rises in, 0.45 s in
+/// under the row and scrolls away with the content of the
+/// page's scroll view, after which the inline title rises in, 0.45 s in
 /// and 0.7 s out, from 15 points below and blurred; a jump of the content
 /// switches it at once. A finger's release that leaves the large title
 /// partly away springs to the nearer end.

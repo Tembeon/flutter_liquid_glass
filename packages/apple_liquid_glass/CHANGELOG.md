@@ -55,6 +55,9 @@ Windows and Linux, with fake glass on the web.
   one.
 - `GlassButton.awaitsOnPressed`: a button loads until the work its press started
   is done.
+- **A page that knows what scrolls:** the bars of a `GlassPageScaffold` follow
+  its scroll view by themselves. A `GlassContentScroll` around it sets the edge
+  effects, the keyboard's dismissal and which of nested scroll views to follow.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a
@@ -125,7 +128,7 @@ Windows and Linux, with fake glass on the web.
   above the navigator; two rows, segments or tabs of one id; a picker's value
   outside its rows. And one line in the log for what only looks wrong: glass
   without a `GlassScope`, a list whose own padding lets it start under the bar,
-  a list the bar does not follow, a refresh control in a list that cannot be
+  a refresh control in a list that cannot be
   pulled, a `MotionSource` that no widget holds or several do, islands that
   share an id.
 - **Theming:** `GlassThemeData` with a `GlassTextTheme`, a

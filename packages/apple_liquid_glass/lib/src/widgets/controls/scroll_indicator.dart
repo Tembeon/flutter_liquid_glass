@@ -20,7 +20,7 @@ export 'package:apple_liquid_glass/motion_laws.dart' show ScrollIndicatorMotion;
 /// `flashScrollIndicators()`). SwiftUI: `scrollIndicators(_:)` and
 /// `scrollIndicatorsFlash(trigger:)`. Flutter: `RawScrollbar`.
 ///
-/// `GlassContentScroll` puts one over each vertical scroll view it hosts, so
+/// `GlassPageScaffold` puts one over each vertical scroll view it hosts, so
 /// an app builds one itself only over a scroll view of its own. [controller]
 /// is the scroll view's, attached to that one scroll view; the indicator
 /// follows its position below build, so a frame of scroll repaints the
