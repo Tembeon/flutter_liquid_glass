@@ -28,7 +28,8 @@ void main() {
   );
 
   Future<GlassCost> scroll(WidgetTester tester) => tester.watchGlassCost(
-    () => tester.drag(find.byType(ListView), const Offset(0, -200)),
+    // Beside the button in the list's middle, which would take the touch.
+    () => tester.dragFrom(const Offset(400, 500), const Offset(0, -200)),
   );
 
   Widget button() => GlassButton(onPressed: () {}, child: const Text('Go'));

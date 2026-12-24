@@ -11,7 +11,8 @@ import 'package:liquid_glass_renderer/composer.dart';
 /// machine.
 final class const GlassCost({
   /// The most passes a frame took for its glass: textures the GPU drew into
-  /// before it could go on.
+  /// before it could go on. An image that glass reads for many frames is drawn
+  /// aside once, and [worstFrame] tells of it, not this.
   required final int passes,
 
   /// The most areas of the page a frame's glass read, one for each cluster of
