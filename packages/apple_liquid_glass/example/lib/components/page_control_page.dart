@@ -62,7 +62,7 @@ class _PageControlPageState() extends State<PageControlPage> {
   final _pages = PageController();
   final _stories = PageController();
   final _storyTimer = GlassPageControlTimer(
-    duration: 2.5,
+    duration: const Duration(milliseconds: 2500),
     resetsToInitialPageAfterEnd: true,
   );
   var _count = 5;

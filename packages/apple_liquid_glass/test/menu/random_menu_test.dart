@@ -194,7 +194,10 @@ const _styles = [
   GlassMenuStyle(metrics: GlassMenuMetrics(rowHeight: 50)),
   GlassMenuStyle(metrics: GlassMenuMetrics(width: 220)),
   GlassMenuStyle(
-    motion: GlassMenuMotionStyle(open: Spring.response(0.4), holdDelay: 0.3),
+    motion: GlassMenuMotionStyle(
+      open: Spring.response(0.4),
+      holdDelay: Duration(milliseconds: 300),
+    ),
   ),
 ];
 

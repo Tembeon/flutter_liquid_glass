@@ -91,14 +91,14 @@ full, and `resume` asks again.
 
 ```dart
 final timer = GlassPageControlTimer(
-  duration: 5,
+  duration: const Duration(seconds: 5),
   shouldAdvanceToPage: (page) => isLoaded(page),
 );
 ```
 
 The timer tells its listeners when it starts and stops, for a play button that reads
 `GlassPageControlTimer.isRunning`. It doesn't tell them as the page fills;
-`GlassPageControlTimer.progress` says how far it is when you ask. `duration` is in seconds. Change it
+`GlassPageControlTimer.progress` says how far it is when you ask. Change `duration`
 while a page runs, and it counts from the next.
 
 The capsule fills by a third of a point at a time, one pixel of an iPhone, so a page of 5 seconds takes

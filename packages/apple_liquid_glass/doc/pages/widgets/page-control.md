@@ -129,7 +129,7 @@ fills, and when it is full the control calls `onChanged` with the next page.
 
 ```dart
 final _timer = GlassPageControlTimer(
-  duration: 1.5,
+  duration: const Duration(milliseconds: 1500),
   resetsToInitialPageAfterEnd: true,
 );
 var _story = 0;
@@ -165,14 +165,14 @@ full, and `resume` asks again.
 
 ```dart
 final timer = GlassPageControlTimer(
-  duration: 5,
+  duration: const Duration(seconds: 5),
   shouldAdvanceToPage: (page) => isLoaded(page),
 );
 ```
 
 The timer tells its listeners when it starts and stops, for a play button that reads
 `GlassPageControlTimer.isRunning`. It doesn't tell them as the page fills;
-`GlassPageControlTimer.progress` says how far it is when you ask. `duration` is in seconds. Change it
+`GlassPageControlTimer.progress` says how far it is when you ask. Change `duration`
 while a page runs, and it counts from the next.
 
 The capsule fills by a third of a point at a time, one pixel of an iPhone, so a page of 5 seconds takes
@@ -438,7 +438,7 @@ It fails with a message of its own when `page` doesn't follow `onChanged`.
 
 What a timer takes:
 
-- `duration`: `double`. Seconds a page lasts; a page that starts takes it, the one running keeps its own.
+- `duration`: `Duration`. How long a page lasts; a page that starts takes it, the one running keeps its own.
 - `resetsToInitialPageAfterEnd`: `bool`, by default `false`. Whether the timer goes on from the first page after the last.
 - `shouldAdvanceToPage`: `bool Function(int page)?`. Asked with the next page as the current one ends; false stops the timer on the current page, full.
 

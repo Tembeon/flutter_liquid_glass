@@ -53,7 +53,7 @@ void main() {
       'and runs on once resumed', (tester) async {
     var fails = true;
     final timer = GlassPageControlTimer(
-      duration: 0.2,
+      duration: const Duration(milliseconds: 200),
       shouldAdvanceToPage: (page) =>
           fails ? throw const InjectedError('page') : true,
     );

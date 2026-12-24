@@ -1,5 +1,3 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
@@ -135,12 +133,12 @@ final class const GlassMenuMotionStyle({
   /// Null keeps the measured one: the morph's absorb spring.
   final Spring? close,
 
-  /// Seconds a finger rests on a menu's button before the menu opens under
-  /// it without a release; 0.22 by default.
+  /// How long a finger rests on a menu's button before the menu opens under
+  /// it without a release; 220 milliseconds by default.
   ///
   /// A context menu opens as its preview lifts, which this leaves as
   /// measured.
-  final double? holdDelay,
+  final Duration? holdDelay,
 
   /// The spring a submenu card grows out of its row on and goes back into
   /// it on, at every depth.
@@ -234,7 +232,10 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
     return base.copyWith(
       open: motion.open,
       close: motion.close,
-      holdDuration: motion.holdDelay,
+      holdDuration: switch (motion.holdDelay) {
+        final delay? => delay.inMicroseconds / Duration.microsecondsPerSecond,
+        null => null,
+      },
       submenu: motion.submenu,
       highlight: motion.highlight,
     );

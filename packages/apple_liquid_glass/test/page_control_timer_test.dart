@@ -65,7 +65,7 @@ GlassPageControlTimer _timer(
   bool Function(int page)? shouldAdvanceToPage,
 }) {
   final timer = GlassPageControlTimer(
-    duration: 1.5,
+    duration: const Duration(milliseconds: 1500),
     resetsToInitialPageAfterEnd: resets,
     shouldAdvanceToPage: shouldAdvanceToPage,
   );
@@ -77,7 +77,7 @@ void main() {
   testWidgets('a running timer draws the frames its fill shows a step in', (
     tester,
   ) async {
-    final timer = _timer(tester)..duration = 6;
+    final timer = _timer(tester)..duration = const Duration(seconds: 6);
     await tester.pumpWidget(_Stories(timer: timer, picks: const []));
     timer.resume();
     await tester.pump();
@@ -187,7 +187,7 @@ void main() {
     await tester.pumpWidget(_Stories(timer: timer, picks: picks));
     timer.resume();
     await _run(tester, 0.5);
-    timer.duration = 0.75;
+    timer.duration = const Duration(milliseconds: 750);
     await _run(tester, 0.9);
     expect(picks, isEmpty);
     await _run(tester, 0.2);

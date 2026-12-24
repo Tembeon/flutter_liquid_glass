@@ -761,7 +761,7 @@ and `open` and `close` have no effect.
 
 - `open`: `Spring?`. The spring the menu opens on, out of its source, unless Reduce Motion is on.
 - `close`: `Spring?`. The spring the menu closes on, back into its source, unless Reduce Motion is on.
-- `holdDelay`: `double?`. Seconds a finger rests on a menu's button before the menu opens under it without a release; 0.22 by default.
+- `holdDelay`: `Duration?`. How long a finger rests on a menu's button before the menu opens under it without a release; 220 milliseconds by default.
 - `submenu`: `Spring?`. The spring a submenu card grows out of its row on and goes back into it on, at every depth.
 - `highlight`: `Spring?`. The spring the highlight slides on from one row to the next.
 
