@@ -495,6 +495,11 @@ class _Walk(
       if (menu.isOpen) menu.close();
     }
     await tester.settleMotion();
+    // The finger that comes up on the bar's item opens its menu, which has no
+    // controller here.
+    final dismiss = find.semantics.byLabel('Dismiss menu');
+    if (dismiss.evaluate().isNotEmpty) tester.semantics.tap(dismiss);
+    await tester.settleMotion();
     // The list at its start, and no row open, as in an app built anew.
     app.change(() => app.lists++);
     await tester.settleMotion();
