@@ -96,6 +96,10 @@ late Widget panel;
 # lib/src/foundation/theme.dart
 late BuildContext context;
 
+# lib/src/motion/input/follow.dart
+late MotionValue<Offset> spot;
+late Offset home;
+
 # lib/src/motion/input/port.dart
 void open(double t) {}
 

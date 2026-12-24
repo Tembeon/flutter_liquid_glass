@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1136,6 +1137,50 @@ void main() {
         'move 30.0',
         'up 30.0 100.0',
       ]);
+    });
+
+    test('with callbacks says where the finger is from its landing on, and '
+        'once that it left, lifted or taken', () {
+      final log = <String>[];
+      final session = InteractionSession([
+        FollowInteraction.callbacks(
+          onMoved: (t, position) => log.add('$t at ${position.dx}'),
+          onLeft: (t) => log.add('$t left'),
+        ),
+        DragInteraction(),
+      ]);
+      session
+        ..handle(pointerDown(0, const Offset(50, 20)))
+        ..handle(pointerMove(0.1, const Offset(45, 20)))
+        ..handle(pointerUp(0.2, const Offset(45, 20)));
+      expect(log, ['0.0 at 50.0', '0.1 at 45.0', '0.2 left']);
+      log.clear();
+      session
+        ..handle(pointerDown(1, const Offset(50, 20)))
+        ..handle(pointerMove(1.1, const Offset(20, 20)))
+        ..handle(pointerMove(1.2, const Offset(10, 20)))
+        ..handle(pointerUp(1.3, const Offset(10, 20)));
+      expect(log, ['1.0 at 50.0', '1.1 at 20.0', '1.1 left']);
+    });
+
+    test('with a callback that throws still hears that the finger left', () {
+      final left = <double>[];
+      final reported = <FlutterErrorDetails>[];
+      final before = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = before);
+      InteractionSession([
+          FollowInteraction.callbacks(
+            onMoved: (t, position) => throw StateError('no'),
+            onLeft: left.add,
+          ),
+        ])
+        ..handle(pointerDown(0, regionCenter))
+        ..handle(pointerUp(0.1, regionCenter));
+      FlutterError.onError = before;
+      expect(left, [0.1]);
+      expect(reported, hasLength(1));
+      expect(FollowInteraction.callbacks, throwsAssertionError);
     });
   });
 }

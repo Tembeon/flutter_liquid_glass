@@ -133,7 +133,10 @@ class _DayChartState() extends State<DayChart> {
 
   // #docregion interactions
   late final List<Interaction> _interactions = [
-    FollowInteraction(_Finger(_pickAt), role: InteractionRole.control),
+    FollowInteraction.callbacks(
+      onMoved: (t, position) => _pickAt(position),
+      role: InteractionRole.control,
+    ),
     CommandInteraction(
       onAdjust: (input) => _pick(switch (input.command) {
         ValueCommand.increase || ValueCommand.increaseLarge => _day + 1,
@@ -275,24 +278,6 @@ class _DayChartState() extends State<DayChart> {
   }
   // #enddocregion build
 }
-
-// #docregion finger
-/// Tells where the finger is, from the moment it lands.
-final class _Finger(final ValueChanged<Offset> onMoved)
-    extends PointerFollower {
-  @override
-  void down(PointerDownInput input) => onMoved(input.position);
-
-  @override
-  void move(PointerMoveInput input) => onMoved(input.position);
-
-  @override
-  void up(PointerUpInput input) {}
-
-  @override
-  void cancel(PointerCancelInput input) {}
-}
-// #enddocregion finger
 
 // #docregion paint
 double _middle(double day, int days, double width, TextDirection direction) {

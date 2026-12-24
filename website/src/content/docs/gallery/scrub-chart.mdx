@@ -21,10 +21,7 @@ zooming, take a chart package and lay the bubble of this page over it.
 <Source path="website/demos/lib/demos/blocks/scrub_chart.dart" region="interactions" title="The input" />
 
 A `DragInteraction` starts once the finger has moved ten points. This chart picks from the moment it lands,
-so it [follows the finger](/motion/follow/) with a `PointerFollower`:
-
-<Source path="website/demos/lib/demos/blocks/scrub_chart.dart" region="finger" title="The finger" />
-
+so it [follows the finger](/motion/follow/#hear-where-the-finger-is) with `FollowInteraction.callbacks`.
 With the role of a control the chart waits for a scroll view to begin a scroll, so a page with a chart
 still scrolls.
 
@@ -54,7 +51,7 @@ nothing is told by color alone: the bubble and the letter below name the pick.
 
 ## Take it further
 
-- Let go and return to today: call `_pick` in the `up` and the `cancel` of `_Finger`.
+- Let go and return to today: call `_pick` in `onLeft`, beside `onMoved`.
 - Draw a line in place of bars: the bubble needs only the middle of a day.
 
 The parts of this page: [presses, drags and holds](/motion/gestures/), [MotionValue](/motion/values/),

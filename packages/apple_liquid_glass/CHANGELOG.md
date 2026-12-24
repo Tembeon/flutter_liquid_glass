@@ -84,6 +84,8 @@ Windows and Linux, with fake glass on the web.
   in `motion_laws.dart`.
 - **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
   thing about a surface and keeps the rest.
+- **Where a finger is:** `FollowInteraction.callbacks` says it from the moment
+  the finger lands, for a chart or a grid of an app's own.
 - **Where a drag is:** `DragInteractionDetails` has where the finger touched
   (`startPosition`) and where it is (`position`).
 - **For controls of your own:** `GlassDynamicColor.resolveStates` reads a color

@@ -178,6 +178,27 @@ the left, and the drag then reports a pull to the left as a positive distance an
 same in both directions, and only the drawing turns it around: an offset is left and right, whatever the
 language.
 
+## Hear where the finger is
+
+A `DragInteraction` says nothing for the first ten points, since the finger may still scroll. A chart that
+reads out what lies under the finger, or a grid that picks a color, answers from the moment it lands.
+`FollowInteraction.callbacks` does:
+
+```dart
+late final List<Interaction> _reads = [
+  FollowInteraction.callbacks(
+    onMoved: (t, position) => _x.target = position.dx,
+    onLeft: (t) => withSpring(Spring.smooth, () => _x.target = 0),
+    role: InteractionRole.control,
+  ),
+];
+```
+
+`onMoved` hears the place the finger touched and each one it moves to, `onLeft` that it lifted or was taken
+away. With the role of a control it waits, as a press does, for a scroll view to begin a scroll, so a page
+of charts still scrolls. The [scrub chart](/gallery/scrub-chart/) and the [color
+picker](/gallery/color-picker/) are built on it.
+
 ## Follow a finger without taking it
 
 A `DragInteraction` decides that a touch is a drag. Some looks should only watch: a glow under the

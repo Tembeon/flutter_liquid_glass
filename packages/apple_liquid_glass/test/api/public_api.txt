@@ -7775,6 +7775,11 @@ final class FlutterHapticPlayer implements MotionHapticPlayer
   const FlutterHapticPlayer()
   overrides: play, prepare, touchBegan
 final class FollowInteraction extends Interaction
+  FollowInteraction.callbacks({
+    void Function(double, Offset)? onMoved,
+    void Function(double)? onLeft,
+    InteractionRole role = ...,
+  })
   FollowInteraction(PointerFollower follower, {InteractionRole role = ...})
   final PointerFollower follower
   overrides: handle

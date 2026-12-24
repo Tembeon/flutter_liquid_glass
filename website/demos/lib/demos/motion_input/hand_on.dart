@@ -68,7 +68,7 @@ class _ReactionsState() extends State<Reactions> {
     port: _port,
     slides: true,
     interactions: [
-      FollowInteraction(CloseOnLift(_bar.leave), role: .observer),
+      FollowInteraction.callbacks(onLeft: _bar.leave, role: .observer),
     ],
     zones: [
       for (final icon in _icons)
@@ -112,21 +112,6 @@ class _ReactionsState() extends State<Reactions> {
     ),
   );
   // #enddocregion bar
-}
-
-final class CloseOnLift(final void Function(double t) close)
-    extends PointerFollower {
-  @override
-  void down(PointerDownInput input) {}
-
-  @override
-  void move(PointerMoveInput input) {}
-
-  @override
-  void up(PointerUpInput input) => close(input.time);
-
-  @override
-  void cancel(PointerCancelInput input) => close(input.time);
 }
 // #enddocregion
 

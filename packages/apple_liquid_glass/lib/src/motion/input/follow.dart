@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
+import 'package:apple_liquid_glass/src/motion/input/interaction_values.dart';
+import 'package:flutter/painting.dart';
 
 /// What follows one touch as it goes: a press body, a lens, a slider's knob, a
 /// menu's card.
@@ -42,6 +44,9 @@ abstract base mixin class PointerFollower() {
 /// scroll view, which holds back only the region's press: a glass button
 /// lifts at once there, as UIKit's does.
 ///
+/// Where only the place of the finger counts, as on a chart it reads or a grid
+/// it picks from, [FollowInteraction.callbacks] needs no follower.
+///
 /// See also:
 ///
 ///  * [PointerFollower], what it feeds.
@@ -53,6 +58,29 @@ final class FollowInteraction(
 }) extends Interaction {
   /// Creates an interaction that feeds [follower].
   this;
+
+  /// Creates an interaction that says where the finger is, from the moment it
+  /// lands.
+  ///
+  /// [onMoved] hears the place the finger touches at once, with no slop to
+  /// travel, and each one it moves to, in the region's coordinates. [onLeft]
+  /// hears that it lifted or that the touch was taken away, when the region's
+  /// `BuildContext` may no longer look anything up.
+  ///
+  /// It claims nothing: a scroll view around it still takes a finger that
+  /// scrolls.
+  ///
+  /// ```dart
+  /// FollowInteraction.callbacks(
+  ///   onMoved: (t, position) => spot.target = position,
+  ///   onLeft: (t) => withSpring(Spring.smooth, () => spot.target = home),
+  /// )
+  /// ```
+  FollowInteraction.callbacks({
+    void Function(double t, Offset position)? onMoved,
+    void Function(double t)? onLeft,
+    InteractionRole role = InteractionRole.gesture,
+  }) : this(_Callbacks(onMoved, onLeft), role: role);
 
   int? _pointer;
 
@@ -76,4 +104,37 @@ final class FollowInteraction(
     }
     return InteractionUpdate.none;
   }
+}
+
+final class _Callbacks(
+  final void Function(double t, Offset position)? onMoved,
+  final void Function(double t)? onLeft,
+) extends PointerFollower {
+  this
+    : assert(
+        onMoved != null || onLeft != null,
+        'FollowInteraction.callbacks tells onMoved, onLeft or both.',
+      );
+
+  void _moved(double t, Offset position) {
+    if (onMoved case final onMoved?) {
+      tellApp('onMoved', () => onMoved(t, position));
+    }
+  }
+
+  void _left(double t) {
+    if (onLeft case final onLeft?) tellApp('onLeft', () => onLeft(t));
+  }
+
+  @override
+  void down(PointerDownInput input) => _moved(input.time, input.position);
+
+  @override
+  void move(PointerMoveInput input) => _moved(input.time, input.position);
+
+  @override
+  void up(PointerUpInput input) => _left(input.time);
+
+  @override
+  void cancel(PointerCancelInput input) => _left(input.time);
 }

@@ -159,8 +159,8 @@ class _ColorGridState() extends State<ColorGrid> {
   }
 
   /// Picks from the moment a finger lands, and on every cell it slides over.
-  late final _slide = FollowInteraction(
-    _Finger((finger) {
+  late final _slide = FollowInteraction.callbacks(
+    onMoved: (t, finger) {
       final Size(:width, :height) = context.size!;
       final column = finger.dx * GridColor.columns ~/ width;
       final row = finger.dy * GridColor.rows ~/ height;
@@ -171,7 +171,7 @@ class _ColorGridState() extends State<ColorGrid> {
         ),
         byFinger: true,
       );
-    }),
+    },
     role: InteractionRole.observer,
   );
   // #enddocregion pick
@@ -217,22 +217,6 @@ class _ColorGridState() extends State<ColorGrid> {
     ),
   );
   // #enddocregion build
-}
-
-/// Tells where the finger is, from the moment it lands.
-final class _Finger(final ValueChanged<Offset> onMoved)
-    extends PointerFollower {
-  @override
-  void down(PointerDownInput input) => onMoved(input.position);
-
-  @override
-  void move(PointerMoveInput input) => onMoved(input.position);
-
-  @override
-  void up(PointerUpInput input) {}
-
-  @override
-  void cancel(PointerCancelInput input) {}
 }
 
 class const _Cells() extends CustomPainter {
