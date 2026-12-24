@@ -20,16 +20,16 @@ const List<_Listing> _listings = [
   (
     of: 'GlassBarDeclaration',
     declaredIn: '$_navigation/bar.dart',
-    by: '$_navigation/bar.dart',
-    from: '  void declare(',
-    to: '  /// Records the items',
+    by: '$_navigation/bar_edits.dart',
+    from: '_Edit _editOf(',
+    to: '// What changes from each',
   ),
   (
     of: 'GlassBarButton',
     declaredIn: '$_navigation/bar_entry.dart',
-    by: '$_navigation/bar.dart',
-    from: '  static bool _drawnAlike(',
-    to: '  // The pages whose layout',
+    by: '$_navigation/bar_edits.dart',
+    from: 'bool _drawnAlike(',
+    to: '    if (!same) return false;',
   ),
   (
     of: 'GlassMenuSection',

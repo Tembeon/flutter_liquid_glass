@@ -255,10 +255,9 @@ extension _BarRuns on _Bar {
     if (_mayOverflow(page)) buttons[_moreIdOf(page)] = _moreButton(page);
   }
 
-  /// Takes a declaration of [page] that draws as its last did
-  /// ([GlassBarHost._drawnAlike]) with no build of the view: the page's
-  /// buttons, and their callbacks in their inputs, which a build would set.
-  /// Only while the page stands alone in the bar with no change waiting and
+  /// Takes a declaration of [page] that changes callbacks alone
+  /// ([_Edit.callbacks]) with no build of the view: the page's buttons, and
+  /// their callbacks in their inputs, which a build would set. Only while the page stands alone in the bar with no change waiting and
   /// nothing in its overflow menu, whose rows the view builds from the
   /// buttons; false leaves it to a build.
   bool handOver(GlassPageBarLink page) {

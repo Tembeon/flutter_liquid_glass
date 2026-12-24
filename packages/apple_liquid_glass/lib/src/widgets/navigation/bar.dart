@@ -44,6 +44,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_edits.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_render.dart';
@@ -853,69 +854,14 @@ final class GlassBarHost {
     link._declaration = declaration;
     link._declarer = by;
     final bar = _bars[GlassBarKind.navigation]!;
-    final same =
-        previous != null &&
-        previous.automaticallyImplyLeading ==
-            declaration.automaticallyImplyLeading &&
-        previous.leadingSupplementsBack == declaration.leadingSupplementsBack &&
-        previous.previousPageTitle == declaration.previousPageTitle &&
-        previous.backButtonDisplayMode == declaration.backButtonDisplayMode &&
-        previous.title == declaration.title &&
-        previous.titled == declaration.titled &&
-        (previous.titleMenu == null) == (declaration.titleMenu == null) &&
-        previous.back == declaration.back &&
-        _sameEntries([?previous.beforeBack], [?declaration.beforeBack]) &&
-        _sameEntries([?previous.titleItem], [?declaration.titleItem]) &&
-        _sameEntries(
-          [?previous.leadingSupplement],
-          [?declaration.leadingSupplement],
-        ) &&
-        _sameEntries(previous.leading, declaration.leading) &&
-        _sameEntries(previous.trailing, declaration.trailing);
-    final edited =
-        same &&
-        !((identical(previous.titleMenu, declaration.titleMenu) ||
-                !(bar._overflows[link]?.titleFolds ?? false)) &&
-            identical(previous.beforeBack, declaration.beforeBack) &&
-            identical(previous.titleItem, declaration.titleItem) &&
-            identical(
-              previous.leadingSupplement,
-              declaration.leadingSupplement,
-            ) &&
-            _identicalEntries(previous.leading, declaration.leading) &&
-            _identicalEntries(previous.trailing, declaration.trailing) &&
-            previous.look.itemStyle == declaration.look.itemStyle &&
-            identical(
-              previous.look.itemBuilder,
-              declaration.look.itemBuilder,
-            ));
-    _declared(
-      bar,
-      link,
-      first: previous == null,
-      same: same,
-      edited: edited,
-      // A window of another width class lays the bar out anew at once, as one
-      // of another width does.
-      restyled:
-          same &&
-          (previous.regularWidth != declaration.regularWidth ||
-              _movesGlass(previous.look, declaration.look)),
-      drawnAlike:
-          edited &&
-          _drawnAlike([?previous.beforeBack], [?declaration.beforeBack]) &&
-          _drawnAlike([?previous.titleItem], [?declaration.titleItem]) &&
-          _drawnAlike(
-            [?previous.leadingSupplement],
-            [?declaration.leadingSupplement],
-          ) &&
-          _drawnAlike(previous.leading, declaration.leading) &&
-          _drawnAlike(previous.trailing, declaration.trailing) &&
-          previous.look.itemStyle == declaration.look.itemStyle &&
-          identical(previous.look.itemBuilder, declaration.look.itemBuilder),
+    final edit = _editOf(
+      previous,
+      declaration,
+      titleFolds: bar._overflows[link]?.titleFolds ?? false,
     );
+    _declared(bar, link, edit, first: previous == null);
     if (previous == null) _stand.follow();
-    if (same) return;
+    if (edit != _Edit.items) return;
     // A title the page above names its back button after, once it has one: a
     // page that has yet to declare its bar stands as it does.
     for (final page in _pages) {
@@ -957,20 +903,11 @@ final class GlassBarHost {
     } else {
       _dropSearch(link);
     }
-    final same =
-        previous != null && items != null && _sameEntries(previous, items);
-    final lookEdited =
-        before != null &&
-        (before.itemStyle != look.itemStyle ||
-            !identical(before.itemBuilder, look.itemBuilder));
     _declared(
       _bars[GlassBarKind.toolbar]!,
       link,
+      _editOfItems([(previous, items)], before, look),
       first: previous == null && !link._declaredToolbar,
-      same: same || (previous == null && items == null),
-      edited: same && !_identicalEntries(previous, items) || lookEdited,
-      restyled: before != null && _movesGlass(before, look),
-      drawnAlike: same && !lookEdited && _drawnAlike(previous, items),
     );
     link._declaredToolbar = true;
   }
@@ -1039,8 +976,8 @@ final class GlassBarHost {
       _declared(
         _bars[GlassBarKind.navigation]!,
         link,
+        _Edit.items,
         first: movedOn,
-        same: false,
       );
       _stand.follow();
     }
@@ -1052,8 +989,8 @@ final class GlassBarHost {
       _declared(
         _bars[GlassBarKind.toolbar]!,
         link,
+        _Edit.items,
         first: movedOn,
-        same: false,
       );
       // Its next bar here is the first again.
       if (movedOn) link._declaredToolbar = false;
@@ -1069,19 +1006,16 @@ final class GlassBarHost {
 
   void _declared(
     _Bar bar,
-    GlassPageBarLink link, {
+    GlassPageBarLink link,
+    _Edit edit, {
     required bool first,
-    required bool same,
-    bool edited = false,
-    bool restyled = false,
-    bool drawnAlike = false,
   }) {
-    if (same) {
-      if (edited && drawnAlike && !restyled && bar.handOver(link)) return;
+    if (edit != _Edit.items) {
+      if (edit == _Edit.callbacks && bar.handOver(link)) return;
       bar.rememberButtons(link);
-      if (restyled && identical(link, _shown)) {
+      if (edit == _Edit.glass && identical(link, _shown)) {
         bar.restyle();
-      } else if (edited || restyled) {
+      } else if (edit != _Edit.none) {
         bar.rebuild();
       }
       return;
@@ -1121,83 +1055,6 @@ final class GlassBarHost {
     _bars[GlassBarKind.navigation]!.enqueue(
       _Change(shown, time, BarTransition.standard),
     );
-  }
-
-  // Whether a page's new look moves its capsules or changes their glass,
-  // which the bar shows at once, as it does a new width.
-  static bool _movesGlass(GlassBarLook before, GlassBarLook after) =>
-      before.metrics != after.metrics ||
-      before.traits != after.traits ||
-      before.tint != after.tint ||
-      before.disabledTint != after.disabledTint ||
-      before.glass != after.glass;
-
-  static bool _identicalEntries(
-    List<GlassBarEntry> x,
-    List<GlassBarEntry> y,
-  ) => x.length == y.length && _BarRuns._identicalAll(x, y);
-
-  // Whether entries the same in structure ([_sameEntries]) also draw alike:
-  // they differ at most in the callbacks of buttons with no menu, which the
-  // bar hands to their inputs with no build ([_BarRuns.handOver]).
-  static bool _drawnAlike(List<GlassBarEntry> x, List<GlassBarEntry> y) {
-    if (x.length != y.length) return false;
-    for (var i = 0; i < x.length; i++) {
-      final alike = switch ((x[i], y[i])) {
-        (final p, final q) when identical(p, q) => true,
-        (final GlassBarSpacer p, final GlassBarSpacer q) =>
-          p.flexible == q.flexible && p.width == q.width,
-        (final GlassBarButton p, final GlassBarButton q) =>
-          p.key == q.key &&
-              identical(p.icon, q.icon) &&
-              identical(p.label, q.label) &&
-              p.semanticLabel == q.semanticLabel &&
-              p.tooltip == q.tooltip &&
-              p.shortcut?.label == q.shortcut?.label &&
-              identical(p.menuChildren, q.menuChildren) &&
-              (p.menuChildren == null || identical(p.onPressed, q.onPressed)) &&
-              (p.onPressed == null) == (q.onPressed == null) &&
-              p.menuOrder == q.menuOrder &&
-              p.isSelected == q.isSelected &&
-              identical(p.badge, q.badge) &&
-              p.tint == q.tint &&
-              identical(p.zoomSource, q.zoomSource) &&
-              identical(p.statesController, q.statesController) &&
-              identical(p.focusNode, q.focusNode) &&
-              p.sharesBackground == q.sharesBackground &&
-              p.visibilityPriority == q.visibilityPriority &&
-              identical(p.menuRepresentation, q.menuRepresentation),
-        _ => false,
-      };
-      if (!alike) return false;
-    }
-    return true;
-  }
-
-  static bool _sameEntries(List<GlassBarEntry> x, List<GlassBarEntry> y) {
-    if (x.length != y.length) return false;
-    for (var i = 0; i < x.length; i++) {
-      final same = switch ((x[i], y[i])) {
-        (final GlassBarSpacer p, final GlassBarSpacer q) =>
-          p.flexible == q.flexible && p.width == q.width,
-        (final GlassBarButton p, final GlassBarButton q) =>
-          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              (p.menuChildren == null) == (q.menuChildren == null) &&
-              (p.onPressed == null) == (q.onPressed == null) &&
-              p.prominent == q.prominent &&
-              p.sharesBackground == q.sharesBackground,
-        (final GlassBarCustomItem p, final GlassBarCustomItem q) =>
-          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              Widget.canUpdate(p.child, q.child) &&
-              p.sharesBackground == q.sharesBackground,
-        (final GlassBarSearchItem p, final GlassBarSearchItem q) =>
-          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              identical(p.controller, q.controller),
-        _ => false,
-      };
-      if (!same) return false;
-    }
-    return true;
   }
 
   // The pages whose layout [bar] needs: the shown one, those its changes
