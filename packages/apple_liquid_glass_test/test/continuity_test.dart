@@ -200,6 +200,33 @@ void main() {
     expect(jumps.first.widget, contains('GlassIsland'));
   });
 
+  testWidgets('follows what sets off from under another like it that stays to '
+      'fade, and names a jump of it', (tester) async {
+    Widget two(double left, double shown) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          for (final (at, opacity) in [(left, 0.6), (100.0, shown)])
+            Positioned(
+              left: at,
+              child: ColoredBox(
+                color: Color.fromRGBO(200, 0, 0, opacity),
+                child: const SizedBox.square(dimension: 20),
+              ),
+            ),
+        ],
+      ),
+    );
+    Future<List<GlassJump>> way(List<double> lefts) => run(tester, [
+      for (final (i, left) in lefts.indexed) two(left, 0.5 - 0.05 * i),
+    ]);
+    expect(await way([100, 100, 100, 85, 45, 0]), isEmpty);
+    expect((await way([100, 100, 100, 0, 0, 0])).map((jump) => jump.value), [
+      'left',
+      'right',
+    ]);
+  });
+
   testWidgets("holds a bar's title that is cut to less room by the side its "
       'words start at', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

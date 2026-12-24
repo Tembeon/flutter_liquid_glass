@@ -358,7 +358,8 @@ class _Frame(
           }
           // Another object may go on from where this one was: a body of glass
           // that leaves in a slot of its own as one comes in its place.
-          if (made[i].apart(had[i]) < 8 || !_takenOver(had[i], made[i])) {
+          if (made[i].apart(had[i]) < 8 ||
+              !_takenOver(had[i], made[i], before)) {
             made[i].follow(had[i]);
           }
         }
@@ -439,13 +440,22 @@ class _Frame(
     }
   }
 
-  bool _takenOver(_Item old, _Item made) => items.any(
+  // Whether another object goes on from where [old] was, and not from where it
+  // was itself.
+  bool _takenOver(
+    _Item old,
+    _Item made,
+    Map<(Object, String), List<_Item>> before,
+  ) => items.any(
     (item) =>
         item.owner != made.owner &&
         item.kind == old.kind &&
         item.text == old.text &&
         item.kind == 'fill' &&
-        item.apart(old) < 8,
+        item.apart(old) < 8 &&
+        !(before[(item.owner, item.kind)] ?? const []).any(
+          (own) => item.apart(own) <= item.apart(old),
+        ),
   );
 
   static void _pair(List<_Item> made, List<_Item> had, double within) {
