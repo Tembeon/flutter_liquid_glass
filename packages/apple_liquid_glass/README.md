@@ -75,7 +75,9 @@ change the glass as they do on iOS.
 
 ## Get started
 
-1. Run `flutter pub add apple_liquid_glass`. It needs Flutter 3.47 or newer.
+1. Run `flutter pub add apple_liquid_glass cupertino_ui`. It needs Flutter 3.47
+   or newer, and Xcode 27.1 to build for iOS or macOS; the short app below takes
+   its icons from `cupertino_ui`.
 2. Turn on Flutter GPU, which Flutter leaves off: one line for each platform,
    [listed here](../liquid_glass_renderer/README.md#requirements). Without it
    you get fake glass.

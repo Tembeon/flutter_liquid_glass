@@ -57,9 +57,10 @@ private material APIs.
   `Info.plist` (iOS, macOS), the
   `io.flutter.embedding.android.EnableFlutterGPU` meta-data in
   `AndroidManifest.xml`, `project.set_enable_flutter_gpu(true)` in
-  `windows/runner/main.cpp` and `fl_dart_project_set_enable_flutter_gpu` in
-  `linux/runner/my_application.cc`. The example app shows iOS, macOS and
-  Android.
+  `windows/runner/main.cpp` and
+  `fl_dart_project_set_enable_flutter_gpu(project, TRUE)` in
+  `linux/runner/my_application.cc`, each right after the project is made and
+  both from Flutter 3.47.1. The example app shows iOS, macOS and Android.
 - A pub cache the build may write to: the shaders are compiled into the
   package's folder, for the Flutter that builds the app.
 - iOS, Android and macOS are the platforms the renderer is tested on.
