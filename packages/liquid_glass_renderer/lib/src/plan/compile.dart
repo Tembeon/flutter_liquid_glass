@@ -102,6 +102,7 @@ enum _Apart {
   glowsFull,
   costsMore,
   outOfStep,
+  besideTexture,
 }
 
 // Why [site], over content that leaves its read [limit] for the reason
@@ -201,6 +202,8 @@ String _note(
     _Apart.costsMore =>
       'costs more together: ${_mergeDelta(read!, site, basis).round()} px',
     _Apart.outOfStep => 'one stands while the other changes',
+    _Apart.besideTexture =>
+      'other glass holds it from its image, a texture has none',
   };
   return '${site.id}: $text';
 }
@@ -224,11 +227,22 @@ String _note(
   final reads = <GlassRead>[];
   final fates = <SiteFate>[];
   final edits = PlanLedgerEdits();
-  _decideFates(scene, basis, frame, reads, fates, told);
-  for (final read in reads) {
-    read.geometryKind = geometryKindOf(read.glass);
+  void decide({Set<SiteFacts> apart = const {}}) {
+    _decideFates(scene, basis, frame, reads, fates, told, apart: apart);
+    for (final read in reads) {
+      read.geometryKind = geometryKindOf(read.glass);
+    }
+    _resolveLayouts(scene, ledger, basis, reads);
   }
-  _resolveLayouts(scene, ledger, basis, reads);
+
+  decide();
+  final apart = _keptFromImages(reads);
+  if (apart.isNotEmpty) {
+    reads.clear();
+    fates.clear();
+    notes.clear();
+    decide(apart: apart);
+  }
   final dueAt = _chooseSources(scene, ledger, basis, frame, reads, edits);
   final issued = _keepBudget(scene, ledger, basis, frame, reads, edits, told);
   _settleNested(scene, ledger, frame, reads, edits);
@@ -606,8 +620,9 @@ void _decideFates(
   int frame,
   List<GlassRead> reads,
   List<SiteFate> fates,
-  List<String>? notes,
-) {
+  List<String>? notes, {
+  required Set<SiteFacts> apart,
+}) {
   final view = ViewPixels(basis.devicePixelRatio);
   final sites = scene.sites;
   for (var at = 0; at < sites.length; at++) {
@@ -637,7 +652,11 @@ void _decideFates(
           notes?.add('${site.id}: overlaps');
           break;
         }
-        final why = _apart(read, site, limit, basis, frame);
+        final why =
+            _apart(read, site, limit, basis, frame) ??
+            (_joinsTexture(read, site, limit, apart)
+                ? _Apart.besideTexture
+                : null);
         if (why == null) {
           joined = read;
           break;
@@ -849,11 +868,7 @@ int _chooseSources(
   // every frame it changes.
   final fromImage = Set<GlassRead>.identity();
   for (final read in reads) {
-    fromImage.addAll(
-      read.lead.ask.pointwise
-          ? read.nested
-          : read.nested.where((inner) => _cutsFill(read, inner)),
-    );
+    fromImage.addAll(read.nested.where((inner) => _holdsImageOf(read, inner)));
   }
   var dueAt = _never;
   final groupOf = Map<GlassRead, List<GlassRead>>.identity();
@@ -1030,6 +1045,45 @@ ReadLayout _laidIn(
   blursInPlace: read.blursInPlaceAt(image),
   rode: rode,
 );
+
+// Whether a copy of [read] draws the glass of [inner], which it holds, from
+// that glass's image ([_chooseSources]).
+bool _holdsImageOf(GlassRead read, GlassRead inner) =>
+    read.lead.ask.pointwise || _cutsFill(read, inner);
+
+// The glass in [reads] that a copy holding it draws from its image, but that
+// has none, as it shares its read with glass over a texture: it reads apart
+// from that glass. Two pills under round glass showed no fill in it while they
+// shared a read with a bar over a video, up to 89 levels off
+// (fill_beside_texture_test).
+Set<SiteFacts> _keptFromImages(List<GlassRead> reads) {
+  final kept = Set<SiteFacts>.identity();
+  for (final read in reads) {
+    for (final inner in read.nested) {
+      if (!inner.partsFromTexture || !_holdsImageOf(read, inner)) continue;
+      final own = inner.members.where(
+        (member) => !inner.overTexture.contains(member),
+      );
+      if (own.any((held) => read.members.any((m) => _liesUnder(held, m)))) {
+        kept.addAll(own);
+      }
+    }
+  }
+  return kept;
+}
+
+// Whether [read] and [site] would share with glass over a texture what is to
+// stay [apart] from it ([_keptFromImages]).
+bool _joinsTexture(
+  GlassRead read,
+  SiteFacts site,
+  ReadLimit limit,
+  Set<SiteFacts> apart,
+) =>
+    apart.isNotEmpty &&
+    (apart.contains(site)
+        ? read.overTexture.isNotEmpty
+        : limit == ReadLimit.sceneOnly && read.members.any(apart.contains));
 
 // Whether the glass of [inner], drawn again in the copy of [read], loses the
 // fill it mixes in from its own copy, or some of it: the copy holds part of
