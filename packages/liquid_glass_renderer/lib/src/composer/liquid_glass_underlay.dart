@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart'
         RenderAbstractLayoutBuilderMixin,
         RenderTapRegion,
         RenderTapRegionSurface;
-import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/painted_ink.dart';
 import 'package:meta/meta.dart';
 

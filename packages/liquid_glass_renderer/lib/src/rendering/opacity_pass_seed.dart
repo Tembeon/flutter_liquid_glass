@@ -9,7 +9,7 @@ import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
-import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 
 /// Lets glass inside a fractional `Opacity` or `FadeTransition` read what
 /// lies under the fade.
@@ -102,6 +102,10 @@ class OpacityPassSeed {
         OpacityLayer(:final alpha) => alpha,
         _ => layerEffectsOf(above)?.alpha,
       };
+      assert(
+        (alpha ?? 255) == layerDraws(above).alpha,
+        'The table of layers and the list disagree about a fade.',
+      );
       if (alpha != null && alpha < 255) {
         if (alpha == 0) {
           blocked = true;
@@ -351,7 +355,16 @@ bool readsBackdropUnder(ContainerLayer layer) {
 
 /// Whether [layer] itself reads the backdrop.
 @internal
-bool readsBackdropAt(Layer layer) =>
+bool readsBackdropAt(Layer layer) {
+  final listed = _readsBackdropAt(layer);
+  assert(
+    listed == layerDraws(layer).readsBackdrop,
+    'The table of layers and the list disagree about a ${layer.runtimeType}.',
+  );
+  return listed;
+}
+
+bool _readsBackdropAt(Layer layer) =>
     layer is OpacitySeedLayer && layer.seeded ||
     layer is BackdropFilterLayer && layer is! OpacitySeedLayer ||
     layer is LiquidGlassBackdropFilterLayer && layer.drawsInOwnPass;

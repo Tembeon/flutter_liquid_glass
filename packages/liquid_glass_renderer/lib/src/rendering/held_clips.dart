@@ -6,7 +6,7 @@ import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
-import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:meta/meta.dart';
@@ -81,7 +81,18 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
 
 /// Whether [layer] draws its children in a pass of their own.
 @internal
-bool opensPass(ContainerLayer layer) => switch (layer) {
+bool opensPass(ContainerLayer layer) {
+  final listed = _opensPass(layer);
+  assert(
+    // A clip that is off opens no pass, whatever its behavior.
+    listed == layerDraws(layer).opensPass ||
+        clipOfLayer(layer) == (null, Clip.antiAliasWithSaveLayer),
+    'The table of layers and the list disagree about a ${layer.runtimeType}.',
+  );
+  return listed;
+}
+
+bool _opensPass(ContainerLayer layer) => switch (layer) {
   OpacityLayer(:final alpha) => alpha != 255,
   final OpacitySeedLayer seed => seed.seeded,
   LiquidGlassSeededMaskLayer(:final fades) => fades.isNotEmpty,

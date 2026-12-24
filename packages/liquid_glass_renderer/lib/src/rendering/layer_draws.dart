@@ -1,0 +1,143 @@
+import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
+import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
+import 'package:meta/meta.dart';
+
+/// What a layer of an app's own type, or of another package's, adds to the
+/// scene around its children, as `LiquidGlassUnderlay.registerLayer` was
+/// told, outermost first: a transform, a rounded clip in the transformed
+/// coordinates, an opacity from 0 to 255 and a blur.
+@internal
+typedef LayerEffects = ({
+  Matrix4 transform,
+  RRect? clip,
+  int? alpha,
+  double blurSigma,
+});
+
+/// What the layers of each registered type add, by exactly that type.
+@internal
+final registeredLayers = <Type, LayerEffects Function(Layer layer)>{};
+
+/// What [layer] adds around its children, or null for one of a type nobody
+/// registered.
+@internal
+LayerEffects? layerEffectsOf(Layer layer) =>
+    registeredLayers[layer.runtimeType]?.call(layer);
+
+/// What a layer does to what it holds, as its fields say now: all that glass
+/// which reads its backdrop asks of the layers around it.
+@internal
+@immutable
+final class const LayerDraws({
+  /// The opacity it gives what it holds, 0 to 255.
+  final int alpha = 255,
+
+  /// The clip it adds, or cuts the pass it opens to, as the layer holds it: a
+  /// [Rect], [RRect], [RSuperellipse], [Path] or [ClipShape], in the
+  /// coordinates of its children. Null for none.
+  final Object? clip,
+
+  /// The behavior it adds [clip] with.
+  final Clip behavior = Clip.none,
+
+  /// Whether it draws what it holds in a pass of its own for another reason
+  /// than its opacity or its clip.
+  final bool isolates = false,
+
+  /// Whether the layer itself reads the backdrop.
+  final bool readsBackdrop = false,
+
+  /// How it moves its children and [clip], or null where it adds the clip in
+  /// the coordinates it lies in.
+  final Matrix4? moves,
+}) {
+  /// Describes a layer; what is left out it does not do.
+  this;
+
+  /// The shape of [clip] where it cuts anything.
+  ClipShape? get shape => behavior == Clip.none ? null : shapeOfLayerClip(clip);
+
+  /// Whether it draws what it holds in a pass of its own.
+  bool get opensPass =>
+      isolates ||
+      alpha != 255 ||
+      clip != null && behavior == Clip.antiAliasWithSaveLayer;
+
+  /// The bounds it cuts what it holds to, in the coordinates it lies in, or
+  /// null where it cuts nothing.
+  Rect? get cutsTo => switch ((shape?.bounds, moves)) {
+    (final bounds?, final moves?) => MatrixUtils.transformRect(moves, bounds),
+    (final bounds, _) => bounds,
+  };
+}
+
+/// What [layer] does to what it holds: the one list of the layers that clip,
+/// fade, draw what they hold in a pass of its own or read the backdrop. A
+/// layer of a type nobody knows does none of it.
+@internal
+LayerDraws layerDraws(Layer layer) => switch (layer) {
+  OpacityLayer(:final alpha) => LayerDraws(alpha: alpha ?? 255),
+  OpacitySeedLayer(:final seeded) => LayerDraws(
+    isolates: seeded,
+    readsBackdrop: seeded,
+  ),
+  LiquidGlassBackdropFilterLayer(:final clip, drawsInOwnPass: true) =>
+    LayerDraws(
+      clip: clip,
+      behavior: Clip.hardEdge,
+      isolates: true,
+      readsBackdrop: true,
+    ),
+  // What reads its backdrop inside has it seed, by the time the scene is
+  // built.
+  LiquidGlassSeededMaskLayer(:final seedClip, fades: [_, ...]) => LayerDraws(
+    clip: seedClip,
+    behavior: Clip.hardEdge,
+    isolates: true,
+  ),
+  ImageFilterLayer() ||
+  ColorFilterLayer() ||
+  ShaderMaskLayer() => const LayerDraws(isolates: true),
+  BackdropFilterLayer() => const LayerDraws(
+    isolates: true,
+    readsBackdrop: true,
+  ),
+  ClipRectLayer(clipRect: final Object? clip, :final clipBehavior) ||
+  ClipRRectLayer(clipRRect: final Object? clip, :final clipBehavior) ||
+  ClipRSuperellipseLayer(
+    clipRSuperellipse: final Object? clip,
+    :final clipBehavior,
+  ) ||
+  ClipPathLayer(clipPath: final Object? clip, :final clipBehavior) ||
+  NativeClipLayer(
+    drawnShape: final Object? clip,
+    :final clipBehavior,
+  ) => LayerDraws(clip: clip, behavior: clipBehavior),
+  _ => switch (layerEffectsOf(layer)) {
+    (:final transform, :final clip, :final alpha, :final blurSigma) =>
+      LayerDraws(
+        alpha: alpha ?? 255,
+        clip: clip,
+        behavior: Clip.antiAlias,
+        isolates: blurSigma > 0,
+        moves: transform,
+      ),
+    null => const LayerDraws(),
+  },
+};
+
+/// The shape of a clip as a layer holds it ([LayerDraws.clip]), or null for
+/// none.
+@internal
+ClipShape? shapeOfLayerClip(Object? clip) => switch (clip) {
+  final Rect rect => RectClip(rect),
+  final RRect rrect => RRectClip(rrect),
+  final RSuperellipse rse => RSuperellipseClip(rse),
+  final Path path => PathClip(path),
+  final ClipShape shape => shape,
+  _ => null,
+};

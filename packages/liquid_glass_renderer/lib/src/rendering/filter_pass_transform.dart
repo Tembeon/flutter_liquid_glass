@@ -8,7 +8,7 @@ import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
-import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
@@ -160,6 +160,15 @@ Offset passOriginIn(ContainerLayer pass, double devicePixelRatio) {
 // Where [layer] cuts the pass it opens or what it holds, in its own
 // coordinates.
 Rect? _clipBoundsOf(ContainerLayer layer) {
+  final listed = _listedClipBoundsOf(layer);
+  assert(
+    listed == layerDraws(layer).cutsTo,
+    'The table of layers and the list disagree about a ${layer.runtimeType}.',
+  );
+  return listed;
+}
+
+Rect? _listedClipBoundsOf(ContainerLayer layer) {
   if (layer is LiquidGlassBackdropFilterLayer) {
     return layer.drawsInOwnPass ? layer.clip : null;
   }

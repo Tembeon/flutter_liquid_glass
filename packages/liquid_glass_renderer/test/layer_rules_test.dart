@@ -65,7 +65,8 @@ const _rules = LayerRules(
           'decides where one is installed, bent '
           'content draws a picture of what lies over a shape, which the '
           'caller paints and which holds nothing of the screen, and a '
-          "fake field body's node image holds the field's samples.",
+          "fake field body's node image holds the field's samples. The "
+          'table of what layers draw only names their types.',
       allowedIn: {
         'lib/src/composer/',
         'lib/src/rendering/backdrop_filter_layer.dart',
@@ -74,6 +75,7 @@ const _rules = LayerRules(
         'lib/src/rendering/consolidated_fake_glass_layer.dart',
         'lib/src/rendering/fake_glass_field_image.dart',
         'lib/src/rendering/geometry_pass_order.dart',
+        'lib/src/rendering/layer_draws.dart',
         'lib/src/rendering/opacity_pass_seed.dart',
         'lib/src/rendering/seeded_mask_layer.dart',
         'lib/src/rendering/shader_filter.dart',

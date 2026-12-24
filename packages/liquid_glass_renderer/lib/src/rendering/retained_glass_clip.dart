@@ -299,9 +299,12 @@ class NativeClipLayer extends ContainerLayer {
     markNeedsAddToScene();
   }
 
+  /// The shape while the clip is on.
+  ClipShape? get drawnShape => _enabled ? _shape : null;
+
   @override
   void addToScene(ui.SceneBuilder builder) {
-    final shape = _enabled ? _shape : null;
+    final shape = drawnShape;
     if (shape == null) {
       engineLayer = null;
       addChildrenToScene(builder);

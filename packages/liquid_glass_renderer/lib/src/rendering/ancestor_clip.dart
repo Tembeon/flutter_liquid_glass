@@ -1,10 +1,12 @@
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
-import 'package:liquid_glass_renderer/src/rendering/layer_effects.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 
 Rect? _approximateClip(RenderObject ancestor, RenderObject child) =>
     switch (ancestor.describeApproximatePaintClip(child)) {
@@ -84,7 +86,23 @@ Rect? paintClipOfAncestor(RenderObject ancestor, RenderObject child) =>
 /// behavior it adds it with, or `(null, Clip.none)` for a layer that does
 /// not clip: the one list of the clip layers glass knows. It lies in the
 /// coordinates of the layer's children.
-(Object?, Clip) clipOfLayer(Layer layer) => switch (layer) {
+(Object?, Clip) clipOfLayer(Layer layer) {
+  final listed = _clipOfLayer(layer);
+  assert(
+    () {
+      final LayerDraws(:clip, :behavior, :moves) = layerDraws(layer);
+      // The table knows more: where a mask or a filter cuts its own pass.
+      return listed == (clip, behavior) ||
+          moves != null && listed.$1 == clip ||
+          layer is LiquidGlassSeededMaskLayer ||
+          layer is LiquidGlassBackdropFilterLayer;
+    }(),
+    'The table of layers and the list disagree about a ${layer.runtimeType}.',
+  );
+  return listed;
+}
+
+(Object?, Clip) _clipOfLayer(Layer layer) => switch (layer) {
   ClipRectLayer(:final clipRect, :final clipBehavior) => (
     clipRect,
     clipBehavior,
@@ -109,16 +127,6 @@ Rect? paintClipOfAncestor(RenderObject ancestor, RenderObject child) =>
     final rounded? => (rounded, Clip.antiAlias),
     null => (null, Clip.none),
   },
-};
-
-/// The shape of a clip as [clipOfLayer] gives it, or null for none.
-ClipShape? shapeOfLayerClip(Object? clip) => switch (clip) {
-  final Rect rect => RectClip(rect),
-  final RRect rrect => RRectClip(rrect),
-  final RSuperellipse rse => RSuperellipseClip(rse),
-  final Path path => PathClip(path),
-  final ClipShape shape => shape,
-  _ => null,
 };
 
 /// Whether [viewport]'s content paints past its bounds, by the rule the
