@@ -136,7 +136,7 @@ final class const GlassTab({
 ///  * [GlassTabScaffold], which it controls.
 ///  * [GlassTabStack], a stack as a page on it sees it.
 ///  * [GlassTabLayoutState], what it keeps of the layout.
-class GlassTabController({String? initialTab}) extends ChangeNotifier {
+base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   /// Creates a controller with the tab [initialTab] selected, or the
   /// scaffold's first enabled tab when it is null.
   this : _selectedTab = initialTab;

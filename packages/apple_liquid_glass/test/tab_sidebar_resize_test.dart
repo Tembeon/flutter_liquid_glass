@@ -54,7 +54,7 @@ class const _Page(final String name, {final bool leading = false})
 }
 
 // A controller whose app keeps the sidebar at the layout's width.
-class _Refusing() extends GlassTabController {
+final class _Refusing() extends GlassTabController {
   @override
   set sidebarWidth(double? value) {}
 }

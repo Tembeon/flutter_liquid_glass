@@ -53,7 +53,7 @@ part 'package:apple_liquid_glass/src/motion/widgets/input_zones_zone.dart';
 ///
 ///  * [InputZones], the host it reads.
 ///  * `ControlStates`, the same states for a box.
-class InputZonesController<T extends Object>() extends ChangeNotifier {
+base class InputZonesController<T extends Object>() extends ChangeNotifier {
   /// Creates a controller with no states.
   this;
 

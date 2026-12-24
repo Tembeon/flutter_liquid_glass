@@ -2527,7 +2527,7 @@ class GlassListSection extends StatelessWidget
     Widget Function(BuildContext, GlassListRowBodyDetails)? builder,
   })
   overrides: build
-class GlassListSelectionController<T extends Object?> extends ValueNotifier<Set<T>>
+base class GlassListSelectionController<T extends Object?> extends ValueNotifier<Set<T>>
   GlassListSelectionController([Set<T>? selection])
   void clear()
   void deselect(T id)
@@ -2759,7 +2759,7 @@ class GlassMenuCheckmark extends StatelessWidget
   final Color color
   final GlassMenuItemState state
   overrides: build, debugFillProperties
-class GlassMenuController
+base class GlassMenuController
   GlassMenuController()
   void close()
   bool get isOpen
@@ -3359,7 +3359,7 @@ final class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
   final WidgetStateProperty<Color?>? platterColor
   final WidgetStateProperty<Color?>? platterIndicatorColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassPageControlTimer extends ChangeNotifier
+base class GlassPageControlTimer extends ChangeNotifier
   GlassPageControlTimer({
     required double duration,
     bool resetsToInitialPageAfterEnd = ...,
@@ -3767,7 +3767,7 @@ final class GlassRefreshControlStyle extends GlassStyle<GlassRefreshControlStyle
   GlassRefreshControlStyle copyWith({Color? color, TextStyle? titleTextStyle})
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassRefreshController extends ChangeNotifier
+base class GlassRefreshController extends ChangeNotifier
   GlassRefreshController()
   void beginRefreshing()
   void endRefreshing()
@@ -3919,7 +3919,7 @@ enum GlassScrollIndicatorShade
   automatic,
   dark,
   light,
-class GlassSearchController extends TextEditingController
+base class GlassSearchController extends TextEditingController
   GlassSearchController({String? text})
   void closeView()
   bool get isOpen
@@ -4383,7 +4383,7 @@ abstract interface class GlassSheetCapsule implements Listenable
   GlassSheetCapsule()
   abstract double get height
   abstract double get share
-class GlassSheetController extends ChangeNotifier
+base class GlassSheetController extends ChangeNotifier
   GlassSheetController()
   void animateTo(GlassSheetDetent detent)
   GlassSheetDetent get detent
@@ -4830,7 +4830,7 @@ class GlassSplitView extends StatefulWidget
 enum GlassSplitViewColumn
   primary,
   secondary,
-class GlassSplitViewController extends ChangeNotifier
+base class GlassSplitViewController extends ChangeNotifier
   GlassSplitViewController({double? primaryWidth, bool? showsPrimary})
   void hide(GlassSplitViewColumn column)
   bool isShowing(GlassSplitViewColumn column)
@@ -5251,7 +5251,7 @@ class GlassSwipeActions extends StatelessWidget
   final List<GlassSwipeAction> trailing
   final bool trailingFullSwipe
   overrides: build
-class GlassSwipeActionsController extends ChangeNotifier
+base class GlassSwipeActionsController extends ChangeNotifier
   GlassSwipeActionsController()
   void close()
   void open([GlassSwipeSide side = ...])
@@ -5715,7 +5715,7 @@ final class GlassTabBarTrailingDetails
   })
   final GlassTabBarMetrics metrics
   final ValueListenable<double> minimized
-class GlassTabController extends ChangeNotifier
+base class GlassTabController extends ChangeNotifier
   GlassTabController({String? initialTab})
   GlassTabLayoutState get layoutState
   set layoutState(GlassTabLayoutState state)
@@ -9182,7 +9182,7 @@ class InputZones<T extends Object> extends StatefulWidget
   final T? Function(Offset)? zoneAt
   final List<InputZone<T>> zones
   overrides: createState, debugFillProperties
-class InputZonesController<T extends Object> extends ChangeNotifier
+base class InputZonesController<T extends Object> extends ChangeNotifier
   InputZonesController()
   T? get focusedZone
   bool isSourceHidden(T zone)

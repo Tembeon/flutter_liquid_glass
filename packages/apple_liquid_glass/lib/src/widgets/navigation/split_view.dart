@@ -292,7 +292,7 @@ final class GlassWidthRange {
 ///  * [GlassSplitView], which reads it.
 ///  * [GlassToggleSidebarIntent], which shows and hides the primary column from
 ///    the keys.
-class GlassSplitViewController({
+base class GlassSplitViewController({
   var double? _primaryWidth,
   var bool? _showsPrimary,
 }) extends ChangeNotifier {

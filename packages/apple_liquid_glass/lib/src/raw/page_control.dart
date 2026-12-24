@@ -194,7 +194,7 @@ final class const GlassPageControlPose({
 ///
 ///  * [RawGlassPageControl.timer], which runs one.
 ///  * `GlassPageControl`, which takes one as `timer`.
-class GlassPageControlTimer({
+base class GlassPageControlTimer({
   /// Seconds a page lasts; a page that starts takes it, the one running
   /// keeps its own.
   required var double duration,

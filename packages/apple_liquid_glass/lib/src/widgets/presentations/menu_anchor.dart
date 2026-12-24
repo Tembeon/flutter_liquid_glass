@@ -52,7 +52,7 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_widget.da
 /// See also:
 ///
 ///  * [GlassMenuAnchor] and [GlassContextMenu], which it opens.
-class GlassMenuController() {
+base class GlassMenuController() {
   /// Creates a controller no menu has taken yet.
   this;
 

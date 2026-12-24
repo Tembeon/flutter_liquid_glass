@@ -112,7 +112,7 @@ final class const GlassRefreshSpin({
 /// See also:
 ///
 ///  * [RawGlassSliverRefreshControl], the control it drives.
-class GlassRefreshController() extends ChangeNotifier {
+base class GlassRefreshController() extends ChangeNotifier {
   /// Creates a controller no control has taken yet.
   this;
 

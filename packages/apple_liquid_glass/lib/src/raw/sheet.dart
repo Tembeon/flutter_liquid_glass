@@ -559,7 +559,7 @@ abstract interface class GlassSheetCapsule() implements Listenable {
 ///
 ///  * [GlassSheet.of], the same from inside the sheet.
 ///  * `showGlassSheet`, which takes it.
-class GlassSheetController() extends ChangeNotifier {
+base class GlassSheetController() extends ChangeNotifier {
   /// Creates a controller no sheet has taken yet.
   this;
 

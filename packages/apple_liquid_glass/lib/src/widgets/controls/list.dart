@@ -245,7 +245,7 @@ class const _EditingScope({
 ///
 ///  * [GlassListEditing], whose rows it selects.
 ///  * [GlassListContextMenu], which acts on it.
-class GlassListSelectionController<T extends Object?>([Set<T>? selection])
+base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
     extends ValueNotifier<Set<T>> {
   /// Creates a controller holding [selection], or nothing selected.
   this : super(selection ?? <T>{});

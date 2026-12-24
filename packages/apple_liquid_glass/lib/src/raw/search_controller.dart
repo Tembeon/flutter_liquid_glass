@@ -20,7 +20,7 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassSearchScope], which hands it to the widgets below.
 ///  * `GlassSearchField`, a field whose text can be its query.
 ///  * `GlassTabBar`, which shows a search tab for it.
-class GlassSearchController({super.text}) extends TextEditingController {
+base class GlassSearchController({super.text}) extends TextEditingController {
   /// Creates a closed search with [text] as its query.
   this;
 

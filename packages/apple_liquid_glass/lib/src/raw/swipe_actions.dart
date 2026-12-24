@@ -166,7 +166,7 @@ final class const GlassSwipeActionDetails({
 /// See also:
 ///
 ///  * [RawGlassSwipeActions] and `GlassSwipeActions`, which take one.
-class GlassSwipeActionsController() extends ChangeNotifier {
+base class GlassSwipeActionsController() extends ChangeNotifier {
   /// Creates a controller no row has taken yet.
   this;
 
