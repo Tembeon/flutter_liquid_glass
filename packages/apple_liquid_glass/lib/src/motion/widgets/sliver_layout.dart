@@ -41,7 +41,9 @@ import 'package:flutter/widgets.dart';
 /// keeps its laid out size and is drawn centered on its item's rect.
 /// `MotionLayout.maybeItemOf`, `MotionLayout.adoptItemOf`,
 /// `MotionLayout.leavingOf` and `MotionLayout.holdLeaveOf` work inside a
-/// row. The list grows down or right; a reversed axis is not supported.
+/// row. The list grows down or right; a reversed axis is not supported: in
+/// a reversed scroll view, such as a chat, use a [SliverList] and let a new
+/// row grow in by itself.
 /// The row of [raised] is drawn above the others, as a row lifted under a
 /// finger, and the rows of [lowered] below them, as rows that slide in from
 /// under their neighbours.
@@ -565,7 +567,11 @@ class _RenderSliverHost(
       constraints.growthDirection == GrowthDirection.forward &&
           (constraints.axisDirection == AxisDirection.down ||
               constraints.axisDirection == AxisDirection.right),
-      'SliverMotionList grows down or right only.',
+      'SliverMotionList lays its rows downward or to the right, and the scroll '
+      'view around it runs the other way: it has reverse: true, or the list '
+      'stands before its center. In a reversed scroll view, such as a chat, '
+      'use a SliverList with a findChildIndexCallback, and let a new row grow '
+      'in by itself: `dart run apple_liquid_glass:docs show gallery/chat`.',
     );
     var lag = _lag;
     _layOutRows(lag);

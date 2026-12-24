@@ -347,6 +347,31 @@ void main() {
     expect(list(null, const LayoutPlanner.flip()), isA<SliverMotionList>());
   });
 
+  testWidgets('a SliverMotionList in a reversed scroll view says what to use '
+      'there', (tester) async {
+    final errors = <String>[];
+    final report = FlutterError.onError;
+    FlutterError.onError = (details) => errors.add('${details.exception}');
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CustomScrollView(
+          reverse: true,
+          slivers: [
+            SliverMotionList(
+              ids: const ['a'],
+              itemBuilder: (context, id) => const SizedBox(height: 20),
+            ),
+          ],
+        ),
+      ),
+    );
+    FlutterError.onError = report;
+    expect(errors.first, contains('it has reverse: true'));
+    expect(errors.first, contains('findChildIndexCallback'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a SliverMotionList, its host and each row describe what they '
       'lay out', (tester) async {
     expect(
