@@ -136,12 +136,13 @@ class _RenderSelectorRow({
 
   // The layers the lens and the morph push, kept between paints: each
   // slot's cut around the lens and its dim; the copies' mask and fade, and
-  // each copy's zoom; the dissolving items' clip, fade, blur and move; the
+  // each copy's fade and zoom; the dissolving items' clip, fade, blur and move; the
   // travelling glyph's move and fade.
   final _cutPaths = _KeptLayers<ClipPathLayer>();
   final _dims = _KeptLayers<OpacityLayer>();
   final _copiesMask = _KeptLayers<ClipRSuperellipseLayer>();
   final _copiesFade = _KeptLayers<OpacityLayer>();
+  final _copyFades = _KeptLayers<OpacityLayer>();
   final _copyZooms = _KeptLayers<TransformLayer>();
   final _dissolveClip = _KeptLayers<ClipRSuperellipseLayer>();
   final _dissolveFade = _KeptLayers<OpacityLayer>();
@@ -155,6 +156,7 @@ class _RenderSelectorRow({
     _dims,
     _copiesMask,
     _copiesFade,
+    _copyFades,
     _copyZooms,
     _dissolveClip,
     _dissolveFade,
@@ -412,6 +414,7 @@ class _RenderSelectorRow({
     final cutter = morph == 0 && frame.opacity >= 1 ? mask : null;
     final dims = _frames.dim.value;
     final slots = <Rect>[];
+    final shares = <double>[];
     var i = 0;
     for (final (regular, _) in _items) {
       final index = i;
@@ -425,7 +428,10 @@ class _RenderSelectorRow({
         width: regular.size.width,
         height: regular.size.height,
       );
-      if (live) slots.add(slot);
+      if (live) {
+        slots.add(slot);
+        shares.add(drawn?.$2 ?? 1);
+      }
       if (!live && drawn == null) {
         i++;
         continue;
@@ -489,6 +495,7 @@ class _RenderSelectorRow({
         offset,
         mask,
         slots,
+        shares,
         frame: frame,
         zoom: _selectorLayout is TabBarSelectorLayout
             ? 1 + _tabBarMagnification * lift
@@ -614,13 +621,15 @@ class _RenderSelectorRow({
 
   // The selected copy of every item the lens reaches, masked by the lens
   // and each magnified about its own slot by [zoom], so every item stays
-  // on its slot while only the lens slides over it, as in UIKit. The lens
-  // shows it the way its renderer shows content.
+  // on its slot while only the lens slides over it, as in UIKit; one coming
+  // in shows by its share of [shares], as its regular look does. The lens
+  // shows them the way its renderer shows content.
   void _paintCopies(
     PaintingContext context,
     Offset offset,
     RSuperellipse mask,
-    List<Rect> slots, {
+    List<Rect> slots,
+    List<double> shares, {
     required GlassFrame frame,
     required double zoom,
   }) {
@@ -643,15 +652,29 @@ class _RenderSelectorRow({
                 ).overlaps(bounds)) {
                   continue;
                 }
-                _copyZooms.keep(
+                void zoomed(PaintingContext context, Offset offset) =>
+                    _copyZooms.keep(
+                      i,
+                      context.pushTransform(
+                        needsCompositing,
+                        offset,
+                        transform,
+                        (context, offset) =>
+                            context.paintChild(copy, offset + slot.topLeft),
+                        oldLayer: _copyZooms.at(i),
+                      ),
+                    );
+                if (shares[i] >= 1) {
+                  zoomed(context, offset);
+                  continue;
+                }
+                _copyFades.keep(
                   i,
-                  context.pushTransform(
-                    needsCompositing,
+                  context.pushOpacity(
                     offset,
-                    transform,
-                    (context, offset) =>
-                        context.paintChild(copy, offset + slot.topLeft),
-                    oldLayer: _copyZooms.at(i),
+                    Color.getAlphaFromOpacity(shares[i].clamp(0.0, 1.0)),
+                    zoomed,
+                    oldLayer: _copyFades.at(i),
                   ),
                 );
               }

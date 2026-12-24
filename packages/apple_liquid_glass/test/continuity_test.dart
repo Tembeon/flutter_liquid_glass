@@ -655,6 +655,39 @@ void main() {
     });
   }
 
+  testWidgets('a tab that comes in beside the selected one fades in under the '
+      'lens too', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final tabs = ValueNotifier(['a', 'b', 'c']);
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Align(
+          alignment: Alignment.bottomCenter,
+          child: ValueListenableBuilder(
+            valueListenable: tabs,
+            builder: (_, ids, _) => GlassTabBar(
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+              destinations: [
+                for (final id in ids)
+                  GlassTabDestination(
+                    id: id,
+                    icon: const SizedBox.square(dimension: 20),
+                    label: Text('Tab $id'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    withSpring(Spring.smooth, () => tabs.value = ['a', 'd', 'b', 'c']);
+    await _frames(tester, probe, 60);
+    expect(probe.take(), isEmpty);
+  });
+
   testWidgets('the footer of a sheet still zooming out of its source rides up '
       'with a keyboard that raises the sheet', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
