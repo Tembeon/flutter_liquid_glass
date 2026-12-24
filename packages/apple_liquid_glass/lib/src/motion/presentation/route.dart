@@ -454,6 +454,18 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   }
 
   @override
+  void didPopNext(Route<Object?> nextRoute) {
+    // A gesture that ended since the last frame left the scope unfocusable
+    // until the route builds, and it would miss the focus the pop gives it.
+    if (navigator case NavigatorState(userGestureInProgress: false)) {
+      if (subtreeContext case final context?) {
+        FocusScope.of(context, createDependency: false).canRequestFocus = true;
+      }
+    }
+    super.didPopNext(nextRoute);
+  }
+
+  @override
   @nonVirtual
   void didAdd() {
     didPresent();
@@ -556,9 +568,6 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   @override
   void dispose() {
-    // A route removed under a back gesture hears no end of it, and what still
-    // follows its motion, as a sheet that stood on it, would wait for one.
-    _endBack(commits: false);
     _cancelReturn?.call();
     _settle?.dispose();
     _finish();
@@ -696,6 +705,9 @@ class _ContentRootState()
     WidgetsBinding.instance.addObserver(this);
   }
 
+  // Whether a back gesture that this content heard begin goes on.
+  bool _backs = false;
+
   // Android's predictive back reaches routes only through binding
   // observers, as it reaches a page through its transitions builder.
   @override
@@ -703,7 +715,7 @@ class _ContentRootState()
     final route = widget.route;
     if (backEvent.isButtonEvent || !route.popGestureEnabled) return false;
     route.handleStartBackGesture(progress: 1 - backEvent.progress);
-    return true;
+    return _backs = true;
   }
 
   @override
@@ -713,14 +725,24 @@ class _ContentRootState()
       );
 
   @override
-  void handleCommitBackGesture() => widget.route.handleCommitBackGesture();
+  void handleCommitBackGesture() {
+    _backs = false;
+    widget.route.handleCommitBackGesture();
+  }
 
   @override
-  void handleCancelBackGesture() => widget.route.handleCancelBackGesture();
+  void handleCancelBackGesture() {
+    _backs = false;
+    widget.route.handleCancelBackGesture();
+  }
 
+  // The binding tells the gesture's end to who heard it begin. The content goes
+  // before that where the route is removed, and where a page pushed over it
+  // wraps it in a transition of its own; the next one hears nothing.
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_backs) widget.route.handleCancelBackGesture();
     super.dispose();
   }
 

@@ -99,19 +99,17 @@ class _ZoomState() extends State<_Zoom> with _MovesInSight<_Zoom> {
   void _released(double t, {Offset velocity = Offset.zero}) {
     // One that returns shows the page below until it has ([motion.onReturned]).
     if (!motion.dragEnd(t, velocity: velocity)) return movesChanged();
-    route.endInteraction();
     if (!route.isCurrent) {
       // A page pushed over this one under the finger keeps it below.
+      route.endInteraction();
       motion.stay(t);
       return;
     }
     host.released?.call(t);
     route.dismiss(DismissTrigger.interaction);
-    // A PopScope vetoed the pop: the page returns.
-    if (motion.isDragging) {
-      motion.stay(t);
-      route.beginInteraction();
-    }
+    // Ended after the pop, the interaction gives the focus to what it revealed.
+    // A page whose PopScope vetoed the pop returns, and ends it then.
+    motion.isDragging ? motion.stay(t) : route.endInteraction();
   }
 
   // A cancelled touch chose nothing: the page returns wherever it stands.
