@@ -1254,4 +1254,75 @@ void main() {
       expect(probe.take(), isEmpty);
     });
   });
+
+  group('a menu', () {
+    late GlassMenuController menu;
+    late ValueNotifier<({int entries, double top})> state;
+
+    Future<ContinuityProbe> open(
+      WidgetTester tester, {
+      required double top,
+    }) async {
+      GlassTestWindows.iPhone.apply(tester);
+      menu = GlassMenuController();
+      state = ValueNotifier((entries: 4, top: top));
+      addTearDown(state.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: state,
+            builder: (context, state, _) => Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 400),
+                  top: state.top,
+                  left: 100,
+                  child: GlassMenuAnchor(
+                    controller: menu,
+                    menuChildren: [
+                      for (var i = 0; i < state.entries; i++)
+                        GlassMenuItem(title: 'Entry $i', onPressed: () {}),
+                    ],
+                    builder: (context, menu, _) => GlassButton(
+                      onPressed: menu.open,
+                      child: const Text('Anchor'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      menu.open();
+      return _atRest(tester);
+    }
+
+    testWidgets("goes back into a control that moves with the control's label "
+        'in it', (tester) async {
+      final probe = await open(tester, top: 200);
+      menu.close();
+      await _frames(tester, probe, 6);
+      state.value = (entries: 4, top: 400);
+      await _frames(tester, probe, 120);
+      expect(
+        probe.take().where((jump) => !jump.item.contains('MenuLiveGlass')),
+        isEmpty,
+      );
+    });
+
+    testWidgets('that opened upward keeps its first rows at the control as '
+        'others come and go', (tester) async {
+      final probe = await open(tester, top: 760);
+      Rect first() => tester.getRect(find.text('Entry 0'));
+      final stood = first();
+      for (final entries in [6, 4]) {
+        state.value = (entries: entries, top: 760);
+        for (var i = 0; i < 60; i++) {
+          await _frames(tester, probe, 1);
+          expect(first(), rectMoreOrLessEquals(stood, epsilon: 0.5));
+        }
+      }
+    });
+  });
 }

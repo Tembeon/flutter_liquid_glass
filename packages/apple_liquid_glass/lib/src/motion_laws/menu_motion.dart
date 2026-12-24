@@ -455,6 +455,13 @@ final class MenuMotion._({
     ),
   );
 
+  // How far the root list hangs past the top of a menu still on its way to the
+  // height its entries take: the rows of one that opened upward, the first at
+  // the button, stay with the bottom edge, which stands still as the top one
+  // goes.
+  double get _rootShift =>
+      _reversed ? _visibleRoot(_root) - _rootHeight.valueAt(now) : 0;
+
   double _visibleRoot(MenuLayout layout) => math.min(layout.height, _cap);
 
   /// What the menu grows out of.
@@ -1031,7 +1038,7 @@ final class MenuMotion._({
       );
     }
     return (
-      target: _root.targetAt(local + Offset(0, scrollOffset)),
+      target: _root.targetAt(_stack.contentAt(0, local)),
       beside: false,
     );
   }
@@ -1577,6 +1584,10 @@ extension MenuMotionInternal on MenuMotion {
   /// The bottom of card [index]'s header, which stands still over the rows
   /// that scroll; 0 for the root list.
   double cardHeader(int index) => _stack.headerOf(index);
+
+  /// How far the root list hangs past the menu's top while the menu takes the
+  /// height of other entries.
+  double get rootShift => _rootShift;
 
   /// Tells how far the card of [identity] is scrolled, as
   /// [MenuMotion.scrollOffset] does for the root list, and returns whether

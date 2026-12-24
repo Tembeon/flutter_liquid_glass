@@ -98,7 +98,13 @@ class MenuLayerCards(
       borderRadius: BorderRadius.circular(
         locked ? _motion.cornerRadius : 0,
       ),
-      child: IgnorePointer(ignoring: locked, child: body),
+      child: IgnorePointer(
+        ignoring: locked,
+        child: _driven(
+          (motion) => Transform.translate(offset: Offset(0, -motion.rootShift)),
+          child: body,
+        ),
+      ),
     );
   }
 

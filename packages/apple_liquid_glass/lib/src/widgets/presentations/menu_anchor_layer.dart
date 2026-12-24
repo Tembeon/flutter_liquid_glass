@@ -254,6 +254,11 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     clock: frames.clock,
   );
 
+  late final _sourceStands = MotionSelection<Rect>(
+    () => frames.value.source.shape,
+    clock: frames.clock,
+  );
+
   Matrix4 _contentTransform() {
     final scale = motion.contentScale;
     final stretch = motion.contentStretch;
@@ -320,7 +325,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
             blur: _lookBlur,
             child: switch (_host._sourceLook) {
               final look? => Center(child: look),
-              null => _SourceMirror(host: _host),
+              null => _SourceMirror(host: _host, stands: _sourceStands),
             },
           ),
         ),
@@ -488,21 +493,41 @@ class _RenderRoomWatcher(var _MenuHost<StatefulWidget> host)
 /// The source's content as it is now, drawn where it stands in the source,
 /// in a box of the source's size: its own layer, which leaves the hidden
 /// source for the menu's while the menu holds the source.
-class const _SourceMirror({required final _MenuHost<StatefulWidget> host})
-    extends LeafRenderObjectWidget {
+class const _SourceMirror({
+  required final _MenuHost<StatefulWidget> host,
+  // Where the source stands, which moves its content under the menu.
+  required final ValueListenable<Rect> stands,
+}) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderSourceMirror(host);
+      _RenderSourceMirror(host, stands)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderSourceMirror renderObject,
-  ) => renderObject.host = host;
+  ) => renderObject
+    ..host = host
+    ..stands = stands
+    ..following = followsMotion(context);
 }
 
-class _RenderSourceMirror(var _MenuHost<StatefulWidget> host)
-    extends RenderBox {
+class _RenderSourceMirror(
+  var _MenuHost<StatefulWidget> host,
+  var ValueListenable<Rect> _stands,
+) extends RenderBox with RenderMotionFollowMixin {
+  this {
+    motionFollow.hear([(_stands, markNeedsPaint)]);
+  }
+
+  ValueListenable<Rect> get stands => _stands;
+  set stands(ValueListenable<Rect> value) {
+    if (identical(value, _stands)) return;
+    _stands = value;
+    motionFollow.hear([(_stands, markNeedsPaint)]);
+    markNeedsPaint();
+  }
+
   final _transform = LayerHandle<TransformLayer>();
 
   @override

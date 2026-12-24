@@ -89,7 +89,7 @@ final class _CardStack(final MenuMotion _motion) {
 
   /// How far card [card] of the menu's cards is scrolled.
   double scrollOf(int card) => switch (card) {
-    0 => _motion.scrollOffset,
+    0 => _motion.scrollOffset + _motion._rootShift,
     _ when card > _cards.length => 0,
     _ => _cards[card - 1].scroll,
   };
