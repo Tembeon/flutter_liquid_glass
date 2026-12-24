@@ -50,8 +50,8 @@ it.
 
 ### What GlassApp puts together
 
-`GlassApp` is Flutter's `WidgetsApp` with these lines around it. Write them yourself when you want
-something between them, or another order:
+`GlassApp` is Flutter's `WidgetsApp` with these lines around it, and a `HeroController` for the pages of
+other packages. Write them yourself when you want something between them, or another order:
 
 ```dart
 Future<void> main() async {
@@ -72,7 +72,7 @@ Future<void> main() async {
 
 The other parameters of `WidgetsApp` are there under their names. `GlassApp.builder` wraps the navigator
 inside the scope, so what you put there has the theme too. `GlassApp.router` takes a
-`RouterConfig`, such as a `GoRouter` whose pages are [`GlassPage`s](/guide/existing-app/#with-go_router).
+`RouterConfig`, such as a `GoRouter` whose pages are [`GlassPage`s](/guide/router/).
 
 ## What you set
 

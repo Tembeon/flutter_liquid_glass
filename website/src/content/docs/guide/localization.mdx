@@ -153,14 +153,12 @@ class IntlGlassDelegate extends LocalizationsDelegate<GlassLocalizations> {
 `package:intl/date_symbol_data_local.dart`. List the delegate beside Flutter's:
 
 ```dart
-WidgetsApp(
-  color: brand,
+GlassApp(
   supportedLocales: const [Locale('en'), Locale('ar', 'EG'), Locale('ja')],
   localizationsDelegates: const [
     IntlGlassDelegate(),
     GlobalWidgetsLocalizations.delegate,
   ],
-  builder: (context, child) => GlassScope(child: child!),
   home: const HomePage(),
 )
 ```
