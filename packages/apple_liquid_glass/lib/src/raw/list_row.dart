@@ -303,6 +303,7 @@ class _RawGlassListRowState()
       child: widget.onPressed == null && widget.onLongPress == null
           ? Semantics(
               button: false,
+              enabled: widget.enabled ? null : false,
               selected: selected,
               tooltip: tooltip,
               customSemanticsActions: rowActions,

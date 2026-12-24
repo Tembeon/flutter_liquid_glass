@@ -115,6 +115,12 @@ void main() {
         isSelected: true,
       ),
     );
+    await tester.pumpWidget(_app(_row(log, enabled: false, pressable: false)));
+    expect(
+      tester.getSemantics(find.text('Wi-Fi')),
+      matchesSemantics(label: 'Wi-Fi', hasEnabledState: true),
+      reason: 'drawn as disabled, it says so',
+    );
     semantics.dispose();
   });
 
