@@ -349,7 +349,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   double _fullDim = 0;
 
   void _readDim() {
-    final full = glassDimmingColorOf(context, _style.dimmingColor).a;
+    final full = glassDimmingColorOf(context, _said.style.dimmingColor).a;
     if (full == _fullDim) return;
     _fullDim = full;
     // A command makes the motion's selections read again, the dim's too.
@@ -445,10 +445,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   @override
   void didUpdateWidget(GlassContextMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _updated(
-      oldController: oldWidget.controller,
-      wasEnabled: oldWidget.enabled,
-    );
+    _controlled(oldWidget.controller);
     if (oldWidget.statesController != widget.statesController ||
         oldWidget.focusNode != widget.focusNode) {
       _shownStates.dispose();
@@ -513,7 +510,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   ) {
     final attachment = _attach(source.shape, bounds, padding);
     final motion = MenuMotionInternal.create(
-      tuning: _style.tuning(context: true),
+      tuning: _said.style.tuning(context: true),
       source: source,
       layout: _content.root,
       bounds: bounds,
@@ -775,7 +772,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   @override
   Widget build(BuildContext context) {
-    _wear(GlassMenuStyleInternal.resolve(context, widget.style));
+    _say(GlassMenuStyleInternal.resolve(context, widget.style));
     _readDim();
     final enabled = widget.enabled;
     final actions = enabled

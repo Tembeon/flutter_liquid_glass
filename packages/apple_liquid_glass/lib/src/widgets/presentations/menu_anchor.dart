@@ -11,7 +11,8 @@ import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
-import 'package:apple_liquid_glass/src/raw/source.dart' show elementBelow;
+import 'package:apple_liquid_glass/src/raw/source.dart'
+    show elementBelow, hearDescribed;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show GlassZoomSource;
@@ -88,20 +89,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   MenuMotion? _motion;
   MotionSelection<MenuMotion>? _steps;
   OverlayState? _overlay;
-  late GlassMenuStyle _style;
 
-  // What the rows are laid out in, the text styles, the titles' scale with
-  // Bold Text, the metrics and the reading direction, as the last build found
-  // them, and the springs [_motion] was made with.
-  ({
-    TextStyle title,
-    TextStyle subtitle,
-    GlassTextScale scale,
-    GlassMenuMetrics metrics,
-    bool rtl,
-  })?
-  _measure;
-  GlassMenuMotionStyle? _moves;
+  // What the last build said of the menu, null before the first.
+  _MenuSaid? _saidLast;
+  _MenuSaid get _said => _saidLast!;
+
+  // What the menu keeps as it opened with it, whatever a build says later.
+  _MenuKept? _kept;
   int? _pointer;
 
   // Whether the touch the menu follows came while it waited to open: its
@@ -139,10 +133,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   bool _delivering = false;
 
-  // The room the menu was laid out in, and whether it closes because that
-  // room changed: it then follows the source while it closes, and takes no
-  // touch and no opening until it has gone, as it could not lay out again.
-  _MenuRoom? _room;
+  // Whether the menu closes because the room it was laid out in changed: it
+  // then follows the source while it closes, and takes no touch and no opening
+  // until it has gone, as it could not lay out again.
   bool _roomLeft = false;
 
   // The change under the open menu that the next frame answers.
@@ -198,7 +191,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       ..traits = MotionTraitsOverride.of(context)
       ..origin = overlayBox.localToGlobal(Offset.zero)
       ..sourceMoved(motion.now, _heldSource.geometry);
-    _room = _roomOf(overlayBox);
+    _kept = (
+      motion: identical(motion, _motion) ? _kept?.motion : _said.style.motion,
+      room: _roomOf(overlayBox),
+    );
   }
 
   /// Where the menu grows out of in [overlay]'s coordinates, or null for
@@ -224,64 +220,47 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void initState() {
     super.initState();
     _controller?._host = this;
-    _content
-      ..entries = _entries
-      ..order = _order
-      ..selection = _selection;
   }
 
-  /// Wears [style], the menu's look at this build: an open menu takes its
-  /// colors as they come, and is laid out again where its rows measure or
-  /// read otherwise.
-  void _wear(GlassMenuStyle style) {
-    _style = style;
-    final old = _measure;
-    final now = _measure = (
-      title: style.textStyle!,
+  /// Takes all that this build says of the menu, with [style] its look: the
+  /// one place an open menu hears of its anchor. Its colors, its name and the
+  /// source's look change with the build; new rows animate its size; what its
+  /// rows measure or read by lays it out again in the next frame; and one that
+  /// is turned off closes.
+  void _say(GlassMenuStyle style) {
+    final old = _saidLast;
+    final now = _saidLast = _MenuSaid(
+      entries: _entries,
+      order: _order,
+      selection: _selection,
+      enabled: _enabled,
+      style: style,
       subtitle: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
       scale: GlassTextScale.of(context, role: MenuLook.titleRole),
-      metrics: style.metrics!,
+      loadingLabel: GlassLocalizations.of(context).loadingLabel,
       rtl: context.isRightToLeft,
     );
-    if (old == null) return;
-    bool relaid(TextStyle a, TextStyle b) =>
-        a.compareTo(b) == RenderComparison.layout;
-    if (old.scale != now.scale ||
-        old.metrics != now.metrics ||
-        old.rtl != now.rtl ||
-        relaid(old.title, now.title) ||
-        relaid(old.subtitle, now.subtitle)) {
-      _onEnvironmentChanged(_MenuChange.text);
-    }
-  }
-
-  /// Takes a new configuration of the host's widget.
-  void _updated({
-    required GlassMenuController? oldController,
-    required bool wasEnabled,
-  }) {
-    if (oldController != _controller) {
-      if (identical(oldController?._host, this)) {
-        oldController?._host = null;
-      }
-      _controller?._host = this;
-    }
-    final changed =
-        !identical(_entries, _content.entries) ||
-        _order != _content.order ||
-        _selection != _content.selection;
     _content
-      ..entries = _entries
-      ..order = _order
-      ..selection = _selection;
-    if (changed) _contentChanged(animate: true);
+      ..entries = now.entries
+      ..order = now.order
+      ..selection = now.selection;
+    if (old == null) return;
+    if (!now.reads(old)) _onEnvironmentChanged(_MenuChange.text);
+    if (!now.lists(old)) _contentChanged(animate: true);
     // After the build: closed in it, the rows would go from the semantics a
     // frame before the menu they stand in.
-    if (wasEnabled && !_enabled) {
+    if (old.enabled && !now.enabled) {
       _motion?.clock.schedulePublish(() {
         if (mounted && !_enabled) _close();
       });
     }
+  }
+
+  /// Lets go of [old], the controller before this build's.
+  void _controlled(GlassMenuController? old) {
+    if (old == _controller) return;
+    if (identical(old?._host, this)) old?._host = null;
+    _controller?._host = this;
   }
 
   @override
@@ -303,7 +282,6 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _adopt(MenuMotion motion) {
     _steps?.removeListener(_stepped);
     _motion = motion;
-    _moves = _style.motion;
     final steps = _steps = MotionSelect(
       motion,
     ).select((m) => m, equals: (_, _) => false);
@@ -420,9 +398,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _layIn(_measured(overlayBox.size.width - padding.horizontal));
     _content.beginSession();
     final MenuMotion motion;
-    // A motion keeps its springs, so a style of others takes a new one, but
-    // not under a touch the one at hand follows.
-    if (current != null && (current.isArming || _moves == _style.motion)) {
+    // A style of other springs takes a new motion, but not under a touch the
+    // one at hand follows.
+    if (current != null &&
+        (current.isArming || _kept?.motion == _said.style.motion)) {
       _relayout(current, source, overlayBox.size, padding);
       _laidOut(current, overlayBox);
       motion = current;
@@ -451,8 +430,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   // direction and the language where the source is.
   void _layIn(_MenuMeasure measured) {
     _content
-      ..rtl = _measure!.rtl
-      ..loadingLabel = GlassLocalizations.of(context).loadingLabel
+      ..rtl = _said.rtl
+      ..loadingLabel = _said.loadingLabel
       ..bodySize = GlassTextScale.of(
         context,
       ).scaler.scale(GlassTextRole.body.size)
@@ -464,16 +443,16 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// where the source is, in a room [availableWidth] wide.
   _MenuMeasure _measured(double availableWidth) {
     final title = (
-      style: _style.textStyle!,
+      style: _said.style.textStyle!,
       scale: GlassTextScale.of(context, role: MenuLook.titleRole),
     );
     final subtitle = (
-      style: _measure!.subtitle,
+      style: _said.subtitle,
       scale: GlassTextScale.of(context, role: MenuLook.subtitleRole),
     );
     return (
       texts: (title: title, subtitle: subtitle),
-      metrics: _style.metrics!.scaled(
+      metrics: _said.style.metrics!.scaled(
         titleSize: title.scale.scaler.scale(title.style.fontSize!),
         availableWidth: availableWidth,
         titleLine: title.scale.readerLineHeight(title.style),
@@ -499,10 +478,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// next frame, once the source has its new layout: a change of the room
   /// it was laid out in closes it, landing on the source where it stands
   /// then, as Flutter's `RawMenuAnchor` closes when the view changes size;
-  /// a change of the text size, of Bold Text, of the reading direction or of
-  /// the style its rows are measured in lays it out again on its resize
-  /// springs. The keyboard is neither: the menu takes the focus from a field
-  /// it was opened from, whose keyboard then leaves.
+  /// a change of the text size, of Bold Text, of the reading direction, of the
+  /// language or of the style its rows are measured in lays it out again on its
+  /// resize springs. The keyboard is neither: the menu takes the focus from a
+  /// field it was opened from, whose keyboard then leaves.
   ///
   /// A menu a touch is about to open is laid out again at once, unseen.
   void _onEnvironmentChanged(_MenuChange change) {
@@ -754,7 +733,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   }
 
   bool _roomChanged(RenderBox overlayBox) {
-    final room = _room;
+    final room = _kept?.room;
     return room != null && _roomOf(overlayBox) != room;
   }
 
@@ -859,7 +838,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       ),
       source: _heldSource,
       dim: _dim,
-      dimBuilder: (context) => dimmingFill(context, _style.dimmingColor),
+      dimBuilder: (context) => dimmingFill(context, _said.style.dimmingColor),
       semanticsLabel:
           _semanticLabel ?? GlassLocalizations.of(context).menuLabel,
       barrierLabel: GlassLocalizations.of(context).menuDismissLabel,
@@ -878,6 +857,63 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   );
 }
 
+/// All that a build of the anchor says of its menu.
+///
+/// An open menu reads it from here alone, and hears of it in
+/// [_MenuHost._say]. What it does not take as it is open is a [_MenuKept].
+@immutable
+final class const _MenuSaid({
+  required final List<GlassMenuEntry> entries,
+  required final GlassMenuOrder order,
+  required final GlassMenuSelection? selection,
+  required final bool enabled,
+
+  /// The look of the menu, whole.
+  required final GlassMenuStyle style,
+
+  /// What the subtitles are drawn in, which no style says.
+  required final TextStyle subtitle,
+
+  /// The titles' scale, with Bold Text.
+  required final GlassTextScale scale,
+  required final String loadingLabel,
+  required final bool rtl,
+}) {
+  /// Whether the menu lists the rows it does in [other].
+  bool lists(_MenuSaid other) =>
+      identical(entries, other.entries) &&
+      order == other.order &&
+      selection == other.selection;
+
+  /// Whether its rows measure and read as they do in [other].
+  bool reads(_MenuSaid other) {
+    bool same(TextStyle a, TextStyle b) =>
+        a.compareTo(b) != RenderComparison.layout;
+    return scale == other.scale &&
+        style.metrics == other.style.metrics &&
+        rtl == other.rtl &&
+        loadingLabel == other.loadingLabel &&
+        same(style.textStyle!, other.style.textStyle!) &&
+        same(subtitle, other.subtitle);
+  }
+}
+
+/// What an open menu keeps as it opened with it.
+///
+/// Three things more are kept by its motion: the frame it opened at, as a menu
+/// that moved would take its rows from under the finger, and it closes onto the
+/// control where that stands then; the corners it grew out of, which only scale
+/// with the control; and whether it opened under Reduce Motion, as it goes the
+/// way it came, in the glass it came in. A touch held on the control keeps the
+/// delay it went down with.
+typedef _MenuKept = ({
+  /// Its springs: a menu on its way goes on as it set out.
+  GlassMenuMotionStyle? motion,
+
+  /// The room it was laid out in, which it closes for the change of.
+  _MenuRoom room,
+});
+
 /// What a menu's rows are measured in.
 typedef _MenuMeasure = ({
   ({MenuText title, MenuText subtitle}) texts,
@@ -893,7 +929,7 @@ enum _MenuChange() {
   /// The room it was laid out in.
   room,
 
-  /// The text size, Bold Text or the reading direction where its source
-  /// stands, or the style its rows are measured in.
+  /// The text size, Bold Text, the reading direction or the language where its
+  /// source stands, or the style its rows are measured in.
   text,
 }

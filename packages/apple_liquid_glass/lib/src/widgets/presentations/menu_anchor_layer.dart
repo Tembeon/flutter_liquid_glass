@@ -276,7 +276,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   @override
   Widget build(BuildContext context) {
     final structure = _built;
-    final style = _host._style;
+    final style = _host._said.style;
     final layouts = structure.layouts;
     final top = layouts.length - 1;
     final under = top == 0 ? layouts.length : top;

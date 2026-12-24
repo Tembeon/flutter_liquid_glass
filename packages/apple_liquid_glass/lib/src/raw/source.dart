@@ -90,6 +90,7 @@ class const GlassSource({
       return child;
     }
     _described[scope.source] = context as Element;
+    _hearers[scope.source]?.call();
     return _Described(
       child: MotionSourceBox(source: scope.source, child: child),
     );
@@ -177,6 +178,13 @@ class const GlassSourceScope({
 // scope's source.
 final _described = Expando<Element>('GlassSource');
 final _contents = Expando<Element>('GlassSourceContent');
+final _hearers = Expando<VoidCallback>('GlassSource');
+
+/// Has [hear] called in each build of a [GlassSource] under the
+/// [GlassSourceScope] of [source], which may describe its control anew.
+@internal
+void hearDescribed(MotionSource source, VoidCallback hear) =>
+    _hearers[source] = hear;
 
 /// The [GlassSource] last built under the [GlassSourceScope] of [source],
 /// while it stays in the tree; null if none was. A build may read it,

@@ -247,6 +247,15 @@ class const GlassMenuAnchor({
   }
 }
 
+/// What the control of a [GlassMenuAnchor] tells of its glass: its description,
+/// the glass it tells it of, and whether it is bare, with no glass of its own,
+/// so that the menu draws it whole.
+typedef _MenuControl = ({
+  GlassSourceDescription? description,
+  Element? glass,
+  bool bare,
+});
+
 class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   final _ownController = GlassMenuController();
 
@@ -257,13 +266,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // The control on a layer of its own, which the menu draws in its place.
   final _control = GlobalKey(debugLabel: 'GlassMenuAnchor');
 
-  // What the control told of its glass, read when the menu prepares, and
-  // the glass it told it of.
-  GlassSourceDescription? _described;
-  Element? _glass;
-
-  // Whether the control has no glass of its own, so the menu draws it whole.
-  bool _hasNoGlass = false;
+  // What the control tells of its glass, which it tells as it builds: read when
+  // the menu prepares, and again after each build while the menu shows.
+  _MenuControl _told = (description: null, glass: null, bare: false);
+  VoidCallback? _cancelTold;
 
   // What the menu draws live in the control's place, found once the menu
   // first draws it.
@@ -287,16 +293,16 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
 
   @override
   String? get _semanticLabel =>
-      widget.semanticLabel ?? _described?.semanticLabel;
+      widget.semanticLabel ?? _told.description?.semanticLabel;
 
   @override
   Widget? get _sourceLook => widget.sourceLook;
 
   @override
-  Color? get _sourceTint => _described?.tint;
+  Color? get _sourceTint => _told.description?.tint;
 
   @override
-  bool get _drawsSourceWhole => _hasNoGlass;
+  bool get _drawsSourceWhole => _told.bare;
 
   @override
   MotionSource get _heldSource => widget.heldSource ?? _source;
@@ -314,14 +320,46 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final body = control == null
         ? null
         : elementBelow(control, (widget) => widget is GlassSource);
-    _glass = body;
-    _described = (body?.widget as GlassSource?)?.description;
-    _hasNoGlass =
-        control != null &&
-        widget.sourceOf == null &&
-        elementBelow(control, (widget) => widget is GlassSurface) == null;
+    _told = (
+      description: (body?.widget as GlassSource?)?.description,
+      glass: body,
+      bare:
+          control != null &&
+          widget.sourceOf == null &&
+          elementBelow(control, (widget) => widget is GlassSurface) == null,
+    );
     _drawn = null;
     _sought = false;
+  }
+
+  // The control builds, or is about to: the open menu wears what it tells from
+  // the next frame on, as the anchor may not build from its child's build.
+  void _describeAgain() {
+    final motion = _motion;
+    if (motion == null || !motion.isPresented || _cancelTold != null) return;
+    _cancelTold = motion.clock.schedule(motion.clock.now, (_) {
+      _cancelTold = null;
+      if (!mounted) return;
+      final old = _told;
+      _describe();
+      if (_told.description?.tint != old.description?.tint ||
+          _told.description?.semanticLabel != old.description?.semanticLabel ||
+          _told.bare != old.bare) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    hearDescribed(_body, _describeAgain);
+  }
+
+  @override
+  void dispose() {
+    _cancelTold?.call();
+    super.dispose();
   }
 
   @override
@@ -341,7 +379,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   Element? _findContent() {
     final control = _control.currentContext as Element?;
     if (control == null || widget.sourceLook != null) return null;
-    if (_hasNoGlass) return control;
+    if (_told.bare) return control;
     final body = elementBelow(control, (widget) => widget is GlassSource);
     return body == null
         ? null
@@ -352,7 +390,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   MenuSource _sourceIn(RenderBox overlay, Rect box) {
     final given = widget.sourceOf?.call(overlay);
     if (given != null) return given;
-    final described = _described;
+    final described = _told.description;
     final rect = (described == null ? null : _glassIn(box)) ?? box;
     final shape = described?.shape ?? LiquidShape.capsule;
     return MenuSource(
@@ -368,7 +406,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // itself as it grows out of the glass.
   Rect? _glassIn(Rect box) {
     final control = _control.currentContext?.findRenderObject();
-    final glass = _glass?.renderObject;
+    final glass = _told.glass?.renderObject;
     if (control is! RenderBox ||
         glass is! RenderBox ||
         !glass.attached ||
@@ -391,7 +429,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     Size bounds,
     EdgeInsets padding,
   ) => MenuMotionInternal.create(
-    tuning: _style.tuning(context: false),
+    tuning: _said.style.tuning(context: false),
     source: source,
     layout: _content.root,
     bounds: bounds,
@@ -416,10 +454,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   @override
   void didUpdateWidget(GlassMenuAnchor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _updated(
-      oldController: oldWidget.controller ?? _ownController,
-      wasEnabled: oldWidget.enabled,
-    );
+    _controlled(oldWidget.controller ?? _ownController);
   }
 
   // Watches the control's touch at its stamps, however the arena decides.
@@ -486,8 +521,9 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
 
   @override
   Widget build(BuildContext context) {
-    _wear(GlassMenuStyleInternal.resolve(context, widget.style));
-    _holdBy(_style);
+    _say(GlassMenuStyleInternal.resolve(context, widget.style));
+    _holdBy(_said.style);
+    _describeAgain();
     final enabled = widget.enabled;
     final control =
         widget.builder?.call(context, _controller, widget.child) ??
