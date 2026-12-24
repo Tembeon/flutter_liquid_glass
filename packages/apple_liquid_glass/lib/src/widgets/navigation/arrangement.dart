@@ -38,8 +38,9 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 ///
 /// A split follows the window's horizontal size class
 /// ([GlassEnvironment.horizontalSizeClass]), not the arrangement's width,
-/// as UIKit's does ([resolveGlassArrangement]): a compact window shows one
-/// child over the whole arrangement and hides the other. A hidden child
+/// as UIKit's does ([resolveGlassArrangement]): by default a compact window
+/// shows one child over the whole arrangement and hides the other, and with
+/// [Axis.vertical] among the split's axes it stacks the two. A hidden child
 /// keeps its state, paints nothing, takes no touch and is not read by
 /// screen readers. The arrangement draws nothing of its own: no divider,
 /// no background, no glass. A new [layout] takes effect at once, as

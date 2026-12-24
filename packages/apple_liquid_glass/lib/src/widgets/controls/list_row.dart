@@ -74,8 +74,8 @@ part of 'list.dart';
 /// Below a [GlassListEditing] that is editing, a row listing
 /// [GlassListAccessory.delete] or [GlassListAccessory.insert] or, where the
 /// editing selects, with an [id] shows its edit control and moves its text
-/// to 60 points; see [GlassListEditing]. In a [GlassSliverListSection] whose
-/// rows reorder it also shows the reorder control at its trailing edge
+/// to 60 points; see [GlassListEditing]. In a section whose rows reorder it
+/// also shows the reorder control at its trailing edge
 /// ([GlassListAccessory.reorder]).
 ///
 /// Fidelity. Measured on iOS 27: the sizes and insets (lists passport, "Spec -

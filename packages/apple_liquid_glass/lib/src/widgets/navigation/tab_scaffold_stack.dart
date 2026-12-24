@@ -209,7 +209,7 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   ///
   /// A drag of the sidebar's edge past its minimum folds it into the rail,
   /// and past the rail hides it; a drag back out of the rail unfolds it,
-  /// as do the arrow keys on its edge. The bar's sidebar button shows the
+  /// as do the arrow keys on its edge. The sidebar's button shows the
   /// sidebar in the form chosen last, and a double tap on the edge sets
   /// this back to false.
   bool get sidebarRail => _sidebarRail;

@@ -154,16 +154,15 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// [GlassTabLayout.minContentWidth] beside it and following the edge.
 /// 50 points past the minimum the sidebar folds into a rail of its tabs'
 /// icons [GlassTabLayout.railWidth] wide, which stands beside the content
-/// in either layout, and 50 points past the rail the rail hides, the bar at
-/// the top, or the button alone, coming back; the same drag brings them
-/// back, the sidebar at the
-/// width it had. A layout that does not fold the sidebar or hide it
+/// in either layout, and 50 points past the rail the rail hides into the
+/// button alone; the same drag brings them back, the sidebar at the width it
+/// had. A layout that does not fold the sidebar or hide it
 /// ([GlassTabLayout.sidebarFolds], [GlassTabLayout.sidebarHides]) leaves
 /// that form out, and the sidebar's button then folds it into the rail and
 /// back. The arrow keys on the edge step it the same way, and a double tap
 /// on it brings back the sidebar at its preferred width.
 /// [GlassTabController.sidebarWidth] and [GlassTabController.sidebarRail]
-/// keep what the hand chose; the bar's button shows the form chosen last,
+/// keep what the hand chose; the button shows the form chosen last,
 /// and [GlassTabController.layoutState] keeps it all across launches. The
 /// sidebar stops short of a hinge, or a fold half open, that splits the
 /// window from top to bottom.
@@ -251,7 +250,7 @@ class const GlassTabScaffold({
 
   /// Builds the page of the search tab, shown while the search is open.
   ///
-  /// The bar at the bottom holds the search field; under the bar at the top the
+  /// The bar at the bottom holds the search field; beside the tab sidebar the
   /// page's [GlassNavigationBar] stacks one on [search]'s controller when it
   /// has none of its own.
   final WidgetBuilder? searchBuilder,

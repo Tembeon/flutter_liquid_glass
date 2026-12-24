@@ -124,14 +124,15 @@ Color _pageColor(BuildContext context, Color native) =>
 /// Fidelity. Measured on the iOS 27.2 simulator: the places and colors (list
 /// API passport, "Editing mode"). Measured: the spring (list API passport,
 /// "Table animations"). The minus of a row showing its Delete action does not
-/// turn. Rows reorder by hand in a [GlassSliverListSection] with
-/// `onReorderItem`, whose rows then show UIKit's reorder control. NEAR: UIKit
-/// also fades its accessories out and in.
+/// turn. Rows reorder by hand in a section with `onReorderItem`, whose rows
+/// then show UIKit's reorder control. NEAR: UIKit also fades its accessories
+/// out and in.
 ///
 /// See also:
 ///
 ///  * [GlassListRow], whose controls it shows.
-///  * [GlassSliverListSection], whose rows reorder under it.
+///  * [GlassListSection] and [GlassSliverListSection], whose rows reorder under
+///    it.
 ///  * [GlassListContextMenu], which acts on its selection.
 class const GlassListEditing<T extends Object?>({
   /// Whether the rows are in editing.
