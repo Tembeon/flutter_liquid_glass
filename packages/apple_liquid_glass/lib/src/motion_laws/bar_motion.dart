@@ -21,7 +21,7 @@ final class _Capsule(
   bool carries = false;
 }
 
-typedef _Cross = ({Offset center, double presence, double from, bool dips});
+typedef _Cross = ({BarItemFrame was, double from, bool dips});
 
 final class _Planner(
   final Map<Object, LayoutPlan> Function(LayoutChange change) _plan,
@@ -547,8 +547,7 @@ final class BarItemMotion({
         continue;
       }
       _crosses[id] = (
-        center: was.center,
-        presence: was.presence,
+        was: was,
         from: _capsules.presence(capsule).clamp(0.0, 1.0),
         dips:
             _spec.inPlace &&
@@ -903,6 +902,7 @@ final class BarItemMotion({
       final q = _capsules.presence(capsule);
       final f = _apartScale(capsule);
       final origin = _capsules.item(capsule).rect.center;
+      final own = center;
       center =
           origin +
           Offset(
@@ -922,23 +922,26 @@ final class BarItemMotion({
       }
       // One that stands stays as the glass under it changes; one that moves
       // fades out where it was, then in where it goes.
-      if (_crosses[id] case final was?) {
+      if (_crosses[id] case (:final was, :final from, :final dips)?) {
         final here = q.clamp(0.0, 1.0);
         if (_capsules.isLeaving(capsule)) {
-          presence = was.from <= 0 ? 0 : was.presence * here / was.from;
+          presence = from <= 0 ? 0 : was.presence * here / from;
         } else {
-          final way = was.from >= 1
+          final way = from >= 1
               ? 1.0
-              : ((here - was.from) / (1 - was.from)).clamp(0.0, 1.0);
-          if (!was.dips) {
-            presence = leaving
-                ? was.presence * (1 - way)
-                : lerpDouble(was.presence, 1, way)!;
-          } else if (way < 0.5) {
+              : ((here - from) / (1 - from)).clamp(0.0, 1.0);
+          if (dips && way < 0.5) {
             center = was.center;
             presence = was.presence * (1 - 2 * way);
-          } else {
+          } else if (dips) {
             presence = 2 * way - 1;
+          } else if (leaving) {
+            presence = was.presence * (1 - way);
+          } else {
+            center = own;
+            presence = lerpDouble(was.presence, 1, way)!;
+            scale = lerpDouble(was.scale, 1, way)!;
+            blur = was.blur * (1 - way);
           }
         }
       }
