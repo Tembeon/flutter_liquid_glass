@@ -780,7 +780,7 @@ const _glassBans = [
         'bottom counts its offset the other way.',
     bannedIn: {
       'lib/src/widgets/navigation/',
-      'lib/src/raw/sheet_scroll.dart',
+      'lib/src/raw/sheet_fingers.dart',
     },
     // The pages of a pager lie along the reading direction.
     allowedIn: {

@@ -31,9 +31,9 @@ export 'package:apple_liquid_glass/motion_laws.dart'
         SheetStance;
 
 part 'package:apple_liquid_glass/src/raw/sheet_detents.dart';
+part 'package:apple_liquid_glass/src/raw/sheet_fingers.dart';
 part 'package:apple_liquid_glass/src/raw/sheet_placement.dart';
 part 'package:apple_liquid_glass/src/raw/sheet_render.dart';
-part 'package:apple_liquid_glass/src/raw/sheet_scroll.dart';
 part 'package:apple_liquid_glass/src/raw/sheet_view.dart';
 
 /// Builds a [RawGlassSheet]'s background from [details]; it runs when the
@@ -530,7 +530,7 @@ abstract interface class GlassSheet() {
     if (scope == null) {
       throw _noSheetAbove(context, 'GlassSheet.scrollControllerOf');
     }
-    return scope.state._scroll;
+    return scope.state._fingers.scroll;
   }
 
   /// How far the sheet around [context] has become a capsule, or null

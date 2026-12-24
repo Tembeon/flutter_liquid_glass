@@ -73,7 +73,9 @@ class _SheetViewState()
       m.hasEvents,
     );
   });
-  late final _scroll = ScrollHandoffController(_SheetHandoff(this));
+  // The touches on the sheet, on the page above it and in its content, one of
+  // which may drag it.
+  late final _fingers = _SheetFingers(this);
   // The sheet's container, whose place on the screen a source the sheet
   // zooms out of is placed against.
   final _container = GlobalKey();
@@ -233,22 +235,6 @@ class _SheetViewState()
   late final List<Interaction> _detentInput = [
     CommandInteraction(onAdjust: (input) => _step(input.time, input.command)),
   ];
-  // NEAR: over a control or a list that wants the touch too, the drag
-  // starts past the gesture arena's 18 point slop, where UIKit's pan,
-  // begun after another gesture failed, starts from where it began.
-  late final _drag = DragInteraction(
-    axis: Axis.vertical,
-    contendsWithControls: true,
-    global: true,
-    onStart: _dragStart,
-    onUpdate: _dragUpdate,
-    // A finger that held still before it lifted releases at the speed of
-    // its last moves, as UIKit's sheet pan reads it.
-    onEnd: (details) =>
-        _release(_SheetPull.sheet, details.time, details.velocity.dy),
-    onCancel: (_) => _cancel(_SheetPull.sheet, _frameTime),
-  );
-  late final List<Interaction> _interactions = [_SheetTouch(this), _drag];
   // Where the sheet stands, which [_stand] alone writes, from its first
   // dependencies on.
   _SheetPlace? _stands;
@@ -269,31 +255,7 @@ class _SheetViewState()
   // What the sheet dims what lies under it with, alpha included.
   final _dimming = ValueNotifier(const Color(0x00000000));
   double? _fitted;
-  // How far down the content's pull has taken the sheet, in its container's
-  // points, and the scale the sheet stood at as the pull began: the content
-  // measures the finger in its own points, which a floating sheet scales.
-  double _dragY = 0;
-  double _pullScale = 1;
-  // Which drag moves the sheet while its motion drags: a second finger's
-  // waits until the first one's ends.
-  _SheetPull _pull = _SheetPull.sheet;
-  // The stamp of the latest event of a touch on the sheet, which a drag
-  // the content's scrollable hands on happens at.
-  double _stamp = 0;
-  int? _touch;
-  bool _touchDragged = false;
-  Offset _touchFrom = Offset.zero;
-  // Where the touch went down on the screen: a finger that travels past
-  // the drag slop from it is no tap, whatever drags with it, the sheet's
-  // own drag or a scroll view that hands its drags to the sheet.
-  Offset _touchAt = Offset.zero;
-  // Whether the touch landed on a control of the content, a bar button
-  // say, whose tap is its own and no tap on the drag handle band.
-  bool _touchOnControl = false;
   final _dragHandleRegion = GlobalKey();
-  // The page's touches above the sheet, which pick the sheet up as they
-  // cross its top edge.
-  InputCapture? _exterior;
   final _body = GlobalKey();
 
   @override
@@ -343,10 +305,7 @@ class _SheetViewState()
     _readDimming();
     _liveKeyboard = GlassKeyboard.heightOf(context);
     _restKeyboard = GlassKeyboard.of(context).restHeight;
-    (_exterior ??= InputCapture(
-      context: context,
-      interactions: [_ExteriorPan(this)],
-    )).arm();
+    _fingers.arm(context);
     widget.sheet.motion.displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
       context,
     )?.bottomLeft.x;
@@ -436,10 +395,9 @@ class _SheetViewState()
     _guide.dispose();
     _dimming.dispose();
     _controller?._detach(this);
-    _exterior?.dispose();
+    _fingers.dispose();
     _frames.removeListener(_stepped);
     _laidOut.dispose();
-    _scroll.dispose();
     _frame.dispose();
     _fill.dispose();
     _glassShare.dispose();
@@ -794,45 +752,6 @@ class _SheetViewState()
     );
   }
 
-  void _down(PointerDownInput input) {
-    _stamp = input.time;
-    final motion = _motion;
-    if (motion == null || _dismissing || _touch != null) return;
-    _touch = input.pointer;
-    _touchDragged = false;
-    _touchFrom = input.position;
-    _touchAt = input.globalPosition;
-    _touchOnControl = _controlAt(input.globalPosition);
-    motion.press(_stamp);
-  }
-
-  void _move(PointerMoveInput input) {
-    _stamp = input.time;
-    if (input.pointer == _touch &&
-        (input.globalPosition - _touchAt).distance > _drag.slop) {
-      _touchDragged = true;
-    }
-  }
-
-  void _up(int pointer, double t, {required bool lifted}) {
-    _stamp = t;
-    if (pointer != _touch) return;
-    _touch = null;
-    final motion = _motion;
-    if (motion == null) return;
-    if (!motion.isDragging) motion.unpress(_stamp);
-    if (lifted &&
-        !_touchDragged &&
-        !_touchOnControl &&
-        _touchFrom.dy < SheetMotion.dragHandleHitHeight) {
-      motion.tapDragHandle(_stamp);
-    }
-    // The scroll view ends a cancelled drag as a finger that lifts at rest,
-    // which the sheet would settle by: it returns before that.
-    if (!lifted) _cancel(_SheetPull.content, math.max(_stamp, _frameTime));
-    _deliver();
-  }
-
   // Whether a region that acts lies under [global] in the sheet, other than
   // the drag handle's own.
   bool _controlAt(Offset global) {
@@ -848,131 +767,6 @@ class _SheetViewState()
           !identical(entry.target, handle) && InputRegion.actsAt(entry.target),
     );
   }
-
-  // The sheet's top on the screen as drawn, or null before its first
-  // layout.
-  double? get _drawnTop {
-    final box = _body.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero).dy;
-  }
-
-  // Whether a touch at [global] lands on the page above a sheet that leaves
-  // the page live: undimmed, floating, at rest under no other finger.
-  bool _exteriorAbove(Offset global) {
-    final motion = _motion;
-    if (motion == null ||
-        !_spec.pageDragsMoveSheet ||
-        _dismissing ||
-        _fullScreen ||
-        _place.detached != null) {
-      return false;
-    }
-    if (_touch != null || motion.isDragging) return false;
-    if (motion.dimming > 0 || motion.dock >= 1) return false;
-    final top = _drawnTop;
-    return top != null && global.dy < top;
-  }
-
-  // Picks the sheet up at its [top] edge, which the finger at [y] has just
-  // crossed: the top goes to the finger at once.
-  bool _exteriorPick(double t, double top, double y) {
-    final motion = _motion;
-    if (motion == null || _dismissing || _touch != null || motion.isDragging) {
-      return false;
-    }
-    motion.dismissible = _dismissAllowed;
-    _pull = _SheetPull.exterior;
-    motion.dragStart(t, top);
-    motion.dragUpdate(t, y);
-    _deliver();
-    return true;
-  }
-
-  void _exteriorMove(double t, double y) {
-    if (_pulledBy(_SheetPull.exterior)) _motion?.dragUpdate(t, y);
-  }
-
-  // Whether the finger that drags the sheet waits for another one's pull to
-  // end.
-  bool _dragWaits = false;
-
-  void _dragStart(DragInteractionDetails details) {
-    _touchDragged = true;
-    _dragWaits = _motion?.isDragging ?? false;
-    // The translation has the slop taken out, so the sheet catches up to
-    // the finger less the slop at once, as UIKit's pan does when it begins.
-    if (!_dragWaits) _pullSheet(details, from: 0);
-  }
-
-  void _pullSheet(DragInteractionDetails details, {required double from}) {
-    final motion = _motion;
-    if (motion == null || _dismissing) return;
-    motion.dismissible = _dismissAllowed;
-    _pull = _SheetPull.sheet;
-    motion.dragStart(details.time, from, at: _grip(motion));
-    motion.dragUpdate(details.time, details.translation.dy);
-  }
-
-  // Where the touch holds the sheet, in its container's coordinates.
-  Offset? _grip(SheetMotion motion) =>
-      _touch == null ? null : _touchAt - motion.origin;
-
-  bool _pulledBy(_SheetPull pull) =>
-      _pull == pull && (_motion?.isDragging ?? false);
-
-  void _dragUpdate(DragInteractionDetails details) {
-    if (_dragWaits && !(_motion?.isDragging ?? false)) {
-      _dragWaits = false;
-      _pullSheet(details, from: details.translation.dy);
-      return;
-    }
-    if (!_pulledBy(_SheetPull.sheet)) return;
-    _motion?.dragUpdate(details.time, details.translation.dy);
-  }
-
-  void _release(_SheetPull pull, double t, double velocity) {
-    if (!_pulledBy(pull)) return;
-    final motion = widget.sheet.motion;
-    // Asked again at the release, which the presentation answers: what may
-    // dismiss it can change under the finger.
-    motion.dismissible = _dismissAllowed;
-    motion.dragEnd(math.max(t, _frameTime), velocity);
-    _deliver();
-  }
-
-  void _cancel(_SheetPull pull, double t) {
-    if (_pulledBy(pull)) _motion?.dragCancel(t);
-  }
-
-  void _scrollDragBy(double delta) {
-    final motion = _motion;
-    if (motion == null || _dismissing) return;
-    final t = math.max(_stamp, _frameTime);
-    if (!motion.isDragging) {
-      motion.dismissible = _dismissAllowed;
-      _pull = _SheetPull.content;
-      _pullScale = _frame.value.transform.entry(1, 1);
-      _dragY = 0;
-      motion.dragStart(t, 0, at: _grip(motion));
-    }
-    if (_pull != _SheetPull.content) return;
-    motion.dragUpdate(t, _dragY = _scrolledTo(delta));
-  }
-
-  // How far down the content's pull has taken the sheet once it moves on by
-  // [delta].
-  double _scrolledTo(double delta) => _dragY + delta * _pullScale;
-
-  bool get _canExpand {
-    final motion = _motion;
-    if (motion == null) return false;
-    return motion.height < motion.heights.last - 0.5;
-  }
-
-  // Whether another finger drags the sheet than the one that scrolls.
-  bool get _heldBeside =>
-      _pulledBy(_SheetPull.sheet) || _pulledBy(_SheetPull.exterior);
 
   // The content widget is reused while its builder holds, so a rebuild of
   // the chrome (each keyboard-inset frame) leaves the builder alone. A
@@ -1004,7 +798,7 @@ class _SheetViewState()
       // another way: the key keeps its state.
       final app = PrimaryScrollController(
         key: _contentKey,
-        controller: _scroll,
+        controller: _fingers.scroll,
         child: Builder(builder: builder),
       );
       content = _content = detents.any((d) => d.isFitted)
@@ -1228,7 +1022,7 @@ class _SheetViewState()
                   container: true,
                   explicitChildNodes: true,
                   child: InputRegion(
-                    interactions: _interactions,
+                    interactions: _fingers.interactions,
                     child: Stack(
                       key: _body,
                       fit: StackFit.expand,
