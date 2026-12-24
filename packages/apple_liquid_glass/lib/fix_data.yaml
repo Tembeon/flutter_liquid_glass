@@ -2323,3 +2323,24 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'animated'
+
+  - title: "Rename to 'scalesOnTouch'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'scalesOnPress'
+        newName: 'scalesOnTouch'
+
+  - title: "Rename to 'scalesOnTouch'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'scalesOnPress'
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'rename'
+        newName: 'scalesOnTouch'

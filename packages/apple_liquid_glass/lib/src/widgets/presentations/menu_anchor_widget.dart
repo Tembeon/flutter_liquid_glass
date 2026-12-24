@@ -167,7 +167,7 @@ class const GlassMenuAnchor({
 
   /// Whether the control scales under a finger; false when something around
   /// it already does, as a bar's capsule does.
-  final bool scalesOnPress = true,
+  final bool scalesOnTouch = true,
 
   /// The value the menu's rows stand for and what a choice reports, as a
   /// pop-up button gives its menu; null for a menu of actions.
@@ -419,7 +419,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // there is one.
   Matrix4 _pressTransform() {
     final motion = _steps?.value;
-    if (motion == null || !widget.scalesOnPress) return Matrix4.identity();
+    if (motion == null || !widget.scalesOnTouch) return Matrix4.identity();
     final s = motion.isPresented ? 1.0 : motion.pressScale;
     return Matrix4.diagonal3Values(s, s, 1);
   }

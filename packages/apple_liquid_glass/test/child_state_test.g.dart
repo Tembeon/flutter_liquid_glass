@@ -1366,10 +1366,10 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       heldSource: on ? heldSource : null,
     ),
-    'scalesOnPress': ({required on}) => GlassMenuAnchor(
+    'scalesOnTouch': ({required on}) => GlassMenuAnchor(
       menuChildren: heldEntries,
       child: _child,
-      scalesOnPress: on,
+      scalesOnTouch: on,
     ),
     'selection': ({required on}) => GlassMenuAnchor(
       menuChildren: heldEntries,

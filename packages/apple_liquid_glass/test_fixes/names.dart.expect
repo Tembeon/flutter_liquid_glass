@@ -73,3 +73,8 @@ GlassPickerColumn hours(ValueChanged<int> onChanged) =>
     );
 
 int rowsOf(GlassPickerColumn column) => column.itemCount;
+
+Widget still(List<GlassMenuEntry> entries) =>
+    GlassMenuAnchor(menuChildren: entries, scalesOnTouch: false);
+
+bool scales(GlassMenuAnchor anchor) => anchor.scalesOnTouch;

@@ -1057,7 +1057,7 @@ class const _BarItem({
               menuOrder: action.order,
               semanticLabel: _BandState._labelOf(item!),
               controller: bar.inputOf(id).menu,
-              scalesOnPress: false,
+              scalesOnTouch: false,
               sourceOf: (overlay) => bar.menuSource(id, overlay),
               heldSource: zones.sourceOf(id),
               sourceLook: _capsuleLook(context, id),

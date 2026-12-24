@@ -2504,7 +2504,7 @@ class GlassMenuAnchor extends StatefulWidget
     MenuSource? Function(RenderBox)? sourceOf,
     Widget? sourceLook,
     MotionSource? heldSource,
-    bool scalesOnPress = ...,
+    bool scalesOnTouch = ...,
     GlassMenuSelection? selection,
     Key? key,
   })
@@ -2517,7 +2517,7 @@ class GlassMenuAnchor extends StatefulWidget
   final GlassMenuOrder menuOrder
   final void Function()? onClose
   final void Function()? onOpen
-  final bool scalesOnPress
+  final bool scalesOnTouch
   final GlassMenuSelection? selection
   final String? semanticLabel
   final Widget? sourceLook

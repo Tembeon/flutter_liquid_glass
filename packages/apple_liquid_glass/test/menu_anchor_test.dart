@@ -891,14 +891,14 @@ void main() {
   });
 
   testWidgets("an app's anchor scales its control under a finger only with "
-      'scalesOnPress', (tester) async {
+      'scalesOnTouch', (tester) async {
     for (final scales in [true, false]) {
       GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           GlassMenuAnchor(
             menuChildren: _entries(<String>[]),
-            scalesOnPress: scales,
+            scalesOnTouch: scales,
             child: const SizedBox(key: Key('item'), width: 60, height: 44),
           ),
         ),
@@ -1012,7 +1012,7 @@ void main() {
                   ),
                   sourceLook: const SizedBox.expand(key: Key('look')),
                   heldSource: held,
-                  scalesOnPress: false,
+                  scalesOnTouch: false,
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -1651,7 +1651,7 @@ void main() {
                             alone: false,
                           ),
                           heldSource: held,
-                          scalesOnPress: false,
+                          scalesOnTouch: false,
                           child: const SizedBox.expand(),
                         ),
                       ),
