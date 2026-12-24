@@ -31,6 +31,7 @@ export const topics = [
           { slug: 'guide/router', title: 'With a router' },
           { slug: 'guide/from-material', title: 'Coming from Material' },
           { slug: 'guide/from-cupertino', title: 'Coming from Cupertino' },
+          { slug: 'guide/hot-reload', title: 'Working with hot reload' },
           { slug: 'guide/agents', title: 'Working with AI agents' },
         ],
       },

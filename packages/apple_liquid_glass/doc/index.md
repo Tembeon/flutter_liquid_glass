@@ -13,6 +13,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [guide/router](pages/guide/router.md): With a router. Tabs with a stack each, a photo that zooms, a sheet and an alert with addresses of their own, on go_router. What stays open while the router moves, and what comes back after a restart.
 - [guide/from-material](pages/guide/from-material.md): Coming from Material. The widgets of Flutter's Material library, the glass widget that takes the place of each, and what changes when you swap them.
 - [guide/from-cupertino](pages/guide/from-cupertino.md): Coming from Cupertino. The widgets of Flutter's Cupertino library, the glass widget that takes the place of each, and what changes when you swap them.
+- [guide/hot-reload](pages/guide/hot-reload.md): Working with hot reload. What an edit shows as you press save, what is up on the screen and has to be opened again, and what needs a hot restart.
 - [guide/agents](pages/guide/agents.md): Working with AI agents. The skills the packages ship for Claude Code, Codex, Cursor and others, a command that prints these docs in a terminal, and this site as plain text for any model.
 
 ## Guide: Foundations

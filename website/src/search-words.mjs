@@ -22,6 +22,7 @@ export const searchWords = {
   'guide/environment': ['MediaQuery', 'responsive', 'ipad', 'tablet', 'foldable', 'breakpoints', 'screen size', 'keyboard', 'soft keyboard', 'keyboard height', 'viewInsets'],
   'guide/accessibility': ['VoiceOver', 'TalkBack', 'semantics', 'screen reader', 'reduce motion', 'contrast'],
   'guide/localization': ['translation', 'language', 'rtl', 'right to left', 'arabic', 'hebrew', 'intl', 'l10n', 'i18n', 'first day of week'],
+  'guide/hot-reload': ['hot restart', 'reload', 'live edit', 'development', 'red screen', 'edit not showing'],
   'guide/performance': ['slow', 'slow scroll', 'battery', 'heat', 'dropped frames', 'stutter', 'frame rate', '120 hz'],
   'guide/renderers': ['turn off glass', 'disable glass', 'flat', 'fallback', 'no glass'],
   'glass/surface': ['Container', 'Card', 'glass card', 'glass container', 'glassmorphism', 'frosted glass'],
