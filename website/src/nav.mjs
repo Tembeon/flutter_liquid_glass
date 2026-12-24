@@ -5,9 +5,11 @@
  * names a page explains. The coverage check fails when a source file with
  * public names belongs to no page.
  *
+ * `names` takes single names a page explains from the page that has their file.
+ *
  * `foot` says that what a page is about stands at the foot of its demo's phone.
  *
- * @typedef {{ slug: string, title: string, api?: string[], foot?: boolean }} NavPage
+ * @typedef {{ slug: string, title: string, api?: string[], names?: string[], foot?: boolean }} NavPage
  * @typedef {{ title: string, pages: NavPage[] }} NavGroup
  * @typedef {{ id: string, title: string, href: string, groups: NavGroup[] }} NavTopic
  * @type {NavTopic[]}
@@ -132,7 +134,7 @@ export const topics = [
         title: 'Presentations',
         pages: [
           { slug: 'widgets/menu', title: 'Menu', api: ['apple:widgets/presentations/menu_anchor.dart', 'apple:widgets/presentations/menu_anchor_widget.dart', 'apple:widgets/presentations/menu_entries.dart', 'apple:widgets/presentations/menu_parts.dart', 'apple:widgets/presentations/menu_style.dart', 'apple:foundation/menu_metrics.dart'] },
-          { slug: 'widgets/context-menu', title: 'Context menu' },
+          { slug: 'widgets/context-menu', title: 'Context menu', names: ['GlassContextMenu', 'GlassMenuOrder'] },
           { slug: 'widgets/pop-up-button', title: 'Pop-up button', api: ['apple:widgets/presentations/pop_up_button.dart'] },
           { slug: 'widgets/alert', title: 'Alert and action sheet', api: ['apple:widgets/presentations/alert.dart', 'apple:foundation/alert_metrics.dart'] },
           { slug: 'widgets/sheet', foot: true, title: 'Sheet', api: ['apple:widgets/presentations/sheet.dart', 'apple:foundation/sheet_detent.dart', 'apple:raw/sheet.dart'] },
@@ -298,6 +300,7 @@ export const topics = [
         pages: [
           { slug: 'gallery/page-states', title: 'Loading, empty, offline' },
           { slug: 'gallery/filter-chips', title: 'Filter chips' },
+          { slug: 'gallery/inbox', title: 'Inbox' },
           { slug: 'gallery/photo-viewer', title: 'Photo viewer' },
           { slug: 'gallery/pull-up-player', title: 'A player to pull up' },
           { slug: 'gallery/assistant', title: 'Assistant' },
