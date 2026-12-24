@@ -992,7 +992,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
                 : MotionHaptic.selection)
             .play(context);
       }
-      final value = _motion.offsetValue.valueAt(details.time);
+      // Where the finger has the row, which may still be on its way there.
+      final value = _motion.offsetValue.target;
       if (value != 0) {
         _stands(
           _Dragged(
@@ -1011,9 +1012,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   void _lift(DragInteractionDetails details) {
     if (_stand is! _Dragged) return;
-    final actions = _actionsOf(
-      leading: _motion.offsetValue.valueAt(details.time) > 0,
-    );
+    final actions = _actionsOf(leading: _motion.offsetValue.target > 0);
     final release = _letGo(
       details.time,
       details.velocity.dx,

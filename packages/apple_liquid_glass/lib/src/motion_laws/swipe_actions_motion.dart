@@ -458,11 +458,19 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }
 
   /// A finger takes the row where it is shown at time [t].
+  ///
+  /// A row on a side without actions, where a bouncy spring took it past its
+  /// place, goes on home under the finger, which pulls it from there.
   void grab(double t) {
     advance(t);
     final value = _offset.valueAt(t);
     _offset.snap(t, value);
-    _hold(t, _Held(_bandInvert(value), stretches: fullSwipeStretches));
+    final holds = _countOf(_sideAt(value)) > 0;
+    if (!holds) _offset.retarget(t, 0, spring: _settling);
+    _hold(
+      t,
+      _Held(holds ? _bandInvert(value) : 0, stretches: fullSwipeStretches),
+    );
   }
 
   List<MotionValue<double>> _growthOf(GlassSwipeSide side) => switch (side) {

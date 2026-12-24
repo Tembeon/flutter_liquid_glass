@@ -582,6 +582,31 @@ void main() {
       expect(motion.offset, closeTo(-190, 0.01));
     });
 
+    test('take the row past its place, where a finger takes it as it stands, '
+        'and pulls it back from its place at once', () {
+      final motion = row()..open(0);
+      var t = 3.0;
+      motion
+        ..advance(t)
+        ..moveTo(t, 0);
+      while (motion.offset < 10) {
+        motion.advance(t += 1 / 120);
+      }
+      final past = motion.offset;
+      motion
+        ..grab(t)
+        ..drag(t, 0);
+      expect(motion.offset, past);
+      motion.drag(t, -20);
+      expect(motion.offset, closeTo(past - 20, 1e-9));
+      motion
+        ..advance(t + 2)
+        ..drag(t + 2, -30);
+      expect(motion.offset, closeTo(-30, 1e-9));
+      motion.drag(t + 2, 30);
+      expect(motion.offset, 0);
+    });
+
     test('leave a row that closes at once, whatever has not come yet', () {
       final motion = row()
         ..open(0)
