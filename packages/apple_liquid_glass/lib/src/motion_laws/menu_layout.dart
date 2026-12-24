@@ -147,6 +147,12 @@ class const MenuLayout({
 
     add(specs, MenuSpecSize.rows, metrics.titleLines, section: false);
     flush();
+    // A group of cells with none yet, such as one still loading, is a list.
+    for (final group in groups) {
+      if (!group.items.any((item) => item is MenuRowSpec)) {
+        group.kind = MenuSpecSize.rows;
+      }
+    }
     if (reversed) {
       groups.setAll(0, groups.reversed.toList());
       for (final group in groups) {
@@ -269,6 +275,68 @@ class const MenuLayout({
       return height;
     }
 
+    // A free-form row at y, its height returned.
+    double placeWidget(_WidgetSlot slot) {
+      final _WidgetSlot(:spec, :key) = slot;
+      final height = spec.height ?? widgetHeight?.call(key) ?? m.rowHeight;
+      elements.add(
+        MenuPlaced(
+          kind: MenuPlacedKind.widget,
+          rect: mirror(Rect.fromLTWH(0, y, width, height)),
+          entry: spec.entry,
+          titleStart: m.widgetInset,
+          titleEnd: width - m.widgetInset,
+          key: key,
+        ),
+      );
+      return height;
+    }
+
+    // A loading row at y, its height returned.
+    double placeLoading(
+      MenuLoadingSpec spec, {
+      double? check,
+      double? image,
+      double? titleStart,
+    }) {
+      elements.add(
+        MenuPlaced(
+          kind: MenuPlacedKind.loading,
+          rect: mirror(Rect.fromLTWH(0, y, width, m.rowHeight)),
+          title: spec.title,
+          checkCenter: check,
+          imageCenter: image ?? m.imageCenter,
+          titleStart: titleStart ?? m.titleStart,
+          titleEnd: m.titleEnd,
+        ),
+      );
+      return m.rowHeight;
+    }
+
+    // The items of a group past its first [cells] rows, which are its cells, as
+    // rows under them: more rows, the loading and the free-form ones. Answers
+    // whether there are any.
+    bool placeUnderCells(List<Object> items, int cells) {
+      var left = cells;
+      final rows = [
+        for (final item in items)
+          if (item is! MenuRowSpec || left-- <= 0) item,
+      ];
+      for (final item in rows) {
+        y += switch (item) {
+          MenuRowSpec() => placeRow(
+            item,
+            image: item.hasIcon ? m.imageCenter : null,
+            titleStart: item.hasIcon ? m.titleStart : m.plainTitleStart,
+            maxLines: 1,
+          ),
+          MenuLoadingSpec() => placeLoading(item),
+          _ => placeWidget(item as _WidgetSlot),
+        };
+      }
+      return rows.isNotEmpty;
+    }
+
     if (header != null) {
       final rect = Rect.fromLTWH(0, 0, width, m.cardHeaderHeight);
       place(
@@ -344,6 +412,7 @@ class const MenuLayout({
             ? m.rowsAfterHeader
             : m.cellsAfterHeader;
       }
+      var rowsUnder = false;
       switch (group.kind) {
         case MenuSpecSize.rows:
           final images = imagesOf(group);
@@ -365,33 +434,15 @@ class const MenuLayout({
                   titleStart: titleStart,
                   maxLines: group.maxLines,
                 );
-              case _WidgetSlot(:final spec, :final key):
-                final height =
-                    spec.height ?? widgetHeight?.call(key) ?? m.rowHeight;
-                elements.add(
-                  MenuPlaced(
-                    kind: MenuPlacedKind.widget,
-                    rect: mirror(Rect.fromLTWH(0, y, width, height)),
-                    entry: spec.entry,
-                    titleStart: m.widgetInset,
-                    titleEnd: width - m.widgetInset,
-                    key: key,
-                  ),
+              case final _WidgetSlot slot:
+                y += placeWidget(slot);
+              case MenuLoadingSpec():
+                y += placeLoading(
+                  item,
+                  check: check,
+                  image: image,
+                  titleStart: images ? titleStart : null,
                 );
-                y += height;
-              case MenuLoadingSpec(:final title):
-                elements.add(
-                  MenuPlaced(
-                    kind: MenuPlacedKind.loading,
-                    rect: mirror(Rect.fromLTWH(0, y, width, m.rowHeight)),
-                    title: title,
-                    checkCenter: check,
-                    imageCenter: image ?? m.imageCenter,
-                    titleStart: images ? titleStart : m.titleStart,
-                    titleEnd: m.titleEnd,
-                  ),
-                );
-                y += m.rowHeight;
             }
           }
         case MenuSpecSize.palette:
@@ -408,16 +459,18 @@ class const MenuLayout({
             x += cell;
           }
           y += m.paletteCellHeight;
+          rowsUnder = placeUnderCells(group.items, cells.length);
         case MenuSpecSize.small || MenuSpecSize.medium:
           final small = group.kind == MenuSpecSize.small;
           final perRow = small ? m.smallPerRow : m.mediumPerRow;
           final height = small ? m.smallCellHeight : m.mediumCellHeight;
-          final all = group.items.whereType<MenuRowSpec>().toList();
           // Only the group's first row is cells; every element past it is
           // an ordinary row under them, as UIKit lays them out (4 medium
           // elements: 3 cells and a row; 5 small: 4 cells and a row).
-          final cells = all.take(perRow).toList();
-          final rows = all.skip(perRow).toList();
+          final cells = group.items
+              .whereType<MenuRowSpec>()
+              .take(perRow)
+              .toList();
           // Fewer cells than a row share it, each the floor of its share to
           // a third of a point, the middle cell of an odd count or the last
           // of an even one taking what is left: 4 small cells of 234 are
@@ -437,18 +490,11 @@ class const MenuLayout({
             );
             x += w;
           }
-          if (cells.isNotEmpty) y += height;
-          for (final row in rows) {
-            endsWithCells = false;
-            y += placeRow(
-              row,
-              image: row.hasIcon ? m.imageCenter : null,
-              titleStart: row.hasIcon ? m.titleStart : m.plainTitleStart,
-              maxLines: 1,
-            );
-          }
+          y += height;
+          rowsUnder = placeUnderCells(group.items, cells.length);
+          if (rowsUnder) endsWithCells = false;
       }
-      previous = cellGroup && !endsWithCells ? MenuSpecSize.rows : group.kind;
+      previous = rowsUnder ? MenuSpecSize.rows : group.kind;
     }
     y += groups.isEmpty && header == null
         ? m.topInset
@@ -504,7 +550,7 @@ MenuTargetKind? _targetKind(MenuRowSpec spec) => !spec.enabled
     : MenuTargetKind.action;
 
 class _Group(
-  final MenuSpecSize kind,
+  var MenuSpecSize kind,
   final int maxLines, {
   final String? header,
   final bool singleSelection = false,

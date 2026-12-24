@@ -546,6 +546,75 @@ void main() {
       }
     });
 
+    group('a loading or free-form row in a section of cells', () {
+      const share = GlassMenuItem(title: 'Share', icon: Icon(IconData(1)));
+      final more = GlassMenuDeferred(() async => const [share]);
+      final slider = GlassMenuWidget(
+        height: 50,
+        builder: (_) => const SizedBox(),
+      );
+      MenuLayout section(
+        List<GlassMenuEntry> children, {
+        GlassMenuElementSize size = .large,
+        bool palette = false,
+        List<GlassMenuEntry>? answer,
+      }) => MenuLayout.build(
+        menuSpecs(
+          [
+            GlassMenuSection(
+              elementSize: size,
+              palette: palette,
+              children: children,
+            ),
+            const GlassMenuItem(title: 'Delete'),
+          ],
+          loadingLabel: 'Loading...',
+          resolve: (_) => answer,
+        ),
+      );
+      double near(double value) => (value * 100).roundToDouble() / 100;
+      List<(MenuPlacedKind, double, double)> rows(MenuLayout layout) => [
+        for (final element in layout.elements)
+          (element.kind, near(element.rect.top), near(element.rect.height)),
+      ];
+
+      for (final (size, palette, kind, top, cell) in [
+        (GlassMenuElementSize.small, false, MenuPlacedKind.small, 0.0, 51.67),
+        (GlassMenuElementSize.medium, false, MenuPlacedKind.medium, 0.0, 77.0),
+        (GlassMenuElementSize.large, true, MenuPlacedKind.palette, 10.0, 54.0),
+      ]) {
+        test('stands under the ${kind.name} cells', () {
+          final layout = section(
+            [more, share, slider],
+            size: size,
+            palette: palette,
+          );
+          final under = top + cell;
+          expect(rows(layout), [
+            (kind, top, cell),
+            (MenuPlacedKind.loading, near(under), 42.0),
+            (MenuPlacedKind.widget, near(under + 42), 50.0),
+            (MenuPlacedKind.separator, near(under + 102), 1.0),
+            (MenuPlacedKind.row, near(under + 113), 42.0),
+          ]);
+          expect(near(layout.height), near(under + 165));
+        });
+
+        test('stands alone as in a list until ${kind.name} cells come', () {
+          expect(
+            rows(section([more], size: size, palette: palette)),
+            rows(section([more])),
+          );
+          expect(
+            rows(
+              section([more], size: size, palette: palette, answer: [share]),
+            ),
+            rows(section([share], size: size, palette: palette)),
+          );
+        });
+      }
+    });
+
     test('a loading deferred group is one 42 pt row', () {
       final layout = MenuLayout.build(
         menuSpecs(

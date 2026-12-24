@@ -249,7 +249,8 @@ class const GlassMenuDivider() extends GlassMenuEntry {
 ///
 /// Until [load] answers the menu shows a 42 pt loading row with a
 /// spinner; the answer replaces it and the menu grows on the measured
-/// resize spring.
+/// resize spring. In a section of cells it stands under them, as a row past
+/// the cells does (NEAR: not measured on iOS).
 ///
 /// Fitted to iPhone 16 Pro frames: the resize spring and the 42 point row (menu
 /// API passport, "Measured").
