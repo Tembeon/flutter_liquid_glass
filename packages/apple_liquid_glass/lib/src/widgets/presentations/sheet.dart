@@ -749,7 +749,13 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   // The app's content, one widget for the sheet's life: a new wrapper
   // around it leaves the app's builder alone.
   late final Widget _app = GlassOwnBars(
-    child: Builder(builder: widget.spec.builder),
+    child: switch ((
+      Builder(builder: widget.spec.builder),
+      widget.spec.source,
+    )) {
+      (final app, final source?) => _part(MatchedZoomPart.page, source, app),
+      (final app, null) => app,
+    },
   );
 
   // The core runs a builder again when it is a new function, so each is
@@ -760,6 +766,18 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   NavigationBarSize? _bars;
   TextStyle? _textStyle;
   WidgetBuilder? _content;
+  // The parts the content shares with the look of its source.
+  late final _shared = MatchedZoom(
+    progress: widget.motion.select((m) => m.zoom?.reach ?? 1),
+  );
+
+  Widget _part(MatchedZoomPart part, MotionSource source, Widget child) =>
+      MatchedZoomScope(
+        source: source,
+        part: part,
+        zoom: _shared,
+        child: child,
+      );
   // The glass of the source the sheet zooms out of, read as each zoom
   // starts; null for a source of no glass of its own.
   ({ZoomGlass glass, ValueGetter<RenderBox?> content})? _sourceGlass;
@@ -882,7 +900,14 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       stackedOn: widget.stackedOn,
       stackHost: widget.stack,
       sourceLook: switch (spec.source) {
-        final source? => zoomSourceOf(source)?.child,
+        final source? => switch (zoomSourceOf(source)) {
+          GlassZoomSource(:final child) => _part(
+            MatchedZoomPart.look,
+            source,
+            child,
+          ),
+          null => null,
+        },
         null => null,
       },
       sourceContent: _mayGrowFromGlass

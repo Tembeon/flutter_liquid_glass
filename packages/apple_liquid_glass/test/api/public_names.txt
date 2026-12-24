@@ -575,6 +575,9 @@ MatchPolicy
 MatchRole
 Matched
 MatchedParticipant
+MatchedZoom
+MatchedZoomPart
+MatchedZoomScope
 MenuActivated
 MenuArea
 MenuAttachment

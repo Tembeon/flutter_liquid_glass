@@ -8269,6 +8269,26 @@ base class MatchedParticipant extends MatchParticipant
   MatchMembership? get membership
   void presentedChanged(SourceGeometry? local)
   overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leaves, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
+final class MatchedZoom
+  MatchedZoom({required ValueListenable<double> progress})
+  final ValueListenable<double> progress
+enum MatchedZoomPart
+  source,
+  look,
+  page,
+class MatchedZoomScope extends InheritedWidget
+  const MatchedZoomScope({
+    required MotionSource source,
+    required MatchedZoomPart part,
+    required Widget child,
+    MatchedZoom? zoom,
+    Key? key,
+  })
+  static MatchedZoomScope? maybeOf(BuildContext context)
+  final MatchedZoomPart part
+  final MotionSource source
+  final MatchedZoom? zoom
+  overrides: debugFillProperties, updateShouldNotify
 abstract base class Motion extends MotionPart
   Motion({MotionClock? clock})
   void advance(double t)
@@ -9648,6 +9668,9 @@ class MatchPolicy (see package:apple_liquid_glass/motion.dart)
 enum MatchRole (see package:apple_liquid_glass/motion.dart)
 class Matched (see package:apple_liquid_glass/motion.dart)
 class MatchedParticipant (see package:apple_liquid_glass/motion.dart)
+class MatchedZoom (see package:apple_liquid_glass/motion.dart)
+enum MatchedZoomPart (see package:apple_liquid_glass/motion.dart)
+class MatchedZoomScope (see package:apple_liquid_glass/motion.dart)
 class Motion (see package:apple_liquid_glass/motion.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)

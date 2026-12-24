@@ -33,6 +33,7 @@ class _ZoomState() extends State<_Zoom> {
     ),
   );
   late final _lookSize = motion.select((m) => m.source.size);
+  late final _shared = MatchedZoom(progress: motion.select((m) => m.reach));
 
   bool _begun = false;
   VoidCallback? _cancelStart;
@@ -134,10 +135,23 @@ class _ZoomState() extends State<_Zoom> {
           SlotPage(
             child: PrimaryScrollController(
               controller: _scroll,
-              child: widget.child,
+              child: MatchedZoomScope(
+                source: host.source,
+                part: MatchedZoomPart.page,
+                zoom: _shared,
+                child: widget.child,
+              ),
             ),
           ),
-          if (look != null) IgnorePointer(child: look),
+          if (look != null)
+            IgnorePointer(
+              child: MatchedZoomScope(
+                source: host.source,
+                part: MatchedZoomPart.look,
+                zoom: _shared,
+                child: look,
+              ),
+            ),
         ],
       ),
     );

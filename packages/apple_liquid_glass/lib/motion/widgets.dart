@@ -114,6 +114,8 @@ export '../src/motion/widgets/matched_identity.dart'
         MotionTraits,
         RectAnimation,
         SourceGeometry;
+export '../src/motion/widgets/matched_zoom.dart'
+    show MatchedZoom, MatchedZoomPart, MatchedZoomScope;
 export '../src/motion/widgets/measure.dart' show MotionMeasure;
 export '../src/motion/widgets/motion_numeric_text.dart'
     show MotionNumericText, NumericRollDirection, NumericTextTransition;

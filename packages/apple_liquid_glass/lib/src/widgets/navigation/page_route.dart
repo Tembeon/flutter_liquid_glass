@@ -776,7 +776,11 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       key: _kept,
       source: _body,
       presses: false,
-      child: widget.child,
+      child: MatchedZoomScope(
+        source: widget.source,
+        part: MatchedZoomPart.source,
+        child: widget.child,
+      ),
     );
     return MotionSourceBox(
       source: widget.source,

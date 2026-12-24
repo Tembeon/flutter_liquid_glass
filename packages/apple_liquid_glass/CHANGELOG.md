@@ -119,6 +119,10 @@ Windows and Linux, with fake glass on the web.
   a drag closes it. `PulledOpen` is what a presented motion of your own takes
   the finger by, and `keepTouch` lets a touch go on through the push of any
   route.
+- **Parts a source shares with its page:** a `Matched` in a `GlassZoomSource`
+  and one of the same identity in the page, the full-screen page or the sheet
+  that zooms out of it are one part, which goes with the zoom, under a finger
+  too. `MatchedZoom` does it for a presentation of your own.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).

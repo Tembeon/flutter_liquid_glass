@@ -7,6 +7,8 @@ import 'package:apple_liquid_glass/src/motion/animation/traits.dart';
 import 'package:apple_liquid_glass/src/motion/animation/transaction.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout.dart'
     show MotionLayout;
+import 'package:apple_liquid_glass/src/motion/widgets/matched.dart'
+    show facesInZoom;
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -310,6 +312,13 @@ final class MatchMembership._(
   double get opacity => _entry.opacityOf(_participant);
 }
 
+/// What a box asks of its [MatchMembership].
+@internal
+extension MatchMembershipInternal on MatchMembership {
+  /// The participant that owns the identity, as last decided.
+  MatchParticipant? get owner => _entry.owner;
+}
+
 /// One identity of one view: its participants in the order they joined,
 /// its owner and its flight.
 @internal
@@ -530,6 +539,7 @@ final class MatchEntry(
       final handedOver =
           previous != null &&
           ((group != null && identical(group, next?.handOverGroup)) ||
+              facesInZoom(previous, next) ||
               (!_away.contains(previous) && !previous.leaves && !arrived));
       final t = _timeFor(next ?? previous!);
       final from = handedOver ? null : _presentedOf(previous, t) ?? departed;
