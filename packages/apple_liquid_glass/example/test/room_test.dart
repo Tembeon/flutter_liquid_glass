@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass_example/components/page_control_page.dart';
 import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_card.dart';
+import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -63,6 +64,15 @@ void _onOneLineIn(WidgetTester tester, String text, Rect box) {
   expect(drawn.top, greaterThanOrEqualTo(box.top), reason: text);
   expect(drawn.bottom, lessThanOrEqualTo(box.bottom), reason: text);
 }
+
+// Where a page's large title [text] stands, whose bar holds it inline too.
+Rect _largeTitle(WidgetTester tester, String text) => find
+    .text(text)
+    .evaluate()
+    .map(
+      (element) => tester.getRect(find.byElementPredicate((e) => e == element)),
+    )
+    .reduce((a, b) => a.height > b.height ? a : b);
 
 void main() {
   testWidgets("a bench's panel beside the stage keeps out of the safe area at "
@@ -174,5 +184,17 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
     }
+  }, variant: _ios);
+
+  testWidgets("the catalog's introduction lines up with its title and its "
+      'card', (tester) async {
+    await _open(tester, const GalleryHome());
+    final intro = tester.getRect(find.textContaining('Open one to try it'));
+    final card = tester.getRect(find.byType(GreenhouseCard));
+    expect(intro.left, card.left);
+    expect(
+      _largeTitle(tester, 'Components').left,
+      moreOrLessEquals(card.left, epsilon: 0.5),
+    );
   }, variant: _ios);
 }

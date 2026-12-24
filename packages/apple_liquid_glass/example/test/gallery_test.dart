@@ -83,7 +83,7 @@ void galleryTests({bool onDevice = false}) {
     await launchGallery(tester, iPad: true, landscape: true);
     expect(
       tester.getRect(find.textContaining('Open one to try it')).left,
-      greaterThanOrEqualTo(280 + 20),
+      greaterThanOrEqualTo(280 + 16),
     );
     await tester.tap(find.text('Glass').last);
     await frames(tester);

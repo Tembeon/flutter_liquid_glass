@@ -291,7 +291,7 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
             top: false,
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Text(
                 'Open one to try it: the component itself, its parameters '
                 'to turn, and what can be made of it. The drop in the bar '
