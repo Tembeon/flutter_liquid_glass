@@ -44,7 +44,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [testing/overview](pages/testing/overview.md): Testing an app. Drive a screen the way a finger does, wait until its springs rest, and check what a user would see.
 - [testing/goldens](pages/testing/goldens.md): Goldens. Compare a screen with a picture of it, with the glass that lies over the page in the picture.
 - [testing/accessibility](pages/testing/accessibility.md): Every setting, every window. Run one test under every text size, trait and window a user may have, and under the keyboard.
-- [testing/motion](pages/testing/motion.md): Motion under test. Wait for springs, stop them half way, run them on a clock of your own, and hold what a frame costs.
+- [testing/motion](pages/testing/motion.md): Motion under test. Wait for springs, stop them half way, find what jumps, run them on a clock of your own, and hold what a frame costs.
 
 ## Widgets: Controls
 

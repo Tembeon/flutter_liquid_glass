@@ -1,5 +1,5 @@
 // Jumps the walk of continuity_walk_test.dart found, each cut down to the
-// widget and the moment that made it, and the probe that found them.
+// widget and the moment that made it.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -10,40 +10,20 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/continuity.dart';
-
 /// Pumps [count] frames, each read by [probe].
 Future<void> _frames(
   WidgetTester tester,
-  ContinuityProbe probe,
+  GlassContinuityProbe probe,
   int count,
-) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-    probe.sample(glassPumpStep);
-  }
-}
+) => probe.pump(count);
 
 /// A probe that has read [tester]'s view at rest.
-Future<ContinuityProbe> _atRest(WidgetTester tester) async {
+Future<GlassContinuityProbe> _atRest(WidgetTester tester) async {
   await tester.settleMotion();
-  final probe = ContinuityProbe(tester);
+  final probe = GlassContinuityProbe(tester);
   await _frames(tester, probe, 3);
   return probe;
 }
-
-/// A label [left] from the view's left edge at [opacity].
-Widget _label(double left, {double opacity = 1}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: Stack(
-    children: [
-      Positioned(
-        left: left,
-        child: Opacity(opacity: opacity, child: const Text('label')),
-      ),
-    ],
-  ),
-);
 
 /// Islands of [row]'s ids in a row, the one of the id `a` wide or not, on an
 /// implicit animation of the app's.
@@ -78,114 +58,6 @@ Widget _islands(ValueNotifier<({bool wide, List<String> ids})> row) =>
     );
 
 void main() {
-  group('the probe', () {
-    Future<List<Jump>> run(
-      WidgetTester tester,
-      List<Widget> frames, {
-      double driven = 0,
-    }) async {
-      final probe = ContinuityProbe(tester);
-      for (final frame in frames) {
-        await tester.pumpWidget(frame, duration: glassPumpStep);
-        probe.sample(glassPumpStep, driven: driven);
-      }
-      return probe.take();
-    }
-
-    testWidgets('names what jumps, the frame and how far', (tester) async {
-      final jumps = await run(tester, [
-        for (final left in [0.0, 2.0, 4.0, 60.0, 62.0, 64.0]) _label(left),
-      ]);
-      expect(jumps.map((jump) => (jump.frame, jump.what)), [
-        (3, 'left'),
-        (3, 'right'),
-      ]);
-      expect(jumps.first.item, startsWith('"label"'));
-      expect(jumps.first.how, startsWith('2.00 4.00 60.00 62.00'));
-    });
-
-    testWidgets('names what comes, goes or changes its opacity at once', (
-      tester,
-    ) async {
-      const gone = SizedBox();
-      final jumps = await run(tester, [
-        gone,
-        gone,
-        for (final opacity in [1.0, 1.0, 1.0, 0.4, 0.4, 0.4])
-          _label(0, opacity: opacity),
-        gone,
-        gone,
-      ]);
-      expect(jumps.map((jump) => (jump.frame, jump.what)), [
-        (2, 'appears'),
-        (5, 'opacity'),
-        (8, 'vanishes'),
-      ]);
-    });
-
-    testWidgets('leaves alone what is fast from its start to its end, fades '
-        'in and out, or goes with a finger', (tester) async {
-      expect(
-        await run(tester, [
-          for (var i = 0; i < 4; i++) _label(0),
-          for (var i = 0; i < 6; i++) _label(i * 60),
-        ]),
-        isEmpty,
-      );
-      expect(
-        await run(tester, [
-          for (var i = 0; i <= 5; i++) _label(0, opacity: i / 5),
-          for (var i = 5; i >= 0; i--) _label(0, opacity: i / 5),
-        ]),
-        isEmpty,
-      );
-      expect(
-        await run(
-          tester,
-          [_label(0), _label(200), _label(200), _label(200)],
-          driven: 200,
-        ),
-        isEmpty,
-      );
-    });
-
-    testWidgets('names a law of the package broken on purpose: an island '
-        'moved without the animation that slides it', (tester) async {
-      final left = ValueNotifier<double>(0);
-      addTearDown(left.dispose);
-      await tester.pumpWidget(
-        GlassTestApp(
-          home: GlassContainer(
-            child: ValueListenableBuilder(
-              valueListenable: left,
-              builder: (context, left, child) => Align(
-                alignment: Alignment.topLeft,
-                child: Padding(
-                  padding: EdgeInsets.only(left: left),
-                  child: child,
-                ),
-              ),
-              child: const GlassIsland(
-                id: 'one',
-                child: SizedBox(width: 60, height: 48),
-              ),
-            ),
-          ),
-        ),
-      );
-      final probe = await _atRest(tester);
-      left.value = 80;
-      await _frames(tester, probe, 40);
-      expect(probe.take(), isEmpty);
-      withoutAnimation(() => left.value = 0);
-      await _frames(tester, probe, 10);
-      final jumps = probe.take();
-      expect(jumps.map((jump) => jump.what).toSet(), {'left', 'right'});
-      expect(jumps.map((jump) => jump.frame).toSet(), {43});
-      expect(jumps.first.item, contains('GlassIsland'));
-    });
-  });
-
   testWidgets("an island's glass follows a layout that shrinks or widens it "
       'by itself to the end of the way', (tester) async {
     final row = ValueNotifier((wide: true, ids: ['a', 'b', 'c']));
@@ -195,7 +67,7 @@ void main() {
     for (final wide in [false, true]) {
       row.value = (wide: wide, ids: row.value.ids);
       await _frames(tester, probe, 60);
-      expect(probe.take(), isEmpty);
+      expect(probe.takeJumps(), isEmpty);
     }
   });
 
@@ -209,7 +81,7 @@ void main() {
     await _frames(tester, probe, 5);
     withoutAnimation(() => row.value = (wide: false, ids: ['a', 'c']));
     await _frames(tester, probe, 60);
-    expect(probe.take(), isEmpty);
+    expect(probe.takeJumps(), isEmpty);
   });
 
   testWidgets('islands a layout animates by itself slide on as another goes '
@@ -226,7 +98,7 @@ void main() {
       await _frames(tester, probe, 5);
       row.value = (wide: row.value.wide, ids: ids);
       await _frames(tester, probe, 60);
-      expect(probe.take(), isEmpty);
+      expect(probe.takeJumps(), isEmpty);
     }
   });
 
@@ -278,7 +150,7 @@ void main() {
     ]) {
       unions.value = next;
       await _frames(tester, probe, next.last == 'three' ? 6 : 60);
-      expect(probe.take(), isEmpty, reason: '$next');
+      expect(probe.takeJumps(), isEmpty, reason: '$next');
     }
   });
 
@@ -325,7 +197,7 @@ void main() {
     ]) {
       size.value = next;
       await _frames(tester, probe, frames);
-      expect(probe.take(), isEmpty, reason: '$next');
+      expect(probe.takeJumps(), isEmpty, reason: '$next');
     }
     expect(
       tester.getSize(
@@ -372,7 +244,7 @@ void main() {
         expect(tester.getTopLeft(title).dx, lessThan(centered.dx - 20));
       }
       expect(
-        probe.take().where((jump) => jump.item.contains('Notes')),
+        probe.takeJumps().where((jump) => jump.widget.contains('Notes')),
         isEmpty,
         reason: '$count',
       );
@@ -423,7 +295,7 @@ void main() {
     for (final next in [true, false]) {
       done.value = next;
       await _frames(tester, probe, 60);
-      expect(probe.take(), isEmpty, reason: '$next');
+      expect(probe.takeJumps(), isEmpty, reason: '$next');
     }
   });
 
@@ -460,7 +332,7 @@ void main() {
     ]) {
       tint.value = next;
       await _frames(tester, probe, 60);
-      expect(probe.take(), isEmpty, reason: '$next');
+      expect(probe.takeJumps(), isEmpty, reason: '$next');
     }
   });
 
@@ -494,7 +366,7 @@ void main() {
     for (final next in [true, false]) {
       done.value = next;
       await _frames(tester, probe, 60);
-      expect(probe.take(), isEmpty, reason: '$next');
+      expect(probe.takeJumps(), isEmpty, reason: '$next');
     }
   });
 
@@ -579,7 +451,8 @@ void main() {
       final probe = await _atRest(tester)
         // A toolbar a pop brings back stands at once, as on iOS
         // (`BarTransition.toolbarPop`).
-        ..ignores = (jump) => jump.how.contains(RegExp(r'at -?\d+\.\d, 8\d\d'));
+        ..cuts = (jump) =>
+            jump.toString().contains(RegExp(r'at -?\d+\.\d, 8\d\d'));
       for (final frames in [60, 8]) {
         unawaited(
           navigator.currentState!.push(
@@ -597,7 +470,7 @@ void main() {
         await _frames(tester, probe, frames);
         navigator.currentState!.pop();
         await _frames(tester, probe, 60);
-        expect(probe.take(), isEmpty, reason: '$frames');
+        expect(probe.takeJumps(), isEmpty, reason: '$frames');
       }
     });
   }
@@ -643,15 +516,15 @@ void main() {
       final probe = await _atRest(tester)
         // On a bar that does not minimize the accessory itself comes and goes
         // at once (`GlassTabBar.bottomAccessory`).
-        ..ignores = (jump) =>
+        ..cuts = (jump) =>
             behavior == GlassTabBarMinimizeBehavior.never &&
-            jump.how.contains(RegExp(r'at -?\d+\.\d, 7[0-6]\d'));
+            jump.toString().contains(RegExp(r'at -?\d+\.\d, 7[0-6]\d'));
       for (final frames in [60, 8]) {
         accessory.value = false;
         await _frames(tester, probe, frames);
         accessory.value = true;
         await _frames(tester, probe, 60);
-        expect(probe.take(), isEmpty, reason: '$frames');
+        expect(probe.takeJumps(), isEmpty, reason: '$frames');
       }
     });
   }
@@ -720,7 +593,7 @@ void main() {
             const Align(alignment: Alignment.bottomLeft, child: Text('Send')),
       ),
     );
-    final probe = ContinuityProbe(tester);
+    final probe = GlassContinuityProbe(tester);
     await _frames(tester, probe, 24);
     final heights = [
       for (var i = 1; i <= 16; i++) 300 * Curves.easeInOut.transform(i / 16),
@@ -744,7 +617,7 @@ void main() {
     }
     await _frames(tester, probe, 40);
     expect(
-      probe.take().where((jump) => jump.item.contains('Send')),
+      probe.takeJumps().where((jump) => jump.widget.contains('Send')),
       isEmpty,
     );
   });
@@ -794,7 +667,7 @@ void main() {
       await _frames(tester, probe, frames);
       done.value = false;
       await _frames(tester, probe, 90);
-      expect(probe.take(), isEmpty, reason: '$frames');
+      expect(probe.takeJumps(), isEmpty, reason: '$frames');
     }
   });
 
@@ -835,7 +708,7 @@ void main() {
     await _frames(tester, probe, 14);
     row.value = {'a': null};
     await _frames(tester, probe, 60);
-    expect(probe.take(), isEmpty);
+    expect(probe.takeJumps(), isEmpty);
   });
 
   testWidgets('a tab left in the middle of a push shows the end of it in its '
@@ -961,7 +834,7 @@ void main() {
         unions.value = next;
       }
       await _frames(tester, probe, 90);
-      expect(probe.take(), isEmpty);
+      expect(probe.takeJumps(), isEmpty);
     });
   }
 
@@ -1022,7 +895,7 @@ void main() {
       }
       navigator.currentState!.pop();
       await _frames(tester, probe, 60);
-      expect(probe.take(), isEmpty);
+      expect(probe.takeJumps(), isEmpty);
     }
   });
 
@@ -1062,10 +935,10 @@ void main() {
         home: page(({required swapped}) => ['A', if (swapped) 'C' else 'B']),
       ),
     );
-    final probe = ContinuityProbe(tester)
+    final probe = GlassContinuityProbe(tester)
       // Glass that comes out of its neighbour under Reduce Motion is opaque
       // under it (`GlassIslandAppearance.reduced`).
-      ..ignores = (jump) => jump.item.startsWith('fill');
+      ..cuts = (jump) => jump.widget.startsWith('fill');
     for (final (before, change) in [
       // While 'B' still leaves for 'C'.
       (5, null),
@@ -1077,7 +950,7 @@ void main() {
         state.value = (reduced: true, swapped: false, bold: false);
         await tester.settleMotion();
         await _frames(tester, probe, 3);
-        probe.take();
+        probe.takeJumps();
         if (before > 0) {
           state.value = (reduced: true, swapped: true, bold: false);
           await _frames(tester, probe, before);
@@ -1093,7 +966,7 @@ void main() {
         await _frames(tester, probe, frames);
         if (change != null) state.value = change;
         await _frames(tester, probe, 60);
-        expect(probe.take(), isEmpty, reason: '$change after $frames');
+        expect(probe.takeJumps(), isEmpty, reason: '$change after $frames');
         navigator.currentState!.pop();
         await _frames(tester, probe, 60);
       }
@@ -1132,7 +1005,7 @@ void main() {
       extra.value = shows;
       await _frames(tester, probe, 60);
       expect(
-        probe.take().where((jump) => jump.item.startsWith('"Chat"')),
+        probe.takeJumps().where((jump) => jump.widget.startsWith('"Chat"')),
         isEmpty,
       );
     }
@@ -1167,7 +1040,7 @@ void main() {
       change();
       await _frames(tester, probe, 90);
       expect(
-        probe.take().where((jump) => jump.item.startsWith('"Search"')),
+        probe.takeJumps().where((jump) => jump.widget.startsWith('"Search"')),
         isEmpty,
       );
     }
@@ -1178,7 +1051,7 @@ void main() {
     late GlobalKey<NavigatorState> navigator;
     late ValueNotifier<double> width;
 
-    Future<ContinuityProbe> open(WidgetTester tester) async {
+    Future<GlassContinuityProbe> open(WidgetTester tester) async {
       GlassTestWindows.iPhone.apply(tester);
       source = MotionSource();
       navigator = GlobalKey<NavigatorState>();
@@ -1231,14 +1104,14 @@ void main() {
       for (var i = 0; i < 12; i++) {
         await finger.moveBy(const Offset(0, 6));
         await tester.pump(glassPumpStep);
-        probe.sample(glassPumpStep, driven: 6);
+        probe.sample(driven: 6);
       }
       expect(probe.drawn.join(), contains('"row above"'));
       await finger.up();
       await _frames(tester, probe, 4);
       expect(probe.drawn.join(), contains('"row above"'));
       await _frames(tester, probe, 90);
-      expect(probe.take(), isEmpty);
+      expect(probe.takeJumps(), isEmpty);
       expect(navigator.currentState!.canPop(), isTrue);
       expect(navigator.currentState!.userGestureInProgress, isFalse);
       expect(probe.drawn.join(), isNot(contains('"row above"')));
@@ -1251,7 +1124,7 @@ void main() {
       await _frames(tester, probe, 10);
       navigator.currentState!.pop();
       await _frames(tester, probe, 90);
-      expect(probe.take(), isEmpty);
+      expect(probe.takeJumps(), isEmpty);
     });
   });
 
@@ -1259,7 +1132,7 @@ void main() {
     late GlassMenuController menu;
     late ValueNotifier<({int entries, double top})> state;
 
-    Future<ContinuityProbe> open(
+    Future<GlassContinuityProbe> open(
       WidgetTester tester, {
       required double top,
     }) async {
@@ -1306,7 +1179,9 @@ void main() {
       state.value = (entries: 4, top: 400);
       await _frames(tester, probe, 120);
       expect(
-        probe.take().where((jump) => !jump.item.contains('MenuLiveGlass')),
+        probe.takeJumps().where(
+          (jump) => !jump.widget.contains('MenuLiveGlass'),
+        ),
         isEmpty,
       );
     });
@@ -1372,7 +1247,7 @@ void main() {
           expect(top(), lessThan(bar.top));
         }
         await _frames(tester, probe, 90);
-        expect(probe.take(), isEmpty);
+        expect(probe.takeJumps(), isEmpty);
         expect(top(), up ? lessThan(medium - 300) : closeTo(medium, 0.01));
       }
     },
@@ -1412,11 +1287,15 @@ void main() {
     for (final animates in [false, true]) {
       content.value = (height: content.value.height, animates: animates);
       await _frames(tester, probe, 10);
-      probe.take();
+      probe.takeJumps();
       for (final height in [320.0, 180.0]) {
         content.value = (height: height, animates: animates);
         await _frames(tester, probe, 60);
-        expect(probe.take(), isEmpty, reason: '$height, animated: $animates');
+        expect(
+          probe.takeJumps(),
+          isEmpty,
+          reason: '$height, animated: $animates',
+        );
       }
     }
   });

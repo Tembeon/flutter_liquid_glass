@@ -1,0 +1,70 @@
+part of 'continuity.dart';
+
+// Whether [jump] is one the package makes on purpose, each where its law or its
+// documentation says so, under Reduce Motion where [reduced].
+bool _packageCuts(GlassJump jump, {required bool reduced}) {
+  final GlassJump(widget: item, value: what) = jump;
+  bool of(String owner) => item.contains(owner);
+  // The first of its names are of what draws it, the last of what holds it.
+  final drawn = item.split(' < ').take(5).join();
+  return
+  // A caret blinks.
+  of('_RenderEditableCustomPaint') ||
+      // "A jump of the content shows or hides it at once, as UIKit does", as
+      // does a bar that comes or goes over content (`GlassContentScroll`), and
+      // the indicator ends where the bars leave the content.
+      of('RenderScrollEdge') ||
+      of('RenderGlassScrollIndicator') ||
+      // "A switch each way, as iOS switches the color of a label's text"
+      // (`GlassTintDimming`).
+      const {'red', 'green', 'blue'}.contains(what) &&
+          (item.startsWith('"') || drawn.contains('Glass')) ||
+      // The tint of a prominent button too, "dimmed at 0.8 of its alpha" while
+      // a presentation is over it.
+      of('_Bodies') &&
+          what == 'opacity' &&
+          (jump.from / jump.to - 0.8).abs() < 0.01 ||
+      of('_Bodies') &&
+          what == 'opacity' &&
+          (jump.to / jump.from - 0.8).abs() < 0.01 ||
+      // "The bottom accessory takes its new place at once as the bar minimizes
+      // or expands, as UIKit's does under Prefer Cross-Fade Transitions"
+      // (`TabBarMinimizeMotion.crossFades`).
+      reduced && of('_Accessory') ||
+      // A menu's glass hands one body to another as it opens and closes
+      // (`MenuMotion`), which the `menu` tests hold to what was measured.
+      of('MenuLiveGlass') ||
+      // "How a badge appears, changes and leaves is not reproduced"
+      // (`GlassBadge`).
+      of('GlassBadge') ||
+      // The bar's titles are gone two frames into its morph into a search.
+      of('_TabTitle') ||
+      // A title cut to less room or more is other text.
+      of('GlassBarTitleNode') && what == 'right' ||
+      // A calendar's title names another month as its page passes the middle,
+      // and its chevron stands behind the name.
+      of('GlassDatePickerTitleLabel') && (what == 'left' || what == 'right') ||
+      // Spokes light up one after another, a step at a time.
+      of('_RenderSpokes') ||
+      // "A page change is instant, as UIKit's is" (`PageControlMotion`).
+      of('GlassPageControlIndicators') && what == 'opacity' ||
+      // "Under Reduce Motion it switches at once" (`PartPresence`), and "that
+      // the sliding island stays opaque" as it slides out from its neighbour
+      // (`GlassIslandAppearance.reduced`).
+      reduced && (of('GlassBarTitleNode') || of('_IslandContent')) ||
+      // "The sliding island stays opaque": it comes out of its neighbour at
+      // full size, from under it, where the two are one glass
+      // (`GlassIslandAppearance.reduced`).
+      reduced &&
+          of('_Bodies') &&
+          const {'appears', 'vanishes'}.contains(what) ||
+      // "An island turned to leave while it holds its appearance for the
+      // stagger snaps to its full state", as does one that still materializes
+      // (`GlassContainer`).
+      of('_Bodies') &&
+          !of('_BarIslands') &&
+          what == 'opacity' &&
+          jump.to > jump.from ||
+      // "Under Reduce Motion it stands there at once" (`RawGlassPopover`).
+      reduced && (of('RawGlassPopover') || of('_AlertButton'));
+}

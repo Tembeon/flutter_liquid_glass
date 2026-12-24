@@ -16,7 +16,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/continuity.dart';
 import 'support/continuity_scenes.dart';
 import 'support/device_time.dart';
 
@@ -47,14 +46,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   final keyboard = GlassTestKeyboard();
   final List<(int, String)> log = [];
   final List<String> found = [];
-  late final probe = ContinuityProbe(tester)
-    ..ignores = (jump) => meantToJump(
-      jump,
-      // What was under way as Reduce Motion went off ends as it began.
-      reduced: jump.frame < reducedUntil,
-      pops: (jump.frame - popped).abs() < 3,
-    );
-  int popped = -9;
+  late final probe = GlassContinuityProbe(tester)
+    // What a popover holds stands there at once under Reduce Motion
+    // (`RawGlassPopover`).
+    ..cuts = (jump) =>
+        jump.frame < reducedUntil && jump.widget.startsWith('"body"');
   int reducedUntil = 0;
   int uncut = -1;
   (String?, bool)? front;
@@ -75,7 +71,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(continuityApp(stage, scene, keyboard: keyboard));
     await tester.settleMotion();
-    probe.sample(glassPumpStep);
+    probe.sample();
   }
 
   Future<void> frame([Duration step = glassPumpStep]) async {
@@ -92,7 +88,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       log.add((probe.frame, 'ERROR $error'.split('\n').take(6).join(' ')));
       found.add('$error at\n${_told(probe.frame)}');
     }
-    probe.sample(step, cut: cut);
+    probe.sample(step: step, cut: cut);
     cut = false;
   }
 
@@ -108,7 +104,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   ].join('\n');
 
   void collect() {
-    for (final jump in probe.take()) {
+    for (final jump in probe.takeJumps()) {
       found.add('$jump\n${_told(jump.frame)}');
     }
   }
@@ -192,7 +188,6 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         if (name.startsWith('!')) {
           uncut = probe.frame + 4;
         }
-        if (name == 'pop') popped = probe.frame + 1;
         action!();
     }
   }

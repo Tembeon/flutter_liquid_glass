@@ -66,6 +66,7 @@ export 'package:apple_liquid_glass/motion/testing.dart'
 export 'src/accessibility.dart'
     show GlassAccessibilitySetting, GlassAccessibilitySettings;
 export 'src/app.dart' show GlassTestApp;
+export 'src/continuity.dart' show GlassContinuityProbe, GlassJump;
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
 export 'src/frame_work.dart' show GlassFrameWork, GlassFrameWorkTester;
 export 'src/glass_cost.dart' show GlassCost, GlassCostTester;

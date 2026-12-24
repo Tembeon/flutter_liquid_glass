@@ -1,0 +1,577 @@
+part of 'continuity.dart';
+
+class _State(
+  final Matrix4 transform,
+  final Rect clip,
+  final double alpha,
+  final double blur,
+);
+
+/// Paints a tree into a list of what it draws.
+class _Draws(final Size window) extends ClipContext implements PaintingContext {
+  final List<_Item> _items = [];
+  final List<RenderObject> _owners = [];
+  final List<double> _scrolls = [0];
+  final List<Object?> _scrollers = [null];
+  final Map<Object, double> scrolled = {};
+  late final _canvas = _DrawCanvas(this);
+  late _State _now = _State(Matrix4.identity(), Offset.zero & window, 1, 0);
+
+  static final _seen = Expando<(double, Size)>();
+
+  List<_Item> close() {
+    // What a solid draw lies over does not show.
+    for (var i = 0; i < _items.length; i++) {
+      final over = _items[i]..order = i;
+      if (!over.solid || over.shown.isEmpty) continue;
+      for (var j = 0; j < i; j++) {
+        final under = _items[j];
+        if (under.covered) continue;
+        final shown = under.shown;
+        if (over.shown.left <= shown.left + 0.5 &&
+            over.shown.top <= shown.top + 0.5 &&
+            over.shown.right >= shown.right - 0.5 &&
+            over.shown.bottom >= shown.bottom - 0.5) {
+          under.covered = true;
+        }
+      }
+    }
+    return _items;
+  }
+
+  void _within(_State state, VoidCallback paint) {
+    final (now, stack) = (_now, _canvas._stack.length);
+    _now = state;
+    paint();
+    _canvas._stack.length = stack;
+    _now = now;
+  }
+
+  Matrix4 _moved(Matrix4 by) => _now.transform.multiplied(by);
+
+  static double _blurOf(ui.ImageFilter? filter) {
+    final match = RegExp(r'blur\(([0-9.]+)').firstMatch('$filter');
+    return match == null ? 0 : double.parse(match.group(1)!);
+  }
+
+  // The state [layer] draws its children in.
+  _State _under(Layer layer) {
+    final by = Matrix4.identity();
+    var (clip, alpha, blur) = (_now.clip, _now.alpha, _now.blur);
+    switch (layer) {
+      case MotionTransitionLayer():
+        by.multiply(layer.total);
+        alpha *= (layer.alpha ?? 255) / 255;
+        blur += layer.blur;
+        if (layer.clip case final rounded?) {
+          clip = clip.intersect(
+            MatrixUtils.transformRect(_moved(by), rounded.outerRect),
+          );
+        }
+      case OpacityLayer():
+        by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
+        alpha *= (layer.alpha ?? 255) / 255;
+      case ImageFilterLayer():
+        by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
+        blur += _blurOf(layer.imageFilter);
+      case TransformLayer():
+        by
+          ..translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1)
+          ..multiply(layer.transform ?? Matrix4.identity());
+      case OffsetLayer():
+        by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
+    }
+    return _State(_moved(by), clip, alpha, blur);
+  }
+
+  @override
+  void paintChild(RenderObject child, Offset offset) {
+    _owners.add(child);
+    if (child is RenderViewportBase) {
+      final (pixels, room) = (child.offset.pixels, child.size);
+      final (lastPixels, lastRoom) = _seen[child] ?? (pixels, room);
+      _scrolls.add(
+        (pixels - lastPixels).abs() +
+            (room.height - lastRoom.height).abs() +
+            (room.width - lastRoom.width).abs(),
+      );
+      _seen[child] = (pixels, room);
+      _scrollers.add(child);
+      scrolled[child] = (pixels - lastPixels).abs();
+    }
+    // ignore: invalid_use_of_protected_member, as a repaint boundary paints
+    if (child.isRepaintBoundary && child.debugLayer != null) {
+      _within(
+        _under(child.debugLayer!),
+        () => child.paint(this, Offset.zero),
+      );
+    } else {
+      final (now, stack) = (_now, _canvas._stack.length);
+      child.paint(this, offset);
+      assert(
+        identical(_now, now) && _canvas._stack.length == stack,
+        '$child restores the canvas it saved.',
+      );
+    }
+    if (child is RenderViewportBase) {
+      _scrolls.removeLast();
+      _scrollers.removeLast();
+    }
+    _owners.removeLast();
+  }
+
+  void add(
+    String kind,
+    Rect bounds, {
+    Paint? paint,
+    double radius = 0,
+    String? text,
+    bool solid = false,
+    Rect? held,
+  }) {
+    final transform = _now.transform;
+    final at = MatrixUtils.transformRect(transform, bounds);
+    final shown = at.intersect(_now.clip);
+    final plain = paint == null || paint.shader != null;
+    final color = plain ? null : paint.color;
+    final alpha = _now.alpha * (color?.a ?? 1);
+    final scale = MatrixUtils.transformRect(
+      transform,
+      const Rect.fromLTWH(0, 0, 1, 1),
+    ).width;
+    final place = held == null
+        ? at
+        : MatrixUtils.transformRect(transform, held);
+    _Item.see(_owners.last);
+    _items.add(
+      _Item(
+        owner: _owners.last,
+        kind: kind,
+        text: text,
+        bounds: at,
+        shown: shown,
+        alpha: alpha,
+        scrolls: _scrolls.last,
+        scroller: _scrollers.last,
+        solid: solid && alpha > 0.99 && _now.blur == 0,
+        values: [
+          place.left,
+          place.top,
+          place.right,
+          place.bottom,
+          math.max(0, math.min(shown.width, shown.height)),
+          alpha,
+          _now.blur,
+          math.min(radius * scale, math.min(at.width, at.height) / 2),
+          color?.r ?? 0,
+          color?.g ?? 0,
+          color?.b ?? 0,
+        ],
+      ),
+    );
+  }
+
+  String? get _text => switch (_owners.last) {
+    RenderParagraph(:final text) => text.toPlainText(),
+    RenderEditable(:final text) => text?.toPlainText(),
+    _ => null,
+  };
+
+  @override
+  Canvas get canvas => _canvas;
+
+  @override
+  Rect get estimatedBounds => Rect.largest;
+
+  @override
+  VoidCallback addCompositionCallback(CompositionCallback callback) => () {};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  void appendLayer(Layer layer) {}
+
+  @override
+  void addLayer(Layer layer) {
+    if (layer case LiquidGlassGroundLayer(:final rect, :final color)) {
+      add('fill', rect, paint: Paint()..color = color, solid: true);
+    }
+  }
+
+  @override
+  void setIsComplexHint() {}
+
+  @override
+  void setWillChangeHint() {}
+
+  @override
+  void stopRecordingIfNeeded() {}
+
+  @override
+  void pushLayer(
+    ContainerLayer childLayer,
+    PaintingContextCallback painter,
+    Offset offset, {
+    Rect? childPaintBounds,
+  }) => _within(_under(childLayer), () => painter(this, offset));
+
+  @override
+  PaintingContext createChildContext(ContainerLayer childLayer, Rect bounds) =>
+      this;
+
+  T? _clipped<T>(Rect rect, VoidCallback paint, T? layer) {
+    final at = MatrixUtils.transformRect(_now.transform, rect);
+    _within(
+      _State(_now.transform, _now.clip.intersect(at), _now.alpha, _now.blur),
+      paint,
+    );
+    return layer;
+  }
+
+  @override
+  ClipRectLayer? pushClipRect(
+    bool needsCompositing,
+    Offset offset,
+    Rect clipRect,
+    PaintingContextCallback painter, {
+    Clip clipBehavior = Clip.hardEdge,
+    ClipRectLayer? oldLayer,
+  }) => clipBehavior == Clip.none
+      ? _unclipped(offset, painter, oldLayer)
+      : _clipped(
+          clipRect.shift(offset),
+          () => painter(this, offset),
+          oldLayer,
+        );
+
+  T? _unclipped<T>(Offset offset, PaintingContextCallback painter, T? layer) {
+    painter(this, offset);
+    return layer;
+  }
+
+  @override
+  ClipRRectLayer? pushClipRRect(
+    bool needsCompositing,
+    Offset offset,
+    Rect bounds,
+    RRect clipRRect,
+    PaintingContextCallback painter, {
+    Clip clipBehavior = Clip.antiAlias,
+    ClipRRectLayer? oldLayer,
+  }) => _clipped(
+    clipRRect.outerRect.shift(offset),
+    () => painter(this, offset),
+    oldLayer,
+  );
+
+  @override
+  ClipRSuperellipseLayer? pushClipRSuperellipse(
+    bool needsCompositing,
+    Offset offset,
+    Rect bounds,
+    RSuperellipse clipRSuperellipse,
+    PaintingContextCallback painter, {
+    Clip clipBehavior = Clip.antiAlias,
+    ClipRSuperellipseLayer? oldLayer,
+  }) => _clipped(
+    clipRSuperellipse.outerRect.shift(offset),
+    () => painter(this, offset),
+    oldLayer,
+  );
+
+  @override
+  ClipPathLayer? pushClipPath(
+    bool needsCompositing,
+    Offset offset,
+    Rect bounds,
+    Path clipPath,
+    PaintingContextCallback painter, {
+    Clip clipBehavior = Clip.antiAlias,
+    ClipPathLayer? oldLayer,
+  }) => _clipped(
+    clipPath.getBounds().shift(offset),
+    () => painter(this, offset),
+    oldLayer,
+  );
+
+  @override
+  ColorFilterLayer pushColorFilter(
+    Offset offset,
+    ColorFilter colorFilter,
+    PaintingContextCallback painter, {
+    ColorFilterLayer? oldLayer,
+  }) {
+    painter(this, offset);
+    return oldLayer ?? ColorFilterLayer();
+  }
+
+  @override
+  TransformLayer? pushTransform(
+    bool needsCompositing,
+    Offset offset,
+    Matrix4 transform,
+    PaintingContextCallback painter, {
+    TransformLayer? oldLayer,
+  }) {
+    final by = Matrix4.translationValues(offset.dx, offset.dy, 0)
+      ..multiply(transform)
+      ..translateByDouble(-offset.dx, -offset.dy, 0, 1);
+    _within(
+      _State(_moved(by), _now.clip, _now.alpha, _now.blur),
+      () => painter(this, offset),
+    );
+    return oldLayer;
+  }
+
+  @override
+  OpacityLayer pushOpacity(
+    Offset offset,
+    int alpha,
+    PaintingContextCallback painter, {
+    OpacityLayer? oldLayer,
+  }) {
+    // The layer's own offset carries the painter, as in the real context.
+    _within(
+      _State(
+        _moved(Matrix4.translationValues(offset.dx, offset.dy, 0)),
+        _now.clip,
+        _now.alpha * alpha / 255,
+        _now.blur,
+      ),
+      () => painter(this, Offset.zero),
+    );
+    return oldLayer ?? OpacityLayer();
+  }
+}
+
+class _DrawCanvas(final _Draws _draws) implements Canvas {
+  final List<_State> _stack = [];
+
+  _State get _now => _draws._now;
+  set _now(_State state) => _draws._now = state;
+
+  @override
+  int getSaveCount() => _stack.length + 1;
+
+  @override
+  void save() => _stack.add(_now);
+
+  @override
+  void saveLayer(Rect? bounds, Paint paint) {
+    _stack.add(_now);
+    _now = _State(
+      _now.transform,
+      _now.clip,
+      _now.alpha * paint.color.a,
+      _now.blur + _Draws._blurOf(paint.imageFilter),
+    );
+  }
+
+  @override
+  void restore() => _now = _stack.removeLast();
+
+  @override
+  void restoreToCount(int count) {
+    while (_stack.length >= count && _stack.isNotEmpty) {
+      restore();
+    }
+  }
+
+  void _by(Matrix4 by) =>
+      _now = _State(_draws._moved(by), _now.clip, _now.alpha, _now.blur);
+
+  @override
+  void translate(double dx, double dy) =>
+      _by(Matrix4.translationValues(dx, dy, 0));
+
+  @override
+  void scale(double sx, [double? sy]) =>
+      _by(Matrix4.diagonal3Values(sx, sy ?? sx, 1));
+
+  @override
+  void rotate(double radians) => _by(Matrix4.rotationZ(radians));
+
+  @override
+  void skew(double sx, double sy) => _by(
+    Matrix4.identity()
+      ..setEntry(0, 1, sx)
+      ..setEntry(1, 0, sy),
+  );
+
+  @override
+  void transform(Float64List matrix4) => _by(Matrix4.fromFloat64List(matrix4));
+
+  @override
+  Float64List getTransform() => _now.transform.storage;
+
+  void _clip(Rect rect) => _now = _State(
+    _now.transform,
+    _now.clip.intersect(MatrixUtils.transformRect(_now.transform, rect)),
+    _now.alpha,
+    _now.blur,
+  );
+
+  @override
+  void clipRect(
+    Rect rect, {
+    ui.ClipOp clipOp = ui.ClipOp.intersect,
+    bool doAntiAlias = true,
+  }) {
+    if (clipOp == ui.ClipOp.intersect) _clip(rect);
+  }
+
+  @override
+  void clipRRect(RRect rrect, {bool doAntiAlias = true}) =>
+      _clip(rrect.outerRect);
+
+  @override
+  void clipRSuperellipse(
+    RSuperellipse rsuperellipse, {
+    bool doAntiAlias = true,
+  }) => _clip(rsuperellipse.outerRect);
+
+  // An inverse clip, as a shadow's, bounds nothing.
+  @override
+  void clipPath(Path path, {bool doAntiAlias = true}) {
+    if (path.fillType == PathFillType.nonZero) _clip(path.getBounds());
+  }
+
+  @override
+  Rect getLocalClipBounds() => Rect.largest;
+
+  @override
+  Rect getDestinationClipBounds() => Rect.largest;
+
+  bool _fills(Paint paint) =>
+      paint.style == PaintingStyle.fill &&
+      paint.shader == null &&
+      paint.maskFilter == null &&
+      paint.blendMode == BlendMode.srcOver;
+
+  @override
+  void drawColor(Color color, BlendMode blendMode) => _draws.add(
+    'color',
+    Rect.largest,
+    paint: Paint()..color = color,
+    solid: true,
+  );
+
+  // By what a paint does and not by the call: a body whose corners reach an
+  // end draws another shape there.
+  static String _kind(Paint paint) => paint.maskFilter != null
+      ? 'shadow'
+      : paint.style == PaintingStyle.stroke
+      ? 'stroke'
+      : 'fill';
+
+  @override
+  void drawPaint(Paint paint) =>
+      _draws.add('paint', Offset.zero & _draws.window, paint: paint);
+
+  @override
+  void drawRect(Rect rect, Paint paint) =>
+      _draws.add(_kind(paint), rect, paint: paint, solid: _fills(paint));
+
+  @override
+  void drawRRect(RRect rrect, Paint paint) => _draws.add(
+    _kind(paint),
+    rrect.outerRect,
+    paint: paint,
+    radius: rrect.tlRadiusX,
+    solid: _fills(paint) && rrect.tlRadiusX < 60,
+  );
+
+  @override
+  void drawRSuperellipse(RSuperellipse rsuperellipse, Paint paint) =>
+      _draws.add(
+        _kind(paint),
+        rsuperellipse.outerRect,
+        paint: paint,
+        radius: rsuperellipse.tlRadiusX,
+        solid: _fills(paint) && rsuperellipse.tlRadiusX < 60,
+      );
+
+  @override
+  void drawDRRect(RRect outer, RRect inner, Paint paint) =>
+      _draws.add(_kind(paint), outer.outerRect, paint: paint);
+
+  @override
+  void drawOval(Rect rect, Paint paint) =>
+      _draws.add(_kind(paint), rect, paint: paint);
+
+  @override
+  void drawCircle(Offset c, double radius, Paint paint) => _draws.add(
+    _kind(paint),
+    Rect.fromCircle(center: c, radius: radius),
+    paint: paint,
+  );
+
+  @override
+  void drawArc(
+    Rect rect,
+    double startAngle,
+    double sweepAngle,
+    bool useCenter,
+    Paint paint,
+  ) => _draws.add(_kind(paint), rect, paint: paint);
+
+  @override
+  void drawLine(Offset p1, Offset p2, Paint paint) => _draws.add(
+    _kind(paint),
+    Rect.fromPoints(p1, p2).inflate(paint.strokeWidth / 2),
+    paint: paint,
+  );
+
+  @override
+  void drawPath(Path path, Paint paint) =>
+      _draws.add(_kind(paint), path.getBounds(), paint: paint);
+
+  @override
+  void drawShadow(
+    Path path,
+    Color color,
+    double elevation,
+    bool transparentOccluder,
+  ) => _draws.add('shadow', path.getBounds(), paint: Paint()..color = color);
+
+  @override
+  void drawImage(ui.Image image, Offset offset, Paint paint) => _draws.add(
+    'image',
+    offset & Size(image.width.toDouble(), image.height.toDouble()),
+    paint: paint,
+  );
+
+  @override
+  void drawImageRect(ui.Image image, Rect src, Rect dst, Paint paint) =>
+      _draws.add('image', dst, paint: paint);
+
+  @override
+  void drawParagraph(ui.Paragraph paragraph, Offset offset) {
+    if (paragraph.numberOfLines == 0) return;
+    final line = paragraph.getLineMetricsAt(0);
+    final baseline = offset.dy + (line?.baseline ?? paragraph.height);
+    final left = offset.dx + (line?.left ?? 0);
+    _draws.add(
+      'text of ${paragraph.numberOfLines} lines',
+      Rect.fromLTWH(
+        left,
+        offset.dy,
+        paragraph.longestLine,
+        paragraph.height,
+      ),
+      text: _draws._text,
+      // The first line's start on its baseline, and its height: a text that
+      // breaks into other lines has not moved.
+      held: Rect.fromLTRB(
+        left,
+        baseline - (line?.ascent ?? 0),
+        left + (line?.width ?? 0),
+        baseline,
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}

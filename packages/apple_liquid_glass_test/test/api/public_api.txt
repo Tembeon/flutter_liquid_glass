@@ -49,6 +49,15 @@ final class GlassContainerProbe
 extension GlassContainerProbing on WidgetTester
   GlassContainerProbe probeGlassContainer([Finder? container])
   List<GlassContainerProbe> probeGlassContainers([Finder? containers])
+final class GlassContinuityProbe
+  GlassContinuityProbe(WidgetTester tester)
+  bool Function(GlassJump)? cuts
+  Iterable<String> get drawn
+  int get frame
+  Future<void> pump(int count, {Duration step = ..., bool cut = ...})
+  void sample({Duration step = ..., bool cut = ..., double driven = ...})
+  List<GlassJump> takeJumps()
+  final WidgetTester tester
 final class GlassCost
   const GlassCost({
     required int passes,
@@ -87,6 +96,14 @@ extension GlassFrameWorkTester on WidgetTester
     Duration within = ...,
   })
   Future<GlassFrameWork> watchFrameWork(Future<void> Function() action)
+final class GlassJump
+  final int frame
+  final double from
+  double get size
+  final double to
+  final String value
+  final String widget
+  overrides: toString
 extension GlassKeyboardTester on WidgetTester
   Future<void> dragGlassKeyboard(
     GlassTestKeyboard keyboard,

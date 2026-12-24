@@ -1,0 +1,192 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// A label [left] from the view's left edge at [opacity].
+Widget _label(double left, {double opacity = 1}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      Positioned(
+        left: left,
+        child: Opacity(opacity: opacity, child: const Text('label')),
+      ),
+    ],
+  ),
+);
+
+void main() {
+  Future<List<GlassJump>> run(
+    WidgetTester tester,
+    List<Widget> frames, {
+    double driven = 0,
+  }) async {
+    final probe = GlassContinuityProbe(tester);
+    for (final frame in frames) {
+      await tester.pumpWidget(frame, duration: glassPumpStep);
+      probe.sample(driven: driven);
+    }
+    return probe.takeJumps();
+  }
+
+  testWidgets('names what jumps, the frame and how far', (tester) async {
+    final jumps = await run(tester, [
+      for (final left in [0.0, 2.0, 4.0, 60.0, 62.0, 64.0]) _label(left),
+    ]);
+    expect(jumps.map((jump) => (jump.frame, jump.value)), [
+      (3, 'left'),
+      (3, 'right'),
+    ]);
+    expect(jumps.first.widget, startsWith('"label"'));
+    expect(jumps.first.toString(), contains("2.00 4.00 60.00 62.00"));
+  });
+
+  testWidgets('names what comes, goes or changes its opacity at once', (
+    tester,
+  ) async {
+    const gone = SizedBox();
+    final jumps = await run(tester, [
+      gone,
+      gone,
+      for (final opacity in [1.0, 1.0, 1.0, 0.4, 0.4, 0.4])
+        _label(0, opacity: opacity),
+      gone,
+      gone,
+    ]);
+    expect(jumps.map((jump) => (jump.frame, jump.value)), [
+      (2, 'appears'),
+      (5, 'opacity'),
+      (8, 'vanishes'),
+    ]);
+  });
+
+  testWidgets('leaves alone what is fast from its start to its end, fades '
+      'in and out, or goes with a finger', (tester) async {
+    expect(
+      await run(tester, [
+        for (var i = 0; i < 4; i++) _label(0),
+        for (var i = 0; i < 6; i++) _label(i * 60),
+      ]),
+      isEmpty,
+    );
+    expect(
+      await run(tester, [
+        for (var i = 0; i <= 5; i++) _label(0, opacity: i / 5),
+        for (var i = 5; i >= 0; i--) _label(0, opacity: i / 5),
+      ]),
+      isEmpty,
+    );
+    expect(
+      await run(
+        tester,
+        [_label(0), _label(200), _label(200), _label(200)],
+        driven: 200,
+      ),
+      isEmpty,
+    );
+  });
+
+  testWidgets('names a law of the package broken on purpose: an island '
+      'moved without the animation that slides it', (tester) async {
+    final left = ValueNotifier<double>(0);
+    addTearDown(left.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassContainer(
+          child: ValueListenableBuilder(
+            valueListenable: left,
+            builder: (context, left, child) => Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: EdgeInsets.only(left: left),
+                child: child,
+              ),
+            ),
+            child: const GlassIsland(
+              id: 'one',
+              child: SizedBox(width: 60, height: 48),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    left.value = 80;
+    await probe.pump(40);
+    expect(probe.takeJumps(), isEmpty);
+    withoutAnimation(() => left.value = 0);
+    await probe.pump(10);
+    final jumps = probe.takeJumps();
+    expect(jumps.map((jump) => jump.value).toSet(), {'left', 'right'});
+    expect(jumps.map((jump) => jump.frame).toSet(), {43});
+    expect(jumps.first.widget, contains('GlassIsland'));
+  });
+
+  testWidgets('leaves out what the test says the app cuts: one frame, or a '
+      'widget in every one', (tester) async {
+    final left = ValueNotifier<double>(0);
+    addTearDown(left.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: left,
+        builder: (context, left, _) => _label(left),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    left.value = 100;
+    await probe.pump(5, cut: true);
+    expect(probe.takeJumps(), isEmpty);
+    left.value = 0;
+    await probe.pump(5);
+    final jump = probe.takeJumps().first;
+    expect((jump.value, jump.from, jump.to, jump.size), ('left', 100, 0, 100));
+    probe.cuts = (jump) => jump.widget.startsWith('"label"');
+    left.value = 100;
+    await probe.pump(5);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('names a color the app cuts and not one a control switches', (
+    tester,
+  ) async {
+    final on = ValueNotifier(false);
+    addTearDown(on.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: on,
+            builder: (context, on, _) => Column(
+              children: [
+                GlassButton.prominent(
+                  onPressed: on ? () {} : null,
+                  child: const Text('Go'),
+                ),
+                SizedBox.square(
+                  dimension: 40,
+                  child: ColoredBox(
+                    color: on
+                        ? const Color(0xFFFF0000)
+                        : const Color(0xFF000000),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    on.value = true;
+    await probe.pump(5);
+    final jump = probe.takeJumps().single;
+    expect((jump.value, jump.size), ('red', 1));
+    expect(jump.widget, contains('ColoredBox'));
+  });
+}

@@ -7,7 +7,7 @@ description: >-
   skips a motion, a test passes alone and fails among others, or an app draws
   frames or builds widgets with no need to. Covers GlassTestApp, GlassTester
   actions such as toggleGlassSwitch or pickGlassMenuItem, settleMotion,
-  expectFramesRest, watchFrameWork, watchGlassCost, expectGlassGolden, GlassTestWindows and
+  expectFramesRest, watchFrameWork, watchGlassCost, GlassContinuityProbe, expectGlassGolden, GlassTestWindows and
   GlassAccessibilitySettings.
 ---
 
@@ -83,6 +83,9 @@ void main() {
   on drawing, and names what built and painted. Nothing else shows this: the
   screen looks right and warms the phone. Where something moves on purpose, pass
   its rate, `framesPerSecond: 20` for a `GlassActivityIndicator`.
+- **Nothing jumps.** `GlassContinuityProbe(tester)` reads every frame it pumps:
+  `await probe.pump(60); expect(probe.takeJumps(), isEmpty);`. Start one change in
+  the middle of another. Pump a frame that swaps content with `cut: true`.
 - **A drag builds little.** Hold `mostRebuilt` of `tester.watchFrameWork(...)`.
   A control builds some tens of widgets a frame, a page that rebuilds itself
   builds hundreds.

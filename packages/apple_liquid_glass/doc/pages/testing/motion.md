@@ -5,7 +5,7 @@ names: MotionHapticCall, MotionHapticEvent, MotionHapticRecorder
 
 # Motion under test
 
-Wait for springs, stop them half way, run them on a clock of your own, and hold what a frame costs.
+Wait for springs, stop them half way, find what jumps, run them on a clock of your own, and hold what a frame costs.
 
 Under `flutter test` time stands still until the test pumps a frame. A pump with a duration moves the
 clock on by that much and draws once. So a test decides which moments of a motion exist, and this page
@@ -209,6 +209,51 @@ the page of the plant stands at 201 of the window's 402 points.
 Two more actions hand their gesture back: `GlassTester.raiseGlassLoupe` the finger that holds the
 loupe over a text field, and `GlassTester.showGlassTooltip` the mouse that rests on a child. Move the
 gesture and pump to go on. Lift a finger before the test ends. The mouse leaves by itself.
+
+## Find what jumps
+
+A motion that starts over from the wrong place shows for one frame, and no look at the middle finds that frame.
+`GlassContinuityProbe` reads what every frame draws and names what moved, faded or changed its size far more
+than the frames around it. Two changes at once are where such a frame hides, so make the second in the middle of
+the first:
+
+```dart {8-9,11-12}
+testWidgets('nothing jumps as the page is left half way in', (tester) async {
+  GlassTestWindows.iPhone.apply(tester);
+  await tester.pumpWidget(const GlassTestApp(home: PlantsPage()));
+  await tester.settleMotion();
+
+  final probe = GlassContinuityProbe(tester);
+  await probe.pump(2);
+  await tester.tap(find.glassListRow('Basil'));
+  await probe.pump(10);
+  Navigator.of(tester.element(find.byType(PlantPage))).pop();
+  await probe.pump(60);
+  expect(probe.takeJumps(), isEmpty);
+});
+```
+
+`GlassContinuityProbe.pump` pumps frames and reads each. A test that pumps its own frames, as one with a finger
+does, reads each with `GlassContinuityProbe.sample` and says in `driven` how far the finger went. A jump says
+which frame drew it, what jumped with the widgets it is in, which value, and from where to where.
+
+What the package changes in one frame on purpose, such as the dots of a page control, is left out. What your app
+cuts on purpose you say: pump the frame that swaps the content with `cut: true`, or name what always cuts in
+`GlassContinuityProbe.cuts`:
+
+```dart
+final probe = GlassContinuityProbe(tester)
+  ..cuts = (jump) => jump.widget.startsWith('"Total');
+```
+
+It reads what widgets draw. The inside of a shader or a platform view it does not see.
+
+- `frame`: `int`. The number of the frame that drew it first, from 0 for the first sampled.
+- `widget`: `String`. What jumped: the text it draws or the kind of draw, such as a fill, and in brackets the render object and the widgets it is in, the nearest first.
+- `value`: `String`. What of it jumped: a side (`left`, `top`, `right`, `bottom`), its `opacity`, its `blur`, the `radius` of its corners, a channel of its color (`red`, `green`, `blue`), how much of it its clips let through (`reveal`), or all of it, where it `appears` or `vanishes`.
+- `from`: `double`. The `value` in the frame before, in points, or from 0 to 1 for an opacity or a color.
+- `to`: `double`. The `value` in the frame that jumps.
+- `size`: `double`. How far it jumped, in the unit of `from` and `to`.
 
 ## Move a finger by hand
 

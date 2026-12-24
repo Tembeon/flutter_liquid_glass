@@ -1,0 +1,569 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass_test/src/tester.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/rendering.dart'
+    show LiquidGlassGroundLayer;
+
+part 'continuity_cuts.dart';
+part 'continuity_draws.dart';
+
+/// Reads what each frame of a test draws, and names what jumped: what stands,
+/// fades, blurs or is colored far from where the frame before had it while the
+/// frames around it do not move it as fast.
+///
+/// ```dart
+/// final probe = GlassContinuityProbe(tester);
+/// await probe.pump(2);
+/// await tester.tap(find.text('Show more'));
+/// await probe.pump(60);
+/// expect(probe.takeJumps(), isEmpty);
+/// ```
+///
+/// Speed is no jump: a step counts against the two frames before it and the two
+/// after it. Nor is what the package changes in one frame on purpose and
+/// documents, such as a page control's dots or a badge. What the app cuts on
+/// purpose the test states: a frame that may change anything at once, as one
+/// that swaps the page's content, is pumped with `cut: true`, and what always
+/// cuts, such as a price that is replaced, goes in [cuts].
+///
+/// It paints the render tree once more a frame, into a canvas that writes down
+/// each draw with the transforms, clips, opacities and blurs over it. It sees
+/// what Flutter's widgets and the package's draw, not the pixels of a shader or
+/// a platform view.
+///
+/// UIKit has none: one films the screen and steps through it.
+///
+/// See also:
+///
+///  * [GlassTester.settleMotion], which waits for the motion to end.
+///  * `GlassFrameWorkTester.watchFrameWork`, what the frames cost.
+final class GlassContinuityProbe(
+  /// The tester whose view it reads.
+  final WidgetTester tester,
+) {
+  /// Creates a probe that has read no frame yet.
+  this;
+
+  final List<_Frame> _frames = [];
+  final List<GlassJump> _jumps = [];
+  int _reducedUntil = -1;
+
+  /// How far a draw moves in one frame before the step is looked at, in
+  /// points.
+  static const double _still = 6;
+
+  /// How many times faster than the frames around it a step is a jump.
+  static const double _faster = 2.5;
+
+  /// Whether the app makes a jump on purpose: [takeJumps] leaves it out.
+  bool Function(GlassJump jump)? cuts;
+
+  /// Pumps [count] frames, [step] apart, and reads each.
+  ///
+  /// With [cut] the first of them may change anything at once, as it draws what
+  /// the test did before it: the steps into it are not held, those after are.
+  Future<void> pump(
+    int count, {
+    Duration step = glassPumpStep,
+    bool cut = false,
+  }) async {
+    for (var i = 0; i < count; i++) {
+      await tester.pump(step);
+      sample(step: step, cut: cut && i == 0);
+    }
+  }
+
+  /// Reads the frame a test has just pumped itself, [step] after the last one.
+  ///
+  /// The frame of a [cut] may change anything at once. [driven] is how far a
+  /// finger went in it, in points, and with it what it holds.
+  void sample({
+    Duration step = glassPumpStep,
+    bool cut = false,
+    double driven = 0,
+  }) {
+    final draws = _Draws(
+      tester.view.physicalSize / tester.view.devicePixelRatio,
+    );
+    final root = tester.binding.renderViews.firstWhere(
+      (view) => view.flutterView == tester.view,
+    );
+    if (root.child case final child?) draws.paintChild(child, Offset.zero);
+    final frame = _Frame(
+      _frames.isEmpty ? 0 : _frames.last.index + 1,
+      step.inMicroseconds / 16000,
+      draws.close(),
+      draws.scrolled,
+      cut: cut,
+      driven: driven,
+    );
+    // What was under way as Reduce Motion went off ends as it began.
+    if (_reduced) _reducedUntil = frame.index + 60;
+    if (_frames.isNotEmpty) frame.follow(_frames.last);
+    _frames.add(frame);
+    if (_frames.length >= 4) _judge(_frames.length - 3);
+    if (_frames.length > 6) _frames.removeAt(0);
+  }
+
+  bool get _reduced {
+    if (tester.platformDispatcher.accessibilityFeatures.disableAnimations) {
+      return true;
+    }
+    for (final element in find.byType(Navigator).evaluate()) {
+      final media = element.getInheritedWidgetOfExactType<MediaQuery>();
+      if (media?.data.disableAnimations ?? false) return true;
+    }
+    return false;
+  }
+
+  /// What the last frame sampled drew, a line a draw, to look into a jump.
+  Iterable<String> get drawn => _frames.isEmpty
+      ? const []
+      : _frames.last.items.map((item) {
+          final color = item.values.skip(8).map((v) => v.toStringAsFixed(2));
+          return '${item.name}: ${item.look} color ${color.join(' ')}';
+        });
+
+  /// The number of the last frame sampled.
+  int get frame => _frames.isEmpty ? -1 : _frames.last.index;
+
+  /// Judges the frames that waited for those after them, and returns every
+  /// jump so far, forgetting them.
+  List<GlassJump> takeJumps() {
+    for (final back in [2, 1]) {
+      final at = _frames.length - back;
+      if (at > 0) _judge(at);
+    }
+    final jumps = [..._jumps];
+    _jumps.clear();
+    if (_frames.length > 1) _frames.removeRange(0, _frames.length - 1);
+    return jumps;
+  }
+
+  bool _cutAfter(int at) => at + 1 < _frames.length && _frames[at + 1].cut;
+
+  void _judge(int at) {
+    final frame = _frames[at];
+    final last = _frames[at - 1];
+    if (frame.cut) return;
+
+    void jump(_Item item, String what, String how, double from, double to) {
+      final found = GlassJump._(frame.index, item.name, what, from, to, how);
+      if (_packageCuts(found, reduced: found.frame < _reducedUntil)) return;
+      if (!(cuts?.call(found) ?? false)) _jumps.add(found);
+    }
+
+    for (final item in frame.items) {
+      final was = item.was;
+      if (was == null) {
+        // The first frame of a fade is no longer than those after it.
+        final next = item.next;
+        if (item.cutIn(frame.items, last.items, (item) => item.was) &&
+            (next == null ||
+                item.weight > (next.weight - item.weight).abs() * _faster)) {
+          jump(item, 'appears', 'at ${item.look}', 0, item.alpha);
+        }
+        continue;
+      }
+      if (!item.shows && !was.shows) continue;
+      // The start of a spring looks like a jump until its next frames are read.
+      if (_cutAfter(at)) continue;
+      for (final (i, (name, still)) in _Item.channels.indexed) {
+        final (from, to) = (was.values[i], item.values[i]);
+        // A path does not say its corners.
+        if (name == 'radius' && (from == 0 || to == 0)) continue;
+        var step = (to - from).abs();
+        // What moves past the edge of its clip shows more of itself.
+        // So does what lies in a scroll view that is resized.
+        if (name == 'reveal') step -= item.moved + item.scrolls;
+        if (i < 4) step -= frame.driven;
+        if (!(step > still)) continue;
+        // Where nearly nothing shows on one side, its fade says it all.
+        if (i < 4 && !(item.shows && was.shows)) continue;
+        final speed = step / math.max(frame.time, 1);
+        var (around, known) = (0.0, false);
+        void near(_Item? a, _Item? b, double time) {
+          if (a == null || b == null) return;
+          final d = (b.values[i] - a.values[i]).abs() / math.max(time, 1);
+          known = true;
+          if (d > around) around = d;
+        }
+
+        // A row that has just come in went as its scroll view did.
+        if (last.scrolled[item.scroller] case final by? when i < 4) {
+          around = by / math.max(last.time, 1);
+        }
+        if (at >= 2) near(was.was, was, last.time);
+        if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
+        final next = item.next;
+        if (at + 1 < _frames.length) {
+          near(item, next, _frames[at + 1].time);
+          if (at + 2 < _frames.length && !_frames[at + 2].cut) {
+            near(next, next?.next, _frames[at + 2].time);
+          }
+        }
+        // Of what has just come or goes only half of the course is known.
+        final faster = was.was == null || next == null ? 2 * _faster : _faster;
+        if (known && speed > still && speed > around * faster) {
+          final course = [
+            was.was?.values[i],
+            from,
+            to,
+            next?.values[i],
+          ].map((value) => value?.toStringAsFixed(2) ?? '-').join(' ');
+          jump(item, name, '$course at ${item.look}', from, to);
+        }
+      }
+    }
+    for (final item in last.items) {
+      final before = item.was;
+      if (item.next == null &&
+          item.cutIn(last.items, frame.items, (item) => item.next) &&
+          (before == null ||
+              item.weight > (before.weight - item.weight).abs() * _faster)) {
+        jump(item, 'vanishes', 'at ${item.look}', item.alpha, 0);
+      }
+    }
+  }
+}
+
+/// One step a [GlassContinuityProbe] found no motion for.
+final class const GlassJump._(
+  /// The number of the frame that drew it first, from 0 for the first sampled.
+  final int frame,
+
+  /// What jumped: the text it draws or the kind of draw, such as a fill, and in
+  /// brackets the render object and the widgets it is in, the nearest first.
+  final String widget,
+
+  /// What of it jumped: a side (`left`, `top`, `right`, `bottom`), its
+  /// `opacity`, its `blur`, the `radius` of its corners, a channel of its color
+  /// (`red`, `green`, `blue`), how much of it its clips let through (`reveal`),
+  /// or all of it, where it `appears` or `vanishes`.
+  final String value,
+
+  /// The [value] in the frame before, in points, or from 0 to 1 for an opacity
+  /// or a color.
+  final double from,
+
+  /// The [value] in the frame that jumps.
+  final double to,
+  final String _course,
+) {
+  /// How far it jumped, in the unit of [from] and [to].
+  double get size => (to - from).abs();
+
+  @override
+  String toString() => 'frame $frame: $value: $widget: $_course';
+}
+
+class _Frame(
+  final int index,
+  final double time,
+  final List<_Item> items,
+
+  /// How far each viewport scrolled in it, in points.
+  final Map<Object, double> scrolled, {
+  required final bool cut,
+  required final double driven,
+}) {
+  /// Finds each draw of this frame in [last].
+  void follow(_Frame last) {
+    final before = <(Object, String), List<_Item>>{};
+    for (final item in last.items) {
+      (before[(item.owner, item.kind)] ??= []).add(item);
+    }
+    final now = <(Object, String), List<_Item>>{};
+    for (final item in items) {
+      (now[(item.owner, item.kind)] ??= []).add(item);
+    }
+    for (final MapEntry(:key, value: made) in now.entries) {
+      final had = before[key];
+      if (had == null) continue;
+      if (had.length == made.length) {
+        for (var i = 0; i < made.length; i++) {
+          // Other words are no motion of the ones that stood there.
+          if (made[i].text != had[i].text) {
+            made[i].reworded = had[i].reworded = true;
+            continue;
+          }
+          // Another object may go on from where this one was: a body of glass
+          // that leaves in a slot of its own as one comes in its place.
+          if (made[i].apart(had[i]) < 8 || !_takenOver(had[i], made[i])) {
+            made[i].follow(had[i]);
+          }
+        }
+      } else {
+        _pair(made, had, 1000000);
+      }
+    }
+    // One object takes over what another drew.
+    _pair(
+      [
+        for (final item in items)
+          if (item.was == null) item,
+      ],
+      [
+        for (final item in last.items)
+          if (item.next == null) item,
+      ],
+      8,
+    );
+    // One body parts into several beside each other, or several into one.
+    for (final (wholes, parts) in [
+      (last.items.where((item) => item.next == null), items),
+      (items.where((item) => item.was == null), last.items),
+    ]) {
+      for (final whole in wholes) {
+        final into = [
+          for (final part in parts)
+            if ((identical(parts, items) ? part.was : part.next) == null &&
+                part.kind == whole.kind &&
+                part.text == whole.text &&
+                (part.alpha - whole.alpha).abs() < 0.05 &&
+                whole.bounds.inflate(4).expandToInclude(part.bounds) ==
+                    whole.bounds.inflate(4))
+              part,
+        ];
+        if (into.length < 2) continue;
+        final all = into
+            .map((part) => part.bounds)
+            .reduce((all, part) => all.expandToInclude(part));
+        final area = into.fold<double>(
+          0,
+          (sum, part) => sum + part.bounds.width * part.bounds.height,
+        );
+        if ((all.width - whole.bounds.width).abs() > 12 ||
+            (all.height - whole.bounds.height).abs() > 12 ||
+            area < 0.9 * whole.bounds.width * whole.bounds.height) {
+          continue;
+        }
+        whole.handed = true;
+        for (final part in into) {
+          part.handed = true;
+        }
+      }
+    }
+    // Content that leaves goes on as an image of itself, and comes back so.
+    for (final (images, content) in [
+      (items, last.items),
+      (last.items, items),
+    ]) {
+      for (final image in images) {
+        if (image.kind != 'image') continue;
+        for (final item in content) {
+          if (image.bounds.inflate(8).contains(item.bounds.center) &&
+              (image.alpha - item.alpha).abs() < 0.2) {
+            item.handed = image.handed = true;
+          }
+        }
+      }
+    }
+    // A text the same words of which stand elsewhere has jumped there.
+    for (final item in items) {
+      if (item.was != null || item.text == null || !item.shows) continue;
+      final had = [
+        for (final old in last.items)
+          if (old.next == null && old.shows && old.text == item.text) old,
+      ];
+      if (had.length == 1) item.follow(had.single);
+    }
+  }
+
+  bool _takenOver(_Item old, _Item made) => items.any(
+    (item) =>
+        item.owner != made.owner &&
+        item.kind == old.kind &&
+        item.text == old.text &&
+        item.kind == 'fill' &&
+        item.apart(old) < 8,
+  );
+
+  static void _pair(List<_Item> made, List<_Item> had, double within) {
+    final pairs = [
+      for (final item in made)
+        for (final old in had)
+          if (old.kind == item.kind && old.text == item.text)
+            if (item.apart(old) case final apart
+                when apart <
+                    within + 8 * old.moved + 0.03 * old.bounds.longestSide)
+              (apart, item, old),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (_, item, old) in pairs) {
+      if (item.was == null && old.next == null) item.follow(old);
+    }
+  }
+}
+
+/// One draw of a frame.
+class _Item({
+  required final RenderObject owner,
+  required final String kind,
+  required final String? text,
+  required final List<double> values,
+  required final Rect bounds,
+  required final Rect shown,
+  required final double alpha,
+  required final bool solid,
+  required final double scrolls,
+  required final Object? scroller,
+}) {
+  /// What is held of a draw, and how much of it a frame may change without
+  /// being looked at.
+  static const List<(String, double)> channels = [
+    ('left', GlassContinuityProbe._still),
+    ('top', GlassContinuityProbe._still),
+    ('right', GlassContinuityProbe._still),
+    ('bottom', GlassContinuityProbe._still),
+    ('reveal', 24),
+    ('opacity', 0.16),
+    ('blur', 6),
+    ('radius', GlassContinuityProbe._still),
+    ('red', 0.2),
+    ('green', 0.2),
+    ('blue', 0.2),
+  ];
+
+  _Item? was;
+  _Item? next;
+  bool covered = false;
+
+  /// Whether what draws it draws other words in the frame beside.
+  bool reworded = false;
+
+  /// Whether others of another make take over from it, or it from them.
+  bool handed = false;
+
+  void follow(_Item old) {
+    was = old;
+    old.next = this;
+  }
+
+  /// How much of it an eye would miss: a blur wider than a draw leaves
+  /// little of it, whatever its opacity.
+  double get weight {
+    final side = math.min(shown.width, shown.height);
+    final height = math.min(bounds.width, bounds.height);
+    if (covered || side < 1) return 0;
+    return alpha * height / (height + 3 * values[_blur]);
+  }
+
+  static const int _blur = 6;
+
+  /// How far it went from the frame before.
+  double get moved => was == null
+      ? 0
+      : [for (var i = 0; i < 4; i++) (values[i] - was!.values[i]).abs()].reduce(
+          math.max,
+        );
+
+  bool get shows => weight > 0.3;
+
+  /// Whether something came to it or left it at once: not the edge of a
+  /// scroll view, others that draw it in its place, one that draws the same
+  /// there beside it, or a cover that takes most of it in its [frame] or took
+  /// it in the [other] one.
+  bool cutIn(
+    List<_Item> frame,
+    List<_Item> other,
+    _Item? Function(_Item) linked,
+  ) =>
+      shows &&
+      scrolls == 0 &&
+      !handed &&
+      !reworded &&
+      !other.any((cover) => cover.solid && _part(cover.shown) > 0.6) &&
+      // Glass that comes out of glass, or goes into it, is one body with it.
+      !(kind == 'fill' &&
+          frame.any(
+            (other) =>
+                other.owner != owner &&
+                other.kind == kind &&
+                linked(other) != null &&
+                (other.alpha - alpha).abs() < 0.05 &&
+                other.sameColor(this) &&
+                _part(other.shown.inflate(1)) > 0.99,
+          )) &&
+      !frame.any(
+        (other) =>
+            !identical(other, this) &&
+            (other.solid && other.order > order
+                ? _part(other.shown) > 0.6
+                : linked(other) != null &&
+                      other.shows &&
+                      other.text == text &&
+                      other.kind == kind &&
+                      other._beside(this) < 8),
+      );
+
+  bool sameColor(_Item other) => [
+    for (var i = values.length - 3; i < values.length; i++)
+      (values[i] - other.values[i]).abs(),
+  ].every((apart) => apart < 0.02);
+
+  double _beside(_Item other) =>
+      (bounds.topLeft - other.bounds.topLeft).distance +
+      (bounds.bottomRight - other.bounds.bottomRight).distance;
+
+  double _part(Rect cover) {
+    final both = cover.intersect(shown);
+    if (both.isEmpty) return 0;
+    return both.width * both.height / (shown.width * shown.height);
+  }
+
+  late final int order;
+
+  /// How far it draws from where [old], a frame before it, was going.
+  double apart(_Item old) {
+    final last = old.was?.bounds ?? old.bounds;
+    double off(double at, double was, double before) =>
+        (at - (2 * was - before)).abs();
+    return off(bounds.left, old.bounds.left, last.left) +
+        off(bounds.top, old.bounds.top, last.top) +
+        off(bounds.right, old.bounds.right, last.right) +
+        off(bounds.bottom, old.bounds.bottom, last.bottom) +
+        (alpha - old.alpha).abs() * 20;
+  }
+
+  String get look =>
+      '${bounds.left.toStringAsFixed(1)}, ${bounds.top.toStringAsFixed(1)}, '
+      '${bounds.width.toStringAsFixed(1)} x ${bounds.height.toStringAsFixed(1)}'
+      ' opacity ${alpha.toStringAsFixed(2)}'
+      ' blur ${values[_blur].toStringAsFixed(1)}';
+
+  String get name => '${text == null ? kind : '"$text"'} (${_ownerOf[owner]})';
+
+  // By render object, read while it is in the tree: a jump is judged after.
+  static final _ownerOf = Expando<String>();
+
+  static void see(RenderObject owner) {
+    if (_ownerOf[owner] != null) return;
+    final names = <String>['${owner.runtimeType}'];
+    if (owner.debugCreator case DebugCreator(:final element)) {
+      void add(Element element) {
+        final widget = element.widget;
+        final name = '${widget.runtimeType}'.replaceFirst(RegExp('<.*'), '');
+        final key = widget.key is ValueKey ? '${widget.key}' : '';
+        if (key.isNotEmpty ||
+            name.contains('Glass') ||
+            name.startsWith('_') ||
+            names.length == 1) {
+          names.add('$name$key');
+        }
+      }
+
+      add(element);
+      element.visitAncestorElements((ancestor) {
+        add(ancestor);
+        return names.length < 10;
+      });
+    }
+    _ownerOf[owner] = names.join(' < ');
+  }
+}
