@@ -1723,6 +1723,49 @@ void main() {
     });
   });
 
+  testWidgets('a move over a list asks after the rows laid out, however many '
+      'were scrolled through', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final things = [for (var i = 0; i < 3000; i++) _Counted(i)];
+    await tester.pumpWidget(
+      _app(
+        CustomScrollView(
+          controller: controller,
+          slivers: [
+            SliverMotionDragList<_Counted>(
+              items: things,
+              itemBuilder: (context, thing) =>
+                  SizedBox(height: 60, child: Text('${thing.id}')),
+              onDrop: (_) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    Future<int> asked() async {
+      controller.jumpTo(0);
+      await tester.pump(_frame);
+      final gesture = await _lift(tester, find.text('2'));
+      await _carry(tester, gesture, const Offset(400, 300));
+      await tester.pump(const Duration(seconds: 1));
+      _Counted.asked = 0;
+      // Not far enough for another gap, which builds.
+      await gesture.moveBy(const Offset(0, 1));
+      final count = _Counted.asked;
+      await gesture.cancel();
+      await tester.pumpAndSettle(_frame);
+      return count;
+    }
+
+    final fresh = await asked();
+    for (var at = 0.0; at < 3000 * 60 - 600; at += 600) {
+      controller.jumpTo(at);
+      await tester.pump(_frame);
+    }
+    expect(await asked(), lessThan(8 * fresh));
+  });
+
   testWidgets('a thousand selected of a long list build no row but those in '
       'view, in the hand and as they land', (tester) async {
     final all = [for (var i = 0; i < 3000; i++) 'row $i'];
@@ -1813,4 +1856,22 @@ class const _Task(final int id, final String name) {
 
   @override
   int get hashCode => id;
+}
+
+/// A thing that counts how often it is compared or looked up.
+@immutable
+class const _Counted(final int id) {
+  static int asked = 0;
+
+  @override
+  bool operator ==(Object other) {
+    asked++;
+    return other is _Counted && other.id == id;
+  }
+
+  @override
+  int get hashCode {
+    asked++;
+    return id;
+  }
 }

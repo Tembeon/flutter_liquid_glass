@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
@@ -318,8 +320,18 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   _Visit? _visit;
 
   // The row of each item as it was last built, so that a gap that moves builds
-  // no other; and what it was built for.
+  // no other; and what it was built for. Of those that were laid out lately
+  // alone: a drag asks them all where they are.
   final Map<T, DragHome> _rows = {};
+  int _mostRows = _fewRows;
+  static const int _fewRows = 128;
+
+  // Lets go of the rows that scrolled away, once in as many as are kept.
+  void _dropFarRows() {
+    if (_rows.length < _mostRows) return;
+    _rows.removeWhere((item, _) => !_motion.contains(idOf(item)));
+    _mostRows = math.max(_fewRows, 2 * _rows.length);
+  }
 
   @override
   DropSite get site => this;
@@ -479,6 +491,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     if (last != null && last.collapsed == collapsed && last.guest == guest) {
       return last;
     }
+    if (last == null) _dropFarRows();
     return _rows[item] = DragHome(
       item: item,
       source: this,

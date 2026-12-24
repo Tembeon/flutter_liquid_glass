@@ -328,6 +328,19 @@ class _RawGlassListState() extends State<RawGlassList> {
     final planner => planner,
   };
 
+  // How many rows are kept at the most until those that scrolled away go: a
+  // list of thousands would hold each it has shown.
+  int _mostRows = _fewRows;
+  static const int _fewRows = 128;
+
+  void _dropFarRows() {
+    if (_rows.length < _mostRows) return;
+    bool far(Object id) => _present.contains(id) && !_motion.contains(id);
+    _rows.removeWhere((id, _) => far(id));
+    _built.removeWhere((id, _) => far(id));
+    _mostRows = math.max(_fewRows, 2 * _rows.length);
+  }
+
   Widget _buildRow(BuildContext context, Object id) => _present.contains(id)
       ? _built[id] = widget.itemBuilder(context, id)
       : _built[id] ?? const SizedBox.shrink();
@@ -690,6 +703,7 @@ class _RawGlassListState() extends State<RawGlassList> {
       still: still,
       itemBuilder: (context, id) {
         final last = _rows[id];
+        if (last == null) _dropFarRows();
         final position = _position[id];
         final row = _ReorderItem(
           state: this,
