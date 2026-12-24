@@ -61,7 +61,54 @@ final class _Exclusive(final Interaction a, final Interaction b)
 
   bool get _decided => _recognized || _aFailed;
 
-  InteractionUpdate _fromA(InteractionUpdate update) {
+  // Takes the touches before the one under way out of the waiting ones.
+  List<InteractionInput> _takeEarlier() {
+    final last = _waiting.lastIndexWhere((i) => i is PointerDownInput);
+    if (last <= 0) return const [];
+    final earlier = _waiting.sublist(0, last);
+    _waiting.removeRange(0, last);
+    return earlier;
+  }
+
+  // Hands [b] the touches before the one under way: what they come to neither
+  // claims this one nor gives it up. When [a] goes on with this one, nothing
+  // [b] still waits for after them can come.
+  InteractionUpdate _replayEarlier({required bool aGoesOn}) {
+    final earlier = _takeEarlier();
+    if (earlier.isEmpty) return InteractionUpdate.none;
+    var update = InteractionUpdate.none;
+    for (final input in earlier) {
+      update = update.then(_toB(input));
+    }
+    while (aGoesOn) {
+      final due = b.nextDue;
+      if (due == null) break;
+      update = update.then(b.advance(due));
+      if (b.nextDue == due) break;
+    }
+    return aGoesOn || update.recognizes || update.fails
+        ? InteractionRestart(
+            recognized: update.recognizes,
+            events: update.events,
+          )
+        : InteractionUpdate(events: update.events);
+  }
+
+  InteractionUpdate _fromA(InteractionUpdate answer) {
+    var update = answer;
+    if (answer is InteractionRestart) {
+      if (answer.recognized) {
+        _takeEarlier();
+      } else {
+        update = _replayEarlier(aGoesOn: true).then(
+          InteractionUpdate(
+            verdict: answer.verdict,
+            fails: answer.fails,
+            events: answer.events,
+          ),
+        );
+      }
+    }
     if (update.recognizes) {
       _recognized = true;
       _waiting.clear();
@@ -69,7 +116,9 @@ final class _Exclusive(final Interaction a, final Interaction b)
     }
     if (!update.fails) return update;
     _aFailed = true;
-    var replayed = InteractionUpdate(verdict: update.verdict);
+    var replayed = InteractionUpdate(
+      verdict: update.verdict,
+    ).then(_replayEarlier(aGoesOn: false));
     for (final input in _waiting) {
       replayed = replayed.then(_toB(input));
     }

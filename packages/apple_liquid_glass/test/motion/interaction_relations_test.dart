@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/inputs.dart';
@@ -70,6 +71,107 @@ void main() {
       expect(heard, expected, reason: 'seed $seed: $touches');
       expect(session.isIdle, isTrue);
     }
+  });
+
+  test('taps here and there: a tap far from the one before it starts over, '
+      'and what waited for the one before is told that it came alone', () {
+    const interval = 0.3;
+    const far = Offset(90, 20);
+    for (var seed = 0; seed < 300; seed++) {
+      final random = math.Random(seed);
+      final touches = [
+        for (final touch in _script(random))
+          (touch: touch, at: random.nextBool() ? regionCenter : far),
+      ];
+      for (final counts in [
+        [2, 1],
+        [3, 1],
+        [3, 2, 1],
+      ]) {
+        // A run of taps in time and place is the longest gesture it fills;
+        // what is left of it is the next.
+        final expected = <String>[];
+        var run = <double>[];
+        void close() {
+          for (final count in counts) {
+            while (run.length >= count) {
+              expected.add('$count ${run[count - 1]}');
+              run = run.sublist(count);
+            }
+          }
+        }
+
+        Offset? place;
+        for (final (:touch, :at) in touches) {
+          if (run.isNotEmpty &&
+              (touch.down >= run.last + interval || at != place)) {
+            close();
+          }
+          if (run.isEmpty) place = at;
+          if (touch.strays) {
+            close();
+          } else {
+            run.add(touch.up);
+            if (run.length == counts.first) close();
+          }
+        }
+        close();
+
+        for (final fromTheLongest in [true, false]) {
+          final heard = <String>[];
+          final taps = <Interaction>[
+            for (final count in counts)
+              TapInteraction(
+                count: count,
+                interval: interval,
+                onTap: (t) => heard.add('$count $t'),
+              ),
+          ];
+          final session = InteractionSession([
+            if (fromTheLongest)
+              taps.reduce((a, b) => a.exclusively(b))
+            else
+              taps.reversed.reduce((b, a) => a.exclusively(b)),
+          ]);
+          for (final (:touch, :at) in touches) {
+            session.advance(touch.down);
+            session.handle(pointerDown(touch.down, at));
+            if (touch.strays) {
+              session.handle(
+                pointerMove(
+                  (touch.down + touch.up) / 2,
+                  at + const Offset(200, 0),
+                ),
+              );
+            }
+            session.handle(pointerUp(touch.up, at));
+          }
+          session.advance(touches.last.touch.up + 1);
+          final reason = 'seed $seed, taps of $counts: $touches';
+          expect(heard, expected, reason: reason);
+          expect(session.isIdle, isTrue, reason: reason);
+        }
+      }
+    }
+  });
+
+  test('a tap and then a drag from the same place: the tap is told, and the '
+      'drag is free for a scroll view', () {
+    final heard = <String>[];
+    final session = InteractionSession([
+      TapInteraction(
+        count: 2,
+        onTap: (t) => heard.add('two'),
+      ).exclusively(TapInteraction(onTap: (t) => heard.add('one'))),
+    ]);
+    session.handle(pointerDown(0, regionCenter));
+    session.handle(pointerUp(0.05, regionCenter));
+    session.handle(pointerDown(0.15, regionCenter));
+    final output = session.handle(
+      pointerMove(0.2, regionCenter + const Offset(0, 40)),
+    );
+    expect(heard, ['one']);
+    expect(output.disposition, GestureDisposition.rejected);
   });
 
   test('a hold hands its finger on to a drag, touch after touch: the drag '

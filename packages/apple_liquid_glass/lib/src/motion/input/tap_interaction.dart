@@ -53,19 +53,19 @@ class TapInteraction({
     switch (input) {
       case PointerDownInput():
         if (down != null || !accepts(input)) return InteractionUpdate.none;
-        if (_taps > 0 &&
+        final startsOver =
+            _taps > 0 &&
             slop.strays(
               input,
               origin: _first,
               position: input.position,
               regionBox: Offset.zero & input.regionSize,
-            )) {
-          _taps = 0;
-        }
+            );
+        if (startsOver) _taps = 0;
         if (_taps == 0) _first = input.position;
         _down = input;
         _due = null;
-        return InteractionUpdate.none;
+        return startsOver ? const InteractionRestart() : InteractionUpdate.none;
       case PointerMoveInput()
           when down != null && input.pointer == down.pointer:
         if (!slop.strays(
