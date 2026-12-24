@@ -510,6 +510,12 @@ final class SliderMotion({
       if (!begin && travel.abs() < panSlop) return;
       press.dragging = true;
       press.anchor = begin ? x : press.downX + travel.sign * panSlop;
+      if (ticks >= 2 && !_stepped && !_detented) {
+        // The thumb stands where a value set from outside put it: from here on
+        // the curve shows it there.
+        _settle.snap(t, _placeShownAt(_settle.valueAt(t)));
+        _detented = true;
+      }
       press.from = _stepped ? _positionAt(t) : _settle.valueAt(t);
       if (_value != _reported) _set(_caught(_value));
       press.value = _value;
@@ -662,6 +668,15 @@ final class SliderMotion({
     final u = (p - stop) / reach;
     if (u.abs() >= 1 || p <= 0 || p >= 1) return p.clamp(0.0, 1.0);
     return stop + reach * math.pow(u, tickExponent);
+  }
+
+  // The place [_detent] shows at [shown].
+  double _placeShownAt(double shown) {
+    final stop = _enabledStopNear(shown);
+    final reach = _detentReach;
+    final u = (shown - stop) / reach;
+    if (u.abs() >= 1 || shown <= 0 || shown >= 1) return shown;
+    return stop + reach * u.sign * math.pow(u.abs(), 1 / tickExponent);
   }
 
   /// Sets the value without a touch: the thumb jumps there, or with

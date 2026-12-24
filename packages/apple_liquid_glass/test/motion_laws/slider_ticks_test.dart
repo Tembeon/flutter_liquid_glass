@@ -127,6 +127,30 @@ void main() {
     }
   });
 
+  test('a drag takes the thumb where it stands in the zone of a tick, set '
+      'there or on its way to a value set from outside, without a jump', () {
+    for (final moving in [false, true]) {
+      final free = slider(value: 0.25)..snapsToTicks = false;
+      var t = 0.0;
+      free.setValue(t, moving ? 0.7 : 0.47, animated: moving);
+      while (free.position < 0.47) {
+        free.advance(t += 0.001);
+      }
+      final shown = free.position;
+      var x = free.thumbCenter;
+      free
+        ..pointerDown(t, x)
+        ..pointerMove(t += 0.016, x += SliderMotion.panSlop);
+      expect(free.position, closeTo(shown, 1e-6));
+      free.pointerMove(t += 0.016, x += 0.1);
+      expect(free.value, 0.5);
+      expect(free.position, closeTo(shown, 0.002));
+      final dragged = free.position;
+      free.pointerUp(t += 0.1, x);
+      expect(free.position, closeTo(dragged, 0.002));
+    }
+  });
+
   test('a drag another gesture took leaves the thumb on its value, caught '
       'between two stops or set beside a tick', () {
     final stepped = slider(value: 0.25)..advance(0);
