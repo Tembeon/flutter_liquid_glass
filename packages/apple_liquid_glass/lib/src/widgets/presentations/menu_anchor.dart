@@ -506,9 +506,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// then, as Flutter's `RawMenuAnchor` closes when the view changes size;
   /// a change of the text size, of Bold Text, of the reading direction or of
   /// the style its rows are measured in lays it out again on its resize
-  /// springs. The keyboard is
-  /// neither: the menu takes the focus from a field it was opened from,
-  /// whose keyboard then leaves.
+  /// springs. The keyboard is neither: the menu takes the focus from a field
+  /// it was opened from, whose keyboard then leaves.
   ///
   /// A menu a touch is about to open is laid out again at once, unseen.
   void _onEnvironmentChanged(_MenuChange change) {
