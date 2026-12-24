@@ -384,6 +384,50 @@ void main() {
     expectDragRest(tester);
   });
 
+  testWidgets('a list the app takes away as a thing of it is lifted leaves '
+      'nothing behind', (tester) async {
+    for (final asked in ['accepts', 'carries']) {
+      var shows = true;
+      late StateSetter set;
+      void takeAway() => set(() => shows = false);
+      await tester.pumpWidget(
+        _page([
+          StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return !shows
+                  ? const SizedBox(height: 60)
+                  : MotionDragLayout<String>(
+                      key: ValueKey(asked),
+                      items: const ['a', 'b'],
+                      itemBuilder: (context, item) => _tile(item),
+                      layoutBuilder: (context, children) =>
+                          Row(children: children),
+                      onDrop: (_) {},
+                      accepts: (_) {
+                        if (asked == 'accepts') takeAway();
+                        return true;
+                      },
+                      carries: (item) {
+                        if (asked == 'carries') takeAway();
+                        return [item];
+                      },
+                    );
+            },
+          ),
+        ]),
+      );
+      final finger = await _lift(tester, 'a');
+      expect(shows, isFalse);
+      expect(tester.takeException(), isNull, reason: asked);
+      await finger.up();
+      await tester.pumpAndSettle(_frame);
+      _expectRest(tester);
+    }
+    // Without semantics: with them the actions ask in a build too, where no app
+    // can take anything away.
+  }, semanticsEnabled: false);
+
   testWidgets(
     'read from the right, Tab goes from the place on the right to the '
     'one on the left',

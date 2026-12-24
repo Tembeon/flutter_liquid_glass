@@ -603,9 +603,10 @@ class RenderDragHome(var Axis? _collapsed, var EdgeInsets _margin)
   RenderLifted? get _lifted => child as RenderLifted?;
 
   /// What the carrier paints in place of this box: nothing of a row that its
-  /// list keeps out of view and has never laid out.
+  /// list keeps out of view and has never laid out, nor of one that has left
+  /// the tree, of which the carrier has how it was drawn last.
   RenderLifted? get lifted =>
-      _away != null && (_lifted?.hasSize ?? false) ? _lifted : null;
+      _away != null && attached && (_lifted?.hasSize ?? false) ? _lifted : null;
 
   /// Whether it stands somewhere on the screen: laid out in the tree, and no
   /// row that is only kept alive, which its list puts nowhere.
