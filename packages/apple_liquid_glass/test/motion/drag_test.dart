@@ -1744,9 +1744,9 @@ void main() {
     final board = tester.state<_BoardState>(find.byType(_Board));
     expect(board.columns['one'], [...selected, 'x', 'y']);
     expect(board.columns['long'], hasLength(2000));
-    // A view of the column whose rows left, twice as it is over it, and one of
-    // that which has them now.
-    expect(_Card.states.length - built.length, lessThan(60));
+    // Two views of the column whose rows leave, as the hand takes those in view
+    // and as the rest goes with the drop, and one of that which has them now.
+    expect(_Card.states.length - built.length, lessThan(80));
     expectRest(tester);
   });
 
