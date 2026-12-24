@@ -18,7 +18,7 @@ motion_still              no glass
 motion_scroll             frames 301  passes  7  copy 391k  levels 576k/1625k  halving 1k  glass 895k  finished 136k/136k
 island_capsule_rest       frames  30  passes  3  copy 67k  levels 172k/276k  glass 268k
 island_capsule_flight     frames 116  passes  3  copy 109k  levels 275k/430k  glass 435k
-sheet_float_drag          frames 172  passes  1  copy 1448k  levels 296k/1150k  glass 2969k  finished 172k/172k
+sheet_float_drag          frames 172  passes  1  copy 1444k  levels 296k/1147k  glass 2961k  finished 172k/172k
 sheet_scroll_band         frames 228  passes  5  copy 452k  levels 278k/890k  glass 2077k  finished 1179k/1179k
 sheet_scroll_plain        frames 228  passes  0  copy 372k  levels 57k/221k  glass 1855k  finished 1179k/1179k
 sheet_scroll_own_rows     frames 228  passes  0  copy 403k  levels 57k/221k  glass 1835k  finished 1179k/1179k
@@ -34,9 +34,9 @@ sheet_liquid_zoom         frames 214  passes  1  copy 249k  levels 159k/603k  gl
 component_still           no glass
 component_slider          frames 171  passes  1  copy 39k  levels 29k/176k  glass 61k  finished 1486k/1486k
 component_slider_low      frames 171  passes  1  copy 37k  levels 26k/172k  glass 47k  finished 383k/383k
-component_panel           frames 171  passes  5  copy 79k  levels 229k/729k  glass 472k  finished 1687k/1687k
+component_panel           frames 171  passes  5  copy 80k  levels 228k/729k  glass 472k  finished 1687k/1687k
 component_menu            frames 172  passes  4  copy 70k  levels 188k/726k  glass 1355k  finished 2036k/2036k
-spinners_still            frames  11  passes  0  finished 1389k/1389k
+spinners_still            frames  10  passes  0  finished 1389k/1389k
 lava_still                frames  30  passes  7  copy 1849k  levels 220k/358k  glass 2107k
 rows_scroll               frames 262  passes  9  copy 523k  levels 1242k/1902k  glass 1955k  finished 281k/281k
 video_still               frames  30  passes  6  copy 156k  levels 467k/1697k  glass 624k  finished 782k/782k
