@@ -404,6 +404,10 @@ void main() {
     hidden.requestFocus();
     await tester.settleMotion();
     expect(_focusEncloses(find.text('Two page')), isTrue);
+    // A route's scope hands the focus on to the route's own node.
+    hidden.enclosingScope!.requestScopeFocus();
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
   });
 
   testWidgets('Tab from the search field goes to the search page, not to the '

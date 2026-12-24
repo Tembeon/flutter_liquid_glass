@@ -16,9 +16,7 @@ class _TabFocus(
         debugLabel: debugLabel,
         traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
       ) {
-    addListener(() {
-      if (!canRequestFocus && hasFocus) onTakenHidden();
-    });
+    addListener(_changed);
   }
 
   @override
@@ -33,6 +31,15 @@ class _TabFocus(
       return;
     }
     super.requestFocus(node);
+  }
+
+  // After the scopes in it have handed the focus on, which they do as they
+  // hear of it.
+  void _changed() {
+    if (canRequestFocus || !hasFocus) return;
+    scheduleMicrotask(() {
+      if (!canRequestFocus && hasFocus) onTakenHidden();
+    });
   }
 
   void take() => super.requestFocus();
