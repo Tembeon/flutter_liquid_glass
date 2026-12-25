@@ -558,7 +558,7 @@ final class _SheetZoom(
   void scrub(double t, _DragHold drag, double below) {
     final sheet = _standing;
     if (phase != _ZoomPhase.scrubbing) {
-      _shade.snap(t, _sheet.entry);
+      _shade.snap(t, _sheet._lawEntry);
       _drawAt(t, sheet);
       phase = _ZoomPhase.scrubbing;
       drag.tracks = true;
@@ -618,7 +618,7 @@ final class _SheetZoom(
     if (phase == _ZoomPhase.closing) return;
     // The scrub's frame goes on at its own velocity.
     final scrubbed = phase == _ZoomPhase.scrubbing;
-    final shown = _sheet.entry;
+    final shown = _sheet._lawEntry;
     if (!draws) _drawAt(t, _far = _standing);
     _shade.snap(t, shown);
     phase = _ZoomPhase.closing;

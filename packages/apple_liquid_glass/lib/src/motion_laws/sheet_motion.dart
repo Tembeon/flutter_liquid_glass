@@ -1347,9 +1347,11 @@ final class SheetMotion extends Motion
     }
     final form = _layout?.form ?? false;
     // A finger that catches the zoom on its way out takes it from where it
-    // is, where the scrub may take the sheet away.
+    // is, where the scrub may take the sheet away, as the back gesture takes
+    // one a finger scrubs.
     final caught =
-        _scrubs && _zoom.draws && _zoom.phase == _ZoomPhase.opening && !form;
+        _scrubs && _zoom.draws && _zoom.phase != _ZoomPhase.closing && !form;
+    final scrubbed = caught ? _drag?.scrubbed ?? 0 : 0;
     _zoom.phase = caught ? _ZoomPhase.scrubbing : _ZoomPhase.none;
     _flex.holdsStill = traits.reduceMotion;
     final flexes = scalesOnTouch && _dockAt(t) < 1 && !form;
@@ -1359,7 +1361,7 @@ final class SheetMotion extends Motion
       _flexLoop.wake(t);
     }
     _floating = _floatingBelowDocked;
-    var top = _stretchBand.invert(_top);
+    var top = _stretchBand.invert(_top - scrubbed);
     // No finger pulls the sheet past the screen's edges, or makes it shorter
     // than its smallest detent. One that is, as one still opening or one a
     // keyboard has just raised or let go, goes on to its detent, and the finger

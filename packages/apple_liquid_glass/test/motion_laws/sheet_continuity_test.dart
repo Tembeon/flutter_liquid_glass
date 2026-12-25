@@ -182,6 +182,30 @@ void main() {
     expect(events.single, isA<SheetDismissRefused>());
   });
 
+  test('Android back takes a sheet from a finger that scrubs it into its '
+      'source where it is', () {
+    final motion = _opening([_large], zooms: true)
+      ..advance(2)
+      ..dragStart(2, 300);
+    for (var i = 0; i <= 60; i++) {
+      motion.dragUpdate(2 + i * _frame, 300 + 4.0 * i);
+    }
+    motion.advance(3);
+    motion.dragUpdate(3, 540);
+    _staysThrough(motion, 3, () {
+      motion
+        ..backStarted(3)
+        ..backMoved(3, 0);
+    });
+    motion.advance(3.5);
+    expect(_shown(motion).width, lessThan(380));
+    motion
+      ..backEnded(3.5, commits: false, velocity: 0)
+      ..advance(6);
+    expect(motion.zoom, isNull);
+    expect(_shown(motion).width, closeTo(402, 0.5));
+  });
+
   test('whatever takes a sheet that slides, it goes on from where it is', () {
     for (var seed = 0; seed < 400; seed++) {
       final random = math.Random(seed);
