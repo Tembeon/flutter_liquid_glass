@@ -536,13 +536,18 @@ Path _heart(Size size) {
 const _low = GlassSheetDetent.height(72);
 const _half = GlassSheetDetent.height(330);
 
-Widget _places(Stage s, BuildContext context) => Column(
+// The field lies over the list: at its lowest in a wide window the sheet is
+// shorter than the two.
+Widget _places(Stage s, BuildContext context) => Stack(
   children: [
-    const Padding(
-      padding: EdgeInsets.fromLTRB(12, 12, 12, 0),
+    const Positioned(
+      top: 12,
+      left: 12,
+      right: 12,
       child: GlassSearchField(placeholder: 'Search the town'),
     ),
-    Expanded(
+    Positioned.fill(
+      top: 56,
       child: ListView(
         controller: GlassSheet.scrollControllerOf(context),
         children: [
