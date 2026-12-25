@@ -1389,6 +1389,49 @@ void main() {
     expect(find.text('Row'), findsNothing);
     expect(find.text('closed 1'), findsOneWidget);
   });
+
+  testWidgets('the lifted copy of a row whose text its menu changes is as tall '
+      'as the row', (tester) async {
+    final words = ValueNotifier('One line');
+    addTearDown(words.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 200,
+            child: GlassContextMenu(
+              menuChildren: [
+                GlassMenuItem(
+                  title: 'Longer',
+                  keepsMenuOpen: true,
+                  onPressed: () => words.value = 'Three lines ' * 6,
+                ),
+              ],
+              child: ValueListenableBuilder(
+                valueListenable: words,
+                builder: (context, text, _) => Column(
+                  key: _held,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [Text(text)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.longPress(find.byKey(_held));
+    await tester.settleMotion();
+    final short = tester.getSize(find.byKey(_held).last).height;
+    await tester.tap(find.text('Longer'));
+    await tester.settleMotion();
+    final [page, copy] = [
+      for (final held in tester.renderObjectList<RenderBox>(find.byKey(_held)))
+        held.size,
+    ];
+    expect(page.height, greaterThan(short * 2));
+    expect(copy, page);
+  });
 }
 
 Future<void> _secondaryClick(WidgetTester tester, Offset position) async {

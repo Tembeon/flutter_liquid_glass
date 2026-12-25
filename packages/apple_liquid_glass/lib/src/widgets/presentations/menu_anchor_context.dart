@@ -426,9 +426,11 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       _previewRect.width / lifted.width,
       _motion?.progress ?? 0,
     )!;
-    // Exactly the view's own size where that did not change, not laid out
-    // again for a rounding in each frame.
-    return (held == lifted || scale <= 0 ? held : rect.size / scale, scale);
+    // Exactly the view's own size at its own width, not laid out again for a
+    // rounding in each frame, nor squeezed into the height that was lifted: a
+    // row whose text its menu changed is as tall as its text.
+    final own = held.width == lifted.width || scale <= 0;
+    return (own ? held : rect.size / scale, scale);
   }
 
   // How much a hold of [growth] points along its longest side grows the held
