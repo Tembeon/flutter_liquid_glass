@@ -46,10 +46,8 @@ void main() {
       expect(bundle, contains(member));
     }
     expect(bundle, isNot(contains('uUnknown')));
-    expect(
-      FlutterGpuGeometryRenderer.debugBackend,
-      Platform.isMacOS ? 'metal' : 'vulkan',
-    );
+    // What flutter_tester draws with on every host, a Mac too.
+    expect(FlutterGpuGeometryRenderer.debugBackend, 'vulkan');
   }, skip: skipProperGlassTests);
 
   test('every atlas shader has its file', () {
