@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -208,7 +209,13 @@ class GlassBadge extends StatelessWidget {
 }
 
 /// What a control that draws [badge] in a node of its own reads for it as
-/// that node's value: what a [GlassBadge] counts, nothing for another mark.
+/// that node's value: what a [GlassBadge] counts, also one that a motion widget
+/// moves, nothing for another mark.
 @internal
-String? badgeValueOf(Widget? badge, BuildContext context) =>
-    badge is GlassBadge ? badge.semanticsValue(context) : null;
+String? badgeValueOf(Widget? badge, BuildContext context) => switch (badge) {
+  GlassBadge() => badge.semanticsValue(context),
+  MotionReaction<Object?>(:final child) ||
+  MotionPosed(:final child) ||
+  MotionTransition(:final child) => badgeValueOf(child, context),
+  _ => null,
+};

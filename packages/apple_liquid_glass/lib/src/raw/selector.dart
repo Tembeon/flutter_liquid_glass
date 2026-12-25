@@ -753,7 +753,12 @@ class _RawGlassSelectorState()
       ),
       RepaintBoundary(
         key: ValueKey((1, key)),
-        child: _item(context, index, copy: true),
+        // One look of an item speaks for it: a haptic its widget plays would be
+        // felt once for each.
+        child: MotionHapticScope(
+          enabled: false,
+          child: _item(context, index, copy: true),
+        ),
       ),
     ];
   }
