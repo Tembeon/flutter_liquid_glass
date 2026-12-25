@@ -536,8 +536,13 @@ class _Activate<I extends Intent>(super.target) extends _HostAction<I> {
   bool answers(I intent) =>
       target.enabled && target.takes.contains(InputKind.activation);
 
+  // A key that is held presses once, as a finger that is: `WidgetsApp` asks
+  // for each time it comes again, and a button would act thirty times a second.
+  // The key is taken all the same, so that no host around this one acts on it.
   @override
-  void run(I intent) => target.activate(InputSource.keyboard);
+  void run(I intent) {
+    if (!keyRepeats) target.activate(InputSource.keyboard);
+  }
 }
 
 class _Adjust(super.target) extends _HostAction<AdjustValueIntent> {

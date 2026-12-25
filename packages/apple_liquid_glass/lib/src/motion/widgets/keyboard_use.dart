@@ -86,6 +86,7 @@ final class _KeyboardUse() implements Listenable {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
     FocusManager.instance.removeHighlightModeListener(_mode);
     keyCameLast = false;
+    keyRepeats = false;
   }
 
   static final _aloneSaysNothing = {
@@ -97,7 +98,11 @@ final class _KeyboardUse() implements Listenable {
 
   bool keyCameLast = false;
 
+  /// Whether the last event of the keys was of one that is held.
+  bool keyRepeats = false;
+
   bool _key(KeyEvent event) {
+    keyRepeats = event is KeyRepeatEvent;
     if (event is KeyDownEvent &&
         !KeyboardUse.isShortcut(HardwareKeyboard.instance) &&
         !_aloneSaysNothing.contains(event.logicalKey)) {
@@ -126,6 +131,13 @@ final class _KeyboardUse() implements Listenable {
       },
   ], 'while telling whether the keyboard is in use');
 }
+
+/// Whether the key heard now is one that is held and comes again.
+///
+/// Followed, as [KeyboardUse.inUse], while an input region or a zone host is
+/// there, and told before the focus hears the key.
+@internal
+bool get keyRepeats => KeyboardUse._tracker.keyRepeats;
 
 /// Whether AltGr is held, with which many layouts type letters: it comes as
 /// Control and Alt together outside of Apple's platforms, where Option alone
