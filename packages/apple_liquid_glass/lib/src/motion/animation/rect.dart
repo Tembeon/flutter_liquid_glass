@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/motion/animation/part.dart';
 import 'package:apple_liquid_glass/src/motion/animation/rest.dart';
 import 'package:apple_liquid_glass/src/motion/animation/value.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Alignment;
 
 /// The animations of a rect, per axis: the center on one, the width and the
 /// height on their own (a pulse that swells one axis, a height that settles
@@ -284,6 +285,8 @@ final class MotionRect(
     size: Size(_width.velocityAt(t), _height.velocityAt(t)),
   );
 
+  void _heard() => changed();
+
   /// Puts the rect at rest on [value] at [t].
   void snap(double t, Rect value) {
     _center.snap(t, value.center);
@@ -340,5 +343,44 @@ final class MotionRect(
     if (w != null && (due == null || w < due)) due = w;
     if (h != null && (due == null || h < due)) due = h;
     return due;
+  }
+}
+
+/// What a layout asks of the rects of its items.
+@internal
+extension MotionRectCourse on MotionRect {
+  /// Goes from [t] on with [edge] of [other], as an item beside it that heads
+  /// for [to] as [other] heads for its target: a [MotionRect] that rests, whose
+  /// size stays as it is.
+  void goAlong(
+    double t,
+    MotionRect other, {
+    required Rect to,
+    required Alignment edge,
+  }) {
+    _center.goAlong(other._center, by: (other.target.center, to.center));
+    // The edge of one that changes its size is on a way of its own.
+    final grown = Offset(
+      edge.x * (other._width.valueAt(t) - other._width.target) / 2,
+      edge.y * (other._height.valueAt(t) - other._height.target) / 2,
+    );
+    final speed = other.velocityAt(t).size;
+    final growing = Offset(edge.x * speed.width / 2, edge.y * speed.height / 2);
+    if (!_center.isOnCurves && (grown != Offset.zero || growing != .zero)) {
+      _center.setPresentation(
+        t,
+        _center.valueAt(t) + grown,
+        velocity: _center.velocityAt(t) + growing,
+      );
+    }
+    _heard();
+  }
+
+  /// Turns toward [to] from its state at [t], on the springs it moves on.
+  void aim(double t, Rect to) {
+    _center.retarget(t, to.center);
+    _width.retarget(t, to.width);
+    _height.retarget(t, to.height);
+    _heard();
   }
 }

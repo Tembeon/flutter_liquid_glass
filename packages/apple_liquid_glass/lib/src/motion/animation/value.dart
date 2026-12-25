@@ -953,6 +953,41 @@ final class MotionValue<T>._(
   }
 }
 
+/// What the other laws of the motion libraries ask of a value.
+@internal
+extension MotionValueCourse<T> on MotionValue<T> {
+  /// Goes the way [other] goes from now on, as far from it at every moment as
+  /// the second value of [by] is from the first: on its spring or its curves, a
+  /// change that waits included.
+  void goAlong(MotionValue<T> other, {required (T, T) by}) {
+    _y0.setAll(0, other._y0);
+    _v0.setAll(0, other._v0);
+    _target.setAll(0, other._target);
+    _named = other._named;
+    _spring = other._spring;
+    _tracking = other._tracking;
+    _atRest = other._atRest;
+    _restedAt = other._restedAt;
+    _origin = other._origin;
+    _moved = other._moved;
+    _swing = other._swing;
+    _pendingDue = other._pendingDue;
+    _pendingTarget = switch (other._pendingTarget) {
+      final target? => Float64List.fromList(target),
+      null => null,
+    };
+    _pendingAnimation = other._pendingAnimation;
+    _pendingTracking = other._pendingTracking;
+    _composed = other._composed?.copy();
+    final (from, to) = by;
+    shift(from, to);
+    _takenOver();
+  }
+
+  /// Whether curves or a simulation move the value, and not a spring alone.
+  bool get isOnCurves => _composed != null;
+}
+
 final class _ValuePublisher<T>(final MotionValue<T> _host)
     extends ClockPublisher {
   this : super('while notifying a MotionValue listener');
@@ -969,6 +1004,12 @@ final class _ValuePublisher<T>(final MotionValue<T> _host)
 /// over, or a [MotionSimulation]'s course, which runs with no curves.
 final class _Composed(final _Course? course) {
   final List<_CurveSegment> curves = [];
+
+  /// The same, for another value to go on with.
+  _Composed copy() => _Composed(course?.copy())
+    ..curves.addAll([
+      for (final seg in curves) seg.copy(),
+    ]);
 
   /// When the last of them ends.
   double get end {
@@ -1104,6 +1145,13 @@ final class _CurveSegment(
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
 
+  _CurveSegment copy() => _CurveSegment(
+    start,
+    timing,
+    Float64List.fromList(step),
+    Float64List.fromList(span),
+  )..cutoff = cutoff;
+
   double get end => math.min(start + timing.duration, cutoff);
 
   Float64List courseAt(double t) => t >= start ? span : step;
@@ -1159,6 +1207,9 @@ final class _Course(
 
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
+
+  _Course copy() =>
+      _Course(origin, ends, target, simulations, bound)..cutoff = cutoff;
 
   double get until => math.min(end, cutoff);
 

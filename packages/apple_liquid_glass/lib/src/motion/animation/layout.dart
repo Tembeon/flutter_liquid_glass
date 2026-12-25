@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion/animation/rect.dart';
 import 'package:apple_liquid_glass/src/motion/animation/rest.dart';
 import 'package:apple_liquid_glass/src/motion/animation/value.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Alignment;
 
 /// The motion of a keyed layout, pure: feed it layouts at explicit times
 /// and read where each item is drawn.
@@ -594,6 +595,16 @@ extension LayoutMotionHosting on LayoutMotion {
   /// the last of them.
   void holdEnd(double t, Offset by) => _holdEnd(t, by);
 
+  /// The end of the items is reckoned to stand [by] further from where it is
+  /// drawn at [t] than before: it goes there from where it is, on the springs
+  /// it moves on.
+  void aimEnd(double t, Offset by) {
+    advance(t);
+    _end
+      ?..shift(Rect.zero, Rect.zero.shift(by))
+      ..aim(t, Rect.zero);
+  }
+
   /// Moves every item by [by] at [t], where layout put it and its whole
   /// course with it, as [LayoutMotion.shiftItem] moves one: for a host whose
   /// coordinates move under its items, as a list's do when rows come or go
@@ -619,6 +630,37 @@ extension LayoutMotionHosting on LayoutMotion {
     advance(t);
     slot.frame.shift(from, rect);
     slot.model = rect;
+  }
+
+  /// [id], which the last layout had no place for, stood at [rect] in it: for a
+  /// host that lays out only what shows, as an item comes into view that was
+  /// there all along. The next [LayoutMotion.layout] moves it from there as one
+  /// that stayed. With [beside], an item that moves, it is on its way as that
+  /// one is, and keeps to [edge] of it.
+  void stood(
+    double t,
+    Object id,
+    Rect rect, {
+    Object? beside,
+    Alignment edge = Alignment.center,
+  }) {
+    advance(t);
+    final slot = _own(id, rect)..model = rect;
+    final other = _slots[beside];
+    if (other == null || other.frame.settledAt(t)) return;
+    slot.restDistance = other.restDistance;
+    slot.frame.goAlong(t, other.frame, to: rect, edge: edge);
+  }
+
+  /// [id] turns to [rect] at [t] on the springs it moves on, as one whose place
+  /// was reckoned and is laid out now.
+  void aim(double t, Object id, Rect rect) {
+    final slot = _slots[id];
+    if (slot == null || slot.model == rect) return;
+    advance(t);
+    slot
+      ..frame.aim(t, rect)
+      ..model = rect;
   }
 
   /// [laidOut] without the check, for a host that asks about children its
