@@ -1458,6 +1458,10 @@ class const _CapsuleLook({
   Widget build(BuildContext context) {
     final size = bar.capsuleSize(item);
     if (size == null) return const SizedBox.shrink();
+    final items = [
+      for (final (id, _) in bar.capsuleItems(item))
+        if (glyphs.containsKey(id)) id,
+    ];
     return SizedBox.fromSize(
       size: size,
       child: Stack(
@@ -1466,16 +1470,67 @@ class const _CapsuleLook({
             Positioned.fill(
               child: GlassSurface(glass: glass, child: const SizedBox.expand()),
             ),
-          for (final (id, rect) in bar.capsuleItems(item))
-            if (glyphs[id] case final glyph?)
-              Positioned.fromRect(
-                rect: rect,
-                child: Center(child: glyph),
-              ),
+          Positioned.fill(
+            child: Flow.unwrapped(
+              delegate: _CapsuleItems(bar, item, items),
+              clipBehavior: Clip.none,
+              children: [for (final id in items) glyphs[id]!],
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Draws the items of a capsule in the middle of its look, each as the bar's
+/// motion has it now: the capsule may take or lose items while it is held.
+class _CapsuleItems(
+  final _Bar bar,
+
+  /// An item of the capsule.
+  final Object item,
+
+  /// The item each child draws.
+  final List<Object> ids,
+) extends FlowDelegate {
+  this : super(repaint: bar.frames);
+
+  @override
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      switch (bar.itemFrames[ids[i]]) {
+        final frame? => BoxConstraints.loose(frame.size),
+        null => constraints.loosen(),
+      };
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final capsule = bar.capsuleSize(item);
+    if (capsule == null) return;
+    final corner =
+        context.size.center(Offset.zero) - capsule.center(Offset.zero);
+    for (final (id, center) in bar.capsuleItems(item)) {
+      final child = ids.indexOf(id);
+      final frame = bar.itemFrames[id]!;
+      if (child < 0 || frame.presence <= 0) continue;
+      final at = corner + center;
+      final half = context.getChildSize(child)!.center(Offset.zero);
+      context.paintChild(
+        child,
+        opacity: frame.presence,
+        transform: Matrix4.translationValues(at.dx, at.dy, 0)
+          ..rotateZ(frame.rotation)
+          ..scaleByDouble(frame.scale, frame.scale, 1, 1)
+          ..translateByDouble(-half.dx, -half.dy, 0, 1),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CapsuleItems oldDelegate) => true;
+
+  @override
+  bool shouldRelayout(_CapsuleItems oldDelegate) => true;
 }
 
 /// The chevron of a back button as a bar item's icon, in the icon theme's

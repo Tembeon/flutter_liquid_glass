@@ -236,7 +236,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // title with a menu truncates to.
   final Map<GlassPageBarLink, _Overflow> _overflows = {};
 
-  BarCapsuleFrame? _capsuleOf(Object item) => motion.capsuleOf(item);
+  // The capsule [item] stands in, or stood in as it left it for good under a
+  // menu that still closes into it.
+  BarCapsuleFrame? _capsuleOf(Object item) {
+    if (motion.capsuleOf(item) case final capsule?) return capsule;
+    final left = _leftOf[item];
+    return left == null
+        ? null
+        : motion.capsules
+              .where((each) => each.id == left && !each.leaving)
+              .firstOrNull;
+  }
+
+  // The items of the capsules a presentation holds, which it draws: the view
+  // builds again to give it one that joined them.
+  Set<Object> _heldAlong = const {};
+
+  // The capsules items left for good while a menu held them, by the item.
+  final Map<Object, Object> _leftOf = {};
 
   // The items a presentation has taken over, whose capsules hide: those
   // whose zone's source an open menu holds, or whose zoom source a page or
@@ -246,11 +263,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   Set<Object> _heldItemsNow() {
     final zones = this.zones;
     if (zones == null) return const {};
+    final standing = {for (final frame in motion.items) frame.id};
     return {
-      for (final frame in motion.items)
-        if (zones.isSourceHidden(frame.id) ||
-            (_inputs[frame.id]?.zoomHeld ?? false))
-          frame.id,
+      for (final item in standing)
+        if (zones.isSourceHidden(item) || (_inputs[item]?.zoomHeld ?? false))
+          item,
+      for (final item in _heldItems.difference(standing))
+        if (zones.isSourceHidden(item) && _capsuleOf(item) != null) item,
     };
   }
 
@@ -272,7 +291,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   void _leaveAtOnce({List<GlassBarCapsuleLayout> gone = const []}) {
     islands.leavesAtOnce = {
       for (final capsule in islandLayout)
-        if (capsule.items.any((item) => _heldItems.contains(item.id)))
+        if (_isHeld(capsule))
           for (final item in capsule.items)
             islandIdentityOf(capsule, item.id).$1,
       for (final capsule in gone)
@@ -327,17 +346,25 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// draws the capsule itself while it holds it.
   bool inHeldCapsule(Object item) {
     if (_heldItems.isEmpty) return false;
-    if (_placeOf(item) case final place?) {
-      return place.items.any((each) => _heldItems.contains(each.id));
-    }
-    // An item on its way out hides with a held item that leaves the same
-    // capsule: the capsule a page pushed out of the item takes with it.
+    if (_placeOf(item) case final place?) return _isHeld(place);
+    // An item on its way out goes with the capsule it leaves.
     final capsule = _capsuleOf(item)?.id;
     return capsule != null &&
-        _heldItems.any(
-          (held) => _placeOf(held) == null && _capsuleOf(held)?.id == capsule,
-        );
+        _heldItems.any((held) => _capsuleOf(held)?.id == capsule);
   }
+
+  // Whether a presentation draws [capsule] in the bar's place: one that holds
+  // an item in it, or a menu of an item that has left it since, as one whose
+  // row puts the bar in another mode. The menu closes into the capsule that
+  // stays.
+  bool _isHeld(GlassBarCapsuleLayout capsule) =>
+      capsule.items.any((each) => _heldItems.contains(each.id)) ||
+      _heldItems.any(
+        (held) =>
+            (zones?.isSourceHidden(held) ?? false) &&
+            _placeOf(held) == null &&
+            _capsuleOf(held)?.id == capsule.id,
+      );
 
   /// The glass of [item]'s capsule, as the bar's islands draw it.
   Glass capsuleGlassOf(BuildContext context, Object item) =>
@@ -365,8 +392,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   MenuSource? menuSource(Object item, RenderBox overlay) {
     final capsule = _capsuleOf(item);
     final zone = zoneRectOf(item);
-    final global = _globalOf(item);
-    if (capsule == null || zone == null || global == null) return null;
+    if (capsule == null || zone == null) return null;
+    // An item on its way out may show too little to say where it is.
+    final global =
+        _globalOf(item) ??
+        capsuleItems(item)
+            .map((each) => _globalOf(each.$1))
+            .nonNulls
+            .firstOrNull;
+    if (global == null) return null;
     Rect place(Rect rect) {
       final placed = global(rect);
       return Rect.fromPoints(
@@ -379,7 +413,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       capsule: place(capsule.rect.shift(Offset(0, rowTop))),
       item: place(zone),
       height: metrics.buttonHeight,
-      alone: capsuleItems(item).length < 2,
+      alone:
+          capsuleItems(item)
+              .where(
+                (each) =>
+                    capsule.leaving || !(itemFrames[each.$1]?.leaving ?? true),
+              )
+              .length <
+          2,
     );
   }
 
@@ -481,25 +522,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     });
   }
 
-  /// The items of [item]'s capsule, [item] included, with their frames in it.
-  /// One that goes out of a capsule that stays is the bar's to draw
-  /// ([inHeldCapsule]).
-  List<(Object, Rect)> capsuleItems(Object item) {
+  /// The items of [item]'s capsule, [item] included, with their centers in it,
+  /// those on their way out of it too.
+  List<(Object, Offset)> capsuleItems(Object item) {
     final capsule = _capsuleOf(item);
     if (capsule == null) return const [];
     final origin = capsule.rect.topLeft + Offset(0, rowTop);
     return [
       for (final MapEntry(key: id, value: frame) in itemFrames.entries)
-        if (_capsuleOf(id)?.id == capsule.id &&
-            (!frame.leaving || capsule.leaving))
-          (
-            id,
-            Rect.fromCenter(
-              center: frame.center - origin,
-              width: frame.size.width,
-              height: frame.size.height,
-            ),
-          ),
+        if (_capsuleOf(id)?.id == capsule.id) (id, frame.center - origin),
     ];
   }
 
@@ -1597,8 +1628,18 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   void publish() {
-    _heldItems = _heldItemsNow();
-    itemFrames.clear();
+    for (final held in _heldItems) {
+      if (motion.capsuleOf(held)?.id case final capsule?) {
+        _leftOf[held] = capsule;
+      }
+    }
+    final held = _heldItemsNow();
+    // What a menu held is gone with its capsule, and what stays shows again.
+    final letGo = !held.containsAll(_heldItems);
+    _heldItems = held;
+    _leftOf.removeWhere((item, _) => !held.contains(item));
+    // An item that left for good under its menu keeps its last frame there.
+    itemFrames.removeWhere((item, _) => !held.contains(item));
     final row = Offset(0, rowTop);
     final transition = look?.itemStyle?.transition;
     for (final moved in motion.items) {
@@ -1617,7 +1658,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     items?.moved();
     frames.notify();
-    final ids = {for (final f in motion.items) f.id};
+    if (letGo) {
+      _leaveAtOnce();
+      _islandsCut();
+    }
+    final along = {
+      for (final item in held)
+        for (final (id, _) in capsuleItems(item)) id,
+    };
+    if (!setEquals(along, _heldAlong)) {
+      _heldAlong = along;
+      if (held.isNotEmpty) rebuild();
+    }
+    final ids = {for (final f in motion.items) f.id, ...held};
     // A new item joins the roster; one that has left drops from it.
     if (!built.containsAll(ids) ||
         built.difference(ids).difference(measuredIds).isNotEmpty) {

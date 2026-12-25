@@ -224,6 +224,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// this widget's box.
   MenuSource _sourceIn(RenderBox overlay, Rect box) => MenuSource(box);
 
+  /// What the menu grew out of as it is now, where it changes by more than its
+  /// place under the open menu, or null.
+  MenuSource? _sourceAgain(RenderBox overlay) => null;
+
   /// The motion of a menu opening from [source], in the overlay's
   /// coordinates.
   MenuMotion _createMotion(MenuSource source, Size bounds, EdgeInsets padding);
@@ -779,14 +783,20 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final overlayBox = _overlayBox;
     return overlayBox != null &&
         mounted &&
-        _hearsChanges &&
-        _roomChanged(overlayBox);
+        ((_motion?.takesSource ?? false) ||
+            _hearsChanges && _roomChanged(overlayBox));
   }
 
   // In the frame's resolve phase while the menu shows, after layout.
   void _resolve() {
     final overlayBox = _overlayBox;
-    if (overlayBox != null && _roomChanged(overlayBox)) {
+    final motion = _motion;
+    if (overlayBox != null && motion != null && motion.takesSource) {
+      if (_sourceAgain(overlayBox) case final source?) {
+        motion.sourceChanged(motion.clock.now, source);
+      }
+    }
+    if (overlayBox != null && _hearsChanges && _roomChanged(overlayBox)) {
       _onEnvironmentChanged(_MenuChange.room);
     }
   }

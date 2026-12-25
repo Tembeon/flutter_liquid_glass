@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -1100,6 +1101,156 @@ void main() {
       await tester.tapAt(const Offset(20, 600));
       await tester.settleMotion();
       expect(find.text('First'), findsNothing);
+    }
+  });
+
+  group('a menu closes into the capsule as it is now', () {
+    const extra = Color(0xFFFF0000);
+    const second = Color(0xFF00FF00);
+    const menu = Color(0xFF0000FF);
+
+    GlassBarItem item(String name, Color color, {VoidCallback? onChosen}) =>
+        GlassBarItem(
+          key: ValueKey(name),
+          icon: SizedBox.square(
+            key: Key('$name icon'),
+            dimension: 22,
+            child: ColoredBox(color: color),
+          ),
+          semanticLabel: name,
+          onPressed: onChosen == null ? () {} : null,
+          menuChildren: onChosen == null
+              ? null
+              : [GlassMenuItem(title: 'First', onPressed: onChosen)],
+        );
+
+    final modes = <String, List<GlassBarItem> Function(bool, VoidCallback)>{
+      'an item its row took out': (turned, turn) => [
+        if (!turned) item('extra', extra),
+        item('second', second),
+        item('menu', menu, onChosen: turn),
+      ],
+      'an item its row put in': (turned, turn) => [
+        if (turned) item('extra', extra),
+        item('second', second),
+        item('menu', menu, onChosen: turn),
+      ],
+      'another button in its place': (turned, turn) => [
+        if (turned)
+          item('second', second)
+        else ...[
+          item('extra', extra),
+          item('menu', menu, onChosen: turn),
+        ],
+      ],
+    };
+
+    for (final MapEntry(key: name, value: items) in modes.entries) {
+      for (final reduced in [false, true]) {
+        for (final chosen in [true, false]) {
+          testWidgets('$name${reduced ? ', under Reduce Motion' : ''}'
+              '${chosen ? '' : ', while it was open'}', (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            final turned = ValueNotifier(false);
+            addTearDown(turned.dispose);
+            void turn() => turned.value = true;
+            await tester.pumpWidget(
+              _app(
+                MotionTraitsOverride(
+                  reduceMotion: reduced,
+                  prefersCrossFade: reduced,
+                  child: ValueListenableBuilder(
+                    valueListenable: turned,
+                    builder: (context, on, _) => GlassPageScaffold(
+                      navigationBar: GlassNavigationBar(
+                        title: const Text('Page'),
+                        trailing: items(on, turn),
+                      ),
+                      child: const SizedBox(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.settleMotion();
+            await tester.tap(find.byKey(const Key('menu icon')));
+            await tester.settleMotion();
+            expect(find.text('First'), findsOneWidget);
+            if (chosen) {
+              await tester.tap(find.text('First'));
+            } else {
+              turn();
+              await tester.settleMotion();
+              await tester.tapAt(const Offset(20, 600));
+            }
+
+            // The capsule's glass as it is drawn over the bar, and how much
+            // of each color is.
+            final probe = GlassContinuityProbe(tester);
+            final line = RegExp(
+              r'\): ([\d.-]+), ([\d.-]+), ([\d.]+) x ([\d.]+) '
+              r'opacity ([\d.]+) blur \S+ (.*)',
+            );
+            Rect? was;
+            final gone = <double>[];
+            for (var frame = 0; frame < 90; frame++) {
+              await tester.pump(glassPumpStep);
+              probe.sample();
+              Rect? glass;
+              var red = 0.0;
+              for (final drawn in probe.drawn) {
+                if (!drawn.startsWith('fill')) continue;
+                final match = line.firstMatch(drawn);
+                if (match == null) continue;
+                final [left, top, width, height, opacity] = [
+                  for (var i = 1; i <= 5; i++) double.parse(match.group(i)!),
+                ];
+                if (drawn.contains('color 1.00 0.00 0.00')) red += opacity;
+                // The glass itself, not its shadow.
+                if (left < 120 ||
+                    !drawn.startsWith('fill (RenderFlatGlass') ||
+                    !drawn.endsWith('color 1.00 1.00 1.00')) {
+                  continue;
+                }
+                // The menu's own glass goes in place where motion is reduced.
+                if (reduced && width > 249) continue;
+                final rect = Rect.fromLTWH(left, top, width, height);
+                expect(
+                  glass == null || !rect.overlaps(glass),
+                  isTrue,
+                  reason: 'frame $frame draws $glass and $rect',
+                );
+                glass = rect;
+              }
+              gone.add(red);
+              // It closed by now, and only settles.
+              if (frame >= 24) {
+                expect(glass, isNotNull, reason: 'frame $frame');
+                if (was != null) {
+                  expect(
+                    (glass!.left - was.left).abs() +
+                        (glass.right - was.right).abs(),
+                    lessThan(2),
+                    reason: 'frame $frame: $was to $glass',
+                  );
+                }
+                was = glass;
+              }
+            }
+            if (!name.contains('put in')) {
+              expect(gone.reduce(math.max), lessThan(0.4));
+              expect(gone.last, 0);
+            }
+            expect(find.text('First'), findsNothing);
+            expect(
+              probe.drawn.where(
+                (drawn) => drawn.contains('color 0.00 1.00 0.00'),
+              ),
+              hasLength(1),
+            );
+          });
+        }
+      }
     }
   });
 }

@@ -390,7 +390,11 @@ extension _BarRuns on _Bar {
             for (final page in pages)
               if (!identical(page, slides)) ...idsOf(page),
           };
-    final ids = {...measuredIds, for (final frame in motion.items) frame.id};
+    final ids = {
+      ...measuredIds,
+      for (final frame in motion.items) frame.id,
+      ..._heldItems,
+    };
     // A swipe back that is let go of returns the bar aside with the items it
     // had there, which a build in between has forgotten: they are the live
     // pages' still.

@@ -324,6 +324,7 @@ final class MenuMotion._({
   double _radiusFrom = 0;
   double _closeRadius = 0;
   double _closeProgress = 1;
+  bool _closedInFull = false;
   double _closeStart = 0;
   double _closeSource = 1;
   double _closeLive = 1;
@@ -542,6 +543,16 @@ final class MenuMotion._({
     advance(t);
     _source = _source.carried(from, at);
     _press.size = _source.shape.size;
+    _prefetchedFrom = null;
+    _frameMemo = null;
+    changed();
+  }
+
+  void _takeSource(double t, MenuSource source) {
+    if (source.shape == _source.shape && source.body == _source.body) return;
+    advance(t);
+    _source = source;
+    _press.size = source.shape.size;
     _prefetchedFrom = null;
     _frameMemo = null;
     changed();
@@ -1540,9 +1551,8 @@ final class MenuMotion._({
   void _close(double t) {
     if (_phase != _Phase.opening) return;
     // In full the shape is as tall as the content, which lies in it either way.
-    if (_progress.valueAt(t) >= _openedProgress) {
-      _hangs = _frameAt(t).height > menuWidth;
-    }
+    _closedInFull = _progress.valueAt(t) >= _openedProgress;
+    if (_closedInFull) _hangs = _frameAt(t).height > menuWidth;
     final opacity = _contentOpacityAt(t);
     _closeRadius = _openingRadius(t);
     _closeProgress = _progress.valueAt(t);
@@ -1608,6 +1618,19 @@ extension MenuMotionInternal on MenuMotion {
   /// Called as the menu opens, before it is placed: a host lays it out for its
   /// source where that is by now.
   set opens(void Function()? value) => _opens = value;
+
+  /// What the menu grew out of is [source] now, at time [t]: a capsule of a
+  /// bar that took or lost items under the menu, or does so as it closes.
+  ///
+  /// Taken while a menu closes that was open in full, as nothing of its source
+  /// shows before then, so that it closes into the source as it is. One caught
+  /// on its way goes back into what it came out of.
+  void sourceChanged(double t, MenuSource source) {
+    if (takesSource) _takeSource(t, source);
+  }
+
+  /// Whether [sourceChanged] takes a source.
+  bool get takesSource => _phase == _Phase.closing && _closedInFull;
 
   /// The menu went off the screen at [t] with the place it stood in, as with a
   /// page that another covers, however far it was on its way.

@@ -391,6 +391,9 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   }
 
   @override
+  MenuSource? _sourceAgain(RenderBox overlay) => widget.sourceOf?.call(overlay);
+
+  @override
   MenuSource _sourceIn(RenderBox overlay, Rect box) {
     final given = widget.sourceOf?.call(overlay);
     if (given != null) return given;
