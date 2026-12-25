@@ -36,7 +36,8 @@ part 'continuity_draws.dart';
 /// It paints the render tree once more a frame, into a canvas that writes down
 /// each draw with the transforms, clips, opacities and blurs over it. It sees
 /// what Flutter's widgets and the package's draw, not the pixels of a shader or
-/// a platform view.
+/// a platform view. A keyboard hides what lies under it, as on a device:
+/// `raiseGlassKeyboard` raises one, or the bottom of the view's insets.
 ///
 /// UIKit has none: one films the screen and steps through it.
 ///
@@ -89,9 +90,9 @@ final class GlassContinuityProbe(
     bool cut = false,
     double driven = 0,
   }) {
-    final draws = _Draws(
-      tester.view.physicalSize / tester.view.devicePixelRatio,
-    );
+    final ratio = tester.view.devicePixelRatio;
+    final keyboard = tester.view.viewInsets.bottom / ratio;
+    final draws = _Draws(tester.view.physicalSize / ratio, keyboard);
     final root = tester.binding.renderViews.firstWhere(
       (view) => view.flutterView == tester.view,
     );
@@ -103,6 +104,7 @@ final class GlassContinuityProbe(
       draws.scrolled,
       cut: cut,
       driven: driven,
+      keyboard: keyboard,
     );
     // What was under way as Reduce Motion went off ends as it began.
     if (_reduced) _reducedUntil = frame.index + 60;
@@ -246,6 +248,8 @@ final class GlassContinuityProbe(
         // So does what lies in a scroll view that is resized.
         if (name == 'reveal') {
           step -= item.moved + item.scrolls;
+          // So does what a keyboard uncovers, however fast it goes.
+          step -= (frame.keyboard - last.keyboard).abs();
           // The edge of its clip passes a small thing in a frame or two: what
           // counts is how that edge goes.
           if (step > still && !_clipJumps(item, at)) continue;
@@ -386,6 +390,9 @@ class _Frame(
   final Map<Object, double> scrolled, {
   required final bool cut,
   required final double driven,
+
+  /// How much of the window's bottom the keyboard is over.
+  required final double keyboard,
 }) {
   /// Whether a menu draws its glass in it.
   late final bool menu = items.any(

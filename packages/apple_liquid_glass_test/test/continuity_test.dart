@@ -202,6 +202,44 @@ void main() {
     }
   });
 
+  testWidgets('leaves alone what jumps under the keyboard and what one '
+      'uncovers, and names what jumps over it', (tester) async {
+    Widget at(double top) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [Positioned(top: top, child: const Text('label'))],
+      ),
+    );
+    addTearDown(tester.view.resetViewInsets);
+    tester.setGlassKeyboardInset(300);
+    const gone = SizedBox();
+    // The window is 600 points high.
+    expect(
+      await run(tester, [
+        for (final top in [310.0, 310.0, 310.0, 450.0, 450.0, 450.0]) at(top),
+        gone,
+        gone,
+        at(400),
+        at(400),
+      ]),
+      isEmpty,
+    );
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    tester.setGlassKeyboardInset(0);
+    await probe.pump(3);
+    expect(probe.takeJumps(), isEmpty);
+    tester.setGlassKeyboardInset(300);
+    expect(
+      (await run(tester, [
+        for (final top in [10.0, 10.0, 10.0, 150.0, 150.0, 150.0]) at(top),
+        gone,
+        gone,
+      ])).map((jump) => (jump.frame, jump.value)),
+      [(3, 'top'), (3, 'bottom'), (6, 'vanishes')],
+    );
+  });
+
   testWidgets('names a law of the package broken on purpose: an island '
       'moved without the animation that slides it', (tester) async {
     final left = ValueNotifier<double>(0);

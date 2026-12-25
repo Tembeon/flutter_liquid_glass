@@ -7,15 +7,23 @@ class _State(
   final double blur,
 );
 
-/// Paints a tree into a list of what it draws.
-class _Draws(final Size window) extends ClipContext implements PaintingContext {
+/// Paints a tree into a list of what it draws in a [window], the bottom of
+/// which lies under a [keyboard] of that height.
+class _Draws(final Size window, final double keyboard)
+    extends ClipContext
+    implements PaintingContext {
   final List<_Item> _items = [];
   final List<RenderObject> _owners = [];
   final List<double> _scrolls = [0];
   final List<Object?> _scrollers = [null];
   final Map<Object, double> scrolled = {};
   late final _canvas = _DrawCanvas(this);
-  late _State _now = _State(Matrix4.identity(), Offset.zero & window, 1, 0);
+  late _State _now = _State(
+    Matrix4.identity(),
+    Offset.zero & Size(window.width, math.max(0, window.height - keyboard)),
+    1,
+    0,
+  );
 
   static final _seen = Expando<(double, Size)>();
 
