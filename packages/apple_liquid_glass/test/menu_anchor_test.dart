@@ -937,7 +937,7 @@ void main() {
     expect(offset(), 0);
   });
 
-  testWidgets('a menu that scrolls draws one indicator, not its page\'s too', (
+  testWidgets("a menu that scrolls draws one indicator, not its page's too", (
     tester,
   ) async {
     GlassTestWindows.iPhone.apply(tester);

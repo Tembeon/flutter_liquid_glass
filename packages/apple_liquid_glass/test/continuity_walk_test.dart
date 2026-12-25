@@ -799,8 +799,8 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   Future<void> _close({bool again = false}) async {
     final pages = stage.pages;
     // The menu of a row, of a bar or of a pop-up button, which no controller of
-    // the app closes, after a card open on it, while it has the focus. With none
-    // open, Escape goes back a page on iOS.
+    // the app closes, after a card open on it, while it has the focus. With
+    // none open, Escape goes back a page on iOS.
     if (!again) {
       for (var i = 0; i < 2; i++) {
         if (scene.platform != TargetPlatform.macOS &&
