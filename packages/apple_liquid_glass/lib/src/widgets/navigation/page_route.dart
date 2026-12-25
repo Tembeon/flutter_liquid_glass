@@ -21,6 +21,7 @@ import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_covers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_style.dart';
@@ -173,7 +174,8 @@ class GlassPageRoute<T>({
   super.settings,
 
   /// Whether the page takes the focus when it is pushed; null follows the
-  /// navigator's `requestFocus`.
+  /// navigator's `requestFocus`, and leaves the focus in a list that the
+  /// page opens beside, that of a split view or a tab, so its keys go on.
   super.requestFocus,
 
   /// What Tab does past the page's last focusable widget and Shift-Tab
@@ -186,6 +188,19 @@ class GlassPageRoute<T>({
 }) extends PresentationPageRoute<T> {
   /// Creates a page [builder] builds, zooming out of [source] when given.
   this;
+
+  final bool? _asked = requestFocus;
+
+  @override
+  bool get requestFocus =>
+      super.requestFocus &&
+      (_asked ??
+          switch (navigator) {
+            final navigator? => !GlassColumnsBeside.of(
+              navigator.context,
+            ).any((column) => column.hasFocus),
+            null => true,
+          });
 
   // Fixed when the page is installed, so the page and the route agree on
   // its transition for its whole life. A page beside its source, as a detail

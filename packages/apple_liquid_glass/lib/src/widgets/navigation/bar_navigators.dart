@@ -216,3 +216,26 @@ class _RenderHiddenSubtree(var bool _hidden) extends RenderProxyBox {
     markNeedsSemanticsUpdate();
   }
 }
+
+/// The columns that stand beside the one around [child] and lead to its pages,
+/// as the list of a split view does: a page that opens leaves the focus with
+/// the one that has it, so that the arrows go on in a list whose details show
+/// beside it.
+@internal
+class const GlassColumnsBeside({
+  /// The focus of each such column, those of the split views around included.
+  required final List<FocusNode> columns,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the navigators below which [columns] stand beside them.
+  this;
+
+  /// The columns beside the one [context] stands in, without a dependency.
+  static List<FocusNode> of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<GlassColumnsBeside>()?.columns ??
+      const [];
+
+  @override
+  bool updateShouldNotify(GlassColumnsBeside oldWidget) => false;
+}

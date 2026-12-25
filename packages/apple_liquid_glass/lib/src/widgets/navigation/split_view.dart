@@ -1563,19 +1563,25 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                     child: _SplitColumn(
                       column: GlassSplitViewColumn.secondary,
                       beside: _shows,
-                      child: RepaintBoundary(
-                        child: GlassMovableSubtree(
-                          key: _secondaryKey,
-                          child: pages == null || pages.isEmpty
-                              ? widget.secondary
-                              : GlassNestedNavigator(
-                                  navigator: _secondaryStack,
-                                  restorationScopeId: scope('secondary'),
-                                  pages: pages,
-                                  transitionDelegate:
-                                      const _SecondaryTransitions(),
-                                  onDidRemovePage: _removed,
-                                ),
+                      child: GlassColumnsBeside(
+                        columns: [
+                          _primaryFocus,
+                          ...GlassColumnsBeside.of(context),
+                        ],
+                        child: RepaintBoundary(
+                          child: GlassMovableSubtree(
+                            key: _secondaryKey,
+                            child: pages == null || pages.isEmpty
+                                ? widget.secondary
+                                : GlassNestedNavigator(
+                                    navigator: _secondaryStack,
+                                    restorationScopeId: scope('secondary'),
+                                    pages: pages,
+                                    transitionDelegate:
+                                        const _SecondaryTransitions(),
+                                    onDidRemovePage: _removed,
+                                  ),
+                          ),
                         ),
                       ),
                     ),
