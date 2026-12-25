@@ -921,16 +921,18 @@ class _GlassTabScaffoldState()
   }) => Offstage(
     key: key,
     offstage: !shown,
-    child: UnseenScrolls(
-      shown: shown,
-      child: GlassTabShown(
-        shown: shown,
-        child: GlassHiddenSubtree(
-          hidden: !shown,
-          child: FocusScope(
-            node: held.focus,
-            child: UnseenInsets(
-              child: _TabInset(settled: inset, live: shown, child: child),
+    child: TickerMode(
+      enabled: shown,
+      child: UnseenScrolls(
+        child: GlassTabShown(
+          shown: shown,
+          child: GlassHiddenSubtree(
+            hidden: !shown,
+            child: FocusScope(
+              node: held.focus,
+              child: UnseenInsets(
+                child: _TabInset(settled: inset, live: shown, child: child),
+              ),
             ),
           ),
         ),

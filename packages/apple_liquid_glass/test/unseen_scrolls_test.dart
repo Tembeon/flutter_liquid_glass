@@ -1,10 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _list([ScrollController? controller]) => ListView.builder(
+Widget _list(ScrollController controller) => ListView.builder(
   controller: controller,
+  physics: const BouncingScrollPhysics(),
   itemExtent: 60,
   itemCount: 400,
   itemBuilder: (_, i) => Text('Row $i'),
@@ -67,82 +70,93 @@ void main() {
       await tester.pumpMotionFrames(1).then((_) => scroll.offset),
   ];
 
-  testWidgets('a list left in a glide comes back at rest', (tester) async {
+  testWidgets('a list left in a glide stands at its end', (tester) async {
     await pumpTabs(tester);
-    await tester.fling(find.text('Row 6'), const Offset(0, -300), 3000);
-    await tester.pumpMotionFrames(5);
-    final left = scroll.offset;
-    tabs.selectedTab = 'second';
-    await tester.pumpMotionFrames(400);
-    expect(scroll.offset, greaterThan(left + 300));
-    expect(tickers, isFalse);
-    final rest = scroll.offset;
-    tabs.selectedTab = 'first';
-    expect(await places(tester, 4), everyElement(rest));
-    expect(tickers, isTrue);
-  });
+    Future<void> fling() async {
+      scroll.jumpTo(0);
+      await tester.pumpMotionFrames(1);
+      await tester.fling(find.text('Row 6'), const Offset(0, -300), 3000);
+      await tester.pumpMotionFrames(5);
+    }
 
-  testWidgets('a list seen again in its glide goes on with it', (tester) async {
-    await pumpTabs(tester);
-    await tester.fling(find.text('Row 6'), const Offset(0, -300), 3000);
-    await tester.pumpMotionFrames(5);
-    final seen = [scroll.offset];
-    tabs.selectedTab = 'second';
-    seen.addAll(await places(tester, 20));
-    tabs.selectedTab = 'first';
-    seen.addAll(await places(tester, 20));
-    for (var i = 2; i < seen.length; i++) {
-      final step = seen[i] - seen[i - 1];
-      expect(step, inInclusiveRange(1, seen[i - 1] - seen[i - 2] + 1));
+    await fling();
+    await tester.settleMotion();
+    final end = scroll.offset;
+    for (final frames in [2, 400]) {
+      await fling();
+      tabs.selectedTab = 'second';
+      await tester.pump();
+      expect(tickers, isFalse);
+      await tester.pumpMotionFrames(frames);
+      tabs.selectedTab = 'first';
+      final back = await places(tester, 4);
+      expect(back, everyElement(back.first));
+      // Its speed is read off its last frames.
+      expect(back.first, moreOrLessEquals(end, epsilon: 5));
+      expect(tickers, isTrue);
     }
   });
 
-  testWidgets('a scroll an app drives gets there in a tab not shown', (
+  testWidgets('a list left past its edge stands at the edge', (tester) async {
+    await pumpTabs(tester);
+    scroll.jumpTo(100);
+    await tester.pump();
+    await tester.fling(find.text('Row 6'), const Offset(0, 90), 3000);
+    final past = await places(tester, 20);
+    expect(past.last, lessThan(-1));
+    // On its way back.
+    expect(past.last, greaterThan(past.reduce(math.min)));
+    tabs.selectedTab = 'second';
+    await tester.pumpMotionFrames(2);
+    tabs.selectedTab = 'first';
+    expect(await places(tester, 4), everyElement(moreOrLessEquals(0)));
+  });
+
+  testWidgets('a scroll an app drives back is not taken for a glide', (
     tester,
   ) async {
     await pumpTabs(tester);
-    scroll.jumpTo(3000);
-    await tester.settleMotion();
-    var arrived = false;
+    await tester.fling(find.text('Row 6'), const Offset(0, -300), 3000);
+    await tester.pumpMotionFrames(5);
     scroll
         .animateTo(
           0,
           duration: const Duration(milliseconds: 400),
-          curve: Curves.easeInOut,
+          curve: Curves.linear,
         )
-        .then((_) => arrived = true)
         .ignore();
     await tester.pumpMotionFrames(6);
     tabs.selectedTab = 'second';
     await tester.pumpMotionFrames(80);
-    expect(arrived, isTrue);
-    expect(tickers, isFalse);
     tabs.selectedTab = 'first';
-    expect(await places(tester, 3), everyElement(0));
+    await tester.settleMotion();
+    expect(scroll.offset, 0);
   });
 
-  testWidgets('a tab left in a glide whose list goes is muted in the end', (
+  testWidgets('what shows over a tab goes with it, a glide in it or not', (
     tester,
   ) async {
+    final menu = GlassMenuController();
+    first.value = Stack(
+      children: [
+        _list(scroll),
+        GlassMenuAnchor(
+          controller: menu,
+          menuChildren: [GlassMenuItem(title: 'Over', onPressed: () {})],
+          child: const SizedBox.square(dimension: 44),
+        ),
+      ],
+    );
     await pumpTabs(tester);
-    await tester.fling(find.text('Row 6'), const Offset(0, -300), 3000);
+    await tester.fling(find.text('Row 6'), const Offset(0, -300), 6000);
     await tester.pumpMotionFrames(5);
-    tabs.selectedTab = 'second';
-    await tester.pumpMotionFrames(2);
-    expect(tickers, isTrue);
-    first.value = const Text('No rows');
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pump();
-    expect(tickers, isFalse);
-  });
-
-  testWidgets('a tab left at rest is muted at once', (tester) async {
-    await pumpTabs(tester);
-    await tester.fling(find.text('Row 6'), const Offset(0, -300), 3000);
-    await tester.settleMotion();
+    menu.open();
+    await tester.pumpMotionFrames(12);
+    expect(find.text('Over'), findsOneWidget);
     tabs.selectedTab = 'second';
     await tester.pump();
-    expect(tickers, isFalse);
+    await tester.pump();
+    expect(find.text('Over'), findsNothing);
   });
 
   testWidgets('a pager left on its way comes back on its page', (tester) async {
