@@ -2034,6 +2034,54 @@ void main() {
     expect(drawn.leaving.map((body) => body.opacity), everyElement(0));
   });
 
+  for (final frames in const [6, 10, 14, 20]) {
+    testWidgets('under Reduce Motion an island that leaves its union $frames '
+        'frames after it joined keeps the glass it stood in', (tester) async {
+      final united = ValueNotifier(false);
+      addTearDown(united.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Center(
+              child: GlassContainer(
+                spacing: 16,
+                child: ValueListenableBuilder(
+                  valueListenable: united,
+                  builder: (_, united, _) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (id, width) in const [('a', 60.0), ('b', 110)])
+                        Padding(
+                          key: ValueKey(id),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: GlassIsland(
+                            id: id,
+                            union: united ? 'one' : null,
+                            child: SizedBox(
+                              width: width.toDouble(),
+                              height: 48,
+                              child: Center(child: Text(id)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      united.value = true;
+      await _frames(tester, probe, frames);
+      united.value = false;
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('under Reduce Motion the glass of an island that joins a union '
       'goes along as its row closes up before the body is there', (
     tester,

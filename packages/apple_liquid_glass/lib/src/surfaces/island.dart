@@ -2974,7 +2974,10 @@ class _GlassContainerState()
         ..size = rest.size
         ..growOn(
           now,
-          Rect.fromLTRB(left, top, right, bottom).shift(-rest.topLeft),
+          _withStanding(
+            member,
+            Rect.fromLTRB(left, top, right, bottom),
+          ).shift(-rest.topLeft),
           animation,
           glass: glass,
           alone: alone,
@@ -2982,6 +2985,29 @@ class _GlassContainerState()
         );
     }
   }
+
+  // [part] of a union's body with the glass that [member] still stands in
+  // beside it ([_standingOf]), which it gives up as it goes on.
+  Rect _withStanding(_GlassIslandState member, Rect part) =>
+      switch (_standingOf(member)) {
+        final slot? => part.expandToInclude(slot.motion.rectAt(_clock.now)),
+        null => part,
+      };
+
+  // The glass [member] joined a union in, while it stands for the body that has
+  // yet to come ([_LeaveSlot.holdsAt]): under Reduce Motion alone, as it fades
+  // and shrinks into the union else.
+  _LeaveSlot? _standingOf(_GlassIslandState member) =>
+      !_motions.traits.reduceMotion
+      ? null
+      : _slots
+            .where(
+              (slot) =>
+                  slot.into == member &&
+                  slot.motion.isActive &&
+                  (slot.motion.momentumAt(_clock.now)?.presence ?? 0) >= 0.5,
+            )
+            .firstOrNull;
 
   // Forms a union's body at [bounds] out of islands that stood in the last
   // frame, on the frame's change; false where there is nothing to move it
@@ -3223,8 +3249,26 @@ class _GlassContainerState()
     if (host == null || box is! RenderBox || !box.hasSize) return;
     final rest = island._rectIn(host);
     if (rest == null) return;
-    final start = appearance.grownFrom(rest, union);
     final now = _clock.now;
+    // The body never came: it goes on in the glass it stood in for it.
+    if (_standingOf(island)?.motion case final standing?) {
+      island._motion
+        ..size = box.size
+        ..fadeInFrom(
+          now,
+          animation.center,
+          standing.momentumAt(now)!,
+          delay: change.wait,
+        )
+        ..growFrom(
+          now,
+          standing.rectAt(now).shift(-rest.topLeft),
+          animation,
+          delay: change.wait,
+        );
+      return;
+    }
+    final start = appearance.grownFrom(rest, union);
     island._motion
       ..size = box.size
       ..growFrom(
