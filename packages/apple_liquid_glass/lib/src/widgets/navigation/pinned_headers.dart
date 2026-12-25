@@ -206,11 +206,16 @@ class _RenderPinnedHeader({
     final start =
         constraints.viewportMainAxisExtent - constraints.remainingPaintExtent;
     natural = start - constraints.scrollOffset;
-    final origin = math.max(natural, line) - start;
+    // A line past the end of what shows, as under a bar taller than the page
+    // is over a keyboard, leaves no room to paint in.
+    final origin = math.min(
+      math.max(natural, line) - start,
+      constraints.remainingPaintExtent,
+    );
     final paintExtent = clampDouble(
       height,
       0,
-      math.max(0, constraints.remainingPaintExtent - origin),
+      constraints.remainingPaintExtent - origin,
     );
     final layoutExtent = clampDouble(
       height - constraints.scrollOffset,
