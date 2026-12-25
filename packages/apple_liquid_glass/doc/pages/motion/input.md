@@ -405,7 +405,7 @@ its scroll to a row, or a row would delete on a guess. On Windows it depends on 
 | A list | Scrolls | Scrolls |
 | A row with actions, a page, a toast, a calendar's months | Swipes it | Nothing. Drag it with the button held |
 | A sheet | Moves it, or scrolls its list | Scrolls its list. Drag the sheet with the button held |
-| A `GlassPageView` | Turns the page | Turns only under a fast scroll, as Flutter's `PageView` does |
+| A `GlassPageView` | Turns the page | Turns a page a step, sideways or with Shift held |
 | A `GlassSliverRefreshControl` | Refreshes | Nothing. Give the page a reload button |
 | Your own `DragInteraction` | Drags | Nothing. The button held drags |
 

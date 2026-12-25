@@ -146,6 +146,56 @@ Widget _next() => GlassButton.prominent(
 
 The controller stays yours: dispose it with your `State`. Without one the view makes its own.
 
+## Turn the page with a wheel
+
+A wheel that goes sideways, or any wheel with Shift held, turns one page, however short its step is. One that goes up
+and down is for the page around the view, and does nothing to the pages. Where the photographs are what the wheel is
+for, listen to it around the view. The step is then theirs, and the page around stays:
+
+```dart
+class const WheelPages({required final List<Widget> children, super.key})
+    extends StatefulWidget {
+  @override
+  State<WheelPages> createState() => _WheelPagesState();
+}
+
+class _WheelPagesState() extends State<WheelPages> {
+  final _pages = PageController();
+  var _turning = false;
+
+  void _onSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final Offset(:dx, :dy) = event.scrollDelta;
+    if (dx.abs() >= dy.abs()) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) async {
+      if (_turning) return;
+      _turning = true;
+      await _pages.animateToPage(
+        (_pages.page!.round() + dy.sign.toInt())
+            .clamp(0, widget.children.length - 1),
+        duration: GlassPageScrollPhysics.turnFromCodeDuration,
+        curve: GlassPageScrollPhysics.turnFromCodeCurve,
+      );
+      _turning = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerSignal: _onSignal,
+    child: GlassPageView(controller: _pages, children: widget.children),
+  );
+}
+```
+
+`PointerScrollEvent` and `GestureBinding` come from `package:flutter/gestures.dart`.
+
 ## Leave a gap between pages
 
 `pageSpacing` puts space between the pages while each keeps the full width of the view, as a photo
