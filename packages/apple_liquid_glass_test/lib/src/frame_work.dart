@@ -144,13 +144,8 @@ extension GlassFrameWorkTester on WidgetTester {
   Future<GlassFrameWork> watchFrameWork(
     Future<void> Function() action,
   ) async {
-    final recorder = _FrameRecorder(this)..start();
-    try {
-      await action();
-    } finally {
-      recorder.stop();
-    }
-    if (recorder.frames == 0) {
+    final work = await countFrameWork(this, action);
+    if (work.frames == 0) {
       throw TestFailure(
         'No frame was drawn, so there is nothing to count. Either the action '
         'changed nothing on the screen, or it pumped no frame, as a plain tap '
@@ -158,8 +153,23 @@ extension GlassFrameWorkTester on WidgetTester {
         'await tester.settleMotion(); }).',
       );
     }
-    return recorder.last(recorder.frames);
+    return work;
   }
+}
+
+/// What [GlassFrameWorkTester.watchFrameWork] returns, also where no frame was
+/// drawn: a wait that ran out says so of the frames that were asked for.
+Future<GlassFrameWork> countFrameWork(
+  WidgetTester tester,
+  Future<void> Function() action,
+) async {
+  final recorder = _FrameRecorder(tester)..start();
+  try {
+    await action();
+  } finally {
+    recorder.stop();
+  }
+  return recorder.last(recorder.frames);
 }
 
 const _nothing =

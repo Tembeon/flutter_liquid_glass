@@ -420,7 +420,7 @@ final class const GlassTabStack._(
         hint:
             'Give it the context of a widget on a page of a tab. A sheet or an '
             'alert stands over the tabs, not in one: take the stack before '
-            'showing it. The page of the scaffold\'s search stands in no tab '
+            "showing it. The page of the scaffold's search stands in no tab "
             'either: from there, and in an app without tabs, push with '
             'Navigator.push(context, GlassPageRoute(builder: ...)).',
       );

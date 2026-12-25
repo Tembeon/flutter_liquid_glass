@@ -122,7 +122,7 @@ extension GlassTester on WidgetTester {
     var asked = 0;
     while (still < quiet) {
       if (elapsed > timeout) {
-        final work = await watchFrameWork(() => pumpMotionFrames(12));
+        final work = await countFrameWork(this, () => pumpMotionFrames(12));
         throw FlutterError(
           'The motion did not settle within $timeout: '
           '${_whatMoves(work)}',
