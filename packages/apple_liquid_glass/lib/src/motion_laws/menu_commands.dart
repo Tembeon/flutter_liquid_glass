@@ -121,7 +121,14 @@ extension _MenuCommands on MenuMotion {
     if (_phase != _Phase.opening) return;
     final source = _targetOf(card, index);
     if (source == null || source.kind != MenuTargetKind.submenu) return;
+    final first = _stack.isEmpty;
     if (!_stack.open(t, card, index, source)) return;
+    // Out of a menu that still fades in, the card comes as its row was: one
+    // with the menu's content, it fades in the rest of the way.
+    final shown = _contentOpacityAt(t);
+    if (first && shown < 1) {
+      _cardFade = Ramp(from: shown, start: _cardFadeProgress(t));
+    }
     _frameMemo = null;
     _setHighlight(null, card + 1);
   }

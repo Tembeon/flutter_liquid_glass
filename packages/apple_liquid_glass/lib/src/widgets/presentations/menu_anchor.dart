@@ -392,9 +392,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// The motion, laid out for the source where it is now and advanced to
   /// [at] (now when null) if it is new.
   MenuMotion _prepare({double? at}) {
-    final current = _motion;
-    // A menu that went with its place, short of its close, has closed since.
-    current?.advance(_now);
+    final current = _motion?..advance(_now);
     if (current != null && current.isPresented) {
       if (current.isClosing) {
         // What changed as it closed left its rows alone until now; one of
@@ -865,6 +863,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       semanticsRole: (_listed = _lists) ? ui.SemanticsRole.menu : null,
       focusNode: _menuFocus,
       onDismissed: (_) {
+        // Where its place went first, no close of it has run.
+        if (_motion case final motion? when motion.isPresented) {
+          motion.goneWithPlace(math.max(_now, motion.now));
+        }
         _roomLeft = false;
         _change = null;
         _cancelChange?.call();

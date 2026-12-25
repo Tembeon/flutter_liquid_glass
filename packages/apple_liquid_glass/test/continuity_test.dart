@@ -2474,6 +2474,92 @@ void main() {
       );
     });
 
+    testWidgets('under Reduce Motion opens a submenu out of a row that still '
+        'fades in', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      menu = GlassMenuController();
+      await tester.pumpWidget(
+        GlassTestApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: Center(
+            child: GlassMenuAnchor(
+              controller: menu,
+              menuChildren: [
+                GlassSubmenu(
+                  title: 'More',
+                  children: [GlassMenuItem(title: 'Deeper', onPressed: () {})],
+                ),
+                for (var i = 0; i < 3; i++)
+                  GlassMenuItem(title: 'Entry $i', onPressed: () {}),
+              ],
+              builder: (_, menu, _) => GlassButton(
+                onPressed: menu.open,
+                child: const Text('Anchor'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      menu.open();
+      await _frames(tester, probe, 8);
+      await tester.tap(find.text('More'));
+      await _frames(tester, probe, 60);
+      expect(find.text('Deeper'), findsOneWidget);
+      expect(probe.takeJumps(), isEmpty);
+    });
+
+    testWidgets('that went with its page opens anew once the page is back', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      menu = GlassMenuController();
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, shown, child) =>
+                TickerMode(enabled: shown, child: child!),
+            child: Center(
+              child: GlassMenuAnchor(
+                controller: menu,
+                menuChildren: [
+                  GlassMenuItem(title: 'Entry', onPressed: () {}),
+                ],
+                builder: (_, menu, _) => GlassButton(
+                  onPressed: menu.open,
+                  child: const Text('Anchor'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      Future<Rect> opened() async {
+        menu.open();
+        await _frames(tester, probe, 1);
+        return tester.getRect(find.text('Entry'));
+      }
+
+      final first = await opened();
+      await _frames(tester, probe, 60);
+      shown.value = false;
+      await probe.pump(3, cut: true);
+      expect(find.text('Entry'), findsNothing);
+      shown.value = true;
+      await probe.pump(3, cut: true);
+      probe.takeJumps();
+      expect(await opened(), rectMoreOrLessEquals(first, epsilon: 1));
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty);
+    });
+
     testWidgets('that opened upward keeps its first rows at the control as '
         'others come and go', (tester) async {
       final probe = await open(tester, top: 760);

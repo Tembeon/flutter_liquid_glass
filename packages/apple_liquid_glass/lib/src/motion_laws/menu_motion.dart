@@ -1306,22 +1306,13 @@ final class MenuMotion._({
     final returned = _phase == _Phase.closing && _sourceReturned(t);
     if (returned) {
       _returned = true;
-      _fusions.clear();
-      _fusion.settle();
-      _progress.snap(t, 0);
     }
     if (returned ||
         (_phase == _Phase.closing &&
             _progress.restsAt(t) &&
             _kicks.isAtRest &&
             _fusionAtRest(t))) {
-      _phase = _Phase.idle;
-      _setHighlight(null, 0);
-      _stack.drop(0);
-      _cardContainerActive = false;
-      scrollOffset = 0;
-      _kicks.rest();
-      _pull.snap(t, Offset.zero);
+      _end(t);
     }
     _frameMemo = null;
     if (_phase != _Phase.idle && drawsSource && !_fading) {
@@ -1427,6 +1418,20 @@ final class MenuMotion._({
       down: down,
       shift: Offset(dx, dy),
     );
+  }
+
+  // The menu is off the screen at [t]: its next opening is a new one.
+  void _end(double t) {
+    _phase = _Phase.idle;
+    _fusions.clear();
+    _fusion.settle();
+    _progress.snap(t, 0);
+    _setHighlight(null, 0);
+    _stack.drop(0);
+    _cardContainerActive = false;
+    scrollOffset = 0;
+    _kicks.rest();
+    _pull.snap(t, Offset.zero);
   }
 
   void _open(double t, {double? sourceScale}) {
@@ -1556,6 +1561,27 @@ final class MenuMotion._({
 /// Package-internal members of [MenuMotion].
 @internal
 extension MenuMotionInternal on MenuMotion {
+  /// The menu went off the screen at [t] with the place it stood in, as with a
+  /// page that another covers, however far it was on its way.
+  void goneWithPlace(double t) {
+    advance(t);
+    if (_phase == _Phase.idle) return;
+    for (final slot in [
+      MenuMotion._closeSlot,
+      MenuMotion._cardSlot,
+      MenuMotion._radiusSlot,
+      MenuMotion._resizeSlot,
+      MenuMotion._containerSlot,
+      MenuMotion._closeKickSlot,
+    ]) {
+      unschedule(slot);
+    }
+    _dim.snap(t, 0);
+    _relax(t);
+    _end(t);
+    _frameMemo = null;
+  }
+
   /// Where the rows of the top card show, the open menu or the submenu over
   /// it: what cuts target [index], in the space of [MenuMotion.targetRect].
   ///
