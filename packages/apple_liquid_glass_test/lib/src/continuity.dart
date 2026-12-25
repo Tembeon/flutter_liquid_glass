@@ -228,7 +228,9 @@ final class GlassContinuityProbe(
         if (item.cutIn(frame.items, last.items, (item) => item.was) &&
             (next == null ||
                 item.weight / math.max(frame.time / 2, 1) >
-                    (next.weight - item.weight).abs() * _faster)) {
+                        (next.weight - item.weight).abs() * _faster &&
+                    // Or brings it most of the way, and it goes on.
+                    !(frame.time > 2 && next.weight - item.weight > 0.02))) {
           jump(item, 'appears', 'at ${item.look}', 0, item.alpha);
         }
         continue;

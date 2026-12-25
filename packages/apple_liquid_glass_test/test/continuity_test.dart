@@ -170,6 +170,24 @@ void main() {
     }
   });
 
+  testWidgets('leaves alone a fade that a long frame brings most of the way, '
+      'and names what stands there at once after it', (tester) async {
+    for (final (first, cut) in [(0.85, false), (1.0, true)]) {
+      final probe = GlassContinuityProbe(tester);
+      for (final at in [null, null, null, first, 0.95, 1.0, 1.0]) {
+        final step = glassPumpStep * (at == first ? 6 : 1);
+        await tester.pumpWidget(
+          at == null ? const SizedBox() : _label(0, opacity: cut ? 1 : at),
+          duration: step,
+        );
+        probe.sample(step: step);
+      }
+      expect(probe.takeJumps().map((jump) => jump.value), [
+        if (cut) 'appears',
+      ]);
+    }
+  });
+
   testWidgets(
     'leaves alone a fade that ends within a long frame or a far step of a '
     'finger, and names what goes in one before it set off',
