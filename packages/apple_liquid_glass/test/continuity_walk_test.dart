@@ -667,18 +667,29 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       text.selection = const TextSelection.collapsed(offset: -1);
     }
     // A list lays rows out again on the way, and corrects its offset by what
-    // they have grown since: it is at its start the second time.
-    for (var i = 0; i < 2; i++) {
-      for (final state in tester.stateList<ScrollableState>(
-        find.byType(Scrollable, skipOffstage: false),
-      )) {
-        if (state.widget.controller is! FixedExtentScrollController) {
-          state.position.jumpTo(state.position.minScrollExtent);
-        }
+    // they have grown since: it is at its start the second time, or later where
+    // the text has grown.
+    var short = true;
+    for (var i = 0; i < 12 && short; i++) {
+      for (final position in _positions()) {
+        position.jumpTo(position.minScrollExtent);
       }
       await tester.settleMotion();
+      short =
+          i == 0 ||
+          _positions().any(
+            (position) => position.pixels > position.minScrollExtent,
+          );
     }
   }
+
+  Iterable<ScrollPosition> _positions() => [
+    for (final state in tester.stateList<ScrollableState>(
+      find.byType(Scrollable, skipOffstage: false),
+    ))
+      if (state.widget.controller is! FixedExtentScrollController)
+        state.position,
+  ];
 
   // At rest, once what the walk opened is closed, the screen is one built there
   // at once.
